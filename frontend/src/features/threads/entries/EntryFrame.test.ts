@@ -11,7 +11,7 @@ vi.mock("../page/threadPageContext", () => ({
 }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 
-const WORDS = { kind: "message", text: "Fictional words.", addresses_agent: false, mentions: [] } as const;
+const WORDS = { kind: "message", text: "Fictional words.", mentions: [] } as const;
 
 function message(number: number, userId: string): ThreadEntry {
   return { ...entry(number, { ...WORDS, mentions: [] }), author: { kind: "user", user_id: userId } };

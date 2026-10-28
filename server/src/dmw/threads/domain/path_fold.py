@@ -118,12 +118,11 @@ class _Fold:
             case ForkOriginPayload():
                 self._fork(entry, payload)
             case MessagePayload():
-                if own and isinstance(entry.author, UserAuthor):
+                if own and isinstance(entry.author, UserAuthor) and payload.asks_the_agent:
                     self.uncovered[entry.number] = UncoveredMessage(
                         number=entry.number,
                         author_user_id=entry.author.user_id,
                         text=payload.text,
-                        addresses_agent=payload.addresses_agent,
                     )
             case ToolTurnRequestedPayload(called_in=str()):
                 # Runs inside its agent turn: it opens no turn and moves no step.
@@ -411,7 +410,6 @@ class _Fold:
                         number=entry.number,
                         author_user_id=entry.author.user_id,
                         text=payload.comment,
-                        addresses_agent=True,
                     )
             case ReviewDecisionKind.SCRAP:
                 self.progress.ended_here(key)

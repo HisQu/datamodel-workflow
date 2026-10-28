@@ -261,8 +261,8 @@
 }
 
 
-/* A person's avatar in a circle (F14), from 24 to 48 px: the presence bar's, the account
-   menu's, the Thread messages' and the profile page's. */
+/* A person's avatar in a circle (F14), from 16 to 48 px: the presence bar's, the account
+   menu's, the Thread messages' and the profile page's; 16 px as a badge on an agent's. */
 .app-avatar {
   position: relative;
   display: inline-block;
@@ -270,6 +270,11 @@
   overflow: hidden;
   border-radius: 9999px;
   background: var(--app-surface-muted);
+}
+
+.app-avatar-xs {
+  width: 1rem;
+  height: 1rem;
 }
 
 .app-avatar-sm {
@@ -285,6 +290,23 @@
 .app-avatar-lg {
   width: 3rem;
   height: 3rem;
+}
+
+/* An agent's avatar beside its answer (F70): its mark on the accent colour, and the
+   person whose agent it is as a ringed badge at its lower right. */
+.app-avatar-agent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-accent);
+  color: var(--app-text-inverse);
+}
+
+.app-avatar-badge {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  box-shadow: 0 0 0 2px var(--app-surface);
 }
 
 /* On the coloured top bar a mid-tone avatar has no edge, so it is ringed in the bar's

@@ -289,7 +289,7 @@ async def test_an_approved_request_sets_the_askers_settings_before_anything_runs
     thread_id = loaded.thread.thread_id
     await world.threads.conversation.append_message(
         thread_id,
-        text="@agent who petitioned for the benefice in Sonstwo?",
+        text="Who petitioned for the benefice in Sonstwo?",
         mentions=(),
         client_key="pending-ask",
         actor=world.host,

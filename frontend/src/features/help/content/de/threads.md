@@ -47,12 +47,15 @@ frei, **überspringen** Sie einen Schritt, oder führen Sie ihn erneut aus.
 Was Sie bestätigen, wird ein Änderungssatz, ein Vorschlag, der [geprüft](/help/reviews) wird,
 bevor er zählt.
 
-## Im Thread schreiben {#messages}
+## Mit dem Agenten arbeiten {#messages}
 
-Schreiben Sie in das Nachrichtenfeld unten. Standardmäßig antwortet der Agent nur, wenn Sie
-ihn ansprechen: Beginnen Sie mit `@agent`. Ohne das lesen nur Menschen Ihre Nachricht. Der
-Schalter **Agent antwortet: wenn angesprochen / auf jede Nachricht** ändert das für den
-Thread.
+Das Nachrichtenfeld unten ist für den Agenten: Jede Nachricht ist eine Bitte an ihn. Tippen
+Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
+einzufügen, und **/** für einen Skill oder Prompt. Personen wirken über die Personenschritte
+des Workflows mit, nicht im Chat.
+
+In einem Thread, der auf dem PC einer anderen Person läuft, wartet Ihre Nachricht, bis Sie
+**Übernehmen**; dann läuft sie auf Ihrem eigenen Agenten.
 
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.

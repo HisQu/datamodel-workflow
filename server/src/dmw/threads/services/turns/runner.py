@@ -54,6 +54,7 @@ from dmw.threads.protocol.turns import (
 )
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import claim_review_subject
+from dmw.threads.services.turns.route_sharing import RouteSharing
 from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
@@ -85,13 +86,15 @@ MAXIMUM_ROUNDS: Final = 8
 
 @final
 class Runner:
-    __slots__ = ("_dispatcher", "_locks", "_parts", "_server_tools", "recoveries")
+    __slots__ = ("_dispatcher", "_locks", "_parts", "_server_tools", "recoveries", "route_sharing")
 
     def __init__(self, parts: RunnerParts) -> None:
         self._parts = parts
         self._locks = KeyedLocks()
         self._dispatcher: TurnDispatcher | None = None
         self._server_tools: ServerToolRunner | None = None
+        self.route_sharing = RouteSharing()
+        """Whose turns the attached connector may run (R2); server keys connect it."""
         self.recoveries = BackgroundTasks()
         """Built-in turns being taken over; shutdown and tests wait for them."""
 
@@ -186,7 +189,8 @@ class Runner:
     async def _advance_locked(self, thread_id: ThreadId) -> None:
         for _round in range(MAXIMUM_ROUNDS):
             loaded = await self.refresh(thread_id)
-            decision = decide(loaded.view, loaded.outline)
+            serves = await self.route_sharing.serves_participants(loaded.view)
+            decision = decide(loaded.view, loaded.outline, serves_participants=serves)
             match decision:
                 case NoDecision():
                     return
@@ -219,7 +223,7 @@ class Runner:
                         turn_kind=decision.turn_kind,
                         step_key=decision.step_key,
                         covers=decision.covers,
-                        requested_by=None,
+                        requested_by=decision.requested_by,
                     )
                     draft = await self._or_problem(
                         self.turn_draft(loaded, plan), decision.candidate, decision.step_key

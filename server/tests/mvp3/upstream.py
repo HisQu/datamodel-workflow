@@ -235,7 +235,6 @@ def extract(
                 "subject": document,
             },
             "settings": {
-                "answering_policy": "addressed_or_step_due",
                 "route": {"kind": "agent", "agent_id": "fake", "model_id": None},
                 "step_routes": {},
                 "permission_profile": "dmw_tools_only",

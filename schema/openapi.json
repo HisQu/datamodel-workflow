@@ -434,15 +434,6 @@
         "title": "AgentMemoryPolicy",
         "type": "string"
       },
-      "AgentMention": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {"const": "agent", "title": "Kind", "type": "string"}
-        },
-        "required": ["kind"],
-        "title": "AgentMention",
-        "type": "object"
-      },
       "AgentProfileKind": {
         "description": "Whether the agent runs with a profile of its own (CN-3) or the user's normal one.",
         "enum": ["dedicated", "user"],
@@ -828,12 +819,6 @@
         "required": ["kind", "label_list_placeholder", "required", "destination"],
         "title": "AnnotationsOutput",
         "type": "object"
-      },
-      "AnsweringPolicy": {
-        "description": "When the agent answers (T-6).",
-        "enum": ["addressed_or_step_due", "every_message"],
-        "title": "AnsweringPolicy",
-        "type": "string"
       },
       "AnyProposalTarget": {
         "oneOf": [
@@ -5249,6 +5234,7 @@
       },
       "EntryMention": {
         "additionalProperties": false,
+        "description": "An entry `<thread id>#<number>` the message refers to (T-13).",
         "properties": {
           "entry": {"title": "Entry", "type": "string"},
           "kind": {"const": "entry", "title": "Kind", "type": "string"}
@@ -9599,16 +9585,12 @@
       "Mention": {
         "discriminator": {
           "mapping": {
-            "agent": "#/components/schemas/AgentMention",
             "entry": "#/components/schemas/EntryMention",
-            "tool": "#/components/schemas/ToolMention",
-            "user": "#/components/schemas/UserMention"
+            "tool": "#/components/schemas/ToolMention"
           },
           "propertyName": "kind"
         },
         "oneOf": [
-          {"$ref": "#/components/schemas/UserMention"},
-          {"$ref": "#/components/schemas/AgentMention"},
           {"$ref": "#/components/schemas/EntryMention"},
           {"$ref": "#/components/schemas/ToolMention"}
         ]
@@ -9712,11 +9694,15 @@
       },
       "MessagePayload": {
         "additionalProperties": false,
+        "description": "A request to the agent (F70; FR-THREAD-7 as amended by R2): the chat is for working\nwith it, and people take part through the Workflow's person steps, not by mention.",
         "properties": {
           "addresses_agent": {
-            "description": "Computed at append: the agent is mentioned, or the text holds the agent mention.",
-            "title": "Addresses Agent",
-            "type": "boolean"
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "description": "Recorded before F70 (28 Oct 2026) only: `False` marks talk between people, which no\nturn answers, so an old log means what it meant. Absent on newer messages.",
+            "title": "Addresses Agent"
           },
           "kind": {"const": "message", "title": "Kind", "type": "string"},
           "mentions": {
@@ -9727,7 +9713,7 @@
           },
           "text": {"description": "Markdown.", "minLength": 1, "title": "Text", "type": "string"}
         },
-        "required": ["kind", "text", "mentions", "addresses_agent"],
+        "required": ["kind", "text", "mentions"],
         "title": "MessagePayload",
         "type": "object"
       },
@@ -10954,6 +10940,7 @@
             "type": "string"
           },
           "mentions": {
+            "description": "Entries `<thread id>#<number>` the message refers to (T-13), and tool versions given to the agent (W2-6).",
             "items": {"$ref": "#/components/schemas/Mention"},
             "title": "Mentions",
             "type": "array"
@@ -16299,7 +16286,6 @@
       "ThreadBody": {
         "additionalProperties": false,
         "properties": {
-          "agent_mention": {"title": "Agent Mention", "type": "string"},
           "attached_connector": {
             "anyOf": [
               {"type": "string"},
@@ -16350,10 +16336,16 @@
             "title": "Parent"
           },
           "project_id": {"title": "Project Id", "type": "string"},
+          "serves_participants": {"title": "Serves Participants", "type": "boolean"},
           "settings": {"$ref": "#/components/schemas/ThreadSettings"},
           "state": {"$ref": "#/components/schemas/ThreadState"},
           "thread_id": {"title": "Thread Id", "type": "string"},
           "title": {"title": "Title", "type": "string"},
+          "waiting_for_sender": {
+            "items": {"type": "integer"},
+            "title": "Waiting For Sender",
+            "type": "array"
+          },
           "workflow": {
             "anyOf": [
               {"type": "string"},
@@ -16388,7 +16380,8 @@
           "last_entry_number",
           "open_turn",
           "open_human_step_entry",
-          "agent_mention"
+          "serves_participants",
+          "waiting_for_sender"
         ],
         "title": "ThreadBody",
         "type": "object"
@@ -16638,7 +16631,6 @@
             "default": "extend",
             "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do."
           },
-          "answering_policy": {"$ref": "#/components/schemas/AnsweringPolicy"},
           "fallback_routes": {
             "default": [],
             "description": "Routes a turn may fall back to, in order, when its own route has a refused key or no\ncredit left (Q-93). Empty: a turn runs on its own route or not at all.",
@@ -16730,7 +16722,6 @@
           }
         },
         "required": [
-          "answering_policy",
           "route",
           "step_routes",
           "permission_profile",
@@ -18763,16 +18754,6 @@
           "invited"
         ],
         "title": "UserBody",
-        "type": "object"
-      },
-      "UserMention": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {"const": "user", "title": "Kind", "type": "string"},
-          "user_id": {"title": "User Id", "type": "string"}
-        },
-        "required": ["kind", "user_id"],
-        "title": "UserMention",
         "type": "object"
       },
       "UserPreferencesBody": {

@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.ids import ThreadId
-    from dmw.threads.domain.settings import AnsweringPolicy
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
@@ -46,8 +45,6 @@ class HubControl(Protocol):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ThreadsPolicy:
-    agent_mention: str
-    default_answering_policy: AnsweringPolicy
     default_history_preamble: str
     maximum_message_characters: int
     maximum_entries_per_page: int

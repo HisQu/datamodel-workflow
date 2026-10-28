@@ -20,7 +20,6 @@ from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, 
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
     AgentRoute,
-    AnsweringPolicy,
     ThreadBindings,
     ThreadSettings,
     TurnKind,
@@ -28,7 +27,6 @@ from dmw.threads import (
 )
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
-    AgentMention,
     ChangeSetReviewAnswer,
     ForkOriginPayload,
     HostingChange,
@@ -42,7 +40,6 @@ from dmw.threads.domain.entries import (
     ProblemConcern,
     ProblemPayload,
     RetainedStep,
-    SettingsChangedPayload,
     ThreadEntry,
     ThreadStartedPayload,
     WorkflowEventKind,
@@ -121,9 +118,8 @@ OUTLINE: Final = WorkflowOutline(
 )
 
 
-def settings(policy: AnsweringPolicy = AnsweringPolicy.ADDRESSED_OR_STEP_DUE) -> ThreadSettings:
+def settings() -> ThreadSettings:
     return ThreadSettings(
-        answering_policy=policy,
         route=AgentRoute(kind="agent", agent_id="fake", model_id=None),
         step_routes={},
         permission_profile="dmw_tools_only",
@@ -226,16 +222,8 @@ class LogBuilder:
             )
         )
 
-    def message(self, text: str, *, mention: bool = False, by: UserId = HOST) -> int:
-        return self._add(
-            MessagePayload(
-                kind="message",
-                text=text,
-                mentions=(AgentMention(kind="agent"),) if mention else (),
-                addresses_agent=mention or "@agent" in text,
-            ),
-            user_author(by),
-        )
+    def message(self, text: str, *, by: UserId = HOST) -> int:
+        return self._add(MessagePayload(kind="message", text=text, mentions=()), user_author(by))
 
     def requested(
         self,
@@ -460,16 +448,6 @@ class LogBuilder:
                 concerns=ProblemConcern(candidate=candidate, step_key=None, thread_id=None),
             ),
             SYSTEM_AUTHOR,
-        )
-
-    def settings_changed(self, policy: AnsweringPolicy) -> int:
-        return self._add(
-            SettingsChangedPayload(
-                kind="settings_changed",
-                settings=settings(policy),
-                bindings=BINDINGS,
-                previous_entry=self.first + len(self.entries) - 1,
-            )
         )
 
     def completed(self) -> int:

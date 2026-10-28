@@ -22,7 +22,7 @@ from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from dmw.threads.domain.entries import AgentMention, ToolMention
+from dmw.threads.domain.entries import ToolMention
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
@@ -258,8 +258,8 @@ async def test_a_message_that_gives_a_tool_lets_the_reply_turn_run_it(world: Wor
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await world.threads.conversation.append_message(
             loaded.thread.thread_id,
-            text=f"@agent expand this with {tool}",
-            mentions=[AgentMention(kind="agent"), ToolMention(kind="tool", tool=tool)],
+            text=f"Expand this with {tool}",
+            mentions=[ToolMention(kind="tool", tool=tool)],
             client_key="give-the-tool",
             actor=world.host,
         )
@@ -284,8 +284,8 @@ async def test_a_reply_that_may_run_a_tool_requires_tools_of_its_route(world: Wo
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await world.threads.conversation.append_message(
             loaded.thread.thread_id,
-            text=f"@agent expand this with {tool}",
-            mentions=[AgentMention(kind="agent"), ToolMention(kind="tool", tool=tool)],
+            text=f"Expand this with {tool}",
+            mentions=[ToolMention(kind="tool", tool=tool)],
             client_key="give-the-tool",
             actor=world.host,
         )

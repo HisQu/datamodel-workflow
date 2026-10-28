@@ -135,9 +135,7 @@ async def test_one_thread_event_is_folded_once_for_all_its_followers(
         loaded.thread,
         EntryDraft(
             author=user_author(world.host),
-            payload=MessagePayload(
-                kind="message", text="Fictional note", mentions=(), addresses_agent=False
-            ),
+            payload=MessagePayload(kind="message", text="Fictional note", mentions=()),
         ),
         expected_last=None,
     )
@@ -204,9 +202,7 @@ async def test_every_follower_gets_a_threads_states_in_the_order_they_were_read(
         loaded.thread,
         EntryDraft(
             author=user_author(world.host),
-            payload=MessagePayload(
-                kind="message", text="Fictional note", mentions=(), addresses_agent=False
-            ),
+            payload=MessagePayload(kind="message", text="Fictional note", mentions=()),
         ),
         expected_last=None,
     )

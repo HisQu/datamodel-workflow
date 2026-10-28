@@ -12,11 +12,16 @@ import CopyButton from "../../../ui/content/CopyButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import type { MemberCandidate } from "../composer/mentions";
 import { useThreadContext } from "../page/threadPageContext";
 import Field from "../../../ui/forms/Field";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import EmptyState from "../../../ui/feedback/EmptyState";
+
+/** A project member the host may hand the Thread to. */
+export interface MemberCandidate {
+  readonly userId: string;
+  readonly displayName: string;
+}
 
 interface HandOffDialogProps {
   members: readonly MemberCandidate[];

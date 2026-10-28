@@ -349,6 +349,9 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
             world.thread_body, client, headers, world.project_id, "fictional-model"
         )
         _attach(client, headers, thread_id, host_id)
+        # A server host runs other participants' turns too, each charged to its sender (R2).
+        overview = _ok(client.get(f"/api/threads/{thread_id}", headers=headers))
+        assert at(overview, "serves_participants") is True
 
         # The route picker tells a Thread's host whether this key lets them pay for others.
         def pays_for_others() -> object:
@@ -426,7 +429,7 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         _ok(
             client.post(
                 f"/api/threads/{thread_id}/messages",
-                json={"text": "@agent once more, please", "client_message_id": "again"},
+                json={"text": "Once more, please.", "client_message_id": "again"},
                 headers=headers,
             ),
             201,

@@ -5,7 +5,7 @@ import { agentMemorySave } from "../../memories/agentSave";
 import MemorySavedBody from "../../memories/MemorySavedBody";
 import { useThreadContext } from "../page/threadPageContext";
 import EntryFrame from "./EntryFrame";
-import type { TurnStep } from "./logBlocks";
+import { otherPersonsAgent, type AgentTurn, type TurnStep } from "./logBlocks";
 import { HumanInputBody, HumanStepRequestedBody } from "./HumanStepEntries";
 import {
   ForkOfferedBody,
@@ -22,33 +22,48 @@ import { ToolTurnFinishedBody, ToolTurnRequestedBody } from "./ToolTurnEntries";
 import { StepOutputBody, ToolCallBody, TurnFinishedBody, TurnRequestedBody } from "./TurnEntries";
 
 /**
- * One entry, drawn by its kind (threads.md T-2). Messages and agent answers are cards;
- * records of what happened to the Thread are single lines; agent text is Markdown without
- * raw HTML (`MarkdownRenderer`).
+ * One entry, drawn by its kind (threads.md T-2). Messages and agent answers are cards, each
+ * with who wrote or answered it (F70); records of what happened to the Thread are single
+ * lines; agent text is Markdown without raw HTML (`MarkdownRenderer`). A message that waits
+ * for its sender's own agent says so (R2).
  */
 interface ThreadEntryViewProps {
   entry: ThreadEntry;
   turnStep: TurnStep | null;
+  /** The agent turn that wrote this answer or output; `null` for any other entry. */
+  agentTurn?: AgentTurn | null;
   /** For an answer to a review: the result it reviewed, if its request is loaded. */
   reviewed?: StructuredOutput;
 }
 
-export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEntryViewProps) {
+export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed }: ThreadEntryViewProps) {
   const { t } = useTranslation();
-  const { nameOf, stepName, overview } = useThreadContext();
+  const { nameOf, stepName, overview, currentUserId } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
   const payload = entry.payload;
+  const agentOwner = otherPersonsAgent(agentTurn, currentUserId);
 
   switch (payload.kind) {
     case "message":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="person">
           <MarkdownRenderer content={payload.text} className="app-markdown text-sm" />
+          {overview.waitingForSender.includes(entry.number) ? (
+            <p className="app-text-muted text-xs">
+              {entry.author.kind === "user" && entry.author.user_id === currentUserId ? t("threads.entry.waitsForYou") : t("threads.entry.waitsForSender", { name: author })}
+            </p>
+          ) : null}
         </EntryFrame>
       );
     case "turn_finished":
       return (
-        <EntryFrame entry={entry} authorLabel={author} layout="card" tone="agent">
+        <EntryFrame
+          entry={entry}
+          authorLabel={agentOwner === null ? author : t("threads.entry.agentOf", { name: nameOf(agentOwner) })}
+          layout="card"
+          tone="agent"
+          agentTurn={agentTurn}
+        >
           <TurnFinishedBody entry={entry} payload={payload} turnStep={turnStep} />
         </EntryFrame>
       );
@@ -71,6 +86,7 @@ export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEnt
           authorLabel={turnStep === null ? t("threads.output.title") : t("threads.output.stepResult", { step: stepName(turnStep.stepKey, turnStep.step) })}
           layout="card"
           tone="agent"
+          agentTurn={agentTurn}
         >
           <StepOutputBody payload={payload} />
         </EntryFrame>

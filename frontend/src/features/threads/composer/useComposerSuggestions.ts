@@ -1,6 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
 import { nextSuggestionIndex } from "../../../ui/forms/suggestionNavigation";
-import type { MemberCandidate } from "./mentions";
 import { insertSuggestion, matchSuggestions, suggestionQueryAt, type Suggestion } from "./suggestions";
 import { useSuggestionSources } from "./useSuggestionSources";
 
@@ -8,9 +7,7 @@ interface ComposerSuggestionsInput {
   readonly text: string;
   readonly caret: number;
   readonly projectId: string;
-  readonly agentMention: string;
-  readonly members: readonly MemberCandidate[];
-  /** The draft after a pick, and the pick, so the composer can remember a member. */
+  /** The draft after a pick, and the pick, so the composer can note what was picked. */
   readonly onInsert: (inserted: { readonly text: string; readonly caret: number }, suggestion: Suggestion) => void;
 }
 
@@ -26,7 +23,7 @@ export interface ComposerSuggestions {
 }
 
 /** The composer's suggestion list: what it shows for the word at the caret, and its keys. */
-export function useComposerSuggestions({ text, caret, projectId, agentMention, members, onInsert }: ComposerSuggestionsInput): ComposerSuggestions {
+export function useComposerSuggestions({ text, caret, projectId, onInsert }: ComposerSuggestionsInput): ComposerSuggestions {
   const query = suggestionQueryAt(text, caret);
   const sources = useSuggestionSources(query, projectId);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -41,7 +38,7 @@ export function useComposerSuggestions({ text, caret, projectId, agentMention, m
   }
 
   const open = query !== null && query.start !== dismissedStart;
-  const suggestions = open ? matchSuggestions(query, { agentMention, members, ...sources }) : [];
+  const suggestions = open ? matchSuggestions(query, sources) : [];
   const active = Math.min(activeIndex, Math.max(suggestions.length - 1, 0));
 
   const choose = (suggestion: Suggestion) => {

@@ -41,7 +41,7 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
 | **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment, Q-49). |
 | **Turn** | One unit of agent work: a `reply` to messages or a `step`. One turn is open at a time per Thread. |
 | **Agent session** | A conversation inside an agent on the host's PC. A cache that saves context and cost; never the source of truth (T-5). |
-| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101). **Built provisionally, awaiting acceptance** of the proposed FR-THREAD-4 amendment; today the host's connector still runs every turn (T-6). |
+| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101): on the host's PC a participant's message waits until they hold the Thread; a server host runs anyone's, charged to them (T-6). **Built provisionally, awaiting acceptance** of the proposed FR-THREAD-4 amendment (R2). |
 | **Attached connector** | The one paired connector of the host that runs this Thread. |
 
 ## Decisions
@@ -114,7 +114,7 @@ entry kind names the versions it used where it used any; a message uses none.
   prompt version, [workflows.md W-5](workflows.md#w-5--definitions-pin-definitions-data-is-bound-at-run-time))
   and the bindings. **Frozen at each request:** the rendered input (T-4). Any later change
   is an explicit `settings_changed` entry, by the host.
-- **Settings** (host only): answering policy (T-6); route, as a default plus optional
+- **Settings** (host only): route, as a default plus optional
   routes per step key (FR-CONN-2); permission profile; the DMW tools and item kinds
   allowed in `reply` turns; agent instructions (a `prompt` version or none); history
   preamble method (T-5).
@@ -176,20 +176,30 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
   profile changes, when the host resets the session, and before the session's MCP token
   expires ([mcp-endpoint.md](mcp-endpoint.md#tokens)).
 
-### T-6 · When the agent answers
+### T-6 · Whose messages the agent answers
 
-- Thread setting `answering_policy`: `addressed_or_step_due` or `every_message`, chosen
-  by the host; new Threads take `[threads] default_answering_policy`, which ships as
-  `addressed_or_step_due` (Q-19, FR-THREAD-7).
-- A message addresses the agent when its mentions include the agent or its text contains
-  `[threads] agent_mention` (`@agent`). This is computed at append and stored.
-- **Pending messages:** messages on the path that no turn has covered and that the policy
-  counts. A covered message is released again only if its turn failed with
-  `provider_contact: none`.
-- While a turn is open, nothing new starts. Messages wait and are handed over together
-  in the next turn's `pending_messages` block, each with its entry number and author's
+**Built provisionally, awaiting acceptance** of FR-THREAD-3, 4 and 7 as amended (R2, K-01;
+F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-agent-f70-r2-k-01-2026-10-28).
+
+- **Every message is a request to the agent** (F70). People are not mentioned in chat; they
+  take part through the Workflow's person steps. A message's mentions are entry references
+  only (T-13).
+- **One sender per turn** (Q-101, R2). A reply turn hands over the uncovered messages of one
+  sender, in log order, and is that sender's request (`requested_by`). The next reply goes to
+  the first sender whose turn may run now.
+- **Where a sender's turn may run.** The attached connector runs the host's own turns. It runs
+  another participant's only when it serves participants: a server host on administrator-held
+  keys, whose payer rules charge the turn's causer (ADR-0023). On the host's PC a
+  participant's messages wait, shown as waiting, until they hold the Thread (hand-off or Take
+  over, T-9) and run them on their own connector. They hold up no one else. A participant's
+  explicit agent run is refused there (`permission_denied`, rule `own_route`).
+- **Step turns** carry the host's own uncovered messages only, so no one's request is
+  answered, or paid for, as another person's.
+- **Covered messages** come back only if their turn failed with `provider_contact: none`.
+- While a turn is open, nothing new starts. Messages wait and are handed over together in
+  the sender's next turn's `pending_messages` block, each with its entry number and author's
   display name. There is no steering into a running turn (ACP v1 has none; Q-19 answer).
-- With the default policy, talk between humans causes no LLM call.
+- Answering a person step never starts an LLM call.
 
 ### T-7 · The runner is a pure decision over the log
 
@@ -512,8 +522,6 @@ in [connector-protocol.md](connector-protocol.md#configuration) and
 
 | Setting | Default | Range |
 |---|---|---|
-| `default_answering_policy` | `addressed_or_step_due` | or `every_message` |
-| `agent_mention` | `@agent` | 2 to 32 characters |
 | `default_history_preamble` | `full_history@1` | a known preamble method |
 | `host_offline_grace_seconds` | 60 | ≥ 0 |
 | `reattach_on_reconnect` | true | |
@@ -1368,3 +1376,40 @@ Built provisionally, awaiting acceptance ([processes.md, As built: `run_tool`](p
 - The web app: a tool inserted with Add… or `@` is sent as a `tool` mention, and "Run ‹tool›
   yourself…" under the composer opens the tool's parameters and inputs (text as typed,
   other kinds as JSON) and requests the run. Its block names the tool.
+
+## As built: the chat is for the agent (F70, R2, K-01, 2026-10-28)
+
+Built provisionally, awaiting acceptance of FR-THREAD-3, 4, 6 and 7 as amended (R2; K-01's
+wording adjusted by R2 to Q-101). It supersedes OW-01's "the composer sends each with the
+agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
+
+- **The answering policy and the agent mention are gone.** `ThreadSettings.answering_policy`,
+  `[threads] default_answering_policy` and `[threads] agent_mention` are removed, and so is
+  the overview's `agent_mention`. A message's `mentions` are `EntryMention`s and `ToolMention`s
+  (W2-6) only; the HTTP body refuses people and the agent.
+- **Old logs mean what they meant.** Settings recorded before F70 have their
+  `answering_policy` read away. A message recorded before F70 keeps its `addresses_agent`;
+  `false` marks talk between people, which no turn answers, so going live on an old Thread
+  (the seeded saved runs end with such notes) starts no turn nobody asked for. Its mentions of
+  people and the agent are read away; the text still shows the name.
+- **Dispatch (R2).** `domain/answering.py` owns whose turn may run where (`runs_for`,
+  `replies`, `own_messages`, `waiting_for_sender`); `decide(view, outline,
+  serves_participants=…)` uses it, and the guard `require_own_route` refuses a participant's
+  explicit agent run on the host's PC. `services/turns/route_sharing.py` answers whether the
+  attached connector serves participants, asking server keys (`ParticipantRoutes`, connected
+  by `build_server_keys`): a connector is a server host when a key-use grant names it, a fact
+  the server holds, never the connector's own report. Without server keys, none does.
+- **Overview.** `GET /threads/{t}` names `serves_participants` and `waiting_for_sender` (entry
+  numbers). The web app marks a waiting message ("Waits until you take over…") and says so in
+  the composer for a participant who doesn't hold the Thread.
+- **Who answered** (F70). A reply's `turn_requested` names its sender (`requested_by`), so
+  the agent's answer shows the agent's avatar, badged and named ("Ada's agent") when it
+  answered another person.
+- **The composer.** `@` inserts documents, artifacts, tools and the writer's own memories
+  (personal scope only, Johannes, 28 Oct); `/` inserts skills and prompts. Artifacts, tools,
+  skills and prompts come from the library's one search (F38), so pinned libraries' items are
+  offered and a tool is inserted by the same reference Add… inserts.
+- **Not built here.** A host dismissing a participant's waiting message (R2's open choice,
+  recommended), lease timings (question 7 of 26 Oct, open), and person steps assigned to a
+  group (F18: groups don't exist in module A yet; curator review steps already go to their
+  curators).

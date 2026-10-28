@@ -165,7 +165,6 @@ class ServerKeysSettings(SettingsSection):
     trial: TrialGrantSettings
 
 
-AnsweringPolicyName = Literal["addressed_or_step_due", "every_message"]
 FRAME_HEADROOM_BYTES: Final = 64 * 1024
 """A frame holds a turn's input plus everything else in `turn.start` (connector-protocol.md)."""
 
@@ -173,8 +172,6 @@ FRAME_HEADROOM_BYTES: Final = 64 * 1024
 class ThreadsSettings(SettingsSection):
     """Threads (module C). See docs/components/threads.md, Configuration."""
 
-    default_answering_policy: AnsweringPolicyName
-    agent_mention: str = Field(min_length=2, max_length=32, pattern=r"^\S+$")
     default_history_preamble: str = Field(pattern=r"^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$")
     host_offline_grace_seconds: int = Field(ge=0)
     reattach_on_reconnect: bool

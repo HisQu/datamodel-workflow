@@ -73,7 +73,6 @@ export function SettingsChangedBody({ payload }: { payload: SettingsChangedPaylo
   return (
     <>
       {t("threads.events.settingsChanged", {
-        policy: t(`threads.answering.policies.${payload.settings.answering_policy}`),
         route: route === null ? t("threads.events.noRoute") : routeLabel(route, t),
         profile: payload.settings.permission_profile,
       })}

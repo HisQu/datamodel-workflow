@@ -74,6 +74,11 @@ export function readInteger(object: JsonObject, member: string): number {
   return value;
 }
 
+/** An array of integers, such as entry numbers. */
+export function readIntegers(object: JsonObject, member: string): number[] {
+  return readArray(object[member], `"${member}"`, (item) => readInteger({ [member]: item }, member));
+}
+
 export function readNullableInteger(object: JsonObject, member: string): number | null {
   return object[member] === null ? null : readInteger(object, member);
 }

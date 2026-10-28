@@ -12,7 +12,7 @@ import { lastNumberOf } from "../live/threadLog";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import type { TurnProgressView } from "../live/turnProgress";
 import { entryAnchor } from "./entryAnchors";
-import { logView, type TurnStep } from "./logBlocks";
+import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolCallGroupView from "./ToolCallGroupView";
 import ToolStepBlockView from "./ToolStepBlockView";
@@ -103,6 +103,7 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
               key={block.entry.number}
               entry={block.entry}
               turnStep={turnStepOf(block.entry, view.turnSteps)}
+              agentTurn={agentTurnOf(block.entry, view.agentTurns)}
               reviewed={block.entry.payload.kind === "human_input" ? view.reviewed.get(block.entry.payload.answers_entry) : undefined}
             />
           ),
@@ -114,6 +115,12 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
       <div ref={endRef} aria-hidden="true" className="h-px scroll-mb-[100vh]" />
     </div>
   );
+}
+
+/** The agent turn that wrote an answer or output, for who answered (F70). */
+function agentTurnOf(entry: ThreadEntry, agentTurns: ReadonlyMap<string, AgentTurn>): AgentTurn | null {
+  const { payload } = entry;
+  return payload.kind === "step_output" || payload.kind === "turn_finished" ? (agentTurns.get(payload.turn_id) ?? null) : null;
 }
 
 /** The step whose turn wrote an output, for its title. */

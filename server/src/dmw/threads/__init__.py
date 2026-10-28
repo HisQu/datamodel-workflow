@@ -57,7 +57,6 @@ from dmw.threads.domain.capability_basis import (
     TurnCapabilityBasis,
 )
 from dmw.threads.domain.entries import (
-    AgentMention,
     ChangeSetReviewAnswer,
     CorrectionBase,
     EntryMention,
@@ -67,7 +66,6 @@ from dmw.threads.domain.entries import (
     OutcomeNoticePayload,
     ReleaseAnswer,
     ThreadEntry,
-    UserMention,
     WorkflowEventKind,
 )
 from dmw.threads.domain.lifecycles import (
@@ -84,7 +82,7 @@ from dmw.threads.domain.placements import (
     ThreadPlacement,
 )
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
-from dmw.threads.domain.settings import AnsweringPolicy, ThreadBindings, ThreadSettings
+from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
@@ -223,12 +221,10 @@ __all__ = [
     "WEBSOCKET_SUBPROTOCOL",
     "ActiveTurn",
     "AgentMemoryPolicy",
-    "AgentMention",
     "AgentRoute",
     "AgentSetupKind",
     "AnnotationDraft",
     "AnnotationSet",
-    "AnsweringPolicy",
     "ApiKeyRoute",
     "ApiKind",
     "AuthenticatedConnectorIdentity",
@@ -386,7 +382,6 @@ __all__ = [
     "Unsubscribe",
     "UnsubscribeProject",
     "UsageSum",
-    "UserMention",
     "WorkflowEventKind",
     "WorkflowPick",
     "WorkflowSaving",

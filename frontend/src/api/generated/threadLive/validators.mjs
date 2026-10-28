@@ -535,9 +535,8 @@ function validate23(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate23.evaluated = { "dynamicProps": true, "dynamicItems": false };
-var schema42 = { "additionalProperties": false, "description": "The host's settings of one Thread.", "properties": { "agent_instructions": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "A `prompt` version that starts every fresh agent session, or none.", "title": "Agent Instructions" }, "agent_setup": { "$ref": "#/$defs/AgentSetupKind", "default": "extend", "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do." }, "answering_policy": { "$ref": "#/$defs/AnsweringPolicy" }, "fallback_routes": { "default": [], "description": "Routes a turn may fall back to, in order, when its own route has a refused key or no\ncredit left (Q-93). Empty: a turn runs on its own route or not at all.", "items": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, "maxItems": 8, "title": "Fallback Routes", "type": "array" }, "history_preamble": { "description": "How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`.", "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$", "title": "History Preamble", "type": "string" }, "host_pays_server_keys": { "default": false, "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).", "title": "Host Pays Server Keys", "type": "boolean" }, "permission_profile": { "description": "A profile name on the host's PC (connector.md CN-8).", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "reply_item_kinds": { "description": "Item kinds `propose_change_set` may touch in `reply` turns.", "items": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, "title": "Reply Item Kinds", "type": "array" }, "reply_tools": { "$ref": "#/$defs/TurnTools", "description": "DMW tools, skill servers and agent skills of `reply` turns." }, "route": { "anyOf": [{ "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, { "type": "null" }], "description": "The default route; `None` until the host picks one, and then no turn can run.", "title": "Route" }, "step_routes": { "description": "Routes for single step keys, overriding the default.", "maxProperties": 100, "patternProperties": { "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] } }, "title": "Step Routes", "type": "object" } }, "required": ["answering_policy", "route", "step_routes", "permission_profile", "reply_tools", "reply_item_kinds", "agent_instructions", "history_preamble"], "title": "ThreadSettings", "type": "object" };
+var schema42 = { "additionalProperties": false, "description": "The host's settings of one Thread.", "properties": { "agent_instructions": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "A `prompt` version that starts every fresh agent session, or none.", "title": "Agent Instructions" }, "agent_setup": { "$ref": "#/$defs/AgentSetupKind", "default": "extend", "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do." }, "fallback_routes": { "default": [], "description": "Routes a turn may fall back to, in order, when its own route has a refused key or no\ncredit left (Q-93). Empty: a turn runs on its own route or not at all.", "items": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, "maxItems": 8, "title": "Fallback Routes", "type": "array" }, "history_preamble": { "description": "How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`.", "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$", "title": "History Preamble", "type": "string" }, "host_pays_server_keys": { "default": false, "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).", "title": "Host Pays Server Keys", "type": "boolean" }, "permission_profile": { "description": "A profile name on the host's PC (connector.md CN-8).", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "reply_item_kinds": { "description": "Item kinds `propose_change_set` may touch in `reply` turns.", "items": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, "title": "Reply Item Kinds", "type": "array" }, "reply_tools": { "$ref": "#/$defs/TurnTools", "description": "DMW tools, skill servers and agent skills of `reply` turns." }, "route": { "anyOf": [{ "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, { "type": "null" }], "description": "The default route; `None` until the host picks one, and then no turn can run.", "title": "Route" }, "step_routes": { "description": "Routes for single step keys, overriding the default.", "maxProperties": 100, "patternProperties": { "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] } }, "title": "Step Routes", "type": "object" } }, "required": ["route", "step_routes", "permission_profile", "reply_tools", "reply_item_kinds", "agent_instructions", "history_preamble"], "title": "ThreadSettings", "type": "object" };
 var schema43 = { "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1).", "enum": ["extend", "dmw_only"], "title": "AgentSetupKind", "type": "string" };
-var schema44 = { "description": "When the agent answers (T-6).", "enum": ["addressed_or_step_due", "every_message"], "title": "AnsweringPolicy", "type": "string" };
 var func1 = Object.prototype.hasOwnProperty;
 var func2 = require_ucs2length().default;
 var pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "u");
@@ -557,7 +556,7 @@ function validate27(data, { instancePath = "", parentData, parentDataProperty, r
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.answering_policy === void 0 && (missing0 = "answering_policy") || data.route === void 0 && (missing0 = "route") || data.step_routes === void 0 && (missing0 = "step_routes") || data.permission_profile === void 0 && (missing0 = "permission_profile") || data.reply_tools === void 0 && (missing0 = "reply_tools") || data.reply_item_kinds === void 0 && (missing0 = "reply_item_kinds") || data.agent_instructions === void 0 && (missing0 = "agent_instructions") || data.history_preamble === void 0 && (missing0 = "history_preamble")) {
+      if (data.route === void 0 && (missing0 = "route") || data.step_routes === void 0 && (missing0 = "step_routes") || data.permission_profile === void 0 && (missing0 = "permission_profile") || data.reply_tools === void 0 && (missing0 = "reply_tools") || data.reply_item_kinds === void 0 && (missing0 = "reply_item_kinds") || data.agent_instructions === void 0 && (missing0 = "agent_instructions") || data.history_preamble === void 0 && (missing0 = "history_preamble")) {
         validate27.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -640,1306 +639,1289 @@ function validate27(data, { instancePath = "", parentData, parentDataProperty, r
               var valid0 = true;
             }
             if (valid0) {
-              if (data.answering_policy !== void 0) {
-                let data2 = data.answering_policy;
+              if (data.fallback_routes !== void 0) {
+                let data2 = data.fallback_routes;
                 const _errs11 = errors;
-                if (typeof data2 !== "string") {
-                  validate27.errors = [{ instancePath: instancePath + "/answering_policy", schemaPath: "#/$defs/AnsweringPolicy/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                  return false;
-                }
-                if (!(data2 === "addressed_or_step_due" || data2 === "every_message")) {
-                  validate27.errors = [{ instancePath: instancePath + "/answering_policy", schemaPath: "#/$defs/AnsweringPolicy/enum", keyword: "enum", params: { allowedValues: schema44.enum }, message: "must be equal to one of the allowed values" }];
-                  return false;
+                if (errors === _errs11) {
+                  if (Array.isArray(data2)) {
+                    if (data2.length > 8) {
+                      validate27.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" }];
+                      return false;
+                    } else {
+                      var valid3 = true;
+                      const len0 = data2.length;
+                      for (let i0 = 0; i0 < len0; i0++) {
+                        let data3 = data2[i0];
+                        const _errs13 = errors;
+                        const _errs14 = errors;
+                        let valid4 = false;
+                        let passing0 = null;
+                        const _errs15 = errors;
+                        const _errs16 = errors;
+                        if (errors === _errs16) {
+                          if (data3 && typeof data3 == "object" && !Array.isArray(data3)) {
+                            let missing1;
+                            if (data3.kind === void 0 && (missing1 = "kind") || data3.agent_id === void 0 && (missing1 = "agent_id") || data3.model_id === void 0 && (missing1 = "model_id")) {
+                              const err3 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
+                              if (vErrors === null) {
+                                vErrors = [err3];
+                              } else {
+                                vErrors.push(err3);
+                              }
+                              errors++;
+                            } else {
+                              if (data3.agent_id !== void 0) {
+                                let data4 = data3.agent_id;
+                                const _errs18 = errors;
+                                if (errors === _errs18) {
+                                  if (typeof data4 === "string") {
+                                    if (!pattern4.test(data4)) {
+                                      const err4 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                      if (vErrors === null) {
+                                        vErrors = [err4];
+                                      } else {
+                                        vErrors.push(err4);
+                                      }
+                                      errors++;
+                                    }
+                                  } else {
+                                    const err5 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err5];
+                                    } else {
+                                      vErrors.push(err5);
+                                    }
+                                    errors++;
+                                  }
+                                }
+                                var valid6 = _errs18 === errors;
+                              } else {
+                                var valid6 = true;
+                              }
+                              if (valid6) {
+                                if (data3.kind !== void 0) {
+                                  let data5 = data3.kind;
+                                  const _errs20 = errors;
+                                  if (typeof data5 !== "string") {
+                                    const err6 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err6];
+                                    } else {
+                                      vErrors.push(err6);
+                                    }
+                                    errors++;
+                                  }
+                                  if ("agent" !== data5) {
+                                    const err7 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+                                    if (vErrors === null) {
+                                      vErrors = [err7];
+                                    } else {
+                                      vErrors.push(err7);
+                                    }
+                                    errors++;
+                                  }
+                                  var valid6 = _errs20 === errors;
+                                } else {
+                                  var valid6 = true;
+                                }
+                                if (valid6) {
+                                  if (data3.model_id !== void 0) {
+                                    let data6 = data3.model_id;
+                                    const _errs22 = errors;
+                                    const _errs23 = errors;
+                                    let valid7 = false;
+                                    const _errs24 = errors;
+                                    if (errors === _errs24) {
+                                      if (typeof data6 === "string") {
+                                        if (func2(data6) > 200) {
+                                          const err8 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                          if (vErrors === null) {
+                                            vErrors = [err8];
+                                          } else {
+                                            vErrors.push(err8);
+                                          }
+                                          errors++;
+                                        } else {
+                                          if (func2(data6) < 1) {
+                                            const err9 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                            if (vErrors === null) {
+                                              vErrors = [err9];
+                                            } else {
+                                              vErrors.push(err9);
+                                            }
+                                            errors++;
+                                          }
+                                        }
+                                      } else {
+                                        const err10 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err10];
+                                        } else {
+                                          vErrors.push(err10);
+                                        }
+                                        errors++;
+                                      }
+                                    }
+                                    var _valid2 = _errs24 === errors;
+                                    valid7 = valid7 || _valid2;
+                                    const _errs26 = errors;
+                                    if (data6 !== null) {
+                                      const err11 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                      if (vErrors === null) {
+                                        vErrors = [err11];
+                                      } else {
+                                        vErrors.push(err11);
+                                      }
+                                      errors++;
+                                    }
+                                    var _valid2 = _errs26 === errors;
+                                    valid7 = valid7 || _valid2;
+                                    if (!valid7) {
+                                      const err12 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                      if (vErrors === null) {
+                                        vErrors = [err12];
+                                      } else {
+                                        vErrors.push(err12);
+                                      }
+                                      errors++;
+                                    } else {
+                                      errors = _errs23;
+                                      if (vErrors !== null) {
+                                        if (_errs23) {
+                                          vErrors.length = _errs23;
+                                        } else {
+                                          vErrors = null;
+                                        }
+                                      }
+                                    }
+                                    var valid6 = _errs22 === errors;
+                                  } else {
+                                    var valid6 = true;
+                                  }
+                                }
+                              }
+                            }
+                          } else {
+                            const err13 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            if (vErrors === null) {
+                              vErrors = [err13];
+                            } else {
+                              vErrors.push(err13);
+                            }
+                            errors++;
+                          }
+                        }
+                        var _valid1 = _errs15 === errors;
+                        if (_valid1) {
+                          valid4 = true;
+                          passing0 = 0;
+                          var props0 = {};
+                          props0.agent_id = true;
+                          props0.kind = true;
+                          props0.model_id = true;
+                        }
+                        const _errs28 = errors;
+                        const _errs29 = errors;
+                        if (errors === _errs29) {
+                          if (data3 && typeof data3 == "object" && !Array.isArray(data3)) {
+                            let missing2;
+                            if (data3.kind === void 0 && (missing2 = "kind") || data3.route_id === void 0 && (missing2 = "route_id") || data3.model_id === void 0 && (missing2 = "model_id")) {
+                              const err14 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
+                              if (vErrors === null) {
+                                vErrors = [err14];
+                              } else {
+                                vErrors.push(err14);
+                              }
+                              errors++;
+                            } else {
+                              if (data3.kind !== void 0) {
+                                let data7 = data3.kind;
+                                const _errs31 = errors;
+                                if (typeof data7 !== "string") {
+                                  const err15 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                  if (vErrors === null) {
+                                    vErrors = [err15];
+                                  } else {
+                                    vErrors.push(err15);
+                                  }
+                                  errors++;
+                                }
+                                if ("api_key" !== data7) {
+                                  const err16 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
+                                  if (vErrors === null) {
+                                    vErrors = [err16];
+                                  } else {
+                                    vErrors.push(err16);
+                                  }
+                                  errors++;
+                                }
+                                var valid9 = _errs31 === errors;
+                              } else {
+                                var valid9 = true;
+                              }
+                              if (valid9) {
+                                if (data3.model_id !== void 0) {
+                                  let data8 = data3.model_id;
+                                  const _errs33 = errors;
+                                  if (errors === _errs33) {
+                                    if (typeof data8 === "string") {
+                                      if (func2(data8) > 200) {
+                                        const err17 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                        if (vErrors === null) {
+                                          vErrors = [err17];
+                                        } else {
+                                          vErrors.push(err17);
+                                        }
+                                        errors++;
+                                      } else {
+                                        if (func2(data8) < 1) {
+                                          const err18 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                          if (vErrors === null) {
+                                            vErrors = [err18];
+                                          } else {
+                                            vErrors.push(err18);
+                                          }
+                                          errors++;
+                                        }
+                                      }
+                                    } else {
+                                      const err19 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                      if (vErrors === null) {
+                                        vErrors = [err19];
+                                      } else {
+                                        vErrors.push(err19);
+                                      }
+                                      errors++;
+                                    }
+                                  }
+                                  var valid9 = _errs33 === errors;
+                                } else {
+                                  var valid9 = true;
+                                }
+                                if (valid9) {
+                                  if (data3.route_id !== void 0) {
+                                    let data9 = data3.route_id;
+                                    const _errs35 = errors;
+                                    if (errors === _errs35) {
+                                      if (typeof data9 === "string") {
+                                        if (!pattern4.test(data9)) {
+                                          const err20 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                          if (vErrors === null) {
+                                            vErrors = [err20];
+                                          } else {
+                                            vErrors.push(err20);
+                                          }
+                                          errors++;
+                                        }
+                                      } else {
+                                        const err21 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err21];
+                                        } else {
+                                          vErrors.push(err21);
+                                        }
+                                        errors++;
+                                      }
+                                    }
+                                    var valid9 = _errs35 === errors;
+                                  } else {
+                                    var valid9 = true;
+                                  }
+                                }
+                              }
+                            }
+                          } else {
+                            const err22 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            if (vErrors === null) {
+                              vErrors = [err22];
+                            } else {
+                              vErrors.push(err22);
+                            }
+                            errors++;
+                          }
+                        }
+                        var _valid1 = _errs28 === errors;
+                        if (_valid1 && valid4) {
+                          valid4 = false;
+                          passing0 = [passing0, 1];
+                        } else {
+                          if (_valid1) {
+                            valid4 = true;
+                            passing0 = 1;
+                            if (props0 !== true) {
+                              props0 = props0 || {};
+                              props0.kind = true;
+                              props0.model_id = true;
+                              props0.route_id = true;
+                            }
+                          }
+                        }
+                        if (!valid4) {
+                          const err23 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/properties/fallback_routes/items/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+                          if (vErrors === null) {
+                            vErrors = [err23];
+                          } else {
+                            vErrors.push(err23);
+                          }
+                          errors++;
+                          validate27.errors = vErrors;
+                          return false;
+                        } else {
+                          errors = _errs14;
+                          if (vErrors !== null) {
+                            if (_errs14) {
+                              vErrors.length = _errs14;
+                            } else {
+                              vErrors = null;
+                            }
+                          }
+                        }
+                        var valid3 = _errs13 === errors;
+                        if (!valid3) {
+                          break;
+                        }
+                      }
+                    }
+                  } else {
+                    validate27.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    return false;
+                  }
                 }
                 var valid0 = _errs11 === errors;
               } else {
                 var valid0 = true;
               }
               if (valid0) {
-                if (data.fallback_routes !== void 0) {
-                  let data3 = data.fallback_routes;
-                  const _errs14 = errors;
-                  if (errors === _errs14) {
-                    if (Array.isArray(data3)) {
-                      if (data3.length > 8) {
-                        validate27.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" }];
+                if (data.history_preamble !== void 0) {
+                  let data10 = data.history_preamble;
+                  const _errs37 = errors;
+                  if (errors === _errs37) {
+                    if (typeof data10 === "string") {
+                      if (!pattern6.test(data10)) {
+                        validate27.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"' }];
                         return false;
-                      } else {
-                        var valid4 = true;
-                        const len0 = data3.length;
-                        for (let i0 = 0; i0 < len0; i0++) {
-                          let data4 = data3[i0];
-                          const _errs16 = errors;
-                          const _errs17 = errors;
-                          let valid5 = false;
-                          let passing0 = null;
-                          const _errs18 = errors;
-                          const _errs19 = errors;
-                          if (errors === _errs19) {
-                            if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
-                              let missing1;
-                              if (data4.kind === void 0 && (missing1 = "kind") || data4.agent_id === void 0 && (missing1 = "agent_id") || data4.model_id === void 0 && (missing1 = "model_id")) {
-                                const err3 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
-                                if (vErrors === null) {
-                                  vErrors = [err3];
-                                } else {
-                                  vErrors.push(err3);
-                                }
-                                errors++;
-                              } else {
-                                if (data4.agent_id !== void 0) {
-                                  let data5 = data4.agent_id;
-                                  const _errs21 = errors;
-                                  if (errors === _errs21) {
-                                    if (typeof data5 === "string") {
-                                      if (!pattern4.test(data5)) {
-                                        const err4 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                        if (vErrors === null) {
-                                          vErrors = [err4];
-                                        } else {
-                                          vErrors.push(err4);
-                                        }
-                                        errors++;
-                                      }
-                                    } else {
-                                      const err5 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                      if (vErrors === null) {
-                                        vErrors = [err5];
-                                      } else {
-                                        vErrors.push(err5);
-                                      }
-                                      errors++;
-                                    }
-                                  }
-                                  var valid7 = _errs21 === errors;
-                                } else {
-                                  var valid7 = true;
-                                }
-                                if (valid7) {
-                                  if (data4.kind !== void 0) {
-                                    let data6 = data4.kind;
-                                    const _errs23 = errors;
-                                    if (typeof data6 !== "string") {
-                                      const err6 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                      if (vErrors === null) {
-                                        vErrors = [err6];
-                                      } else {
-                                        vErrors.push(err6);
-                                      }
-                                      errors++;
-                                    }
-                                    if ("agent" !== data6) {
-                                      const err7 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
-                                      if (vErrors === null) {
-                                        vErrors = [err7];
-                                      } else {
-                                        vErrors.push(err7);
-                                      }
-                                      errors++;
-                                    }
-                                    var valid7 = _errs23 === errors;
-                                  } else {
-                                    var valid7 = true;
-                                  }
-                                  if (valid7) {
-                                    if (data4.model_id !== void 0) {
-                                      let data7 = data4.model_id;
-                                      const _errs25 = errors;
-                                      const _errs26 = errors;
-                                      let valid8 = false;
-                                      const _errs27 = errors;
-                                      if (errors === _errs27) {
-                                        if (typeof data7 === "string") {
-                                          if (func2(data7) > 200) {
-                                            const err8 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                            if (vErrors === null) {
-                                              vErrors = [err8];
-                                            } else {
-                                              vErrors.push(err8);
-                                            }
-                                            errors++;
-                                          } else {
-                                            if (func2(data7) < 1) {
-                                              const err9 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                              if (vErrors === null) {
-                                                vErrors = [err9];
-                                              } else {
-                                                vErrors.push(err9);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                        } else {
-                                          const err10 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err10];
-                                          } else {
-                                            vErrors.push(err10);
-                                          }
-                                          errors++;
-                                        }
-                                      }
-                                      var _valid2 = _errs27 === errors;
-                                      valid8 = valid8 || _valid2;
-                                      const _errs29 = errors;
-                                      if (data7 !== null) {
-                                        const err11 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                        if (vErrors === null) {
-                                          vErrors = [err11];
-                                        } else {
-                                          vErrors.push(err11);
-                                        }
-                                        errors++;
-                                      }
-                                      var _valid2 = _errs29 === errors;
-                                      valid8 = valid8 || _valid2;
-                                      if (!valid8) {
-                                        const err12 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                        if (vErrors === null) {
-                                          vErrors = [err12];
-                                        } else {
-                                          vErrors.push(err12);
-                                        }
-                                        errors++;
-                                      } else {
-                                        errors = _errs26;
-                                        if (vErrors !== null) {
-                                          if (_errs26) {
-                                            vErrors.length = _errs26;
-                                          } else {
-                                            vErrors = null;
-                                          }
-                                        }
-                                      }
-                                      var valid7 = _errs25 === errors;
-                                    } else {
-                                      var valid7 = true;
-                                    }
-                                  }
-                                }
-                              }
-                            } else {
-                              const err13 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                              if (vErrors === null) {
-                                vErrors = [err13];
-                              } else {
-                                vErrors.push(err13);
-                              }
-                              errors++;
-                            }
-                          }
-                          var _valid1 = _errs18 === errors;
-                          if (_valid1) {
-                            valid5 = true;
-                            passing0 = 0;
-                            var props0 = {};
-                            props0.agent_id = true;
-                            props0.kind = true;
-                            props0.model_id = true;
-                          }
-                          const _errs31 = errors;
-                          const _errs32 = errors;
-                          if (errors === _errs32) {
-                            if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
-                              let missing2;
-                              if (data4.kind === void 0 && (missing2 = "kind") || data4.route_id === void 0 && (missing2 = "route_id") || data4.model_id === void 0 && (missing2 = "model_id")) {
-                                const err14 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
-                                if (vErrors === null) {
-                                  vErrors = [err14];
-                                } else {
-                                  vErrors.push(err14);
-                                }
-                                errors++;
-                              } else {
-                                if (data4.kind !== void 0) {
-                                  let data8 = data4.kind;
-                                  const _errs34 = errors;
-                                  if (typeof data8 !== "string") {
-                                    const err15 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                    if (vErrors === null) {
-                                      vErrors = [err15];
-                                    } else {
-                                      vErrors.push(err15);
-                                    }
-                                    errors++;
-                                  }
-                                  if ("api_key" !== data8) {
-                                    const err16 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
-                                    if (vErrors === null) {
-                                      vErrors = [err16];
-                                    } else {
-                                      vErrors.push(err16);
-                                    }
-                                    errors++;
-                                  }
-                                  var valid10 = _errs34 === errors;
-                                } else {
-                                  var valid10 = true;
-                                }
-                                if (valid10) {
-                                  if (data4.model_id !== void 0) {
-                                    let data9 = data4.model_id;
-                                    const _errs36 = errors;
-                                    if (errors === _errs36) {
-                                      if (typeof data9 === "string") {
-                                        if (func2(data9) > 200) {
-                                          const err17 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                          if (vErrors === null) {
-                                            vErrors = [err17];
-                                          } else {
-                                            vErrors.push(err17);
-                                          }
-                                          errors++;
-                                        } else {
-                                          if (func2(data9) < 1) {
-                                            const err18 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                            if (vErrors === null) {
-                                              vErrors = [err18];
-                                            } else {
-                                              vErrors.push(err18);
-                                            }
-                                            errors++;
-                                          }
-                                        }
-                                      } else {
-                                        const err19 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                        if (vErrors === null) {
-                                          vErrors = [err19];
-                                        } else {
-                                          vErrors.push(err19);
-                                        }
-                                        errors++;
-                                      }
-                                    }
-                                    var valid10 = _errs36 === errors;
-                                  } else {
-                                    var valid10 = true;
-                                  }
-                                  if (valid10) {
-                                    if (data4.route_id !== void 0) {
-                                      let data10 = data4.route_id;
-                                      const _errs38 = errors;
-                                      if (errors === _errs38) {
-                                        if (typeof data10 === "string") {
-                                          if (!pattern4.test(data10)) {
-                                            const err20 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                            if (vErrors === null) {
-                                              vErrors = [err20];
-                                            } else {
-                                              vErrors.push(err20);
-                                            }
-                                            errors++;
-                                          }
-                                        } else {
-                                          const err21 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err21];
-                                          } else {
-                                            vErrors.push(err21);
-                                          }
-                                          errors++;
-                                        }
-                                      }
-                                      var valid10 = _errs38 === errors;
-                                    } else {
-                                      var valid10 = true;
-                                    }
-                                  }
-                                }
-                              }
-                            } else {
-                              const err22 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                              if (vErrors === null) {
-                                vErrors = [err22];
-                              } else {
-                                vErrors.push(err22);
-                              }
-                              errors++;
-                            }
-                          }
-                          var _valid1 = _errs31 === errors;
-                          if (_valid1 && valid5) {
-                            valid5 = false;
-                            passing0 = [passing0, 1];
-                          } else {
-                            if (_valid1) {
-                              valid5 = true;
-                              passing0 = 1;
-                              if (props0 !== true) {
-                                props0 = props0 || {};
-                                props0.kind = true;
-                                props0.model_id = true;
-                                props0.route_id = true;
-                              }
-                            }
-                          }
-                          if (!valid5) {
-                            const err23 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/properties/fallback_routes/items/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
-                            if (vErrors === null) {
-                              vErrors = [err23];
-                            } else {
-                              vErrors.push(err23);
-                            }
-                            errors++;
-                            validate27.errors = vErrors;
-                            return false;
-                          } else {
-                            errors = _errs17;
-                            if (vErrors !== null) {
-                              if (_errs17) {
-                                vErrors.length = _errs17;
-                              } else {
-                                vErrors = null;
-                              }
-                            }
-                          }
-                          var valid4 = _errs16 === errors;
-                          if (!valid4) {
-                            break;
-                          }
-                        }
                       }
                     } else {
-                      validate27.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                      validate27.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
-                  var valid0 = _errs14 === errors;
+                  var valid0 = _errs37 === errors;
                 } else {
                   var valid0 = true;
                 }
                 if (valid0) {
-                  if (data.history_preamble !== void 0) {
-                    let data11 = data.history_preamble;
-                    const _errs40 = errors;
-                    if (errors === _errs40) {
-                      if (typeof data11 === "string") {
-                        if (!pattern6.test(data11)) {
-                          validate27.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"' }];
-                          return false;
-                        }
-                      } else {
-                        validate27.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                        return false;
-                      }
+                  if (data.host_pays_server_keys !== void 0) {
+                    const _errs39 = errors;
+                    if (typeof data.host_pays_server_keys !== "boolean") {
+                      validate27.errors = [{ instancePath: instancePath + "/host_pays_server_keys", schemaPath: "#/properties/host_pays_server_keys/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                      return false;
                     }
-                    var valid0 = _errs40 === errors;
+                    var valid0 = _errs39 === errors;
                   } else {
                     var valid0 = true;
                   }
                   if (valid0) {
-                    if (data.host_pays_server_keys !== void 0) {
-                      const _errs42 = errors;
-                      if (typeof data.host_pays_server_keys !== "boolean") {
-                        validate27.errors = [{ instancePath: instancePath + "/host_pays_server_keys", schemaPath: "#/properties/host_pays_server_keys/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
-                        return false;
+                    if (data.permission_profile !== void 0) {
+                      let data12 = data.permission_profile;
+                      const _errs41 = errors;
+                      if (errors === _errs41) {
+                        if (typeof data12 === "string") {
+                          if (!pattern4.test(data12)) {
+                            validate27.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                            return false;
+                          }
+                        } else {
+                          validate27.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          return false;
+                        }
                       }
-                      var valid0 = _errs42 === errors;
+                      var valid0 = _errs41 === errors;
                     } else {
                       var valid0 = true;
                     }
                     if (valid0) {
-                      if (data.permission_profile !== void 0) {
-                        let data13 = data.permission_profile;
-                        const _errs44 = errors;
-                        if (errors === _errs44) {
-                          if (typeof data13 === "string") {
-                            if (!pattern4.test(data13)) {
-                              validate27.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
-                              return false;
+                      if (data.reply_item_kinds !== void 0) {
+                        let data13 = data.reply_item_kinds;
+                        const _errs43 = errors;
+                        if (errors === _errs43) {
+                          if (Array.isArray(data13)) {
+                            var valid10 = true;
+                            const len1 = data13.length;
+                            for (let i1 = 0; i1 < len1; i1++) {
+                              let data14 = data13[i1];
+                              const _errs45 = errors;
+                              if (errors === _errs45) {
+                                if (typeof data14 === "string") {
+                                  if (!pattern8.test(data14)) {
+                                    validate27.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                                    return false;
+                                  }
+                                } else {
+                                  validate27.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  return false;
+                                }
+                              }
+                              var valid10 = _errs45 === errors;
+                              if (!valid10) {
+                                break;
+                              }
                             }
                           } else {
-                            validate27.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                            validate27.errors = [{ instancePath: instancePath + "/reply_item_kinds", schemaPath: "#/properties/reply_item_kinds/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
-                        var valid0 = _errs44 === errors;
+                        var valid0 = _errs43 === errors;
                       } else {
                         var valid0 = true;
                       }
                       if (valid0) {
-                        if (data.reply_item_kinds !== void 0) {
-                          let data14 = data.reply_item_kinds;
-                          const _errs46 = errors;
-                          if (errors === _errs46) {
-                            if (Array.isArray(data14)) {
-                              var valid11 = true;
-                              const len1 = data14.length;
-                              for (let i1 = 0; i1 < len1; i1++) {
-                                let data15 = data14[i1];
-                                const _errs48 = errors;
-                                if (errors === _errs48) {
-                                  if (typeof data15 === "string") {
-                                    if (!pattern8.test(data15)) {
-                                      validate27.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                        if (data.reply_tools !== void 0) {
+                          let data15 = data.reply_tools;
+                          const _errs47 = errors;
+                          const _errs48 = errors;
+                          if (errors === _errs48) {
+                            if (data15 && typeof data15 == "object" && !Array.isArray(data15)) {
+                              let missing3;
+                              if (data15.dmw === void 0 && (missing3 = "dmw") || data15.skill_servers === void 0 && (missing3 = "skill_servers") || data15.agent_skills === void 0 && (missing3 = "agent_skills")) {
+                                validate27.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
+                                return false;
+                              } else {
+                                if (data15.agent_skills !== void 0) {
+                                  let data16 = data15.agent_skills;
+                                  const _errs50 = errors;
+                                  if (errors === _errs50) {
+                                    if (Array.isArray(data16)) {
+                                      var valid13 = true;
+                                      const len2 = data16.length;
+                                      for (let i2 = 0; i2 < len2; i2++) {
+                                        let data17 = data16[i2];
+                                        const _errs52 = errors;
+                                        if (errors === _errs52) {
+                                          if (typeof data17 === "string") {
+                                            if (!pattern4.test(data17)) {
+                                              validate27.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                                              return false;
+                                            }
+                                          } else {
+                                            validate27.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            return false;
+                                          }
+                                        }
+                                        var valid13 = _errs52 === errors;
+                                        if (!valid13) {
+                                          break;
+                                        }
+                                      }
+                                    } else {
+                                      validate27.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills", schemaPath: "#/$defs/TurnTools/properties/agent_skills/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                       return false;
                                     }
-                                  } else {
-                                    validate27.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                    return false;
                                   }
-                                }
-                                var valid11 = _errs48 === errors;
-                                if (!valid11) {
-                                  break;
-                                }
-                              }
-                            } else {
-                              validate27.errors = [{ instancePath: instancePath + "/reply_item_kinds", schemaPath: "#/properties/reply_item_kinds/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                              return false;
-                            }
-                          }
-                          var valid0 = _errs46 === errors;
-                        } else {
-                          var valid0 = true;
-                        }
-                        if (valid0) {
-                          if (data.reply_tools !== void 0) {
-                            let data16 = data.reply_tools;
-                            const _errs50 = errors;
-                            const _errs51 = errors;
-                            if (errors === _errs51) {
-                              if (data16 && typeof data16 == "object" && !Array.isArray(data16)) {
-                                let missing3;
-                                if (data16.dmw === void 0 && (missing3 = "dmw") || data16.skill_servers === void 0 && (missing3 = "skill_servers") || data16.agent_skills === void 0 && (missing3 = "agent_skills")) {
-                                  validate27.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
-                                  return false;
+                                  var valid12 = _errs50 === errors;
                                 } else {
-                                  if (data16.agent_skills !== void 0) {
-                                    let data17 = data16.agent_skills;
-                                    const _errs53 = errors;
-                                    if (errors === _errs53) {
-                                      if (Array.isArray(data17)) {
+                                  var valid12 = true;
+                                }
+                                if (valid12) {
+                                  if (data15.dmw !== void 0) {
+                                    let data18 = data15.dmw;
+                                    const _errs54 = errors;
+                                    if (errors === _errs54) {
+                                      if (Array.isArray(data18)) {
                                         var valid14 = true;
-                                        const len2 = data17.length;
-                                        for (let i2 = 0; i2 < len2; i2++) {
-                                          let data18 = data17[i2];
-                                          const _errs55 = errors;
-                                          if (errors === _errs55) {
-                                            if (typeof data18 === "string") {
-                                              if (!pattern4.test(data18)) {
-                                                validate27.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                                        const len3 = data18.length;
+                                        for (let i3 = 0; i3 < len3; i3++) {
+                                          let data19 = data18[i3];
+                                          const _errs56 = errors;
+                                          if (errors === _errs56) {
+                                            if (typeof data19 === "string") {
+                                              if (!pattern8.test(data19)) {
+                                                validate27.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
                                                 return false;
                                               }
                                             } else {
-                                              validate27.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate27.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                           }
-                                          var valid14 = _errs55 === errors;
+                                          var valid14 = _errs56 === errors;
                                           if (!valid14) {
                                             break;
                                           }
                                         }
                                       } else {
-                                        validate27.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills", schemaPath: "#/$defs/TurnTools/properties/agent_skills/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                        validate27.errors = [{ instancePath: instancePath + "/reply_tools/dmw", schemaPath: "#/$defs/TurnTools/properties/dmw/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                         return false;
                                       }
                                     }
-                                    var valid13 = _errs53 === errors;
+                                    var valid12 = _errs54 === errors;
                                   } else {
-                                    var valid13 = true;
+                                    var valid12 = true;
                                   }
-                                  if (valid13) {
-                                    if (data16.dmw !== void 0) {
-                                      let data19 = data16.dmw;
-                                      const _errs57 = errors;
-                                      if (errors === _errs57) {
-                                        if (Array.isArray(data19)) {
+                                  if (valid12) {
+                                    if (data15.skill_servers !== void 0) {
+                                      let data20 = data15.skill_servers;
+                                      const _errs58 = errors;
+                                      if (errors === _errs58) {
+                                        if (Array.isArray(data20)) {
                                           var valid15 = true;
-                                          const len3 = data19.length;
-                                          for (let i3 = 0; i3 < len3; i3++) {
-                                            let data20 = data19[i3];
-                                            const _errs59 = errors;
-                                            if (errors === _errs59) {
-                                              if (typeof data20 === "string") {
-                                                if (!pattern8.test(data20)) {
-                                                  validate27.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                                          const len4 = data20.length;
+                                          for (let i4 = 0; i4 < len4; i4++) {
+                                            let data21 = data20[i4];
+                                            const _errs60 = errors;
+                                            if (errors === _errs60) {
+                                              if (typeof data21 === "string") {
+                                                if (!pattern4.test(data21)) {
+                                                  validate27.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
                                                   return false;
                                                 }
                                               } else {
-                                                validate27.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate27.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                             }
-                                            var valid15 = _errs59 === errors;
+                                            var valid15 = _errs60 === errors;
                                             if (!valid15) {
                                               break;
                                             }
                                           }
                                         } else {
-                                          validate27.errors = [{ instancePath: instancePath + "/reply_tools/dmw", schemaPath: "#/$defs/TurnTools/properties/dmw/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                          validate27.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers", schemaPath: "#/$defs/TurnTools/properties/skill_servers/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                           return false;
                                         }
                                       }
-                                      var valid13 = _errs57 === errors;
+                                      var valid12 = _errs58 === errors;
                                     } else {
-                                      var valid13 = true;
+                                      var valid12 = true;
                                     }
-                                    if (valid13) {
-                                      if (data16.skill_servers !== void 0) {
-                                        let data21 = data16.skill_servers;
-                                        const _errs61 = errors;
-                                        if (errors === _errs61) {
-                                          if (Array.isArray(data21)) {
-                                            var valid16 = true;
-                                            const len4 = data21.length;
-                                            for (let i4 = 0; i4 < len4; i4++) {
-                                              let data22 = data21[i4];
-                                              const _errs63 = errors;
-                                              if (errors === _errs63) {
-                                                if (typeof data22 === "string") {
-                                                  if (!pattern4.test(data22)) {
-                                                    validate27.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
-                                                    return false;
-                                                  }
-                                                } else {
-                                                  validate27.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                                  return false;
-                                                }
+                                  }
+                                }
+                              }
+                            } else {
+                              validate27.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                              return false;
+                            }
+                          }
+                          var valid0 = _errs47 === errors;
+                        } else {
+                          var valid0 = true;
+                        }
+                        if (valid0) {
+                          if (data.route !== void 0) {
+                            let data22 = data.route;
+                            const _errs62 = errors;
+                            const _errs63 = errors;
+                            let valid16 = false;
+                            const _errs64 = errors;
+                            const _errs65 = errors;
+                            let valid17 = false;
+                            let passing1 = null;
+                            const _errs66 = errors;
+                            const _errs67 = errors;
+                            if (errors === _errs67) {
+                              if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
+                                let missing4;
+                                if (data22.kind === void 0 && (missing4 = "kind") || data22.agent_id === void 0 && (missing4 = "agent_id") || data22.model_id === void 0 && (missing4 = "model_id")) {
+                                  const err24 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" };
+                                  if (vErrors === null) {
+                                    vErrors = [err24];
+                                  } else {
+                                    vErrors.push(err24);
+                                  }
+                                  errors++;
+                                } else {
+                                  if (data22.agent_id !== void 0) {
+                                    let data23 = data22.agent_id;
+                                    const _errs69 = errors;
+                                    if (errors === _errs69) {
+                                      if (typeof data23 === "string") {
+                                        if (!pattern4.test(data23)) {
+                                          const err25 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                          if (vErrors === null) {
+                                            vErrors = [err25];
+                                          } else {
+                                            vErrors.push(err25);
+                                          }
+                                          errors++;
+                                        }
+                                      } else {
+                                        const err26 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err26];
+                                        } else {
+                                          vErrors.push(err26);
+                                        }
+                                        errors++;
+                                      }
+                                    }
+                                    var valid19 = _errs69 === errors;
+                                  } else {
+                                    var valid19 = true;
+                                  }
+                                  if (valid19) {
+                                    if (data22.kind !== void 0) {
+                                      let data24 = data22.kind;
+                                      const _errs71 = errors;
+                                      if (typeof data24 !== "string") {
+                                        const err27 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err27];
+                                        } else {
+                                          vErrors.push(err27);
+                                        }
+                                        errors++;
+                                      }
+                                      if ("agent" !== data24) {
+                                        const err28 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+                                        if (vErrors === null) {
+                                          vErrors = [err28];
+                                        } else {
+                                          vErrors.push(err28);
+                                        }
+                                        errors++;
+                                      }
+                                      var valid19 = _errs71 === errors;
+                                    } else {
+                                      var valid19 = true;
+                                    }
+                                    if (valid19) {
+                                      if (data22.model_id !== void 0) {
+                                        let data25 = data22.model_id;
+                                        const _errs73 = errors;
+                                        const _errs74 = errors;
+                                        let valid20 = false;
+                                        const _errs75 = errors;
+                                        if (errors === _errs75) {
+                                          if (typeof data25 === "string") {
+                                            if (func2(data25) > 200) {
+                                              const err29 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                              if (vErrors === null) {
+                                                vErrors = [err29];
+                                              } else {
+                                                vErrors.push(err29);
                                               }
-                                              var valid16 = _errs63 === errors;
-                                              if (!valid16) {
-                                                break;
+                                              errors++;
+                                            } else {
+                                              if (func2(data25) < 1) {
+                                                const err30 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                if (vErrors === null) {
+                                                  vErrors = [err30];
+                                                } else {
+                                                  vErrors.push(err30);
+                                                }
+                                                errors++;
                                               }
                                             }
                                           } else {
-                                            validate27.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers", schemaPath: "#/$defs/TurnTools/properties/skill_servers/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                            return false;
+                                            const err31 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                            if (vErrors === null) {
+                                              vErrors = [err31];
+                                            } else {
+                                              vErrors.push(err31);
+                                            }
+                                            errors++;
                                           }
                                         }
-                                        var valid13 = _errs61 === errors;
+                                        var _valid5 = _errs75 === errors;
+                                        valid20 = valid20 || _valid5;
+                                        const _errs77 = errors;
+                                        if (data25 !== null) {
+                                          const err32 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                          if (vErrors === null) {
+                                            vErrors = [err32];
+                                          } else {
+                                            vErrors.push(err32);
+                                          }
+                                          errors++;
+                                        }
+                                        var _valid5 = _errs77 === errors;
+                                        valid20 = valid20 || _valid5;
+                                        if (!valid20) {
+                                          const err33 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                          if (vErrors === null) {
+                                            vErrors = [err33];
+                                          } else {
+                                            vErrors.push(err33);
+                                          }
+                                          errors++;
+                                        } else {
+                                          errors = _errs74;
+                                          if (vErrors !== null) {
+                                            if (_errs74) {
+                                              vErrors.length = _errs74;
+                                            } else {
+                                              vErrors = null;
+                                            }
+                                          }
+                                        }
+                                        var valid19 = _errs73 === errors;
                                       } else {
-                                        var valid13 = true;
+                                        var valid19 = true;
                                       }
                                     }
                                   }
                                 }
                               } else {
-                                validate27.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
-                                return false;
+                                const err34 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                                if (vErrors === null) {
+                                  vErrors = [err34];
+                                } else {
+                                  vErrors.push(err34);
+                                }
+                                errors++;
                               }
                             }
-                            var valid0 = _errs50 === errors;
+                            var _valid4 = _errs66 === errors;
+                            if (_valid4) {
+                              valid17 = true;
+                              passing1 = 0;
+                              var props1 = {};
+                              props1.agent_id = true;
+                              props1.kind = true;
+                              props1.model_id = true;
+                            }
+                            const _errs79 = errors;
+                            const _errs80 = errors;
+                            if (errors === _errs80) {
+                              if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
+                                let missing5;
+                                if (data22.kind === void 0 && (missing5 = "kind") || data22.route_id === void 0 && (missing5 = "route_id") || data22.model_id === void 0 && (missing5 = "model_id")) {
+                                  const err35 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" };
+                                  if (vErrors === null) {
+                                    vErrors = [err35];
+                                  } else {
+                                    vErrors.push(err35);
+                                  }
+                                  errors++;
+                                } else {
+                                  if (data22.kind !== void 0) {
+                                    let data26 = data22.kind;
+                                    const _errs82 = errors;
+                                    if (typeof data26 !== "string") {
+                                      const err36 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                      if (vErrors === null) {
+                                        vErrors = [err36];
+                                      } else {
+                                        vErrors.push(err36);
+                                      }
+                                      errors++;
+                                    }
+                                    if ("api_key" !== data26) {
+                                      const err37 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
+                                      if (vErrors === null) {
+                                        vErrors = [err37];
+                                      } else {
+                                        vErrors.push(err37);
+                                      }
+                                      errors++;
+                                    }
+                                    var valid22 = _errs82 === errors;
+                                  } else {
+                                    var valid22 = true;
+                                  }
+                                  if (valid22) {
+                                    if (data22.model_id !== void 0) {
+                                      let data27 = data22.model_id;
+                                      const _errs84 = errors;
+                                      if (errors === _errs84) {
+                                        if (typeof data27 === "string") {
+                                          if (func2(data27) > 200) {
+                                            const err38 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                            if (vErrors === null) {
+                                              vErrors = [err38];
+                                            } else {
+                                              vErrors.push(err38);
+                                            }
+                                            errors++;
+                                          } else {
+                                            if (func2(data27) < 1) {
+                                              const err39 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                              if (vErrors === null) {
+                                                vErrors = [err39];
+                                              } else {
+                                                vErrors.push(err39);
+                                              }
+                                              errors++;
+                                            }
+                                          }
+                                        } else {
+                                          const err40 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                          if (vErrors === null) {
+                                            vErrors = [err40];
+                                          } else {
+                                            vErrors.push(err40);
+                                          }
+                                          errors++;
+                                        }
+                                      }
+                                      var valid22 = _errs84 === errors;
+                                    } else {
+                                      var valid22 = true;
+                                    }
+                                    if (valid22) {
+                                      if (data22.route_id !== void 0) {
+                                        let data28 = data22.route_id;
+                                        const _errs86 = errors;
+                                        if (errors === _errs86) {
+                                          if (typeof data28 === "string") {
+                                            if (!pattern4.test(data28)) {
+                                              const err41 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                              if (vErrors === null) {
+                                                vErrors = [err41];
+                                              } else {
+                                                vErrors.push(err41);
+                                              }
+                                              errors++;
+                                            }
+                                          } else {
+                                            const err42 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                            if (vErrors === null) {
+                                              vErrors = [err42];
+                                            } else {
+                                              vErrors.push(err42);
+                                            }
+                                            errors++;
+                                          }
+                                        }
+                                        var valid22 = _errs86 === errors;
+                                      } else {
+                                        var valid22 = true;
+                                      }
+                                    }
+                                  }
+                                }
+                              } else {
+                                const err43 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                                if (vErrors === null) {
+                                  vErrors = [err43];
+                                } else {
+                                  vErrors.push(err43);
+                                }
+                                errors++;
+                              }
+                            }
+                            var _valid4 = _errs79 === errors;
+                            if (_valid4 && valid17) {
+                              valid17 = false;
+                              passing1 = [passing1, 1];
+                            } else {
+                              if (_valid4) {
+                                valid17 = true;
+                                passing1 = 1;
+                                if (props1 !== true) {
+                                  props1 = props1 || {};
+                                  props1.kind = true;
+                                  props1.model_id = true;
+                                  props1.route_id = true;
+                                }
+                              }
+                            }
+                            if (!valid17) {
+                              const err44 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/0/oneOf", keyword: "oneOf", params: { passingSchemas: passing1 }, message: "must match exactly one schema in oneOf" };
+                              if (vErrors === null) {
+                                vErrors = [err44];
+                              } else {
+                                vErrors.push(err44);
+                              }
+                              errors++;
+                            } else {
+                              errors = _errs65;
+                              if (vErrors !== null) {
+                                if (_errs65) {
+                                  vErrors.length = _errs65;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var _valid3 = _errs64 === errors;
+                            valid16 = valid16 || _valid3;
+                            const _errs88 = errors;
+                            if (data22 !== null) {
+                              const err45 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                              if (vErrors === null) {
+                                vErrors = [err45];
+                              } else {
+                                vErrors.push(err45);
+                              }
+                              errors++;
+                            }
+                            var _valid3 = _errs88 === errors;
+                            valid16 = valid16 || _valid3;
+                            if (!valid16) {
+                              const err46 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                              if (vErrors === null) {
+                                vErrors = [err46];
+                              } else {
+                                vErrors.push(err46);
+                              }
+                              errors++;
+                              validate27.errors = vErrors;
+                              return false;
+                            } else {
+                              errors = _errs63;
+                              if (vErrors !== null) {
+                                if (_errs63) {
+                                  vErrors.length = _errs63;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var valid0 = _errs62 === errors;
                           } else {
                             var valid0 = true;
                           }
                           if (valid0) {
-                            if (data.route !== void 0) {
-                              let data23 = data.route;
-                              const _errs65 = errors;
-                              const _errs66 = errors;
-                              let valid17 = false;
-                              const _errs67 = errors;
-                              const _errs68 = errors;
-                              let valid18 = false;
-                              let passing1 = null;
-                              const _errs69 = errors;
-                              const _errs70 = errors;
-                              if (errors === _errs70) {
-                                if (data23 && typeof data23 == "object" && !Array.isArray(data23)) {
-                                  let missing4;
-                                  if (data23.kind === void 0 && (missing4 = "kind") || data23.agent_id === void 0 && (missing4 = "agent_id") || data23.model_id === void 0 && (missing4 = "model_id")) {
-                                    const err24 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" };
-                                    if (vErrors === null) {
-                                      vErrors = [err24];
-                                    } else {
-                                      vErrors.push(err24);
-                                    }
-                                    errors++;
+                            if (data.step_routes !== void 0) {
+                              let data29 = data.step_routes;
+                              const _errs90 = errors;
+                              if (errors === _errs90) {
+                                if (data29 && typeof data29 == "object" && !Array.isArray(data29)) {
+                                  if (Object.keys(data29).length > 100) {
+                                    validate27.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/maxProperties", keyword: "maxProperties", params: { limit: 100 }, message: "must NOT have more than 100 properties" }];
+                                    return false;
                                   } else {
-                                    if (data23.agent_id !== void 0) {
-                                      let data24 = data23.agent_id;
-                                      const _errs72 = errors;
-                                      if (errors === _errs72) {
-                                        if (typeof data24 === "string") {
-                                          if (!pattern4.test(data24)) {
-                                            const err25 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                            if (vErrors === null) {
-                                              vErrors = [err25];
+                                    var props2 = {};
+                                    for (const key1 in data29) {
+                                      if (pattern14.test(key1)) {
+                                        let data30 = data29[key1];
+                                        const _errs93 = errors;
+                                        let valid24 = false;
+                                        let passing2 = null;
+                                        const _errs94 = errors;
+                                        const _errs95 = errors;
+                                        if (errors === _errs95) {
+                                          if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
+                                            let missing6;
+                                            if (data30.kind === void 0 && (missing6 = "kind") || data30.agent_id === void 0 && (missing6 = "agent_id") || data30.model_id === void 0 && (missing6 = "model_id")) {
+                                              const err47 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing6 }, message: "must have required property '" + missing6 + "'" };
+                                              if (vErrors === null) {
+                                                vErrors = [err47];
+                                              } else {
+                                                vErrors.push(err47);
+                                              }
+                                              errors++;
                                             } else {
-                                              vErrors.push(err25);
+                                              if (data30.agent_id !== void 0) {
+                                                let data31 = data30.agent_id;
+                                                const _errs97 = errors;
+                                                if (errors === _errs97) {
+                                                  if (typeof data31 === "string") {
+                                                    if (!pattern4.test(data31)) {
+                                                      const err48 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err48];
+                                                      } else {
+                                                        vErrors.push(err48);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                  } else {
+                                                    const err49 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err49];
+                                                    } else {
+                                                      vErrors.push(err49);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                }
+                                                var valid26 = _errs97 === errors;
+                                              } else {
+                                                var valid26 = true;
+                                              }
+                                              if (valid26) {
+                                                if (data30.kind !== void 0) {
+                                                  let data32 = data30.kind;
+                                                  const _errs99 = errors;
+                                                  if (typeof data32 !== "string") {
+                                                    const err50 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err50];
+                                                    } else {
+                                                      vErrors.push(err50);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                  if ("agent" !== data32) {
+                                                    const err51 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err51];
+                                                    } else {
+                                                      vErrors.push(err51);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                  var valid26 = _errs99 === errors;
+                                                } else {
+                                                  var valid26 = true;
+                                                }
+                                                if (valid26) {
+                                                  if (data30.model_id !== void 0) {
+                                                    let data33 = data30.model_id;
+                                                    const _errs101 = errors;
+                                                    const _errs102 = errors;
+                                                    let valid27 = false;
+                                                    const _errs103 = errors;
+                                                    if (errors === _errs103) {
+                                                      if (typeof data33 === "string") {
+                                                        if (func2(data33) > 200) {
+                                                          const err52 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err52];
+                                                          } else {
+                                                            vErrors.push(err52);
+                                                          }
+                                                          errors++;
+                                                        } else {
+                                                          if (func2(data33) < 1) {
+                                                            const err53 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                            if (vErrors === null) {
+                                                              vErrors = [err53];
+                                                            } else {
+                                                              vErrors.push(err53);
+                                                            }
+                                                            errors++;
+                                                          }
+                                                        }
+                                                      } else {
+                                                        const err54 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err54];
+                                                        } else {
+                                                          vErrors.push(err54);
+                                                        }
+                                                        errors++;
+                                                      }
+                                                    }
+                                                    var _valid7 = _errs103 === errors;
+                                                    valid27 = valid27 || _valid7;
+                                                    const _errs105 = errors;
+                                                    if (data33 !== null) {
+                                                      const err55 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err55];
+                                                      } else {
+                                                        vErrors.push(err55);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                    var _valid7 = _errs105 === errors;
+                                                    valid27 = valid27 || _valid7;
+                                                    if (!valid27) {
+                                                      const err56 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err56];
+                                                      } else {
+                                                        vErrors.push(err56);
+                                                      }
+                                                      errors++;
+                                                    } else {
+                                                      errors = _errs102;
+                                                      if (vErrors !== null) {
+                                                        if (_errs102) {
+                                                          vErrors.length = _errs102;
+                                                        } else {
+                                                          vErrors = null;
+                                                        }
+                                                      }
+                                                    }
+                                                    var valid26 = _errs101 === errors;
+                                                  } else {
+                                                    var valid26 = true;
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          } else {
+                                            const err57 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                                            if (vErrors === null) {
+                                              vErrors = [err57];
+                                            } else {
+                                              vErrors.push(err57);
                                             }
                                             errors++;
                                           }
-                                        } else {
-                                          const err26 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err26];
-                                          } else {
-                                            vErrors.push(err26);
-                                          }
-                                          errors++;
                                         }
-                                      }
-                                      var valid20 = _errs72 === errors;
-                                    } else {
-                                      var valid20 = true;
-                                    }
-                                    if (valid20) {
-                                      if (data23.kind !== void 0) {
-                                        let data25 = data23.kind;
-                                        const _errs74 = errors;
-                                        if (typeof data25 !== "string") {
-                                          const err27 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err27];
-                                          } else {
-                                            vErrors.push(err27);
-                                          }
-                                          errors++;
+                                        var _valid6 = _errs94 === errors;
+                                        if (_valid6) {
+                                          valid24 = true;
+                                          passing2 = 0;
+                                          var props3 = {};
+                                          props3.agent_id = true;
+                                          props3.kind = true;
+                                          props3.model_id = true;
                                         }
-                                        if ("agent" !== data25) {
-                                          const err28 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
-                                          if (vErrors === null) {
-                                            vErrors = [err28];
-                                          } else {
-                                            vErrors.push(err28);
-                                          }
-                                          errors++;
-                                        }
-                                        var valid20 = _errs74 === errors;
-                                      } else {
-                                        var valid20 = true;
-                                      }
-                                      if (valid20) {
-                                        if (data23.model_id !== void 0) {
-                                          let data26 = data23.model_id;
-                                          const _errs76 = errors;
-                                          const _errs77 = errors;
-                                          let valid21 = false;
-                                          const _errs78 = errors;
-                                          if (errors === _errs78) {
-                                            if (typeof data26 === "string") {
-                                              if (func2(data26) > 200) {
-                                                const err29 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err29];
-                                                } else {
-                                                  vErrors.push(err29);
-                                                }
-                                                errors++;
+                                        const _errs107 = errors;
+                                        const _errs108 = errors;
+                                        if (errors === _errs108) {
+                                          if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
+                                            let missing7;
+                                            if (data30.kind === void 0 && (missing7 = "kind") || data30.route_id === void 0 && (missing7 = "route_id") || data30.model_id === void 0 && (missing7 = "model_id")) {
+                                              const err58 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing7 }, message: "must have required property '" + missing7 + "'" };
+                                              if (vErrors === null) {
+                                                vErrors = [err58];
                                               } else {
-                                                if (func2(data26) < 1) {
-                                                  const err30 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                vErrors.push(err58);
+                                              }
+                                              errors++;
+                                            } else {
+                                              if (data30.kind !== void 0) {
+                                                let data34 = data30.kind;
+                                                const _errs110 = errors;
+                                                if (typeof data34 !== "string") {
+                                                  const err59 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                                                   if (vErrors === null) {
-                                                    vErrors = [err30];
+                                                    vErrors = [err59];
                                                   } else {
-                                                    vErrors.push(err30);
+                                                    vErrors.push(err59);
                                                   }
                                                   errors++;
                                                 }
-                                              }
-                                            } else {
-                                              const err31 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                              if (vErrors === null) {
-                                                vErrors = [err31];
-                                              } else {
-                                                vErrors.push(err31);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                          var _valid5 = _errs78 === errors;
-                                          valid21 = valid21 || _valid5;
-                                          const _errs80 = errors;
-                                          if (data26 !== null) {
-                                            const err32 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                            if (vErrors === null) {
-                                              vErrors = [err32];
-                                            } else {
-                                              vErrors.push(err32);
-                                            }
-                                            errors++;
-                                          }
-                                          var _valid5 = _errs80 === errors;
-                                          valid21 = valid21 || _valid5;
-                                          if (!valid21) {
-                                            const err33 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                            if (vErrors === null) {
-                                              vErrors = [err33];
-                                            } else {
-                                              vErrors.push(err33);
-                                            }
-                                            errors++;
-                                          } else {
-                                            errors = _errs77;
-                                            if (vErrors !== null) {
-                                              if (_errs77) {
-                                                vErrors.length = _errs77;
-                                              } else {
-                                                vErrors = null;
-                                              }
-                                            }
-                                          }
-                                          var valid20 = _errs76 === errors;
-                                        } else {
-                                          var valid20 = true;
-                                        }
-                                      }
-                                    }
-                                  }
-                                } else {
-                                  const err34 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                  if (vErrors === null) {
-                                    vErrors = [err34];
-                                  } else {
-                                    vErrors.push(err34);
-                                  }
-                                  errors++;
-                                }
-                              }
-                              var _valid4 = _errs69 === errors;
-                              if (_valid4) {
-                                valid18 = true;
-                                passing1 = 0;
-                                var props1 = {};
-                                props1.agent_id = true;
-                                props1.kind = true;
-                                props1.model_id = true;
-                              }
-                              const _errs82 = errors;
-                              const _errs83 = errors;
-                              if (errors === _errs83) {
-                                if (data23 && typeof data23 == "object" && !Array.isArray(data23)) {
-                                  let missing5;
-                                  if (data23.kind === void 0 && (missing5 = "kind") || data23.route_id === void 0 && (missing5 = "route_id") || data23.model_id === void 0 && (missing5 = "model_id")) {
-                                    const err35 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" };
-                                    if (vErrors === null) {
-                                      vErrors = [err35];
-                                    } else {
-                                      vErrors.push(err35);
-                                    }
-                                    errors++;
-                                  } else {
-                                    if (data23.kind !== void 0) {
-                                      let data27 = data23.kind;
-                                      const _errs85 = errors;
-                                      if (typeof data27 !== "string") {
-                                        const err36 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                        if (vErrors === null) {
-                                          vErrors = [err36];
-                                        } else {
-                                          vErrors.push(err36);
-                                        }
-                                        errors++;
-                                      }
-                                      if ("api_key" !== data27) {
-                                        const err37 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
-                                        if (vErrors === null) {
-                                          vErrors = [err37];
-                                        } else {
-                                          vErrors.push(err37);
-                                        }
-                                        errors++;
-                                      }
-                                      var valid23 = _errs85 === errors;
-                                    } else {
-                                      var valid23 = true;
-                                    }
-                                    if (valid23) {
-                                      if (data23.model_id !== void 0) {
-                                        let data28 = data23.model_id;
-                                        const _errs87 = errors;
-                                        if (errors === _errs87) {
-                                          if (typeof data28 === "string") {
-                                            if (func2(data28) > 200) {
-                                              const err38 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                              if (vErrors === null) {
-                                                vErrors = [err38];
-                                              } else {
-                                                vErrors.push(err38);
-                                              }
-                                              errors++;
-                                            } else {
-                                              if (func2(data28) < 1) {
-                                                const err39 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err39];
-                                                } else {
-                                                  vErrors.push(err39);
+                                                if ("api_key" !== data34) {
+                                                  const err60 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
+                                                  if (vErrors === null) {
+                                                    vErrors = [err60];
+                                                  } else {
+                                                    vErrors.push(err60);
+                                                  }
+                                                  errors++;
                                                 }
-                                                errors++;
+                                                var valid29 = _errs110 === errors;
+                                              } else {
+                                                var valid29 = true;
+                                              }
+                                              if (valid29) {
+                                                if (data30.model_id !== void 0) {
+                                                  let data35 = data30.model_id;
+                                                  const _errs112 = errors;
+                                                  if (errors === _errs112) {
+                                                    if (typeof data35 === "string") {
+                                                      if (func2(data35) > 200) {
+                                                        const err61 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err61];
+                                                        } else {
+                                                          vErrors.push(err61);
+                                                        }
+                                                        errors++;
+                                                      } else {
+                                                        if (func2(data35) < 1) {
+                                                          const err62 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err62];
+                                                          } else {
+                                                            vErrors.push(err62);
+                                                          }
+                                                          errors++;
+                                                        }
+                                                      }
+                                                    } else {
+                                                      const err63 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err63];
+                                                      } else {
+                                                        vErrors.push(err63);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                  }
+                                                  var valid29 = _errs112 === errors;
+                                                } else {
+                                                  var valid29 = true;
+                                                }
+                                                if (valid29) {
+                                                  if (data30.route_id !== void 0) {
+                                                    let data36 = data30.route_id;
+                                                    const _errs114 = errors;
+                                                    if (errors === _errs114) {
+                                                      if (typeof data36 === "string") {
+                                                        if (!pattern4.test(data36)) {
+                                                          const err64 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err64];
+                                                          } else {
+                                                            vErrors.push(err64);
+                                                          }
+                                                          errors++;
+                                                        }
+                                                      } else {
+                                                        const err65 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err65];
+                                                        } else {
+                                                          vErrors.push(err65);
+                                                        }
+                                                        errors++;
+                                                      }
+                                                    }
+                                                    var valid29 = _errs114 === errors;
+                                                  } else {
+                                                    var valid29 = true;
+                                                  }
+                                                }
                                               }
                                             }
                                           } else {
-                                            const err40 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                            const err66 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                                             if (vErrors === null) {
-                                              vErrors = [err40];
+                                              vErrors = [err66];
                                             } else {
-                                              vErrors.push(err40);
+                                              vErrors.push(err66);
                                             }
                                             errors++;
                                           }
                                         }
-                                        var valid23 = _errs87 === errors;
-                                      } else {
-                                        var valid23 = true;
-                                      }
-                                      if (valid23) {
-                                        if (data23.route_id !== void 0) {
-                                          let data29 = data23.route_id;
-                                          const _errs89 = errors;
-                                          if (errors === _errs89) {
-                                            if (typeof data29 === "string") {
-                                              if (!pattern4.test(data29)) {
-                                                const err41 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                                if (vErrors === null) {
-                                                  vErrors = [err41];
-                                                } else {
-                                                  vErrors.push(err41);
-                                                }
-                                                errors++;
-                                              }
-                                            } else {
-                                              const err42 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                              if (vErrors === null) {
-                                                vErrors = [err42];
-                                              } else {
-                                                vErrors.push(err42);
-                                              }
-                                              errors++;
+                                        var _valid6 = _errs107 === errors;
+                                        if (_valid6 && valid24) {
+                                          valid24 = false;
+                                          passing2 = [passing2, 1];
+                                        } else {
+                                          if (_valid6) {
+                                            valid24 = true;
+                                            passing2 = 1;
+                                            if (props3 !== true) {
+                                              props3 = props3 || {};
+                                              props3.kind = true;
+                                              props3.model_id = true;
+                                              props3.route_id = true;
                                             }
                                           }
-                                          var valid23 = _errs89 === errors;
-                                        } else {
-                                          var valid23 = true;
                                         }
+                                        if (!valid24) {
+                                          const err67 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/step_routes/patternProperties/%5E%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D(%5C.%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D)%7B0%2C7%7D%24/oneOf", keyword: "oneOf", params: { passingSchemas: passing2 }, message: "must match exactly one schema in oneOf" };
+                                          if (vErrors === null) {
+                                            vErrors = [err67];
+                                          } else {
+                                            vErrors.push(err67);
+                                          }
+                                          errors++;
+                                          validate27.errors = vErrors;
+                                          return false;
+                                        } else {
+                                          errors = _errs93;
+                                          if (vErrors !== null) {
+                                            if (_errs93) {
+                                              vErrors.length = _errs93;
+                                            } else {
+                                              vErrors = null;
+                                            }
+                                          }
+                                        }
+                                        props2[key1] = true;
                                       }
                                     }
                                   }
                                 } else {
-                                  const err43 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                  if (vErrors === null) {
-                                    vErrors = [err43];
-                                  } else {
-                                    vErrors.push(err43);
-                                  }
-                                  errors++;
+                                  validate27.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                  return false;
                                 }
                               }
-                              var _valid4 = _errs82 === errors;
-                              if (_valid4 && valid18) {
-                                valid18 = false;
-                                passing1 = [passing1, 1];
-                              } else {
-                                if (_valid4) {
-                                  valid18 = true;
-                                  passing1 = 1;
-                                  if (props1 !== true) {
-                                    props1 = props1 || {};
-                                    props1.kind = true;
-                                    props1.model_id = true;
-                                    props1.route_id = true;
-                                  }
-                                }
-                              }
-                              if (!valid18) {
-                                const err44 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/0/oneOf", keyword: "oneOf", params: { passingSchemas: passing1 }, message: "must match exactly one schema in oneOf" };
-                                if (vErrors === null) {
-                                  vErrors = [err44];
-                                } else {
-                                  vErrors.push(err44);
-                                }
-                                errors++;
-                              } else {
-                                errors = _errs68;
-                                if (vErrors !== null) {
-                                  if (_errs68) {
-                                    vErrors.length = _errs68;
-                                  } else {
-                                    vErrors = null;
-                                  }
-                                }
-                              }
-                              var _valid3 = _errs67 === errors;
-                              valid17 = valid17 || _valid3;
-                              const _errs91 = errors;
-                              if (data23 !== null) {
-                                const err45 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                if (vErrors === null) {
-                                  vErrors = [err45];
-                                } else {
-                                  vErrors.push(err45);
-                                }
-                                errors++;
-                              }
-                              var _valid3 = _errs91 === errors;
-                              valid17 = valid17 || _valid3;
-                              if (!valid17) {
-                                const err46 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                if (vErrors === null) {
-                                  vErrors = [err46];
-                                } else {
-                                  vErrors.push(err46);
-                                }
-                                errors++;
-                                validate27.errors = vErrors;
-                                return false;
-                              } else {
-                                errors = _errs66;
-                                if (vErrors !== null) {
-                                  if (_errs66) {
-                                    vErrors.length = _errs66;
-                                  } else {
-                                    vErrors = null;
-                                  }
-                                }
-                              }
-                              var valid0 = _errs65 === errors;
+                              var valid0 = _errs90 === errors;
                             } else {
                               var valid0 = true;
-                            }
-                            if (valid0) {
-                              if (data.step_routes !== void 0) {
-                                let data30 = data.step_routes;
-                                const _errs93 = errors;
-                                if (errors === _errs93) {
-                                  if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
-                                    if (Object.keys(data30).length > 100) {
-                                      validate27.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/maxProperties", keyword: "maxProperties", params: { limit: 100 }, message: "must NOT have more than 100 properties" }];
-                                      return false;
-                                    } else {
-                                      var props2 = {};
-                                      for (const key1 in data30) {
-                                        if (pattern14.test(key1)) {
-                                          let data31 = data30[key1];
-                                          const _errs96 = errors;
-                                          let valid25 = false;
-                                          let passing2 = null;
-                                          const _errs97 = errors;
-                                          const _errs98 = errors;
-                                          if (errors === _errs98) {
-                                            if (data31 && typeof data31 == "object" && !Array.isArray(data31)) {
-                                              let missing6;
-                                              if (data31.kind === void 0 && (missing6 = "kind") || data31.agent_id === void 0 && (missing6 = "agent_id") || data31.model_id === void 0 && (missing6 = "model_id")) {
-                                                const err47 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing6 }, message: "must have required property '" + missing6 + "'" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err47];
-                                                } else {
-                                                  vErrors.push(err47);
-                                                }
-                                                errors++;
-                                              } else {
-                                                if (data31.agent_id !== void 0) {
-                                                  let data32 = data31.agent_id;
-                                                  const _errs100 = errors;
-                                                  if (errors === _errs100) {
-                                                    if (typeof data32 === "string") {
-                                                      if (!pattern4.test(data32)) {
-                                                        const err48 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err48];
-                                                        } else {
-                                                          vErrors.push(err48);
-                                                        }
-                                                        errors++;
-                                                      }
-                                                    } else {
-                                                      const err49 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                      if (vErrors === null) {
-                                                        vErrors = [err49];
-                                                      } else {
-                                                        vErrors.push(err49);
-                                                      }
-                                                      errors++;
-                                                    }
-                                                  }
-                                                  var valid27 = _errs100 === errors;
-                                                } else {
-                                                  var valid27 = true;
-                                                }
-                                                if (valid27) {
-                                                  if (data31.kind !== void 0) {
-                                                    let data33 = data31.kind;
-                                                    const _errs102 = errors;
-                                                    if (typeof data33 !== "string") {
-                                                      const err50 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                      if (vErrors === null) {
-                                                        vErrors = [err50];
-                                                      } else {
-                                                        vErrors.push(err50);
-                                                      }
-                                                      errors++;
-                                                    }
-                                                    if ("agent" !== data33) {
-                                                      const err51 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
-                                                      if (vErrors === null) {
-                                                        vErrors = [err51];
-                                                      } else {
-                                                        vErrors.push(err51);
-                                                      }
-                                                      errors++;
-                                                    }
-                                                    var valid27 = _errs102 === errors;
-                                                  } else {
-                                                    var valid27 = true;
-                                                  }
-                                                  if (valid27) {
-                                                    if (data31.model_id !== void 0) {
-                                                      let data34 = data31.model_id;
-                                                      const _errs104 = errors;
-                                                      const _errs105 = errors;
-                                                      let valid28 = false;
-                                                      const _errs106 = errors;
-                                                      if (errors === _errs106) {
-                                                        if (typeof data34 === "string") {
-                                                          if (func2(data34) > 200) {
-                                                            const err52 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                                            if (vErrors === null) {
-                                                              vErrors = [err52];
-                                                            } else {
-                                                              vErrors.push(err52);
-                                                            }
-                                                            errors++;
-                                                          } else {
-                                                            if (func2(data34) < 1) {
-                                                              const err53 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                                              if (vErrors === null) {
-                                                                vErrors = [err53];
-                                                              } else {
-                                                                vErrors.push(err53);
-                                                              }
-                                                              errors++;
-                                                            }
-                                                          }
-                                                        } else {
-                                                          const err54 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                          if (vErrors === null) {
-                                                            vErrors = [err54];
-                                                          } else {
-                                                            vErrors.push(err54);
-                                                          }
-                                                          errors++;
-                                                        }
-                                                      }
-                                                      var _valid7 = _errs106 === errors;
-                                                      valid28 = valid28 || _valid7;
-                                                      const _errs108 = errors;
-                                                      if (data34 !== null) {
-                                                        const err55 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err55];
-                                                        } else {
-                                                          vErrors.push(err55);
-                                                        }
-                                                        errors++;
-                                                      }
-                                                      var _valid7 = _errs108 === errors;
-                                                      valid28 = valid28 || _valid7;
-                                                      if (!valid28) {
-                                                        const err56 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err56];
-                                                        } else {
-                                                          vErrors.push(err56);
-                                                        }
-                                                        errors++;
-                                                      } else {
-                                                        errors = _errs105;
-                                                        if (vErrors !== null) {
-                                                          if (_errs105) {
-                                                            vErrors.length = _errs105;
-                                                          } else {
-                                                            vErrors = null;
-                                                          }
-                                                        }
-                                                      }
-                                                      var valid27 = _errs104 === errors;
-                                                    } else {
-                                                      var valid27 = true;
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            } else {
-                                              const err57 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                              if (vErrors === null) {
-                                                vErrors = [err57];
-                                              } else {
-                                                vErrors.push(err57);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                          var _valid6 = _errs97 === errors;
-                                          if (_valid6) {
-                                            valid25 = true;
-                                            passing2 = 0;
-                                            var props3 = {};
-                                            props3.agent_id = true;
-                                            props3.kind = true;
-                                            props3.model_id = true;
-                                          }
-                                          const _errs110 = errors;
-                                          const _errs111 = errors;
-                                          if (errors === _errs111) {
-                                            if (data31 && typeof data31 == "object" && !Array.isArray(data31)) {
-                                              let missing7;
-                                              if (data31.kind === void 0 && (missing7 = "kind") || data31.route_id === void 0 && (missing7 = "route_id") || data31.model_id === void 0 && (missing7 = "model_id")) {
-                                                const err58 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing7 }, message: "must have required property '" + missing7 + "'" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err58];
-                                                } else {
-                                                  vErrors.push(err58);
-                                                }
-                                                errors++;
-                                              } else {
-                                                if (data31.kind !== void 0) {
-                                                  let data35 = data31.kind;
-                                                  const _errs113 = errors;
-                                                  if (typeof data35 !== "string") {
-                                                    const err59 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                    if (vErrors === null) {
-                                                      vErrors = [err59];
-                                                    } else {
-                                                      vErrors.push(err59);
-                                                    }
-                                                    errors++;
-                                                  }
-                                                  if ("api_key" !== data35) {
-                                                    const err60 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
-                                                    if (vErrors === null) {
-                                                      vErrors = [err60];
-                                                    } else {
-                                                      vErrors.push(err60);
-                                                    }
-                                                    errors++;
-                                                  }
-                                                  var valid30 = _errs113 === errors;
-                                                } else {
-                                                  var valid30 = true;
-                                                }
-                                                if (valid30) {
-                                                  if (data31.model_id !== void 0) {
-                                                    let data36 = data31.model_id;
-                                                    const _errs115 = errors;
-                                                    if (errors === _errs115) {
-                                                      if (typeof data36 === "string") {
-                                                        if (func2(data36) > 200) {
-                                                          const err61 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                                          if (vErrors === null) {
-                                                            vErrors = [err61];
-                                                          } else {
-                                                            vErrors.push(err61);
-                                                          }
-                                                          errors++;
-                                                        } else {
-                                                          if (func2(data36) < 1) {
-                                                            const err62 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                                            if (vErrors === null) {
-                                                              vErrors = [err62];
-                                                            } else {
-                                                              vErrors.push(err62);
-                                                            }
-                                                            errors++;
-                                                          }
-                                                        }
-                                                      } else {
-                                                        const err63 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err63];
-                                                        } else {
-                                                          vErrors.push(err63);
-                                                        }
-                                                        errors++;
-                                                      }
-                                                    }
-                                                    var valid30 = _errs115 === errors;
-                                                  } else {
-                                                    var valid30 = true;
-                                                  }
-                                                  if (valid30) {
-                                                    if (data31.route_id !== void 0) {
-                                                      let data37 = data31.route_id;
-                                                      const _errs117 = errors;
-                                                      if (errors === _errs117) {
-                                                        if (typeof data37 === "string") {
-                                                          if (!pattern4.test(data37)) {
-                                                            const err64 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                                            if (vErrors === null) {
-                                                              vErrors = [err64];
-                                                            } else {
-                                                              vErrors.push(err64);
-                                                            }
-                                                            errors++;
-                                                          }
-                                                        } else {
-                                                          const err65 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                          if (vErrors === null) {
-                                                            vErrors = [err65];
-                                                          } else {
-                                                            vErrors.push(err65);
-                                                          }
-                                                          errors++;
-                                                        }
-                                                      }
-                                                      var valid30 = _errs117 === errors;
-                                                    } else {
-                                                      var valid30 = true;
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            } else {
-                                              const err66 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                              if (vErrors === null) {
-                                                vErrors = [err66];
-                                              } else {
-                                                vErrors.push(err66);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                          var _valid6 = _errs110 === errors;
-                                          if (_valid6 && valid25) {
-                                            valid25 = false;
-                                            passing2 = [passing2, 1];
-                                          } else {
-                                            if (_valid6) {
-                                              valid25 = true;
-                                              passing2 = 1;
-                                              if (props3 !== true) {
-                                                props3 = props3 || {};
-                                                props3.kind = true;
-                                                props3.model_id = true;
-                                                props3.route_id = true;
-                                              }
-                                            }
-                                          }
-                                          if (!valid25) {
-                                            const err67 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/step_routes/patternProperties/%5E%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D(%5C.%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D)%7B0%2C7%7D%24/oneOf", keyword: "oneOf", params: { passingSchemas: passing2 }, message: "must match exactly one schema in oneOf" };
-                                            if (vErrors === null) {
-                                              vErrors = [err67];
-                                            } else {
-                                              vErrors.push(err67);
-                                            }
-                                            errors++;
-                                            validate27.errors = vErrors;
-                                            return false;
-                                          } else {
-                                            errors = _errs96;
-                                            if (vErrors !== null) {
-                                              if (_errs96) {
-                                                vErrors.length = _errs96;
-                                              } else {
-                                                vErrors = null;
-                                              }
-                                            }
-                                          }
-                                          props2[key1] = true;
-                                        }
-                                      }
-                                    }
-                                  } else {
-                                    validate27.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
-                                    return false;
-                                  }
-                                }
-                                var valid0 = _errs93 === errors;
-                              } else {
-                                var valid0 = true;
-                              }
                             }
                           }
                         }
@@ -2428,8 +2410,8 @@ function validate26(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate26.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema52 = { "additionalProperties": false, "description": "Always the first own entry of a fork; it continues numbering after `parent`.", "properties": { "bindings": { "$ref": "#/$defs/ThreadBindings" }, "by": { "title": "By", "type": "string" }, "continue_with_step": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "description": "The step that becomes due: with `retained_steps`, the first one not kept; in older\nlogs, the step to go on with on another Workflow version.", "title": "Continue With Step" }, "correction_base": { "anyOf": [{ "$ref": "#/$defs/CorrectionBase" }, { "type": "null" }], "default": null, "description": "Explicit review base; absent in ordinary forks and older logs." }, "kept_input_changes": { "default": [], "description": "Kept steps that read an item which has another version at the fork's content\nversion, found once at the fork; absent when there are none, and in older logs.", "items": { "$ref": "#/$defs/KeptInputChange" }, "title": "Kept Input Changes", "type": "array" }, "kind": { "const": "fork_origin", "title": "Kind", "type": "string" }, "offer_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "description": "The `fork_offered` entry this fork accepts, if any.", "title": "Offer Entry" }, "parent": { "title": "Parent", "type": "string" }, "project_id": { "title": "Project Id", "type": "string" }, "retained_steps": { "anyOf": [{ "items": { "$ref": "#/$defs/RetainedStep" }, "type": "array" }, { "type": "null" }], "default": null, "description": "The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;\nthe others start not due. Absent when the fork keeps the progress at the fork point as\nit is (same Workflow, same material, no step named), and in older logs.", "title": "Retained Steps" }, "settings": { "$ref": "#/$defs/ThreadSettings" }, "title": { "maxLength": 200, "minLength": 1, "title": "Title", "type": "string" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["kind", "project_id", "title", "parent", "by", "bindings", "workflow", "settings", "continue_with_step", "offer_entry"], "title": "ForkOriginPayload", "type": "object" };
-var schema59 = { "additionalProperties": false, "description": "A step a fork keeps as it was at the fork point (T-10, D6).", "properties": { "state": { "enum": ["done", "skipped"], "title": "State", "type": "string" }, "step_key": { "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "title": "Step Key", "type": "string" } }, "required": ["step_key", "state"], "title": "RetainedStep", "type": "object" };
+var schema51 = { "additionalProperties": false, "description": "Always the first own entry of a fork; it continues numbering after `parent`.", "properties": { "bindings": { "$ref": "#/$defs/ThreadBindings" }, "by": { "title": "By", "type": "string" }, "continue_with_step": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "description": "The step that becomes due: with `retained_steps`, the first one not kept; in older\nlogs, the step to go on with on another Workflow version.", "title": "Continue With Step" }, "correction_base": { "anyOf": [{ "$ref": "#/$defs/CorrectionBase" }, { "type": "null" }], "default": null, "description": "Explicit review base; absent in ordinary forks and older logs." }, "kept_input_changes": { "default": [], "description": "Kept steps that read an item which has another version at the fork's content\nversion, found once at the fork; absent when there are none, and in older logs.", "items": { "$ref": "#/$defs/KeptInputChange" }, "title": "Kept Input Changes", "type": "array" }, "kind": { "const": "fork_origin", "title": "Kind", "type": "string" }, "offer_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "description": "The `fork_offered` entry this fork accepts, if any.", "title": "Offer Entry" }, "parent": { "title": "Parent", "type": "string" }, "project_id": { "title": "Project Id", "type": "string" }, "retained_steps": { "anyOf": [{ "items": { "$ref": "#/$defs/RetainedStep" }, "type": "array" }, { "type": "null" }], "default": null, "description": "The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;\nthe others start not due. Absent when the fork keeps the progress at the fork point as\nit is (same Workflow, same material, no step named), and in older logs.", "title": "Retained Steps" }, "settings": { "$ref": "#/$defs/ThreadSettings" }, "title": { "maxLength": 200, "minLength": 1, "title": "Title", "type": "string" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["kind", "project_id", "title", "parent", "by", "bindings", "workflow", "settings", "continue_with_step", "offer_entry"], "title": "ForkOriginPayload", "type": "object" };
+var schema58 = { "additionalProperties": false, "description": "A step a fork keeps as it was at the fork point (T-10, D6).", "properties": { "state": { "enum": ["done", "skipped"], "title": "State", "type": "string" }, "step_key": { "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "title": "Step Key", "type": "string" } }, "required": ["step_key", "state"], "title": "RetainedStep", "type": "object" };
 function validate33(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -2863,7 +2845,7 @@ function validate30(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema52.properties, key0)) {
+          if (!func1.call(schema51.properties, key0)) {
             validate30.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -3535,7 +3517,7 @@ function validate30(data, { instancePath = "", parentData, parentDataProperty, r
                                                 errors++;
                                               }
                                               if (!(data24 === "done" || data24 === "skipped")) {
-                                                const err22 = { instancePath: instancePath + "/retained_steps/" + i3 + "/state", schemaPath: "#/$defs/RetainedStep/properties/state/enum", keyword: "enum", params: { allowedValues: schema59.properties.state.enum }, message: "must be equal to one of the allowed values" };
+                                                const err22 = { instancePath: instancePath + "/retained_steps/" + i3 + "/state", schemaPath: "#/$defs/RetainedStep/properties/state/enum", keyword: "enum", params: { allowedValues: schema58.properties.state.enum }, message: "must be equal to one of the allowed values" };
                                                 if (vErrors === null) {
                                                   vErrors = [err22];
                                                 } else {
@@ -3772,8 +3754,8 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
   if (errors === _errs2) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.kind === void 0 && (missing0 = "kind") || data.user_id === void 0 && (missing0 = "user_id")) {
-        const err0 = { instancePath, schemaPath: "#/$defs/UserMention/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" };
+      if (data.kind === void 0 && (missing0 = "kind") || data.entry === void 0 && (missing0 = "entry")) {
+        const err0 = { instancePath, schemaPath: "#/$defs/EntryMention/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" };
         if (vErrors === null) {
           vErrors = [err0];
         } else {
@@ -3783,8 +3765,8 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs4 = errors;
         for (const key0 in data) {
-          if (!(key0 === "kind" || key0 === "user_id")) {
-            const err1 = { instancePath, schemaPath: "#/$defs/UserMention/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
+          if (!(key0 === "entry" || key0 === "kind")) {
+            const err1 = { instancePath, schemaPath: "#/$defs/EntryMention/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err1];
             } else {
@@ -3795,24 +3777,14 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
           }
         }
         if (_errs4 === errors) {
-          if (data.kind !== void 0) {
-            let data0 = data.kind;
+          if (data.entry !== void 0) {
             const _errs5 = errors;
-            if (typeof data0 !== "string") {
-              const err2 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/UserMention/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (typeof data.entry !== "string") {
+              const err2 = { instancePath: instancePath + "/entry", schemaPath: "#/$defs/EntryMention/properties/entry/type", keyword: "type", params: { type: "string" }, message: "must be string" };
               if (vErrors === null) {
                 vErrors = [err2];
               } else {
                 vErrors.push(err2);
-              }
-              errors++;
-            }
-            if ("user" !== data0) {
-              const err3 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/UserMention/properties/kind/const", keyword: "const", params: { allowedValue: "user" }, message: "must be equal to constant" };
-              if (vErrors === null) {
-                vErrors = [err3];
-              } else {
-                vErrors.push(err3);
               }
               errors++;
             }
@@ -3821,10 +3793,20 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
             var valid2 = true;
           }
           if (valid2) {
-            if (data.user_id !== void 0) {
+            if (data.kind !== void 0) {
+              let data1 = data.kind;
               const _errs7 = errors;
-              if (typeof data.user_id !== "string") {
-                const err4 = { instancePath: instancePath + "/user_id", schemaPath: "#/$defs/UserMention/properties/user_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (typeof data1 !== "string") {
+                const err3 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/EntryMention/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err3];
+                } else {
+                  vErrors.push(err3);
+                }
+                errors++;
+              }
+              if ("entry" !== data1) {
+                const err4 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/EntryMention/properties/kind/const", keyword: "const", params: { allowedValue: "entry" }, message: "must be equal to constant" };
                 if (vErrors === null) {
                   vErrors = [err4];
                 } else {
@@ -3840,7 +3822,7 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
         }
       }
     } else {
-      const err5 = { instancePath, schemaPath: "#/$defs/UserMention/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+      const err5 = { instancePath, schemaPath: "#/$defs/EntryMention/type", keyword: "type", params: { type: "object" }, message: "must be object" };
       if (vErrors === null) {
         vErrors = [err5];
       } else {
@@ -3860,8 +3842,8 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
   if (errors === _errs10) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing1;
-      if (data.kind === void 0 && (missing1 = "kind")) {
-        const err6 = { instancePath, schemaPath: "#/$defs/AgentMention/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
+      if (data.kind === void 0 && (missing1 = "kind") || data.tool === void 0 && (missing1 = "tool")) {
+        const err6 = { instancePath, schemaPath: "#/$defs/ToolMention/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
         if (vErrors === null) {
           vErrors = [err6];
         } else {
@@ -3871,8 +3853,8 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs12 = errors;
         for (const key1 in data) {
-          if (!(key1 === "kind")) {
-            const err7 = { instancePath, schemaPath: "#/$defs/AgentMention/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
+          if (!(key1 === "kind" || key1 === "tool")) {
+            const err7 = { instancePath, schemaPath: "#/$defs/ToolMention/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err7];
             } else {
@@ -3885,8 +3867,9 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
         if (_errs12 === errors) {
           if (data.kind !== void 0) {
             let data2 = data.kind;
+            const _errs13 = errors;
             if (typeof data2 !== "string") {
-              const err8 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/AgentMention/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              const err8 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/ToolMention/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
               if (vErrors === null) {
                 vErrors = [err8];
               } else {
@@ -3894,8 +3877,8 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
               }
               errors++;
             }
-            if ("agent" !== data2) {
-              const err9 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/AgentMention/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+            if ("tool" !== data2) {
+              const err9 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/ToolMention/properties/kind/const", keyword: "const", params: { allowedValue: "tool" }, message: "must be equal to constant" };
               if (vErrors === null) {
                 vErrors = [err9];
               } else {
@@ -3903,15 +3886,35 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
               }
               errors++;
             }
+            var valid4 = _errs13 === errors;
+          } else {
+            var valid4 = true;
+          }
+          if (valid4) {
+            if (data.tool !== void 0) {
+              const _errs15 = errors;
+              if (typeof data.tool !== "string") {
+                const err10 = { instancePath: instancePath + "/tool", schemaPath: "#/$defs/ToolMention/properties/tool/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err10];
+                } else {
+                  vErrors.push(err10);
+                }
+                errors++;
+              }
+              var valid4 = _errs15 === errors;
+            } else {
+              var valid4 = true;
+            }
           }
         }
       }
     } else {
-      const err10 = { instancePath, schemaPath: "#/$defs/AgentMention/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+      const err11 = { instancePath, schemaPath: "#/$defs/ToolMention/type", keyword: "type", params: { type: "object" }, message: "must be object" };
       if (vErrors === null) {
-        vErrors = [err10];
+        vErrors = [err11];
       } else {
-        vErrors.push(err10);
+        vErrors.push(err11);
       }
       errors++;
     }
@@ -3928,203 +3931,13 @@ function validate40(data, { instancePath = "", parentData, parentDataProperty, r
         props0 = true;
       }
     }
-    const _errs15 = errors;
-    const _errs16 = errors;
-    if (errors === _errs16) {
-      if (data && typeof data == "object" && !Array.isArray(data)) {
-        let missing2;
-        if (data.kind === void 0 && (missing2 = "kind") || data.entry === void 0 && (missing2 = "entry")) {
-          const err11 = { instancePath, schemaPath: "#/$defs/EntryMention/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
-          if (vErrors === null) {
-            vErrors = [err11];
-          } else {
-            vErrors.push(err11);
-          }
-          errors++;
-        } else {
-          const _errs18 = errors;
-          for (const key2 in data) {
-            if (!(key2 === "entry" || key2 === "kind")) {
-              const err12 = { instancePath, schemaPath: "#/$defs/EntryMention/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
-              if (vErrors === null) {
-                vErrors = [err12];
-              } else {
-                vErrors.push(err12);
-              }
-              errors++;
-              break;
-            }
-          }
-          if (_errs18 === errors) {
-            if (data.entry !== void 0) {
-              const _errs19 = errors;
-              if (typeof data.entry !== "string") {
-                const err13 = { instancePath: instancePath + "/entry", schemaPath: "#/$defs/EntryMention/properties/entry/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err13];
-                } else {
-                  vErrors.push(err13);
-                }
-                errors++;
-              }
-              var valid6 = _errs19 === errors;
-            } else {
-              var valid6 = true;
-            }
-            if (valid6) {
-              if (data.kind !== void 0) {
-                let data4 = data.kind;
-                const _errs21 = errors;
-                if (typeof data4 !== "string") {
-                  const err14 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/EntryMention/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err14];
-                  } else {
-                    vErrors.push(err14);
-                  }
-                  errors++;
-                }
-                if ("entry" !== data4) {
-                  const err15 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/EntryMention/properties/kind/const", keyword: "const", params: { allowedValue: "entry" }, message: "must be equal to constant" };
-                  if (vErrors === null) {
-                    vErrors = [err15];
-                  } else {
-                    vErrors.push(err15);
-                  }
-                  errors++;
-                }
-                var valid6 = _errs21 === errors;
-              } else {
-                var valid6 = true;
-              }
-            }
-          }
-        }
-      } else {
-        const err16 = { instancePath, schemaPath: "#/$defs/EntryMention/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-        if (vErrors === null) {
-          vErrors = [err16];
-        } else {
-          vErrors.push(err16);
-        }
-        errors++;
-      }
-    }
-    var _valid0 = _errs15 === errors;
-    if (_valid0 && valid0) {
-      valid0 = false;
-      passing0 = [passing0, 2];
-    } else {
-      if (_valid0) {
-        valid0 = true;
-        passing0 = 2;
-        if (props0 !== true) {
-          props0 = true;
-        }
-      }
-      const _errs23 = errors;
-      const _errs24 = errors;
-      if (errors === _errs24) {
-        if (data && typeof data == "object" && !Array.isArray(data)) {
-          let missing3;
-          if (data.kind === void 0 && (missing3 = "kind") || data.tool === void 0 && (missing3 = "tool")) {
-            const err17 = { instancePath, schemaPath: "#/$defs/ToolMention/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" };
-            if (vErrors === null) {
-              vErrors = [err17];
-            } else {
-              vErrors.push(err17);
-            }
-            errors++;
-          } else {
-            const _errs26 = errors;
-            for (const key3 in data) {
-              if (!(key3 === "kind" || key3 === "tool")) {
-                const err18 = { instancePath, schemaPath: "#/$defs/ToolMention/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" };
-                if (vErrors === null) {
-                  vErrors = [err18];
-                } else {
-                  vErrors.push(err18);
-                }
-                errors++;
-                break;
-              }
-            }
-            if (_errs26 === errors) {
-              if (data.kind !== void 0) {
-                let data5 = data.kind;
-                const _errs27 = errors;
-                if (typeof data5 !== "string") {
-                  const err19 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/ToolMention/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err19];
-                  } else {
-                    vErrors.push(err19);
-                  }
-                  errors++;
-                }
-                if ("tool" !== data5) {
-                  const err20 = { instancePath: instancePath + "/kind", schemaPath: "#/$defs/ToolMention/properties/kind/const", keyword: "const", params: { allowedValue: "tool" }, message: "must be equal to constant" };
-                  if (vErrors === null) {
-                    vErrors = [err20];
-                  } else {
-                    vErrors.push(err20);
-                  }
-                  errors++;
-                }
-                var valid8 = _errs27 === errors;
-              } else {
-                var valid8 = true;
-              }
-              if (valid8) {
-                if (data.tool !== void 0) {
-                  const _errs29 = errors;
-                  if (typeof data.tool !== "string") {
-                    const err21 = { instancePath: instancePath + "/tool", schemaPath: "#/$defs/ToolMention/properties/tool/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err21];
-                    } else {
-                      vErrors.push(err21);
-                    }
-                    errors++;
-                  }
-                  var valid8 = _errs29 === errors;
-                } else {
-                  var valid8 = true;
-                }
-              }
-            }
-          }
-        } else {
-          const err22 = { instancePath, schemaPath: "#/$defs/ToolMention/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-          if (vErrors === null) {
-            vErrors = [err22];
-          } else {
-            vErrors.push(err22);
-          }
-          errors++;
-        }
-      }
-      var _valid0 = _errs23 === errors;
-      if (_valid0 && valid0) {
-        valid0 = false;
-        passing0 = [passing0, 3];
-      } else {
-        if (_valid0) {
-          valid0 = true;
-          passing0 = 3;
-          if (props0 !== true) {
-            props0 = true;
-          }
-        }
-      }
-    }
   }
   if (!valid0) {
-    const err23 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+    const err12 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
     if (vErrors === null) {
-      vErrors = [err23];
+      vErrors = [err12];
     } else {
-      vErrors.push(err23);
+      vErrors.push(err12);
     }
     errors++;
     validate40.errors = vErrors;
@@ -4157,7 +3970,7 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.kind === void 0 && (missing0 = "kind") || data.text === void 0 && (missing0 = "text") || data.mentions === void 0 && (missing0 = "mentions") || data.addresses_agent === void 0 && (missing0 = "addresses_agent")) {
+      if (data.kind === void 0 && (missing0 = "kind") || data.text === void 0 && (missing0 = "text") || data.mentions === void 0 && (missing0 = "mentions")) {
         validate39.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -4171,10 +3984,53 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
         }
         if (_errs1 === errors) {
           if (data.addresses_agent !== void 0) {
+            let data0 = data.addresses_agent;
             const _errs2 = errors;
-            if (typeof data.addresses_agent !== "boolean") {
-              validate39.errors = [{ instancePath: instancePath + "/addresses_agent", schemaPath: "#/properties/addresses_agent/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+            const _errs3 = errors;
+            let valid1 = false;
+            const _errs4 = errors;
+            if (typeof data0 !== "boolean") {
+              const err0 = { instancePath: instancePath + "/addresses_agent", schemaPath: "#/properties/addresses_agent/anyOf/0/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+              if (vErrors === null) {
+                vErrors = [err0];
+              } else {
+                vErrors.push(err0);
+              }
+              errors++;
+            }
+            var _valid0 = _errs4 === errors;
+            valid1 = valid1 || _valid0;
+            const _errs6 = errors;
+            if (data0 !== null) {
+              const err1 = { instancePath: instancePath + "/addresses_agent", schemaPath: "#/properties/addresses_agent/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+              if (vErrors === null) {
+                vErrors = [err1];
+              } else {
+                vErrors.push(err1);
+              }
+              errors++;
+            }
+            var _valid0 = _errs6 === errors;
+            valid1 = valid1 || _valid0;
+            if (!valid1) {
+              const err2 = { instancePath: instancePath + "/addresses_agent", schemaPath: "#/properties/addresses_agent/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+              if (vErrors === null) {
+                vErrors = [err2];
+              } else {
+                vErrors.push(err2);
+              }
+              errors++;
+              validate39.errors = vErrors;
               return false;
+            } else {
+              errors = _errs3;
+              if (vErrors !== null) {
+                if (_errs3) {
+                  vErrors.length = _errs3;
+                } else {
+                  vErrors = null;
+                }
+              }
             }
             var valid0 = _errs2 === errors;
           } else {
@@ -4183,7 +4039,7 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
           if (valid0) {
             if (data.kind !== void 0) {
               let data1 = data.kind;
-              const _errs4 = errors;
+              const _errs8 = errors;
               if (typeof data1 !== "string") {
                 validate39.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
@@ -4192,30 +4048,30 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
                 validate39.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/const", keyword: "const", params: { allowedValue: "message" }, message: "must be equal to constant" }];
                 return false;
               }
-              var valid0 = _errs4 === errors;
+              var valid0 = _errs8 === errors;
             } else {
               var valid0 = true;
             }
             if (valid0) {
               if (data.mentions !== void 0) {
                 let data2 = data.mentions;
-                const _errs6 = errors;
-                if (errors === _errs6) {
+                const _errs10 = errors;
+                if (errors === _errs10) {
                   if (Array.isArray(data2)) {
                     if (data2.length > 50) {
                       validate39.errors = [{ instancePath: instancePath + "/mentions", schemaPath: "#/properties/mentions/maxItems", keyword: "maxItems", params: { limit: 50 }, message: "must NOT have more than 50 items" }];
                       return false;
                     } else {
-                      var valid1 = true;
+                      var valid2 = true;
                       const len0 = data2.length;
                       for (let i0 = 0; i0 < len0; i0++) {
-                        const _errs8 = errors;
+                        const _errs12 = errors;
                         if (!validate40(data2[i0], { instancePath: instancePath + "/mentions/" + i0, parentData: data2, parentDataProperty: i0, rootData, dynamicAnchors })) {
                           vErrors = vErrors === null ? validate40.errors : vErrors.concat(validate40.errors);
                           errors = vErrors.length;
                         }
-                        var valid1 = _errs8 === errors;
-                        if (!valid1) {
+                        var valid2 = _errs12 === errors;
+                        if (!valid2) {
                           break;
                         }
                       }
@@ -4225,15 +4081,15 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
                     return false;
                   }
                 }
-                var valid0 = _errs6 === errors;
+                var valid0 = _errs10 === errors;
               } else {
                 var valid0 = true;
               }
               if (valid0) {
                 if (data.text !== void 0) {
                   let data4 = data.text;
-                  const _errs9 = errors;
-                  if (errors === _errs9) {
+                  const _errs13 = errors;
+                  if (errors === _errs13) {
                     if (typeof data4 === "string") {
                       if (func2(data4) < 1) {
                         validate39.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
@@ -4244,7 +4100,7 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
                       return false;
                     }
                   }
-                  var valid0 = _errs9 === errors;
+                  var valid0 = _errs13 === errors;
                 } else {
                   var valid0 = true;
                 }
@@ -4262,12 +4118,12 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate39.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema66 = { "additionalProperties": false, "description": "The frozen turn (T-4): the connector receives exactly this input.", "properties": { "agent_setup": { "$ref": "#/$defs/AgentSetupKind", "default": "extend", "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6)." }, "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "capabilities": { "anyOf": [{ "$ref": "#/$defs/TurnCapabilityBasis" }, { "type": "null" }], "default": null, "description": "What the route was matched on (CAP-3); `None` in turns before capability facts." }, "covers": { "description": "Message entries this turn hands over.", "items": { "minimum": 1, "type": "integer" }, "title": "Covers", "type": "array" }, "expected_output": { "$ref": "#/$defs/ExpectedOutput" }, "input": { "items": { "$ref": "#/$defs/InputBlock" }, "title": "Input", "type": "array" }, "input_digest": { "pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Input Digest", "type": "string" }, "input_values": { "description": "This run's values for the step's declared inputs (ADR-0032 D7), frozen with the\nturn; each is rendered into the prompt block, so `input_digest` covers it. Absent when\nthere are none, so earlier turns keep their bytes.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/JsonValue" } }, "title": "Input Values", "type": "object" }, "item_tools": { "default": [], "description": "The tool versions the agent may run through `run_tool` in this turn (W2-6): its\nstep's `tools.item_tools`, the tools its skills bundle, and the tools the messages it\nanswers give it. The turn note names them, so `input_digest` covers them. Absent when\nthere are none, so earlier turns keep their bytes.", "items": { "type": "string" }, "title": "Item Tools", "type": "array" }, "kind": { "const": "turn_requested", "title": "Kind", "type": "string" }, "limits": { "$ref": "#/$defs/TurnLimits" }, "next_route": { "anyOf": [{ "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, { "type": "null" }], "default": null, "description": "The allowed route after this one, named if this one's credit runs out (Q-93).", "title": "Next Route" }, "permission_profile": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The participant who asked for it, or `None` for the runner.", "title": "Requested By" }, "route": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }], "title": "Route" }, "session": { "$ref": "#/$defs/AgentSessionRequest" }, "skills": { "default": [], "description": "The step's skills, pinned; empty for replies and turns before skills existed.", "items": { "$ref": "#/$defs/TurnSkill" }, "title": "Skills", "type": "array" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.", "title": "Supersedes" }, "tools": { "$ref": "#/$defs/TurnTools" }, "turn_id": { "title": "Turn Id", "type": "string" }, "turn_kind": { "$ref": "#/$defs/TurnKind" }, "versions_used": { "$ref": "#/$defs/VersionsUsed" } }, "required": ["kind", "turn_id", "turn_kind", "step_key", "step", "covers", "based_on_entry", "input", "input_digest", "versions_used", "route", "permission_profile", "tools", "session", "limits", "expected_output", "requested_by"], "title": "TurnRequestedPayload", "type": "object" };
-var schema87 = { "additionalProperties": false, "description": "A skill the step offers or requests in this turn (processes.md P-9); the MCP\nendpoint's `list_skills` and `read_skill` serve exactly these.", "properties": { "description": { "maxLength": 1024, "minLength": 1, "title": "Description", "type": "string" }, "name": { "maxLength": 64, "minLength": 1, "title": "Name", "type": "string" }, "skill": { "title": "Skill", "type": "string" }, "use": { "enum": ["offered", "requested"], "title": "Use", "type": "string" } }, "required": ["skill", "name", "description", "use"], "title": "TurnSkill", "type": "object" };
-var schema89 = { "enum": ["reply", "step"], "title": "TurnKind", "type": "string" };
-var schema69 = { "additionalProperties": false, "properties": { "at_least": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "At Least" }, "capability": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Capability", "type": "string" }, "equals": { "anyOf": [{ "type": "boolean" }, { "type": "integer" }, { "type": "string" }, { "type": "null" }], "title": "Equals" }, "evidence": { "anyOf": [{ "maxLength": 400, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Evidence" }, "hint": { "anyOf": [{ "$ref": "#/$defs/RequirementHint" }, { "type": "null" }], "default": null, "description": "For an unknown requirement, the estimate an agent reported, if any." }, "matched_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The key whose value decided: the capability itself, or an alternative the\nvocabulary names (`skills` met by `tools`).", "title": "Matched Key" }, "observed_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Observed At" }, "outcome": { "$ref": "#/$defs/RequirementOutcome" }, "override": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The `capability_overrides` item version that decided, if a project override did.", "title": "Override" }, "source": { "anyOf": [{ "$ref": "#/$defs/CapabilitySource" }, { "type": "null" }] }, "value": { "anyOf": [{ "type": "boolean" }, { "type": "integer" }, { "type": "string" }, { "type": "null" }], "title": "Value" } }, "required": ["capability", "equals", "at_least", "outcome", "matched_key", "value", "source", "observed_at", "evidence", "override"], "title": "RequirementBasis", "type": "object" };
-var schema72 = { "enum": ["met", "not_met", "unknown"], "title": "RequirementOutcome", "type": "string" };
-var schema71 = { "description": "Where a resolved capability came from, in resolution order (CAP-3).", "enum": ["override_project", "override_installation", "override_host", "reported", "probed", "observed"], "title": "CapabilitySource", "type": "string" };
+var schema63 = { "additionalProperties": false, "description": "The frozen turn (T-4): the connector receives exactly this input.", "properties": { "agent_setup": { "$ref": "#/$defs/AgentSetupKind", "default": "extend", "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6)." }, "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "capabilities": { "anyOf": [{ "$ref": "#/$defs/TurnCapabilityBasis" }, { "type": "null" }], "default": null, "description": "What the route was matched on (CAP-3); `None` in turns before capability facts." }, "covers": { "description": "Message entries this turn hands over.", "items": { "minimum": 1, "type": "integer" }, "title": "Covers", "type": "array" }, "expected_output": { "$ref": "#/$defs/ExpectedOutput" }, "input": { "items": { "$ref": "#/$defs/InputBlock" }, "title": "Input", "type": "array" }, "input_digest": { "pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Input Digest", "type": "string" }, "input_values": { "description": "This run's values for the step's declared inputs (ADR-0032 D7), frozen with the\nturn; each is rendered into the prompt block, so `input_digest` covers it. Absent when\nthere are none, so earlier turns keep their bytes.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/JsonValue" } }, "title": "Input Values", "type": "object" }, "item_tools": { "default": [], "description": "The tool versions the agent may run through `run_tool` in this turn (W2-6): its\nstep's `tools.item_tools`, the tools its skills bundle, and the tools the messages it\nanswers give it. The turn note names them, so `input_digest` covers them. Absent when\nthere are none, so earlier turns keep their bytes.", "items": { "type": "string" }, "title": "Item Tools", "type": "array" }, "kind": { "const": "turn_requested", "title": "Kind", "type": "string" }, "limits": { "$ref": "#/$defs/TurnLimits" }, "next_route": { "anyOf": [{ "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, { "type": "null" }], "default": null, "description": "The allowed route after this one, named if this one's credit runs out (Q-93).", "title": "Next Route" }, "permission_profile": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The participant who asked for it, or `None` for the runner.", "title": "Requested By" }, "route": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }], "title": "Route" }, "session": { "$ref": "#/$defs/AgentSessionRequest" }, "skills": { "default": [], "description": "The step's skills, pinned; empty for replies and turns before skills existed.", "items": { "$ref": "#/$defs/TurnSkill" }, "title": "Skills", "type": "array" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.", "title": "Supersedes" }, "tools": { "$ref": "#/$defs/TurnTools" }, "turn_id": { "title": "Turn Id", "type": "string" }, "turn_kind": { "$ref": "#/$defs/TurnKind" }, "versions_used": { "$ref": "#/$defs/VersionsUsed" } }, "required": ["kind", "turn_id", "turn_kind", "step_key", "step", "covers", "based_on_entry", "input", "input_digest", "versions_used", "route", "permission_profile", "tools", "session", "limits", "expected_output", "requested_by"], "title": "TurnRequestedPayload", "type": "object" };
+var schema84 = { "additionalProperties": false, "description": "A skill the step offers or requests in this turn (processes.md P-9); the MCP\nendpoint's `list_skills` and `read_skill` serve exactly these.", "properties": { "description": { "maxLength": 1024, "minLength": 1, "title": "Description", "type": "string" }, "name": { "maxLength": 64, "minLength": 1, "title": "Name", "type": "string" }, "skill": { "title": "Skill", "type": "string" }, "use": { "enum": ["offered", "requested"], "title": "Use", "type": "string" } }, "required": ["skill", "name", "description", "use"], "title": "TurnSkill", "type": "object" };
+var schema86 = { "enum": ["reply", "step"], "title": "TurnKind", "type": "string" };
+var schema66 = { "additionalProperties": false, "properties": { "at_least": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "At Least" }, "capability": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Capability", "type": "string" }, "equals": { "anyOf": [{ "type": "boolean" }, { "type": "integer" }, { "type": "string" }, { "type": "null" }], "title": "Equals" }, "evidence": { "anyOf": [{ "maxLength": 400, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Evidence" }, "hint": { "anyOf": [{ "$ref": "#/$defs/RequirementHint" }, { "type": "null" }], "default": null, "description": "For an unknown requirement, the estimate an agent reported, if any." }, "matched_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The key whose value decided: the capability itself, or an alternative the\nvocabulary names (`skills` met by `tools`).", "title": "Matched Key" }, "observed_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Observed At" }, "outcome": { "$ref": "#/$defs/RequirementOutcome" }, "override": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The `capability_overrides` item version that decided, if a project override did.", "title": "Override" }, "source": { "anyOf": [{ "$ref": "#/$defs/CapabilitySource" }, { "type": "null" }] }, "value": { "anyOf": [{ "type": "boolean" }, { "type": "integer" }, { "type": "string" }, { "type": "null" }], "title": "Value" } }, "required": ["capability", "equals", "at_least", "outcome", "matched_key", "value", "source", "observed_at", "evidence", "override"], "title": "RequirementBasis", "type": "object" };
+var schema69 = { "enum": ["met", "not_met", "unknown"], "title": "RequirementOutcome", "type": "string" };
+var schema68 = { "description": "Where a resolved capability came from, in resolution order (CAP-3).", "enum": ["override_project", "override_installation", "override_host", "reported", "probed", "observed"], "title": "CapabilitySource", "type": "string" };
 function validate46(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -4394,7 +4250,7 @@ function validate46(data, { instancePath = "", parentData, parentDataProperty, r
                   return false;
                 }
                 if (!(data2 === "override_project" || data2 === "override_installation" || data2 === "override_host" || data2 === "reported" || data2 === "probed" || data2 === "observed")) {
-                  validate46.errors = [{ instancePath: instancePath + "/source", schemaPath: "#/$defs/CapabilitySource/enum", keyword: "enum", params: { allowedValues: schema71.enum }, message: "must be equal to one of the allowed values" }];
+                  validate46.errors = [{ instancePath: instancePath + "/source", schemaPath: "#/$defs/CapabilitySource/enum", keyword: "enum", params: { allowedValues: schema68.enum }, message: "must be equal to one of the allowed values" }];
                   return false;
                 }
                 var valid0 = _errs10 === errors;
@@ -4500,7 +4356,7 @@ function validate45(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema69.properties, key0)) {
+          if (!func1.call(schema66.properties, key0)) {
             validate45.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -4925,7 +4781,7 @@ function validate45(data, { instancePath = "", parentData, parentDataProperty, r
                             return false;
                           }
                           if (!(data7 === "met" || data7 === "not_met" || data7 === "unknown")) {
-                            validate45.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/RequirementOutcome/enum", keyword: "enum", params: { allowedValues: schema72.enum }, message: "must be equal to one of the allowed values" }];
+                            validate45.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/RequirementOutcome/enum", keyword: "enum", params: { allowedValues: schema69.enum }, message: "must be equal to one of the allowed values" }];
                             return false;
                           }
                           var valid0 = _errs43 === errors;
@@ -5003,7 +4859,7 @@ function validate45(data, { instancePath = "", parentData, parentDataProperty, r
                                 errors++;
                               }
                               if (!(data9 === "override_project" || data9 === "override_installation" || data9 === "override_host" || data9 === "reported" || data9 === "probed" || data9 === "observed")) {
-                                const err27 = { instancePath: instancePath + "/source", schemaPath: "#/$defs/CapabilitySource/enum", keyword: "enum", params: { allowedValues: schema71.enum }, message: "must be equal to one of the allowed values" };
+                                const err27 = { instancePath: instancePath + "/source", schemaPath: "#/$defs/CapabilitySource/enum", keyword: "enum", params: { allowedValues: schema68.enum }, message: "must be equal to one of the allowed values" };
                                 if (vErrors === null) {
                                   vErrors = [err27];
                                 } else {
@@ -5275,8 +5131,8 @@ function validate44(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate44.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema75 = { "description": "Where an annotation step's result goes (Q-43).", "enum": ["content_change_set", "knowledge_data"], "title": "AnnotationDestination", "type": "string" };
-var schema76 = { "enum": ["text", "annotations", "instance_data", "change_set"], "title": "OutputKind", "type": "string" };
+var schema72 = { "description": "Where an annotation step's result goes (Q-43).", "enum": ["content_change_set", "knowledge_data"], "title": "AnnotationDestination", "type": "string" };
+var schema73 = { "enum": ["text", "annotations", "instance_data", "change_set"], "title": "OutputKind", "type": "string" };
 function validate50(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -5355,7 +5211,7 @@ function validate50(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
               if (!(data2 === "content_change_set" || data2 === "knowledge_data")) {
-                const err1 = { instancePath: instancePath + "/destination", schemaPath: "#/$defs/AnnotationDestination/enum", keyword: "enum", params: { allowedValues: schema75.enum }, message: "must be equal to one of the allowed values" };
+                const err1 = { instancePath: instancePath + "/destination", schemaPath: "#/$defs/AnnotationDestination/enum", keyword: "enum", params: { allowedValues: schema72.enum }, message: "must be equal to one of the allowed values" };
                 if (vErrors === null) {
                   vErrors = [err1];
                 } else {
@@ -5464,7 +5320,7 @@ function validate50(data, { instancePath = "", parentData, parentDataProperty, r
                     return false;
                   }
                   if (!(data4 === "text" || data4 === "annotations" || data4 === "instance_data" || data4 === "change_set")) {
-                    validate50.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/$defs/OutputKind/enum", keyword: "enum", params: { allowedValues: schema76.enum }, message: "must be equal to one of the allowed values" }];
+                    validate50.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/$defs/OutputKind/enum", keyword: "enum", params: { allowedValues: schema73.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs19 === errors;
@@ -5552,7 +5408,7 @@ function validate50(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate50.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema78 = { "description": "Why a block is in the frozen input (threads.md T-4).", "enum": ["agent_instructions", "history_preamble", "pending_messages", "step_prompt", "turn_note"], "title": "InputPurpose", "type": "string" };
+var schema75 = { "description": "Why a block is in the frozen input (threads.md T-4).", "enum": ["agent_instructions", "history_preamble", "pending_messages", "step_prompt", "turn_note"], "title": "InputPurpose", "type": "string" };
 function validate52(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -5578,7 +5434,7 @@ function validate52(data, { instancePath = "", parentData, parentDataProperty, r
             return false;
           }
           if (!(data0 === "agent_instructions" || data0 === "history_preamble" || data0 === "pending_messages" || data0 === "step_prompt" || data0 === "turn_note")) {
-            validate52.errors = [{ instancePath: instancePath + "/purpose", schemaPath: "#/$defs/InputPurpose/enum", keyword: "enum", params: { allowedValues: schema78.enum }, message: "must be equal to one of the allowed values" }];
+            validate52.errors = [{ instancePath: instancePath + "/purpose", schemaPath: "#/$defs/InputPurpose/enum", keyword: "enum", params: { allowedValues: schema75.enum }, message: "must be equal to one of the allowed values" }];
             return false;
           }
           var valid0 = _errs1 === errors;
@@ -5607,7 +5463,7 @@ function validate52(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate52.evaluated = { "props": { "purpose": true, "text": true }, "dynamicProps": false, "dynamicItems": false };
-var schema86 = { "enum": ["continue", "fresh", "isolated"], "title": "AgentSessionMode", "type": "string" };
+var schema83 = { "enum": ["continue", "fresh", "isolated"], "title": "AgentSessionMode", "type": "string" };
 var pattern31 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", "u");
 function validate54(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -5653,7 +5509,7 @@ function validate54(data, { instancePath = "", parentData, parentDataProperty, r
               return false;
             }
             if (!(data1 === "continue" || data1 === "fresh" || data1 === "isolated")) {
-              validate54.errors = [{ instancePath: instancePath + "/mode", schemaPath: "#/$defs/AgentSessionMode/enum", keyword: "enum", params: { allowedValues: schema86.enum }, message: "must be equal to one of the allowed values" }];
+              validate54.errors = [{ instancePath: instancePath + "/mode", schemaPath: "#/$defs/AgentSessionMode/enum", keyword: "enum", params: { allowedValues: schema83.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -5671,8 +5527,8 @@ function validate54(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate54.evaluated = { "props": { "key": true, "mode": true }, "dynamicProps": false, "dynamicItems": false };
-var schema90 = { "additionalProperties": false, "description": "Every exact version a turn's input was built from (invariant 6, NFR-16).", "properties": { "agent_instructions": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Agent Instructions" }, "compaction": { "anyOf": [{ "$ref": "#/$defs/CompactionReport" }, { "type": "null" }] }, "content_version": { "title": "Content Version", "type": "string" }, "corpus_version": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Corpus Version" }, "history_preamble": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The preamble method, for fresh sessions.", "title": "History Preamble" }, "input_entries": { "items": { "minimum": 1, "type": "integer" }, "title": "Input Entries", "type": "array" }, "placeholders": { "items": { "$ref": "#/$defs/PlaceholderUse" }, "title": "Placeholders", "type": "array" }, "prompt": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Prompt" }, "selection": { "default": [], "items": { "type": "string" }, "title": "Selection", "type": "array" }, "server_version": { "title": "Server Version", "type": "string" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Subject" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["workflow", "step", "prompt", "content_version", "corpus_version", "subject", "placeholders", "input_entries", "agent_instructions", "history_preamble", "compaction", "server_version"], "title": "VersionsUsed", "type": "object" };
-var schema92 = { "additionalProperties": false, "description": "How one placeholder was filled: by which selector or input, reading what.", "properties": { "input_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "title": "Input Entry" }, "placeholder": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Placeholder", "type": "string" }, "reduction_level": { "description": "How far compaction reduced it; 0 is unreduced.", "title": "Reduction Level", "type": "integer" }, "references_read": { "description": "Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the text came from.", "items": { "type": "string" }, "title": "References Read", "type": "array" }, "selector_kind": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Selector Kind" }, "selector_version": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Selector Version" }, "source": { "enum": ["selector", "input"], "title": "Source", "type": "string" } }, "required": ["placeholder", "source", "selector_kind", "selector_version", "references_read", "input_entry", "reduction_level"], "title": "PlaceholderUse", "type": "object" };
+var schema87 = { "additionalProperties": false, "description": "Every exact version a turn's input was built from (invariant 6, NFR-16).", "properties": { "agent_instructions": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Agent Instructions" }, "compaction": { "anyOf": [{ "$ref": "#/$defs/CompactionReport" }, { "type": "null" }] }, "content_version": { "title": "Content Version", "type": "string" }, "corpus_version": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Corpus Version" }, "history_preamble": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The preamble method, for fresh sessions.", "title": "History Preamble" }, "input_entries": { "items": { "minimum": 1, "type": "integer" }, "title": "Input Entries", "type": "array" }, "placeholders": { "items": { "$ref": "#/$defs/PlaceholderUse" }, "title": "Placeholders", "type": "array" }, "prompt": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Prompt" }, "selection": { "default": [], "items": { "type": "string" }, "title": "Selection", "type": "array" }, "server_version": { "title": "Server Version", "type": "string" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Subject" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["workflow", "step", "prompt", "content_version", "corpus_version", "subject", "placeholders", "input_entries", "agent_instructions", "history_preamble", "compaction", "server_version"], "title": "VersionsUsed", "type": "object" };
+var schema89 = { "additionalProperties": false, "description": "How one placeholder was filled: by which selector or input, reading what.", "properties": { "input_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "title": "Input Entry" }, "placeholder": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Placeholder", "type": "string" }, "reduction_level": { "description": "How far compaction reduced it; 0 is unreduced.", "title": "Reduction Level", "type": "integer" }, "references_read": { "description": "Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the text came from.", "items": { "type": "string" }, "title": "References Read", "type": "array" }, "selector_kind": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Selector Kind" }, "selector_version": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Selector Version" }, "source": { "enum": ["selector", "input"], "title": "Source", "type": "string" } }, "required": ["placeholder", "source", "selector_kind", "selector_version", "references_read", "input_entry", "reduction_level"], "title": "PlaceholderUse", "type": "object" };
 function validate56(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -5692,7 +5548,7 @@ function validate56(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema90.properties, key0)) {
+          if (!func1.call(schema87.properties, key0)) {
             validate56.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -6394,7 +6250,7 @@ function validate56(data, { instancePath = "", parentData, parentDataProperty, r
                                                       return false;
                                                     }
                                                     if (!(data22 === "selector" || data22 === "input")) {
-                                                      validate56.errors = [{ instancePath: instancePath + "/placeholders/" + i1 + "/source", schemaPath: "#/$defs/PlaceholderUse/properties/source/enum", keyword: "enum", params: { allowedValues: schema92.properties.source.enum }, message: "must be equal to one of the allowed values" }];
+                                                      validate56.errors = [{ instancePath: instancePath + "/placeholders/" + i1 + "/source", schemaPath: "#/$defs/PlaceholderUse/properties/source/enum", keyword: "enum", params: { allowedValues: schema89.properties.source.enum }, message: "must be equal to one of the allowed values" }];
                                                       return false;
                                                     }
                                                     var valid11 = _errs78 === errors;
@@ -6726,7 +6582,7 @@ function validate43(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema66.properties, key0)) {
+          if (!func1.call(schema63.properties, key0)) {
             validate43.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -7915,7 +7771,7 @@ function validate43(data, { instancePath = "", parentData, parentDataProperty, r
                                                                     return false;
                                                                   }
                                                                   if (!(data39 === "offered" || data39 === "requested")) {
-                                                                    validate43.errors = [{ instancePath: instancePath + "/skills/" + i3 + "/use", schemaPath: "#/$defs/TurnSkill/properties/use/enum", keyword: "enum", params: { allowedValues: schema87.properties.use.enum }, message: "must be equal to one of the allowed values" }];
+                                                                    validate43.errors = [{ instancePath: instancePath + "/skills/" + i3 + "/use", schemaPath: "#/$defs/TurnSkill/properties/use/enum", keyword: "enum", params: { allowedValues: schema84.properties.use.enum }, message: "must be equal to one of the allowed values" }];
                                                                     return false;
                                                                   }
                                                                   var valid26 = _errs111 === errors;
@@ -8284,7 +8140,7 @@ function validate43(data, { instancePath = "", parentData, parentDataProperty, r
                                                           return false;
                                                         }
                                                         if (!(data51 === "reply" || data51 === "step")) {
-                                                          validate43.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/enum", keyword: "enum", params: { allowedValues: schema89.enum }, message: "must be equal to one of the allowed values" }];
+                                                          validate43.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/enum", keyword: "enum", params: { allowedValues: schema86.enum }, message: "must be equal to one of the allowed values" }];
                                                           return false;
                                                         }
                                                         var valid0 = _errs148 === errors;
@@ -8336,7 +8192,7 @@ function validate43(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate43.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema93 = { "additionalProperties": false, "description": "One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content\nor annotation lists: those are in Git or in the `step_output` entry.", "properties": { "arguments": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Arguments", "type": "object" }, "duration_milliseconds": { "title": "Duration Milliseconds", "type": "integer" }, "kind": { "const": "tool_call", "title": "Kind", "type": "string" }, "outcome": { "description": "`ok`, or the problem code.", "title": "Outcome", "type": "string" }, "references_read": { "items": { "type": "string" }, "title": "References Read", "type": "array" }, "result_summary": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Result Summary", "type": "object" }, "started_at": { "title": "Started At", "type": "string" }, "summary": { "anyOf": [{ "$ref": "#/$defs/ToolCallLine" }, { "type": "null" }], "default": null, "description": "The tool's own line for a call that succeeded; absent on failures and older entries." }, "tool": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool", "type": "string" }, "turn_id": { "title": "Turn Id", "type": "string" } }, "required": ["kind", "turn_id", "tool", "arguments", "outcome", "result_summary", "references_read", "started_at", "duration_milliseconds"], "title": "ToolCallPayload", "type": "object" };
+var schema90 = { "additionalProperties": false, "description": "One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content\nor annotation lists: those are in Git or in the `step_output` entry.", "properties": { "arguments": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Arguments", "type": "object" }, "duration_milliseconds": { "title": "Duration Milliseconds", "type": "integer" }, "kind": { "const": "tool_call", "title": "Kind", "type": "string" }, "outcome": { "description": "`ok`, or the problem code.", "title": "Outcome", "type": "string" }, "references_read": { "items": { "type": "string" }, "title": "References Read", "type": "array" }, "result_summary": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "title": "Result Summary", "type": "object" }, "started_at": { "title": "Started At", "type": "string" }, "summary": { "anyOf": [{ "$ref": "#/$defs/ToolCallLine" }, { "type": "null" }], "default": null, "description": "The tool's own line for a call that succeeded; absent on failures and older entries." }, "tool": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool", "type": "string" }, "turn_id": { "title": "Turn Id", "type": "string" } }, "required": ["kind", "turn_id", "tool", "arguments", "outcome", "result_summary", "references_read", "started_at", "duration_milliseconds"], "title": "ToolCallPayload", "type": "object" };
 function validate59(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -8356,7 +8212,7 @@ function validate59(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema93.properties, key0)) {
+          if (!func1.call(schema90.properties, key0)) {
             validate59.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -8696,7 +8552,7 @@ function validate59(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate59.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema101 = { "additionalProperties": false, "properties": { "change_set_id": { "title": "Change Set Id", "type": "string" }, "collection": { "default": "project_content", "description": "Whose change set: the project's content, or the Thread's corpus (a tool step's\ncorpus import, Q-30), which is reviewed on its own page.", "enum": ["project_content", "corpus"], "title": "Collection", "type": "string" }, "head": { "title": "Head", "type": "string" }, "output_kind": { "const": "change_set", "title": "Output Kind", "type": "string" } }, "required": ["output_kind", "change_set_id", "head"], "title": "ChangeSetResult", "type": "object" };
+var schema98 = { "additionalProperties": false, "properties": { "change_set_id": { "title": "Change Set Id", "type": "string" }, "collection": { "default": "project_content", "description": "Whose change set: the project's content, or the Thread's corpus (a tool step's\ncorpus import, Q-30), which is reviewed on its own page.", "enum": ["project_content", "corpus"], "title": "Collection", "type": "string" }, "head": { "title": "Head", "type": "string" }, "output_kind": { "const": "change_set", "title": "Output Kind", "type": "string" } }, "required": ["output_kind", "change_set_id", "head"], "title": "ChangeSetResult", "type": "object" };
 function validate63(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -8969,7 +8825,7 @@ function validate63(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate63.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema104 = { "enum": ["text", "choice", "annotations", "instance_data", "change_set", "text_units", "item", "item_refs", "term_cards", "check_report", "derived", "workspace_file", "corpus_import", "source_version", "release_request", "release", "html_page", "memory"], "title": "ValueKind", "type": "string" };
+var schema101 = { "enum": ["text", "choice", "annotations", "instance_data", "change_set", "text_units", "item", "item_refs", "term_cards", "check_report", "derived", "workspace_file", "corpus_import", "source_version", "release_request", "release", "html_page", "memory"], "title": "ValueKind", "type": "string" };
 function validate66(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -9046,7 +8902,7 @@ function validate66(data, { instancePath = "", parentData, parentDataProperty, r
                     return false;
                   }
                   if (!(data3 === "text" || data3 === "choice" || data3 === "annotations" || data3 === "instance_data" || data3 === "change_set" || data3 === "text_units" || data3 === "item" || data3 === "item_refs" || data3 === "term_cards" || data3 === "check_report" || data3 === "derived" || data3 === "workspace_file" || data3 === "corpus_import" || data3 === "source_version" || data3 === "release_request" || data3 === "release" || data3 === "html_page" || data3 === "memory")) {
-                    validate66.errors = [{ instancePath: instancePath + "/value_kind", schemaPath: "#/$defs/ValueKind/enum", keyword: "enum", params: { allowedValues: schema104.enum }, message: "must be equal to one of the allowed values" }];
+                    validate66.errors = [{ instancePath: instancePath + "/value_kind", schemaPath: "#/$defs/ValueKind/enum", keyword: "enum", params: { allowedValues: schema101.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs7 === errors;
@@ -9165,7 +9021,7 @@ function validate62(data, { instancePath = "", parentData, parentDataProperty, r
                   errors++;
                 }
                 if (!(data1 === "project_content" || data1 === "corpus")) {
-                  const err4 = { instancePath: instancePath + "/collection", schemaPath: "#/$defs/ChangeSetResult/properties/collection/enum", keyword: "enum", params: { allowedValues: schema101.properties.collection.enum }, message: "must be equal to one of the allowed values" };
+                  const err4 = { instancePath: instancePath + "/collection", schemaPath: "#/$defs/ChangeSetResult/properties/collection/enum", keyword: "enum", params: { allowedValues: schema98.properties.collection.enum }, message: "must be equal to one of the allowed values" };
                   if (vErrors === null) {
                     vErrors = [err4];
                   } else {
@@ -9387,11 +9243,11 @@ function validate61(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate61.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema105 = { "additionalProperties": false, "description": "The result of a turn, appended once (key `turn-finished:<turn id>`).", "properties": { "agent": { "anyOf": [{ "$ref": "#/$defs/AgentRan" }, { "type": "null" }] }, "agent_compacted_context": { "title": "Agent Compacted Context", "type": "boolean" }, "agent_messages": { "description": "Every agent message in order; the last is the answer.", "items": { "type": "string" }, "title": "Agent Messages", "type": "array" }, "agent_setup": { "anyOf": [{ "$ref": "#/$defs/AgentSetupRecord" }, { "type": "null" }], "default": null, "description": "What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for\nAPI-key turns, server-written results and turns before it was recorded." }, "connector_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Connector Id" }, "finished_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Finished At" }, "kind": { "const": "turn_finished", "title": "Kind", "type": "string" }, "local_tool_calls": { "items": { "$ref": "#/$defs/LocalToolCall" }, "title": "Local Tool Calls", "type": "array" }, "outcome": { "$ref": "#/$defs/TurnOutcome" }, "output_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "description": "The turn's last `step_output`, if any.", "title": "Output Entry" }, "permission_profile": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "problem": { "anyOf": [{ "$ref": "#/$defs/RecordedProblem" }, { "type": "null" }] }, "provider_contact": { "$ref": "#/$defs/ProviderContact" }, "redacted_patterns": { "description": "Secret patterns that matched agent output and were replaced (T-16).", "items": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, "title": "Redacted Patterns", "type": "array" }, "reported_by": { "description": "`server` when the connector never delivered a result (orphan, cancel while queued).", "enum": ["connector", "server"], "title": "Reported By", "type": "string" }, "request_entry": { "minimum": 1, "title": "Request Entry", "type": "integer" }, "session_use": { "anyOf": [{ "$ref": "#/$defs/SessionUse" }, { "type": "null" }] }, "started_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Started At" }, "stop_reason": { "anyOf": [{ "$ref": "#/$defs/StopReason" }, { "type": "null" }] }, "turn_id": { "title": "Turn Id", "type": "string" }, "usage": { "$ref": "#/$defs/TurnUsage" } }, "required": ["kind", "turn_id", "request_entry", "outcome", "stop_reason", "agent_messages", "local_tool_calls", "output_entry", "usage", "agent", "session_use", "agent_compacted_context", "provider_contact", "problem", "connector_id", "permission_profile", "started_at", "finished_at", "redacted_patterns", "reported_by"], "title": "TurnFinishedPayload", "type": "object" };
-var schema122 = { "enum": ["completed", "failed", "cancelled"], "title": "TurnOutcome", "type": "string" };
-var schema125 = { "description": "Whether a provider may have been reached, and so may have charged (T-11).", "enum": ["none", "possible", "confirmed"], "title": "ProviderContact", "type": "string" };
-var schema126 = { "enum": ["continued", "fresh", "isolated"], "title": "SessionUse", "type": "string" };
-var schema127 = { "enum": ["end_turn", "max_tokens", "max_turn_requests", "refusal", "cancelled"], "title": "StopReason", "type": "string" };
+var schema102 = { "additionalProperties": false, "description": "The result of a turn, appended once (key `turn-finished:<turn id>`).", "properties": { "agent": { "anyOf": [{ "$ref": "#/$defs/AgentRan" }, { "type": "null" }] }, "agent_compacted_context": { "title": "Agent Compacted Context", "type": "boolean" }, "agent_messages": { "description": "Every agent message in order; the last is the answer.", "items": { "type": "string" }, "title": "Agent Messages", "type": "array" }, "agent_setup": { "anyOf": [{ "$ref": "#/$defs/AgentSetupRecord" }, { "type": "null" }], "default": null, "description": "What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for\nAPI-key turns, server-written results and turns before it was recorded." }, "connector_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Connector Id" }, "finished_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Finished At" }, "kind": { "const": "turn_finished", "title": "Kind", "type": "string" }, "local_tool_calls": { "items": { "$ref": "#/$defs/LocalToolCall" }, "title": "Local Tool Calls", "type": "array" }, "outcome": { "$ref": "#/$defs/TurnOutcome" }, "output_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "description": "The turn's last `step_output`, if any.", "title": "Output Entry" }, "permission_profile": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "problem": { "anyOf": [{ "$ref": "#/$defs/RecordedProblem" }, { "type": "null" }] }, "provider_contact": { "$ref": "#/$defs/ProviderContact" }, "redacted_patterns": { "description": "Secret patterns that matched agent output and were replaced (T-16).", "items": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, "title": "Redacted Patterns", "type": "array" }, "reported_by": { "description": "`server` when the connector never delivered a result (orphan, cancel while queued).", "enum": ["connector", "server"], "title": "Reported By", "type": "string" }, "request_entry": { "minimum": 1, "title": "Request Entry", "type": "integer" }, "session_use": { "anyOf": [{ "$ref": "#/$defs/SessionUse" }, { "type": "null" }] }, "started_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Started At" }, "stop_reason": { "anyOf": [{ "$ref": "#/$defs/StopReason" }, { "type": "null" }] }, "turn_id": { "title": "Turn Id", "type": "string" }, "usage": { "$ref": "#/$defs/TurnUsage" } }, "required": ["kind", "turn_id", "request_entry", "outcome", "stop_reason", "agent_messages", "local_tool_calls", "output_entry", "usage", "agent", "session_use", "agent_compacted_context", "provider_contact", "problem", "connector_id", "permission_profile", "started_at", "finished_at", "redacted_patterns", "reported_by"], "title": "TurnFinishedPayload", "type": "object" };
+var schema119 = { "enum": ["completed", "failed", "cancelled"], "title": "TurnOutcome", "type": "string" };
+var schema122 = { "description": "Whether a provider may have been reached, and so may have charged (T-11).", "enum": ["none", "possible", "confirmed"], "title": "ProviderContact", "type": "string" };
+var schema123 = { "enum": ["continued", "fresh", "isolated"], "title": "SessionUse", "type": "string" };
+var schema124 = { "enum": ["end_turn", "max_tokens", "max_turn_requests", "refusal", "cancelled"], "title": "StopReason", "type": "string" };
 var pattern43 = new RegExp("^\\d+\\.\\d+\\.\\d+$", "u");
 var pattern44 = new RegExp("^sha256:[0-9a-f]{64}$", "u");
 var pattern45 = new RegExp("^[0-9a-f]{40}$", "u");
@@ -9874,7 +9730,7 @@ function validate71(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate71.evaluated = { "props": { "gta": true, "model_id": true, "name": true, "version": true }, "dynamicProps": false, "dynamicItems": false };
-var schema111 = { "description": "How DMW's skills reached the agent (processes.md P-10).", "enum": ["mcp", "folder"], "title": "SkillDelivery", "type": "string" };
+var schema108 = { "description": "How DMW's skills reached the agent (processes.md P-10).", "enum": ["mcp", "folder"], "title": "SkillDelivery", "type": "string" };
 function validate74(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -10073,7 +9929,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
                 return false;
               }
               if (!(data6 === "mcp" || data6 === "folder")) {
-                validate74.errors = [{ instancePath: instancePath + "/skills_offered_by", schemaPath: "#/$defs/SkillDelivery/enum", keyword: "enum", params: { allowedValues: schema111.enum }, message: "must be equal to one of the allowed values" }];
+                validate74.errors = [{ instancePath: instancePath + "/skills_offered_by", schemaPath: "#/$defs/SkillDelivery/enum", keyword: "enum", params: { allowedValues: schema108.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
               var valid0 = _errs18 === errors;
@@ -10092,7 +9948,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate74.evaluated = { "props": { "instructions_sha256": true, "skills": true, "skills_offered_by": true }, "dynamicProps": false, "dynamicItems": false };
-var schema115 = { "enum": ["on", "off"], "title": "MemoryUse", "type": "string" };
+var schema112 = { "enum": ["on", "off"], "title": "MemoryUse", "type": "string" };
 function validate76(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -10361,7 +10217,7 @@ function validate76(data, { instancePath = "", parentData, parentDataProperty, r
                   return false;
                 }
                 if (!(data11 === "on" || data11 === "off")) {
-                  validate76.errors = [{ instancePath: instancePath + "/memory_read", schemaPath: "#/$defs/MemoryUse/enum", keyword: "enum", params: { allowedValues: schema115.enum }, message: "must be equal to one of the allowed values" }];
+                  validate76.errors = [{ instancePath: instancePath + "/memory_read", schemaPath: "#/$defs/MemoryUse/enum", keyword: "enum", params: { allowedValues: schema112.enum }, message: "must be equal to one of the allowed values" }];
                   return false;
                 }
                 var valid0 = _errs27 === errors;
@@ -10767,8 +10623,8 @@ function validate73(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate73.evaluated = { "props": { "dmw_layer": true, "personal_layer": true, "setup": true, "setup_digest": true }, "dynamicProps": false, "dynamicItems": false };
-var schema120 = { "enum": ["pending", "in_progress", "completed", "failed"], "title": "ToolCallStatus", "type": "string" };
-var schema121 = { "description": "ACP's tool kinds.", "enum": ["read", "edit", "delete", "move", "search", "execute", "think", "fetch", "switch_mode", "other"], "title": "ToolKind", "type": "string" };
+var schema117 = { "enum": ["pending", "in_progress", "completed", "failed"], "title": "ToolCallStatus", "type": "string" };
+var schema118 = { "description": "ACP's tool kinds.", "enum": ["read", "edit", "delete", "move", "search", "execute", "think", "fetch", "switch_mode", "other"], "title": "ToolKind", "type": "string" };
 function validate79(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -10822,7 +10678,7 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
               return false;
             }
             if (!(data2 === "pending" || data2 === "in_progress" || data2 === "completed" || data2 === "failed")) {
-              validate79.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/ToolCallStatus/enum", keyword: "enum", params: { allowedValues: schema120.enum }, message: "must be equal to one of the allowed values" }];
+              validate79.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/ToolCallStatus/enum", keyword: "enum", params: { allowedValues: schema117.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs5 === errors;
@@ -10873,7 +10729,7 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
                     return false;
                   }
                   if (!(data5 === "read" || data5 === "edit" || data5 === "delete" || data5 === "move" || data5 === "search" || data5 === "execute" || data5 === "think" || data5 === "fetch" || data5 === "switch_mode" || data5 === "other")) {
-                    validate79.errors = [{ instancePath: instancePath + "/tool_kind", schemaPath: "#/$defs/ToolKind/enum", keyword: "enum", params: { allowedValues: schema121.enum }, message: "must be equal to one of the allowed values" }];
+                    validate79.errors = [{ instancePath: instancePath + "/tool_kind", schemaPath: "#/$defs/ToolKind/enum", keyword: "enum", params: { allowedValues: schema118.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs12 === errors;
@@ -11001,10 +10857,10 @@ function validate81(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate81.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema133 = { "enum": ["agent", "api_key"], "title": "RouteKind", "type": "string" };
-var schema134 = { "enum": ["provider_reported", "agent_reported"], "title": "UsageSource", "type": "string" };
+var schema130 = { "enum": ["agent", "api_key"], "title": "RouteKind", "type": "string" };
+var schema131 = { "enum": ["provider_reported", "agent_reported"], "title": "UsageSource", "type": "string" };
 var pattern53 = new RegExp("^[A-Z]{3}$", "u");
-var schema132 = { "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).", "enum": ["own", "host", "pool"], "title": "PayerKind", "type": "string" };
+var schema129 = { "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).", "enum": ["own", "host", "pool"], "title": "PayerKind", "type": "string" };
 function validate85(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -11049,7 +10905,7 @@ function validate85(data, { instancePath = "", parentData, parentDataProperty, r
               return false;
             }
             if (!(data1 === "own" || data1 === "host" || data1 === "pool")) {
-              validate85.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/$defs/PayerKind/enum", keyword: "enum", params: { allowedValues: schema132.enum }, message: "must be equal to one of the allowed values" }];
+              validate85.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/$defs/PayerKind/enum", keyword: "enum", params: { allowedValues: schema129.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -11985,7 +11841,7 @@ function validate84(data, { instancePath = "", parentData, parentDataProperty, r
                                   return false;
                                 }
                                 if (!(data13 === "agent" || data13 === "api_key")) {
-                                  validate84.errors = [{ instancePath: instancePath + "/route_kind", schemaPath: "#/$defs/RouteKind/enum", keyword: "enum", params: { allowedValues: schema133.enum }, message: "must be equal to one of the allowed values" }];
+                                  validate84.errors = [{ instancePath: instancePath + "/route_kind", schemaPath: "#/$defs/RouteKind/enum", keyword: "enum", params: { allowedValues: schema130.enum }, message: "must be equal to one of the allowed values" }];
                                   return false;
                                 }
                                 var valid0 = _errs71 === errors;
@@ -12001,7 +11857,7 @@ function validate84(data, { instancePath = "", parentData, parentDataProperty, r
                                     return false;
                                   }
                                   if (!(data14 === "provider_reported" || data14 === "agent_reported")) {
-                                    validate84.errors = [{ instancePath: instancePath + "/source", schemaPath: "#/$defs/UsageSource/enum", keyword: "enum", params: { allowedValues: schema134.enum }, message: "must be equal to one of the allowed values" }];
+                                    validate84.errors = [{ instancePath: instancePath + "/source", schemaPath: "#/$defs/UsageSource/enum", keyword: "enum", params: { allowedValues: schema131.enum }, message: "must be equal to one of the allowed values" }];
                                     return false;
                                   }
                                   var valid0 = _errs74 === errors;
@@ -12613,7 +12469,7 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema105.properties, key0)) {
+          if (!func1.call(schema102.properties, key0)) {
             validate70.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -12931,7 +12787,7 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
                               return false;
                             }
                             if (!(data10 === "completed" || data10 === "failed" || data10 === "cancelled")) {
-                              validate70.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/TurnOutcome/enum", keyword: "enum", params: { allowedValues: schema122.enum }, message: "must be equal to one of the allowed values" }];
+                              validate70.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/TurnOutcome/enum", keyword: "enum", params: { allowedValues: schema119.enum }, message: "must be equal to one of the allowed values" }];
                               return false;
                             }
                             var valid0 = _errs35 === errors;
@@ -13082,7 +12938,7 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
                                       return false;
                                     }
                                     if (!(data14 === "none" || data14 === "possible" || data14 === "confirmed")) {
-                                      validate70.errors = [{ instancePath: instancePath + "/provider_contact", schemaPath: "#/$defs/ProviderContact/enum", keyword: "enum", params: { allowedValues: schema125.enum }, message: "must be equal to one of the allowed values" }];
+                                      validate70.errors = [{ instancePath: instancePath + "/provider_contact", schemaPath: "#/$defs/ProviderContact/enum", keyword: "enum", params: { allowedValues: schema122.enum }, message: "must be equal to one of the allowed values" }];
                                       return false;
                                     }
                                     var valid0 = _errs51 === errors;
@@ -13134,7 +12990,7 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
                                           return false;
                                         }
                                         if (!(data17 === "connector" || data17 === "server")) {
-                                          validate70.errors = [{ instancePath: instancePath + "/reported_by", schemaPath: "#/properties/reported_by/enum", keyword: "enum", params: { allowedValues: schema105.properties.reported_by.enum }, message: "must be equal to one of the allowed values" }];
+                                          validate70.errors = [{ instancePath: instancePath + "/reported_by", schemaPath: "#/properties/reported_by/enum", keyword: "enum", params: { allowedValues: schema102.properties.reported_by.enum }, message: "must be equal to one of the allowed values" }];
                                           return false;
                                         }
                                         var valid0 = _errs58 === errors;
@@ -13178,7 +13034,7 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
                                               errors++;
                                             }
                                             if (!(data19 === "continued" || data19 === "fresh" || data19 === "isolated")) {
-                                              const err17 = { instancePath: instancePath + "/session_use", schemaPath: "#/$defs/SessionUse/enum", keyword: "enum", params: { allowedValues: schema126.enum }, message: "must be equal to one of the allowed values" };
+                                              const err17 = { instancePath: instancePath + "/session_use", schemaPath: "#/$defs/SessionUse/enum", keyword: "enum", params: { allowedValues: schema123.enum }, message: "must be equal to one of the allowed values" };
                                               if (vErrors === null) {
                                                 vErrors = [err17];
                                               } else {
@@ -13295,7 +13151,7 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
                                                   errors++;
                                                 }
                                                 if (!(data21 === "end_turn" || data21 === "max_tokens" || data21 === "max_turn_requests" || data21 === "refusal" || data21 === "cancelled")) {
-                                                  const err24 = { instancePath: instancePath + "/stop_reason", schemaPath: "#/$defs/StopReason/enum", keyword: "enum", params: { allowedValues: schema127.enum }, message: "must be equal to one of the allowed values" };
+                                                  const err24 = { instancePath: instancePath + "/stop_reason", schemaPath: "#/$defs/StopReason/enum", keyword: "enum", params: { allowedValues: schema124.enum }, message: "must be equal to one of the allowed values" };
                                                   if (vErrors === null) {
                                                     vErrors = [err24];
                                                   } else {
@@ -13394,8 +13250,8 @@ function validate70(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate70.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema137 = { "additionalProperties": false, "description": "The frozen tool turn: a tool step of the Workflow or ad hoc, or a tool version run\nwithout a step (W2-6). Without a step it is a participant's run of a tool, which is the\nThread's open turn like any other, or the agent's `run_tool` call, which runs inside\nthe agent turn named by `called_in` and leaves the open turn alone.", "properties": { "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "called_in": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "The agent turn whose `run_tool` call asked for this run; absent otherwise.", "title": "Called In" }, "kind": { "const": "tool_turn_requested", "title": "Kind", "type": "string" }, "permission_profile": { "anyOf": [{ "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string" }, { "type": "null" }], "description": "The host's profile for item tools; `None` for a built-in tool.", "title": "Permission Profile" }, "proposes": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The output the step proposes as a change set when the run completes.", "title": "Proposes" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Requested By" }, "route": { "$ref": "#/$defs/ToolTurnRoute" }, "run": { "$ref": "#/$defs/ToolRunPlan" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "description": "`None` for a run without a step.", "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.", "title": "Supersedes" }, "turn_id": { "title": "Turn Id", "type": "string" }, "versions_used": { "$ref": "#/$defs/ToolVersionsUsed" } }, "required": ["kind", "turn_id", "step_key", "step", "based_on_entry", "route", "permission_profile", "run", "versions_used", "proposes", "requested_by"], "title": "ToolTurnRequestedPayload", "type": "object" };
-var schema140 = { "enum": ["node", "python"], "title": "ToolRuntimeKind", "type": "string" };
+var schema134 = { "additionalProperties": false, "description": "The frozen tool turn: a tool step of the Workflow or ad hoc, or a tool version run\nwithout a step (W2-6). Without a step it is a participant's run of a tool, which is the\nThread's open turn like any other, or the agent's `run_tool` call, which runs inside\nthe agent turn named by `called_in` and leaves the open turn alone.", "properties": { "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "called_in": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "The agent turn whose `run_tool` call asked for this run; absent otherwise.", "title": "Called In" }, "kind": { "const": "tool_turn_requested", "title": "Kind", "type": "string" }, "permission_profile": { "anyOf": [{ "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string" }, { "type": "null" }], "description": "The host's profile for item tools; `None` for a built-in tool.", "title": "Permission Profile" }, "proposes": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The output the step proposes as a change set when the run completes.", "title": "Proposes" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Requested By" }, "route": { "$ref": "#/$defs/ToolTurnRoute" }, "run": { "$ref": "#/$defs/ToolRunPlan" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "description": "`None` for a run without a step.", "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.", "title": "Supersedes" }, "turn_id": { "title": "Turn Id", "type": "string" }, "versions_used": { "$ref": "#/$defs/ToolVersionsUsed" } }, "required": ["kind", "turn_id", "step_key", "step", "based_on_entry", "route", "permission_profile", "run", "versions_used", "proposes", "requested_by"], "title": "ToolTurnRequestedPayload", "type": "object" };
+var schema137 = { "enum": ["node", "python"], "title": "ToolRuntimeKind", "type": "string" };
 function validate94(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -13437,7 +13293,7 @@ function validate94(data, { instancePath = "", parentData, parentDataProperty, r
               return false;
             }
             if (!(data1 === "node" || data1 === "python")) {
-              validate94.errors = [{ instancePath: instancePath + "/runtime", schemaPath: "#/$defs/ToolRuntimeKind/enum", keyword: "enum", params: { allowedValues: schema140.enum }, message: "must be equal to one of the allowed values" }];
+              validate94.errors = [{ instancePath: instancePath + "/runtime", schemaPath: "#/$defs/ToolRuntimeKind/enum", keyword: "enum", params: { allowedValues: schema137.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -13580,8 +13436,8 @@ function validate93(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate93.evaluated = { "dynamicProps": true, "dynamicItems": false };
-var schema142 = { "additionalProperties": false, "description": "The frozen input of a tool run: references and small values (P-6). The tool file\nitself is read from the content repository by its reference when the turn is sent.", "properties": { "inputs": { "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ToolValue" } }, "title": "Inputs", "type": "object" }, "limits": { "anyOf": [{ "$ref": "#/$defs/ToolRunLimits" }, { "type": "null" }], "description": "`None` for a built-in tool." }, "model": { "anyOf": [{ "$ref": "#/$defs/ToolModelIdentity" }, { "type": "null" }], "default": null, "description": "An embedding tool's model, from its reviewed header; part of `run_digest`." }, "model_use": { "$ref": "#/$defs/ToolModelUse" }, "outputs": { "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ValueKind" } }, "title": "Outputs", "type": "object" }, "parameters": { "description": "Every declared parameter, defaults filled in.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/JsonValue" } }, "title": "Parameters", "type": "object" }, "run_digest": { "pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Run Digest", "type": "string" }, "tool": { "maxLength": 200, "minLength": 1, "title": "Tool", "type": "string" }, "tool_name": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string" } }, "required": ["tool", "tool_name", "model_use", "parameters", "inputs", "outputs", "limits", "run_digest"], "title": "ToolRunPlan", "type": "object" };
-var schema149 = { "enum": ["none", "embedding"], "title": "ToolModelUse", "type": "string" };
+var schema139 = { "additionalProperties": false, "description": "The frozen input of a tool run: references and small values (P-6). The tool file\nitself is read from the content repository by its reference when the turn is sent.", "properties": { "inputs": { "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ToolValue" } }, "title": "Inputs", "type": "object" }, "limits": { "anyOf": [{ "$ref": "#/$defs/ToolRunLimits" }, { "type": "null" }], "description": "`None` for a built-in tool." }, "model": { "anyOf": [{ "$ref": "#/$defs/ToolModelIdentity" }, { "type": "null" }], "default": null, "description": "An embedding tool's model, from its reviewed header; part of `run_digest`." }, "model_use": { "$ref": "#/$defs/ToolModelUse" }, "outputs": { "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ValueKind" } }, "title": "Outputs", "type": "object" }, "parameters": { "description": "Every declared parameter, defaults filled in.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/JsonValue" } }, "title": "Parameters", "type": "object" }, "run_digest": { "pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Run Digest", "type": "string" }, "tool": { "maxLength": 200, "minLength": 1, "title": "Tool", "type": "string" }, "tool_name": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string" } }, "required": ["tool", "tool_name", "model_use", "parameters", "inputs", "outputs", "limits", "run_digest"], "title": "ToolRunPlan", "type": "object" };
+var schema146 = { "enum": ["none", "embedding"], "title": "ToolModelUse", "type": "string" };
 function validate98(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -13626,7 +13482,7 @@ function validate98(data, { instancePath = "", parentData, parentDataProperty, r
               return false;
             }
             if (!(data1 === "text" || data1 === "choice" || data1 === "annotations" || data1 === "instance_data" || data1 === "change_set" || data1 === "text_units" || data1 === "item" || data1 === "item_refs" || data1 === "term_cards" || data1 === "check_report" || data1 === "derived" || data1 === "workspace_file" || data1 === "corpus_import" || data1 === "source_version" || data1 === "release_request" || data1 === "release" || data1 === "html_page" || data1 === "memory")) {
-              validate98.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/$defs/ValueKind/enum", keyword: "enum", params: { allowedValues: schema104.enum }, message: "must be equal to one of the allowed values" }];
+              validate98.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/$defs/ValueKind/enum", keyword: "enum", params: { allowedValues: schema101.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -13652,7 +13508,7 @@ function validate98(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate98.evaluated = { "props": { "digest": true, "kind": true, "value": true }, "dynamicProps": false, "dynamicItems": false };
-var schema148 = { "enum": ["local", "api"], "title": "ToolModelLocation", "type": "string" };
+var schema145 = { "enum": ["local", "api"], "title": "ToolModelLocation", "type": "string" };
 var pattern61 = new RegExp("^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$", "u");
 function validate100(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -13733,7 +13589,7 @@ function validate100(data, { instancePath = "", parentData, parentDataProperty, 
                 return false;
               }
               if (!(data2 === "local" || data2 === "api")) {
-                validate100.errors = [{ instancePath: instancePath + "/location", schemaPath: "#/$defs/ToolModelLocation/enum", keyword: "enum", params: { allowedValues: schema148.enum }, message: "must be equal to one of the allowed values" }];
+                validate100.errors = [{ instancePath: instancePath + "/location", schemaPath: "#/$defs/ToolModelLocation/enum", keyword: "enum", params: { allowedValues: schema145.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
               var valid0 = _errs5 === errors;
@@ -13791,7 +13647,7 @@ function validate97(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema142.properties, key0)) {
+          if (!func1.call(schema139.properties, key0)) {
             validate97.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -14053,7 +13909,7 @@ function validate97(data, { instancePath = "", parentData, parentDataProperty, r
                     return false;
                   }
                   if (!(data7 === "none" || data7 === "embedding")) {
-                    validate97.errors = [{ instancePath: instancePath + "/model_use", schemaPath: "#/$defs/ToolModelUse/enum", keyword: "enum", params: { allowedValues: schema149.enum }, message: "must be equal to one of the allowed values" }];
+                    validate97.errors = [{ instancePath: instancePath + "/model_use", schemaPath: "#/$defs/ToolModelUse/enum", keyword: "enum", params: { allowedValues: schema146.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs23 === errors;
@@ -14075,7 +13931,7 @@ function validate97(data, { instancePath = "", parentData, parentDataProperty, r
                               return false;
                             }
                             if (!(data9 === "text" || data9 === "choice" || data9 === "annotations" || data9 === "instance_data" || data9 === "change_set" || data9 === "text_units" || data9 === "item" || data9 === "item_refs" || data9 === "term_cards" || data9 === "check_report" || data9 === "derived" || data9 === "workspace_file" || data9 === "corpus_import" || data9 === "source_version" || data9 === "release_request" || data9 === "release" || data9 === "html_page" || data9 === "memory")) {
-                              validate97.errors = [{ instancePath: instancePath + "/outputs/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ValueKind/enum", keyword: "enum", params: { allowedValues: schema104.enum }, message: "must be equal to one of the allowed values" }];
+                              validate97.errors = [{ instancePath: instancePath + "/outputs/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ValueKind/enum", keyword: "enum", params: { allowedValues: schema101.enum }, message: "must be equal to one of the allowed values" }];
                               return false;
                             }
                             props3[key2] = true;
@@ -14192,8 +14048,8 @@ function validate97(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate97.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema152 = { "additionalProperties": false, "description": "Every exact version a tool turn's input was built from (invariant 2, NFR-16).", "properties": { "content_version": { "title": "Content Version", "type": "string" }, "corpus_version": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Corpus Version" }, "inputs": { "items": { "$ref": "#/$defs/ToolInputUse" }, "title": "Inputs", "type": "array" }, "server_version": { "title": "Server Version", "type": "string" }, "source_version": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "The Thread's bound source commit, when a tool input read it.", "title": "Source Version" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "`None` for a run of a tool without a step (`ToolTurnRequestedPayload`).", "title": "Step" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Subject" }, "tool": { "maxLength": 200, "minLength": 1, "title": "Tool", "type": "string" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["workflow", "step", "tool", "content_version", "corpus_version", "subject", "inputs", "server_version"], "title": "ToolVersionsUsed", "type": "object" };
-var schema153 = { "additionalProperties": false, "description": "How one tool input was filled: by which selector or input slot, reading what.", "properties": { "input": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string" }, "input_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "description": "The `step_output` or other entry an input slot was bound to.", "title": "Input Entry" }, "references_read": { "description": "Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the value came from.", "items": { "type": "string" }, "title": "References Read", "type": "array" }, "selector_kind": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Selector Kind" }, "selector_version": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Selector Version" }, "source": { "enum": ["selector", "input"], "title": "Source", "type": "string" } }, "required": ["input", "source", "selector_kind", "selector_version", "references_read", "input_entry"], "title": "ToolInputUse", "type": "object" };
+var schema149 = { "additionalProperties": false, "description": "Every exact version a tool turn's input was built from (invariant 2, NFR-16).", "properties": { "content_version": { "title": "Content Version", "type": "string" }, "corpus_version": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Corpus Version" }, "inputs": { "items": { "$ref": "#/$defs/ToolInputUse" }, "title": "Inputs", "type": "array" }, "server_version": { "title": "Server Version", "type": "string" }, "source_version": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "The Thread's bound source commit, when a tool input read it.", "title": "Source Version" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "`None` for a run of a tool without a step (`ToolTurnRequestedPayload`).", "title": "Step" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Subject" }, "tool": { "maxLength": 200, "minLength": 1, "title": "Tool", "type": "string" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["workflow", "step", "tool", "content_version", "corpus_version", "subject", "inputs", "server_version"], "title": "ToolVersionsUsed", "type": "object" };
+var schema150 = { "additionalProperties": false, "description": "How one tool input was filled: by which selector or input slot, reading what.", "properties": { "input": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string" }, "input_entry": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "description": "The `step_output` or other entry an input slot was bound to.", "title": "Input Entry" }, "references_read": { "description": "Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the value came from.", "items": { "type": "string" }, "title": "References Read", "type": "array" }, "selector_kind": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Selector Kind" }, "selector_version": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Selector Version" }, "source": { "enum": ["selector", "input"], "title": "Source", "type": "string" } }, "required": ["input", "source", "selector_kind", "selector_version", "references_read", "input_entry"], "title": "ToolInputUse", "type": "object" };
 function validate103(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -14213,7 +14069,7 @@ function validate103(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema152.properties, key0)) {
+          if (!func1.call(schema149.properties, key0)) {
             validate103.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -14542,7 +14398,7 @@ function validate103(data, { instancePath = "", parentData, parentDataProperty, 
                                             return false;
                                           }
                                           if (!(data10 === "selector" || data10 === "input")) {
-                                            validate103.errors = [{ instancePath: instancePath + "/inputs/" + i0 + "/source", schemaPath: "#/$defs/ToolInputUse/properties/source/enum", keyword: "enum", params: { allowedValues: schema153.properties.source.enum }, message: "must be equal to one of the allowed values" }];
+                                            validate103.errors = [{ instancePath: instancePath + "/inputs/" + i0 + "/source", schemaPath: "#/$defs/ToolInputUse/properties/source/enum", keyword: "enum", params: { allowedValues: schema150.properties.source.enum }, message: "must be equal to one of the allowed values" }];
                                             return false;
                                           }
                                           var valid4 = _errs40 === errors;
@@ -14864,7 +14720,7 @@ function validate92(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema137.properties, key0)) {
+          if (!func1.call(schema134.properties, key0)) {
             validate92.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -15400,8 +15256,8 @@ function validate92(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate92.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema154 = { "additionalProperties": false, "description": "The result of a tool turn, appended once (key `turn-finished:<turn id>`).", "properties": { "connector_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Connector Id" }, "finished_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Finished At" }, "input_files": { "description": "Per `workspace_file` input, the file the connector read for it.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ToolInputFile" } }, "title": "Input Files", "type": "object" }, "kind": { "const": "tool_turn_finished", "title": "Kind", "type": "string" }, "memoized": { "title": "Memoized", "type": "boolean" }, "outcome": { "$ref": "#/$defs/TurnOutcome" }, "output_entries": { "description": "The `step_output` entries of this run, one per output, then the proposal.", "items": { "minimum": 1, "type": "integer" }, "title": "Output Entries", "type": "array" }, "problem": { "anyOf": [{ "$ref": "#/$defs/RecordedProblem" }, { "type": "null" }] }, "provider_contact": { "$ref": "#/$defs/ProviderContact" }, "reported_by": { "enum": ["connector", "server"], "title": "Reported By", "type": "string" }, "request_entry": { "minimum": 1, "title": "Request Entry", "type": "integer" }, "runtime": { "anyOf": [{ "$ref": "#/$defs/ToolRuntimeUsed" }, { "type": "null" }], "description": "`None` when nothing ran." }, "started_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Started At" }, "summary": { "anyOf": [{ "$ref": "#/$defs/ToolCallLine" }, { "type": "null" }], "default": null, "description": "The built-in tool's own line, in each UI language; old recordings may omit it." }, "turn_id": { "title": "Turn Id", "type": "string" }, "usage": { "$ref": "#/$defs/TurnUsage" } }, "required": ["kind", "turn_id", "request_entry", "outcome", "output_entries", "runtime", "memoized", "usage", "provider_contact", "problem", "connector_id", "started_at", "finished_at", "reported_by"], "title": "ToolTurnFinishedPayload", "type": "object" };
-var schema158 = { "additionalProperties": false, "properties": { "environment_digest": { "anyOf": [{ "pattern": "^sha256:[0-9a-f]{64}$", "type": "string" }, { "type": "null" }], "default": null, "description": "A Python tool's installed environment: `sha256:` of its lock file.", "title": "Environment Digest" }, "model": { "anyOf": [{ "$ref": "#/$defs/ToolModelIdentity" }, { "type": "null" }], "default": null, "description": "The local model the connector handed an embedding tool: its checkpoint was in the\nPC's model folder at admission (vector-search.md V-4)." }, "runtime": { "enum": ["node", "python", "built_in"], "title": "Runtime", "type": "string" }, "sdk_version": { "anyOf": [{ "maxLength": 200, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Sdk Version" }, "version": { "description": "The runtime's version, or DMW's server version for a built-in tool.", "maxLength": 200, "minLength": 1, "title": "Version", "type": "string" } }, "required": ["runtime", "version", "sdk_version"], "title": "ToolRuntimeUsed", "type": "object" };
+var schema151 = { "additionalProperties": false, "description": "The result of a tool turn, appended once (key `turn-finished:<turn id>`).", "properties": { "connector_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Connector Id" }, "finished_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Finished At" }, "input_files": { "description": "Per `workspace_file` input, the file the connector read for it.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ToolInputFile" } }, "title": "Input Files", "type": "object" }, "kind": { "const": "tool_turn_finished", "title": "Kind", "type": "string" }, "memoized": { "title": "Memoized", "type": "boolean" }, "outcome": { "$ref": "#/$defs/TurnOutcome" }, "output_entries": { "description": "The `step_output` entries of this run, one per output, then the proposal.", "items": { "minimum": 1, "type": "integer" }, "title": "Output Entries", "type": "array" }, "problem": { "anyOf": [{ "$ref": "#/$defs/RecordedProblem" }, { "type": "null" }] }, "provider_contact": { "$ref": "#/$defs/ProviderContact" }, "reported_by": { "enum": ["connector", "server"], "title": "Reported By", "type": "string" }, "request_entry": { "minimum": 1, "title": "Request Entry", "type": "integer" }, "runtime": { "anyOf": [{ "$ref": "#/$defs/ToolRuntimeUsed" }, { "type": "null" }], "description": "`None` when nothing ran." }, "started_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Started At" }, "summary": { "anyOf": [{ "$ref": "#/$defs/ToolCallLine" }, { "type": "null" }], "default": null, "description": "The built-in tool's own line, in each UI language; old recordings may omit it." }, "turn_id": { "title": "Turn Id", "type": "string" }, "usage": { "$ref": "#/$defs/TurnUsage" } }, "required": ["kind", "turn_id", "request_entry", "outcome", "output_entries", "runtime", "memoized", "usage", "provider_contact", "problem", "connector_id", "started_at", "finished_at", "reported_by"], "title": "ToolTurnFinishedPayload", "type": "object" };
+var schema155 = { "additionalProperties": false, "properties": { "environment_digest": { "anyOf": [{ "pattern": "^sha256:[0-9a-f]{64}$", "type": "string" }, { "type": "null" }], "default": null, "description": "A Python tool's installed environment: `sha256:` of its lock file.", "title": "Environment Digest" }, "model": { "anyOf": [{ "$ref": "#/$defs/ToolModelIdentity" }, { "type": "null" }], "default": null, "description": "The local model the connector handed an embedding tool: its checkpoint was in the\nPC's model folder at admission (vector-search.md V-4)." }, "runtime": { "enum": ["node", "python", "built_in"], "title": "Runtime", "type": "string" }, "sdk_version": { "anyOf": [{ "maxLength": 200, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Sdk Version" }, "version": { "description": "The runtime's version, or DMW's server version for a built-in tool.", "maxLength": 200, "minLength": 1, "title": "Version", "type": "string" } }, "required": ["runtime", "version", "sdk_version"], "title": "ToolRuntimeUsed", "type": "object" };
 function validate108(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -15558,7 +15414,7 @@ function validate108(data, { instancePath = "", parentData, parentDataProperty, 
                   return false;
                 }
                 if (!(data2 === "node" || data2 === "python" || data2 === "built_in")) {
-                  validate108.errors = [{ instancePath: instancePath + "/runtime", schemaPath: "#/properties/runtime/enum", keyword: "enum", params: { allowedValues: schema158.properties.runtime.enum }, message: "must be equal to one of the allowed values" }];
+                  validate108.errors = [{ instancePath: instancePath + "/runtime", schemaPath: "#/properties/runtime/enum", keyword: "enum", params: { allowedValues: schema155.properties.runtime.enum }, message: "must be equal to one of the allowed values" }];
                   return false;
                 }
                 var valid0 = _errs13 === errors;
@@ -15699,7 +15555,7 @@ function validate106(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema154.properties, key0)) {
+          if (!func1.call(schema151.properties, key0)) {
             validate106.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -15959,7 +15815,7 @@ function validate106(data, { instancePath = "", parentData, parentDataProperty, 
                         return false;
                       }
                       if (!(data9 === "completed" || data9 === "failed" || data9 === "cancelled")) {
-                        validate106.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/TurnOutcome/enum", keyword: "enum", params: { allowedValues: schema122.enum }, message: "must be equal to one of the allowed values" }];
+                        validate106.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/TurnOutcome/enum", keyword: "enum", params: { allowedValues: schema119.enum }, message: "must be equal to one of the allowed values" }];
                         return false;
                       }
                       var valid0 = _errs30 === errors;
@@ -16061,7 +15917,7 @@ function validate106(data, { instancePath = "", parentData, parentDataProperty, 
                               return false;
                             }
                             if (!(data13 === "none" || data13 === "possible" || data13 === "confirmed")) {
-                              validate106.errors = [{ instancePath: instancePath + "/provider_contact", schemaPath: "#/$defs/ProviderContact/enum", keyword: "enum", params: { allowedValues: schema125.enum }, message: "must be equal to one of the allowed values" }];
+                              validate106.errors = [{ instancePath: instancePath + "/provider_contact", schemaPath: "#/$defs/ProviderContact/enum", keyword: "enum", params: { allowedValues: schema122.enum }, message: "must be equal to one of the allowed values" }];
                               return false;
                             }
                             var valid0 = _errs42 === errors;
@@ -16077,7 +15933,7 @@ function validate106(data, { instancePath = "", parentData, parentDataProperty, 
                                 return false;
                               }
                               if (!(data14 === "connector" || data14 === "server")) {
-                                validate106.errors = [{ instancePath: instancePath + "/reported_by", schemaPath: "#/properties/reported_by/enum", keyword: "enum", params: { allowedValues: schema154.properties.reported_by.enum }, message: "must be equal to one of the allowed values" }];
+                                validate106.errors = [{ instancePath: instancePath + "/reported_by", schemaPath: "#/properties/reported_by/enum", keyword: "enum", params: { allowedValues: schema151.properties.reported_by.enum }, message: "must be equal to one of the allowed values" }];
                                 return false;
                               }
                               var valid0 = _errs45 === errors;
@@ -16817,8 +16673,8 @@ function validate113(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate113.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema166 = { "enum": ["approve", "request_changes", "scrap", "merge"], "title": "ReviewDecisionKind", "type": "string" };
-var schema168 = { "description": "How big a merged change is (semver.org), least to most.", "enum": ["patch", "minor", "major"], "title": "VersionBump", "type": "string" };
+var schema163 = { "enum": ["approve", "request_changes", "scrap", "merge"], "title": "ReviewDecisionKind", "type": "string" };
+var schema165 = { "description": "How big a merged change is (semver.org), least to most.", "enum": ["patch", "minor", "major"], "title": "VersionBump", "type": "string" };
 function validate121(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -16858,7 +16714,7 @@ function validate121(data, { instancePath = "", parentData, parentDataProperty, 
                     return false;
                   }
                   if (!(data1 === "patch" || data1 === "minor" || data1 === "major")) {
-                    validate121.errors = [{ instancePath: instancePath + "/item_bumps/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/VersionBump/enum", keyword: "enum", params: { allowedValues: schema168.enum }, message: "must be equal to one of the allowed values" }];
+                    validate121.errors = [{ instancePath: instancePath + "/item_bumps/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/VersionBump/enum", keyword: "enum", params: { allowedValues: schema165.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid1 = _errs5 === errors;
@@ -16903,7 +16759,7 @@ function validate121(data, { instancePath = "", parentData, parentDataProperty, 
                   errors++;
                 }
                 if (!(data3 === "patch" || data3 === "minor" || data3 === "major")) {
-                  const err1 = { instancePath: instancePath + "/version_bump", schemaPath: "#/$defs/VersionBump/enum", keyword: "enum", params: { allowedValues: schema168.enum }, message: "must be equal to one of the allowed values" };
+                  const err1 = { instancePath: instancePath + "/version_bump", schemaPath: "#/$defs/VersionBump/enum", keyword: "enum", params: { allowedValues: schema165.enum }, message: "must be equal to one of the allowed values" };
                   if (vErrors === null) {
                     vErrors = [err1];
                   } else {
@@ -17214,7 +17070,7 @@ function validate120(data, { instancePath = "", parentData, parentDataProperty, 
                 return false;
               }
               if (!(data4 === "approve" || data4 === "request_changes" || data4 === "scrap" || data4 === "merge")) {
-                validate120.errors = [{ instancePath: instancePath + "/decision", schemaPath: "#/$defs/ReviewDecisionKind/enum", keyword: "enum", params: { allowedValues: schema166.enum }, message: "must be equal to one of the allowed values" }];
+                validate120.errors = [{ instancePath: instancePath + "/decision", schemaPath: "#/$defs/ReviewDecisionKind/enum", keyword: "enum", params: { allowedValues: schema163.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
               var valid0 = _errs24 === errors;
@@ -18013,7 +17869,7 @@ function validate125(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate125.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema174 = { "enum": ["started", "skipped", "left", "resumed", "completed"], "title": "WorkflowEventKind", "type": "string" };
+var schema171 = { "enum": ["started", "skipped", "left", "resumed", "completed"], "title": "WorkflowEventKind", "type": "string" };
 function validate128(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -18048,7 +17904,7 @@ function validate128(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed")) {
-              validate128.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/enum", keyword: "enum", params: { allowedValues: schema174.enum }, message: "must be equal to one of the allowed values" }];
+              validate128.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/enum", keyword: "enum", params: { allowedValues: schema171.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -18205,8 +18061,8 @@ function validate128(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate128.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema177 = { "enum": ["went_live", "saved", "closed", "reopened"], "title": "HostingChange", "type": "string" };
-var schema178 = { "enum": ["attached", "detached", "connector_offline", "connector_returned", "connector_revoked", "hand_off", "closed_by_participant", "reopened_by_host"], "title": "HostingReason", "type": "string" };
+var schema174 = { "enum": ["went_live", "saved", "closed", "reopened"], "title": "HostingChange", "type": "string" };
+var schema175 = { "enum": ["attached", "detached", "connector_offline", "connector_returned", "connector_revoked", "hand_off", "closed_by_participant", "reopened_by_host"], "title": "HostingReason", "type": "string" };
 function validate130(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -18241,7 +18097,7 @@ function validate130(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data0 === "went_live" || data0 === "saved" || data0 === "closed" || data0 === "reopened")) {
-              validate130.errors = [{ instancePath: instancePath + "/change", schemaPath: "#/$defs/HostingChange/enum", keyword: "enum", params: { allowedValues: schema177.enum }, message: "must be equal to one of the allowed values" }];
+              validate130.errors = [{ instancePath: instancePath + "/change", schemaPath: "#/$defs/HostingChange/enum", keyword: "enum", params: { allowedValues: schema174.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -18327,7 +18183,7 @@ function validate130(data, { instancePath = "", parentData, parentDataProperty, 
                     return false;
                   }
                   if (!(data3 === "attached" || data3 === "detached" || data3 === "connector_offline" || data3 === "connector_returned" || data3 === "connector_revoked" || data3 === "hand_off" || data3 === "closed_by_participant" || data3 === "reopened_by_host")) {
-                    validate130.errors = [{ instancePath: instancePath + "/reason", schemaPath: "#/$defs/HostingReason/enum", keyword: "enum", params: { allowedValues: schema178.enum }, message: "must be equal to one of the allowed values" }];
+                    validate130.errors = [{ instancePath: instancePath + "/reason", schemaPath: "#/$defs/HostingReason/enum", keyword: "enum", params: { allowedValues: schema175.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs13 === errors;
@@ -18620,7 +18476,7 @@ function validate132(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate132.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema183 = { "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"], "title": "ChangeSetEvent", "type": "string" };
+var schema180 = { "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"], "title": "ChangeSetEvent", "type": "string" };
 function validate135(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -18747,7 +18603,7 @@ function validate135(data, { instancePath = "", parentData, parentDataProperty, 
                       return false;
                     }
                     if (!(data4 === "send_back" || data4 === "resubmit" || data4 === "merge" || data4 === "scrap" || data4 === "reopen")) {
-                      validate135.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/ChangeSetEvent/enum", keyword: "enum", params: { allowedValues: schema183.enum }, message: "must be equal to one of the allowed values" }];
+                      validate135.errors = [{ instancePath: instancePath + "/outcome", schemaPath: "#/$defs/ChangeSetEvent/enum", keyword: "enum", params: { allowedValues: schema180.enum }, message: "must be equal to one of the allowed values" }];
                       return false;
                     }
                     var valid0 = _errs14 === errors;
@@ -19728,12 +19584,12 @@ function validate21(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate21.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema185 = { "additionalProperties": false, "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "host": { "title": "Host", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/OpenTurnState" }, { "type": "null" }] }, "state": { "$ref": "#/$defs/ThreadState" }, "thread_id": { "title": "Thread Id", "type": "string" }, "type": { "const": "thread_state", "title": "Type", "type": "string" }, "workflow_progress": { "additionalProperties": { "$ref": "#/$defs/StepProgressState" }, "title": "Workflow Progress", "type": "object" } }, "required": ["type", "thread_id", "state", "host", "attached_connector", "connector_online", "open_turn", "workflow_progress", "last_entry_number"], "title": "ThreadStateMessage", "type": "object" };
-var schema189 = { "enum": ["saved", "live", "closed"], "title": "ThreadState", "type": "string" };
-var schema190 = { "enum": ["not_due", "due", "in_progress", "done", "failed", "skipped"], "title": "StepProgressState", "type": "string" };
-var schema187 = { "description": `What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
+var schema182 = { "additionalProperties": false, "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "host": { "title": "Host", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/OpenTurnState" }, { "type": "null" }] }, "state": { "$ref": "#/$defs/ThreadState" }, "thread_id": { "title": "Thread Id", "type": "string" }, "type": { "const": "thread_state", "title": "Type", "type": "string" }, "workflow_progress": { "additionalProperties": { "$ref": "#/$defs/StepProgressState" }, "title": "Workflow Progress", "type": "object" } }, "required": ["type", "thread_id", "state", "host", "attached_connector", "connector_online", "open_turn", "workflow_progress", "last_entry_number"], "title": "ThreadStateMessage", "type": "object" };
+var schema186 = { "enum": ["saved", "live", "closed"], "title": "ThreadState", "type": "string" };
+var schema187 = { "enum": ["not_due", "due", "in_progress", "done", "failed", "skipped"], "title": "StepProgressState", "type": "string" };
+var schema184 = { "description": `What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
 (processes.md P-1). A tool turn has no agent, so nobody says "Agent working" for it.`, "enum": ["agent", "tool"], "title": "TurnExecutor", "type": "string" };
-var schema188 = { "enum": ["queued", "dispatched", "running", "cancelling", "completed", "failed", "cancelled"], "title": "TurnState", "type": "string" };
+var schema185 = { "enum": ["queued", "dispatched", "running", "cancelling", "completed", "failed", "cancelled"], "title": "TurnState", "type": "string" };
 function validate141(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -19768,7 +19624,7 @@ function validate141(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data0 === "agent" || data0 === "tool")) {
-              validate141.errors = [{ instancePath: instancePath + "/executor", schemaPath: "#/$defs/TurnExecutor/enum", keyword: "enum", params: { allowedValues: schema187.enum }, message: "must be equal to one of the allowed values" }];
+              validate141.errors = [{ instancePath: instancePath + "/executor", schemaPath: "#/$defs/TurnExecutor/enum", keyword: "enum", params: { allowedValues: schema184.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -19813,7 +19669,7 @@ function validate141(data, { instancePath = "", parentData, parentDataProperty, 
                   errors++;
                 }
                 if (!(data2 === "queued" || data2 === "dispatched" || data2 === "running" || data2 === "cancelling" || data2 === "completed" || data2 === "failed" || data2 === "cancelled")) {
-                  const err1 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/enum", keyword: "enum", params: { allowedValues: schema188.enum }, message: "must be equal to one of the allowed values" };
+                  const err1 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/enum", keyword: "enum", params: { allowedValues: schema185.enum }, message: "must be equal to one of the allowed values" };
                   if (vErrors === null) {
                     vErrors = [err1];
                   } else {
@@ -19970,7 +19826,7 @@ function validate140(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema185.properties, key0)) {
+          if (!func1.call(schema182.properties, key0)) {
             validate140.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -20122,7 +19978,7 @@ function validate140(data, { instancePath = "", parentData, parentDataProperty, 
                         return false;
                       }
                       if (!(data5 === "saved" || data5 === "live" || data5 === "closed")) {
-                        validate140.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema189.enum }, message: "must be equal to one of the allowed values" }];
+                        validate140.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
                         return false;
                       }
                       var valid0 = _errs19 === errors;
@@ -20170,7 +20026,7 @@ function validate140(data, { instancePath = "", parentData, parentDataProperty, 
                                     return false;
                                   }
                                   if (!(data9 === "not_due" || data9 === "due" || data9 === "in_progress" || data9 === "done" || data9 === "failed" || data9 === "skipped")) {
-                                    validate140.errors = [{ instancePath: instancePath + "/workflow_progress/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/StepProgressState/enum", keyword: "enum", params: { allowedValues: schema190.enum }, message: "must be equal to one of the allowed values" }];
+                                    validate140.errors = [{ instancePath: instancePath + "/workflow_progress/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/StepProgressState/enum", keyword: "enum", params: { allowedValues: schema187.enum }, message: "must be equal to one of the allowed values" }];
                                     return false;
                                   }
                                   var valid4 = _errs29 === errors;
@@ -20247,7 +20103,7 @@ function validate145(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data1 === "pending" || data1 === "in_progress" || data1 === "completed" || data1 === "failed")) {
-              validate145.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/ToolCallStatus/enum", keyword: "enum", params: { allowedValues: schema120.enum }, message: "must be equal to one of the allowed values" }];
+              validate145.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/ToolCallStatus/enum", keyword: "enum", params: { allowedValues: schema117.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -20298,7 +20154,7 @@ function validate145(data, { instancePath = "", parentData, parentDataProperty, 
                     return false;
                   }
                   if (!(data4 === "read" || data4 === "edit" || data4 === "delete" || data4 === "move" || data4 === "search" || data4 === "execute" || data4 === "think" || data4 === "fetch" || data4 === "switch_mode" || data4 === "other")) {
-                    validate145.errors = [{ instancePath: instancePath + "/tool_kind", schemaPath: "#/$defs/ToolKind/enum", keyword: "enum", params: { allowedValues: schema121.enum }, message: "must be equal to one of the allowed values" }];
+                    validate145.errors = [{ instancePath: instancePath + "/tool_kind", schemaPath: "#/$defs/ToolKind/enum", keyword: "enum", params: { allowedValues: schema118.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs10 === errors;
@@ -20319,8 +20175,8 @@ function validate145(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate145.evaluated = { "props": { "kind": true, "status": true, "title": true, "tool_call_id": true, "tool_kind": true }, "dynamicProps": false, "dynamicItems": false };
-var schema198 = { "enum": ["high", "medium", "low"], "title": "PlanEntryPriority", "type": "string" };
-var schema199 = { "enum": ["pending", "in_progress", "completed"], "title": "PlanEntryStatus", "type": "string" };
+var schema195 = { "enum": ["high", "medium", "low"], "title": "PlanEntryPriority", "type": "string" };
+var schema196 = { "enum": ["pending", "in_progress", "completed"], "title": "PlanEntryStatus", "type": "string" };
 function validate148(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -20357,7 +20213,7 @@ function validate148(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data1 === "high" || data1 === "medium" || data1 === "low")) {
-              validate148.errors = [{ instancePath: instancePath + "/priority", schemaPath: "#/$defs/PlanEntryPriority/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" }];
+              validate148.errors = [{ instancePath: instancePath + "/priority", schemaPath: "#/$defs/PlanEntryPriority/enum", keyword: "enum", params: { allowedValues: schema195.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs3 === errors;
@@ -20373,7 +20229,7 @@ function validate148(data, { instancePath = "", parentData, parentDataProperty, 
                 return false;
               }
               if (!(data2 === "pending" || data2 === "in_progress" || data2 === "completed")) {
-                validate148.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/PlanEntryStatus/enum", keyword: "enum", params: { allowedValues: schema199.enum }, message: "must be equal to one of the allowed values" }];
+                validate148.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/PlanEntryStatus/enum", keyword: "enum", params: { allowedValues: schema196.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
               var valid0 = _errs6 === errors;
@@ -20913,7 +20769,7 @@ function validate153(data, { instancePath = "", parentData, parentDataProperty, 
               return false;
             }
             if (!(data0 === "pending" || data0 === "in_progress" || data0 === "completed" || data0 === "failed")) {
-              validate153.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/ToolCallStatus/enum", keyword: "enum", params: { allowedValues: schema120.enum }, message: "must be equal to one of the allowed values" }];
+              validate153.errors = [{ instancePath: instancePath + "/status", schemaPath: "#/$defs/ToolCallStatus/enum", keyword: "enum", params: { allowedValues: schema117.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -20951,7 +20807,7 @@ function validate153(data, { instancePath = "", parentData, parentDataProperty, 
                     return false;
                   }
                   if (!(data3 === "read" || data3 === "edit" || data3 === "delete" || data3 === "move" || data3 === "search" || data3 === "execute" || data3 === "think" || data3 === "fetch" || data3 === "switch_mode" || data3 === "other")) {
-                    validate153.errors = [{ instancePath: instancePath + "/tool_kind", schemaPath: "#/$defs/ToolKind/enum", keyword: "enum", params: { allowedValues: schema121.enum }, message: "must be equal to one of the allowed values" }];
+                    validate153.errors = [{ instancePath: instancePath + "/tool_kind", schemaPath: "#/$defs/ToolKind/enum", keyword: "enum", params: { allowedValues: schema118.enum }, message: "must be equal to one of the allowed values" }];
                     return false;
                   }
                   var valid0 = _errs9 === errors;
@@ -21282,7 +21138,7 @@ function validate152(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate152.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema207 = { "additionalProperties": false, "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).", "properties": { "can_settle_or_snooze": { "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.", "title": "Can Settle Or Snooze", "type": "boolean" }, "created_at": { "description": "When the Thread was started or forked; the Thread list's order counts it (F44).", "format": "date-time", "title": "Created At", "type": "string" }, "host": { "title": "Host", "type": "string" }, "last_entry_at": { "format": "date-time", "title": "Last Entry At", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "last_turn_failed": { "description": "The last finished turn failed, and no turn was requested since.", "title": "Last Turn Failed", "type": "boolean" }, "latest_person_written_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).", "title": "Latest Person Written At" }, "latest_turn_finished_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Finished At" }, "latest_turn_requested_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Requested At" }, "open_human_step_entry": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Open Human Step Entry" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/ListedOpenTurn" }, { "type": "null" }] }, "parent": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.", "title": "Parent" }, "project_id": { "title": "Project Id", "type": "string" }, "state": { "$ref": "#/$defs/ThreadState" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subject" }, "thread_id": { "title": "Thread Id", "type": "string" }, "title": { "title": "Title", "type": "string" }, "workflow_step_failed": { "title": "Workflow Step Failed", "type": "boolean" } }, "required": ["thread_id", "project_id", "title", "parent", "state", "host", "created_at", "last_entry_number", "last_entry_at", "latest_turn_requested_at", "latest_turn_finished_at", "latest_person_written_at", "open_turn", "open_human_step_entry", "last_turn_failed", "workflow_step_failed", "can_settle_or_snooze"], "title": "ThreadListing", "type": "object" };
+var schema204 = { "additionalProperties": false, "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).", "properties": { "can_settle_or_snooze": { "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.", "title": "Can Settle Or Snooze", "type": "boolean" }, "created_at": { "description": "When the Thread was started or forked; the Thread list's order counts it (F44).", "format": "date-time", "title": "Created At", "type": "string" }, "host": { "title": "Host", "type": "string" }, "last_entry_at": { "format": "date-time", "title": "Last Entry At", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "last_turn_failed": { "description": "The last finished turn failed, and no turn was requested since.", "title": "Last Turn Failed", "type": "boolean" }, "latest_person_written_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).", "title": "Latest Person Written At" }, "latest_turn_finished_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Finished At" }, "latest_turn_requested_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Requested At" }, "open_human_step_entry": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Open Human Step Entry" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/ListedOpenTurn" }, { "type": "null" }] }, "parent": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.", "title": "Parent" }, "project_id": { "title": "Project Id", "type": "string" }, "state": { "$ref": "#/$defs/ThreadState" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subject" }, "thread_id": { "title": "Thread Id", "type": "string" }, "title": { "title": "Title", "type": "string" }, "workflow_step_failed": { "title": "Workflow Step Failed", "type": "boolean" } }, "required": ["thread_id", "project_id", "title", "parent", "state", "host", "created_at", "last_entry_number", "last_entry_at", "latest_turn_requested_at", "latest_turn_finished_at", "latest_person_written_at", "open_turn", "open_human_step_entry", "last_turn_failed", "workflow_step_failed", "can_settle_or_snooze"], "title": "ThreadListing", "type": "object" };
 function validate158(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -21325,7 +21181,7 @@ function validate158(data, { instancePath = "", parentData, parentDataProperty, 
               errors++;
             }
             if (!(data0 === "queued" || data0 === "dispatched" || data0 === "running" || data0 === "cancelling" || data0 === "completed" || data0 === "failed" || data0 === "cancelled")) {
-              const err1 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/enum", keyword: "enum", params: { allowedValues: schema188.enum }, message: "must be equal to one of the allowed values" };
+              const err1 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/enum", keyword: "enum", params: { allowedValues: schema185.enum }, message: "must be equal to one of the allowed values" };
               if (vErrors === null) {
                 vErrors = [err1];
               } else {
@@ -21413,7 +21269,7 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema207.properties, key0)) {
+          if (!func1.call(schema204.properties, key0)) {
             validate157.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -21887,7 +21743,7 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
                                         return false;
                                       }
                                       if (!(data13 === "saved" || data13 === "live" || data13 === "closed")) {
-                                        validate157.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema189.enum }, message: "must be equal to one of the allowed values" }];
+                                        validate157.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
                                         return false;
                                       }
                                       var valid0 = _errs51 === errors;
@@ -22990,7 +22846,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.answering_policy === void 0 && (missing0 = "answering_policy") || data.route === void 0 && (missing0 = "route") || data.step_routes === void 0 && (missing0 = "step_routes") || data.permission_profile === void 0 && (missing0 = "permission_profile") || data.reply_tools === void 0 && (missing0 = "reply_tools") || data.reply_item_kinds === void 0 && (missing0 = "reply_item_kinds") || data.agent_instructions === void 0 && (missing0 = "agent_instructions") || data.history_preamble === void 0 && (missing0 = "history_preamble")) {
+      if (data.route === void 0 && (missing0 = "route") || data.step_routes === void 0 && (missing0 = "step_routes") || data.permission_profile === void 0 && (missing0 = "permission_profile") || data.reply_tools === void 0 && (missing0 = "reply_tools") || data.reply_item_kinds === void 0 && (missing0 = "reply_item_kinds") || data.agent_instructions === void 0 && (missing0 = "agent_instructions") || data.history_preamble === void 0 && (missing0 = "history_preamble")) {
         validate172.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -23073,1306 +22929,1289 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
               var valid0 = true;
             }
             if (valid0) {
-              if (data.answering_policy !== void 0) {
-                let data2 = data.answering_policy;
+              if (data.fallback_routes !== void 0) {
+                let data2 = data.fallback_routes;
                 const _errs11 = errors;
-                if (typeof data2 !== "string") {
-                  validate172.errors = [{ instancePath: instancePath + "/answering_policy", schemaPath: "#/$defs/AnsweringPolicy/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                  return false;
-                }
-                if (!(data2 === "addressed_or_step_due" || data2 === "every_message")) {
-                  validate172.errors = [{ instancePath: instancePath + "/answering_policy", schemaPath: "#/$defs/AnsweringPolicy/enum", keyword: "enum", params: { allowedValues: schema44.enum }, message: "must be equal to one of the allowed values" }];
-                  return false;
+                if (errors === _errs11) {
+                  if (Array.isArray(data2)) {
+                    if (data2.length > 8) {
+                      validate172.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" }];
+                      return false;
+                    } else {
+                      var valid3 = true;
+                      const len0 = data2.length;
+                      for (let i0 = 0; i0 < len0; i0++) {
+                        let data3 = data2[i0];
+                        const _errs13 = errors;
+                        const _errs14 = errors;
+                        let valid4 = false;
+                        let passing0 = null;
+                        const _errs15 = errors;
+                        const _errs16 = errors;
+                        if (errors === _errs16) {
+                          if (data3 && typeof data3 == "object" && !Array.isArray(data3)) {
+                            let missing1;
+                            if (data3.kind === void 0 && (missing1 = "kind") || data3.agent_id === void 0 && (missing1 = "agent_id") || data3.model_id === void 0 && (missing1 = "model_id")) {
+                              const err3 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
+                              if (vErrors === null) {
+                                vErrors = [err3];
+                              } else {
+                                vErrors.push(err3);
+                              }
+                              errors++;
+                            } else {
+                              if (data3.agent_id !== void 0) {
+                                let data4 = data3.agent_id;
+                                const _errs18 = errors;
+                                if (errors === _errs18) {
+                                  if (typeof data4 === "string") {
+                                    if (!pattern4.test(data4)) {
+                                      const err4 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                      if (vErrors === null) {
+                                        vErrors = [err4];
+                                      } else {
+                                        vErrors.push(err4);
+                                      }
+                                      errors++;
+                                    }
+                                  } else {
+                                    const err5 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err5];
+                                    } else {
+                                      vErrors.push(err5);
+                                    }
+                                    errors++;
+                                  }
+                                }
+                                var valid6 = _errs18 === errors;
+                              } else {
+                                var valid6 = true;
+                              }
+                              if (valid6) {
+                                if (data3.kind !== void 0) {
+                                  let data5 = data3.kind;
+                                  const _errs20 = errors;
+                                  if (typeof data5 !== "string") {
+                                    const err6 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err6];
+                                    } else {
+                                      vErrors.push(err6);
+                                    }
+                                    errors++;
+                                  }
+                                  if ("agent" !== data5) {
+                                    const err7 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+                                    if (vErrors === null) {
+                                      vErrors = [err7];
+                                    } else {
+                                      vErrors.push(err7);
+                                    }
+                                    errors++;
+                                  }
+                                  var valid6 = _errs20 === errors;
+                                } else {
+                                  var valid6 = true;
+                                }
+                                if (valid6) {
+                                  if (data3.model_id !== void 0) {
+                                    let data6 = data3.model_id;
+                                    const _errs22 = errors;
+                                    const _errs23 = errors;
+                                    let valid7 = false;
+                                    const _errs24 = errors;
+                                    if (errors === _errs24) {
+                                      if (typeof data6 === "string") {
+                                        if (func2(data6) > 200) {
+                                          const err8 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                          if (vErrors === null) {
+                                            vErrors = [err8];
+                                          } else {
+                                            vErrors.push(err8);
+                                          }
+                                          errors++;
+                                        } else {
+                                          if (func2(data6) < 1) {
+                                            const err9 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                            if (vErrors === null) {
+                                              vErrors = [err9];
+                                            } else {
+                                              vErrors.push(err9);
+                                            }
+                                            errors++;
+                                          }
+                                        }
+                                      } else {
+                                        const err10 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err10];
+                                        } else {
+                                          vErrors.push(err10);
+                                        }
+                                        errors++;
+                                      }
+                                    }
+                                    var _valid2 = _errs24 === errors;
+                                    valid7 = valid7 || _valid2;
+                                    const _errs26 = errors;
+                                    if (data6 !== null) {
+                                      const err11 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                      if (vErrors === null) {
+                                        vErrors = [err11];
+                                      } else {
+                                        vErrors.push(err11);
+                                      }
+                                      errors++;
+                                    }
+                                    var _valid2 = _errs26 === errors;
+                                    valid7 = valid7 || _valid2;
+                                    if (!valid7) {
+                                      const err12 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                      if (vErrors === null) {
+                                        vErrors = [err12];
+                                      } else {
+                                        vErrors.push(err12);
+                                      }
+                                      errors++;
+                                    } else {
+                                      errors = _errs23;
+                                      if (vErrors !== null) {
+                                        if (_errs23) {
+                                          vErrors.length = _errs23;
+                                        } else {
+                                          vErrors = null;
+                                        }
+                                      }
+                                    }
+                                    var valid6 = _errs22 === errors;
+                                  } else {
+                                    var valid6 = true;
+                                  }
+                                }
+                              }
+                            }
+                          } else {
+                            const err13 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            if (vErrors === null) {
+                              vErrors = [err13];
+                            } else {
+                              vErrors.push(err13);
+                            }
+                            errors++;
+                          }
+                        }
+                        var _valid1 = _errs15 === errors;
+                        if (_valid1) {
+                          valid4 = true;
+                          passing0 = 0;
+                          var props0 = {};
+                          props0.agent_id = true;
+                          props0.kind = true;
+                          props0.model_id = true;
+                        }
+                        const _errs28 = errors;
+                        const _errs29 = errors;
+                        if (errors === _errs29) {
+                          if (data3 && typeof data3 == "object" && !Array.isArray(data3)) {
+                            let missing2;
+                            if (data3.kind === void 0 && (missing2 = "kind") || data3.route_id === void 0 && (missing2 = "route_id") || data3.model_id === void 0 && (missing2 = "model_id")) {
+                              const err14 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
+                              if (vErrors === null) {
+                                vErrors = [err14];
+                              } else {
+                                vErrors.push(err14);
+                              }
+                              errors++;
+                            } else {
+                              if (data3.kind !== void 0) {
+                                let data7 = data3.kind;
+                                const _errs31 = errors;
+                                if (typeof data7 !== "string") {
+                                  const err15 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                  if (vErrors === null) {
+                                    vErrors = [err15];
+                                  } else {
+                                    vErrors.push(err15);
+                                  }
+                                  errors++;
+                                }
+                                if ("api_key" !== data7) {
+                                  const err16 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
+                                  if (vErrors === null) {
+                                    vErrors = [err16];
+                                  } else {
+                                    vErrors.push(err16);
+                                  }
+                                  errors++;
+                                }
+                                var valid9 = _errs31 === errors;
+                              } else {
+                                var valid9 = true;
+                              }
+                              if (valid9) {
+                                if (data3.model_id !== void 0) {
+                                  let data8 = data3.model_id;
+                                  const _errs33 = errors;
+                                  if (errors === _errs33) {
+                                    if (typeof data8 === "string") {
+                                      if (func2(data8) > 200) {
+                                        const err17 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                        if (vErrors === null) {
+                                          vErrors = [err17];
+                                        } else {
+                                          vErrors.push(err17);
+                                        }
+                                        errors++;
+                                      } else {
+                                        if (func2(data8) < 1) {
+                                          const err18 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                          if (vErrors === null) {
+                                            vErrors = [err18];
+                                          } else {
+                                            vErrors.push(err18);
+                                          }
+                                          errors++;
+                                        }
+                                      }
+                                    } else {
+                                      const err19 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                      if (vErrors === null) {
+                                        vErrors = [err19];
+                                      } else {
+                                        vErrors.push(err19);
+                                      }
+                                      errors++;
+                                    }
+                                  }
+                                  var valid9 = _errs33 === errors;
+                                } else {
+                                  var valid9 = true;
+                                }
+                                if (valid9) {
+                                  if (data3.route_id !== void 0) {
+                                    let data9 = data3.route_id;
+                                    const _errs35 = errors;
+                                    if (errors === _errs35) {
+                                      if (typeof data9 === "string") {
+                                        if (!pattern4.test(data9)) {
+                                          const err20 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                          if (vErrors === null) {
+                                            vErrors = [err20];
+                                          } else {
+                                            vErrors.push(err20);
+                                          }
+                                          errors++;
+                                        }
+                                      } else {
+                                        const err21 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err21];
+                                        } else {
+                                          vErrors.push(err21);
+                                        }
+                                        errors++;
+                                      }
+                                    }
+                                    var valid9 = _errs35 === errors;
+                                  } else {
+                                    var valid9 = true;
+                                  }
+                                }
+                              }
+                            }
+                          } else {
+                            const err22 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            if (vErrors === null) {
+                              vErrors = [err22];
+                            } else {
+                              vErrors.push(err22);
+                            }
+                            errors++;
+                          }
+                        }
+                        var _valid1 = _errs28 === errors;
+                        if (_valid1 && valid4) {
+                          valid4 = false;
+                          passing0 = [passing0, 1];
+                        } else {
+                          if (_valid1) {
+                            valid4 = true;
+                            passing0 = 1;
+                            if (props0 !== true) {
+                              props0 = props0 || {};
+                              props0.kind = true;
+                              props0.model_id = true;
+                              props0.route_id = true;
+                            }
+                          }
+                        }
+                        if (!valid4) {
+                          const err23 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/properties/fallback_routes/items/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+                          if (vErrors === null) {
+                            vErrors = [err23];
+                          } else {
+                            vErrors.push(err23);
+                          }
+                          errors++;
+                          validate172.errors = vErrors;
+                          return false;
+                        } else {
+                          errors = _errs14;
+                          if (vErrors !== null) {
+                            if (_errs14) {
+                              vErrors.length = _errs14;
+                            } else {
+                              vErrors = null;
+                            }
+                          }
+                        }
+                        var valid3 = _errs13 === errors;
+                        if (!valid3) {
+                          break;
+                        }
+                      }
+                    }
+                  } else {
+                    validate172.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    return false;
+                  }
                 }
                 var valid0 = _errs11 === errors;
               } else {
                 var valid0 = true;
               }
               if (valid0) {
-                if (data.fallback_routes !== void 0) {
-                  let data3 = data.fallback_routes;
-                  const _errs14 = errors;
-                  if (errors === _errs14) {
-                    if (Array.isArray(data3)) {
-                      if (data3.length > 8) {
-                        validate172.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" }];
+                if (data.history_preamble !== void 0) {
+                  let data10 = data.history_preamble;
+                  const _errs37 = errors;
+                  if (errors === _errs37) {
+                    if (typeof data10 === "string") {
+                      if (!pattern6.test(data10)) {
+                        validate172.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"' }];
                         return false;
-                      } else {
-                        var valid4 = true;
-                        const len0 = data3.length;
-                        for (let i0 = 0; i0 < len0; i0++) {
-                          let data4 = data3[i0];
-                          const _errs16 = errors;
-                          const _errs17 = errors;
-                          let valid5 = false;
-                          let passing0 = null;
-                          const _errs18 = errors;
-                          const _errs19 = errors;
-                          if (errors === _errs19) {
-                            if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
-                              let missing1;
-                              if (data4.kind === void 0 && (missing1 = "kind") || data4.agent_id === void 0 && (missing1 = "agent_id") || data4.model_id === void 0 && (missing1 = "model_id")) {
-                                const err3 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
-                                if (vErrors === null) {
-                                  vErrors = [err3];
-                                } else {
-                                  vErrors.push(err3);
-                                }
-                                errors++;
-                              } else {
-                                if (data4.agent_id !== void 0) {
-                                  let data5 = data4.agent_id;
-                                  const _errs21 = errors;
-                                  if (errors === _errs21) {
-                                    if (typeof data5 === "string") {
-                                      if (!pattern4.test(data5)) {
-                                        const err4 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                        if (vErrors === null) {
-                                          vErrors = [err4];
-                                        } else {
-                                          vErrors.push(err4);
-                                        }
-                                        errors++;
-                                      }
-                                    } else {
-                                      const err5 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                      if (vErrors === null) {
-                                        vErrors = [err5];
-                                      } else {
-                                        vErrors.push(err5);
-                                      }
-                                      errors++;
-                                    }
-                                  }
-                                  var valid7 = _errs21 === errors;
-                                } else {
-                                  var valid7 = true;
-                                }
-                                if (valid7) {
-                                  if (data4.kind !== void 0) {
-                                    let data6 = data4.kind;
-                                    const _errs23 = errors;
-                                    if (typeof data6 !== "string") {
-                                      const err6 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                      if (vErrors === null) {
-                                        vErrors = [err6];
-                                      } else {
-                                        vErrors.push(err6);
-                                      }
-                                      errors++;
-                                    }
-                                    if ("agent" !== data6) {
-                                      const err7 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
-                                      if (vErrors === null) {
-                                        vErrors = [err7];
-                                      } else {
-                                        vErrors.push(err7);
-                                      }
-                                      errors++;
-                                    }
-                                    var valid7 = _errs23 === errors;
-                                  } else {
-                                    var valid7 = true;
-                                  }
-                                  if (valid7) {
-                                    if (data4.model_id !== void 0) {
-                                      let data7 = data4.model_id;
-                                      const _errs25 = errors;
-                                      const _errs26 = errors;
-                                      let valid8 = false;
-                                      const _errs27 = errors;
-                                      if (errors === _errs27) {
-                                        if (typeof data7 === "string") {
-                                          if (func2(data7) > 200) {
-                                            const err8 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                            if (vErrors === null) {
-                                              vErrors = [err8];
-                                            } else {
-                                              vErrors.push(err8);
-                                            }
-                                            errors++;
-                                          } else {
-                                            if (func2(data7) < 1) {
-                                              const err9 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                              if (vErrors === null) {
-                                                vErrors = [err9];
-                                              } else {
-                                                vErrors.push(err9);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                        } else {
-                                          const err10 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err10];
-                                          } else {
-                                            vErrors.push(err10);
-                                          }
-                                          errors++;
-                                        }
-                                      }
-                                      var _valid2 = _errs27 === errors;
-                                      valid8 = valid8 || _valid2;
-                                      const _errs29 = errors;
-                                      if (data7 !== null) {
-                                        const err11 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                        if (vErrors === null) {
-                                          vErrors = [err11];
-                                        } else {
-                                          vErrors.push(err11);
-                                        }
-                                        errors++;
-                                      }
-                                      var _valid2 = _errs29 === errors;
-                                      valid8 = valid8 || _valid2;
-                                      if (!valid8) {
-                                        const err12 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                        if (vErrors === null) {
-                                          vErrors = [err12];
-                                        } else {
-                                          vErrors.push(err12);
-                                        }
-                                        errors++;
-                                      } else {
-                                        errors = _errs26;
-                                        if (vErrors !== null) {
-                                          if (_errs26) {
-                                            vErrors.length = _errs26;
-                                          } else {
-                                            vErrors = null;
-                                          }
-                                        }
-                                      }
-                                      var valid7 = _errs25 === errors;
-                                    } else {
-                                      var valid7 = true;
-                                    }
-                                  }
-                                }
-                              }
-                            } else {
-                              const err13 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                              if (vErrors === null) {
-                                vErrors = [err13];
-                              } else {
-                                vErrors.push(err13);
-                              }
-                              errors++;
-                            }
-                          }
-                          var _valid1 = _errs18 === errors;
-                          if (_valid1) {
-                            valid5 = true;
-                            passing0 = 0;
-                            var props0 = {};
-                            props0.agent_id = true;
-                            props0.kind = true;
-                            props0.model_id = true;
-                          }
-                          const _errs31 = errors;
-                          const _errs32 = errors;
-                          if (errors === _errs32) {
-                            if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
-                              let missing2;
-                              if (data4.kind === void 0 && (missing2 = "kind") || data4.route_id === void 0 && (missing2 = "route_id") || data4.model_id === void 0 && (missing2 = "model_id")) {
-                                const err14 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
-                                if (vErrors === null) {
-                                  vErrors = [err14];
-                                } else {
-                                  vErrors.push(err14);
-                                }
-                                errors++;
-                              } else {
-                                if (data4.kind !== void 0) {
-                                  let data8 = data4.kind;
-                                  const _errs34 = errors;
-                                  if (typeof data8 !== "string") {
-                                    const err15 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                    if (vErrors === null) {
-                                      vErrors = [err15];
-                                    } else {
-                                      vErrors.push(err15);
-                                    }
-                                    errors++;
-                                  }
-                                  if ("api_key" !== data8) {
-                                    const err16 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
-                                    if (vErrors === null) {
-                                      vErrors = [err16];
-                                    } else {
-                                      vErrors.push(err16);
-                                    }
-                                    errors++;
-                                  }
-                                  var valid10 = _errs34 === errors;
-                                } else {
-                                  var valid10 = true;
-                                }
-                                if (valid10) {
-                                  if (data4.model_id !== void 0) {
-                                    let data9 = data4.model_id;
-                                    const _errs36 = errors;
-                                    if (errors === _errs36) {
-                                      if (typeof data9 === "string") {
-                                        if (func2(data9) > 200) {
-                                          const err17 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                          if (vErrors === null) {
-                                            vErrors = [err17];
-                                          } else {
-                                            vErrors.push(err17);
-                                          }
-                                          errors++;
-                                        } else {
-                                          if (func2(data9) < 1) {
-                                            const err18 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                            if (vErrors === null) {
-                                              vErrors = [err18];
-                                            } else {
-                                              vErrors.push(err18);
-                                            }
-                                            errors++;
-                                          }
-                                        }
-                                      } else {
-                                        const err19 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                        if (vErrors === null) {
-                                          vErrors = [err19];
-                                        } else {
-                                          vErrors.push(err19);
-                                        }
-                                        errors++;
-                                      }
-                                    }
-                                    var valid10 = _errs36 === errors;
-                                  } else {
-                                    var valid10 = true;
-                                  }
-                                  if (valid10) {
-                                    if (data4.route_id !== void 0) {
-                                      let data10 = data4.route_id;
-                                      const _errs38 = errors;
-                                      if (errors === _errs38) {
-                                        if (typeof data10 === "string") {
-                                          if (!pattern4.test(data10)) {
-                                            const err20 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                            if (vErrors === null) {
-                                              vErrors = [err20];
-                                            } else {
-                                              vErrors.push(err20);
-                                            }
-                                            errors++;
-                                          }
-                                        } else {
-                                          const err21 = { instancePath: instancePath + "/fallback_routes/" + i0 + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err21];
-                                          } else {
-                                            vErrors.push(err21);
-                                          }
-                                          errors++;
-                                        }
-                                      }
-                                      var valid10 = _errs38 === errors;
-                                    } else {
-                                      var valid10 = true;
-                                    }
-                                  }
-                                }
-                              }
-                            } else {
-                              const err22 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                              if (vErrors === null) {
-                                vErrors = [err22];
-                              } else {
-                                vErrors.push(err22);
-                              }
-                              errors++;
-                            }
-                          }
-                          var _valid1 = _errs31 === errors;
-                          if (_valid1 && valid5) {
-                            valid5 = false;
-                            passing0 = [passing0, 1];
-                          } else {
-                            if (_valid1) {
-                              valid5 = true;
-                              passing0 = 1;
-                              if (props0 !== true) {
-                                props0 = props0 || {};
-                                props0.kind = true;
-                                props0.model_id = true;
-                                props0.route_id = true;
-                              }
-                            }
-                          }
-                          if (!valid5) {
-                            const err23 = { instancePath: instancePath + "/fallback_routes/" + i0, schemaPath: "#/properties/fallback_routes/items/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
-                            if (vErrors === null) {
-                              vErrors = [err23];
-                            } else {
-                              vErrors.push(err23);
-                            }
-                            errors++;
-                            validate172.errors = vErrors;
-                            return false;
-                          } else {
-                            errors = _errs17;
-                            if (vErrors !== null) {
-                              if (_errs17) {
-                                vErrors.length = _errs17;
-                              } else {
-                                vErrors = null;
-                              }
-                            }
-                          }
-                          var valid4 = _errs16 === errors;
-                          if (!valid4) {
-                            break;
-                          }
-                        }
                       }
                     } else {
-                      validate172.errors = [{ instancePath: instancePath + "/fallback_routes", schemaPath: "#/properties/fallback_routes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                      validate172.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
-                  var valid0 = _errs14 === errors;
+                  var valid0 = _errs37 === errors;
                 } else {
                   var valid0 = true;
                 }
                 if (valid0) {
-                  if (data.history_preamble !== void 0) {
-                    let data11 = data.history_preamble;
-                    const _errs40 = errors;
-                    if (errors === _errs40) {
-                      if (typeof data11 === "string") {
-                        if (!pattern6.test(data11)) {
-                          validate172.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"' }];
-                          return false;
-                        }
-                      } else {
-                        validate172.errors = [{ instancePath: instancePath + "/history_preamble", schemaPath: "#/properties/history_preamble/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                        return false;
-                      }
+                  if (data.host_pays_server_keys !== void 0) {
+                    const _errs39 = errors;
+                    if (typeof data.host_pays_server_keys !== "boolean") {
+                      validate172.errors = [{ instancePath: instancePath + "/host_pays_server_keys", schemaPath: "#/properties/host_pays_server_keys/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                      return false;
                     }
-                    var valid0 = _errs40 === errors;
+                    var valid0 = _errs39 === errors;
                   } else {
                     var valid0 = true;
                   }
                   if (valid0) {
-                    if (data.host_pays_server_keys !== void 0) {
-                      const _errs42 = errors;
-                      if (typeof data.host_pays_server_keys !== "boolean") {
-                        validate172.errors = [{ instancePath: instancePath + "/host_pays_server_keys", schemaPath: "#/properties/host_pays_server_keys/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
-                        return false;
+                    if (data.permission_profile !== void 0) {
+                      let data12 = data.permission_profile;
+                      const _errs41 = errors;
+                      if (errors === _errs41) {
+                        if (typeof data12 === "string") {
+                          if (!pattern4.test(data12)) {
+                            validate172.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                            return false;
+                          }
+                        } else {
+                          validate172.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          return false;
+                        }
                       }
-                      var valid0 = _errs42 === errors;
+                      var valid0 = _errs41 === errors;
                     } else {
                       var valid0 = true;
                     }
                     if (valid0) {
-                      if (data.permission_profile !== void 0) {
-                        let data13 = data.permission_profile;
-                        const _errs44 = errors;
-                        if (errors === _errs44) {
-                          if (typeof data13 === "string") {
-                            if (!pattern4.test(data13)) {
-                              validate172.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
-                              return false;
+                      if (data.reply_item_kinds !== void 0) {
+                        let data13 = data.reply_item_kinds;
+                        const _errs43 = errors;
+                        if (errors === _errs43) {
+                          if (Array.isArray(data13)) {
+                            var valid10 = true;
+                            const len1 = data13.length;
+                            for (let i1 = 0; i1 < len1; i1++) {
+                              let data14 = data13[i1];
+                              const _errs45 = errors;
+                              if (errors === _errs45) {
+                                if (typeof data14 === "string") {
+                                  if (!pattern8.test(data14)) {
+                                    validate172.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                                    return false;
+                                  }
+                                } else {
+                                  validate172.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  return false;
+                                }
+                              }
+                              var valid10 = _errs45 === errors;
+                              if (!valid10) {
+                                break;
+                              }
                             }
                           } else {
-                            validate172.errors = [{ instancePath: instancePath + "/permission_profile", schemaPath: "#/properties/permission_profile/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                            validate172.errors = [{ instancePath: instancePath + "/reply_item_kinds", schemaPath: "#/properties/reply_item_kinds/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
-                        var valid0 = _errs44 === errors;
+                        var valid0 = _errs43 === errors;
                       } else {
                         var valid0 = true;
                       }
                       if (valid0) {
-                        if (data.reply_item_kinds !== void 0) {
-                          let data14 = data.reply_item_kinds;
-                          const _errs46 = errors;
-                          if (errors === _errs46) {
-                            if (Array.isArray(data14)) {
-                              var valid11 = true;
-                              const len1 = data14.length;
-                              for (let i1 = 0; i1 < len1; i1++) {
-                                let data15 = data14[i1];
-                                const _errs48 = errors;
-                                if (errors === _errs48) {
-                                  if (typeof data15 === "string") {
-                                    if (!pattern8.test(data15)) {
-                                      validate172.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                        if (data.reply_tools !== void 0) {
+                          let data15 = data.reply_tools;
+                          const _errs47 = errors;
+                          const _errs48 = errors;
+                          if (errors === _errs48) {
+                            if (data15 && typeof data15 == "object" && !Array.isArray(data15)) {
+                              let missing3;
+                              if (data15.dmw === void 0 && (missing3 = "dmw") || data15.skill_servers === void 0 && (missing3 = "skill_servers") || data15.agent_skills === void 0 && (missing3 = "agent_skills")) {
+                                validate172.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
+                                return false;
+                              } else {
+                                if (data15.agent_skills !== void 0) {
+                                  let data16 = data15.agent_skills;
+                                  const _errs50 = errors;
+                                  if (errors === _errs50) {
+                                    if (Array.isArray(data16)) {
+                                      var valid13 = true;
+                                      const len2 = data16.length;
+                                      for (let i2 = 0; i2 < len2; i2++) {
+                                        let data17 = data16[i2];
+                                        const _errs52 = errors;
+                                        if (errors === _errs52) {
+                                          if (typeof data17 === "string") {
+                                            if (!pattern4.test(data17)) {
+                                              validate172.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                                              return false;
+                                            }
+                                          } else {
+                                            validate172.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            return false;
+                                          }
+                                        }
+                                        var valid13 = _errs52 === errors;
+                                        if (!valid13) {
+                                          break;
+                                        }
+                                      }
+                                    } else {
+                                      validate172.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills", schemaPath: "#/$defs/TurnTools/properties/agent_skills/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                       return false;
                                     }
-                                  } else {
-                                    validate172.errors = [{ instancePath: instancePath + "/reply_item_kinds/" + i1, schemaPath: "#/properties/reply_item_kinds/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                    return false;
                                   }
-                                }
-                                var valid11 = _errs48 === errors;
-                                if (!valid11) {
-                                  break;
-                                }
-                              }
-                            } else {
-                              validate172.errors = [{ instancePath: instancePath + "/reply_item_kinds", schemaPath: "#/properties/reply_item_kinds/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                              return false;
-                            }
-                          }
-                          var valid0 = _errs46 === errors;
-                        } else {
-                          var valid0 = true;
-                        }
-                        if (valid0) {
-                          if (data.reply_tools !== void 0) {
-                            let data16 = data.reply_tools;
-                            const _errs50 = errors;
-                            const _errs51 = errors;
-                            if (errors === _errs51) {
-                              if (data16 && typeof data16 == "object" && !Array.isArray(data16)) {
-                                let missing3;
-                                if (data16.dmw === void 0 && (missing3 = "dmw") || data16.skill_servers === void 0 && (missing3 = "skill_servers") || data16.agent_skills === void 0 && (missing3 = "agent_skills")) {
-                                  validate172.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
-                                  return false;
+                                  var valid12 = _errs50 === errors;
                                 } else {
-                                  if (data16.agent_skills !== void 0) {
-                                    let data17 = data16.agent_skills;
-                                    const _errs53 = errors;
-                                    if (errors === _errs53) {
-                                      if (Array.isArray(data17)) {
+                                  var valid12 = true;
+                                }
+                                if (valid12) {
+                                  if (data15.dmw !== void 0) {
+                                    let data18 = data15.dmw;
+                                    const _errs54 = errors;
+                                    if (errors === _errs54) {
+                                      if (Array.isArray(data18)) {
                                         var valid14 = true;
-                                        const len2 = data17.length;
-                                        for (let i2 = 0; i2 < len2; i2++) {
-                                          let data18 = data17[i2];
-                                          const _errs55 = errors;
-                                          if (errors === _errs55) {
-                                            if (typeof data18 === "string") {
-                                              if (!pattern4.test(data18)) {
-                                                validate172.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                                        const len3 = data18.length;
+                                        for (let i3 = 0; i3 < len3; i3++) {
+                                          let data19 = data18[i3];
+                                          const _errs56 = errors;
+                                          if (errors === _errs56) {
+                                            if (typeof data19 === "string") {
+                                              if (!pattern8.test(data19)) {
+                                                validate172.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
                                                 return false;
                                               }
                                             } else {
-                                              validate172.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills/" + i2, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate172.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                           }
-                                          var valid14 = _errs55 === errors;
+                                          var valid14 = _errs56 === errors;
                                           if (!valid14) {
                                             break;
                                           }
                                         }
                                       } else {
-                                        validate172.errors = [{ instancePath: instancePath + "/reply_tools/agent_skills", schemaPath: "#/$defs/TurnTools/properties/agent_skills/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                        validate172.errors = [{ instancePath: instancePath + "/reply_tools/dmw", schemaPath: "#/$defs/TurnTools/properties/dmw/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                         return false;
                                       }
                                     }
-                                    var valid13 = _errs53 === errors;
+                                    var valid12 = _errs54 === errors;
                                   } else {
-                                    var valid13 = true;
+                                    var valid12 = true;
                                   }
-                                  if (valid13) {
-                                    if (data16.dmw !== void 0) {
-                                      let data19 = data16.dmw;
-                                      const _errs57 = errors;
-                                      if (errors === _errs57) {
-                                        if (Array.isArray(data19)) {
+                                  if (valid12) {
+                                    if (data15.skill_servers !== void 0) {
+                                      let data20 = data15.skill_servers;
+                                      const _errs58 = errors;
+                                      if (errors === _errs58) {
+                                        if (Array.isArray(data20)) {
                                           var valid15 = true;
-                                          const len3 = data19.length;
-                                          for (let i3 = 0; i3 < len3; i3++) {
-                                            let data20 = data19[i3];
-                                            const _errs59 = errors;
-                                            if (errors === _errs59) {
-                                              if (typeof data20 === "string") {
-                                                if (!pattern8.test(data20)) {
-                                                  validate172.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                                          const len4 = data20.length;
+                                          for (let i4 = 0; i4 < len4; i4++) {
+                                            let data21 = data20[i4];
+                                            const _errs60 = errors;
+                                            if (errors === _errs60) {
+                                              if (typeof data21 === "string") {
+                                                if (!pattern4.test(data21)) {
+                                                  validate172.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
                                                   return false;
                                                 }
                                               } else {
-                                                validate172.errors = [{ instancePath: instancePath + "/reply_tools/dmw/" + i3, schemaPath: "#/$defs/TurnTools/properties/dmw/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate172.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                             }
-                                            var valid15 = _errs59 === errors;
+                                            var valid15 = _errs60 === errors;
                                             if (!valid15) {
                                               break;
                                             }
                                           }
                                         } else {
-                                          validate172.errors = [{ instancePath: instancePath + "/reply_tools/dmw", schemaPath: "#/$defs/TurnTools/properties/dmw/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                          validate172.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers", schemaPath: "#/$defs/TurnTools/properties/skill_servers/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                           return false;
                                         }
                                       }
-                                      var valid13 = _errs57 === errors;
+                                      var valid12 = _errs58 === errors;
                                     } else {
-                                      var valid13 = true;
+                                      var valid12 = true;
                                     }
-                                    if (valid13) {
-                                      if (data16.skill_servers !== void 0) {
-                                        let data21 = data16.skill_servers;
-                                        const _errs61 = errors;
-                                        if (errors === _errs61) {
-                                          if (Array.isArray(data21)) {
-                                            var valid16 = true;
-                                            const len4 = data21.length;
-                                            for (let i4 = 0; i4 < len4; i4++) {
-                                              let data22 = data21[i4];
-                                              const _errs63 = errors;
-                                              if (errors === _errs63) {
-                                                if (typeof data22 === "string") {
-                                                  if (!pattern4.test(data22)) {
-                                                    validate172.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
-                                                    return false;
-                                                  }
-                                                } else {
-                                                  validate172.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers/" + i4, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                                  return false;
-                                                }
+                                  }
+                                }
+                              }
+                            } else {
+                              validate172.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                              return false;
+                            }
+                          }
+                          var valid0 = _errs47 === errors;
+                        } else {
+                          var valid0 = true;
+                        }
+                        if (valid0) {
+                          if (data.route !== void 0) {
+                            let data22 = data.route;
+                            const _errs62 = errors;
+                            const _errs63 = errors;
+                            let valid16 = false;
+                            const _errs64 = errors;
+                            const _errs65 = errors;
+                            let valid17 = false;
+                            let passing1 = null;
+                            const _errs66 = errors;
+                            const _errs67 = errors;
+                            if (errors === _errs67) {
+                              if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
+                                let missing4;
+                                if (data22.kind === void 0 && (missing4 = "kind") || data22.agent_id === void 0 && (missing4 = "agent_id") || data22.model_id === void 0 && (missing4 = "model_id")) {
+                                  const err24 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" };
+                                  if (vErrors === null) {
+                                    vErrors = [err24];
+                                  } else {
+                                    vErrors.push(err24);
+                                  }
+                                  errors++;
+                                } else {
+                                  if (data22.agent_id !== void 0) {
+                                    let data23 = data22.agent_id;
+                                    const _errs69 = errors;
+                                    if (errors === _errs69) {
+                                      if (typeof data23 === "string") {
+                                        if (!pattern4.test(data23)) {
+                                          const err25 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                          if (vErrors === null) {
+                                            vErrors = [err25];
+                                          } else {
+                                            vErrors.push(err25);
+                                          }
+                                          errors++;
+                                        }
+                                      } else {
+                                        const err26 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err26];
+                                        } else {
+                                          vErrors.push(err26);
+                                        }
+                                        errors++;
+                                      }
+                                    }
+                                    var valid19 = _errs69 === errors;
+                                  } else {
+                                    var valid19 = true;
+                                  }
+                                  if (valid19) {
+                                    if (data22.kind !== void 0) {
+                                      let data24 = data22.kind;
+                                      const _errs71 = errors;
+                                      if (typeof data24 !== "string") {
+                                        const err27 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                        if (vErrors === null) {
+                                          vErrors = [err27];
+                                        } else {
+                                          vErrors.push(err27);
+                                        }
+                                        errors++;
+                                      }
+                                      if ("agent" !== data24) {
+                                        const err28 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+                                        if (vErrors === null) {
+                                          vErrors = [err28];
+                                        } else {
+                                          vErrors.push(err28);
+                                        }
+                                        errors++;
+                                      }
+                                      var valid19 = _errs71 === errors;
+                                    } else {
+                                      var valid19 = true;
+                                    }
+                                    if (valid19) {
+                                      if (data22.model_id !== void 0) {
+                                        let data25 = data22.model_id;
+                                        const _errs73 = errors;
+                                        const _errs74 = errors;
+                                        let valid20 = false;
+                                        const _errs75 = errors;
+                                        if (errors === _errs75) {
+                                          if (typeof data25 === "string") {
+                                            if (func2(data25) > 200) {
+                                              const err29 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                              if (vErrors === null) {
+                                                vErrors = [err29];
+                                              } else {
+                                                vErrors.push(err29);
                                               }
-                                              var valid16 = _errs63 === errors;
-                                              if (!valid16) {
-                                                break;
+                                              errors++;
+                                            } else {
+                                              if (func2(data25) < 1) {
+                                                const err30 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                if (vErrors === null) {
+                                                  vErrors = [err30];
+                                                } else {
+                                                  vErrors.push(err30);
+                                                }
+                                                errors++;
                                               }
                                             }
                                           } else {
-                                            validate172.errors = [{ instancePath: instancePath + "/reply_tools/skill_servers", schemaPath: "#/$defs/TurnTools/properties/skill_servers/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                            return false;
+                                            const err31 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                            if (vErrors === null) {
+                                              vErrors = [err31];
+                                            } else {
+                                              vErrors.push(err31);
+                                            }
+                                            errors++;
                                           }
                                         }
-                                        var valid13 = _errs61 === errors;
+                                        var _valid5 = _errs75 === errors;
+                                        valid20 = valid20 || _valid5;
+                                        const _errs77 = errors;
+                                        if (data25 !== null) {
+                                          const err32 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                          if (vErrors === null) {
+                                            vErrors = [err32];
+                                          } else {
+                                            vErrors.push(err32);
+                                          }
+                                          errors++;
+                                        }
+                                        var _valid5 = _errs77 === errors;
+                                        valid20 = valid20 || _valid5;
+                                        if (!valid20) {
+                                          const err33 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                          if (vErrors === null) {
+                                            vErrors = [err33];
+                                          } else {
+                                            vErrors.push(err33);
+                                          }
+                                          errors++;
+                                        } else {
+                                          errors = _errs74;
+                                          if (vErrors !== null) {
+                                            if (_errs74) {
+                                              vErrors.length = _errs74;
+                                            } else {
+                                              vErrors = null;
+                                            }
+                                          }
+                                        }
+                                        var valid19 = _errs73 === errors;
                                       } else {
-                                        var valid13 = true;
+                                        var valid19 = true;
                                       }
                                     }
                                   }
                                 }
                               } else {
-                                validate172.errors = [{ instancePath: instancePath + "/reply_tools", schemaPath: "#/$defs/TurnTools/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
-                                return false;
+                                const err34 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                                if (vErrors === null) {
+                                  vErrors = [err34];
+                                } else {
+                                  vErrors.push(err34);
+                                }
+                                errors++;
                               }
                             }
-                            var valid0 = _errs50 === errors;
+                            var _valid4 = _errs66 === errors;
+                            if (_valid4) {
+                              valid17 = true;
+                              passing1 = 0;
+                              var props1 = {};
+                              props1.agent_id = true;
+                              props1.kind = true;
+                              props1.model_id = true;
+                            }
+                            const _errs79 = errors;
+                            const _errs80 = errors;
+                            if (errors === _errs80) {
+                              if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
+                                let missing5;
+                                if (data22.kind === void 0 && (missing5 = "kind") || data22.route_id === void 0 && (missing5 = "route_id") || data22.model_id === void 0 && (missing5 = "model_id")) {
+                                  const err35 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" };
+                                  if (vErrors === null) {
+                                    vErrors = [err35];
+                                  } else {
+                                    vErrors.push(err35);
+                                  }
+                                  errors++;
+                                } else {
+                                  if (data22.kind !== void 0) {
+                                    let data26 = data22.kind;
+                                    const _errs82 = errors;
+                                    if (typeof data26 !== "string") {
+                                      const err36 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                      if (vErrors === null) {
+                                        vErrors = [err36];
+                                      } else {
+                                        vErrors.push(err36);
+                                      }
+                                      errors++;
+                                    }
+                                    if ("api_key" !== data26) {
+                                      const err37 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
+                                      if (vErrors === null) {
+                                        vErrors = [err37];
+                                      } else {
+                                        vErrors.push(err37);
+                                      }
+                                      errors++;
+                                    }
+                                    var valid22 = _errs82 === errors;
+                                  } else {
+                                    var valid22 = true;
+                                  }
+                                  if (valid22) {
+                                    if (data22.model_id !== void 0) {
+                                      let data27 = data22.model_id;
+                                      const _errs84 = errors;
+                                      if (errors === _errs84) {
+                                        if (typeof data27 === "string") {
+                                          if (func2(data27) > 200) {
+                                            const err38 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                            if (vErrors === null) {
+                                              vErrors = [err38];
+                                            } else {
+                                              vErrors.push(err38);
+                                            }
+                                            errors++;
+                                          } else {
+                                            if (func2(data27) < 1) {
+                                              const err39 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                              if (vErrors === null) {
+                                                vErrors = [err39];
+                                              } else {
+                                                vErrors.push(err39);
+                                              }
+                                              errors++;
+                                            }
+                                          }
+                                        } else {
+                                          const err40 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                          if (vErrors === null) {
+                                            vErrors = [err40];
+                                          } else {
+                                            vErrors.push(err40);
+                                          }
+                                          errors++;
+                                        }
+                                      }
+                                      var valid22 = _errs84 === errors;
+                                    } else {
+                                      var valid22 = true;
+                                    }
+                                    if (valid22) {
+                                      if (data22.route_id !== void 0) {
+                                        let data28 = data22.route_id;
+                                        const _errs86 = errors;
+                                        if (errors === _errs86) {
+                                          if (typeof data28 === "string") {
+                                            if (!pattern4.test(data28)) {
+                                              const err41 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                              if (vErrors === null) {
+                                                vErrors = [err41];
+                                              } else {
+                                                vErrors.push(err41);
+                                              }
+                                              errors++;
+                                            }
+                                          } else {
+                                            const err42 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                            if (vErrors === null) {
+                                              vErrors = [err42];
+                                            } else {
+                                              vErrors.push(err42);
+                                            }
+                                            errors++;
+                                          }
+                                        }
+                                        var valid22 = _errs86 === errors;
+                                      } else {
+                                        var valid22 = true;
+                                      }
+                                    }
+                                  }
+                                }
+                              } else {
+                                const err43 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                                if (vErrors === null) {
+                                  vErrors = [err43];
+                                } else {
+                                  vErrors.push(err43);
+                                }
+                                errors++;
+                              }
+                            }
+                            var _valid4 = _errs79 === errors;
+                            if (_valid4 && valid17) {
+                              valid17 = false;
+                              passing1 = [passing1, 1];
+                            } else {
+                              if (_valid4) {
+                                valid17 = true;
+                                passing1 = 1;
+                                if (props1 !== true) {
+                                  props1 = props1 || {};
+                                  props1.kind = true;
+                                  props1.model_id = true;
+                                  props1.route_id = true;
+                                }
+                              }
+                            }
+                            if (!valid17) {
+                              const err44 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/0/oneOf", keyword: "oneOf", params: { passingSchemas: passing1 }, message: "must match exactly one schema in oneOf" };
+                              if (vErrors === null) {
+                                vErrors = [err44];
+                              } else {
+                                vErrors.push(err44);
+                              }
+                              errors++;
+                            } else {
+                              errors = _errs65;
+                              if (vErrors !== null) {
+                                if (_errs65) {
+                                  vErrors.length = _errs65;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var _valid3 = _errs64 === errors;
+                            valid16 = valid16 || _valid3;
+                            const _errs88 = errors;
+                            if (data22 !== null) {
+                              const err45 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                              if (vErrors === null) {
+                                vErrors = [err45];
+                              } else {
+                                vErrors.push(err45);
+                              }
+                              errors++;
+                            }
+                            var _valid3 = _errs88 === errors;
+                            valid16 = valid16 || _valid3;
+                            if (!valid16) {
+                              const err46 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                              if (vErrors === null) {
+                                vErrors = [err46];
+                              } else {
+                                vErrors.push(err46);
+                              }
+                              errors++;
+                              validate172.errors = vErrors;
+                              return false;
+                            } else {
+                              errors = _errs63;
+                              if (vErrors !== null) {
+                                if (_errs63) {
+                                  vErrors.length = _errs63;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var valid0 = _errs62 === errors;
                           } else {
                             var valid0 = true;
                           }
                           if (valid0) {
-                            if (data.route !== void 0) {
-                              let data23 = data.route;
-                              const _errs65 = errors;
-                              const _errs66 = errors;
-                              let valid17 = false;
-                              const _errs67 = errors;
-                              const _errs68 = errors;
-                              let valid18 = false;
-                              let passing1 = null;
-                              const _errs69 = errors;
-                              const _errs70 = errors;
-                              if (errors === _errs70) {
-                                if (data23 && typeof data23 == "object" && !Array.isArray(data23)) {
-                                  let missing4;
-                                  if (data23.kind === void 0 && (missing4 = "kind") || data23.agent_id === void 0 && (missing4 = "agent_id") || data23.model_id === void 0 && (missing4 = "model_id")) {
-                                    const err24 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" };
-                                    if (vErrors === null) {
-                                      vErrors = [err24];
-                                    } else {
-                                      vErrors.push(err24);
-                                    }
-                                    errors++;
+                            if (data.step_routes !== void 0) {
+                              let data29 = data.step_routes;
+                              const _errs90 = errors;
+                              if (errors === _errs90) {
+                                if (data29 && typeof data29 == "object" && !Array.isArray(data29)) {
+                                  if (Object.keys(data29).length > 100) {
+                                    validate172.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/maxProperties", keyword: "maxProperties", params: { limit: 100 }, message: "must NOT have more than 100 properties" }];
+                                    return false;
                                   } else {
-                                    if (data23.agent_id !== void 0) {
-                                      let data24 = data23.agent_id;
-                                      const _errs72 = errors;
-                                      if (errors === _errs72) {
-                                        if (typeof data24 === "string") {
-                                          if (!pattern4.test(data24)) {
-                                            const err25 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                            if (vErrors === null) {
-                                              vErrors = [err25];
+                                    var props2 = {};
+                                    for (const key1 in data29) {
+                                      if (pattern14.test(key1)) {
+                                        let data30 = data29[key1];
+                                        const _errs93 = errors;
+                                        let valid24 = false;
+                                        let passing2 = null;
+                                        const _errs94 = errors;
+                                        const _errs95 = errors;
+                                        if (errors === _errs95) {
+                                          if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
+                                            let missing6;
+                                            if (data30.kind === void 0 && (missing6 = "kind") || data30.agent_id === void 0 && (missing6 = "agent_id") || data30.model_id === void 0 && (missing6 = "model_id")) {
+                                              const err47 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing6 }, message: "must have required property '" + missing6 + "'" };
+                                              if (vErrors === null) {
+                                                vErrors = [err47];
+                                              } else {
+                                                vErrors.push(err47);
+                                              }
+                                              errors++;
                                             } else {
-                                              vErrors.push(err25);
+                                              if (data30.agent_id !== void 0) {
+                                                let data31 = data30.agent_id;
+                                                const _errs97 = errors;
+                                                if (errors === _errs97) {
+                                                  if (typeof data31 === "string") {
+                                                    if (!pattern4.test(data31)) {
+                                                      const err48 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err48];
+                                                      } else {
+                                                        vErrors.push(err48);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                  } else {
+                                                    const err49 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err49];
+                                                    } else {
+                                                      vErrors.push(err49);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                }
+                                                var valid26 = _errs97 === errors;
+                                              } else {
+                                                var valid26 = true;
+                                              }
+                                              if (valid26) {
+                                                if (data30.kind !== void 0) {
+                                                  let data32 = data30.kind;
+                                                  const _errs99 = errors;
+                                                  if (typeof data32 !== "string") {
+                                                    const err50 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err50];
+                                                    } else {
+                                                      vErrors.push(err50);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                  if ("agent" !== data32) {
+                                                    const err51 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err51];
+                                                    } else {
+                                                      vErrors.push(err51);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                  var valid26 = _errs99 === errors;
+                                                } else {
+                                                  var valid26 = true;
+                                                }
+                                                if (valid26) {
+                                                  if (data30.model_id !== void 0) {
+                                                    let data33 = data30.model_id;
+                                                    const _errs101 = errors;
+                                                    const _errs102 = errors;
+                                                    let valid27 = false;
+                                                    const _errs103 = errors;
+                                                    if (errors === _errs103) {
+                                                      if (typeof data33 === "string") {
+                                                        if (func2(data33) > 200) {
+                                                          const err52 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err52];
+                                                          } else {
+                                                            vErrors.push(err52);
+                                                          }
+                                                          errors++;
+                                                        } else {
+                                                          if (func2(data33) < 1) {
+                                                            const err53 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                            if (vErrors === null) {
+                                                              vErrors = [err53];
+                                                            } else {
+                                                              vErrors.push(err53);
+                                                            }
+                                                            errors++;
+                                                          }
+                                                        }
+                                                      } else {
+                                                        const err54 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err54];
+                                                        } else {
+                                                          vErrors.push(err54);
+                                                        }
+                                                        errors++;
+                                                      }
+                                                    }
+                                                    var _valid7 = _errs103 === errors;
+                                                    valid27 = valid27 || _valid7;
+                                                    const _errs105 = errors;
+                                                    if (data33 !== null) {
+                                                      const err55 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err55];
+                                                      } else {
+                                                        vErrors.push(err55);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                    var _valid7 = _errs105 === errors;
+                                                    valid27 = valid27 || _valid7;
+                                                    if (!valid27) {
+                                                      const err56 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err56];
+                                                      } else {
+                                                        vErrors.push(err56);
+                                                      }
+                                                      errors++;
+                                                    } else {
+                                                      errors = _errs102;
+                                                      if (vErrors !== null) {
+                                                        if (_errs102) {
+                                                          vErrors.length = _errs102;
+                                                        } else {
+                                                          vErrors = null;
+                                                        }
+                                                      }
+                                                    }
+                                                    var valid26 = _errs101 === errors;
+                                                  } else {
+                                                    var valid26 = true;
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          } else {
+                                            const err57 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                                            if (vErrors === null) {
+                                              vErrors = [err57];
+                                            } else {
+                                              vErrors.push(err57);
                                             }
                                             errors++;
                                           }
-                                        } else {
-                                          const err26 = { instancePath: instancePath + "/route/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err26];
-                                          } else {
-                                            vErrors.push(err26);
-                                          }
-                                          errors++;
                                         }
-                                      }
-                                      var valid20 = _errs72 === errors;
-                                    } else {
-                                      var valid20 = true;
-                                    }
-                                    if (valid20) {
-                                      if (data23.kind !== void 0) {
-                                        let data25 = data23.kind;
-                                        const _errs74 = errors;
-                                        if (typeof data25 !== "string") {
-                                          const err27 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                          if (vErrors === null) {
-                                            vErrors = [err27];
-                                          } else {
-                                            vErrors.push(err27);
-                                          }
-                                          errors++;
+                                        var _valid6 = _errs94 === errors;
+                                        if (_valid6) {
+                                          valid24 = true;
+                                          passing2 = 0;
+                                          var props3 = {};
+                                          props3.agent_id = true;
+                                          props3.kind = true;
+                                          props3.model_id = true;
                                         }
-                                        if ("agent" !== data25) {
-                                          const err28 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
-                                          if (vErrors === null) {
-                                            vErrors = [err28];
-                                          } else {
-                                            vErrors.push(err28);
-                                          }
-                                          errors++;
-                                        }
-                                        var valid20 = _errs74 === errors;
-                                      } else {
-                                        var valid20 = true;
-                                      }
-                                      if (valid20) {
-                                        if (data23.model_id !== void 0) {
-                                          let data26 = data23.model_id;
-                                          const _errs76 = errors;
-                                          const _errs77 = errors;
-                                          let valid21 = false;
-                                          const _errs78 = errors;
-                                          if (errors === _errs78) {
-                                            if (typeof data26 === "string") {
-                                              if (func2(data26) > 200) {
-                                                const err29 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err29];
-                                                } else {
-                                                  vErrors.push(err29);
-                                                }
-                                                errors++;
+                                        const _errs107 = errors;
+                                        const _errs108 = errors;
+                                        if (errors === _errs108) {
+                                          if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
+                                            let missing7;
+                                            if (data30.kind === void 0 && (missing7 = "kind") || data30.route_id === void 0 && (missing7 = "route_id") || data30.model_id === void 0 && (missing7 = "model_id")) {
+                                              const err58 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing7 }, message: "must have required property '" + missing7 + "'" };
+                                              if (vErrors === null) {
+                                                vErrors = [err58];
                                               } else {
-                                                if (func2(data26) < 1) {
-                                                  const err30 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                vErrors.push(err58);
+                                              }
+                                              errors++;
+                                            } else {
+                                              if (data30.kind !== void 0) {
+                                                let data34 = data30.kind;
+                                                const _errs110 = errors;
+                                                if (typeof data34 !== "string") {
+                                                  const err59 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                                                   if (vErrors === null) {
-                                                    vErrors = [err30];
+                                                    vErrors = [err59];
                                                   } else {
-                                                    vErrors.push(err30);
+                                                    vErrors.push(err59);
                                                   }
                                                   errors++;
                                                 }
-                                              }
-                                            } else {
-                                              const err31 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                              if (vErrors === null) {
-                                                vErrors = [err31];
-                                              } else {
-                                                vErrors.push(err31);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                          var _valid5 = _errs78 === errors;
-                                          valid21 = valid21 || _valid5;
-                                          const _errs80 = errors;
-                                          if (data26 !== null) {
-                                            const err32 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                            if (vErrors === null) {
-                                              vErrors = [err32];
-                                            } else {
-                                              vErrors.push(err32);
-                                            }
-                                            errors++;
-                                          }
-                                          var _valid5 = _errs80 === errors;
-                                          valid21 = valid21 || _valid5;
-                                          if (!valid21) {
-                                            const err33 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                            if (vErrors === null) {
-                                              vErrors = [err33];
-                                            } else {
-                                              vErrors.push(err33);
-                                            }
-                                            errors++;
-                                          } else {
-                                            errors = _errs77;
-                                            if (vErrors !== null) {
-                                              if (_errs77) {
-                                                vErrors.length = _errs77;
-                                              } else {
-                                                vErrors = null;
-                                              }
-                                            }
-                                          }
-                                          var valid20 = _errs76 === errors;
-                                        } else {
-                                          var valid20 = true;
-                                        }
-                                      }
-                                    }
-                                  }
-                                } else {
-                                  const err34 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                  if (vErrors === null) {
-                                    vErrors = [err34];
-                                  } else {
-                                    vErrors.push(err34);
-                                  }
-                                  errors++;
-                                }
-                              }
-                              var _valid4 = _errs69 === errors;
-                              if (_valid4) {
-                                valid18 = true;
-                                passing1 = 0;
-                                var props1 = {};
-                                props1.agent_id = true;
-                                props1.kind = true;
-                                props1.model_id = true;
-                              }
-                              const _errs82 = errors;
-                              const _errs83 = errors;
-                              if (errors === _errs83) {
-                                if (data23 && typeof data23 == "object" && !Array.isArray(data23)) {
-                                  let missing5;
-                                  if (data23.kind === void 0 && (missing5 = "kind") || data23.route_id === void 0 && (missing5 = "route_id") || data23.model_id === void 0 && (missing5 = "model_id")) {
-                                    const err35 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" };
-                                    if (vErrors === null) {
-                                      vErrors = [err35];
-                                    } else {
-                                      vErrors.push(err35);
-                                    }
-                                    errors++;
-                                  } else {
-                                    if (data23.kind !== void 0) {
-                                      let data27 = data23.kind;
-                                      const _errs85 = errors;
-                                      if (typeof data27 !== "string") {
-                                        const err36 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                        if (vErrors === null) {
-                                          vErrors = [err36];
-                                        } else {
-                                          vErrors.push(err36);
-                                        }
-                                        errors++;
-                                      }
-                                      if ("api_key" !== data27) {
-                                        const err37 = { instancePath: instancePath + "/route/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
-                                        if (vErrors === null) {
-                                          vErrors = [err37];
-                                        } else {
-                                          vErrors.push(err37);
-                                        }
-                                        errors++;
-                                      }
-                                      var valid23 = _errs85 === errors;
-                                    } else {
-                                      var valid23 = true;
-                                    }
-                                    if (valid23) {
-                                      if (data23.model_id !== void 0) {
-                                        let data28 = data23.model_id;
-                                        const _errs87 = errors;
-                                        if (errors === _errs87) {
-                                          if (typeof data28 === "string") {
-                                            if (func2(data28) > 200) {
-                                              const err38 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                              if (vErrors === null) {
-                                                vErrors = [err38];
-                                              } else {
-                                                vErrors.push(err38);
-                                              }
-                                              errors++;
-                                            } else {
-                                              if (func2(data28) < 1) {
-                                                const err39 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err39];
-                                                } else {
-                                                  vErrors.push(err39);
+                                                if ("api_key" !== data34) {
+                                                  const err60 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
+                                                  if (vErrors === null) {
+                                                    vErrors = [err60];
+                                                  } else {
+                                                    vErrors.push(err60);
+                                                  }
+                                                  errors++;
                                                 }
-                                                errors++;
+                                                var valid29 = _errs110 === errors;
+                                              } else {
+                                                var valid29 = true;
+                                              }
+                                              if (valid29) {
+                                                if (data30.model_id !== void 0) {
+                                                  let data35 = data30.model_id;
+                                                  const _errs112 = errors;
+                                                  if (errors === _errs112) {
+                                                    if (typeof data35 === "string") {
+                                                      if (func2(data35) > 200) {
+                                                        const err61 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err61];
+                                                        } else {
+                                                          vErrors.push(err61);
+                                                        }
+                                                        errors++;
+                                                      } else {
+                                                        if (func2(data35) < 1) {
+                                                          const err62 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err62];
+                                                          } else {
+                                                            vErrors.push(err62);
+                                                          }
+                                                          errors++;
+                                                        }
+                                                      }
+                                                    } else {
+                                                      const err63 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err63];
+                                                      } else {
+                                                        vErrors.push(err63);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                  }
+                                                  var valid29 = _errs112 === errors;
+                                                } else {
+                                                  var valid29 = true;
+                                                }
+                                                if (valid29) {
+                                                  if (data30.route_id !== void 0) {
+                                                    let data36 = data30.route_id;
+                                                    const _errs114 = errors;
+                                                    if (errors === _errs114) {
+                                                      if (typeof data36 === "string") {
+                                                        if (!pattern4.test(data36)) {
+                                                          const err64 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err64];
+                                                          } else {
+                                                            vErrors.push(err64);
+                                                          }
+                                                          errors++;
+                                                        }
+                                                      } else {
+                                                        const err65 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err65];
+                                                        } else {
+                                                          vErrors.push(err65);
+                                                        }
+                                                        errors++;
+                                                      }
+                                                    }
+                                                    var valid29 = _errs114 === errors;
+                                                  } else {
+                                                    var valid29 = true;
+                                                  }
+                                                }
                                               }
                                             }
                                           } else {
-                                            const err40 = { instancePath: instancePath + "/route/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                            const err66 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                                             if (vErrors === null) {
-                                              vErrors = [err40];
+                                              vErrors = [err66];
                                             } else {
-                                              vErrors.push(err40);
+                                              vErrors.push(err66);
                                             }
                                             errors++;
                                           }
                                         }
-                                        var valid23 = _errs87 === errors;
-                                      } else {
-                                        var valid23 = true;
-                                      }
-                                      if (valid23) {
-                                        if (data23.route_id !== void 0) {
-                                          let data29 = data23.route_id;
-                                          const _errs89 = errors;
-                                          if (errors === _errs89) {
-                                            if (typeof data29 === "string") {
-                                              if (!pattern4.test(data29)) {
-                                                const err41 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                                if (vErrors === null) {
-                                                  vErrors = [err41];
-                                                } else {
-                                                  vErrors.push(err41);
-                                                }
-                                                errors++;
-                                              }
-                                            } else {
-                                              const err42 = { instancePath: instancePath + "/route/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                              if (vErrors === null) {
-                                                vErrors = [err42];
-                                              } else {
-                                                vErrors.push(err42);
-                                              }
-                                              errors++;
+                                        var _valid6 = _errs107 === errors;
+                                        if (_valid6 && valid24) {
+                                          valid24 = false;
+                                          passing2 = [passing2, 1];
+                                        } else {
+                                          if (_valid6) {
+                                            valid24 = true;
+                                            passing2 = 1;
+                                            if (props3 !== true) {
+                                              props3 = props3 || {};
+                                              props3.kind = true;
+                                              props3.model_id = true;
+                                              props3.route_id = true;
                                             }
                                           }
-                                          var valid23 = _errs89 === errors;
-                                        } else {
-                                          var valid23 = true;
                                         }
+                                        if (!valid24) {
+                                          const err67 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/step_routes/patternProperties/%5E%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D(%5C.%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D)%7B0%2C7%7D%24/oneOf", keyword: "oneOf", params: { passingSchemas: passing2 }, message: "must match exactly one schema in oneOf" };
+                                          if (vErrors === null) {
+                                            vErrors = [err67];
+                                          } else {
+                                            vErrors.push(err67);
+                                          }
+                                          errors++;
+                                          validate172.errors = vErrors;
+                                          return false;
+                                        } else {
+                                          errors = _errs93;
+                                          if (vErrors !== null) {
+                                            if (_errs93) {
+                                              vErrors.length = _errs93;
+                                            } else {
+                                              vErrors = null;
+                                            }
+                                          }
+                                        }
+                                        props2[key1] = true;
                                       }
                                     }
                                   }
                                 } else {
-                                  const err43 = { instancePath: instancePath + "/route", schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                  if (vErrors === null) {
-                                    vErrors = [err43];
-                                  } else {
-                                    vErrors.push(err43);
-                                  }
-                                  errors++;
+                                  validate172.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                  return false;
                                 }
                               }
-                              var _valid4 = _errs82 === errors;
-                              if (_valid4 && valid18) {
-                                valid18 = false;
-                                passing1 = [passing1, 1];
-                              } else {
-                                if (_valid4) {
-                                  valid18 = true;
-                                  passing1 = 1;
-                                  if (props1 !== true) {
-                                    props1 = props1 || {};
-                                    props1.kind = true;
-                                    props1.model_id = true;
-                                    props1.route_id = true;
-                                  }
-                                }
-                              }
-                              if (!valid18) {
-                                const err44 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/0/oneOf", keyword: "oneOf", params: { passingSchemas: passing1 }, message: "must match exactly one schema in oneOf" };
-                                if (vErrors === null) {
-                                  vErrors = [err44];
-                                } else {
-                                  vErrors.push(err44);
-                                }
-                                errors++;
-                              } else {
-                                errors = _errs68;
-                                if (vErrors !== null) {
-                                  if (_errs68) {
-                                    vErrors.length = _errs68;
-                                  } else {
-                                    vErrors = null;
-                                  }
-                                }
-                              }
-                              var _valid3 = _errs67 === errors;
-                              valid17 = valid17 || _valid3;
-                              const _errs91 = errors;
-                              if (data23 !== null) {
-                                const err45 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                if (vErrors === null) {
-                                  vErrors = [err45];
-                                } else {
-                                  vErrors.push(err45);
-                                }
-                                errors++;
-                              }
-                              var _valid3 = _errs91 === errors;
-                              valid17 = valid17 || _valid3;
-                              if (!valid17) {
-                                const err46 = { instancePath: instancePath + "/route", schemaPath: "#/properties/route/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                if (vErrors === null) {
-                                  vErrors = [err46];
-                                } else {
-                                  vErrors.push(err46);
-                                }
-                                errors++;
-                                validate172.errors = vErrors;
-                                return false;
-                              } else {
-                                errors = _errs66;
-                                if (vErrors !== null) {
-                                  if (_errs66) {
-                                    vErrors.length = _errs66;
-                                  } else {
-                                    vErrors = null;
-                                  }
-                                }
-                              }
-                              var valid0 = _errs65 === errors;
+                              var valid0 = _errs90 === errors;
                             } else {
                               var valid0 = true;
-                            }
-                            if (valid0) {
-                              if (data.step_routes !== void 0) {
-                                let data30 = data.step_routes;
-                                const _errs93 = errors;
-                                if (errors === _errs93) {
-                                  if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
-                                    if (Object.keys(data30).length > 100) {
-                                      validate172.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/maxProperties", keyword: "maxProperties", params: { limit: 100 }, message: "must NOT have more than 100 properties" }];
-                                      return false;
-                                    } else {
-                                      var props2 = {};
-                                      for (const key1 in data30) {
-                                        if (pattern14.test(key1)) {
-                                          let data31 = data30[key1];
-                                          const _errs96 = errors;
-                                          let valid25 = false;
-                                          let passing2 = null;
-                                          const _errs97 = errors;
-                                          const _errs98 = errors;
-                                          if (errors === _errs98) {
-                                            if (data31 && typeof data31 == "object" && !Array.isArray(data31)) {
-                                              let missing6;
-                                              if (data31.kind === void 0 && (missing6 = "kind") || data31.agent_id === void 0 && (missing6 = "agent_id") || data31.model_id === void 0 && (missing6 = "model_id")) {
-                                                const err47 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/required", keyword: "required", params: { missingProperty: missing6 }, message: "must have required property '" + missing6 + "'" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err47];
-                                                } else {
-                                                  vErrors.push(err47);
-                                                }
-                                                errors++;
-                                              } else {
-                                                if (data31.agent_id !== void 0) {
-                                                  let data32 = data31.agent_id;
-                                                  const _errs100 = errors;
-                                                  if (errors === _errs100) {
-                                                    if (typeof data32 === "string") {
-                                                      if (!pattern4.test(data32)) {
-                                                        const err48 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err48];
-                                                        } else {
-                                                          vErrors.push(err48);
-                                                        }
-                                                        errors++;
-                                                      }
-                                                    } else {
-                                                      const err49 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/agent_id", schemaPath: "#/$defs/AgentRoute/properties/agent_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                      if (vErrors === null) {
-                                                        vErrors = [err49];
-                                                      } else {
-                                                        vErrors.push(err49);
-                                                      }
-                                                      errors++;
-                                                    }
-                                                  }
-                                                  var valid27 = _errs100 === errors;
-                                                } else {
-                                                  var valid27 = true;
-                                                }
-                                                if (valid27) {
-                                                  if (data31.kind !== void 0) {
-                                                    let data33 = data31.kind;
-                                                    const _errs102 = errors;
-                                                    if (typeof data33 !== "string") {
-                                                      const err50 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                      if (vErrors === null) {
-                                                        vErrors = [err50];
-                                                      } else {
-                                                        vErrors.push(err50);
-                                                      }
-                                                      errors++;
-                                                    }
-                                                    if ("agent" !== data33) {
-                                                      const err51 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/AgentRoute/properties/kind/const", keyword: "const", params: { allowedValue: "agent" }, message: "must be equal to constant" };
-                                                      if (vErrors === null) {
-                                                        vErrors = [err51];
-                                                      } else {
-                                                        vErrors.push(err51);
-                                                      }
-                                                      errors++;
-                                                    }
-                                                    var valid27 = _errs102 === errors;
-                                                  } else {
-                                                    var valid27 = true;
-                                                  }
-                                                  if (valid27) {
-                                                    if (data31.model_id !== void 0) {
-                                                      let data34 = data31.model_id;
-                                                      const _errs104 = errors;
-                                                      const _errs105 = errors;
-                                                      let valid28 = false;
-                                                      const _errs106 = errors;
-                                                      if (errors === _errs106) {
-                                                        if (typeof data34 === "string") {
-                                                          if (func2(data34) > 200) {
-                                                            const err52 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                                            if (vErrors === null) {
-                                                              vErrors = [err52];
-                                                            } else {
-                                                              vErrors.push(err52);
-                                                            }
-                                                            errors++;
-                                                          } else {
-                                                            if (func2(data34) < 1) {
-                                                              const err53 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                                              if (vErrors === null) {
-                                                                vErrors = [err53];
-                                                              } else {
-                                                                vErrors.push(err53);
-                                                              }
-                                                              errors++;
-                                                            }
-                                                          }
-                                                        } else {
-                                                          const err54 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                          if (vErrors === null) {
-                                                            vErrors = [err54];
-                                                          } else {
-                                                            vErrors.push(err54);
-                                                          }
-                                                          errors++;
-                                                        }
-                                                      }
-                                                      var _valid7 = _errs106 === errors;
-                                                      valid28 = valid28 || _valid7;
-                                                      const _errs108 = errors;
-                                                      if (data34 !== null) {
-                                                        const err55 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err55];
-                                                        } else {
-                                                          vErrors.push(err55);
-                                                        }
-                                                        errors++;
-                                                      }
-                                                      var _valid7 = _errs108 === errors;
-                                                      valid28 = valid28 || _valid7;
-                                                      if (!valid28) {
-                                                        const err56 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/AgentRoute/properties/model_id/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err56];
-                                                        } else {
-                                                          vErrors.push(err56);
-                                                        }
-                                                        errors++;
-                                                      } else {
-                                                        errors = _errs105;
-                                                        if (vErrors !== null) {
-                                                          if (_errs105) {
-                                                            vErrors.length = _errs105;
-                                                          } else {
-                                                            vErrors = null;
-                                                          }
-                                                        }
-                                                      }
-                                                      var valid27 = _errs104 === errors;
-                                                    } else {
-                                                      var valid27 = true;
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            } else {
-                                              const err57 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/AgentRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                              if (vErrors === null) {
-                                                vErrors = [err57];
-                                              } else {
-                                                vErrors.push(err57);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                          var _valid6 = _errs97 === errors;
-                                          if (_valid6) {
-                                            valid25 = true;
-                                            passing2 = 0;
-                                            var props3 = {};
-                                            props3.agent_id = true;
-                                            props3.kind = true;
-                                            props3.model_id = true;
-                                          }
-                                          const _errs110 = errors;
-                                          const _errs111 = errors;
-                                          if (errors === _errs111) {
-                                            if (data31 && typeof data31 == "object" && !Array.isArray(data31)) {
-                                              let missing7;
-                                              if (data31.kind === void 0 && (missing7 = "kind") || data31.route_id === void 0 && (missing7 = "route_id") || data31.model_id === void 0 && (missing7 = "model_id")) {
-                                                const err58 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/required", keyword: "required", params: { missingProperty: missing7 }, message: "must have required property '" + missing7 + "'" };
-                                                if (vErrors === null) {
-                                                  vErrors = [err58];
-                                                } else {
-                                                  vErrors.push(err58);
-                                                }
-                                                errors++;
-                                              } else {
-                                                if (data31.kind !== void 0) {
-                                                  let data35 = data31.kind;
-                                                  const _errs113 = errors;
-                                                  if (typeof data35 !== "string") {
-                                                    const err59 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                    if (vErrors === null) {
-                                                      vErrors = [err59];
-                                                    } else {
-                                                      vErrors.push(err59);
-                                                    }
-                                                    errors++;
-                                                  }
-                                                  if ("api_key" !== data35) {
-                                                    const err60 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/kind", schemaPath: "#/$defs/ApiKeyRoute/properties/kind/const", keyword: "const", params: { allowedValue: "api_key" }, message: "must be equal to constant" };
-                                                    if (vErrors === null) {
-                                                      vErrors = [err60];
-                                                    } else {
-                                                      vErrors.push(err60);
-                                                    }
-                                                    errors++;
-                                                  }
-                                                  var valid30 = _errs113 === errors;
-                                                } else {
-                                                  var valid30 = true;
-                                                }
-                                                if (valid30) {
-                                                  if (data31.model_id !== void 0) {
-                                                    let data36 = data31.model_id;
-                                                    const _errs115 = errors;
-                                                    if (errors === _errs115) {
-                                                      if (typeof data36 === "string") {
-                                                        if (func2(data36) > 200) {
-                                                          const err61 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
-                                                          if (vErrors === null) {
-                                                            vErrors = [err61];
-                                                          } else {
-                                                            vErrors.push(err61);
-                                                          }
-                                                          errors++;
-                                                        } else {
-                                                          if (func2(data36) < 1) {
-                                                            const err62 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                                            if (vErrors === null) {
-                                                              vErrors = [err62];
-                                                            } else {
-                                                              vErrors.push(err62);
-                                                            }
-                                                            errors++;
-                                                          }
-                                                        }
-                                                      } else {
-                                                        const err63 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/model_id", schemaPath: "#/$defs/ApiKeyRoute/properties/model_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                        if (vErrors === null) {
-                                                          vErrors = [err63];
-                                                        } else {
-                                                          vErrors.push(err63);
-                                                        }
-                                                        errors++;
-                                                      }
-                                                    }
-                                                    var valid30 = _errs115 === errors;
-                                                  } else {
-                                                    var valid30 = true;
-                                                  }
-                                                  if (valid30) {
-                                                    if (data31.route_id !== void 0) {
-                                                      let data37 = data31.route_id;
-                                                      const _errs117 = errors;
-                                                      if (errors === _errs117) {
-                                                        if (typeof data37 === "string") {
-                                                          if (!pattern4.test(data37)) {
-                                                            const err64 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' };
-                                                            if (vErrors === null) {
-                                                              vErrors = [err64];
-                                                            } else {
-                                                              vErrors.push(err64);
-                                                            }
-                                                            errors++;
-                                                          }
-                                                        } else {
-                                                          const err65 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1") + "/route_id", schemaPath: "#/$defs/ApiKeyRoute/properties/route_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                                          if (vErrors === null) {
-                                                            vErrors = [err65];
-                                                          } else {
-                                                            vErrors.push(err65);
-                                                          }
-                                                          errors++;
-                                                        }
-                                                      }
-                                                      var valid30 = _errs117 === errors;
-                                                    } else {
-                                                      var valid30 = true;
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            } else {
-                                              const err66 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/ApiKeyRoute/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                              if (vErrors === null) {
-                                                vErrors = [err66];
-                                              } else {
-                                                vErrors.push(err66);
-                                              }
-                                              errors++;
-                                            }
-                                          }
-                                          var _valid6 = _errs110 === errors;
-                                          if (_valid6 && valid25) {
-                                            valid25 = false;
-                                            passing2 = [passing2, 1];
-                                          } else {
-                                            if (_valid6) {
-                                              valid25 = true;
-                                              passing2 = 1;
-                                              if (props3 !== true) {
-                                                props3 = props3 || {};
-                                                props3.kind = true;
-                                                props3.model_id = true;
-                                                props3.route_id = true;
-                                              }
-                                            }
-                                          }
-                                          if (!valid25) {
-                                            const err67 = { instancePath: instancePath + "/step_routes/" + key1.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/step_routes/patternProperties/%5E%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D(%5C.%5Ba-z%5D%5Ba-z0-9_%5D%7B0%2C62%7D)%7B0%2C7%7D%24/oneOf", keyword: "oneOf", params: { passingSchemas: passing2 }, message: "must match exactly one schema in oneOf" };
-                                            if (vErrors === null) {
-                                              vErrors = [err67];
-                                            } else {
-                                              vErrors.push(err67);
-                                            }
-                                            errors++;
-                                            validate172.errors = vErrors;
-                                            return false;
-                                          } else {
-                                            errors = _errs96;
-                                            if (vErrors !== null) {
-                                              if (_errs96) {
-                                                vErrors.length = _errs96;
-                                              } else {
-                                                vErrors = null;
-                                              }
-                                            }
-                                          }
-                                          props2[key1] = true;
-                                        }
-                                      }
-                                    }
-                                  } else {
-                                    validate172.errors = [{ instancePath: instancePath + "/step_routes", schemaPath: "#/properties/step_routes/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
-                                    return false;
-                                  }
-                                }
-                                var valid0 = _errs93 === errors;
-                              } else {
-                                var valid0 = true;
-                              }
                             }
                           }
                         }
@@ -24690,7 +24529,7 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!func1.call(schema207.properties, key0)) {
+          if (!func1.call(schema204.properties, key0)) {
             validate174.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -25164,7 +25003,7 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
                                         return false;
                                       }
                                       if (!(data13 === "saved" || data13 === "live" || data13 === "closed")) {
-                                        validate174.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema189.enum }, message: "must be equal to one of the allowed values" }];
+                                        validate174.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
                                         return false;
                                       }
                                       var valid0 = _errs51 === errors;

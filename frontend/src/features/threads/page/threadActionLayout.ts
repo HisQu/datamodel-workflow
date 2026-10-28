@@ -4,7 +4,7 @@ import type { ThreadState } from "../../../api/threads/threadDecoders";
  * Which of a Thread's actions the header offers, all on one row beside where it runs (F67:
  * nothing crucial hidden under More). Running a step and answering a person step belong to
  * the current step (F33); where it runs and on which agent, to the hosting line (F55). Going
- * offline is not the Thread's to own, the agent answers every message to it, and a Thread
+ * offline is not the Thread's to own, every message is a request to the agent (F70), and a Thread
  * is put away by settling it in the list (F69). Pure, so each state's actions are tested in
  * one place.
  */

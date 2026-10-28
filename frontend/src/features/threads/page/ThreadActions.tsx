@@ -8,7 +8,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import StartBatchDialog from "../../batches/StartBatchDialog";
 import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
-import type { MemberCandidate } from "../composer/mentions";
+import type { MemberCandidate } from "../hosting/HandOffDialog";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import HandOffDialog from "../hosting/HandOffDialog";
 import { threadActionLayout, type ThreadAction } from "./threadActionLayout";

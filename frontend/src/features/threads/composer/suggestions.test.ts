@@ -1,20 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { mentionsOf } from "./mentions";
-import { insertReferenceAt, insertSuggestion, matchSuggestions, MAXIMUM_SUGGESTIONS_PER_KIND, suggestionQueryAt, suggestionText, type NamedSuggestion, type SuggestionSources } from "./suggestions";
+import { insertReferenceAt, insertSuggestion, matchSuggestions, MAXIMUM_SUGGESTIONS_PER_KIND, suggestionQueryAt, suggestionText, type Suggestion, type SuggestionSources } from "./suggestions";
 
-const ADA = { userId: "0192f0c6-0000-7000-8000-0000000000a1", displayName: "Ada Fictional" };
-const BORIS = { userId: "0192f0c6-0000-7000-8000-0000000000b2", displayName: "Boris Imaginary" };
 const VERSION = "0123456789abcdef0123456789abcdef01234567";
-const DOCUMENT: NamedSuggestion = { kind: "document", reference: `0192f0c6-2222-7000-8000-000000000001@${VERSION}`, name: "3/57" };
-const ARTIFACT: NamedSuggestion = { kind: "artifact", reference: `0192f0c6-7777-7000-8000-000000000001@${VERSION}`, name: "Abbey glossary" };
-const TOOL: NamedSuggestion = { kind: "tool", reference: `0192f0c6-3333-7000-8000-000000000001@${VERSION}`, name: "render_guideline" };
-const MEMORY: NamedSuggestion = { kind: "memory", reference: "0192f0c6-4444-7000-8000-000000000001", name: "Guideline names the register" };
-const SKILL: NamedSuggestion = { kind: "skill", reference: `0192f0c6-5555-7000-8000-000000000001@${VERSION}`, name: "annotate-segments" };
-const PROMPT: NamedSuggestion = { kind: "prompt", reference: `0192f0c6-6666-7000-8000-000000000001@${VERSION}`, name: "Annotate a document" };
+const DOCUMENT: Suggestion = { kind: "document", reference: `0192f0c6-2222-7000-8000-000000000001@${VERSION}`, name: "3/57" };
+const ARTIFACT: Suggestion = { kind: "artifact", reference: `0192f0c6-7777-7000-8000-000000000001@${VERSION}`, name: "Abbey glossary" };
+const TOOL: Suggestion = { kind: "tool", reference: `0192f0c6-3333-7000-8000-000000000001@${VERSION}`, name: "render_guideline" };
+const MEMORY: Suggestion = { kind: "memory", reference: "0192f0c6-4444-7000-8000-000000000001", name: "Guideline names the register" };
+const SKILL: Suggestion = { kind: "skill", reference: `0192f0c6-5555-7000-8000-000000000001@${VERSION}`, name: "annotate-segments" };
+const PROMPT: Suggestion = { kind: "prompt", reference: `0192f0c6-6666-7000-8000-000000000001@${VERSION}`, name: "Annotate a document" };
 
 const SOURCES: SuggestionSources = {
-  agentMention: "@agent",
-  members: [ADA, BORIS],
   catalogue: [ARTIFACT, TOOL, MEMORY, SKILL, PROMPT],
   documents: [DOCUMENT],
 };
@@ -34,16 +29,8 @@ describe("composer suggestions", () => {
     expect(suggestionQueryAt("@ada said hi", 12)).toBeNull();
   });
 
-  it("offers people, the agent, documents, artifacts, tools and memories after @, in that order", () => {
-    expect(suggestionsFor("@")).toEqual([
-      { kind: "agent", mention: "@agent" },
-      { kind: "member", member: ADA },
-      { kind: "member", member: BORIS },
-      DOCUMENT,
-      ARTIFACT,
-      TOOL,
-      MEMORY,
-    ]);
+  it("offers documents, artifacts, tools and memories after @, in that order, and never people (F70)", () => {
+    expect(suggestionsFor("@")).toEqual([DOCUMENT, ARTIFACT, TOOL, MEMORY]);
   });
 
   it("offers skills and prompt templates after /", () => {
@@ -53,25 +40,17 @@ describe("composer suggestions", () => {
   });
 
   it("narrows names by any of their words, and keeps the server's document matches", () => {
-    expect(suggestionsFor("@imag")).toEqual([{ kind: "member", member: BORIS }, DOCUMENT]);
     expect(suggestionsFor("@guide")).toEqual([DOCUMENT, TOOL, MEMORY]);
-    expect(suggestionsFor("@ag")).toEqual([{ kind: "agent", mention: "@agent" }, DOCUMENT]);
-  });
-
-  it("offers the agent only when its mention is an @word", () => {
-    expect(suggestionsFor("@", { ...SOURCES, agentMention: "!bot", members: [], catalogue: [], documents: [] })).toEqual([]);
-    expect(suggestionsFor("@k", { ...SOURCES, agentMention: "@ki" })).toContainEqual({ kind: "agent", mention: "@ki" });
+    expect(suggestionsFor("@abbey")).toEqual([DOCUMENT, ARTIFACT]);
   });
 
   it("shows only a few of each kind, so every kind stays in view", () => {
-    const tools = Array.from({ length: 9 }, (_, index): NamedSuggestion => ({ ...TOOL, reference: `${TOOL.reference}${String(index)}` }));
+    const tools = Array.from({ length: 9 }, (_, index): Suggestion => ({ ...TOOL, reference: `${TOOL.reference}${String(index)}` }));
     const listed = suggestionsFor("@render", { ...SOURCES, catalogue: tools, documents: [] }) ?? [];
     expect(listed).toHaveLength(MAXIMUM_SUGGESTIONS_PER_KIND);
   });
 
-  it("inserts exactly the text the server or the agent reads", () => {
-    expect(suggestionText({ kind: "agent", mention: "@agent" })).toBe("@agent");
-    expect(suggestionText({ kind: "member", member: ADA })).toBe("@Ada Fictional");
+  it("inserts exactly the text the agent reads", () => {
     expect(suggestionText(SKILL)).toBe("/annotate-segments");
     expect(suggestionText(DOCUMENT)).toBe(DOCUMENT.reference);
     expect(suggestionText(TOOL)).toBe(TOOL.reference);
@@ -79,14 +58,14 @@ describe("composer suggestions", () => {
     expect(suggestionText(MEMORY)).toBe(MEMORY.reference);
   });
 
-  it("replaces the query with the pick, and a picked member is still mentioned when sent", () => {
-    const text = "Ask @bo about it";
-    const query = suggestionQueryAt(text, 7);
-    expect(query).not.toBeNull();
-    if (query === null) return;
-    const inserted = insertSuggestion(text, query, 7, { kind: "member", member: BORIS });
-    expect(inserted).toEqual({ text: "Ask @Boris Imaginary  about it", caret: 21 });
-    expect(mentionsOf(inserted.text, [BORIS])).toEqual([{ kind: "agent" }, { kind: "user", user_id: BORIS.userId }]);
+  it("inserts a tool from @ as Add… inserts it: its reference, as its own word", () => {
+    const text = "Run @rend on it";
+    const query = suggestionQueryAt(text, 9);
+    if (query === null) throw new Error("expected a query");
+    const picked = insertSuggestion(text, query, 9, TOOL);
+    const added = insertReferenceAt("Run  on it", 4, TOOL.reference);
+    expect(picked).toEqual({ text: `Run ${TOOL.reference}  on it`, caret: 4 + TOOL.reference.length + 1 });
+    expect(picked).toEqual(added);
   });
 
   it("replaces a / query with the skill's request word", () => {

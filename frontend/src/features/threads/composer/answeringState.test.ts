@@ -3,7 +3,8 @@ import { describeComposer, isTurnOpen, type ComposerFacts } from "./answeringSta
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
-  viewerIsHost: false,
+  viewerIsHost: true,
+  servesParticipants: false,
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
@@ -31,15 +32,21 @@ describe("composer answering state", () => {
   it("waits for the host's connector when the Thread is not live on one", () => {
     expect(outlook({ connectorOnline: false }).agentOutlook).toBe("waitsForHost");
     expect(outlook({ connectorAttached: false, connectorOnline: false }).agentOutlook).toBe("waitsForHost");
-    expect(outlook({ threadState: "saved", viewerIsHost: true }).agentOutlook).toBe("waitsForHost");
+    expect(outlook({ threadState: "saved" }).agentOutlook).toBe("waitsForHost");
   });
 
   it("asks for a route before anything else the agent needs", () => {
     expect(outlook({ routeChosen: false, connectorOnline: false }).agentOutlook).toBe("needsRoute");
   });
 
+  it("runs a participant's message on their own agent: never on the host's PC (R2)", () => {
+    expect(outlook({ viewerIsHost: false }).agentOutlook).toBe("runsWhenYouHost");
+    expect(outlook({ viewerIsHost: false, servesParticipants: true }).agentOutlook).toBeNull();
+    expect(outlook({ viewerIsHost: false, servesParticipants: true, openTurnState: "running" }).agentOutlook).toBe("joinsNextTurn");
+  });
+
   it("lets only the host write while saved, and nobody once closed", () => {
-    expect(outlook({ threadState: "saved" })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
-    expect(outlook({ threadState: "closed", viewerIsHost: true }).availability).toEqual({ canWrite: false, reason: "closed" });
+    expect(outlook({ threadState: "saved", viewerIsHost: false })).toMatchObject({ availability: { canWrite: false, reason: "savedNotHost" }, agentOutlook: null });
+    expect(outlook({ threadState: "closed" }).availability).toEqual({ canWrite: false, reason: "closed" });
   });
 });

@@ -12,15 +12,6 @@ export const serverToBrowserSchema: object = {
       "title": "AgentAuthor",
       "type": "object"
     },
-    "AgentMention": {
-      "additionalProperties": false,
-      "properties": {
-        "kind": {"const": "agent", "title": "Kind", "type": "string"}
-      },
-      "required": ["kind"],
-      "title": "AgentMention",
-      "type": "object"
-    },
     "AgentRan": {
       "description": "What actually ran.",
       "properties": {
@@ -165,12 +156,6 @@ export const serverToBrowserSchema: object = {
       "required": ["output_kind", "document", "label_list", "annotations"],
       "title": "AnnotationSet",
       "type": "object"
-    },
-    "AnsweringPolicy": {
-      "description": "When the agent answers (T-6).",
-      "enum": ["addressed_or_step_due", "every_message"],
-      "title": "AnsweringPolicy",
-      "type": "string"
     },
     "ApiKeyRoute": {
       "description": "Run through an OpenAI-compatible API with a key kept on the PC.",
@@ -361,6 +346,7 @@ export const serverToBrowserSchema: object = {
     },
     "EntryMention": {
       "additionalProperties": false,
+      "description": "An entry `<thread id>#<number>` the message refers to (T-13).",
       "properties": {
         "entry": {"title": "Entry", "type": "string"},
         "kind": {"const": "entry", "title": "Kind", "type": "string"}
@@ -896,8 +882,6 @@ export const serverToBrowserSchema: object = {
     },
     "Mention": {
       "oneOf": [
-        {"$ref": "#/$defs/UserMention"},
-        {"$ref": "#/$defs/AgentMention"},
         {"$ref": "#/$defs/EntryMention"},
         {"$ref": "#/$defs/ToolMention"}
       ]
@@ -938,11 +922,16 @@ export const serverToBrowserSchema: object = {
     },
     "MessagePayload": {
       "additionalProperties": false,
+      "description": "A request to the agent (F70; FR-THREAD-7 as amended by R2): the chat is for working\nwith it, and people take part through the Workflow's person steps, not by mention.",
       "properties": {
         "addresses_agent": {
-          "description": "Computed at append: the agent is mentioned, or the text holds the agent mention.",
-          "title": "Addresses Agent",
-          "type": "boolean"
+          "anyOf": [
+            {"type": "boolean"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Recorded before F70 (28 Oct 2026) only: `False` marks talk between people, which no\nturn answers, so an old log means what it meant. Absent on newer messages.",
+          "title": "Addresses Agent"
         },
         "kind": {"const": "message", "title": "Kind", "type": "string"},
         "mentions": {
@@ -953,7 +942,7 @@ export const serverToBrowserSchema: object = {
         },
         "text": {"description": "Markdown.", "minLength": 1, "title": "Text", "type": "string"}
       },
-      "required": ["kind", "text", "mentions", "addresses_agent"],
+      "required": ["kind", "text", "mentions"],
       "title": "MessagePayload",
       "type": "object"
     },
@@ -1819,7 +1808,6 @@ export const serverToBrowserSchema: object = {
           "default": "extend",
           "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do."
         },
-        "answering_policy": {"$ref": "#/$defs/AnsweringPolicy"},
         "fallback_routes": {
           "default": [],
           "description": "Routes a turn may fall back to, in order, when its own route has a refused key or no\ncredit left (Q-93). Empty: a turn runs on its own route or not at all.",
@@ -1890,7 +1878,6 @@ export const serverToBrowserSchema: object = {
         }
       },
       "required": [
-        "answering_policy",
         "route",
         "step_routes",
         "permission_profile",
@@ -3286,16 +3273,6 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["kind", "user_id"],
       "title": "UserAuthor",
-      "type": "object"
-    },
-    "UserMention": {
-      "additionalProperties": false,
-      "properties": {
-        "kind": {"const": "user", "title": "Kind", "type": "string"},
-        "user_id": {"title": "User Id", "type": "string"}
-      },
-      "required": ["kind", "user_id"],
-      "title": "UserMention",
       "type": "object"
     },
     "ValueKind": {

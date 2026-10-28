@@ -97,7 +97,13 @@ class StepPlansBody(_Body):
 
 class PostMessageBody(_Body):
     text: Annotated[str, StringConstraints(min_length=1)]
-    mentions: list[Mention] = Field(default_factory=list)
+    mentions: list[Mention] = Field(
+        default_factory=list,
+        description=(
+            "Entries `<thread id>#<number>` the message refers to (T-13), and tool versions"
+            " given to the agent (W2-6)."
+        ),
+    )
     client_message_id: ClientKey
 
 
@@ -350,8 +356,12 @@ class ThreadBody(_Body):
     last_entry_number: int
     open_turn: OpenTurnBody | None
     open_human_step_entry: int | None
-    agent_mention: str
-    """Text in a message that addresses the agent (T-6), compared ignoring case."""
+    serves_participants: bool
+    """The attached connector also runs other participants' turns (a server host on
+    administrator-held keys, ADR-0023); a PC's connector runs only its host's (R2)."""
+    waiting_for_sender: list[int]
+    """Messages, by entry number, that wait until their sender holds the Thread and runs
+    them on their own agent (T-6, R2)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread is a saved example run imported from a recording: when and with
     which agent and connector it ran. Its turns did not run on this server."""
@@ -400,7 +410,8 @@ class ThreadBody(_Body):
             open_human_step_entry=(
                 view.open_human_step.request_entry if view.open_human_step is not None else None
             ),
-            agent_mention=overview.agent_mention,
+            serves_participants=overview.serves_participants,
+            waiting_for_sender=list(overview.waiting_for_sender),
             imported_example=overview.imported_example,
             kept_input_changes=list(view.kept_input_changes),
             latest_outcome=view.latest_outcome,

@@ -148,12 +148,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
             facts={{
               threadState: state,
               viewerIsHost,
+              servesParticipants: overview.servesParticipants,
               connectorAttached: (live?.state?.attached_connector ?? overview.attachedConnector) !== null,
               connectorOnline: live?.state?.connector_online ?? overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
               openTurnState: openTurn === null ? undefined : openTurn.state,
             }}
-            members={members}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
           {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} plans={focus.plans} /> : null}

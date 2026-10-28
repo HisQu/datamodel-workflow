@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
+import AgentAvatar from "../../../ui/avatars/AgentAvatar";
 import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
@@ -12,6 +13,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
 import { ENTRY_BODY_ATTRIBUTE } from "../../memories/keep/selectionPassages";
 import { entryAnchor } from "./entryAnchors";
+import { otherPersonsAgent, type AgentTurn } from "./logBlocks";
 
 export type EntryLayout = "card" | "line";
 
@@ -22,6 +24,8 @@ interface EntryFrameProps {
   layout: EntryLayout;
   /** An agent's or a person's words: drawn as a message. */
   tone?: "person" | "agent" | "system";
+  /** The agent turn that wrote it: drawn with the agent's avatar, badged with the asker's if not the viewer's. */
+  agentTurn?: AgentTurn | null;
   children: ReactNode;
 }
 
@@ -30,9 +34,10 @@ interface EntryFrameProps {
  * its exact reference `<thread>#<n>` (FR-THREAD-8) and fork the Thread there (FR-THREAD-2).
  * A card's content is marked so selected text can be kept as a memory (memory.md MEM-2).
  * The entry's own Thread is named, so an inherited entry of a fork cites its parent.
- * A person's card has their avatar beside it, the viewer's own on the right (F14).
+ * A person's card has their avatar beside it, the viewer's own on the right (F14); an agent's
+ * answer has the agent's, so who answered is always shown (F70).
  */
-export default function EntryFrame({ entry, authorLabel, layout, tone = "system", children }: EntryFrameProps) {
+export default function EntryFrame({ entry, authorLabel, layout, tone = "system", agentTurn = null, children }: EntryFrameProps) {
   const { highlightedEntry, currentUserId, nameOf } = useThreadContext();
   const highlighted = highlightedEntry === entry.number;
 
@@ -60,6 +65,15 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
       <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2">{children}</div>
     </>
   );
+  if (agentTurn !== null) {
+    const owner = otherPersonsAgent(agentTurn, currentUserId);
+    return (
+      <li id={entryAnchor(entry.number)} className="flex items-start gap-2 pr-10">
+        <AgentAvatar owner={owner === null ? null : { userId: owner, name: nameOf(owner) }} className="mt-1" />
+        <div className={classNames(cardClass, "min-w-0 flex-1")}>{card}</div>
+      </li>
+    );
+  }
   const person = tone === "person" && entry.author.kind === "user" ? entry.author.user_id : null;
   if (person === null) {
     return <li id={entryAnchor(entry.number)} className={cardClass}>{card}</li>;

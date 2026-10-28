@@ -47,9 +47,22 @@ export interface TurnStep {
   readonly step: string | null;
 }
 
+/** An agent's turn (not a tool's), from its request: whose request it answered (F70, R2). */
+export interface AgentTurn {
+  /** The participant who asked; `null` for the runner's own step turns and older replies. */
+  readonly requestedBy: string | null;
+}
+
+/** Whose agent answered, when it is another person's: one's own agent is just "Agent". */
+export function otherPersonsAgent(turn: AgentTurn | null, viewer: string | null): string | null {
+  const asker = turn?.requestedBy ?? null;
+  return asker === viewer ? null : asker;
+}
+
 export interface LogView {
   readonly blocks: readonly LogBlock[];
   readonly turnSteps: ReadonlyMap<string, TurnStep>;
+  readonly agentTurns: ReadonlyMap<string, AgentTurn>;
   /** Each loaded review request's reviewed result, by its entry number: what an answer is compared with. */
   readonly reviewed: ReadonlyMap<number, StructuredOutput>;
 }
@@ -57,6 +70,7 @@ export interface LogView {
 export function logView(entries: readonly ThreadEntry[]): LogView {
   const blocks: LogBlock[] = [];
   const turnSteps = new Map<string, TurnStep>();
+  const agentTurns = new Map<string, AgentTurn>();
   const reviewed = new Map<number, StructuredOutput>();
   for (const entry of entries) {
     const payload = entry.payload;
@@ -66,6 +80,9 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
     }
     if ((payload.kind === "turn_requested" || payload.kind === "tool_turn_requested") && payload.step_key !== null) {
       turnSteps.set(payload.turn_id, { stepKey: payload.step_key, step: payload.step });
+    }
+    if (payload.kind === "turn_requested") {
+      agentTurns.set(payload.turn_id, { requestedBy: payload.requested_by });
     }
     const last = blocks.at(-1);
     const open = last?.kind === "toolStep" && last.finished === null ? last : null;
@@ -86,7 +103,7 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
       blocks.push({ kind: "entry", entry });
     }
   }
-  return { blocks, turnSteps, reviewed };
+  return { blocks, turnSteps, agentTurns, reviewed };
 }
 
 /** Every entry of a block, in log order. */

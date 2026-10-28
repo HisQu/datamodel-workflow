@@ -22,6 +22,7 @@ export type {
   Author,
   ChangeSetResult,
   EntriesMessage,
+  EntryMention,
   EntryPayload,
   ForkOfferedPayload,
   ForkOriginPayload,

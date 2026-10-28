@@ -70,7 +70,9 @@ def test_rerunning_the_agent_step_after_its_review_asks_for_the_review_again() -
     log.finished(turn, request)
     view = _view(log)
     assert view.step_progress["review"].state is StepProgressState.DUE
-    assert decide(view, OUTLINE) == RequestHumanStep(step_key="review", candidate="step:review")
+    assert decide(view, OUTLINE, serves_participants=False) == RequestHumanStep(
+        step_key="review", candidate="step:review"
+    )
 
 
 def test_a_rerun_clears_completion_until_every_step_is_done_again() -> None:
@@ -81,10 +83,10 @@ def test_a_rerun_clears_completion_until_every_step_is_done_again() -> None:
 
     running = _view(log)
     assert not running.workflow_completed
-    assert isinstance(decide(running, OUTLINE), NoDecision)
+    assert isinstance(decide(running, OUTLINE, serves_participants=False), NoDecision)
 
     log.finished(turn, request)
-    assert isinstance(decide(_view(log), OUTLINE), CompleteWorkflow)
+    assert isinstance(decide(_view(log), OUTLINE, serves_participants=False), CompleteWorkflow)
     log.completed()
     assert _view(log).workflow_completed
 
@@ -115,7 +117,9 @@ def test_a_waiting_review_is_superseded_by_a_rerun_and_asked_again() -> None:
         }
         assert view.open_human_step is None
         assert view.superseded_requests == frozenset({waiting})
-        assert decide(view, OUTLINE) == RequestHumanStep(step_key="review", candidate="step:review")
+        assert decide(view, OUTLINE, serves_participants=False) == RequestHumanStep(
+            step_key="review", candidate="step:review"
+        )
 
 
 def test_a_rerun_must_supersede_the_waiting_request_it_names() -> None:
