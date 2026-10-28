@@ -1917,6 +1917,19 @@ path segment, since the app already calls these "terms". With one navigation lev
 anyway; then the page itself is the Data model, its term kinds are the only row, and the remaining
 texts say "terms".
 
+**Decided (28 Oct).** Yes, "just like the old one": one navigation level, release numbers instead
+of commit messages, a tree that fills the page with the details beside it. [His words](sources/johannes-intent-2026-10-27-frontend.md#f77-accepted-namespaces-the-m-points-his-orcid-f77-m-1-to-m-5-vr-8)
+**His five screenshots to the orchestrator (00:14-00:16 UTC, DMW project, `localhost:5173/data-model`),
+read by the companion:** the page header "Data model" with the five tabs; the version shown twice,
+as the "Model version" select at the top right ("Seed library: retire the items it no longer ships
+(Oct 27, 2026, 9:5…") and again as the line "Latest · Seed library: retire the items it no longer
+ships · Oct 27, 2026, 9:51 PM" with a copy button; "Modules: This version has no ontology module.";
+the second row Classes, Relations, Values, Annotations, Individuals in the model, Relation map, with
+Structured / Turtle at the right; the tree card about 440 px high on a page that leaves the lower
+half empty, showing only `owl:Thing` (Classes) or `owl:topDataProperty` (Values) and, for
+individuals, a heading row "Individuals" indented inside the card; the details pane listing "No
+labels. No definitions. No parents. No children." for those OWL roots.
+
 **Passed on.** No.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night

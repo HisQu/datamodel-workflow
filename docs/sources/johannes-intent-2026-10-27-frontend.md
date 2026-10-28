@@ -1115,3 +1115,26 @@ On "Who should be the creator of dmw-process? 1. You, with your ORCID … 2. The
 >
 > Daniel can be a contributor later no need to bother him now
 > FCO and RGO is Daniels it is published by him as we know already from his messages that we relayed with the DMW orchestrator
+
+## F77 accepted; namespaces, the M-points, his ORCID (F77, M-1 to M-5, VR-8)
+
+On "F77: the Data model page as in v1, with one navigation level and the "Model" tab gone, so "Terms" where a label is still needed. Plus release numbers instead of commit messages, and a tree that fills the page with its details beside it.":
+
+> I already sent feedback to the orchestrator there check the screenshots and record that
+> label is still needed. Plus release numbers instead of commit messages, and a tree that fills the page with its details beside it.
+>
+> Yes just like the old one i guess
+
+On "a namespace per project;":
+
+> A project, like you see with the basis of what we got from daniel set up might have multiple namespaces too, how to handle that?
+
+On "limits on what a replacement vocabulary may change; checks against the project's pinned vocabulary; standards like PROV-O pinned as modules.":
+
+> Elaborate these
+>
+> (and these are only 4 poitns what are M-1 to M-5 again)
+
+On "Your ORCID for the creator entry.":
+
+> Can you send off a SOL agent it can find Johannes Mitschunas ORCID Id (thats mine) via websearch
