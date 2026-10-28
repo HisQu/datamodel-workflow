@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.ids import ThreadId
-from dmw.threads import ThreadListing, ThreadState, TurnState
+from dmw.threads import ThreadListing, ThreadState, TurnKind, TurnState
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.protocol.turns import TurnOutcome
 from tests.content.mongo_support import mongo_test_settings
@@ -142,17 +142,30 @@ async def test_list_status_matches_the_log_under_concurrent_appends(world: World
         assert working.open_turn is not None
         assert working.open_turn.state is TurnState.RUNNING
         await _assert_matches_log(world, working)
+        written_during_step = tuple(
+            message.number
+            for message in (
+                await world.threads.reads.overview(first)
+            ).loaded.view.uncovered_messages
+        )
+        assert len(written_during_step) == 3
 
         socket.push(
             "turn.finished",
             finished_payload(turn_id, outcome="failed", provider_contact="possible"),
         )
         await socket.wait_for("turn.finished.ack")
+        # Every message is a request to the agent (F70): the notes written while the step ran
+        # go into their sender's next turn (Q-19), the reply that opens once the step failed.
+        await socket.wait_for("turn.start", count=2)
         await asyncio.sleep(0.2)  # the runner writes the projection after the ack
         failed = await _listed(world, first)
-        assert failed.open_turn is None
-        assert failed.last_turn_failed
         assert failed.workflow_step_failed
+        assert failed.open_turn is not None
+        assert failed.open_turn.turn_id != turn_id
+        reply = (await world.threads.reads.overview(first)).loaded.view.open_turn
+        assert reply is not None
+        assert (reply.turn_kind, reply.covers) == (TurnKind.REPLY, written_during_step)
         await _assert_matches_log(world, failed)
 
 
