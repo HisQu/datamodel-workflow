@@ -5,7 +5,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { MAXIMUM_FALLBACK_ROUTES, movedFallback, sameRoute, withFallback, type TurnRoute } from "./routeChoices";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import LlmPicker from "../llmChoice/LlmPicker";
+import LlmPicker, { type LlmChoice } from "../llmChoice/LlmPicker";
 import { llmLabel, type ConnectorOptions } from "../llmChoice/llmOptions";
 
 interface FallbackRoutesFieldProps {
@@ -29,7 +29,10 @@ interface FallbackRoutesFieldProps {
 export default function FallbackRoutesField({ llmChoices, onRefresh, connector, own, value, onChange }: FallbackRoutesFieldProps) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
-  const [choseOwn, setChoseOwn] = useState(false);
+  // The LLM chosen in the picker, with any effort the picker offers it, until it is added.
+  const [pending, setPending] = useState<LlmChoice | null>(null);
+  const added = pending === null ? value : withFallback(value, own, pending.route);
+  const close = () => { setAdding(false); setPending(null); };
 
   return (
     <FieldGroup legend={t("threads.hosting.fallback.title")} className="space-y-2 text-sm">
@@ -53,22 +56,20 @@ export default function FallbackRoutesField({ llmChoices, onRefresh, connector, 
           <LlmPicker
             choices={llmChoices}
             onRefresh={onRefresh}
-            value={null}
-            onChoose={(choice) => {
-              const next = withFallback(value, own, choice.route);
-              setChoseOwn(sameRoute(own, choice.route));
-              if (next !== value) {
-                onChange(next);
-                setAdding(false);
-              }
-            }}
-            footer={<AppButton variant="ghost" size="xs" onClick={() => { setAdding(false); setChoseOwn(false); }}>{t("common.cancel")}</AppButton>}
+            value={pending}
+            onChoose={setPending}
+            footer={
+              <div className="flex gap-2">
+                <AppButton variant="secondary" size="xs" disabled={added === value} onClick={() => { onChange(added); close(); }}>{t("threads.hosting.fallback.add")}</AppButton>
+                <AppButton variant="ghost" size="xs" onClick={close}>{t("common.cancel")}</AppButton>
+              </div>
+            }
           />
         ) : (
           <AppButton variant="secondary" size="xs" onClick={() => { setAdding(true); }}>{t("threads.hosting.fallback.chooseRoute")}</AppButton>
         )
       ) : null}
-      {adding && choseOwn ? <span className="app-help-text text-xs">{t("threads.hosting.fallback.isOwn")}</span> : null}
+      {pending !== null && sameRoute(own, pending.route) ? <span className="app-help-text text-xs">{t("threads.hosting.fallback.isOwn")}</span> : null}
     </FieldGroup>
   );
 }

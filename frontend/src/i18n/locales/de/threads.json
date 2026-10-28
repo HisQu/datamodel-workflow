@@ -266,6 +266,7 @@
       "yes": "ja"
     },
     "fallback": {
+      "add": "Hinzufügen",
       "chooseRoute": "Ausweichroute hinzufügen…",
       "down": "Ausweichroute {{position}} nach unten",
       "help": "Wird der Schlüssel der eigenen Route eines Zuges abgelehnt oder ist ihr Guthaben aufgebraucht, läuft er auf der ersten dieser Routen, die funktioniert. Eine andere Route kann ein anderes Konto belasten.",

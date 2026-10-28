@@ -261,6 +261,7 @@
       "yes": "yes"
     },
     "fallback": {
+      "add": "Add",
       "chooseRoute": "Add a fallback route…",
       "down": "Move fallback {{position}} down",
       "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",

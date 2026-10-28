@@ -142,9 +142,9 @@ it("stars an LLM with one star action", async () => {
   expect(changePreferences).toHaveBeenCalledExactlyOnceWith({ starredLlm: { llm: { routeKind: "agent", route: "fictional-agent", modelId: "model-a" }, starred: true } });
 });
 
-// Spec: BA16-08: a fallback is chosen in the one LLM picker; the fallback field keeps only the order.
-it("adds a fallback chosen in the LLM picker to the ordered list", async () => {
-  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
+// Spec: BA16-08 with Sol R1 S2: a fallback is chosen in the one LLM picker, its effort too; the fallback field keeps only the order.
+it("adds a fallback chosen in the LLM picker, with its effort, to the ordered list", async () => {
+  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([withModels]);
   vi.mocked(listRouteOptions).mockResolvedValue(listing);
   const submitted: HostingChoice[] = [];
@@ -160,8 +160,12 @@ it("adds a fallback chosen in the LLM picker to the ordered list", async () => {
   const lists = container.querySelectorAll('[role="listbox"]');
   const modelB = [...(lists[lists.length - 1]?.querySelectorAll('[role="option"]') ?? [])].find((option) => option.textContent.includes("Model B"));
   await act(async () => { modelB?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
+  expect(container.querySelector("ol")?.textContent ?? "").not.toContain("Model B");
+  const high = [...container.querySelectorAll("button")].filter((candidate) => candidate.textContent === "High");
+  await act(async () => { high[high.length - 1]?.click(); await Promise.resolve(); });
+  await act(async () => { button("Add")?.click(); await Promise.resolve(); });
 
-  expect(container.querySelector("ol")?.textContent).toContain("fictional-agent · Model B");
+  expect(container.querySelector("ol")?.textContent).toContain("fictional-agent · Model B · High");
   await act(async () => { button("Go live")?.click(); await Promise.resolve(); });
-  expect(submitted[0]?.fallbackRoutes).toEqual([{ kind: "agent", agent_id: "fictional-agent", model_id: "model-b" }]);
+  expect(submitted[0]?.fallbackRoutes).toEqual([{ kind: "agent", agent_id: "fictional-agent", model_id: "model-b", reasoning_effort: "high" }]);
 });

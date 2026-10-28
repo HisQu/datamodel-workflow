@@ -169,6 +169,21 @@ describe("the agents' models before the first turn (CN-4)", () => {
     });
   });
 
+  // Spec: BA16-05 with Sol R1 S1: a resumed session's effort support is its own model's, never the default route's.
+  it("keep a later session's reasoning claim on that session's model, not on the default route", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    await reporter.observeUnknownModels();
+    const reasoning = () => (reporter.buildReport("0192f0d0-0000-7000-8000-000000000009").facts ?? []).filter((fact) => fact.key === "reasoning" && fact.subject.route_id === "fake").map((fact) => fact.subject.model_id);
+    expect(reasoning()).toEqual([]);
+
+    reporter.observeSession("fake", [
+      { id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] },
+      { id: "effort", name: "Effort", category: "thought_level", type: "select", currentValue: "high", options: [{ value: "high", name: "High" }] },
+    ]);
+    expect(reasoning()).toEqual(["fake-model-b"]);
+  });
+
   it("are observed at start with one session without a prompt, for agents whose models are not known yet", async () => {
     const { reporter } = reporterFor("", listed, {});
     await reporter.discoverAgents();

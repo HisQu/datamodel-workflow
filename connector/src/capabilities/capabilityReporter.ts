@@ -214,7 +214,7 @@ export class CapabilityReporter implements AgentObservations {
    */
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
     const state = this.agents.get(agentId);
-    if (state !== undefined && this.recordSession(agentId, state, configOptions)) this.notifyChange();
+    if (state !== undefined && this.recordSession(agentId, state, configOptions, false)) this.notifyChange();
   }
 
   /**
@@ -229,13 +229,14 @@ export class CapabilityReporter implements AgentObservations {
     const changedDefault = state.defaultModelId !== defaultModelId || JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts);
     state.defaultModelId = defaultModelId;
     state.reasoningEfforts = reasoningEfforts;
-    if (this.recordSession(agentId, state, configOptions) || changedDefault) this.notifyChange();
+    if (this.recordSession(agentId, state, configOptions, true) || changedDefault) this.notifyChange();
   }
 
-  /** Records what any session shows; whether the report changed. */
-  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[]): boolean {
+  /** Records what a session shows, the default route's claims only from a `fresh` one; whether the report changed. */
+  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[], fresh: boolean): boolean {
     const models = offeredModelsOf(configOptions);
-    const sessionFacts = factsOf("agent", agentId, sessionConfigFacts(configOptions), "reported");
+    const found = sessionConfigFacts(configOptions).filter((fact) => fresh || fact.modelId !== null);
+    const sessionFacts = factsOf("agent", agentId, found, "reported");
     const changed =
       JSON.stringify(state.models) !== JSON.stringify(models) ||
       JSON.stringify(state.sessionFacts.map((fact) => [fact.subject, fact.key, fact.value])) !==
