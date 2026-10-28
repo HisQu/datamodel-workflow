@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from the selected entries: annotate and review them, find candidates, examples and their slice, plan if asked, propose a change for the open questions, check it.",
+  "description": "Develop the data model from the selected entries: annotate and review them, find candidates, examples and their slice, plan if asked, propose and check a change; curators review and merge it.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
@@ -105,6 +105,24 @@
       "role": "main",
       "start": "on_request",
       "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@4b4212d119311075ec9360a1dc293007cc84d5ec"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@cdf2f0e67c6f40645e95062372702ed39fa17fe1"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@d8366454e797a7022830f8d66701a7f85cf7d2c3"
     },
     {
       "input_bindings": {},
