@@ -4,11 +4,21 @@ import type { GraphNode } from "../model/workflowGraph";
 export type StepKind = "tool" | "agent" | "person";
 
 /** A step definition's `kind`, as the server names it. */
-export type StepDefinitionKind = "agent" | "human" | "tool";
+export type StepDefinitionKind = "agent" | "human" | "tool" | "talk";
 
-/** A step definition's kind as the cards colour it: a `human` step is a person's. */
-export function stepKindOfDefinition(kind: StepDefinitionKind): StepKind {
-  return kind === "human" ? "person" : kind;
+/**
+ * A step definition's kind as the cards colour it: a `human` step is a person's. A `talk` step
+ * has no card: a review step offers it, and no Workflow places it (F105).
+ */
+export function stepKindOfDefinition(kind: StepDefinitionKind): StepKind | null {
+  switch (kind) {
+    case "human":
+      return "person";
+    case "talk":
+      return null;
+    default:
+      return kind;
+  }
 }
 
 /** A step card's kind; `null` for inputs, sub-workflows and steps that could not be read. */

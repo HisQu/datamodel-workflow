@@ -163,7 +163,10 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 - A request uses `continue` when the attached connector has an active session for this
   Thread with the same route, permission profile and skill servers; otherwise `fresh`. Isolated steps
   ([workflows.md W-3](workflows.md#w-3--one-generic-step-agent-and-human-are-its-two-kinds))
-  use `isolated`: a new session with no preamble, closed after the turn.
+  use `isolated`: a new session with no preamble, closed after the turn. A talk with the
+  agent of an isolated step uses `resume`: a new key that continues the agent's own
+  conversation of the earlier key (`resumes`), closed after the turn (F105,
+  [workflows.md, As built: talk with the agent](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)).
 - A `fresh` input starts with the Thread's agent instructions (a `prompt` item named in
   the settings, or none) and a history preamble rendered from the path by the Thread's
   preamble method (`full_history@1` or `recent_entries@1`). This is how forks, hand-offs

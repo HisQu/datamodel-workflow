@@ -6,11 +6,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.data.knowledge.domain.accepted_data import (
-    AcceptedInstanceData,
-    AcceptedStatement,
-    StatementRef,
-)
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
     CurationDecision,
@@ -29,7 +24,6 @@ from dmw.data.knowledge.domain.lineages import (
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, carried_facts
 from dmw.data.knowledge.domain.values import CurationDecisionId
-from dmw.data.knowledge.graphs.instance_assertions import statement_quads
 from dmw.data.knowledge.graphs.packages import (
     ExtractionGraphs,
     PackageFormat,
@@ -37,7 +31,7 @@ from dmw.data.knowledge.graphs.packages import (
     serialise_package,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import Iri, canonical_n_triples, term_text
+from dmw.kernel.rdf import Iri, term_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -46,7 +40,6 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.rdf import Quad
-    from dmw.kernel.refs import VersionRef
 
 RESOURCE_KIND: Final = "extraction"
 
@@ -281,9 +274,9 @@ class Extractions:
         correction of it must be made against. `None` for annotations or while nothing of
         the lineage is accepted."""
         lineage = lineage_of((await self.view(source)).facts)
-        return None if lineage is None else await self._accepted_head_of(lineage)
+        return None if lineage is None else await self.accepted_head_of_lineage(lineage)
 
-    async def _accepted_head_of(self, lineage: str) -> ExtractionRecord | None:
+    async def accepted_head_of_lineage(self, lineage: str) -> ExtractionRecord | None:
         """The accepted head of the whole lineage: every revision, whatever it names."""
         return accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
 
@@ -351,89 +344,6 @@ class Extractions:
         ]
         return sorted(uses, key=lambda use: use.record.recorded_at, reverse=True)
 
-    async def accepted_instance_data(
-        self, project_id: ProjectId, document: VersionRef | None = None
-    ) -> AcceptedInstanceData:
-        """The accepted head of each instance-data lineage of the project, with what it
-        asserts, statement by statement: the `accepted_instance_data@1` selector's value
-        (K-9); with `document`, only the heads recorded on that exact document version and
-        what they say there, `@2`'s value. All of them: the listing limit of the pages is no
-        limit of what a tool reads, and module C hands them on by reference."""
-        if document is None:
-            heads = accepted_heads(
-                await self._context.records.extractions.list_of_project(
-                    project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
-                )
-            )
-        else:
-            heads = await self.accepted_on_document(project_id, document)
-        statements = tuple(
-            AcceptedStatement(
-                reference=str(StatementRef(head.facts.key, number)),
-                n_triples=canonical_n_triples(quads).decode(),
-            )
-            for head in heads
-            for number in _statement_numbers(head.facts)
-            if (quads := self._statement_quads(head.facts, number, document))
-        )
-        return AcceptedInstanceData(
-            results=tuple(str(head.facts.key) for head in heads), statements=statements
-        )
-
-    async def accepted_on_document(
-        self, project_id: ProjectId, document: VersionRef
-    ) -> list[ExtractionRecord]:
-        """The accepted instance data on one exact document version: the head of each whole
-        lineage a record of the document belongs to, of those heads the ones that name this
-        version, by result key. A correction that left the document out is the head, so an
-        older accepted revision that named it is not read (BA15C-01). What a tool reads
-        (`accepted_instance_data@2`) and what the document's page shows (F94)."""
-        lineages = {
-            lineage
-            for record in await self._context.records.extractions.list_of_document(
-                project_id, document.item_id, limit=None
-            )
-            if (lineage := lineage_of(record.facts)) is not None
-            and record.facts.instance_data is not None
-        }
-        heads = []
-        for lineage in sorted(lineages):
-            head = await self._accepted_head_of(lineage)
-            if head is not None and str(document) in (
-                head.facts.documents or (head.facts.document,)
-            ):
-                heads.append(head)
-        return sorted(heads, key=lambda head: str(head.facts.key))
-
-    async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
-        """One statement of accepted instance data, as `accepted_instance_data` gave it, read
-        again by reference: what the result recorded, whatever became of it since."""
-        statement = StatementRef.parse(reference)
-        facts = (await self.view(statement.result)).facts
-        quads = (
-            self._statement_quads(facts, statement.number, document)
-            if statement.number in _statement_numbers(facts)
-            else []
-        )
-        if not quads:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No such statement of instance data.",
-                details={"resource_kind": "statement"},
-            )
-        return canonical_n_triples(quads).decode()
-
-    def _statement_quads(
-        self, facts: ExtractionFacts, number: int, document: VersionRef | None
-    ) -> list[Quad]:
-        return statement_quads(
-            facts,
-            self._context.mapping_for(facts.project_id),
-            self._context.iris,
-            number,
-            document=document,
-        )
-
     def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:
         """The result's graphs under the mapping and IRI base in force."""
         return self._graphs(record.facts)
@@ -498,8 +408,3 @@ def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionR
             details={"resource_kind": RESOURCE_KIND, "extraction": str(facts.key)},
         )
     return record
-
-
-def _statement_numbers(facts: ExtractionFacts) -> range:
-    """The numbers of the result's statements; none for an annotation result."""
-    return range(1, len(facts.instance_data.statements) + 1 if facts.instance_data else 1)

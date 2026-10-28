@@ -171,6 +171,7 @@ function stepFact(node: StepGraphNode, t: TFunction): string | null {
       return humanResponseFact(definition.response, t);
     case "tool":
       return toolFact(definition.tool, node, t);
+    case "talk": // offered by a review step, never placed in a Workflow (F105)
     case undefined:
       return null;
   }

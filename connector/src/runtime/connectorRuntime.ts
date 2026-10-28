@@ -206,6 +206,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           mcpBridge: mcpBridgeCommand(),
           skillServerKeys: input.apiKeyStore,
           registry: acpSessions,
+          agentSessions: journal,
           agentObservations: reporter,
           logger: logger.child({ component: "acp" }),
         }),

@@ -260,7 +260,8 @@ function spreadTabs(ports: readonly GraphPort[], widths: readonly number[], card
 
 function detailsKind(node: GraphNode): keyof typeof CARD.details {
   if (node.kind === "step") {
-    return node.step === null ? "unreadable" : node.step.kind;
+    // A talk step is offered by a review step, never placed in a Workflow (F105).
+    return node.step === null || node.step.kind === "talk" ? "unreadable" : node.step.kind;
   }
   return node.kind;
 }

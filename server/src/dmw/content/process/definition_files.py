@@ -186,6 +186,18 @@ def lifecycle_field(content: ProcessContent) -> ItemLifecycle | None:
             return content.lifecycle
 
 
+def kind_of_field(content: ProcessContent) -> str | None:
+    """The stored `kind_of` of a process item (processes.md P-19); capability overrides are
+    configuration and have none."""
+    match content:
+        case StepContent(definition=definition):
+            return definition.kind_of
+        case CapabilityOverridesContent():
+            return None
+        case _:
+            return content.kind_of
+
+
 def is_definition_file(content: bytes) -> bool:
     """Whether a stored file is a definition rather than an RDF item or a question."""
     return (

@@ -233,7 +233,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
                 # Tool steps read D's accepted instance data (`accepted_instance_data@1`).
-                accepted_instance_data=data.knowledge.extractions,
+                accepted_instance_data=data.knowledge.accepted_data,
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )

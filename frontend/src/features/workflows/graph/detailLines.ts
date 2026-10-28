@@ -129,6 +129,9 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         { key: "answer", values: [{ text: humanResponseFact(definition.response, t) }] },
         starts,
       ];
+    case "talk":
+      // A review step offers a talk step; a Workflow never places one (F105).
+      return head;
   }
 }
 

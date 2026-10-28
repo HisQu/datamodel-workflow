@@ -34,6 +34,7 @@ from dmw.content.public.process import (
     DMWP,
     GivenType,
     PreparedInput,
+    StepKind,
     TypeRef,
     ValueSource,
     WorkflowPurpose,
@@ -59,7 +60,7 @@ class StepListingEntryBody(Body):
     reference: str
     name: str
     description: str
-    step_kind: Literal["agent", "human", "tool"]
+    step_kind: StepKind
     library: str | None = Field(
         description="The library project the step comes from; `null` for the project's own."
     )
@@ -93,6 +94,13 @@ class StepListingBody(Body):
 class ParentWorkflowBody(Body):
     reference: str
     name: str
+
+
+class GeneralItemBody(Body):
+    reference: str = Field(description="The exact version of the more general item.")
+    name: str | None = Field(
+        description="Its name at that version; none where the pin does not resolve."
+    )
 
 
 class WorkflowListingEntryBody(Body):
@@ -134,6 +142,15 @@ class WorkflowListingEntryBody(Body):
         "`accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for "
         "every other Workflow.",
     )
+    kind_class: str = Field(
+        description="The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of "
+        "its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19)."
+    )
+    kind_of: GeneralItemBody | None = Field(
+        default=None,
+        description="The more general Workflow it is a more specific kind of (`kind_of`, "
+        "processes.md P-19); none for none.",
+    )
 
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None) -> Self:
@@ -155,6 +172,14 @@ class WorkflowListingEntryBody(Body):
             ],
             outputs=[DeclaredOutputBody.of(item) for item in entry.declarations.outputs],
             purpose=entry.purpose,
+            kind_class=entry.kind_class,
+            kind_of=(
+                None
+                if entry.kind_of is None
+                else GeneralItemBody(
+                    reference=str(entry.kind_of.reference), name=entry.kind_of.name
+                )
+            ),
         )
 
 

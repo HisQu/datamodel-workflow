@@ -37,6 +37,7 @@ from dmw.content.process.lifecycle import (
     OptionalLifecycle,
     lifecycle_from_header,
 )
+from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -100,6 +101,8 @@ class SkillContent(DefinitionModel):
     """The Markdown instructions, stored byte for byte."""
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (processes.md P-19); `None` for none."""
 
     @field_validator("description", mode="after")
     @classmethod
@@ -143,6 +146,7 @@ def serialise_skill(item_id: ItemId, skill: SkillContent) -> bytes:
             f"<!-- {key}: {value} -->"
             for key, value in (skill.lifecycle.header_lines() if skill.lifecycle else ())
         ),
+        *(() if skill.kind_of is None else (f"<!-- {KIND_OF_FIELD}: {skill.kind_of} -->",)),
     ]
     return ("\n".join(lines) + "\n\n").encode() + skill.body.encode()
 
@@ -173,7 +177,8 @@ def parse_skill(content: bytes) -> StoredSkill:
             else:
                 files.append(bundled)
         elif (
-            key in {"item_id", "name", "description", *LIFECYCLE_HEADER_KEYS} and key not in fields
+            key in {"item_id", "name", "description", *LIFECYCLE_HEADER_KEYS, KIND_OF_FIELD}
+            and key not in fields
         ):
             fields[key] = value
         else:
@@ -193,6 +198,7 @@ def parse_skill(content: bytes) -> StoredSkill:
                 "files": files,
                 "body": body,
                 "lifecycle": lifecycle_from_header(fields),
+                KIND_OF_FIELD: fields.get(KIND_OF_FIELD),
             }
         )
     except ValidationError as error:

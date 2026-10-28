@@ -39,5 +39,6 @@ def test_a_step_kind_is_named_by_its_preferred_label_not_its_class_name() -> Non
     assert {kind: labels[iri] for kind, iri in words.step_kinds.items()} == {
         "agent": {"en": "agent step", "de": "Agentenschritt"},
         "human": {"en": "person step", "de": "Personenschritt"},
+        "talk": {"en": "talk step", "de": "Gesprächsschritt"},
         "tool": {"en": "tool step", "de": "Werkzeugschritt"},
     }

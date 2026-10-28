@@ -44,7 +44,7 @@ from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import CapabilityRequirement
 from dmw.content.process.step_inputs import InputSlot, InputSource, PlaceholderSource
 from dmw.content.process.value_kinds import ValueKind
-from dmw.content.process.vocabulary_types import ProjectTypes
+from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
@@ -167,6 +167,8 @@ class ToolStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (P-19); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """What the step takes (ADR-0032 D2); `None` derives it on read."""
     declared_outputs: DeclaredOutputs = None

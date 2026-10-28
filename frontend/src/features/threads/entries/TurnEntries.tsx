@@ -41,12 +41,19 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
   const { stepName } = useThreadContext();
   const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
   const unknown = unknownCapabilities(payload);
+  const talk = payload.talk ?? null;
   return (
     <>
       <span>
-        {t("threads.turn.askedAgent", { what })}
+        {t(talk === null ? "threads.turn.askedAgent" : "threads.turn.talked", { what })}
         {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { entries: payload.covers.map((number) => `#${String(number)}`).join(", ") })}`}
       </span>
+      {talk === null ? null : (
+        <>
+          <p className="mt-1 whitespace-pre-wrap text-sm">{talk.request}</p>
+          <p className="app-text-muted text-xs">{t(`threads.turn.talkContinuations.${talk.continuation}`)}</p>
+        </>
+      )}
       {unknown.length === 0 ? null : (
         <p className="app-warning-highlight-text mt-1 text-xs">
           {t("threads.turn.capabilitiesUnknown", { capabilities: unknown.map(({ capability, hint }) => (hint === null ? capabilityLabel(t, capability) : `${capabilityLabel(t, capability)} (${hintText(t, hint)})`)).join(", ") })}
@@ -196,6 +203,14 @@ function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; ent
   return <AnnotationSetView output={output} />;
 }
 
-function sessionModeOf(use: NonNullable<TurnFinishedPayload["session_use"]>): "continue" | "fresh" | "isolated" {
-  return use === "continued" ? "continue" : use;
+function sessionModeOf(use: NonNullable<TurnFinishedPayload["session_use"]>): TurnRequestedPayload["session"]["mode"] {
+  switch (use) {
+    case "continued":
+      return "continue";
+    case "resumed":
+      return "resume";
+    case "fresh":
+    case "isolated":
+      return use;
+  }
 }

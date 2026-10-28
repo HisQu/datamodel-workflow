@@ -1,0 +1,322 @@
+"""A talk with the agent of a reviewed step (F105; workflows.md, As built: talk with the
+agent).
+
+While a review step that offers a talk waits, the person sends their edited result and a
+request. The talk is a run of the reviewed agent step: its tools, output contract, skills,
+limits and agent setup are those of the earlier turn whose output the review shows, and its
+prompt is the talk step's, filled with what the review changed and the request.
+
+Which session it runs in follows the earlier turn's:
+
+- a step in the Thread's session talks in that session, chosen as for any step (T-5);
+- an isolated step's own session is **resumed** (`resume`) when the same agent on the same
+  PC ran it; the connector asks the agent for `session/resume` or `session/load`, as the
+  agent offers, and rejects the turn before any provider contact if it can't;
+- otherwise, and on that rejection, the session is **rebuilt**: a new isolated session gets
+  the earlier exchange (each earlier turn's own prompt, answer and result) as text.
+
+Pure but for reading the talk step, its prompt and the reviewed step's requirements.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.public.process import (
+    TALK_CHANGES_PLACEHOLDER,
+    TALK_REQUEST_PLACEHOLDER,
+    AgentStepDefinition,
+    TalkStepDefinition,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import AgentSessionKey
+from dmw.kernel.refs import SegmentRef, VersionRef
+from dmw.threads.domain.quote_occurrences import occurrence_at
+from dmw.threads.domain.turn_entries import (
+    AnnotationSet,
+    StepOutputPayload,
+    TalkContinuation,
+    TalkUse,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
+from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.preparation.review_changes import review_changes, span_of
+from dmw.threads.preparation.turn_bodies import TurnBody
+from dmw.threads.protocol.turns import (
+    AgentRoute,
+    AgentSessionMode,
+    AgentSessionRequest,
+    InputBlock,
+    InputPurpose,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusDocument
+    from dmw.threads.domain.entries import HumanStepRequestedPayload, ThreadEntry
+    from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.preparation.review_changes import Span
+    from dmw.threads.protocol.turns import TurnRoute
+
+EARLIER_EXCHANGE: Final = "earlier_exchange@1"
+"""The history method of a rebuilt talk, as `versions_used.history_preamble` names it."""
+
+
+@dataclass(frozen=True, slots=True)
+class TalkPlan:
+    """What the person sends, checked by the action that asked for it."""
+
+    talk_step: VersionRef
+    review_entry: int
+    earlier_request: int
+    reviewed: StructuredOutput | None
+    request: str
+    rebuild: bool = False
+    """The agent's own session could not be resumed: give it the earlier exchange."""
+
+    @classmethod
+    def retry_of(cls, talk: TalkUse) -> TalkPlan:
+        """The same talk once more, rebuilt: its resume found no session (T-5)."""
+        return cls(
+            talk_step=VersionRef.parse(talk.talk_step),
+            review_entry=talk.review_entry,
+            earlier_request=talk.earlier_request,
+            reviewed=talk.reviewed,
+            request=talk.request,
+            rebuild=True,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class EarlierTurn:
+    """An agent step's turn as the log recorded it."""
+
+    entry: int
+    request: TurnRequestedPayload
+    finished: TurnFinishedPayload | None
+    output: StructuredOutput | None
+
+
+def retried_talk(path: Sequence[ThreadEntry], request_entry: int) -> TalkPlan:
+    """The talk of `request_entry` once more, rebuilt: its resume found no session (T-5)."""
+    talk = earlier_turn(path, request_entry).request.talk
+    if talk is None:
+        raise DmwError(
+            ErrorCode.THREAD_LOG_INVALID,
+            "A talk retry names a turn that was no talk.",
+            details={"entry_number": request_entry},
+        )
+    return TalkPlan.retry_of(talk)
+
+
+def reviewed_agent_turn(
+    path: Sequence[ThreadEntry], review: HumanStepRequestedPayload
+) -> int | None:
+    """The request entry of the agent turn whose output a review shows; `None` when the
+    reviewed input is no agent step's output (a fork point's, a tool's, a person's)."""
+    reviewed = review.reviewed_input()
+    if reviewed is None or reviewed.from_entry is None:
+        return None
+    output = _payload(path, reviewed.from_entry)
+    if not isinstance(output, StepOutputPayload):
+        return None
+    return next(
+        (
+            entry.number
+            for entry in path
+            if isinstance(entry.payload, TurnRequestedPayload)
+            and entry.payload.turn_id == output.turn_id
+        ),
+        None,
+    )
+
+
+async def talk_body(
+    content: ContentModule,
+    path: Sequence[ThreadEntry],
+    talk: TalkPlan,
+    *,
+    route: TurnRoute,
+    attached: str | None,
+) -> TurnBody:
+    """The reviewed step's tools, skills, output and limits, as its turn had them, with the
+    talk step's prompt; `attached`, the Thread's connector now."""
+    earlier = earlier_turn(path, talk.earlier_request)
+    request = earlier.request
+    if request.step is None:
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A talk's earlier turn ran no step.")
+    reviewed = VersionRef.parse(request.step)
+    step = (await content.process_items.open_step(talk.talk_step)).definition
+    reviewed_step = (await content.process_items.open_step(reviewed)).definition
+    if not isinstance(step, TalkStepDefinition) or not isinstance(
+        reviewed_step, AgentStepDefinition
+    ):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A talk pairs a talk step with the agent step whose output was reviewed.",
+            details={"field": "talk_step"},
+        )
+    prompt = VersionRef.parse(step.prompt)
+    template = (await content.process_items.open_prompt(prompt)).template()
+    text = template.render(
+        {
+            TALK_CHANGES_PLACEHOLDER: review_changes(
+                earlier.output,
+                talk.reviewed,
+                await _occurrences(content, earlier.output, talk.reviewed),
+            ),
+            TALK_REQUEST_PLACEHOLDER: talk.request,
+        }
+    )
+    continuation, session = _continuation(earlier, talk, route=route, attached=attached)
+    history = (
+        InputBlock(purpose=InputPurpose.HISTORY_PREAMBLE, text=earlier_exchange(path, earlier))
+        if continuation is TalkContinuation.REBUILT
+        else None
+    )
+    return TurnBody(
+        prompt_block=InputBlock(purpose=InputPurpose.STEP_PROMPT, text=text),
+        step=reviewed,
+        prompt=prompt,
+        placeholder_uses=(),
+        input_entries=(talk.earlier_request, talk.review_entry),
+        compaction=None,
+        tools=request.tools,
+        skills=request.skills,
+        expected=request.expected_output,
+        limits=request.limits,
+        requirements=tuple(reviewed_step.requirements),
+        isolated=False,
+        item_tools=tuple(VersionRef.parse(tool) for tool in request.item_tools),
+        history=history,
+        session=session,
+        agent_setup=request.agent_setup,
+        talk=TalkUse(
+            talk_step=str(talk.talk_step),
+            review_entry=talk.review_entry,
+            earlier_request=talk.earlier_request,
+            reviewed=talk.reviewed,
+            request=talk.request,
+            continuation=continuation,
+        ),
+    )
+
+
+def earlier_turn(path: Sequence[ThreadEntry], request_entry: int) -> EarlierTurn:
+    request = _payload(path, request_entry)
+    if not isinstance(request, TurnRequestedPayload):
+        raise DmwError(
+            ErrorCode.THREAD_LOG_INVALID,
+            "A talk names an earlier turn the path does not hold.",
+            details={"entry_number": request_entry},
+        )
+    finished = next(
+        (
+            entry.payload
+            for entry in path
+            if isinstance(entry.payload, TurnFinishedPayload)
+            and entry.payload.turn_id == request.turn_id
+        ),
+        None,
+    )
+    output = (
+        _payload(path, finished.output_entry)
+        if finished is not None and finished.output_entry is not None
+        else None
+    )
+    return EarlierTurn(
+        entry=request_entry,
+        request=request,
+        finished=finished,
+        output=output.output if isinstance(output, StepOutputPayload) else None,
+    )
+
+
+def earlier_exchange(path: Sequence[ThreadEntry], earlier: EarlierTurn) -> str:
+    """The agent's earlier turns of this step, oldest first, as the session held them: each
+    one's prompt, answer and submitted result. A rebuilt talk's own input already holds the
+    exchange before it, so the chain stops there."""
+    exchanges: list[str] = []
+    turn: EarlierTurn | None = earlier
+    while turn is not None:
+        exchanges.append(_exchange(turn))
+        talk = turn.request.talk
+        resumed = talk is not None and talk.continuation is not TalkContinuation.REBUILT
+        turn = earlier_turn(path, talk.earlier_request) if resumed and talk is not None else None
+    return "Earlier in this session:\n\n" + "\n\n---\n\n".join(reversed(exchanges))
+
+
+def _exchange(turn: EarlierTurn) -> str:
+    given = "\n\n".join(
+        block.text for block in turn.request.input if block.purpose is not InputPurpose.TURN_NOTE
+    )
+    messages = turn.finished.agent_messages if turn.finished is not None else ()
+    answer = messages[-1] if messages else "(no answer)"
+    submitted = "(none)" if turn.output is None else structured_output_text(turn.output)
+    return (
+        f"You were given:\n{given}\n\nYour answer:\n{answer}\n\n"
+        f"The result you submitted:\n{submitted}"
+    )
+
+
+async def _occurrences(
+    content: ContentModule, *outputs: StructuredOutput | None
+) -> dict[Span, int]:
+    """Each annotation's quote occurrence in its segment, as the agent names a mark when it
+    submits it, read from the exact document versions the marks anchor to."""
+    documents: dict[VersionRef, CorpusDocument] = {}
+    found: dict[Span, int] = {}
+    for output in outputs:
+        for annotation in output.annotations if isinstance(output, AnnotationSet) else ():
+            segment_ref = SegmentRef.parse(annotation.segment)
+            if segment_ref.document not in documents:
+                opened = await content.corpora.open_document(segment_ref.document)
+                documents[segment_ref.document] = opened.document
+            document = documents[segment_ref.document]
+            segment = document.root_segment.descendant(segment_ref.segment_path)
+            if segment is None:
+                continue
+            occurrence = occurrence_at(
+                document.text_of(segment), annotation.quote, annotation.start - segment.start
+            )
+            if occurrence is not None:
+                found[span_of(annotation)] = occurrence
+    return found
+
+
+def _continuation(
+    earlier: EarlierTurn, talk: TalkPlan, *, route: TurnRoute, attached: str | None
+) -> tuple[TalkContinuation, AgentSessionRequest | None]:
+    session = earlier.request.session
+    if session.mode in {AgentSessionMode.CONTINUE, AgentSessionMode.FRESH}:
+        return TalkContinuation.THREAD, None
+    if not talk.rebuild and _resumable(earlier, route, attached):
+        return TalkContinuation.RESUMED, AgentSessionRequest(
+            mode=AgentSessionMode.RESUME, key=str(AgentSessionKey.generate()), resumes=session.key
+        )
+    return TalkContinuation.REBUILT, AgentSessionRequest(
+        mode=AgentSessionMode.ISOLATED, key=str(AgentSessionKey.generate())
+    )
+
+
+def _resumable(earlier: EarlierTurn, route: TurnRoute, attached: str | None) -> bool:
+    """Only an agent keeps a session of its own, on the PC that ran it, for the same agent;
+    an API-key route's history lived in memory and ended with its isolated turn."""
+    ran = earlier.finished
+    return (
+        ran is not None
+        and ran.session_use is not None
+        and ran.connector_id is not None
+        and ran.connector_id == attached
+        and isinstance(route, AgentRoute)
+        and isinstance(earlier.request.route, AgentRoute)
+        and route.agent_id == earlier.request.route.agent_id
+    )
+
+
+def _payload(path: Sequence[ThreadEntry], number: int) -> object:
+    return next((entry.payload for entry in path if entry.number == number), None)

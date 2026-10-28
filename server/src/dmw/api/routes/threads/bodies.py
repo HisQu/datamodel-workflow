@@ -30,6 +30,7 @@ from dmw.threads import (
     StepProgressState,
     StoredHostOffer,
     StructuredOutput,
+    TalkRequest,
     ThreadBindings,
     ThreadEntry,
     ThreadOverview,
@@ -135,6 +136,23 @@ class RequestTurnBody(_Body):
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only`: run this turn without the host's own agent setup ("Try with DMW only",
     agent-profiles.md AP-6)."""
+
+
+class TalkBody(_Body):
+    """A talk with the agent of a waiting review (F105): the person's edited result and
+    their request, sent to that agent's own session."""
+
+    review_entry: int
+    """The waiting review step's request."""
+    request: str
+    result: StructuredOutput | None = None
+    """The edited result as the review form holds it; `None` when nothing was changed."""
+    client_request_id: ClientKey
+
+    def talk(self) -> TalkRequest:
+        return TalkRequest(
+            review_entry=self.review_entry, request=self.request, reviewed=self.result
+        )
 
 
 class ReviewAnswerBody(_Body):

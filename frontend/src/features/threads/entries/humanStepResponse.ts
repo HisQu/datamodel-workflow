@@ -12,7 +12,8 @@ export type HumanStepInput = HumanStepRequestedPayload["inputs"][number];
 export type ResponseDefinition =
   | { readonly kind: "text" }
   | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }
-  | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean }
+  /** `talk`: the review offers a talk with the agent that made what it reviews (F105); the server decides. */
+  | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean; readonly talk: boolean }
   | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] }
   | { readonly kind: "release_part"; readonly part: ReleasePart; readonly input: string | null }
   /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4). */
@@ -38,7 +39,7 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     return { kind: "choice", options };
   }
   if (kind === "review_output" && typeof response["input"] === "string") {
-    return { kind: "review_output", input: response["input"], commentRequired: response["comment"] === "required" };
+    return { kind: "review_output", input: response["input"], commentRequired: response["comment"] === "required", talk: typeof response["talk"] === "string" };
   }
   if (kind === "release_part" && isReleasePart(response["part"])) {
     return { kind: "release_part", part: response["part"], input: typeof response["input"] === "string" ? response["input"] : null };

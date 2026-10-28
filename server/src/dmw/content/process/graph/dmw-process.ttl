@@ -177,8 +177,9 @@ dmwp:Item a owl:Class ;
         "Ein Prozesselement über alle seine Versionen: seine Identität, sein Modul, sein Lebenszyklus und seine Kurator:innen."@de ;
     obo:IAO_0000112 "ex:items/wf-tag-places a dmwp:Item . The Workflow \"Tag place names\" as such."@en ,
         "ex:items/wf-tag-places a dmwp:Item . Der Workflow „Ortsnamen markieren“ als solcher."@de ;
-    skos:scopeNote "Not one of its versions: an item and an item version are disjoint, so a reasoner reports a node typed as both."@en ,
-        "Nicht eine seiner Versionen: Element und Elementversion sind disjunkt, sodass ein Reasoner einen Knoten meldet, der beides ist."@de ;
+    skos:scopeNote "Not one of its versions: an item and an item version are disjoint, so a reasoner reports a node typed as both. Each item is also the class of its versions (OWL 2 punning): every version is rdf:type its item, and an item that is a more specific kind of another is rdfs:subClassOf it, so under OWL 2 RL ?v a <general item> finds the versions of every kind of it. That is specialization; making one item from a copy of another is prov:wasDerivedFrom between versions, and placing one in a Workflow is dmwp:usesDefinition."@en ,
+        "Nicht eine seiner Versionen: Element und Elementversion sind disjunkt, sodass ein Reasoner einen Knoten meldet, der beides ist. Jedes Element ist zugleich die Klasse seiner Versionen (OWL-2-Punning): Jede Version ist rdf:type ihres Elements, und ein Element, das eine speziellere Art eines anderen ist, ist rdfs:subClassOf davon, sodass ?v a <allgemeines Element> unter OWL 2 RL die Versionen jeder Art davon findet. Das ist Spezialisierung; ein Element aus einer Kopie eines anderen zu machen, ist prov:wasDerivedFrom zwischen Versionen, und eines in einen Workflow zu setzen, ist dmwp:usesDefinition."@de ;
+    rdfs:comment "Specialization after OWL 2 New Features §2.4.1 (punning) and the class-based kinds of WINGS, EDAM and OBO; Wikidata's P31 and P279 between items (item-specialization, 1.1.0)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:ItemVersion a owl:Class , dmwp:BaseType ;
@@ -380,6 +381,66 @@ dmwp:ContentVersion a owl:Class ;
         "ex:anna dmwp:dependsOn ex:dmw/content/3.0.0 . Das Projekt Anna legt DMWs Inhalt 3.0.0 fest."@de ;
     skos:scopeNote "Not a prov:Collection: the graph lists no members, because its named graph already is the content version. A change set is a proposal, not a content version; its head is one, as the target of dmwp:touchedIn."@en ,
         "Keine prov:Collection: Der Graph listet keine Mitglieder, denn sein benannter Graph ist schon die Inhaltsversion. Ein Änderungssatz ist ein Vorschlag, keine Inhaltsversion; sein Stand ist eine, als Ziel von dmwp:touchedIn."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- kinds of Workflow (1.1.0, item-specialization)
+#
+# The jobs DMW's own entry points find a Workflow by (ADR-0031 D3, `purpose`). A Workflow of
+# one is typed with its class instead of dmwp:Workflow. A project's own kinds are its items
+# (dmwp:Item, punning) or its classes (P-18 `types`).
+
+dmwp:EditItemWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "item edit Workflow"@en , "Workflow zur Elementbearbeitung"@de ;
+    obo:IAO_0000115 "A Workflow in which a person edits one item version and its review decides the change."@en ,
+        "Ein Workflow, in dem eine Person eine Elementversion bearbeitet und dessen Prüfung über die Änderung entscheidet."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1 a dmwp:EditItemWorkflow . \"Edit an item\"."@en ,
+        "ex:items/wf-edit/v1 a dmwp:EditItemWorkflow . „Ein Element bearbeiten“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:KeepMemoryWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "memory keeping Workflow"@en , "Workflow zum Festhalten von Erinnerungen"@de ;
+    obo:IAO_0000115 "A Workflow in which a person keeps passages as a memory, reviewed as the project's policy says."@en ,
+        "Ein Workflow, in dem eine Person Textstellen als Erinnerung festhält, geprüft, wie es die Regel des Projekts sagt."@de ;
+    obo:IAO_0000112 "ex:items/wf-keep-memory/v1 a dmwp:KeepMemoryWorkflow . \"Keep a memory\"."@en ,
+        "ex:items/wf-keep-memory/v1 a dmwp:KeepMemoryWorkflow . „Eine Erinnerung festhalten“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReviewMemoriesWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "memory review Workflow"@en , "Workflow zur Prüfung von Erinnerungen"@de ;
+    obo:IAO_0000115 "A Workflow in which an approver confirms or discards a proposed memory."@en ,
+        "Ein Workflow, in dem eine freigebende Person eine vorgeschlagene Erinnerung bestätigt oder verwirft."@de ;
+    obo:IAO_0000112 "ex:items/wf-review-memories/v1 a dmwp:ReviewMemoriesWorkflow . \"Review memories\"."@en ,
+        "ex:items/wf-review-memories/v1 a dmwp:ReviewMemoriesWorkflow . „Erinnerungen prüfen“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DraftQuestionsWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "question drafting Workflow"@en , "Workflow zum Entwerfen von Kompetenzfragen"@de ;
+    obo:IAO_0000115 "A Workflow that drafts competency questions from reviewed annotations a Thread was forked at."@en ,
+        "Ein Workflow, der Kompetenzfragen aus geprüften Annotationen entwirft, an denen ein Thread abgezweigt wurde."@de ;
+    obo:IAO_0000112 "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . \"Draft competency questions\"."@en ,
+        "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . „Kompetenzfragen entwerfen“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:AcceptResultsWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "result acceptance Workflow"@en , "Workflow zur Annahme von Ergebnissen"@de ;
+    obo:IAO_0000115 "A Workflow in which curators accept or reject one result that no Workflow's own acceptance step decides."@en ,
+        "Ein Workflow, in dem Kurator:innen ein Ergebnis annehmen oder ablehnen, über das kein Annahmeschritt eines Workflows entscheidet."@de ;
+    obo:IAO_0000112 "ex:items/wf-accept/v1 a dmwp:AcceptResultsWorkflow . \"Accept the knowledge data\"."@en ,
+        "ex:items/wf-accept/v1 a dmwp:AcceptResultsWorkflow . „Die Wissensdaten annehmen“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:PresentDocumentsWorkflow a owl:Class ;
+    rdfs:subClassOf dmwp:Workflow ;
+    rdfs:label "document presentation Workflow"@en , "Workflow zur Präsentation von Dokumenten"@de ;
+    obo:IAO_0000115 "A Workflow that renders a project's documents with what was added to them as one page."@en ,
+        "Ein Workflow, der die Dokumente eines Projekts mit dem, was ihnen hinzugefügt wurde, als eine Seite darstellt."@de ;
+    obo:IAO_0000112 "ex:items/wf-regest-pages/v3 a dmwp:PresentDocumentsWorkflow . The regest pages."@en ,
+        "ex:items/wf-regest-pages/v3 a dmwp:PresentDocumentsWorkflow . Die Regestenseiten."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- roles, bindings, parameters
@@ -943,11 +1004,11 @@ dmwp:usesDefinition a owl:ObjectProperty ;
 
 dmwp:usesPrompt a owl:ObjectProperty ;
     rdfs:subPropertyOf dmwp:pins ;
-    rdfs:domain dmwp:AgentStepDefinition ;
+    rdfs:domain dmwp:StepDefinition ;
     rdfs:range dmwp:Prompt ;
     rdfs:label "uses prompt"@en , "verwendet Prompt"@de ;
-    obo:IAO_0000115 "Links an agent step definition to the exact prompt version it gives its agent."@en ,
-        "Verknüpft eine Agenten-Schrittdefinition mit der genauen Prompt-Version, die sie ihrem Agenten gibt."@de ;
+    obo:IAO_0000115 "Links an agent or talk step definition to the exact prompt version it gives its agent."@en ,
+        "Verknüpft eine Agenten- oder Gesprächs-Schrittdefinition mit der genauen Prompt-Version, die sie ihrem Agenten gibt."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:usesPrompt ex:items/prompt-tag/v3 ."@en ,
         "ex:items/step-tag/v4 dmwp:usesPrompt ex:items/prompt-tag/v3 ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -1305,3 +1366,73 @@ dmwp:HumanStepDefinition skos:prefLabel "person step"@en , "Personenschritt"@de 
 
 dmwp:ToolStepDefinition skos:prefLabel "tool step"@en , "Werkzeugschritt"@de .
 
+# ---------------------------------------------------------------- talk with the agent (F105)
+
+# A review step offers a talk step; its run continues the reviewed agent step's own session.
+
+dmwp:TalkStepDefinition a owl:Class ;
+    rdfs:subClassOf dmwp:StepDefinition ;
+    rdfs:label "talk step definition"@en , "Gesprächs-Schrittdefinition"@de ;
+    obo:IAO_0000115 "A step definition that sends a review's changes and a person's request to the agent of the reviewed agent step, in that step's own session, which then submits a new output for the reviewed item."@en ,
+        "Eine Schrittdefinition, die die Änderungen einer Prüfung und die Bitte einer Person an den Agenten des geprüften Agentenschritts sendet, in dessen eigener Sitzung, der dann eine neue Ausgabe für das geprüfte Element einreicht."@de ;
+    obo:IAO_0000112 "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 . While the review waits, the person can talk with the tagging agent."@en ,
+        "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 . Während die Prüfung wartet, kann die Person mit dem Markierungs-Agenten sprechen."@de ;
+    skos:scopeNote "Not placed in a Workflow: a review step offers it. Its inputs are the review's changes and the person's request; its prompt frames them; the tools, output and limits are the reviewed agent step's. A run of it is a run of the reviewed agent step: it resumes that step's agent session where the agent can, otherwise a new session gets the earlier exchange."@en ,
+        "Wird nicht in einen Workflow gesetzt: Ein Prüfschritt bietet ihn an. Seine Eingaben sind die Änderungen der Prüfung und die Bitte der Person; sein Prompt rahmt sie; Werkzeuge, Ausgabe und Grenzen sind die des geprüften Agentenschritts. Ein Lauf davon ist ein Lauf des geprüften Agentenschritts: Er setzt dessen Agentensitzung fort, wo der Agent es kann, sonst erhält eine neue Sitzung den früheren Austausch."@de ;
+    rdfs:comment "F105 (Johannes, 28 Oct 2026); workflows.md, As built: talk with the agent."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:TalkStepDefinition skos:prefLabel "talk step"@en , "Gesprächsschritt"@de .
+
+dmwp:SessionMode a owl:Class ;
+    rdfs:label "session mode"@en , "Sitzungsart"@de ;
+    obo:IAO_0000115 "Which agent session an agent step runs in: the Thread's ongoing one, or its own new one."@en ,
+        "In welcher Agentensitzung ein Agentenschritt läuft: in der laufenden des Threads oder in einer eigenen neuen."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Each document is tagged from the prompt alone."@en ,
+        "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Jedes Dokument wird allein aus dem Prompt markiert."@de ;
+    skos:scopeNote "P-Plan, wfdesc, PROV and CWL do not name it; ACP's session/new, session/load and session/resume are the agents' side of it."@en ,
+        "P-Plan, wfdesc, PROV und CWL benennen es nicht; session/new, session/load und session/resume von ACP sind die Seite der Agenten."@de ;
+    rdfs:comment "workflows.md W-3; threads.md T-5; F105."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:ThreadSession a owl:NamedIndividual , dmwp:SessionMode ;
+    rdfs:label "Thread session"@en , "Thread-Sitzung"@de ;
+    obo:IAO_0000115 "The step continues the Thread's agent session, so the agent remembers the conversation."@en ,
+        "Der Schritt setzt die Agentensitzung des Threads fort, sodass der Agent sich an das Gespräch erinnert."@de ;
+    obo:IAO_0000112 "ex:items/step-plan/v2 dmwp:sessionMode dmwp:ThreadSession . The planner sees what was said before."@en ,
+        "ex:items/step-plan/v2 dmwp:sessionMode dmwp:ThreadSession . Der Planer sieht, was vorher gesagt wurde."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:IsolatedSession a owl:NamedIndividual , dmwp:SessionMode ;
+    rdfs:label "isolated session"@en , "eigene Sitzung"@de ;
+    obo:IAO_0000115 "The step runs in a new session that sees only its own input and is closed after its turn; the agent's own record of it is kept, so a talk step can resume it."@en ,
+        "Der Schritt läuft in einer neuen Sitzung, die nur seine eigene Eingabe sieht und nach seinem Zug geschlossen wird; die eigene Aufzeichnung des Agenten bleibt erhalten, sodass ein Gesprächsschritt sie fortsetzen kann."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Batch runs depend on the recorded versions only."@en ,
+        "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession . Stapelläufe hängen nur von den festgehaltenen Versionen ab."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:offersTalk a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:HumanStepDefinition ;
+    rdfs:range dmwp:TalkStepDefinition ;
+    rdfs:label "offers talk"@en , "bietet Gespräch an"@de ;
+    obo:IAO_0000115 "Links a review step definition to the exact talk step version a person may use, while the review waits, to talk with the agent whose output it reviews."@en ,
+        "Verknüpft eine Prüf-Schrittdefinition mit der genauen Version des Gesprächsschritts, mit dem eine Person, während die Prüfung wartet, mit dem Agenten sprechen kann, dessen Ausgabe sie prüft."@de ;
+    obo:IAO_0000112 "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 ."@en ,
+        "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 ."@de ;
+    skos:scopeNote "The agent step it talks with is the one whose output the review's reviewed input is wired to."@en ,
+        "Der Agentenschritt, mit dem gesprochen wird, ist der, an dessen Ausgabe die geprüfte Eingabe der Prüfung angeschlossen ist."@de ;
+    rdfs:comment "F105."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:sessionMode a owl:ObjectProperty ;
+    rdfs:domain dmwp:AgentStepDefinition ;
+    rdfs:range dmwp:SessionMode ;
+    rdfs:label "has session mode"@en , "hat Sitzungsart"@de ;
+    obo:IAO_0000115 "Links an agent step definition to the agent session it runs in."@en ,
+        "Verknüpft eine Agenten-Schrittdefinition mit der Agentensitzung, in der sie läuft."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession ."@en ,
+        "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession ."@de ;
+    rdfs:comment "workflows.md W-3."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .

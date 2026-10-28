@@ -124,7 +124,27 @@ dmwpc:WorkflowStepCardinality a sh:NodeShape ;
 
 dmwpc:AgentStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:AgentStepDefinition ;
-    sh:property [ sh:path dmwp:usesPrompt ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path dmwp:usesPrompt ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path dmwp:sessionMode ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:in ( dmwp:ThreadSession dmwp:IsolatedSession ) ;
+            sh:message "An agent step runs in the Thread's session or an isolated one." ] .
+
+dmwpc:HumanStepDefinitionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:HumanStepDefinition ;
+    sh:property [ sh:path dmwp:offersTalk ; sh:maxCount 1 ;
+        sh:message "A review step offers at most one talk step." ] .
+
+dmwpc:TalkStepDefinitionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:TalkStepDefinition ;
+    sh:property [ sh:path dmwp:usesPrompt ; sh:maxCount 1 ] ;
+    sh:sparql [
+        sh:message "A talk step the graph describes frames the follow-up with one prompt." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS { $this dmwp:usesPrompt ?prompt }
+            }""" ] .
 
 dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:ToolStepDefinition ;

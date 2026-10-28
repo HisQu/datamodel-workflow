@@ -43,6 +43,8 @@ export interface AgentJournalTurnRecord extends JournalTurnCommon {
   readonly turn_kind: "agent";
   readonly session_key: string;
   readonly session_mode: AgentSessionMode;
+  /** The agent's own ID of the session (ACP), once it is open; kept while the record is (E-2). */
+  readonly agent_session_id?: string;
 }
 
 /** A tool turn (processes.md P-1): the same journal and at-most-once rule as an agent turn. */
