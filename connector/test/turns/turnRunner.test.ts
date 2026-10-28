@@ -215,4 +215,27 @@ describe("the turn runner", () => {
     test.route.finishAll();
     for (const message of test.sent) expect(checkOutbound(message)).toEqual([]);
   });
+
+  it("counts a run_tool run as its own turn once its agent turn ends, so no limit is bypassed (W2-6)", async () => {
+    const test = setUp();
+    const parents = [turnStartMessage(), turnStartMessage()];
+    for (const parent of parents) test.runner.handleTurnStart(parent);
+    await eventually(() => test.route.runs.length === 2);
+    for (const parent of parents) {
+      const run = toolTurnStartMessage({ behaviour: "sleep" });
+      test.runner.handleTurnStart({ ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } });
+    }
+    await eventually(() => test.runner.runningTurns().length === 4);
+
+    test.route.finishAll();
+    await eventually(() => test.runner.runningTurns().length === 2);
+    const later = turnStartMessage();
+    test.runner.handleTurnStart(later);
+
+    expect(test.runner.freeTurnSlots()).toBe(0);
+    expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([
+      { turn_id: later.payload.turn_id, retriable: true, problem: { code: "connector_busy" } },
+    ]);
+    await test.runner.stopAll();
+  });
 });

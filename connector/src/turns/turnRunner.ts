@@ -58,8 +58,6 @@ interface RunningTurn {
   readonly turn: TurnStartPayload;
   readonly stop: AbortController;
   state: RunningTurnState;
-  /** A tool run in the slot of the agent turn whose `run_tool` call asked for it (W2-6). */
-  readonly inParentSlot: boolean;
 }
 
 /**
@@ -160,12 +158,15 @@ export class TurnRunner {
     return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.slotsHeld());
   }
 
-  /** Turn slots in use: a tool run in its agent turn's slot holds none of its own. */
+  /**
+   * Turn slots in use: a tool run in its agent turn's slot holds none of its own while that
+   * turn runs here; once the turn ends, the run holds one (W2-6).
+   */
   private slotsHeld(): number {
-    return [...this.running.values()].filter((running) => !running.inParentSlot).length;
+    return [...this.running.values()].filter((running) => !this.inParentSlot(running.turn)).length;
   }
 
-  /** Whether a tool turn names an agent turn running here, whose slot it takes. */
+  /** Whether a tool turn names an agent turn running here now, whose slot it takes. */
   private inParentSlot(turn: TurnStartPayload): boolean {
     if (!isToolTurnStart(turn) || turn.called_in == null) return false;
     const parent = this.running.get(turn.called_in);
@@ -240,7 +241,7 @@ export class TurnRunner {
    */
   private async executeToolTurn(turn: ToolTurnStart, startMessageId: string): Promise<void> {
     const { journal, tools, configuration, logger } = this.dependencies;
-    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted", inParentSlot: this.inParentSlot(turn) };
+    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
     this.running.set(turn.turn_id, running);
     const startedAt = new Date();
     logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, runtime: turn.route.runtime });
@@ -280,7 +281,7 @@ export class TurnRunner {
 
   private async execute(turn: TurnStart, startMessageId: string): Promise<void> {
     const { journal, configuration, logger } = this.dependencies;
-    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted", inParentSlot: false };
+    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
     this.running.set(turn.turn_id, running);
     const result = new TurnResultBuilder(turn);
     const progress = new ProgressBatcher(configuration.limits.progress_flush_milliseconds, (batch) => {
