@@ -154,9 +154,14 @@ class ServerKeyHosts:
     # ------------------------------------------------------------ hosts
 
     async def run(self, stop: asyncio.Event) -> None:
-        """Keep one host online per person who may use the keys until `stop` is set."""
+        """Keep one host online per person who may use the keys until `stop` is set. The
+        stores are made ready first, so no host serves a turn on a key not yet ready."""
+        ready = False
         while not stop.is_set():
             try:
+                if not ready:
+                    await self.ensure_storage_ready()
+                    ready = True
                 await self.sync_hosts()
             except DmwError as error:
                 _logger.warning(
