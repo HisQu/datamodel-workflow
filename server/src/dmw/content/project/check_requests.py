@@ -8,9 +8,10 @@ caller says so, from its closure, J-15 a); every few-shot example's output graph
 alone (X-05); every shapes graph of the model is one shapes check, the project's and its
 pinned libraries' (checks.md TA-2); every competency question of the model is one check,
 which without a query or an expected answer is not checked (H-01); the consistency checks
-always run. The context graphs (the bound reference vocabularies, the change context) come
-from the caller. A module of the DMW process ontology (`graph: process`) is the process
-checks' model, never the domain model's.
+always run. A pinned library's question carries the test data it is asked over, so it runs
+in every project that pins the library. The context graphs (the bound reference
+vocabularies, the change context) come from the caller. A module of the DMW process ontology
+(`graph: process`) is the process checks' model, never the domain model's.
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process ontology is model, every shapes
@@ -99,9 +100,12 @@ class VersionChecks:
     question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]]
 
     def graph_checks(self, graph: CheckedGraph) -> GraphChecks:
+        questions = tuple(self.question_checks[graph])
+        named = {question.test_data for question in questions}
         return GraphChecks(
             shapes_checks=tuple(self.shapes_checks[graph]),
-            competency_question_checks=tuple(self.question_checks[graph]),
+            competency_question_checks=questions,
+            test_data_checks=tuple(check for check in self.test_data if check.check_id in named),
         )
 
     def model_request(
@@ -115,8 +119,10 @@ class VersionChecks:
         `shipped_terms_vocabulary` is False where the version's own modules hold a version of
         DMW's terms vocabulary under development, so the release can't mask its draft."""
         checks = self.graph_checks(CheckedGraph.MODEL)
+        test_data = self.test_data
         if library_checks is not None:
             checks = checks + library_checks
+            test_data = (*test_data, *library_checks.test_data_checks)
         return CheckRequest(
             model=(
                 *self.model,
@@ -131,7 +137,7 @@ class VersionChecks:
             competency_question_checks=checks.competency_question_checks,
             run_consistency_checks=True,
             context_graphs=context_graphs,
-            test_data_checks=self.test_data,
+            test_data_checks=test_data,
         )
 
 
@@ -141,6 +147,9 @@ class GraphChecks:
 
     shapes_checks: tuple[ShapesCheck, ...]
     competency_question_checks: tuple[CompetencyQuestionCheck, ...]
+    test_data_checks: tuple[TestDataCheck, ...] = ()
+    """The test data its questions are asked over (X-05), by their exact check IDs: what a
+    question needs travels with it into a project that pins the library."""
 
     def __bool__(self) -> bool:
         return bool(self.shapes_checks or self.competency_question_checks)
@@ -153,6 +162,7 @@ class GraphChecks:
                 *self.competency_question_checks,
                 *other.competency_question_checks,
             ),
+            test_data_checks=(*self.test_data_checks, *other.test_data_checks),
         )
 
 
