@@ -745,7 +745,9 @@
     "reply": "a reply",
     "route": "Runs on",
     "session": "Session",
-    "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated"},
+    "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated", "resume": "resumed"},
+    "talkContinuations": {"rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.", "resumed": "In the agent's own session.", "thread": "In the Thread's session."},
+    "talked": "Talked with the agent of {{what}}",
     "tools": "Tools"
   },
   "turnActivity": {"toolRunning": "Tool running", "workDone": "{{done}} of {{total}}"},

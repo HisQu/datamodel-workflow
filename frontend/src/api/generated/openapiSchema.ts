@@ -4192,6 +4192,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/talks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Talk with the agent of the waiting review, in its own session */
+        post: operations["talk_with_agent_api_threads__thread_id__talks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/title": {
         parameters: {
             query?: never;
@@ -4713,12 +4730,20 @@ export interface components {
          * AgentSessionMode
          * @enum {string}
          */
-        AgentSessionMode: "continue" | "fresh" | "isolated";
+        AgentSessionMode: "continue" | "fresh" | "isolated" | "resume";
         /** AgentSessionRequest */
         AgentSessionRequest: {
             /** Key */
             key: string;
             mode: components["schemas"]["AgentSessionMode"];
+            /**
+             * Resumes
+             * @description `resume` only: the earlier session key whose conversation the agent continues. The
+             *     connector knows the agent's own ID for it; without it, or if the agent offers neither
+             *     `session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`
+             *     before any provider contact.
+             */
+            resumes?: string | null;
         };
         /**
          * AgentSetupKind
@@ -13515,7 +13540,7 @@ export interface components {
          * SessionUse
          * @enum {string}
          */
-        SessionUse: "continued" | "fresh" | "isolated";
+        SessionUse: "continued" | "fresh" | "isolated" | "resumed";
         /**
          * SettingsChangedPayload
          * @description The complete new settings and bindings, by the host.
@@ -14177,6 +14202,26 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * TalkBody
+         * @description A talk with the agent of a waiting review (F105): the person's edited result and
+         *     their request, sent to that agent's own session.
+         */
+        TalkBody: {
+            /** Client Request Id */
+            client_request_id: string;
+            /** Request */
+            request: string;
+            result?: components["schemas"]["StructuredOutput"] | null;
+            /** Review Entry */
+            review_entry: number;
+        };
+        /**
+         * TalkContinuation
+         * @description How a talk continues the reviewed step's agent session (F105).
+         * @enum {string}
+         */
+        TalkContinuation: "thread" | "resumed" | "rebuilt";
         /** TalkStepDefinition */
         TalkStepDefinition: {
             /** Declared Inputs */
@@ -14196,6 +14241,38 @@ export interface components {
             prompt: string;
             /** Types */
             types?: string[] | null;
+        };
+        /**
+         * TalkUse
+         * @description What a talk sends, and to which earlier turn (F105).
+         */
+        TalkUse: {
+            continuation: components["schemas"]["TalkContinuation"];
+            /**
+             * Earlier Request
+             * @description The agent turn whose output the review showed; the talk continues its session.
+             */
+            earlier_request: number;
+            /**
+             * Request
+             * @description What the person asks the agent to do.
+             */
+            request: string;
+            /**
+             * Review Entry
+             * @description The review step's request the talk answers instead of a confirmation.
+             */
+            review_entry: number;
+            /**
+             * @description The reviewer's edited result the changes were rendered from; `None` when they
+             *     changed nothing.
+             */
+            reviewed: components["schemas"]["StructuredOutput"] | null;
+            /**
+             * Talk Step
+             * @description The talk step the review offers, pinned: its prompt frames the follow-up.
+             */
+            talk_step: string;
         };
         /** TermAlignmentBody */
         TermAlignmentBody: {
@@ -15642,6 +15719,11 @@ export interface components {
              *     alone; absent for other requests.
              */
             supersedes?: number | null;
+            /**
+             * @description A person's talk with the agent of a reviewed step (F105): this turn is a run of that
+             *     agent step, in its own session. Absent for every other turn.
+             */
+            talk?: components["schemas"]["TalkUse"] | null;
             tools: components["schemas"]["TurnTools"];
             /** Turn Id */
             turn_id: string;
@@ -38783,6 +38865,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    talk_with_agent_api_threads__thread_id__talks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TalkBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

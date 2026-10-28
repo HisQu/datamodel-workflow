@@ -15,7 +15,13 @@ from dmw.content.public.corpus import (
     ImportMode,
     SourceScope,
 )
-from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse
+from dmw.content.public.process import (
+    HumanStepDefinition,
+    PromptContent,
+    StepContent,
+    TalkStepDefinition,
+    TextResponse,
+)
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import (
@@ -97,12 +103,13 @@ async def content_annotation_workflow(
     review: bool = False,
     review_output: bool = False,
     optional_step: bool = False,
+    talk: bool = False,
 ) -> tuple[VersionRef, CollectionVersionRef]:
     """A merged Workflow whose one agent step proposes its annotations to project content,
     then (with `review`) a human step, or (with `review_output`) one that confirms or edits
-    the annotations, then (with `optional_step`) the same agent step started on request, as
-    the library's Workflows end with their assistant; the Workflow and the content
-    version."""
+    the annotations, offering (with `talk`) a talk with the agent (F105), then (with
+    `optional_step`) the same agent step started on request, as the library's Workflows end
+    with their assistant; the Workflow and the content version."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = await proposal.add(LABELS)
@@ -116,12 +123,45 @@ async def content_annotation_workflow(
         steps.append(use("review", await proposal.add(REVIEW_STEP)))
     if review_output:
         reviewed: JsonValue = {"annotations": {"from_step": "annotate", "part": "result"}}
-        steps.append(use("review", await proposal.add(REVIEW_OUTPUT_STEP), reviewed))
+        review_step = REVIEW_OUTPUT_STEP
+        if talk:
+            talk_step = await proposal.add(talk_step_content(await proposal.add(TALK_PROMPT)))
+            review_step = offering_talk(REVIEW_OUTPUT_STEP, talk_step)
+        steps.append(use("review", await proposal.add(review_step), reviewed))
     if optional_step:
         steps.append(use("annotate_more", step, start="on_request"))
     pipeline = await proposal.add(workflow(steps))
     version = await proposal.merge()
     return VersionRef.parse(pipeline), version
+
+
+TALK_PROMPT: Final = PromptContent(
+    kind="prompt",
+    name="Talk with the fictional agent",
+    text="The review changed:\n{changes}\n\nThe request:\n{request}\n",
+)
+
+
+def talk_step_content(prompt: str) -> StepContent:
+    return StepContent(
+        kind="step",
+        definition=TalkStepDefinition(
+            kind="talk",
+            name="Talk with the agent",
+            description="Send the review's changes and a request to the agent.",
+            prompt=prompt,
+        ),
+    )
+
+
+def offering_talk(review: StepContent, talk_step: str) -> StepContent:
+    """The review step, offering the talk step `talk_step` (F105)."""
+    definition = review.definition
+    assert isinstance(definition, HumanStepDefinition)
+    response = definition.response.model_copy(update={"talk": talk_step})
+    return review.model_copy(
+        update={"definition": definition.model_copy(update={"response": response})}
+    )
 
 
 async def planned_batch(

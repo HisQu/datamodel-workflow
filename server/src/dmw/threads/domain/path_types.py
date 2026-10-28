@@ -128,6 +128,9 @@ class StepProgress:
     retry_fresh: bool = False
     """Its last turn failed because the connector no longer had the agent session, before
     any provider was contacted: the runner requests it once more, as fresh (T-5)."""
+    retry_talk: int | None = None
+    """With `retry_fresh`: the request entry of the talk whose resume found no session; the
+    runner requests that talk once more, rebuilt (F105)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -176,6 +176,11 @@ from dmw.content.process.steps import (
     ToolPermissions,
     source_version_selectors,
 )
+from dmw.content.process.talk_steps import (
+    TALK_CHANGES_PLACEHOLDER,
+    TALK_REQUEST_PLACEHOLDER,
+    TalkStepDefinition,
+)
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
@@ -244,6 +249,8 @@ __all__ = [
     "PROPOSED_CHANGE_SET_PART",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",
+    "TALK_CHANGES_PLACEHOLDER",
+    "TALK_REQUEST_PLACEHOLDER",
     "TERM_PROPERTIES_SCHEMA",
     "UPLOADED_VALUE_KINDS",
     "AboxBatchContent",
@@ -377,6 +384,7 @@ __all__ = [
     "SubjectRendering",
     "SubjectTextSelector",
     "TaggedExamples",
+    "TalkStepDefinition",
     "TemplatePart",
     "TermProperties",
     "TextOutput",

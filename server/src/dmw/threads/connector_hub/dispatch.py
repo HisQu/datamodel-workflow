@@ -1,9 +1,9 @@
 """Sending turns to the host's connector (threads.md T-11; connector-protocol.md).
 
 A queued turn of a live Thread is dispatched when its attached connector is online: the
-record moves to `dispatched` first, then `turn.start` goes out. A `fresh` or `isolated`
-session gets its agent session record and a new MCP token scoped to it; a `continue`
-turn gets none. Re-sending keeps the turn ID and attempt; `attempt` grows only after a
+record moves to `dispatched` first, then `turn.start` goes out. A `fresh`, `isolated` or
+`resume` session gets its agent session record and a new MCP token scoped to it; a
+`continue` turn gets none. Re-sending keeps the turn ID and attempt; `attempt` grows only after a
 retriable rejection.
 
 A tool run an agent turn called (`called_in`) goes to that turn's connector, not to the
@@ -50,7 +50,6 @@ from dmw.threads.protocol.tool_turns import (
     tool_input_digest,
 )
 from dmw.threads.protocol.turns import (
-    AgentSessionMode,
     McpAccess,
     ProviderContact,
     TurnStart,
@@ -403,7 +402,7 @@ class TurnSender:
     async def _session_access(
         self, connection: ConnectorConnection, turn: TurnRecord, request: TurnRequestedPayload
     ) -> McpAccess | None:
-        if request.session.mode is AgentSessionMode.CONTINUE:
+        if not request.session.mode.opens_session:
             return None
         key = AgentSessionKey.parse(request.session.key)
         issued = await self._tokens.issue(
@@ -425,7 +424,7 @@ class TurnSender:
                     permission_profile=request.permission_profile,
                     skill_servers=tuple(request.tools.skill_servers),
                     agent_setup=request.agent_setup,
-                    isolated=request.session.mode is AgentSessionMode.ISOLATED,
+                    isolated=request.session.mode.closes_after_turn,
                     state=AgentSessionState.ACTIVE,
                     opened_at=self._now(),
                     token_expires_at=issued.expires_at,

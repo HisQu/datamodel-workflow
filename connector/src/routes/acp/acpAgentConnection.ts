@@ -9,6 +9,7 @@ import {
   type ClientConnection,
   type ContentBlock,
   type InitializeResponse,
+  type LoadSessionRequest,
   type NewSessionRequest,
   type NewSessionResponse,
   type PromptResponse,
@@ -20,6 +21,19 @@ import {
 
 import { hasExited, killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess, type ProcessLaunch } from "../../childProcess/processTree.js";
 import { withTimeout } from "../../timing/timeouts.js";
+
+/**
+ * How the agent reopens a session of its own, as its `initialize` says (ACP): `resume`
+ * without replaying the history, else `load`, which replays it as updates that no turn
+ * handler receives; `null` when it offers neither.
+ */
+export type SessionReopening = "resume" | "load" | null;
+
+/** What reopening a session gives, as `session/new` does apart from the ID. */
+export interface ReopenedSession {
+  readonly configOptions: readonly SessionConfigOption[];
+  readonly modes: NewSessionResponse["modes"];
+}
 
 export interface SessionHandlers {
   onUpdate(notification: SessionNotification): void;
@@ -126,6 +140,22 @@ export class AcpAgentConnection {
   get supportsSessionClose(): boolean {
     return this.initializeResponse.agentCapabilities?.sessionCapabilities?.close !== undefined &&
       this.initializeResponse.agentCapabilities.sessionCapabilities.close !== null;
+  }
+
+  get sessionReopening(): SessionReopening {
+    const capabilities = this.initializeResponse.agentCapabilities;
+    if (capabilities?.sessionCapabilities?.resume !== undefined && capabilities.sessionCapabilities.resume !== null) return "resume";
+    return capabilities?.loadSession === true ? "load" : null;
+  }
+
+  /** Reopens a session of the agent's own by its ID (`sessionReopening` must not be `null`). */
+  async reopenSession(request: LoadSessionRequest, reopening: "resume" | "load"): Promise<ReopenedSession> {
+    const response =
+      reopening === "resume"
+        ? await this.connection.agent.request(methods.agent.session.resume, request)
+        : await this.connection.agent.request(methods.agent.session.load, request);
+    this.configBySession.set(request.sessionId, response.configOptions ?? []);
+    return { configOptions: response.configOptions ?? [], modes: response.modes ?? null };
   }
 
   async newSession(request: NewSessionRequest): Promise<NewSessionResponse> {

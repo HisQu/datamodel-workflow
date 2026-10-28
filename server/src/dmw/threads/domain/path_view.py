@@ -37,5 +37,7 @@ def fold_path(
                 entry.payload.expected_output.required
                 and entry.payload.expected_output.kind is not OutputKind.TEXT
             )
+            if entry.payload.talk is not None:
+                fold.talks.add(entry.number)
         fold.apply(entry)
     return fold.result()

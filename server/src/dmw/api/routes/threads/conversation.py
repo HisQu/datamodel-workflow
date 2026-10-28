@@ -22,6 +22,7 @@ from dmw.api.routes.threads.bodies import (
     StartPresentationBody,
     StartThreadBody,
     StepPlansBody,
+    TalkBody,
     ThreadBody,
     TurnBody,
 )
@@ -39,7 +40,7 @@ from dmw.api.routes.threads.fork_bodies import (
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ThreadEntry, ThreadListing
+from dmw.threads import ThreadEntry, ThreadListing, TurnKind
 
 DEFAULT_PAGE: Final = 100
 
@@ -294,6 +295,26 @@ async def request_turn(thread_id: str, body: RequestTurnBody, caller: Caller) ->
         agent_setup=body.agent_setup,
         tool=VersionRef.parse(body.tool) if body.tool is not None else None,
         parameters=body.parameters,
+    )
+
+
+@threads_router.post(
+    "/threads/{thread_id}/talks",
+    summary="Talk with the agent of the waiting review, in its own session",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def talk_with_agent(thread_id: str, body: TalkBody, caller: Caller) -> ThreadEntry:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    return await caller.threads.conversation.request_turn(
+        thread.thread_id,
+        turn_kind=TurnKind.STEP,
+        step_key=None,
+        step=None,
+        input_entries={},
+        client_key=body.client_request_id,
+        actor=caller.principal.user_id,
+        talk=body.talk(),
     )
 
 

@@ -148,6 +148,14 @@ function authMethodsFor(clientCapabilities) {
   return [];
 }
 
+/** A session this agent made in an earlier process; any other ID is unknown to it. */
+function reopen(key, context) {
+  remember(key, context.params);
+  if (!context.params.sessionId.startsWith("fake-session-")) throw RequestError.resourceNotFound(context.params.sessionId);
+  sessions.set(context.params.sessionId, { cwd: context.params.cwd, onCancel: null });
+  return { configOptions: [modelOption] };
+}
+
 agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.initialize, (context) => {
     remember("initialize", context.params);
@@ -158,6 +166,9 @@ agent({ name: "fake-acp-agent" })
       agentCapabilities: {
         promptCapabilities: { image: false, audio: false, embeddedContext: true },
         mcpCapabilities: { http: scenario !== "stdio_mcp", sse: false },
+        // `resumable` reopens a session with session/resume, `loadable` with session/load; others neither.
+        ...(scenario === "loadable" ? { loadSession: true } : {}),
+        ...(scenario === "resumable" ? { sessionCapabilities: { resume: {} } } : {}),
       },
       authMethods: authMethodsFor(context.params.clientCapabilities),
     };
@@ -173,6 +184,12 @@ agent({ name: "fake-acp-agent" })
     // An agent that names no model: the turn runs on its default model, ID unknown.
     if (scenario === "permission_modes") return { sessionId, configOptions: [modelOption, modeOption] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
+  })
+  .onRequest(methods.agent.session.resume, (context) => reopen("resumeSession", context))
+  .onRequest(methods.agent.session.load, async (context) => {
+    // A load replays the conversation as updates before it answers.
+    await update(context.client, context.params.sessionId, { sessionUpdate: "agent_message_chunk", messageId: "replayed", content: { type: "text", text: "replayed earlier answer" } });
+    return reopen("loadSession", context);
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);

@@ -496,7 +496,7 @@ export type TurnOutcome = "completed" | "failed" | "cancelled";
  * Whether a provider may have been reached, and so may have charged (T-11).
  */
 export type ProviderContact = "none" | "possible" | "confirmed";
-export type SessionUse = "continued" | "fresh" | "isolated";
+export type SessionUse = "continued" | "fresh" | "isolated" | "resumed";
 export type StartedAt = string;
 export type StopReason = "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
 export type TurnId5 = string;

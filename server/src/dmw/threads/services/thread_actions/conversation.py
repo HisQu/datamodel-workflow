@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.answering import own_messages
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
-from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
+from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -26,6 +26,7 @@ from dmw.threads.protocol.turns import (
     TurnOutcome,
 )
 from dmw.threads.services.output_checks.human import check_human_output
+from dmw.threads.services.thread_actions.agent_talks import checked_talk
 from dmw.threads.services.thread_actions.human_responses import (
     WORKSPACE_FILE_RESPONSE,
     check_response,
@@ -40,6 +41,7 @@ from dmw.threads.services.thread_actions.release_parts import (
     RELEASE_PART_RESPONSE,
     release_part_result,
 )
+from dmw.threads.services.thread_actions.rerun_rules import names_human_step, withdrawn_by_rerun
 from dmw.threads.services.thread_actions.result_acceptances import DECIDE_RESULTS_RESPONSE
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
@@ -67,6 +69,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.agent_talks import TalkRequest
     from dmw.threads.services.thread_actions.change_set_reviews import (
         ChangeSetReviewAnswers,
         ReviewAnswer,
@@ -158,12 +161,14 @@ class Conversation:
         input_values: Mapping[str, JsonValue] | None = None,
         tool: VersionRef | None = None,
         parameters: Mapping[str, JsonValue] | None = None,
+        talk: TalkRequest | None = None,
     ) -> ThreadEntry:
         """A participant's explicit run: a reply, an on-request step, a rerun, a step
         version ad hoc with chosen input entries (FR-WF-4), or a tool version run without a
         step, `input_values` filling its inputs (W2-6). `agent_setup` `dmw_only` is "Try
         with DMW only" (agent-profiles.md AP-6). An agent turn is the participant's own: it
-        hands over their messages only, and runs only where their route may run it (R2)."""
+        hands over their messages only, and runs only where their route may run it (R2).
+        `talk` runs the agent step a waiting review reviews, in its session (F105)."""
         context = self._context
         key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
         runner = context.runner
@@ -174,6 +179,13 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
+            checked = (
+                await checked_talk(context, loaded, talk, maximum_items=self._maximum_output_items)
+                if talk is not None
+                else None
+            )
+            if checked is not None:
+                step_key, agent_setup = checked.step_key, checked.agent_setup
             for named in (step, tool):
                 if named is not None:
                     # A version run ad hoc must be this project's (security review M-3).
@@ -194,8 +206,8 @@ class Conversation:
                     "A step turn names a step key or a step version.",
                     details={"field": "step_key"},
                 )
-            supersedes = _superseded_request(loaded, turn_kind, step_key)
-            if _names_human_step(loaded, turn_kind, step_key, step):
+            supersedes = withdrawn_by_rerun(loaded, turn_kind, step_key)
+            if names_human_step(loaded, turn_kind, step_key, step):
                 # A human step has no turn: running it again asks the participants again
                 # (threads.md T-7, `done -> in_progress: rerun`), with this run's values.
                 plan = runner.plan(
@@ -219,6 +231,7 @@ class Conversation:
                 input_entries=input_entries,
                 input_values=input_values,
                 agent_setup=agent_setup,
+                talk=checked.plan if checked is not None else None,
             )
             draft = (
                 await runner.turn_draft(loaded, plan)
@@ -450,44 +463,3 @@ class Conversation:
                 context.content, result, maximum_items=self._maximum_output_items
             )
         return result, False
-
-
-def _superseded_request(
-    loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None
-) -> int | None:
-    """The waiting human step request a rerun of an agent or tool step withdraws: one after
-    the rerun step, which shows an older output (RF-03). A run under a Workflow key moves
-    that step's progress whatever step version it names, so a pinned rerun withdraws too.
-    `None` for any other request; a human step is still not asked while another one waits
-    (`thread_busy`)."""
-    waiting = loaded.view.open_human_step
-    outline = loaded.outline
-    rerun = outline.step(step_key) if outline is not None and step_key is not None else None
-    if (
-        waiting is None
-        or outline is None
-        or rerun is None
-        or rerun.kind == "human"
-        or turn_kind is not TurnKind.STEP
-    ):
-        return None
-    progress = loaded.view.step_progress.get(rerun.key)
-    reruns = progress is not None and progress.state not in {
-        StepProgressState.NOT_DUE,
-        StepProgressState.DUE,
-    }
-    if not reruns or waiting.step_key not in {
-        later.key for later in outline.steps_after(rerun.key)
-    }:
-        return None
-    return waiting.request_entry
-
-
-def _names_human_step(
-    loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None, step: VersionRef | None
-) -> bool:
-    """Whether a step request names a human step of the Workflow by its key."""
-    if turn_kind is not TurnKind.STEP or step_key is None or step is not None:
-        return False
-    outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
-    return outline_step is not None and outline_step.kind == "human"

@@ -30,6 +30,19 @@ function journalPath(): string {
 }
 
 describe("the turn journal", () => {
+  it("keeps each session key's agent session ID past delivery and a restart, for a later resume (E-2, F105)", () => {
+    const filePath = journalPath();
+    const journal = TurnJournal.open(filePath);
+    journal.recordAccepted(acceptedTurn("talked-about"));
+    journal.recordAgentSession("talked-about", "agent-own-session-7");
+    journal.recordResult("talked-about", interruptedTurnResult(required(journal.find("talked-about"))));
+    journal.markDelivered("talked-about");
+
+    const reopened = TurnJournal.open(filePath);
+    expect(reopened.agentSessionOf(acceptedTurn("talked-about").sessionKey)).toEqual({ agentId: "fake", agentSessionId: "agent-own-session-7" });
+    expect(reopened.agentSessionOf("0192f0d0-5555-7000-8000-00000000ffff")).toBeUndefined();
+  });
+
   it.each(["writeSync", "fsyncSync", "renameSync"] as const)("keeps memory and disk unchanged when %s fails", (operation) => {
     const filePath = journalPath();
     const journal = TurnJournal.open(filePath);

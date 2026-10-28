@@ -85,7 +85,7 @@ export const serverToConnectorSchema: object = {
       "type": "string"
     },
     "AgentSessionMode": {
-      "enum": ["continue", "fresh", "isolated"],
+      "enum": ["continue", "fresh", "isolated", "resume"],
       "title": "AgentSessionMode",
       "type": "string"
     },
@@ -96,7 +96,19 @@ export const serverToConnectorSchema: object = {
           "title": "Key",
           "type": "string"
         },
-        "mode": {"$ref": "#/$defs/AgentSessionMode"}
+        "mode": {"$ref": "#/$defs/AgentSessionMode"},
+        "resumes": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`resume` only: the earlier session key whose conversation the agent continues. The\nconnector knows the agent's own ID for it; without it, or if the agent offers neither\n`session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`\nbefore any provider contact.",
+          "title": "Resumes"
+        }
       },
       "required": ["mode", "key"],
       "title": "AgentSessionRequest",

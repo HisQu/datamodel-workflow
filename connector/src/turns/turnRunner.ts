@@ -30,7 +30,7 @@ import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, toolTurnFinished, withModel } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, type TurnAdmission } from "./turnAdmission.js";
-import { TurnResultBuilder } from "../routes/turnResultBuilder.js";
+import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
 export interface OutboundMessages {
@@ -323,6 +323,9 @@ export class TurnRunner {
             if (running.state === "accepted") running.state = "running";
             return Promise.resolve();
           },
+          agentSessionOpened: (agentSessionId) => {
+            journal.recordAgentSession(turn.turn_id, agentSessionId);
+          },
           providerOutputArrived: () => {
             if (outputSeen) return;
             outputSeen = true;
@@ -367,7 +370,7 @@ function interruptedAgentTurnResult(record: AgentJournalTurnRecord, now: Date): 
     local_tool_calls: [],
     usage: { records: [], total: { input_tokens: null, output_tokens: null, cached_input_tokens: null, reasoning_tokens: null, cost: null } },
     agent: { name: record.route_name, version: null, model_id: null },
-    session_use: record.session_mode === "continue" ? "continued" : record.session_mode,
+    session_use: sessionUseOf(record.session_mode),
     agent_compacted_context: false,
     provider_contact: record.state === "accepted" ? "none" : record.provider_contact === "none" ? "possible" : record.provider_contact,
     problem: createProblem("turn_interrupted", "The connector stopped during the turn.", record.start_message_id),

@@ -757,7 +757,9 @@
     "reply": "eine Antwort",
     "route": "Läuft auf",
     "session": "Sitzung",
-    "sessionModes": {"continue": "fortgesetzt", "fresh": "neu", "isolated": "isoliert"},
+    "sessionModes": {"continue": "fortgesetzt", "fresh": "neu", "isolated": "isoliert", "resume": "wieder aufgenommen"},
+    "talkContinuations": {"rebuilt": "Die Sitzung des Agenten ließ sich nicht fortsetzen; er bekam stattdessen den früheren Austausch.", "resumed": "In der eigenen Sitzung des Agenten.", "thread": "In der Sitzung des Threads."},
+    "talked": "Mit dem Agenten von {{what}} gesprochen",
     "tools": "Werkzeuge"
   },
   "turnActivity": {"toolRunning": "Werkzeug läuft", "workDone": "{{done}} von {{total}}"},

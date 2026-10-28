@@ -16,7 +16,8 @@ for (`blocked_candidates`) is not tried again until something changes. A Thread 
 an attached connector requests no agent turn: it waits until the host attaches one. A step
 whose turn failed only because the connector no longer had its agent session, before any
 provider was contacted, is requested once more (T-5); the session record is closed, so
-the new turn is `fresh`.
+the new turn is `fresh`. A talk whose resume found no session is requested once more,
+rebuilt (F105).
 
 A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
 step, with no messages handed over. A built-in tool runs on the server and needs no
@@ -47,6 +48,8 @@ class RequestAgentTurn:
     candidate: str
     requested_by: UserId | None = None
     """A reply's sender, whose request it is; `None` for the runner's own step turns."""
+    retry_talk: int | None = None
+    """The request entry of a talk to request once more, rebuilt (F105)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +138,7 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
                     step_key=step.key,
                     covers=host_messages,
                     candidate=candidate,
+                    retry_talk=progress.retry_talk,
                 )
         if progress.state is not StepProgressState.DUE:
             continue

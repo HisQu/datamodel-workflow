@@ -191,6 +191,7 @@ from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
 )
+from dmw.threads.services.thread_actions.agent_talks import TalkRequest
 from dmw.threads.services.thread_actions.change_set_reviews import ReviewAnswer
 from dmw.threads.services.thread_actions.fork_planning import ForkPreview, ForkRequest
 from dmw.threads.services.thread_actions.imports import (
@@ -347,6 +348,7 @@ __all__ = [
     "StructuredOutput",
     "Subscribe",
     "SubscribeProject",
+    "TalkRequest",
     "TextFrame",
     "TextPage",
     "TextRead",
