@@ -17,6 +17,7 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
+from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
     AgentRoute,
@@ -50,6 +51,12 @@ from dmw.threads.domain.entries import (
     user_author,
 )
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
+from dmw.threads.domain.tool_turn_entries import (
+    BuiltinToolRoute,
+    ToolRunPlan,
+    ToolTurnRequestedPayload,
+    ToolVersionsUsed,
+)
 from dmw.threads.domain.turn_entries import (
     ChangeSetResult,
     ExpectedOutput,
@@ -61,6 +68,7 @@ from dmw.threads.domain.turn_entries import (
     VersionsUsed,
 )
 from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.tool_turns import ToolModelUse
 from dmw.threads.protocol.turns import (
     AgentSessionMode,
     AgentSessionRequest,
@@ -287,6 +295,44 @@ class LogBuilder:
                 ),
                 requested_by=None,
                 supersedes=supersedes,
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def tool_requested(self, turn_id: TurnId, *, step_key: str) -> int:
+        """A built-in tool turn for the step: no agent, prompt or session."""
+        tool = "builtin:fictional_convert@1"
+        return self._add(
+            ToolTurnRequestedPayload(
+                kind="tool_turn_requested",
+                turn_id=str(turn_id),
+                step_key=step_key,
+                step=str(WORKFLOW),
+                based_on_entry=self.first + len(self.entries) - 1,
+                route=BuiltinToolRoute(kind="built_in"),
+                permission_profile=None,
+                run=ToolRunPlan(
+                    tool=tool,
+                    tool_name="fictional_convert",
+                    model_use=ToolModelUse.NONE,
+                    parameters={},
+                    inputs={},
+                    outputs={},
+                    limits=None,
+                    run_digest=jcs_digest({}),
+                ),
+                versions_used=ToolVersionsUsed(
+                    workflow=None,
+                    step=str(WORKFLOW),
+                    tool=tool,
+                    content_version=str(CONTENT_VERSION),
+                    corpus_version=None,
+                    subject=None,
+                    inputs=(),
+                    server_version="0.1.0-test",
+                ),
+                proposes=None,
+                requested_by=None,
             ),
             SYSTEM_AUTHOR,
         )

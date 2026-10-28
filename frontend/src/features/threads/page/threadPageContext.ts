@@ -1,12 +1,16 @@
 import { createContext, useContext } from "react";
-import type { ThreadOverview, TurnState } from "../../../api/threads/threadDecoders";
+import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
 
-/** The turn the agent works on, from the live state (or the overview before it). */
+/** The open turn, from the live state (or the overview before it). */
 export interface OpenTurnView {
   readonly turnId: string;
   /** `null` while the server writes the turn's record. */
   readonly state: TurnState | null;
+  /** Who runs it: the agent, or a tool (no agent works on a tool step). */
+  readonly executor: TurnExecutor;
   readonly stepKey: string | null;
+  /** When it was requested: what its elapsed time counts from. */
+  readonly requestedAt: string;
 }
 
 /** What every entry of a shown Thread needs to know about it and about the viewer. */

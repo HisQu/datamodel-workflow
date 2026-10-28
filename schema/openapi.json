@@ -10045,7 +10045,9 @@
       "OpenTurnBody": {
         "additionalProperties": false,
         "properties": {
+          "executor": {"$ref": "#/components/schemas/TurnExecutor"},
           "request_entry": {"title": "Request Entry", "type": "integer"},
+          "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -10062,7 +10064,15 @@
           "turn_id": {"title": "Turn Id", "type": "string"},
           "turn_kind": {"$ref": "#/components/schemas/TurnKind"}
         },
-        "required": ["turn_id", "state", "turn_kind", "step_key", "request_entry"],
+        "required": [
+          "turn_id",
+          "state",
+          "turn_kind",
+          "executor",
+          "step_key",
+          "request_entry",
+          "requested_at"
+        ],
         "title": "OpenTurnBody",
         "type": "object"
       },
@@ -17566,6 +17576,12 @@
         ],
         "title": "TurnCapabilityBasis",
         "type": "object"
+      },
+      "TurnExecutor": {
+        "description": "What runs a turn: the host's agent, or a pinned tool on the host's PC or the server\n(processes.md P-1). A tool turn has no agent, so nobody says \"Agent working\" for it.",
+        "enum": ["agent", "tool"],
+        "title": "TurnExecutor",
+        "type": "string"
       },
       "TurnFinishedPayload": {
         "additionalProperties": false,

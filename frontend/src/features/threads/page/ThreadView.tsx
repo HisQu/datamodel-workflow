@@ -83,8 +83,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, stepKey: overview.openTurn.stepKey }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, stepKey: liveOpenTurn.step_key };
+      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt }
+      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at };
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.

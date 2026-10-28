@@ -795,6 +795,14 @@ export type AttachedConnector = string | null;
 export type ConnectorOnline = boolean;
 export type Host1 = string;
 export type LastEntryNumber1 = number;
+/**
+ * Who runs it: the agent, or a tool (no agent works on a tool step).
+ */
+export type TurnExecutor = "agent" | "tool";
+/**
+ * When it was requested: what the step's elapsed time counts from.
+ */
+export type RequestedAt = string;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
 export type StepKey7 = string | null;
@@ -1864,6 +1872,8 @@ export interface ThreadStateMessage {
   workflow_progress: WorkflowProgress;
 }
 export interface OpenTurnState {
+  executor: TurnExecutor;
+  requested_at: RequestedAt;
   /**
    * `None` while the turn's record is being written.
    */

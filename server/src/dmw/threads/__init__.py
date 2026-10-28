@@ -75,6 +75,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
     PERSON_PLACEMENT_EVENTS,
     PlacementEvent,
@@ -358,6 +359,7 @@ __all__ = [
     "ToolUploads",
     "ToolValueOutput",
     "TurnCapabilityBasis",
+    "TurnExecutor",
     "TurnFit",
     "TurnKind",
     "TurnOutcome",

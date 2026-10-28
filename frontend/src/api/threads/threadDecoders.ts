@@ -32,6 +32,7 @@ import {
 export type ThreadState = ApiSchema<"ThreadState">;
 export type TurnState = ApiSchema<"TurnState">;
 export type TurnKind = ApiSchema<"TurnKind">;
+export type TurnExecutor = ApiSchema<"TurnExecutor">;
 export type StepProgressState = ApiSchema<"StepProgressState">;
 export type HostOfferState = ApiSchema<"HostOfferState">;
 
@@ -46,6 +47,7 @@ export const TURN_STATES = enumMembers<TurnState>({
   cancelled: true,
 });
 const TURN_KINDS = enumMembers<TurnKind>({ reply: true, step: true });
+export const TURN_EXECUTORS = enumMembers<TurnExecutor>({ agent: true, tool: true });
 export const STEP_PROGRESS_STATES = enumMembers<StepProgressState>({
   not_due: true,
   due: true,
@@ -68,8 +70,12 @@ export interface OpenTurn {
   /** `null` while the server writes the turn's record. */
   readonly state: TurnState | null;
   readonly turnKind: TurnKind;
+  /** Who runs it: the agent, or a tool. */
+  readonly executor: TurnExecutor;
   readonly stepKey: string | null;
   readonly requestEntry: number;
+  /** When it was requested: what its elapsed time counts from. */
+  readonly requestedAt: string;
 }
 
 /** `GET /threads/{id}`: everything the page header and the composer need. */
@@ -328,8 +334,10 @@ function decodeOpenTurn(turn: JsonObject): OpenTurn {
     turnId: readString(turn, "turn_id"),
     state: turn["state"] === null ? null : readOneOf(turn, "state", TURN_STATES),
     turnKind: readOneOf(turn, "turn_kind", TURN_KINDS),
+    executor: readOneOf(turn, "executor", TURN_EXECUTORS),
     stepKey: readNullableString(turn, "step_key"),
     requestEntry: readInteger(turn, "request_entry"),
+    requestedAt: readString(turn, "requested_at"),
   };
 }
 

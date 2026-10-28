@@ -10331,8 +10331,14 @@ export interface components {
         };
         /** OpenTurnBody */
         OpenTurnBody: {
+            executor: components["schemas"]["TurnExecutor"];
             /** Request Entry */
             request_entry: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
             state: components["schemas"]["TurnState"] | null;
             /** Step Key */
             step_key: string | null;
@@ -14873,6 +14879,13 @@ export interface components {
             /** Requirements */
             requirements: components["schemas"]["RequirementBasis"][];
         };
+        /**
+         * TurnExecutor
+         * @description What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
+         *     (processes.md P-1). A tool turn has no agent, so nobody says "Agent working" for it.
+         * @enum {string}
+         */
+        TurnExecutor: "agent" | "tool";
         /**
          * TurnFinishedPayload
          * @description The result of a turn, appended once (key `turn-finished:<turn id>`).

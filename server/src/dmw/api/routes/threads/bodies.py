@@ -36,6 +36,7 @@ from dmw.threads import (
     ThreadOverview,
     ThreadSettings,
     ThreadState,
+    TurnExecutor,
     TurnKind,
     TurnRecord,
     TurnState,
@@ -311,8 +312,11 @@ class OpenTurnBody(_Body):
     turn_id: str
     state: TurnState | None
     turn_kind: TurnKind
+    executor: TurnExecutor
+    """Who runs it: the agent, or a tool (no agent works on a tool step)."""
     step_key: str | None
     request_entry: int
+    requested_at: datetime
 
 
 class ThreadBody(_Body):
@@ -374,8 +378,10 @@ class ThreadBody(_Body):
                     turn_id=open_turn.turn_id,
                     state=overview.open_turn.state if overview.open_turn is not None else None,
                     turn_kind=open_turn.turn_kind,
+                    executor=open_turn.executor,
                     step_key=open_turn.step_key,
                     request_entry=open_turn.request_entry,
+                    requested_at=open_turn.requested_at,
                 )
                 if open_turn is not None
                 else None

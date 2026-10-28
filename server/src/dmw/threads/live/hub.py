@@ -290,7 +290,9 @@ class LiveHub:
                         turn_id=open_turn.turn_id,
                         state=overview.open_turn.state if overview.open_turn is not None else None,
                         turn_kind=open_turn.turn_kind.value,
+                        executor=open_turn.executor,
                         step_key=open_turn.step_key,
+                        requested_at=open_turn.requested_at,
                     )
                     if open_turn is not None
                     else None

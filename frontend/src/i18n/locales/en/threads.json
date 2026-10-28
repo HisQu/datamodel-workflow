@@ -793,6 +793,7 @@
     "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated"},
     "tools": "Tools"
   },
+  "turnActivity": {"toolRunning": "Tool running"},
   "turnStates": {
     "cancelled": "Cancelled",
     "cancelling": "Cancelling",

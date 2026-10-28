@@ -7,8 +7,9 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
+import { turnActivityKey } from "../status/turnActivity";
 
-/** The agent's open turn: what state it is in, and cancelling it (T-4 turn machine). */
+/** The open turn: what state it is in, and cancelling it (T-4 turn machine). */
 export default function TurnControls() {
   const { t } = useTranslation();
   const { threadId, openTurn, stepName } = useThreadContext();
@@ -33,7 +34,7 @@ export default function TurnControls() {
     <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
       <SpinnerIcon className="h-3.5 w-3.5" />
       <span className="app-text min-w-0 flex-1">
-        {t(`threads.turnStates.${openTurn.state ?? "queued"}`)}
+        {t(turnActivityKey(openTurn))}
         {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
       </span>
       <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
