@@ -15,6 +15,7 @@ from dmw.kernel.refs import SegmentPath, SegmentStep
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.search.attached import DocumentAttachments
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
@@ -111,6 +112,17 @@ class CorpusSearchResult:
     corpus_versions: tuple[CollectionVersionRef, ...]
     """The versions searched, each once."""
     hits: tuple[CorpusSearchHit, ...]
+    attachments: Mapping[ItemId, DocumentAttachments]
+    """What is attached to the hits' documents; one with nothing attached is left out."""
+
+
+@dataclass(frozen=True, slots=True)
+class AttachedListing:
+    """A page of documents with what is attached to them."""
+
+    listing: DocumentListing
+    attachments: Mapping[ItemId, DocumentAttachments]
+    """One with nothing attached is left out."""
 
 
 def segment_paths(root_segment: Segment) -> list[SegmentPath]:

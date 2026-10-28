@@ -1,0 +1,239 @@
+"""What is attached to a corpus document, and the filters DMW's one search and the
+document lists take over it (F88, F91; carry-over CO-12, amended 28 Oct).
+
+The ideas are Simeon's (`legacy/dmw/datamodel-workflow` at `7d072dff`, `routes/regests.py`;
+`HisQu/MongoDBAPI` `feature/regest_search` at `81a2cf6c`, `ontologies.py`): a hit shows its
+most developed form, and documents are filtered by the annotation labels and the ontology
+terms attached to them, every one named required. They are re-implemented generically:
+
+- Kinds are the DMW process ontology's classes, never a corpus's own segment types:
+  `dmwp:Annotation` for annotations, `dmwp:ExtractionResult` for statements extracted from
+  the document. The ontology orders them by `dmwp:developmentStage`; a document's most
+  developed form is its kind of the highest stage, or nothing attached (v1's ontology,
+  annotated and raw regests). Their states are the ontology's `dmwp:AttachmentState`s.
+- Labels are named by their label list and key, so two lists' labels never merge.
+- Terms are the model terms the data uses: the classes and properties of its statements,
+  and the terms its labels stand for (the label list's `ontology_terms`).
+
+Only data in the project, accepted or proposed, counts; rejected, withdrawn and superseded
+data is not attached.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final, Self, override
+
+from dmw.content.process.graph.vocabulary import DMWP
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping, Sequence
+
+    from dmw.kernel.rdf import Iri
+
+
+class AttachedKind(StrEnum):
+    """A kind of data attached to documents, by its class in the DMW process ontology."""
+
+    ANNOTATION = "Annotation"
+    EXTRACTION_RESULT = "ExtractionResult"
+
+    @property
+    def iri(self) -> Iri:
+        return DMWP.term(self.value)
+
+    @classmethod
+    def of_iri(cls, iri: str) -> AttachedKind:
+        for kind in cls:
+            if kind.iri.value == iri:
+                return kind
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Attached data is an annotation or an extraction result of the DMW process ontology.",
+            details={"field": "attached", "allowed": [kind.iri.value for kind in cls]},
+        )
+
+
+def _development_order() -> tuple[AttachedKind, ...]:
+    stages = DMWP.development_stages
+    missing = [kind.value for kind in AttachedKind if kind.value not in stages]
+    if missing:
+        message = f"dmwp:{', dmwp:'.join(missing)} has no dmwp:developmentStage."
+        raise DmwError(ErrorCode.INTERNAL_ERROR, message)
+    return tuple(sorted(AttachedKind, key=lambda kind: stages[kind.value], reverse=True))
+
+
+DEVELOPMENT_ORDER: Final = _development_order()
+"""The kinds from the most developed to the least, as the ontology orders them."""
+
+
+class AttachedState(StrEnum):
+    ACCEPTED = "Accepted"
+    """Part of the project's data: merged, or accepted by its curators."""
+    PROPOSED = "Proposed"
+    """Waiting for its curators."""
+
+    @property
+    def iri(self) -> Iri:
+        return DMWP.term(self.value)
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class LabelRef:
+    """A label of a label list item, whichever version of the list a set used."""
+
+    label_list: ItemId
+    key: str
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.label_list}#{self.key}"
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        label_list, separator, key = text.partition("#")
+        if not separator or not key:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A label is named `<label list item ID>#<key>`.",
+                details={"field": "label"},
+            )
+        return cls(ItemId.parse(label_list), key)
+
+
+@dataclass(frozen=True, slots=True)
+class AttachedData:
+    """One set of data attached to documents: a content annotation set, or one result
+    recorded in knowledge data."""
+
+    documents: frozenset[ItemId]
+    kind: AttachedKind
+    state: AttachedState
+    labels: frozenset[LabelRef]
+    terms: frozenset[str]
+    """IRIs of the model terms it uses."""
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentAttachments:
+    """What is attached to one document, over all its versions."""
+
+    states: Mapping[AttachedKind, AttachedState]
+    """Each attached kind's state: accepted when any of its data is."""
+    labels: frozenset[LabelRef]
+    terms: frozenset[str]
+
+    @property
+    def forms(self) -> tuple[tuple[AttachedKind, AttachedState], ...]:
+        """The attached kinds, the most developed first: the first is the document's
+        most developed form."""
+        return tuple((kind, self.states[kind]) for kind in DEVELOPMENT_ORDER if kind in self.states)
+
+
+def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, DocumentAttachments]:
+    states: dict[ItemId, dict[AttachedKind, AttachedState]] = {}
+    labels: dict[ItemId, set[LabelRef]] = {}
+    terms: dict[ItemId, set[str]] = {}
+    for data in attached:
+        for document in data.documents:
+            held = states.setdefault(document, {})
+            if held.get(data.kind) is not AttachedState.ACCEPTED:
+                held[data.kind] = data.state
+            labels.setdefault(document, set()).update(data.labels)
+            terms.setdefault(document, set()).update(data.terms)
+    return {
+        document: DocumentAttachments(
+            states=kinds, labels=frozenset(labels[document]), terms=frozenset(terms[document])
+        )
+        for document, kinds in states.items()
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class AttachedWith:
+    """Documents with every kind, label and term named attached."""
+
+    kinds: frozenset[AttachedKind]
+    labels: frozenset[LabelRef]
+    terms: frozenset[str]
+    accepted_only: bool
+    """Count only accepted data."""
+
+
+@dataclass(frozen=True, slots=True)
+class NothingAttached:
+    """Documents with nothing attached (with `accepted_only`, nothing accepted)."""
+
+    accepted_only: bool
+
+
+type AttachedFilter = AttachedWith | NothingAttached
+
+
+@dataclass(frozen=True, slots=True)
+class OnlyDocuments:
+    """Search or list only these documents."""
+
+    item_ids: frozenset[ItemId]
+
+
+@dataclass(frozen=True, slots=True)
+class ExceptDocuments:
+    """Search or list every document but these."""
+
+    item_ids: frozenset[ItemId]
+
+
+type DocumentRestriction = OnlyDocuments | ExceptDocuments
+
+
+def restriction_of(attached: Sequence[AttachedData], wanted: AttachedFilter) -> DocumentRestriction:
+    """Which documents `wanted` leaves, as the engines and the entry index take it."""
+    counted = attachments_by_document(
+        data
+        for data in attached
+        if not wanted.accepted_only or data.state is AttachedState.ACCEPTED
+    )
+    if isinstance(wanted, NothingAttached):
+        return ExceptDocuments(frozenset(counted))
+    return OnlyDocuments(
+        frozenset(
+            document
+            for document, attachments in counted.items()
+            if wanted.kinds <= attachments.states.keys()
+            and wanted.labels <= attachments.labels
+            and wanted.terms <= attachments.terms
+        )
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class AttachedChoices:
+    """What a filter can name in a project, each with how many documents have it."""
+
+    forms: Mapping[AttachedKind, int]
+    """Documents by their most developed form."""
+    labels: Mapping[LabelRef, int]
+    terms: Mapping[str, int]
+
+
+def choices_of(attached: Sequence[AttachedData]) -> AttachedChoices:
+    by_document = attachments_by_document(attached).values()
+    forms: dict[AttachedKind, int] = {}
+    labels: dict[LabelRef, int] = {}
+    terms: dict[str, int] = {}
+    for attachments in by_document:
+        most_developed, _ = attachments.forms[0]
+        forms[most_developed] = forms.get(most_developed, 0) + 1
+        for label in attachments.labels:
+            labels[label] = labels.get(label, 0) + 1
+        for term in attachments.terms:
+            terms[term] = terms.get(term, 0) + 1
+    return AttachedChoices(
+        forms={kind: forms[kind] for kind in DEVELOPMENT_ORDER if kind in forms},
+        labels=dict(sorted(labels.items())),
+        terms=dict(sorted(terms.items())),
+    )

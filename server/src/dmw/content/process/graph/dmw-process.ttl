@@ -822,6 +822,58 @@ dmwp:Withdrawn a owl:NamedIndividual , dmwp:LifecycleState ;
         "ex:items/prompt-bad dmwp:lifecycle dmwp:Withdrawn . Er erfand Orte."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+# ---------------------------------------------------------------- data attached to documents (F88, F91)
+#
+# What the search and the document lists filter by: the kinds of data attached to a document,
+# how developed each kind is, and the state it is in. Read by the server's search, not
+# written into the process graph.
+
+dmwp:developmentStage a owl:AnnotationProperty ;
+    rdfs:label "development stage"@en , "Ausarbeitungsstufe"@de ;
+    obo:IAO_0000115 "How far data attached to a document has developed it: a higher stage is more developed, and a document's most developed form is its data of the highest stage."@en ,
+        "Wie weit an ein Dokument angehängte Daten es ausgearbeitet haben: Eine höhere Stufe ist weiter ausgearbeitet, und die am weitesten ausgearbeitete Form eines Dokuments sind seine Daten der höchsten Stufe."@de ;
+    obo:IAO_0000112 "dmwp:ExtractionResult dmwp:developmentStage 2 . A document with extracted statements is shown as modelled, even if it is also annotated."@en ,
+        "dmwp:ExtractionResult dmwp:developmentStage 2 . Ein Dokument mit extrahierten Aussagen gilt als modelliert, auch wenn es auch annotiert ist."@de ;
+    skos:scopeNote "On data classes, as an annotation, so the classes stay OWL 2 DL. A document without such data is in its raw form; that form is no class of its own."@en ,
+        "An Datenklassen, als Annotation, damit die Klassen OWL 2 DL bleiben. Ein Dokument ohne solche Daten ist in seiner Rohform; diese Form ist keine eigene Klasse."@de ;
+    rdfs:comment "v1's raw, annotated and ontology regests; Simeon's regest search (carry-over CO-12)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:Annotation dmwp:developmentStage 1 .
+
+dmwp:ExtractionResult dmwp:developmentStage 2 .
+
+dmwp:AttachmentState a owl:Class ;
+    rdfs:subClassOf schema:DefinedTerm ;
+    rdfs:label "state of attached data"@en , "Status angehängter Daten"@de ;
+    obo:IAO_0000115 "Whether data attached to a document is part of the project's data or waits for its curators."@en ,
+        "Ob an ein Dokument angehängte Daten Teil der Projektdaten sind oder auf ihre Kurator:innen warten."@de ;
+    obo:IAO_0000112 "dmwp:Proposed a dmwp:AttachmentState . One of two states."@en ,
+        "dmwp:Proposed a dmwp:AttachmentState . Einer von zwei Status."@de ;
+    skos:scopeNote "Rejected, withdrawn and superseded data is no longer attached, so it has no state here. Not an item's lifecycle state."@en ,
+        "Abgelehnte, zurückgezogene und ersetzte Daten sind nicht mehr angehängt und haben hier keinen Status. Kein Lebenszyklusstatus eines Elements."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:Accepted a owl:NamedIndividual , dmwp:AttachmentState ;
+    rdfs:label "accepted"@en , "angenommen"@de ;
+    obo:IAO_0000115 "Part of the project's data: merged into its content, or accepted by its curators."@en ,
+        "Teil der Projektdaten: in seine Inhalte übernommen oder von seinen Kurator:innen angenommen."@de ;
+    obo:IAO_0000112 "ex:items/annotations-run-4/v1 is merged on main, so its annotations are accepted."@en ,
+        "ex:items/annotations-run-4/v1 ist auf main übernommen, also sind seine Annotationen angenommen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:Proposed a owl:NamedIndividual , dmwp:AttachmentState ;
+    rdfs:label "proposed"@en , "vorgeschlagen"@de ;
+    obo:IAO_0000115 "Waiting for the project's curators: in an open change set, or a result not yet decided."@en ,
+        "Wartet auf die Kurator:innen des Projekts: in einem offenen Änderungssatz oder ein noch nicht entschiedenes Ergebnis."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/statements waits in its acceptance step, so its statements are proposed."@en ,
+        "ex:threads/t5/values/statements wartet in seinem Annahmeschritt, also sind seine Aussagen vorgeschlagen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
 # ---------------------------------------------------------------- object properties
 
 dmwp:versionOf a owl:ObjectProperty ;

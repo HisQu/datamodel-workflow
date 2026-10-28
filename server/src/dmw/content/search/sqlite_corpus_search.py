@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
@@ -25,6 +26,7 @@ from dmw.content.search.rank_fusion import fuse_by_reciprocal_rank
 from dmw.content.search.segment_texts import own_segment_texts
 from dmw.content.search.sqlite_files import (
     prepare_tables,
+    restriction_condition,
     table_names,
     write_transaction,
 )
@@ -36,6 +38,7 @@ if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Callable, Sequence
 
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument, SearchedCorpus
     from dmw.content.search.query import AllTerms, SearchQuery
     from dmw.content.search.sqlite_files import CorpusIndexFiles
@@ -75,7 +78,7 @@ SELECT text_rows.blob, document_texts.rank
 FROM document_texts JOIN text_rows ON text_rows.row_id = document_texts.rowid
 WHERE document_texts MATCH ?
   AND EXISTS (SELECT 1 FROM version_documents
-              WHERE commit_id = ? AND version_documents.blob = text_rows.blob)
+              WHERE commit_id = ? AND version_documents.blob = text_rows.blob){restricted}
 ORDER BY document_texts.rank
 LIMIT ?
 """
@@ -84,10 +87,13 @@ SELECT text_rows.blob, typed_texts.rank
 FROM typed_texts JOIN text_rows ON text_rows.row_id = typed_texts.rowid
 WHERE typed_texts MATCH ? AND text_rows.segment_type = ?
   AND EXISTS (SELECT 1 FROM version_documents
-              WHERE commit_id = ? AND version_documents.blob = text_rows.blob)
+              WHERE commit_id = ? AND version_documents.blob = text_rows.blob){restricted}
 ORDER BY typed_texts.rank
 LIMIT ?
 """
+_ROW_ITEM: Final = (
+    "(SELECT item_id FROM indexed_documents WHERE indexed_documents.blob = text_rows.blob)"
+)
 _DESCRIPTION: Final = SearchEngineDescription(SearchEngine.SQLITE_FTS5, frozenset())
 
 
@@ -111,13 +117,14 @@ class SqliteCorpusSearch:
         *,
         segment_type: str | None,
         limit: int,
+        restriction: DocumentRestriction | None = None,
     ) -> list[DocumentMatch]:
         expression = _fts5_query(query)
+        searched = _Searched(expression, segment_type, restriction, limit)
 
         def search_each() -> list[list[DocumentMatch]]:
             return [
-                self._search_one(corpus.version, corpus.documents, expression, segment_type, limit)
-                for corpus in corpora
+                self._search_one(corpus.version, corpus.documents, searched) for corpus in corpora
             ]
 
         return fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
@@ -126,18 +133,29 @@ class SqliteCorpusSearch:
         self,
         version: CollectionVersionRef,
         documents: Callable[[], Sequence[IndexedDocument]],
-        expression: str,
-        segment_type: str | None,
-        limit: int,
+        searched: _Searched,
     ) -> list[DocumentMatch]:
         commit = str(version.commit)
+        restricted, restriction_parameters = restriction_condition(_ROW_ITEM, searched.restriction)
         with self._files.open(version.collection_id, _prepare_schema) as connection:
             _index_version(connection, commit, documents)
             ranked = connection.execute(
                 *(
-                    (_SEARCH_DOCUMENTS, (expression, commit, limit))
-                    if segment_type is None
-                    else (_SEARCH_TYPED, (expression, segment_type, commit, limit))
+                    (
+                        _SEARCH_DOCUMENTS.format(restricted=restricted),
+                        (searched.expression, commit, *restriction_parameters, searched.limit),
+                    )
+                    if searched.segment_type is None
+                    else (
+                        _SEARCH_TYPED.format(restricted=restricted),
+                        (
+                            searched.expression,
+                            searched.segment_type,
+                            commit,
+                            *restriction_parameters,
+                            searched.limit,
+                        ),
+                    )
                 )
             ).fetchall()
             placeholders = ", ".join("?" * len(ranked))
@@ -157,6 +175,14 @@ class SqliteCorpusSearch:
             )
             for blob, rank in ranked
         ]
+
+
+@dataclass(frozen=True, slots=True)
+class _Searched:
+    expression: str
+    segment_type: str | None
+    restriction: DocumentRestriction | None
+    limit: int
 
 
 def _fts5_query(query: SearchQuery) -> str:

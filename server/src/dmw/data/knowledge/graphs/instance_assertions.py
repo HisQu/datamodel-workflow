@@ -36,6 +36,23 @@ if TYPE_CHECKING:
     from dmw.kernel.rdf import Term
 
 
+def model_terms_of(facts: ExtractionFacts) -> frozenset[Iri]:
+    """The model terms a result uses (F88's term filter): the classes its individuals are
+    typed with and the properties of its statements; for annotations, the terms their
+    labels stand for in the label list version."""
+    if facts.instance_data is None:
+        return frozenset(Iri(term) for label in facts.labels for term in label.ontology_terms)
+    terms: set[Iri] = set()
+    for statement in facts.instance_data.statements:
+        for line in statement.triples:
+            _, predicate, value = read_ntriples(line)
+            if predicate != RDF_TYPE:
+                terms.add(predicate)
+            elif isinstance(value, Iri):
+                terms.add(value)
+    return frozenset(terms)
+
+
 def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tuple[Iri, Iri, Term]]]:
     """Each statement's triples, with every `entity:<local>` replaced by the stable IRI of
     its lineage's first result (Q-118 (b))."""

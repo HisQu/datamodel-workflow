@@ -10,10 +10,11 @@ from http import HTTPStatus
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.request_body import bounded_import_body
+from dmw.api.routes.content.attached_bodies import AttachedFilterFields
 from dmw.api.routes.content.bodies import (
     CorpusBody,
     CorpusCreationBody,
@@ -29,7 +30,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content.public.corpus import CorpusImportRequest
+from dmw.content.public.corpus import CorpusImportRequest, EntryOrder
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -42,11 +43,13 @@ PageOffset = Annotated[int, Query(ge=0)]
 PageSize = Annotated[int, Query(ge=1, description="At most content.maximum_listed_items.")]
 
 
-class EntryListingQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class EntryListingQuery(AttachedFilterFields):
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1)
-    query: str | None = None
+    query: str | None = Field(default=None, description="Words in the entries' keys or titles.")
+    order: EntryOrder = Field(
+        default=EntryOrder.CREATION, description="`creation` (the corpus's order) or `key`."
+    )
 
 
 @corpora_router.post(
@@ -161,7 +164,7 @@ async def list_versions(
 
 @corpora_router.get(
     "/corpora/{corpus_id}/versions/{commit}/documents",
-    summary="One page of the documents in a corpus version, in creation order",
+    summary="One page of the documents in a corpus version, with what is attached to each",
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_documents(
@@ -175,14 +178,14 @@ async def list_documents(
         corpus, GitObjectId.parse(commit)
     )
     reference = CollectionVersionRef(collection_id=corpus, commit=version.reference.commit)
-    if search.query is not None and search.query.strip():
-        listing = await caller.content.corpora.search_entries(
-            reference, search.query, offset=search.offset, limit=search.limit
-        )
-    else:
-        listing = await caller.content.corpora.list_documents(
-            reference, offset=search.offset, limit=search.limit
-        )
+    listing = await caller.content.document_attachments.list_documents(
+        reference,
+        query=search.query or "",
+        attached=search.attached_filter(),
+        order=search.order,
+        offset=search.offset,
+        limit=search.limit,
+    )
     return DocumentListingBody.of(listing)
 
 

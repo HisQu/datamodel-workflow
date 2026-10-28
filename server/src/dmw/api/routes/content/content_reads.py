@@ -11,6 +11,12 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
+from dmw.api.routes.content.attached_bodies import (
+    AttachedChoicesBody,
+    AttachedFilterFields,
+    AttachedFormBody,
+    attached_forms,
+)
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.content.public.corpus import CorpusSearchResult, SearchEngineDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -26,7 +32,7 @@ class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
-class CorpusSearchQuery(_Body):
+class CorpusSearchQuery(AttachedFilterFields):
     query: str = Field(
         min_length=1,
         description='Words, all required; `"…"` a phrase within one segment; `OR` between '
@@ -51,6 +57,9 @@ class CorpusSearchHitBody(_Body):
     document_key: str
     snippet: str
     score: float
+    attached: list[AttachedFormBody] = Field(
+        description="Data attached to the document, the most developed first; empty if raw."
+    )
 
 
 class SearchEngineBody(_Body):
@@ -83,6 +92,7 @@ class CorpusSearchResultBody(_Body):
                     document_key=hit.document_key,
                     snippet=hit.snippet,
                     score=hit.score,
+                    attached=attached_forms(result.attachments.get(hit.document.item_id)),
                 )
                 for hit in result.hits
             ],
@@ -106,7 +116,11 @@ async def search_corpora(
             corpus_versions=[], engine=SearchEngineBody.of(search_service.engine), hits=[]
         )
     result = await search_service.search(
-        versions, search.query, segment_type=search.segment_type, limit=search.limit
+        versions,
+        search.query,
+        segment_type=search.segment_type,
+        limit=search.limit,
+        attached=search.attached_filter(),
     )
     return CorpusSearchResultBody.of(result, search_service.engine)
 
@@ -138,3 +152,14 @@ async def _searched_versions(
 )
 async def read_search_engine(caller: Caller) -> SearchEngineBody:
     return SearchEngineBody.of(caller.content.corpus_search.engine)
+
+
+@content_reads_router.get(
+    "/projects/{project_id}/attached-data",
+    summary="What the attached-data filters can name in the project, with document counts",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_attached_choices(project_id: str, caller: Caller) -> AttachedChoicesBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    return AttachedChoicesBody.of(await caller.content.document_attachments.choices(project))

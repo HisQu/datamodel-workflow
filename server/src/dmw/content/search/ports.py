@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.content.domain.documents import CorpusDocument, DocumentListing
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.query import SearchQuery
     from dmw.kernel.config import SearchEngine
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
@@ -74,15 +75,25 @@ class CorpusSearch(Protocol):
         *,
         segment_type: str | None,
         limit: int,
+        restriction: DocumentRestriction | None = None,
     ) -> list[DocumentMatch]:
         """Documents of `corpora` that match `query`, best first, at most `limit`.
 
         A document matches when one alternative's every term occurs in it, in any of its
         segments; a phrase stands within one segment. With `segment_type`, only segments of
-        that type count. A version is indexed on its first search; a document blob indexed
-        for one version is reused by the others. The caller checks `query` against
-        `description.features` first."""
+        that type count; with `restriction`, only the documents it leaves (an
+        `OnlyDocuments` is never empty). A version is indexed on its first search; a
+        document blob indexed for one version is reused by the others. The caller checks
+        `query` against `description.features` first."""
         ...
+
+
+class EntryOrder(StrEnum):
+    """How a page of entries is ordered."""
+
+    CREATION = "creation"
+    """By item ID, a UUIDv7: the order the corpus received them."""
+    KEY = "key"
 
 
 class CorpusEntryIndex(Protocol):
@@ -99,7 +110,7 @@ class CorpusEntryIndex(Protocol):
         imports keep one version's entries. Selecting it later indexes it again."""
         ...
 
-    def search_entries(
+    def search_entries(  # noqa: PLR0913 - one version, its reader and the page's terms
         self,
         corpus_version: CollectionVersionRef,
         documents: Callable[[], Sequence[IndexedDocument]],
@@ -107,6 +118,9 @@ class CorpusEntryIndex(Protocol):
         query: str,
         offset: int,
         limit: int,
+        restriction: DocumentRestriction | None = None,
+        order: EntryOrder = EntryOrder.CREATION,
     ) -> DocumentListing:
-        """A bounded page of key/title matches; exact keys take precedence."""
+        """A bounded page of key/title matches; exact keys take precedence. A blank
+        `query` lists every entry `restriction` leaves."""
         ...

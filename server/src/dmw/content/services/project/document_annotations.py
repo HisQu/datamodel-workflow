@@ -73,6 +73,15 @@ class DocumentAnnotationSets:
     ) -> list[DocumentAnnotationSet]:
         """The merged sets first, then the proposed ones, newest change set first. A project
         without content yet has none."""
+        return [
+            found
+            for found in await self.of_project(project_id)
+            if _names_document(found.content, document_id)
+        ]
+
+    async def of_project(self, project_id: ProjectId) -> list[DocumentAnnotationSet]:
+        """Every set in the project, merged first, then proposed, newest change set first:
+        what is attached to its documents (`attached.py`)."""
         context = self._context
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
@@ -95,11 +104,7 @@ class DocumentAnnotationSets:
                 for record in open_change_sets
                 for stored in _changed_artifacts(store, record)
             ]
-            return [
-                found
-                for found in (*merged, *proposed)
-                if found is not None and _names_document(found.content, document_id)
-            ]
+            return [found for found in (*merged, *proposed) if found is not None]
 
         return await in_worker_thread(read)
 
@@ -171,11 +176,47 @@ def _annotation_set(
     )
 
 
-def _names_document(content: JsonValue, document_id: ItemId) -> bool:
-    """Whether the set annotates a version of the document, alone or in a batch."""
+@dataclass(frozen=True, slots=True)
+class AnnotatedDocuments:
+    """What a set's content says it annotates. The content is the Thread's set as it was
+    proposed; B stores it unchecked, so what is not a reference is left out."""
+
+    documents: frozenset[ItemId]
+    """The documents of the versions it annotates, alone or in a batch."""
+    label_list: VersionRef | None
+    labels: frozenset[str]
+    """The label keys its annotations use."""
+
+
+def annotated_documents(content: JsonValue) -> AnnotatedDocuments:
     if not isinstance(content, dict):
-        return False
-    documents = content.get("documents")
-    named = [content.get("document"), *(documents if isinstance(documents, list) else [])]
-    prefix = f"{document_id}@"
-    return any(isinstance(reference, str) and reference.startswith(prefix) for reference in named)
+        return AnnotatedDocuments(frozenset(), None, frozenset())
+    listed = content.get("documents")
+    named = [content.get("document"), *(listed if isinstance(listed, list) else [])]
+    annotations = content.get("annotations")
+    labels = frozenset(
+        label
+        for annotation in (annotations if isinstance(annotations, list) else [])
+        if isinstance(annotation, dict) and isinstance(label := annotation.get("label"), str)
+    )
+    label_list = _version_ref(content.get("label_list"))
+    return AnnotatedDocuments(
+        documents=frozenset(
+            reference.item_id for reference in map(_version_ref, named) if reference is not None
+        ),
+        label_list=label_list,
+        labels=labels,
+    )
+
+
+def _names_document(content: JsonValue, document_id: ItemId) -> bool:
+    return document_id in annotated_documents(content).documents
+
+
+def _version_ref(value: JsonValue) -> VersionRef | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return VersionRef.parse(value)
+    except DmwError:
+        return None

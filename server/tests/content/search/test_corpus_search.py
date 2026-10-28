@@ -11,7 +11,18 @@ import pytest
 import pytest_asyncio
 
 from dmw.content import build_content_module_from_parts, light_search_adapters
-from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.corpus import (
+    AttachedData,
+    AttachedKind,
+    AttachedState,
+    AttachedWith,
+    CorpusImportRecord,
+    CorpusImportRequest,
+    EntryOrder,
+    ImportMode,
+    LabelRef,
+    NothingAttached,
+)
 from dmw.content.search.mongo_corpus_search import (
     DOCUMENTS_COLLECTION,
     VERSIONS_COLLECTION,
@@ -19,7 +30,7 @@ from dmw.content.search.mongo_corpus_search import (
 )
 from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import SearchIndexDefinition
 from dmw.kernel.refs import SegmentPath
 from dmw.threads import ThreadsStepCatalogue
@@ -39,7 +50,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.domain.segmentation import SegmentationConfiguration
-    from dmw.content.public.corpus import CorpusSearchResult
+    from dmw.content.public.corpus import AttachedFilter, CorpusSearchResult
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.kernel.refs import CollectionVersionRef
@@ -58,17 +69,32 @@ pytestmark = pytest.mark.asyncio
     ]
 )
 async def search_module(
-    request: pytest.FixtureRequest, settings: DmwSettings, tmp_path: Path
+    request: pytest.FixtureRequest, settings: DmwSettings, tmp_path: Path, recorded: Recorded
 ) -> AsyncIterator[ContentModule]:
     if request.param == LIGHT:
-        async with _module(settings, connection=None) as module:
+        async with _module(settings, connection=None, recorded=recorded) as module:
             yield module
         return
     mongo_settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(mongo_settings) as connection:
         await _require_mongot(connection)
-        async with _module(mongo_settings, connection=connection) as module:
+        async with _module(mongo_settings, connection=connection, recorded=recorded) as module:
             yield module
+
+
+class Recorded:
+    """Module D's port: the results a test records on documents."""
+
+    def __init__(self) -> None:
+        self.data: list[AttachedData] = []
+
+    async def attached_to_documents(self, project_id: ProjectId) -> list[AttachedData]:  # noqa: ARG002 - one project per test
+        return self.data
+
+
+@pytest.fixture
+def recorded() -> Recorded:
+    return Recorded()
 
 
 async def _require_mongot(connection: DatabaseConnection) -> None:
@@ -96,9 +122,12 @@ def _adapters(settings: DmwSettings, connection: DatabaseConnection | None) -> d
 
 
 class _module:  # noqa: N801 - used as `async with _module(...)`
-    def __init__(self, settings: DmwSettings, *, connection: DatabaseConnection | None) -> None:
+    def __init__(
+        self, settings: DmwSettings, *, connection: DatabaseConnection | None, recorded: Recorded
+    ) -> None:
         self._settings = settings
         self._connection = connection
+        self._recorded = recorded
         self._engine = build_check_engine(settings.data.checks)
 
     async def __aenter__(self) -> ContentModule:
@@ -112,6 +141,7 @@ class _module:  # noqa: N801 - used as `async with _module(...)`
             iri_base=self._settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),
+            recorded_results=self._recorded,
             **_adapters(self._settings, self._connection),  # type: ignore[arg-type]
         )
 
@@ -250,3 +280,99 @@ async def test_queries_without_a_word_or_corpus_are_refused(search_module: Conte
     with pytest.raises(DmwError) as no_corpus:
         await _keys(search_module, [], "cleric")
     assert no_corpus.value.code is ErrorCode.INVALID_VALUE
+
+
+_MODEL: Final = "https://dmw.example.org/model#"
+
+
+async def test_the_search_and_the_lists_filter_by_the_data_attached(
+    search_module: ContentModule, recorded: Recorded
+) -> None:
+    """F88, F91 and Simeon's search (CO-12): every kind, label and term named is required;
+    `NothingAttached` is v1's raw regests; each hit and entry shows its most developed form
+    first, as the process ontology orders the kinds."""
+    register = await _corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    labels = ItemId.generate()
+    person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
+    recorded.data = [
+        _data(ids["1/1"], AttachedKind.ANNOTATION, AttachedState.ACCEPTED, {person, place}),
+        _data(ids["1/1"], AttachedKind.EXTRACTION_RESULT, AttachedState.PROPOSED, terms={"holds"}),
+        _data(ids["1/2"], AttachedKind.ANNOTATION, AttachedState.PROPOSED, {person}),
+    ]
+
+    async def keys(query: str, attached: AttachedFilter) -> list[str]:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=None, limit=10, attached=attached
+        )
+        return sorted(hit.document_key for hit in result.hits)
+
+    assert await keys("Asks", _with(kinds={AttachedKind.ANNOTATION})) == ["1/1", "1/2"]
+    assert await keys("Asks", _with(labels={person, place})) == ["1/1"]
+    assert await keys("Asks", _with(kinds={AttachedKind.ANNOTATION}, accepted_only=True)) == ["1/1"]
+    assert await keys("Asks", _with(terms={f"{_MODEL}holds"})) == ["1/1"]
+    assert (
+        await keys("Asks", _with(kinds={AttachedKind.EXTRACTION_RESULT}, accepted_only=True)) == []
+    )
+    assert await keys("cleric OR abbess OR layman", NothingAttached(accepted_only=False)) == ["1/3"]
+    found = await search_module.corpus_search.search(
+        [register], "Ortwin", segment_type=None, limit=10
+    )
+    assert found.attachments[ids["1/1"]].forms == (
+        (AttachedKind.EXTRACTION_RESULT, AttachedState.PROPOSED),
+        (AttachedKind.ANNOTATION, AttachedState.ACCEPTED),
+    )
+
+    page = await search_module.document_attachments.list_documents(
+        register,
+        query="",
+        attached=_with(kinds={AttachedKind.ANNOTATION}),
+        order=EntryOrder.KEY,
+        offset=0,
+        limit=10,
+    )
+    assert [entry.key for entry in page.listing.documents] == ["1/1", "1/2"]
+    assert page.listing.total_document_count == 2
+    assert set(page.attachments) == {ids["1/1"], ids["1/2"]}
+    raw = await search_module.document_attachments.list_documents(
+        register,
+        query="",
+        attached=NothingAttached(accepted_only=True),
+        order=EntryOrder.CREATION,
+        offset=0,
+        limit=10,
+    )
+    assert [entry.key for entry in raw.listing.documents] == ["1/2", "1/3"]
+
+
+def _data(
+    document: ItemId,
+    kind: AttachedKind,
+    state: AttachedState,
+    labels: set[LabelRef] | None = None,
+    *,
+    terms: set[str] | None = None,
+) -> AttachedData:
+    return AttachedData(
+        documents=frozenset({document}),
+        kind=kind,
+        state=state,
+        labels=frozenset(labels or ()),
+        terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
+    )
+
+
+def _with(
+    *,
+    kinds: set[AttachedKind] | None = None,
+    labels: set[LabelRef] | None = None,
+    terms: set[str] | None = None,
+    accepted_only: bool = False,
+) -> AttachedWith:
+    return AttachedWith(
+        kinds=frozenset(kinds or ()),
+        labels=frozenset(labels or ()),
+        terms=frozenset(terms or ()),
+        accepted_only=accepted_only,
+    )

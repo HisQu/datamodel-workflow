@@ -1971,7 +1971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One page of the documents in a corpus version, in creation order */
+        /** One page of the documents in a corpus version, with what is attached to each */
         get: operations["list_documents_api_corpora__corpus_id__versions__commit__documents_get"];
         put?: never;
         post?: never;
@@ -2324,6 +2324,23 @@ export interface paths {
         };
         /** A project and what the caller may do in it */
         get: operations["read_project_api_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/attached-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the attached-data filters can name in the project, with document counts */
+        get: operations["read_attached_choices_api_projects__project_id__attached_data_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5025,6 +5042,68 @@ export interface components {
             /** Connector Id */
             connector_id: string;
         };
+        /** AttachedChoicesBody */
+        AttachedChoicesBody: {
+            /**
+             * Forms
+             * @description The most developed first.
+             */
+            forms: components["schemas"]["AttachedKindCountBody"][];
+            /** Labels */
+            labels: components["schemas"]["AttachedLabelCountBody"][];
+            /** Terms */
+            terms: components["schemas"]["AttachedTermCountBody"][];
+        };
+        /** AttachedFormBody */
+        AttachedFormBody: {
+            /**
+             * Kind
+             * @description The data's class in the DMW process ontology.
+             */
+            kind: string;
+            /**
+             * State
+             * @description Its `dmwp:AttachmentState`: accepted or proposed.
+             */
+            state: string;
+        };
+        /** AttachedKindCountBody */
+        AttachedKindCountBody: {
+            /**
+             * Documents
+             * @description Documents whose most developed form it is.
+             */
+            documents: number;
+            /** Kind */
+            kind: string;
+        };
+        /** AttachedLabelCountBody */
+        AttachedLabelCountBody: {
+            /** Documents */
+            documents: number;
+            /** Key */
+            key: string;
+            /**
+             * Label
+             * @description `<label list item ID>#<key>`, as the `label` filter takes it.
+             */
+            label: string;
+            /**
+             * Label List
+             * @description The label list item.
+             */
+            label_list: string;
+        };
+        /** AttachedTermCountBody */
+        AttachedTermCountBody: {
+            /** Documents */
+            documents: number;
+            /**
+             * Term
+             * @description The model term's IRI.
+             */
+            term: string;
+        };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
         /** AuthorizationBody */
         AuthorizationBody: {
@@ -6734,6 +6813,11 @@ export interface components {
         };
         /** CorpusSearchHitBody */
         CorpusSearchHitBody: {
+            /**
+             * Attached
+             * @description Data attached to the document, the most developed first; empty if raw.
+             */
+            attached: components["schemas"]["AttachedFormBody"][];
             /** Corpus Version */
             corpus_version: string;
             /** Document */
@@ -7468,6 +7552,11 @@ export interface components {
         };
         /** DocumentListingEntryBody */
         DocumentListingEntryBody: {
+            /**
+             * Attached
+             * @description Data attached to the document, the most developed first; empty if raw.
+             */
+            attached: components["schemas"]["AttachedFormBody"][];
             /** Key */
             key: string;
             /** Reference */
@@ -7608,6 +7697,12 @@ export interface components {
              */
             kind: "entry";
         };
+        /**
+         * EntryOrder
+         * @description How a page of entries is ordered.
+         * @enum {string}
+         */
+        EntryOrder: "creation" | "key";
         EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["TitleChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"] | components["schemas"]["OutcomeNoticePayload"];
         /** EnumParameter */
         EnumParameter: {
@@ -25969,9 +26064,20 @@ export interface operations {
     list_documents_api_corpora__corpus_id__versions__commit__documents_get: {
         parameters: {
             query?: {
+                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
+                attached?: string[];
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                label?: string[];
+                /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
+                term?: string[];
+                /** @description Count only accepted data. */
+                accepted_only?: boolean;
                 offset?: number;
                 limit?: number;
+                /** @description Words in the entries' keys or titles. */
                 query?: string | null;
+                /** @description `creation` (the corpus's order) or `key`. */
+                order?: components["schemas"]["EntryOrder"];
             };
             header?: never;
             path: {
@@ -27752,6 +27858,87 @@ export interface operations {
                 };
             };
             /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_attached_choices_api_projects__project_id__attached_data_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachedChoicesBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -34006,6 +34193,14 @@ export interface operations {
     search_corpora_api_projects__project_id__search_get: {
         parameters: {
             query: {
+                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
+                attached?: string[];
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                label?: string[];
+                /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
+                term?: string[];
+                /** @description Count only accepted data. */
+                accepted_only?: boolean;
                 /** @description Words, all required; `"…"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. */
                 query: string;
                 /** @description Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one. */

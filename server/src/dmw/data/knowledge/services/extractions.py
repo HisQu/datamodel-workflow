@@ -301,6 +301,16 @@ class Extractions:
             instance_data_only=instance_data_only,
         )
 
+    async def attached_to_documents(self, project_id: ProjectId) -> list[ExtractionRecord]:
+        """Every result of the project that is still attached to its documents: proposed
+        or accepted, of both kinds. Unlimited: the attached-data filters count them all."""
+        records = self._context.records.extractions
+        return [
+            record
+            for state in (CurationState.ACCEPTED, CurationState.PROPOSED)
+            for record in await records.list_of_project(project_id, state=state, limit=None)
+        ]
+
     async def of_document(
         self, project_id: ProjectId, document_id: ItemId
     ) -> list[ExtractionRecord]:

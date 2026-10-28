@@ -1,0 +1,164 @@
+"""What is attached to a project's documents, for DMW's one search and the document lists
+(F88, F91; `search/attached.py`). Two owners hold it: module B's content annotation sets,
+read here, and module D's recorded results, through the `RecordedResults` port.
+
+A content set is accepted once merged and proposed while its change set is open; its terms
+are the ones its labels stand for in the label list version it used. Each label list
+version is read once: a version never changes.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, final
+
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.documents import AttachedListing, DocumentListing
+from dmw.content.search.attached import (
+    AttachedData,
+    AttachedKind,
+    AttachedState,
+    LabelRef,
+    OnlyDocuments,
+    attachments_by_document,
+    choices_of,
+    restriction_of,
+)
+from dmw.content.search.ports import EntryOrder
+from dmw.content.services.project.document_annotations import (
+    AnnotationSetState,
+    annotated_documents,
+)
+from dmw.kernel.errors import DmwError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from dmw.content.search.attached import (
+        AttachedChoices,
+        AttachedFilter,
+        DocumentAttachments,
+        DocumentRestriction,
+    )
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.corpus.corpora import CorpusService
+    from dmw.content.services.process.process_items import ProcessItemService
+    from dmw.content.services.project.document_annotations import (
+        DocumentAnnotationSet,
+        DocumentAnnotationSets,
+    )
+    from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+
+@final
+class DocumentAttachmentsService:
+    __slots__ = ("_annotation_sets", "_context", "_corpora", "_label_terms", "_process_items")
+
+    def __init__(
+        self,
+        context: ContentContext,
+        *,
+        annotation_sets: DocumentAnnotationSets,
+        process_items: ProcessItemService,
+        corpora: CorpusService,
+    ) -> None:
+        self._context = context
+        self._annotation_sets = annotation_sets
+        self._process_items = process_items
+        self._corpora = corpora
+        self._label_terms: dict[VersionRef, Mapping[str, frozenset[str]]] = {}
+
+    async def attached(self, project_id: ProjectId) -> list[AttachedData]:
+        """Every set of data attached to the project's documents, accepted or proposed."""
+        content = [
+            await self._content_data(found)
+            for found in await self._annotation_sets.of_project(project_id)
+        ]
+        recorded = await self._context.recorded_results.attached_to_documents(project_id)
+        return [*content, *recorded]
+
+    async def across(
+        self, projects: Iterable[ProjectId], wanted: AttachedFilter | None
+    ) -> tuple[DocumentRestriction | None, dict[ItemId, DocumentAttachments]]:
+        """The documents `wanted` leaves (`None` without a filter), and what is attached to
+        the projects' documents: what a search or a list over their corpora shows."""
+        attached = [data for project in projects for data in await self.attached(project)]
+        restriction = None if wanted is None else restriction_of(attached, wanted)
+        return restriction, attachments_by_document(attached)
+
+    async def choices(self, project_id: ProjectId) -> AttachedChoices:
+        return choices_of(await self.attached(project_id))
+
+    async def list_documents(  # noqa: PLR0913 - one version and the page's terms
+        self,
+        corpus_version: CollectionVersionRef,
+        *,
+        query: str,
+        attached: AttachedFilter | None,
+        order: EntryOrder,
+        offset: int,
+        limit: int,
+    ) -> AttachedListing:
+        """A page of the version's documents, with what is attached to each: those whose
+        key or title holds `query` and that `attached` leaves, in `order`. Without any of
+        them, the page is read from the version itself, in creation order."""
+        record = await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
+        restriction, attachments = await self.across((record.project_id,), attached)
+        corpora = self._corpora
+        if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
+            listing = DocumentListing(corpus_version, (), 0)
+        elif restriction is None and not query.strip() and order is EntryOrder.CREATION:
+            listing = await corpora.list_documents(corpus_version, offset=offset, limit=limit)
+        else:
+            listing = await corpora.search_entries(
+                corpus_version,
+                query,
+                offset=offset,
+                limit=limit,
+                restriction=restriction,
+                order=order,
+            )
+        listed = {entry.reference.item_id for entry in listing.documents}
+        return AttachedListing(
+            listing=listing,
+            attachments={
+                document: found for document, found in attachments.items() if document in listed
+            },
+        )
+
+    async def _content_data(self, found: DocumentAnnotationSet) -> AttachedData:
+        annotated = annotated_documents(found.content)
+        terms: frozenset[str] = frozenset()
+        labels: frozenset[LabelRef] = frozenset()
+        if annotated.label_list is not None:
+            by_label = await self._terms_of_labels(annotated.label_list)
+            labels = frozenset(
+                LabelRef(annotated.label_list.item_id, key) for key in annotated.labels
+            )
+            terms = frozenset(
+                term for key in annotated.labels for term in by_label.get(key, frozenset())
+            )
+        return AttachedData(
+            documents=annotated.documents,
+            kind=AttachedKind.ANNOTATION,
+            state=(
+                AttachedState.ACCEPTED
+                if found.state is AnnotationSetState.MERGED
+                else AttachedState.PROPOSED
+            ),
+            labels=labels,
+            terms=terms,
+        )
+
+    async def _terms_of_labels(self, label_list: VersionRef) -> Mapping[str, frozenset[str]]:
+        """Each label's model terms in the list version; none if it can't be read."""
+        known = self._label_terms.get(label_list)
+        if known is not None:
+            return known
+        try:
+            content = await self._process_items.open_label_list(label_list)
+        except DmwError:  # unreadable here: its labels still count, without terms
+            return {}
+        read = {label.key: frozenset(label.ontology_terms) for label in content.labels}
+        self._label_terms[label_list] = read
+        return read

@@ -19,6 +19,7 @@ from dmw.data import (
     InstanceDataFacts,
     RecordedEvidence,
     RecordedStatement,
+    model_terms_of,
     open_data_module,
 )
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -146,6 +147,41 @@ async def test_a_term_lists_the_results_that_use_it_as_a_class_or_a_property(
         (named.key, 0, 1),
         (typed.key, 0, 1),
     ]
+
+
+async def test_what_is_attached_is_the_live_results_with_the_terms_they_use(
+    knowledge: KnowledgeData,
+) -> None:
+    """F88's filters: proposed and accepted results count, rejected ones don't. A result
+    uses its statements' classes and properties, or the terms its labels stand for."""
+    annotations = fictional.agent_facts(output_entry=3)
+    typed = _instance_data(
+        5,
+        fictional.DOCUMENT,
+        (
+            f"<urn:dmw:entity:ada> <{RDF_TYPE}> <{PERSON}> .",
+            f'<urn:dmw:entity:ada> <{NAME}> "Ada" .',
+        ),
+    )
+    rejected = _instance_data(9, OTHER_DOCUMENT, (f'<urn:dmw:entity:bo> <{NAME}> "Bo" .',))
+    for facts in (annotations, typed, rejected):
+        await knowledge.extractions.record(facts)
+    curator = UserId.generate()
+    await knowledge.extractions.decide(
+        typed.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=curator
+    )
+    await knowledge.extractions.decide(
+        rejected.source, kind=CurationDecisionKind.REJECT, comment="", curator=curator
+    )
+
+    attached = await knowledge.extractions.attached_to_documents(PROJECT)
+
+    assert {record.facts.key: record.state for record in attached} == {
+        typed.key: CurationState.ACCEPTED,
+        annotations.key: CurationState.PROPOSED,
+    }
+    assert model_terms_of(typed) == {Iri(PERSON), Iri(NAME)}
+    assert model_terms_of(annotations) == {Iri(fictional.PERSON_TERM)}
 
 
 async def test_one_documents_accepted_data_is_what_was_accepted_on_that_version(
