@@ -233,11 +233,8 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     _say("MongoDB's secrets for Path B are in mongo.env, mongot.env and compose.env (not shown).")
     _say(f"\nMail: {_mail_status(mail_table)}. Optional: `just mail-setup` sends mail through Resend.")
     _say(f"\nThe app's address: {origin}")
-    # Secrets go into the files only: this output ends up in logs (Johannes, 28 Oct).
-    _say(
-        f"The first administrator's setup token is in {SERVER_CONFIGURATION_FILE.name} "
-        "(not shown; `just setup-token` shows it)."
-    )
+    _say(f"The first administrator's setup token is in {SERVER_CONFIGURATION_FILE.name}.")
+    _say("It is not shown here, as no secret is: `just setup-token` shows it.")
     return 0
 
 

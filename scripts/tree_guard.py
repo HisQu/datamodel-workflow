@@ -3,8 +3,9 @@
 working tree before the command and again after it, and fails the run if either moved.
 
 The working tree is hashed as Git would commit it, untracked files included and ignored ones
-left out, through a copy of the index: the real index is never written. A second edit to a file
-that was already changed counts too, which `git status` alone would miss. `just check-leaves`
+left out, through an empty index of its own: the real index is never written, and none of its
+flags (assume-unchanged, skip-worktree) can hide a file. A second edit to a file that was already
+changed counts too, which `git status` alone would miss. `just check-leaves`
 and `just verify` run under it (Johannes, 28 Oct: three runs today described no single tree).
 Standard library only."""
 
@@ -12,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -48,27 +48,22 @@ def _git(directory: Path, *arguments: str, environment: dict[str, str] | None = 
 
 
 def tree_state(directory: Path) -> TreeState:
-    index = Path(directory, _git(directory, "rev-parse", "--git-path", "index"))
     with tempfile.TemporaryDirectory(prefix="dmw-tree-guard-") as scratch:
-        copy = Path(scratch, "index")
-        # A copy keeps the index's file times, so `add` hashes only what changed.
-        if index.is_file():
-            shutil.copy2(index, copy)
-        environment = {**os.environ, "GIT_INDEX_FILE": str(copy)}
+        environment = {**os.environ, "GIT_INDEX_FILE": str(Path(scratch, "index"))}
         _git(directory, "add", "--all", environment=environment)
         tree = _git(directory, "write-tree", environment=environment)
     return TreeState(head=_git(directory, "rev-parse", "HEAD"), tree=tree)
 
 
 def changes(directory: Path, before: TreeState, after: TreeState) -> list[str]:
-    """What moved between two states, paths and commits only; empty if nothing did."""
-    found = []
-    if before.head != after.head:
-        found.append(f"HEAD {before.head[:12]} -> {after.head[:12]}")
-    if before.tree != after.tree:
-        names = _git(directory, "diff-tree", "-r", "--name-only", before.tree, after.tree)
-        found += names.splitlines()
-    return found
+    """What moved between two states: a moved HEAD, then the changed paths, from the commits
+    and from the working tree; empty if nothing did."""
+    paths: set[str] = set()
+    for old, new in ((before.head, after.head), (before.tree, after.tree)):
+        if old != new:
+            paths.update(_git(directory, "diff-tree", "-r", "--name-only", old, new).splitlines())
+    moved = [] if before.head == after.head else [f"HEAD {before.head[:12]} -> {after.head[:12]}"]
+    return moved + sorted(paths)
 
 
 def run_guarded(directory: Path, command: list[str]) -> int:

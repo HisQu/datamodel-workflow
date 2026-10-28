@@ -30,19 +30,20 @@ def guard() -> ModuleType:
     return module
 
 
+def git(checkout: Path, *arguments: str) -> None:
+    subprocess.run(["git", *arguments], cwd=checkout, check=True, capture_output=True)  # noqa: S603, S607
+
+
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
     """A repository with one commit and one file changed since, as a builder's tree often is."""
-
-    def git(*arguments: str) -> None:
-        subprocess.run(["git", *arguments], cwd=tmp_path, check=True, capture_output=True)  # noqa: S603, S607
-
-    git("init", "--quiet")
-    git("config", "user.email", "builder@example.invalid")
-    git("config", "user.name", "Fictional Builder")
+    git(tmp_path, "init", "--quiet")
+    git(tmp_path, "config", "user.email", "builder@example.invalid")
+    git(tmp_path, "config", "user.name", "Fictional Builder")
     (tmp_path / "module.py").write_bytes(b"first = 1\n")
-    git("add", "module.py")
-    git("commit", "--quiet", "-m", "fictional")
+    (tmp_path / "other.py").write_bytes(b"other = 1\n")
+    git(tmp_path, "add", "module.py", "other.py")
+    git(tmp_path, "commit", "--quiet", "-m", "fictional")
     (tmp_path / "module.py").write_bytes(b"first = 2\n")
     return tmp_path
 
@@ -77,3 +78,22 @@ def test_a_new_untracked_file_counts(guard: ModuleType, checkout: Path) -> None:
     create = "from pathlib import Path; Path('added.py').write_bytes(b'x = 1\\n')"
 
     assert guard.run_guarded(checkout, python(create)) == 1
+
+
+# Spec: check-run-guard review round 1: the index's flags never hide an edit.
+def test_an_assume_unchanged_file_still_counts(guard: ModuleType, checkout: Path) -> None:
+    git(checkout, "update-index", "--assume-unchanged", "other.py")
+    edit = "from pathlib import Path; Path('other.py').write_bytes(b'other = 2\\n')"
+
+    assert guard.run_guarded(checkout, python(edit)) == 1
+
+
+# Spec: check-run-guard review round 1: a commit during the run names its paths, not only HEAD.
+def test_a_commit_during_the_run_names_its_paths(guard: ModuleType, checkout: Path) -> None:
+    before = guard.tree_state(checkout)
+    git(checkout, "commit", "--quiet", "--all", "-m", "fictional, during the run")
+
+    moved = guard.changes(checkout, before, guard.tree_state(checkout))
+
+    assert moved[0].startswith("HEAD ")
+    assert moved[1:] == ["module.py"]
