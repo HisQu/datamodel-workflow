@@ -2124,7 +2124,7 @@ all on SO MUCH SPACE".
   settings pages.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#preferences-and-the-account-page-dead-displays-and-too-much-space-f81-f82)
 
-## F83 · Memories as project data, beside skills and tools, and shareable
+## F83 · Memories as project data, beside skills and tools, and shareable (withdrawn, 28 Oct)
 
 **At stake.** He asks: "we create them with our Threads no? With specific Workflows for them right?
 I would have expected them as part of the data for the project i am working on even if they are
@@ -2159,6 +2159,14 @@ version:
   item, retired, never deleted.
 
 It is built after wave 2, with an ADR and the `memory.md` amendment.
+
+**Withdrawn (28 Oct, night, to the orchestrator directly).** "Ifeel liek sharing memories is jsut
+off the table now, just go back to the functionign existing design on them, its been too much,
+memories are something for personal work only, i admit i needed to realize this first".
+Memories keep their existing design (`docs/components/memory.md`, module C). There is no library
+kind, no sharing and no reuse in other projects; nothing in F83 is built. V7 (a memory is its own
+type) stays. The F79 note that memories stay with the person, under the profile, holds again.
+[His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
 [His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
 
 ## F84 · Before the next demo: the orchestrator's end-to-end design pass
@@ -2242,6 +2250,7 @@ orchestrator designs from his intent and these principles.
 - **P-G, data lives with its owner and is shareable the same way.** Things made in Threads that are
   reused later (memories) belong in the project's library beside skills and tools, under the same
   versioning, review and sharing. (F83, F23, V7.)
+  Withdrawn for memories with F83 (28 Oct, night): memories are for personal work only.
 
 **Companion lessons (mine):**
 - I misstated his words twice: F47's "no console" applies to historians, with the command as the
@@ -2681,4 +2690,10 @@ and the R7/R8/R9 syntheses beside it.
     ABox, and how this avoids overlapping with the regest viewer on Documents. The regest viewer is
     "fully incorporated from Daniel, the newest version there", for annotations first and then for
     fully ABoxed regests. The orchestrator proposes one ABox owner with two lenses.
+- **Overnight delegation (28 Oct, night).** He let the orchestrator take reversible decisions
+  overnight where her recommendation is clear: "take decisions where you think you got a good
+  recommendation overnight, if they can still be 'reversed'". The design pass's open questions,
+  the Data model page ones included, may be decided by her provisionally, and he reviews them in the
+  morning. Her record holds what she decided.
+  [His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
 
