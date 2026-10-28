@@ -232,6 +232,10 @@ check: check-except-server-tests check-server-tests
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
 check-except-server-tests: check-core-boundary check-agents-size check-python-size check-one-owner check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
+# Each recipe of check-except-server-tests once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed (scripts/check_leaves.py).
+check-leaves:
+    python scripts/check_leaves.py
+
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run); then one live Claude Code and one live Codex turn. The whole server suite runs in `just gate`.
 verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): check-except-server-tests connector-build
@@ -338,9 +342,11 @@ package-connector:
     npm --prefix connector run package
 
 # Lint, types and tests of the reviewed tools in tools/, one recipe each: the gate runs each as a phase of its own.
+# A tool with its own uv.lock syncs its own environment first, whatever UV_NO_SYNC says (it guards the server's), so a fresh one has its dev tools.
 check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab check-tool-ontology-slice-eval
 
 check-tool-researchspace-config:
+    uv sync --directory tools/researchspace-config --locked
     uv run --directory tools/researchspace-config ruff check
     uv run --directory tools/researchspace-config ruff format --check
     uv run --directory tools/researchspace-config mypy
@@ -353,12 +359,14 @@ check-tool-rg:
     uv run --directory tools/rg --project ../../server pytest
 
 check-tool-annual-reports:
+    uv sync --directory tools/annual-reports --locked
     uv run --directory tools/annual-reports ruff check
     uv run --directory tools/annual-reports mypy
     uv run --directory tools/annual-reports --project ../../server lint-imports --no-cache
     uv run --directory tools/annual-reports pytest
 
 check-tool-text-corpus:
+    uv sync --directory tools/text-corpus --locked
     uv run --directory tools/text-corpus ruff check
     uv run --directory tools/text-corpus ruff format --check
     uv run --directory tools/text-corpus mypy
