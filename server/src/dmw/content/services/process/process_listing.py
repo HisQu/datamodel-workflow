@@ -23,6 +23,7 @@ from dmw.content.process.declarations.workflow_declarations import (
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.steps import StepContent, reads_source_version
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent, WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -237,12 +238,13 @@ def step_entries(
     context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
 ) -> list[StepListingEntry]:
     """The steps of every listed module whose name or description holds `needle`, with
-    their declarations; a tool step's tool resolves as a run at the version resolves it."""
+    their declarations; a tool step's tool resolves as a run at the version resolves it.
+    A talk step is left out: a review step offers it, a Workflow never places it (F105)."""
     read = definition_reader(searched, context.item_files)
     entries: list[StepListingEntry] = []
     for module in scope.modules:
         for reference, step in listed_definitions(context, module, ProjectItemKind.STEP):
-            if not isinstance(step, StepContent):
+            if not isinstance(step, StepContent) or isinstance(step.definition, TalkStepDefinition):
                 continue
             definition = step.definition
             if not _matches(needle, definition.name, definition.description):

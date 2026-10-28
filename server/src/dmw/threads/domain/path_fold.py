@@ -81,6 +81,8 @@ class _Fold:
     """Turn ID -> part -> its latest `step_output` (entry number, output)."""
     required_outputs: dict[int, bool] = field(default_factory=dict)
     """Request entry → whether its turn must submit a structured output."""
+    talks: set[int] = field(default_factory=set)
+    """Request entries of talks (F105)."""
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
@@ -316,7 +318,8 @@ class _Fold:
             and payload.outcome is TurnOutcome.FAILED
             and session_was_gone(payload.provider_contact, payload.problem)
         ):
-            self.progress.retry_fresh(key)
+            talk = payload.request_entry if payload.request_entry in self.talks else None
+            self.progress.retry_fresh(key, talk=talk)
 
     def _tool_turn_finished(self, payload: ToolTurnFinishedPayload, *, own: bool) -> None:
         if self.called_runs.pop(payload.turn_id, None) is not None:

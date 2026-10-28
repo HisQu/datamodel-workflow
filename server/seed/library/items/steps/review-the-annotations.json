@@ -11,5 +11,10 @@
   "item_id": "01a15806-d722-75c5-a78e-28b7e115c966",
   "kind": "human",
   "name": "Review the annotations",
-  "response": {"comment": "optional", "input": "annotations", "kind": "review_output"}
+  "response": {
+    "comment": "optional",
+    "input": "annotations",
+    "kind": "review_output",
+    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@7886dfca5f579e2a28f58f19c8320598e0489ac2"
+  }
 }

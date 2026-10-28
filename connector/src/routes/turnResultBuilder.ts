@@ -4,6 +4,7 @@ import type {
   LocalToolCall,
   Problem,
   ProviderContact,
+  AgentSessionMode,
   SessionUse,
   StopReason,
   ToolCallStatus,
@@ -35,6 +36,19 @@ const providerContactRank: Readonly<Record<ProviderContact, number>> = { none: 0
  * Collects what happened in one turn, whichever route ran it, and produces the
  * `turn.finished` payload (connector.md CN-5 "The result holds …").
  */
+/** How a turn used its agent session, as the server asked for it. */
+export function sessionUseOf(mode: AgentSessionMode): SessionUse {
+  switch (mode) {
+    case "continue":
+      return "continued";
+    case "resume":
+      return "resumed";
+    case "fresh":
+    case "isolated":
+      return mode;
+  }
+}
+
 export class TurnResultBuilder {
   private readonly messages: string[] = [];
   private readonly messageIndexByKey = new Map<string, number>();
@@ -53,7 +67,7 @@ export class TurnResultBuilder {
     now: Date = new Date(),
   ) {
     this.startedAt = protocolTimestamp(now);
-    this.sessionUse = turn.agent_session.mode === "continue" ? "continued" : turn.agent_session.mode;
+    this.sessionUse = sessionUseOf(turn.agent_session.mode);
   }
 
   /** Appends text to the message with this key (a new key starts a new message). */

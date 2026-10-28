@@ -10,6 +10,12 @@ import {
   type JournalTurnState,
 } from "./journalTypes.js";
 
+/** Where a session key's conversation lives on this PC (E-2). */
+export interface JournaledAgentSession {
+  readonly agentId: string;
+  readonly agentSessionId: string;
+}
+
 export class TurnAlreadyJournaledError extends Error {
   constructor(readonly turnId: string) {
     super(`Turn ${turnId} is already in the journal; a turn is accepted at most once.`);
@@ -98,6 +104,25 @@ export class TurnJournal {
     const record = this.require(turnId);
     if (record.provider_contact === "confirmed") return;
     this.replace(record, { provider_contact: "confirmed" });
+  }
+
+  /** The agent's own ID of the turn's session, so a later `resume` turn can reopen it (E-2). */
+  recordAgentSession(turnId: string, agentSessionId: string): void {
+    const record = this.require(turnId);
+    if (record.turn_kind !== "agent" || record.agent_session_id === agentSessionId) return;
+    const candidate = new Map(this.records);
+    candidate.set(turnId, { ...record, agent_session_id: agentSessionId, updated_at: this.timestamp() });
+    this.persist(candidate);
+  }
+
+  /** The agent and its own session ID a session key ran in, as journaled; `undefined` when this connector never opened it. */
+  agentSessionOf(sessionKey: string): JournaledAgentSession | undefined {
+    for (const record of this.records.values()) {
+      if (record.turn_kind === "agent" && record.session_key === sessionKey && record.agent_session_id !== undefined) {
+        return { agentId: record.route_name, agentSessionId: record.agent_session_id };
+      }
+    }
+    return undefined;
   }
 
   markCancelling(turnId: string): void {

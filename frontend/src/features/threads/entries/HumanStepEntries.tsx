@@ -24,6 +24,7 @@ import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releas
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
 import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
+import TalkWithAgent from "../talk/TalkWithAgent";
 import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
 /**
@@ -200,6 +201,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
           {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}
         </AppButton>
+        {definition.kind === "review_output" && definition.talk ? (
+          <TalkWithAgent threadId={threadId} reviewEntry={entry.number} result={review?.changed === true && result !== null ? sentResult(result) : null} disabled={settled} />
+        ) : null}
       </div>
     </>
   );

@@ -34,6 +34,7 @@ from dmw.content.public.process import (
     DMWP,
     GivenType,
     PreparedInput,
+    StepKind,
     TypeRef,
     ValueSource,
     WorkflowPurpose,
@@ -59,7 +60,7 @@ class StepListingEntryBody(Body):
     reference: str
     name: str
     description: str
-    step_kind: Literal["agent", "human", "tool"]
+    step_kind: StepKind
     library: str | None = Field(
         description="The library project the step comes from; `null` for the project's own."
     )

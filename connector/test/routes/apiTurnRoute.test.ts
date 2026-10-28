@@ -100,6 +100,7 @@ function setUp(sessions = new ApiSessionStore()) {
         progress: (event) => progress.push(event),
         beforeProviderContact: () => Promise.resolve(),
         providerOutputArrived: () => { result.raiseProviderContact("confirmed"); },
+        agentSessionOpened: () => undefined,
       },
     });
     return { finished: result.build(), progress, message };

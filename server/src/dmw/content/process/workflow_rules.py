@@ -26,6 +26,7 @@ from dmw.content.process.steps import (
     StepContent,
     StepDefinition,
 )
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
@@ -132,6 +133,15 @@ def _step_use_problems(
     if resolved is None or not isinstance(resolved.definition, StepContent):
         return None
     definition = resolved.definition.definition
+    if isinstance(definition, TalkStepDefinition):
+        problems.append(
+            DefinitionProblem(
+                f"{use_path}.step",
+                "A talk step is offered by a review step (its response's 'talk'), not placed "
+                "in a Workflow.",
+            )
+        )
+        return None
     slots = definition.slots()
     for slot, binding in use.input_bindings.items():
         slot_path = f"{use_path}.input_bindings.{slot}"

@@ -13,6 +13,8 @@ export interface TurnEventSink {
   progress(event: ProgressEvent): void;
   beforeProviderContact(): Promise<void>;
   providerOutputArrived(): void;
+  /** The agent's own ID of the session the turn runs in, journaled so a later turn can resume it (processes.md E-2). */
+  agentSessionOpened(agentSessionId: string): void;
 }
 
 export interface TurnExecution {

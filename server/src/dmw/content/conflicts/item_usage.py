@@ -23,7 +23,9 @@ from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import BundledTool, SkillContent
-from dmw.content.process.steps import AgentStepDefinition, StepContent
+from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import StepUse, WorkflowContent
@@ -123,6 +125,12 @@ class _PinnedReader:
                 )
             case StepContent(definition=ToolStepDefinition(tool_reference=VersionRef() as tool)):
                 return self._through((tool,))
+            case StepContent(definition=TalkStepDefinition(prompt=prompt)):
+                return self._through((VersionRef.parse(prompt),))
+            case StepContent(
+                definition=HumanStepDefinition(response=ReviewOutputResponse(talk=str() as talk))
+            ):
+                return self._through((VersionRef.parse(talk),))
             case WorkflowContent(steps=steps):
                 return self._through(
                     VersionRef.parse(step.step if isinstance(step, StepUse) else step.workflow)

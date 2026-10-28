@@ -258,7 +258,12 @@ cancel_grace_seconds = 10
 The result holds every agent message of the turn in order (the last is the answer), the
 local tool calls (kind, status, title, workspace-relative paths; no content), usage, the
 agent's name and version and the LLM actually selected, and whether the session was
-continued, fresh or isolated. Isolated sessions are closed after the turn.
+continued, fresh, isolated or resumed. Isolated and resumed sessions are closed after the
+turn. **As built (F105, 28 Oct):** the journal keeps each session key's agent session ID
+(processes.md E-2); a `resume` turn reopens the session its `resumes` key names, in the
+same working folder, with `session/resume`, else `session/load`, as the adapter's
+`initialize` advertises, and is rejected `agent_session_unavailable` before any provider
+contact when it can't ([workflows.md, As built: talk with the agent](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)).
 
 ### CN-6 · Running a turn with an API key
 

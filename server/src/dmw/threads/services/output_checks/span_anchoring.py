@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentPath, SegmentRef
+from dmw.threads.domain.quote_occurrences import nth_occurrence
 
 if TYPE_CHECKING:
     from dmw.content.public.corpus import CorpusDocument
@@ -53,12 +54,3 @@ def anchor_span(  # noqa: PLR0913 - the draft's three parts and where it must li
         start=segment.start + start,
         end=segment.start + start + len(quote),
     )
-
-
-def nth_occurrence(text: str, quote: str, occurrence: int) -> int | None:
-    position = -1
-    for _ in range(occurrence):
-        position = text.find(quote, position + 1)
-        if position < 0:
-            return None
-    return position

@@ -20,6 +20,7 @@ const ICONS: Readonly<Record<StepKind, ComponentType<SVGProps<SVGSVGElement>>>> 
 export default function StepKindMark({ kind, className = "" }: { kind: StepDefinitionKind; className?: string }) {
   const { t } = useTranslation();
   const shown = stepKindOfDefinition(kind);
+  if (shown === null) return null;
   const Icon = ICONS[shown];
   return (
     <span className={classNames("app-step-kind-mark inline-flex items-center gap-1 text-xs", `app-step-kind-${shown}`, className)}>

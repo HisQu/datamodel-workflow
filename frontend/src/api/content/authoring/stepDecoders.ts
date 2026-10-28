@@ -22,6 +22,7 @@ export type StepDefinition = ApiSchema<"StepDefinition">;
 export type AgentStepDefinition = ApiSchema<"AgentStepDefinition">;
 export type HumanStepDefinition = ApiSchema<"HumanStepDefinition">;
 export type ToolStepDefinition = ApiSchema<"ToolStepDefinition">;
+export type TalkStepDefinition = ApiSchema<"TalkStepDefinition">;
 
 const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
   ontology_module: true,
@@ -57,7 +58,10 @@ export function decodeStepDefinition(value: unknown): StepDefinition {
   if (kind === "tool") {
     return decodeToolStep(step);
   }
-  throw new JsonContractError('Expected "kind" to be agent, human or tool.');
+  if (kind === "talk") {
+    return { kind, name: readString(step, "name"), description: readString(step, "description"), prompt: readString(step, "prompt") };
+  }
+  throw new JsonContractError('Expected "kind" to be agent, human, tool or talk.');
 }
 
 function decodeAgentStep(step: JsonObject): AgentStepDefinition {
@@ -159,7 +163,13 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
       }),
     };
   } else if (kind === "review_output") {
-    decoded = { kind, input: readString(response, "input"), comment: readOneOf(response, "comment", COMMENT_RULES) };
+    const talk = response["talk"];
+    decoded = {
+      kind,
+      input: readString(response, "input"),
+      comment: readOneOf(response, "comment", COMMENT_RULES),
+      ...(talk === null || talk === undefined ? {} : { talk: readString(response, "talk") }),
+    };
   } else if (kind === "workspace_file") {
     decoded = { kind, suffixes: readStrings(response["suffixes"], "file suffixes") };
   } else if (kind === "review_change_set" || kind === "decide_results") {

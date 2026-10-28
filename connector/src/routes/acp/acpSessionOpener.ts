@@ -1,4 +1,4 @@
-import type { McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
+import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
 
 import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
@@ -6,7 +6,7 @@ import type { McpAccess, OfferedModel, TurnStart } from "../../protocol/messages
 import type { SecretStore } from "../../secrets/secretStore.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
-import { AcpAgentConnection } from "./acpAgentConnection.js";
+import { AcpAgentConnection, type ReopenedSession } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
 import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
 import { claudeSessionMeta } from "./claudeSessionOptions.js";
@@ -30,6 +30,9 @@ export interface AcpSessionOpenerDependencies {
 
 export class AgentNotInstalledError extends Error {}
 
+/** The agent offers no way to reopen its session, or refused to reopen this one. */
+export class SessionNotReopenedError extends Error {}
+
 /** ACP error code for "authentication required". */
 const authenticationRequiredCode = -32000;
 
@@ -44,8 +47,12 @@ export function isAuthenticationRequired(error: unknown): boolean {
  * instructions, DMW's MCP server with the Thread-scoped token, and the allowed skill
  * servers. The user's unticked servers and plugins and the agent's own memory writing are
  * switched off (AP-4, AP-5); the setup is recorded by names and digests (AP-3).
+ *
+ * `reopen`: the agent's own ID of an earlier session to continue (a `resume` turn, F105),
+ * in the same working folder, through `session/resume` or `session/load` as the agent
+ * offers; `SessionNotReopenedError` when it offers neither or refuses.
  */
-export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies): Promise<AcpLiveSession> {
+export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null): Promise<AcpLiveSession> {
   const { configuration } = dependencies;
   const agent = configuration.agents[agentId];
   const profile = configuration.permission_profiles[turn.permission_profile];
@@ -76,7 +83,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
     const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
-    const created = await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta });
+    const created = reopen === null ? await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
     const opened = connection;
     return {
       key: turn.agent_session.key,
@@ -100,6 +107,17 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     await connection?.terminate();
     await releaseWorkingFolder(workingFolder);
     throw error;
+  }
+}
+
+async function reopened(connection: AcpAgentConnection, request: LoadSessionRequest): Promise<{ sessionId: string } & ReopenedSession> {
+  const reopening = connection.sessionReopening;
+  if (reopening === null) throw new SessionNotReopenedError("The agent offers neither session/resume nor session/load.");
+  try {
+    return { sessionId: request.sessionId, ...(await connection.reopenSession(request, reopening)) };
+  } catch (error) {
+    if (isAuthenticationRequired(error)) throw error;
+    throw new SessionNotReopenedError(`The agent did not reopen its session (session/${reopening}).`);
   }
 }
 

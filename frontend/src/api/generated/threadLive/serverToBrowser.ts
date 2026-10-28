@@ -345,7 +345,14 @@ export type PermissionProfile1 = string;
 export type RequestedBy = string | null;
 export type Route1 = AgentRoute | ApiKeyRoute;
 export type Key = string;
-export type AgentSessionMode = "continue" | "fresh" | "isolated";
+export type AgentSessionMode = "continue" | "fresh" | "isolated" | "resume";
+/**
+ * `resume` only: the earlier session key whose conversation the agent continues. The
+ * connector knows the agent's own ID for it; without it, or if the agent offers neither
+ * `session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`
+ * before any provider contact.
+ */
+export type Resumes = string | null;
 export type Description = string;
 export type Name = string;
 export type Skill = string;
@@ -362,53 +369,22 @@ export type StepKey2 = string | null;
  * alone; absent for other requests.
  */
 export type Supersedes = number | null;
-export type TurnId1 = string;
-export type TurnKind = "reply" | "step";
-export type AgentInstructions1 = string | null;
-export type EstimatedTokensAfter = number;
-export type EstimatedTokensBefore = number;
-export type Method = string;
-export type Version = number;
-export type ContentVersion1 = string;
-export type CorpusVersion1 = string | null;
 /**
- * The preamble method, for fresh sessions.
+ * How a talk continues the reviewed step's agent session (F105).
  */
-export type HistoryPreamble1 = string | null;
-export type InputEntries = number[];
-export type InputEntry = number | null;
-export type Placeholder = string;
+export type TalkContinuation = "thread" | "resumed" | "rebuilt";
 /**
- * How far compaction reduced it; 0 is unreduced.
+ * The agent turn whose output the review showed; the talk continues its session.
  */
-export type ReductionLevel = number;
+export type EarlierRequest = number;
 /**
- * Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the text came from.
+ * What the person asks the agent to do.
  */
-export type ReferencesRead = string[];
-export type SelectorKind = string | null;
-export type SelectorVersion = number | null;
-export type Source = "selector" | "input";
-export type Placeholders = PlaceholderUse[];
-export type Prompt = string | null;
-export type Selection1 = string[];
-export type ServerVersion = string;
-export type Step1 = string | null;
-export type Subject1 = string | null;
-export type Workflow2 = string | null;
-export type DurationMilliseconds = number;
-export type Kind11 = "tool_call";
+export type Request = string;
 /**
- * `ok`, or the problem code.
+ * The review step's request the talk answers instead of a confirmation.
  */
-export type Outcome = string;
-export type ReferencesRead1 = string[];
-export type StartedAt = string;
-export type De = string;
-export type En = string;
-export type Tool1 = string;
-export type TurnId2 = string;
-export type Kind12 = "step_output";
+export type ReviewEntry = number;
 export type StructuredOutput = AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput;
 export type End1 = number;
 export type Label = string;
@@ -460,6 +436,57 @@ export type ValueKind =
   | "release"
   | "html_page"
   | "memory";
+/**
+ * The talk step the review offers, pinned: its prompt frames the follow-up.
+ */
+export type TalkStep = string;
+export type TurnId1 = string;
+export type TurnKind = "reply" | "step";
+export type AgentInstructions1 = string | null;
+export type EstimatedTokensAfter = number;
+export type EstimatedTokensBefore = number;
+export type Method = string;
+export type Version = number;
+export type ContentVersion1 = string;
+export type CorpusVersion1 = string | null;
+/**
+ * The preamble method, for fresh sessions.
+ */
+export type HistoryPreamble1 = string | null;
+export type InputEntries = number[];
+export type InputEntry = number | null;
+export type Placeholder = string;
+/**
+ * How far compaction reduced it; 0 is unreduced.
+ */
+export type ReductionLevel = number;
+/**
+ * Every `VersionRef`, `SegmentRef` or `CollectionVersionRef` the text came from.
+ */
+export type ReferencesRead = string[];
+export type SelectorKind = string | null;
+export type SelectorVersion = number | null;
+export type Source = "selector" | "input";
+export type Placeholders = PlaceholderUse[];
+export type Prompt = string | null;
+export type Selection1 = string[];
+export type ServerVersion = string;
+export type Step1 = string | null;
+export type Subject1 = string | null;
+export type Workflow2 = string | null;
+export type DurationMilliseconds = number;
+export type Kind11 = "tool_call";
+/**
+ * `ok`, or the problem code.
+ */
+export type Outcome = string;
+export type ReferencesRead1 = string[];
+export type StartedAt = string;
+export type De = string;
+export type En = string;
+export type Tool1 = string;
+export type TurnId2 = string;
+export type Kind12 = "step_output";
 export type Part = string;
 export type TurnId3 = string;
 export type ContractVersion = string;
@@ -571,7 +598,7 @@ export type RedactedPatterns = string[];
  */
 export type ReportedBy = "connector" | "server";
 export type RequestEntry = number;
-export type SessionUse = "continued" | "fresh" | "isolated";
+export type SessionUse = "continued" | "fresh" | "isolated" | "resumed";
 export type StartedAt1 = string | null;
 export type StopReason = "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
 export type TurnId4 = string;
@@ -1166,6 +1193,11 @@ export interface TurnRequestedPayload {
   step: Step;
   step_key: StepKey2;
   supersedes?: Supersedes;
+  /**
+   * A person's talk with the agent of a reviewed step (F105): this turn is a run of that
+   * agent step, in its own session. Absent for every other turn.
+   */
+  talk?: TalkUse | null;
   tools: TurnTools1;
   turn_id: TurnId1;
   turn_kind: TurnKind;
@@ -1237,6 +1269,7 @@ export interface TurnLimits {
 export interface AgentSessionRequest {
   key: Key;
   mode: AgentSessionMode;
+  resumes?: Resumes;
 }
 /**
  * A skill the step offers or requests in this turn (processes.md P-9); the MCP
@@ -1247,6 +1280,57 @@ export interface TurnSkill {
   name: Name;
   skill: Skill;
   use: Use;
+}
+/**
+ * What a talk sends, and to which earlier turn (F105).
+ */
+export interface TalkUse {
+  continuation: TalkContinuation;
+  earlier_request: EarlierRequest;
+  request: Request;
+  review_entry: ReviewEntry;
+  /**
+   * The reviewer's edited result the changes were rendered from; `None` when they
+   * changed nothing.
+   */
+  reviewed: StructuredOutput | null;
+  talk_step: TalkStep;
+}
+/**
+ * Annotations of one document version against one label list version (W-6).
+ */
+export interface AnnotationSet {
+  annotations: Annotations;
+  document: Document2;
+  documents?: Documents1;
+  label_list: LabelList1;
+  output_kind: OutputKind2;
+}
+/**
+ * One anchored annotation: half-open code-point offsets into the document text.
+ */
+export interface Annotation {
+  end: End1;
+  label: Label;
+  note: Note1;
+  quote: Quote1;
+  segment: Segment1;
+  start: Start1;
+}
+export interface ChangeSetResult {
+  change_set_id: ChangeSetId;
+  collection?: Collection;
+  head: Head;
+  output_kind: OutputKind3;
+}
+/**
+ * One output of a tool run, inline (processes.md P-7).
+ */
+export interface ToolValueOutput {
+  digest: Digest;
+  output_kind: OutputKind4;
+  value: JsonValue;
+  value_kind: ValueKind;
 }
 export interface TurnTools1 {
   agent_skills: AgentSkills;
@@ -1342,42 +1426,6 @@ export interface StepOutputPayload {
   output: StructuredOutput;
   part: Part;
   turn_id: TurnId3;
-}
-/**
- * Annotations of one document version against one label list version (W-6).
- */
-export interface AnnotationSet {
-  annotations: Annotations;
-  document: Document2;
-  documents?: Documents1;
-  label_list: LabelList1;
-  output_kind: OutputKind2;
-}
-/**
- * One anchored annotation: half-open code-point offsets into the document text.
- */
-export interface Annotation {
-  end: End1;
-  label: Label;
-  note: Note1;
-  quote: Quote1;
-  segment: Segment1;
-  start: Start1;
-}
-export interface ChangeSetResult {
-  change_set_id: ChangeSetId;
-  collection?: Collection;
-  head: Head;
-  output_kind: OutputKind3;
-}
-/**
- * One output of a tool run, inline (processes.md P-7).
- */
-export interface ToolValueOutput {
-  digest: Digest;
-  output_kind: OutputKind4;
-  value: JsonValue;
-  value_kind: ValueKind;
 }
 /**
  * The result of a turn, appended once (key `turn-finished:<turn id>`).

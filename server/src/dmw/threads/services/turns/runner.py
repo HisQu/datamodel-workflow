@@ -11,6 +11,7 @@ that name the candidate, so the same thing is not tried again until something ch
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
@@ -45,6 +46,7 @@ from dmw.threads.domain.runner import (
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
+from dmw.threads.preparation.talk_turns import TalkPlan, retried_talk, reviewed_agent_turn
 from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.preparation.turn_inputs import fitted_values, human_step_inputs
 from dmw.threads.protocol.turns import (
@@ -225,6 +227,9 @@ class Runner:
                         covers=decision.covers,
                         requested_by=decision.requested_by,
                     )
+                    if decision.retry_talk is not None:
+                        talk = retried_talk(loaded.path, decision.retry_talk)
+                        plan = replace(plan, talk=talk)
                     draft = await self._or_problem(
                         self.turn_draft(loaded, plan), decision.candidate, decision.step_key
                     )
@@ -307,6 +312,7 @@ class Runner:
         input_entries: Mapping[str, int] | None = None,
         agent_setup: AgentSetupKind = AgentSetupKind.EXTEND,
         input_values: Mapping[str, JsonValue] | None = None,
+        talk: TalkPlan | None = None,
     ) -> TurnPlan:
         async def chooser(
             isolated: bool,  # noqa: FBT001 - the chooser's signature is positional
@@ -336,6 +342,7 @@ class Runner:
             requested_by=str(requested_by) if requested_by is not None else None,
             choose_session=chooser,
             agent_setup=agent_setup,
+            talk=talk,
         )
 
     async def turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:
@@ -455,6 +462,10 @@ class Runner:
             inputs=human_step_inputs(definition, outline_step, loaded.view, values),
             response=definition.response.model_dump(mode="json"),
         )
+        if "talk" in payload.response and reviewed_agent_turn(loaded.path, payload) is None:
+            # A talk needs the agent whose output the review shows (F105).
+            response = {key: value for key, value in payload.response.items() if key != "talk"}
+            payload = payload.model_copy(update={"response": response})
         thread = loaded.thread
         await claim_review_subject(
             self._parts.content, thread.thread_id, thread.project_id, payload

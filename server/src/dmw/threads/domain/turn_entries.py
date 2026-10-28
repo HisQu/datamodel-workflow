@@ -215,6 +215,9 @@ class TurnRequestedPayload(ThreadsModel):
     step's `tools.item_tools`, the tools its skills bundle, and the tools the messages it
     answers give it. The turn note names them, so `input_digest` covers them. Absent when
     there are none, so earlier turns keep their bytes."""
+    talk: TalkUse | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A person's talk with the agent of a reviewed step (F105): this turn is a run of that
+    agent step, in its own session. Absent for every other turn."""
 
 
 class ToolCallLine(ThreadsModel):
@@ -318,6 +321,35 @@ type StructuredOutput = Annotated[
     AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput,
     Field(discriminator="output_kind"),
 ]
+
+
+class TalkContinuation(StrEnum):
+    """How a talk continues the reviewed step's agent session (F105)."""
+
+    THREAD = "thread"
+    """The step runs in the Thread's session, so the talk continues that one."""
+    RESUMED = "resumed"
+    """The agent is asked to resume its own closed session (`session.mode` `resume`)."""
+    REBUILT = "rebuilt"
+    """A new session gets the earlier exchange as text: the agent could not resume its own,
+    or it ran where it cannot be resumed (another PC, an API-key route)."""
+
+
+class TalkUse(ThreadsModel):
+    """What a talk sends, and to which earlier turn (F105)."""
+
+    talk_step: VersionRefText
+    """The talk step the review offers, pinned: its prompt frames the follow-up."""
+    review_entry: EntryNumber
+    """The review step's request the talk answers instead of a confirmation."""
+    earlier_request: EntryNumber
+    """The agent turn whose output the review showed; the talk continues its session."""
+    reviewed: StructuredOutput | None
+    """The reviewer's edited result the changes were rendered from; `None` when they
+    changed nothing."""
+    request: str
+    """What the person asks the agent to do."""
+    continuation: TalkContinuation
 
 
 class StepOutputPayload(ThreadsModel):
