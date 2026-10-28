@@ -11,7 +11,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
-from dmw.kernel.refs import ThreadEntryRef
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import (
     AgentRoute,
     CapabilityReport,
@@ -381,6 +381,20 @@ async def test_route_options_name_what_each_turn_lacks_and_warn_on_unknown(
     assert {tuple(fit.step_key for fit in option.fits) for option in step_only.options} == {
         ("annotate",)
     }
+    # Before a Thread exists, a start asks the same of its Workflow (F106, TR-A2-04).
+    view = (await world.threads.runner.load(thread_id)).view
+    assert view.workflow is not None
+    for_start = await options.for_start(
+        workflow=VersionRef.parse(view.workflow),
+        content_version=view.bindings.content_version,
+        settings=view.settings,
+        connector_id=world.connector_id,
+        actor=world.host,
+    )
+    by_thread = await options.for_thread(thread_id, world.connector_id, world.host)
+    assert [
+        (option.route, [fit.step_key for fit in option.fits]) for option in for_start.options
+    ] == [(option.route, [fit.step_key for fit in option.fits]) for option in by_thread.options]
     with pytest.raises(DmwError) as no_agent_step:
         await options.for_thread(thread_id, world.connector_id, world.host, step_key="nothing")
     assert no_agent_step.value.code is ErrorCode.RESOURCE_NOT_FOUND

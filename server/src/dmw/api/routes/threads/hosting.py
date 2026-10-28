@@ -25,6 +25,7 @@ from dmw.api.routes.threads.bodies import (
     HostRequestBody,
     IncomingHostOfferBody,
     RenameBody,
+    StartRouteOptionsBody,
     ThreadBody,
     WorkflowActionBody,
 )
@@ -230,17 +231,55 @@ async def list_route_options(
     return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
 
 
+@hosting_router.post(
+    "/projects/{project_id}/route-options",
+    summary="The routes your connector offers for a start of a Workflow, before the Thread exists",
+    responses=THREAD_RESPONSES,
+)
+async def list_start_route_options(
+    project_id: str, body: StartRouteOptionsBody, caller: Caller
+) -> RouteOptionsBody:
+    """F106, TR-A2-04: the same check as a Thread's route options, for the Workflow a start
+    would follow at the content version it would bind, so the LLMs are chosen before the
+    first agent step can run. Writes nothing."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    defaults = caller.threads.starts.default_settings()
+    settings = (
+        defaults
+        if body.routes is None
+        else defaults.model_copy(update={"step_routes": dict(body.routes.step_routes)})
+    )
+    listing = await caller.threads.route_options.for_start(
+        workflow=VersionRef.parse(body.workflow),
+        content_version=body.content_version,
+        settings=settings,
+        connector_id=ConnectorId.parse(body.connector_id),
+        actor=caller.principal.user_id,
+        step_key=body.step_key,
+    )
+    return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
+
+
 @hosting_router.get(
     "/threads/{thread_id}/automatic-host",
     summary="Where this Thread would run for you without asking, or null when you choose",
     responses=THREAD_RESPONSES,
 )
-async def read_automatic_host(thread_id: str, caller: Caller) -> AutomaticHostBody | None:
+async def read_automatic_host(
+    thread_id: str,
+    caller: Caller,
+    connector_id: Annotated[str | None, Query()] = None,
+) -> AutomaticHostBody | None:
     """F55, decided by the server alone (BA12-02): on the connector and route you last ran a
-    Thread on, else on your only ready one, when it runs every turn the Thread asks for."""
+    Thread on, else on your only ready one, when it runs every turn the Thread asks for. A
+    route the Thread already has, such as its start's (F106), is kept; `connector_id`: run on
+    that connector of yours, the one its start chose."""
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     host = await caller.threads.automatic_hosting.for_actor(
-        thread.thread_id, caller.principal.user_id
+        thread.thread_id,
+        caller.principal.user_id,
+        None if connector_id is None else ConnectorId.parse(connector_id),
     )
     return None if host is None else AutomaticHostBody.of(host)
 

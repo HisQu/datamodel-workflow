@@ -15691,6 +15691,76 @@
         "title": "StartPresentationBody",
         "type": "object"
       },
+      "StartRouteOptionsBody": {
+        "additionalProperties": false,
+        "description": "The route options of a start not made yet (F106, TR-A2-04): the Workflow and the\ncontent version it would bind, and the LLM routes chosen so far.",
+        "properties": {
+          "connector_id": {"title": "Connector Id", "type": "string"},
+          "content_version": {"title": "Content Version", "type": "string"},
+          "routes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StartRoutes"},
+              {"type": "null"}
+            ],
+            "description": "The routes chosen so far: steps with their own route leave the default's fit."
+          },
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's own route, matched with its requirements alone.",
+            "title": "Step Key"
+          },
+          "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "content_version", "connector_id"],
+        "title": "StartRouteOptionsBody",
+        "type": "object"
+      },
+      "StartRoutes": {
+        "additionalProperties": false,
+        "description": "The LLM routes a start chooses (F106, TR-A2-04): the Thread's default and any agent\nstep's own, set before the first agent step can run. The start's other settings are\n`ThreadStarts.default_settings()`.",
+        "properties": {
+          "route": {
+            "discriminator": {
+              "mapping": {
+                "agent": "#/components/schemas/AgentRoute",
+                "api_key": "#/components/schemas/ApiKeyRoute"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {"$ref": "#/components/schemas/AgentRoute"},
+              {"$ref": "#/components/schemas/ApiKeyRoute"}
+            ],
+            "title": "Route"
+          },
+          "step_routes": {
+            "maxProperties": 100,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$": {
+                "discriminator": {
+                  "mapping": {
+                    "agent": "#/components/schemas/AgentRoute",
+                    "api_key": "#/components/schemas/ApiKeyRoute"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {"$ref": "#/components/schemas/AgentRoute"},
+                  {"$ref": "#/components/schemas/ApiKeyRoute"}
+                ]
+              }
+            },
+            "title": "Step Routes",
+            "type": "object"
+          }
+        },
+        "required": ["route"],
+        "title": "StartRoutes",
+        "type": "object"
+      },
       "StartThreadBody": {
         "additionalProperties": false,
         "properties": {
@@ -15705,6 +15775,13 @@
             "description": "Values for the Workflow's inputs, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks them; a missing one is not refused.",
             "title": "Input Values",
             "type": "object"
+          },
+          "routes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StartRoutes"},
+              {"type": "null"}
+            ],
+            "description": "The LLM routes the start chose, the Thread's default and agent steps' own, over `settings` or the defaults: the first agent step runs on them (F106)."
           },
           "settings": {
             "anyOf": [
@@ -38881,6 +38958,84 @@
         "tags": ["reviews"]
       }
     },
+    "/api/projects/{project_id}/route-options": {
+      "post": {
+        "description": "F106, TR-A2-04: the same check as a Thread's route options, for the Workflow a start\nwould follow at the content version it would bind, so the LLMs are chosen before the\nfirst agent step can run. Writes nothing.",
+        "operationId": "list_start_route_options_api_projects__project_id__route_options_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartRouteOptionsBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RouteOptionsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The routes your connector offers for a start of a Workflow, before the Thread exists",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/search": {
       "get": {
         "operationId": "search_corpora_api_projects__project_id__search_get",
@@ -41876,7 +42031,7 @@
     },
     "/api/threads/{thread_id}/automatic-host": {
       "get": {
-        "description": "F55, decided by the server alone (BA12-02): on the connector and route you last ran a\nThread on, else on your only ready one, when it runs every turn the Thread asks for.",
+        "description": "F55, decided by the server alone (BA12-02): on the connector and route you last ran a\nThread on, else on your only ready one, when it runs every turn the Thread asks for. A\nroute the Thread already has, such as its start's (F106), is kept; `connector_id`: run on\nthat connector of yours, the one its start chose.",
         "operationId": "read_automatic_host_api_threads__thread_id__automatic_host_get",
         "parameters": [
           {
@@ -41884,6 +42039,18 @@
             "name": "thread_id",
             "required": true,
             "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "connector_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Connector Id"
+            }
           }
         ],
         "responses": {

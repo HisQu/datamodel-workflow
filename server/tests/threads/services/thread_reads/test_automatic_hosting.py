@@ -231,6 +231,38 @@ async def test_a_choice_that_changes_nothing_says_so() -> None:
     assert await hosting.settings_on(THREAD, OFFICE_PC, PERSON) is None
 
 
+@pytest.mark.asyncio
+async def test_a_route_its_start_chose_is_kept_with_its_effort_on_a_pc_that_offers_it() -> None:
+    """Spec: F106 with TR-A2-04: the LLM a start chose runs the first agent step; automatic
+    hosting only finds a PC that offers it, never another route."""
+    chosen = AgentRoute(kind="agent", agent_id="fits", model_id="m", reasoning_effort="high")
+    offered = AgentRoute(kind="agent", agent_id="fits", model_id="m")
+    listings = {
+        OFFICE_PC: _listing(_option(FITS), _option(offered)),
+        LAPTOP: _listing(_option(FITS)),
+    }
+    last = LastHost(connector_id=LAPTOP, route=FITS, permission_profile="locked")
+    started = _settings().model_copy(update={"route": chosen})
+
+    host = await _hosting(listings, last=last, settings=started).for_actor(THREAD, PERSON)
+
+    assert host is not None
+    assert (host.connector_id, host.route, host.settings.route) == (OFFICE_PC, chosen, chosen)
+
+
+@pytest.mark.asyncio
+async def test_a_named_pc_settles_which_of_several_offering_the_chosen_route_runs_it() -> None:
+    started = _settings().model_copy(update={"route": FITS})
+    listings = {OFFICE_PC: _listing(_option(FITS)), LAPTOP: _listing(_option(FITS))}
+
+    unnamed = await _hosting(listings, settings=started).for_actor(THREAD, PERSON)
+    named = await _hosting(listings, settings=started).for_actor(THREAD, PERSON, LAPTOP)
+
+    assert unnamed is None, "two PCs offer it and none was used last: the person chooses"
+    assert named is not None
+    assert (named.connector_id, named.route) == (LAPTOP, FITS)
+
+
 def test_the_profile_suggestion_keeps_the_threads_own_unless_a_step_needs_the_workspace() -> None:
     profiles = (LOCKED, REVIEWED)
     assert suggested_profile(profiles, "locked", ()) == "locked"

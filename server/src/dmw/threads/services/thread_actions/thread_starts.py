@@ -28,7 +28,7 @@ from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
-from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
@@ -97,11 +97,14 @@ class ThreadStarts:
         client_key: str | None,
         continuing_job: bool = False,
         input_values: Mapping[str, JsonValue] | None = None,
+        routes: StartRoutes | None = None,
     ) -> LoadedThread:
         """`continuing_job` for an item of a batch already started: it is part of running
         work, so a retired item lets it run, and only a withdrawn one refuses it (PG-6).
         `input_values`: by the Workflow's exposed input name, or by destination for a step
-        input the start asks for (Johannes, 27 Oct, point 8)."""
+        input the start asks for (Johannes, 27 Oct, point 8). `routes`: the LLM routes the
+        start chose, over `settings` or the defaults, so the first agent step runs on them
+        (F106)."""
         context = self._context
 
         async def edited_items() -> frozenset[ItemId]:
@@ -110,6 +113,10 @@ class ThreadStarts:
         # A project held for the DMW process ontology 1.0.0 runs nothing but its repair (V21).
         await context.content.process_ontology.require_runnable(project_id, edited_items)
         chosen = settings or self.default_settings()
+        if routes is not None:
+            chosen = chosen.model_copy(
+                update={"route": routes.route, "step_routes": dict(routes.step_routes)}
+            )
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)
         await self.check_references(project_id, workflow, settings=chosen)
