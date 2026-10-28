@@ -141,6 +141,7 @@ class DocumentAttachmentsService:
         return AttachedData(
             documents=annotated.documents,
             kind=AttachedKind.ANNOTATION,
+            label_list=annotated.label_list,
             state=(
                 AttachedState.ACCEPTED
                 if found.state is AnnotationSetState.MERGED

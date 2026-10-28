@@ -94,7 +94,9 @@ class AttachedLabelCountBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     label: str = Field(description="`<label list item ID>#<key>`, as the `label` filter takes it.")
-    label_list: str = Field(description="The label list item.")
+    label_list: str = Field(
+        description="A version (`<item>@<blob>`) of its label list, to name the label by."
+    )
     key: str
     documents: int
 
@@ -123,7 +125,7 @@ class AttachedChoicesBody(BaseModel):
             labels=[
                 AttachedLabelCountBody(
                     label=str(label),
-                    label_list=str(label.label_list),
+                    label_list=str(choices.label_lists[label.label_list]),
                     key=label.key,
                     documents=count,
                 )

@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from dmw.kernel.rdf import Iri
+    from dmw.kernel.refs import VersionRef
 
 
 class AttachedKind(StrEnum):
@@ -112,6 +113,8 @@ class AttachedData:
     documents: frozenset[ItemId]
     kind: AttachedKind
     state: AttachedState
+    label_list: VersionRef | None
+    """The label list version its annotations used; `None` for statements."""
     labels: frozenset[LabelRef]
     terms: frozenset[str]
     """IRIs of the model terms it uses."""
@@ -217,11 +220,16 @@ class AttachedChoices:
     forms: Mapping[AttachedKind, int]
     """Documents by their most developed form."""
     labels: Mapping[LabelRef, int]
+    label_lists: Mapping[ItemId, VersionRef]
+    """A version of each label list the labels are in, to name them by."""
     terms: Mapping[str, int]
 
 
 def choices_of(attached: Sequence[AttachedData]) -> AttachedChoices:
     by_document = attachments_by_document(attached).values()
+    label_lists = {
+        data.label_list.item_id: data.label_list for data in attached if data.label_list is not None
+    }
     forms: dict[AttachedKind, int] = {}
     labels: dict[LabelRef, int] = {}
     terms: dict[str, int] = {}
@@ -235,5 +243,6 @@ def choices_of(attached: Sequence[AttachedData]) -> AttachedChoices:
     return AttachedChoices(
         forms={kind: forms[kind] for kind in DEVELOPMENT_ORDER if kind in forms},
         labels=dict(sorted(labels.items())),
+        label_lists=label_lists,
         terms=dict(sorted(terms.items())),
     )

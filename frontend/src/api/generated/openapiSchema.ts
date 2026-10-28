@@ -5090,7 +5090,7 @@ export interface components {
             label: string;
             /**
              * Label List
-             * @description The label list item.
+             * @description A version (`<item>@<blob>`) of its label list, to name the label by.
              */
             label_list: string;
         };

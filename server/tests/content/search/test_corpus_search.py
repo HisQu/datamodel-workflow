@@ -32,7 +32,7 @@ from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import SearchIndexDefinition
-from dmw.kernel.refs import SegmentPath
+from dmw.kernel.refs import GitObjectId, SegmentPath, VersionRef
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.fictional_corpora import (
     FLAT_RECORDS,
@@ -354,10 +354,14 @@ def _data(
     *,
     terms: set[str] | None = None,
 ) -> AttachedData:
+    label_lists = {label.label_list for label in labels or ()}
     return AttachedData(
         documents=frozenset({document}),
         kind=kind,
         state=state,
+        label_list=next(
+            (VersionRef(item_id, GitObjectId("1" * 40)) for item_id in label_lists), None
+        ),
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
     )

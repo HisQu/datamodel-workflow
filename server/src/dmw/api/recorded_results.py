@@ -43,6 +43,7 @@ def _attached(record: ExtractionRecord) -> AttachedData:
         ),
         kind=AttachedKind.ANNOTATION if label_list is not None else AttachedKind.EXTRACTION_RESULT,
         state=_STATES[record.state],
+        label_list=label_list,
         labels=(
             frozenset()
             if label_list is None

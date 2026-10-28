@@ -1192,7 +1192,7 @@
             "type": "string"
           },
           "label_list": {
-            "description": "The label list item.",
+            "description": "A version (`<item>@<blob>`) of its label list, to name the label by.",
             "title": "Label List",
             "type": "string"
           }
