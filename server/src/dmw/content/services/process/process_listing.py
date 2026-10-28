@@ -93,8 +93,9 @@ class WorkflowListingEntry:
     purpose: WorkflowPurpose | None = None
     """The job it does for the web app's entry points (ADR-0031 D3), as its file says."""
     part_of: tuple[ParentWorkflow, ...] = ()
-    """The listed Workflows with a step that runs this one, any version of it (`dmwp:runs`):
-    it is a part of them (F97). Empty for a Workflow no listed one runs."""
+    """The listed Workflows with a step that runs this one, any version of it
+    (`dmwp:usesDefinition`): it is a part of them (F97). Empty for a Workflow no listed one
+    runs."""
 
 
 @dataclass(frozen=True, slots=True)
