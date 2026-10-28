@@ -149,7 +149,9 @@ _WORKSPACE_WITNESSES: Final = {
             "features/threads/page/currentStep/currentStepElement.ts": (
                 "  document.getElementById(CURRENT_STEP_ELEMENT_ID)?.scrollIntoView();\n"
             ),
-            "features/annotation/AnnotationTextEditor.tsx": "    const selection = window.getSelection();\n",
+            "features/annotation/AnnotationTextEditor.tsx": (
+                "    const selection = window.getSelection();\n"
+            ),
             "features/memories/keep/selectionPassages.ts": (
                 "  for (const body of document.querySelectorAll(`[data-entry-body]`)) {\n"
             ),
@@ -157,7 +159,7 @@ _WORKSPACE_WITNESSES: Final = {
         {
             "shared/selection/selectedRange.ts": "  const selection = window.getSelection();\n",
             "features/threads/entries/EntryLog.tsx": (
-                "      const element = logRef.current?.querySelector(`[id=\"entry-4\"]`) ?? null;\n"
+                '      const element = logRef.current?.querySelector(`[id="entry-4"]`) ?? null;\n'
             ),
             "ui/overlays/MenuButton.tsx": "    document.getElementById(buttonId)?.focus();\n",
         },

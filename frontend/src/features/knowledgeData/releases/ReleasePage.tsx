@@ -53,11 +53,13 @@ export default function ReleasePage() {
   const release = useLoad(load);
   // In this series' list only: another tab may show another series with the same version numbers (ADR-0039).
   const versions = useRef<HTMLElement>(null);
+  // Only a version number the address names: any other fragment text never reaches a selector (Sol V1).
+  const addressedVersion = /^#version-([1-9][0-9]*)$/.exec(hash)?.[1];
   useEffect(() => {
-    if (release.state.status === "loaded" && hash.startsWith("#version-")) {
-      versions.current?.querySelector(`[id="${hash.slice(1)}"]`)?.scrollIntoView({ block: "nearest" });
+    if (release.state.status === "loaded" && addressedVersion !== undefined) {
+      versions.current?.querySelector(`[id="version-${addressedVersion}"]`)?.scrollIntoView({ block: "nearest" });
     }
-  }, [release.state, hash]);
+  }, [release.state, addressedVersion]);
   if (release.state.status !== "loaded") return <LoadStatus state={release.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={release.reload} />;
   const { dataset } = release.state.value;
 
