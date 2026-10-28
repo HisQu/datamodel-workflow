@@ -236,13 +236,17 @@ check: check-except-server-tests check-server-tests
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
 check-except-server-tests: check-core-boundary check-agents-size check-python-size check-one-owner check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
-# Each recipe of check-except-server-tests once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed (scripts/check_leaves.py).
+# Each recipe of check-except-server-tests once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py).
 check-leaves:
-    python scripts/check_leaves.py
+    python scripts/tree_guard.py run -- python scripts/check_leaves.py
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from the connector data folder given second, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). The whole server suite runs in `just gate`.
-verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=env("DMW_CONNECTOR_DATA_DIRECTORY", ""): connector-build (_live-turns DMW_CONNECTOR_DATA_DIRECTORY) check-except-server-tests
+# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from the connector data folder given second, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py). The whole server suite runs in `just gate`.
+verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=env("DMW_CONNECTOR_DATA_DIRECTORY", ""):
+    python scripts/tree_guard.py run -- just _verify {{quote(tests)}}
+
+[private]
+_verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=env("DMW_CONNECTOR_DATA_DIRECTORY", ""): connector-build (_live-turns DMW_CONNECTOR_DATA_DIRECTORY) check-except-server-tests
     {{ if tests == "" { "" } else { "python scripts/mongo_search.py run --owner verify dmw-verify-" + uuid() + " uv run --directory server pytest " + (if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup " }) + tests } }}
 
 [private]
