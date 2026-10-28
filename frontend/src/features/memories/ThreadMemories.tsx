@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listMemories, type Memory } from "../../api/threads/memoriesApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { deferredToItsThread } from "./memoryActions";
 import MemoryRow from "./MemoryRow";
 import { onMemoriesChanged } from "./memoryEvents";
 
@@ -59,7 +60,7 @@ export default function ThreadMemories({ projectId, threadId, revision, reviewed
         <details className="app-card p-3">
           <summary className="app-title cursor-pointer text-sm font-semibold">{t("memories.inThread.title", { count: keptFromHere.length })}</summary>
           <ul className="mt-2 space-y-3">
-            {keptFromHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} />)}
+            {keptFromHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} underReview={deferredToItsThread(memory)} />)}
           </ul>
         </details>
       )}

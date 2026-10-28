@@ -13,7 +13,8 @@ import MemoryWording from "./steps/MemoryWording";
 /**
  * One memory: its wording (editable where the reader may), who kept it, its passages, its own
  * Thread, and what the reader may do. In a Thread's memories and in "My memories".
- * `underReview`: the review step waiting beside it decides; the card only shows it (OW-07).
+ * `underReview`: its review step decides, beside it or in its own Thread; the card only shows
+ * it and links to that Thread (OW-07).
  */
 export default function MemoryRow({ projectId, memory, onChanged, underReview = false }: { projectId: string; memory: Memory; onChanged: () => void; underReview?: boolean }) {
   const { t, i18n } = useTranslation();

@@ -220,9 +220,10 @@ own (ADR-0031 D5, built provisionally, awaiting acceptance):
   personal memory's card has no title (MEM-4). A failed save stays a collapsed tool call.
 - **One place decides a pending memory** (OW-07). While a memory's review step waits in its
   own Thread, open and not closed, that step is where it is worded, confirmed or discarded;
-  the Thread's own "kept here" card shows it read-only. Elsewhere a card's Confirm or Discard
-  still answers that waiting step on the server (`memory_threads.py`, `decide`), and decides
-  directly when none waits.
+  the Thread's own "kept here" card shows it read-only. Every other card ("kept from here",
+  "My memories") shows a proposed memory with a Thread read-only, with the link to that
+  Thread. When no step waits there (a closed Thread), the Thread's own card decides, as the
+  server's `decide` does directly then (`memory_threads.py`).
 - **Never into the user's own store.** The turn note tells the agent to save DMW memories
   only with `save_memory`; the connector keeps harness memory writing off
   ([AP-4](agent-profiles.md#ap-4--what-the-personal-layer-may-not-do)).
