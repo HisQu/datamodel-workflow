@@ -66,9 +66,16 @@ extraction result. Not owned: the Thread log (module C), item and document versi
   existing result. The key is the entry's `ThreadEntryRef` in the Thread that owns it, so
   a fork's review of a parent's output links to the parent's result.
 
-This is Q-43 option (b) for now: results live in D and are accepted by a D decision. If
-Johannes picks (a) or (c), acceptance moves to an `annotation_set` item in module B and D
-keeps the recorded facts and graphs unchanged (Q-43, Q-75).
+The two kinds of annotation Q-43 expects are built apart, each with one review:
+- **Content annotations** (what a document contains) go to project content. An annotation
+  step whose output goes to content proposes a `dmw-annotation-set/1` artifact as a change
+  set in module B, reviewed and merged there. D doesn't record them, and neither does a
+  human review of them (`threads/knowledge_recording/facts.py`, `goes_to_content` and
+  `reviews_content_annotations`).
+- **Extraction results** (provenance annotations and instance data that map to the data
+  model) are recorded here in D and accepted by a curator of the label list.
+
+So no annotation is reviewed twice (Q-43, Q-75).
 
 ### K-2 · How a Thread output reaches module D
 
