@@ -2147,4 +2147,8 @@ and the R7/R8/R9 syntheses beside it.
   publisher `https://hisqu.de`, one `dcterms:creator` given as an ORCID IRI (the same in both), and no
   contributors; `fco_extraction.ttl` has licence and publisher but no creator. Asked: whether the
   same pattern, and which creator and contributors, apply to `dmw-process`.
+- **VR-8, creator decided (28 Oct).** Johannes alone is the creator of `dmw-process`. No contributors
+  for now; Daniel may be added later, without asking him now. FCO and RGO are Daniel's, published by
+  him, so their creator line is not copied. His ORCID IRI is asked for in the thread; until then the
+  draft keeps a marked placeholder. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-vocabularys-creator-vr-8)
 

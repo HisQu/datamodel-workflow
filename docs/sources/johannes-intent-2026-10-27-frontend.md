@@ -1106,3 +1106,12 @@ owner of F-items. The bracketed notes are the orchestrator's.
 > and i think we had a pretty good view for this in the v1 already, i am unsure though waht Values and Individuals inthe model means, what would we expect to see there, and how do these subviews work?
 > And why does the page not scale and whats that;: why is there a redundant heading on the left card with a huge left indent? [the "Individuals" row]
 > And what does that mean here? ["Latest · Seed library: retire the items it no longer ships · Oct 27, 2026, 9:51 PM"]
+
+## The vocabulary's creator (VR-8)
+
+On "Who should be the creator of dmw-process? 1. You, with your ORCID … 2. The same creator as FCO and RGO … 3. The HisQu project":
+
+> Thats entirely me
+>
+> Daniel can be a contributor later no need to bother him now
+> FCO and RGO is Daniels it is published by him as we know already from his messages that we relayed with the DMW orchestrator
