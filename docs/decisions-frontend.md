@@ -2397,6 +2397,41 @@ the demo to run the full version, and we need to maybe just have the search cove
   v1's drawer filter did and as F38 asked for artifacts (search and filter by type). How is the
   orchestrator's design.
 
+## F92 · The demo's RG holds 361 documents, not the corpus; its version is a raw ID
+
+**His finding (28 Oct, afternoon).** Documents shows "Repertorium Germanicum / Latest version /
+01a18288-4765-…@e38c8049… / 361 documents". "Ok only 361 documents?"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#only-361-documents-a-full-demo-on-the-server-tomorrow-f92-f93)
+**Why.** Batch 15 seeded RG with `just seed-rg`, a sample per volume (`justfile:140-143`; "360 entries" in
+`.local/demo/README.md`). The 27 Oct build used `just seed-rg-full`, all 72,070 entries (`justfile:146`).
+Nothing on screen says it is a sample.
+**What it shows.**
+- The demo again shows less than the product without saying so (as F91's light search): P-B.
+- "Latest version" followed by a UUID and a commit hash breaks F77 (a version by its release number, or
+  its date before it has one, never a technical ID) and F78's "no system labels".
+
+## F93 · A full demo on the server tomorrow: how to set it up
+
+**His question (28 Oct, afternoon).** "if i want to have a full demo tmr that i can put on the server and
+deploy how would i set that up?"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#only-361-documents-a-full-demo-on-the-server-tomorrow-f92-f93)
+**What exists.**
+- Q-125 (decided 21 Oct): MVP 3 runs on the hosted server; RG text may be there, with the DHI's permission.
+- `docs/distribution.md`: `just package-platform` builds the source package; server and web Dockerfiles
+  exist; seeds load separately (`seed-rg-full` for the whole corpus). "Production deployments also need
+  authenticated MongoDB, HTTPS, secure cookies, an appropriate public origin and persistent storage"
+  (`distribution.md:76`).
+- The v1 server transition (datamodel.hisqu.de) runs under its own exception in `v2/AGENTS.md`; whether
+  it is done was not checked.
+**What is missing for "a full demo on the server" (from the docs; not tried):**
+- No server runbook or deploy recipe: the demo scripts build a local stack only.
+- The full search (ADR-0034) needs `mongod` as a replica set plus `mongot`, which the demo stack lacks
+  (F91); plus ResearchSpace and QLever if releases are shown.
+- Historians' PCs need the connector, but the server offers no download (D-03: the updater key, J-1), so a
+  hosted demo's agents and tools only run on PCs paired by hand.
+**Status:** an operations task for the orchestrator, with his go needed for anything on the server.
+Time-critical: he wants it for 29 Oct.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

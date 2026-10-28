@@ -1394,6 +1394,14 @@ Quoting the Documents search's message "Fuzzy words need the full search. This i
 
 > That is also bad i woudl expect the demo to run the full version, and we need to maybe just have the search cover filtering options
 
+## Only 361 documents; a full demo on the server tomorrow (F92, F93)
+
+Quoting the Documents page ("Repertorium Germanicum / Latest version / 01a18288-4765-71a2-9bb1-726088dfb1cf@e38c80493fa8306c6211364ffeae891628733e2e / 361 documents"):
+
+> Ok only 361 documents?
+>
+> Also if i want to have a full demo tmr that i can put on the server and deploy how would i set that up?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
