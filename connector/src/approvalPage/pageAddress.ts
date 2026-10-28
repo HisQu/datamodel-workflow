@@ -33,6 +33,9 @@ export function readPageAddress(serverDirectory: string): ApprovalPageAddress | 
   }
 }
 
+/** How long a browser's launcher has to fail before it counts as started. */
+const launcherFailureMilliseconds = 1000;
+
 /** What decides how a link opens: the browser `BROWSER` names, and whether a display server runs. */
 export interface BrowserSurroundings {
   readonly browser: string | undefined;
@@ -46,8 +49,8 @@ function browserSurroundings(): BrowserSurroundings {
 /**
  * Opens a URL in the owner's browser, without a shell parsing it: the one `BROWSER` names, as
  * Vite and xdg-open read it (a `.js` script runs with this Node.js), else the system's default.
- * Resolves `true` once the browser's program started, `false` when the PC has no desktop to open
- * it on or the program can't start.
+ * Resolves `true` once the browser's program started and didn't fail at once, `false` when the PC
+ * has no desktop to open it on, or the program can't start or exits with an error at once.
  */
 export function openInBrowser(url: string, surroundings: BrowserSurroundings = browserSurroundings(), platform: NodeJS.Platform = process.platform): Promise<boolean> {
   const chosen = surroundings.browser;
@@ -61,8 +64,11 @@ export function openInBrowser(url: string, surroundings: BrowserSurroundings = b
   return new Promise((resolve) => {
     try {
       const child = spawn(command, args, { detached: true, stdio: "ignore", windowsHide: true });
-      child.once("spawn", () => { resolve(true); });
       child.once("error", () => { resolve(false); });
+      // A launcher that fails (xdg-open without a browser, a missing script) exits at once with an
+      // error code; one that hands over exits 0, and a browser started directly keeps running.
+      child.once("exit", (code) => { resolve(code === 0); });
+      setTimeout(() => { resolve(true); }, launcherFailureMilliseconds).unref();
       child.unref();
     } catch {
       resolve(false);

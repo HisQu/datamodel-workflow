@@ -284,9 +284,12 @@ describe("opening the page when the person asks for it (tray, web app through th
     }
   });
 
-  it("can't open a browser on a PC without a desktop, or with a browser program that isn't there", async () => {
+  it("can't open a browser on a PC without a desktop, or with a browser program or script that isn't there", async () => {
+    const nowhere = temporaryDirectory("no-browser");
     expect(await openInBrowser("http://127.0.0.1:1/", { browser: undefined, display: false }, "linux")).toBe(false);
-    expect(await openInBrowser("http://127.0.0.1:1/", { browser: path.join(temporaryDirectory("no-browser"), "no-such-browser.exe"), display: true })).toBe(false);
+    expect(await openInBrowser("http://127.0.0.1:1/", { browser: path.join(nowhere, "no-such-browser.exe"), display: true })).toBe(false);
+    // The script's launcher (Node) starts, then fails at once.
+    expect(await openInBrowser("http://127.0.0.1:1/", { browser: path.join(nowhere, "no-such-browser.mjs"), display: true })).toBe(false);
   });
 });
 
