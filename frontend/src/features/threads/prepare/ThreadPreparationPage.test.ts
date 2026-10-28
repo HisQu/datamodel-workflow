@@ -21,14 +21,14 @@ vi.mock("../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null }] }),
   openProjectContent: vi.fn(),
 }));
-vi.mock("../../../api/threads/threadsApi", () => ({
+vi.mock("../../../api/threads/threadsApi", async () => ({
   newClientKey: () => "fresh-key",
   listThreads: vi.fn().mockResolvedValue([]),
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   postMessage: vi.fn().mockResolvedValue({}),
   requestTurn: vi.fn().mockResolvedValue({}),
-  prepareStart: vi.fn().mockResolvedValue({ steps: [{ stepKey: "edit" }] }),
+  prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("edit")),
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));

@@ -2,10 +2,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { requestTurn, startThread } from "../../../api/threads/threadsApi";
 import { startEdit, startKeepMemory } from "./startCommands";
 
-vi.mock("../../../api/threads/threadsApi", () => ({
+vi.mock("../../../api/threads/threadsApi", async () => ({
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending", merge: "pending" } }),
   requestTurn: vi.fn().mockResolvedValue({}),
-  prepareStart: vi.fn().mockResolvedValue({ steps: [{ stepKey: "repair.edit" }] }),
+  prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("repair.edit")),
   postMessage: vi.fn(),
   forkThread: vi.fn(),
 }));
