@@ -90,6 +90,8 @@ async def test_a_finished_turns_progress_is_gone_for_a_browser_that_returns_late
 
         socket.push("turn.finished", finished_payload(turn_id))
         await socket.wait_for("turn.finished.ack")
+        # Retired as the turn ends, though nobody follows the Thread (Sol round 3, S5).
+        assert not hub._snapshots  # noqa: SLF001 - what the hub keeps is the point
 
     after = Browser()
     connection = hub.open(after, world.host)

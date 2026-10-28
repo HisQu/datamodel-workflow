@@ -283,9 +283,8 @@ class LiveHub:
     async def _send_state(self, thread_id: ThreadId, followers: Sequence[LiveConnection]) -> None:
         """Read the Thread's state once and send it to `followers`, in one order per Thread:
         each send yields, so without it a newer state could reach a follower before an
-        older one still on its way (BA10-01)."""
-        if not followers:
-            return
+        older one still on its way (BA10-01). Also without followers: the read retires the
+        snapshots of turns that ended (Sol round 3, S5)."""
         async with self._state_order.held(thread_id):
             state = await self._thread_state(thread_id)
             if state is None:
