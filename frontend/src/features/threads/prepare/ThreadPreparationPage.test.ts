@@ -13,7 +13,7 @@ const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({
   usePaneQuery: () => [workspace.query, vi.fn()],
-  useWorkspace: () => ({ pane: "side", activePane: "side", open: workspace.open, split: { isOpen: true, open: vi.fn(), close: workspace.close, swap: vi.fn() } }),
+  useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, setTitle: vi.fn() }),
 }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
@@ -119,14 +119,14 @@ it("asks the agent in a free Thread: the prepared message is sent once the Threa
   expect(postMessage).toHaveBeenCalledExactlyOnceWith("thread-1", expect.objectContaining({ text: "authoring.ask.aboutItem", clientMessageId: "request-1-message" }));
 });
 
-it("closing beside the context closes the pane and starts nothing", async () => {
+it("closing beside the context closes its tab and starts nothing", async () => {
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [] });
   await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.close"]')?.click(); await Promise.resolve(); });
   expect(workspace.close).toHaveBeenCalledOnce();
   expect(startThread).not.toHaveBeenCalled();
 });
 
-it("a second preparation in the same pane starts from its own intent, not the first one's", async () => {
+it("a second preparation in the same tab starts from its own intent, not the first one's", async () => {
   const letter = (id: string) => ({ document: { documentId: id, version: "v1" }, label: id });
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/a@v1", workflow: null, entries: [letter("a")] }, "request-a");
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/b@v1", workflow: null, entries: [letter("b")] }, "request-b");

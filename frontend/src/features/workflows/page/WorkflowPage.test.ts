@@ -23,6 +23,7 @@ vi.mock("../data/useProcess", () => ({
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
 // A Thread's live state reaches the page through the app shell's provider.
 vi.mock("../../threads/live/threadLiveContext", () => ({ useLiveThread: () => undefined }));
+vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined }));
 vi.mock("../view/ProcessView", () => ({
   default: ({ density }: { density: WorkflowGraphDensity }) => { shown.views.push({ view: "read", density }); return null; },
 }));

@@ -44,3 +44,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0036](0036-connector-tray-and-installer-in-rust-with-tauri.md) | The connector's tray and installer are a thin Rust app on Tauri 2 | Accepted | 2026-10-27 |
 | [0037](0037-the-dmw-library-is-part-of-dmw.md) | The DMW library is part of DMW: it installs itself, every project pins it, updates are reviewed | Accepted | 2026-10-27 |
 | [0038](0038-items-are-kinds-of-items.md) | An item can be a more specific kind of another item: `rdfs:subClassOf` between items | Proposed | 2026-10-28 |
+| [0039](0039-work-tabs-a-router-per-tab-one-docking-component.md) | Work tabs: a router per tab, one pinned docking component behind the workspace owner | Proposed | 2026-10-28 |

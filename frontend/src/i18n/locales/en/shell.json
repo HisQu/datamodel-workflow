@@ -10,22 +10,29 @@
   "closeSidebar": "Close sidebar",
   "column": {"hide": "Hide {{column}}", "show": "Show {{column}}"},
   "openSidebar": "Open sidebar",
-  "pane": {
-    "left": "(left page)",
-    "right": "(right page)",
-    "showLeft": "Show the left page",
-    "showRight": "Show the right page",
-    "toggle": "Which page shows"
-  },
   "sectionsNavigation": "Sections",
   "sidebar": "Sidebar",
-  "split": {
-    "close": "Close the page beside this one",
-    "frameTitle": "Page beside the main page",
-    "open": "Open a second page beside this one",
-    "question": {"beside": "Open beside", "here": "Open here", "title": "Open in split view?"},
-    "resize": "Resize the two pages",
-    "swap": "Swap the two pages",
-    "toggle": "Page beside this one"
+  "tabs": {
+    "activeGroup": "The group you work in",
+    "close": "Close",
+    "closeNamed": "Close {{name}}",
+    "closeOthers": "Close others",
+    "count_one": "{{count}} tab",
+    "count_other": "{{count}} tabs",
+    "failed": "This page could not be shown.",
+    "maximize": "Fill the window",
+    "more": "More tabs",
+    "moveBeside": "Move to the side",
+    "moveGroup": "Move this group",
+    "page": {
+      "batch": "Batch run",
+      "importProposal": "Import proposal",
+      "item": "Item",
+      "problemReport": "Report a problem",
+      "review": "Review"
+    },
+    "resize": "Resize the groups",
+    "restore": "Back to the groups",
+    "retry": "Try again"
   }
 }

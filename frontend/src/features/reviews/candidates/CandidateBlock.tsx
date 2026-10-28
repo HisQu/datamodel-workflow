@@ -15,6 +15,7 @@ import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { classNames } from "../../../ui/styles/classNames";
 import Field from "../../../ui/forms/Field";
+import { useWorkspace } from "../../../shell/workspace";
 
 const KINDS: readonly ResolutionKind[] = ["keep_new", "merge_into", "drop_new"];
 
@@ -58,8 +59,10 @@ export default function CandidateBlock({
   const busy = submission.state.status === "submitting";
   const chosen = open.find((view) => view.candidate.candidateId === draft?.candidateId) ?? first;
 
+  // Only the tab worked in answers the number keys (F90).
+  const { isActive } = useWorkspace();
   useEffect(() => {
-    if (draft === null || !canEdit) {
+    if (draft === null || !canEdit || !isActive) {
       return undefined;
     }
     const onKey = (event: KeyboardEvent) => {
@@ -72,7 +75,7 @@ export default function CandidateBlock({
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [draft, canEdit]);
+  }, [draft, canEdit, isActive]);
 
   const targetName = (view: CandidateView) => view.targetSummary?.label ?? labels[view.candidate.target] ?? view.candidate.target;
   const apply = () => {

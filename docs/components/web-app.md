@@ -449,6 +449,54 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - WA-13's `beside-state` matches `beside` as a query key, a URL parameter, or a storage key or
   scope, as defined above. The `placement: "beside"` value is not a finding.
 
+**As built (F90, 28 Oct): work tabs in groups replace the two panes.** Johannes approved Design
+B and its defaults on 28 Oct ([his words](../sources/johannes-intent-2026-10-26.md), "I think
+your design is already that so just get it done yes"; the proposal:
+`.local/ux-review/f90-tabs-docking/proposal.md`). Built provisionally, awaiting acceptance; it
+supersedes this section's bullets on the split, the frame, the L/R marks (F22), "Open in split
+view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The owner stays
+`frontend/src/shell/workspace/`, and features still import only its `index.ts`.
+- **Tabs and groups.** Every page is a tab; tabs sit in groups, side by side or stacked, in any
+  split. One pinned component draws them: FlexLayout (`flexlayout-react` 0.11.1, MIT, no
+  dependencies), themed with DMW's tokens (`theme/base/workspace-tabs.css`). Its model is the one
+  owner of the groups, their order and selection; DMW keeps in each tab only its route, when it
+  opened and the page's title. `shell/workspace/tabs/tabLayout.ts` and `TabLayoutView.tsx` are
+  the only code that knows the library. Tabs drag between groups and to a group's edges; a tab
+  keeps its page, and its unsaved draft, when it moves.
+- **A router per tab.** While the workspace shows, the window has no router; each mounted tab
+  has a memory router over the tab routes (`TAB_ROUTES`), so pages keep `useParams`, `Link` and
+  `useNavigate`. The window's own pages (signing in, setup, help) keep the window's router.
+- **`useWorkspace()`** gives `tab`, `isActive`, `open(route, { placement })` with `active`
+  (this tab, as a link), `newTab` (a tab in this group) or `beside` (the neighbouring group,
+  created to the right if none; a tab there already on the route is focused; the caller's tab
+  stays the one worked in), `close()`, and `setTitle()` through `useTabTitle(title)`.
+  `usePaneQuery()` and `usePaneRedirect()` keep their names and act on the calling tab.
+- **Address and Back (F87).** The address is the active tab's route; a copied link points to one
+  page. Every navigation in a tab and every change of tab is one entry in the window's history,
+  so Back and Forward return to exactly the previous place, in its tab; a closed tab opens again.
+  A link opened from outside opens as a tab in the restored layout, or focuses the tab already
+  on it. Old `?split=` and `?beside=` links open their second page beside, once
+  (`legacyLinks.ts`).
+- **Links (Q2).** A plain click stays in its tab. Ctrl+click or a middle click opens a new tab,
+  Alt+click opens beside; the same in the top bar and the sidebar.
+- **Top bar and sidebar.** The section bar fills a section with an open tab, the active tab's
+  brighter. A click on a section focuses the newest tab of that section, or opens one; Ctrl+click
+  always opens a new one (Q3). One sidebar for the window follows the active tab's section (Q4).
+  Its links and the top bar's menus act on the active tab.
+- **Closing.** A tab's ×, Ctrl+Delete on a focused tab, or its menu (right click or Shift+F10:
+  Move to the side, Close, Close others). Each close asks that tab's draft guard; a kept draft
+  stops the rest. Esc closes no tab. Closing the last tab opens the Threads inbox. Signing out
+  asks every tab's draft guard in turn.
+- **Window-wide keys** answer only in the active tab (`isActive`): the review's keys, a
+  candidate's number keys, F87's Escape.
+- **Saved per person.** The layout is kept per account in this browser and restored on start;
+  one that can't be read starts fresh and never blocks the app.
+- **Narrow screens.** Below 1024 px the active group fills the width; the top bar lists every
+  open tab, each with its ×.
+- **One app.** All tabs share one live socket and one set of caches. Measured with fictional
+  fixtures (headless Chromium, JS heap after collection): one page 5.7 MB and the old split view
+  7.4 MB, against one tab 6.4 MB, two groups 6.7 MB and eight tabs 9.7 MB.
+
 ### WA-11 · Starting work: the Thread view in preparation
 
 - **One entry.** `threads.prepare(intent)` in `features/threads/prepare/`. Its intent is one of
@@ -507,7 +555,7 @@ with a reason. A listed file may not gain sites, and the list only shrinks
 
 | Rule | A site is | Owners (allowed) | Fix named in the error |
 |---|---|---|---|
-| `pane-layout` | an import of `ResizableSplitPane` under `frontend/src/` | `shell/`, `ui/layout/`; named local inspectors: `features/ontology/viewer/OntologyViewer.tsx` | "Open the route beside with `workspace.split.open(route)` (WA-10). A local inspector needs an owner entry with its reason." |
+| `pane-layout` | an import of `ResizableSplitPane` under `frontend/src/` | `ui/layout/`; named local inspectors: `features/ontology/viewer/OntologyViewer.tsx` | "Open the route beside with `workspace.open(route, { placement: "beside" })` (WA-10, F90). A local inspector needs an owner entry with its reason." |
 | `beside-state` | `beside` as a query key, a URL parameter (`?beside=`, `&beside=`), or a storage key or scope, an import from a folder named `beside/`, or any file in one; not another option's value, such as WA-10's `placement: "beside"` | `shell/workspace/legacyLinks.ts` | "Layout belongs to the workspace owner (WA-10); old links are translated in legacyLinks.ts." |
 | `split-address` | the string `split` used as a query key | `shell/workspace/` | "Use `usePaneQuery()`; only the workspace owner writes `split`." |
 | `work-start-modal` | an import of `ModalShell` | `ui/overlays/`, `shell/workspace/`; short decisions and readers: `UnsavedDraftGuard`, `AttachConnectorDialog`, `HandOffDialog`, `NewProjectDialog`, `ui/content/source/SourceView`, `SourceDiff` | "Work starts in the Thread view: `threads.prepare(intent)` (WA-11). A short decision needs an owner entry with its reason." |

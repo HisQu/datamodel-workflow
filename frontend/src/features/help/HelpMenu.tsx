@@ -1,17 +1,16 @@
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { useMatches } from "react-router";
 import TopbarControl from "../../ui/buttons/TopbarControl";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
 import { useIssueReport } from "../issueReports/issueReportContext";
-import { HELP_ARTICLES, HELP_GLOSSARY, HELP_START, helpArticleOfMatches } from "./helpArticles";
+import { HELP_ARTICLES, HELP_GLOSSARY, HELP_START, type HelpArticleId } from "./helpArticles";
 import { useHelpOpener } from "./opening/helpOpening";
 
 /** The "?" in the top bar, left of the account menu (web-app.md WA-6): help on this page, the
- * guide and the glossary, opened as Personal preferences say, then "Report a problem…" (F13). */
-export default function HelpMenu({ className }: { className?: string }) {
+ * guide and the glossary, opened as Personal preferences say, then "Report a problem…" (F13).
+ * `article` is the help of the page worked in, which the shell reads from its route. */
+export default function HelpMenu({ className, article }: { className?: string; article: HelpArticleId | null }) {
   const { t } = useTranslation();
-  const article = helpArticleOfMatches(useMatches());
   const openIssueReport = useIssueReport();
   const { open } = useHelpOpener();
   const sections: MenuSection[] = [

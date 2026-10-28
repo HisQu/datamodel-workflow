@@ -6,9 +6,22 @@ const at = (path: string) => {
   return { pathname: url.pathname, search: url.search, hash: url.hash };
 };
 
-describe("old beside links (WA-10)", () => {
-  it("leaves addresses without `beside` alone", () => {
+describe("old links that named two pages (WA-10, F90)", () => {
+  it("leaves addresses of one page alone", () => {
     expect(translateLegacyLink(at("/documents/d1@v1?x=1#2"))).toBeNull();
+  });
+
+  it("opens the split view's second page beside the first, keeping the first's query and fragment", () => {
+    expect(translateLegacyLink(at("/threads/t?unit=t1&split=%2Fsources%2Fd1%3Fversion%3D2#12"))).toEqual({
+      kind: "pair",
+      main: "/threads/t?unit=t1#12",
+      side: "/sources/d1?version=2",
+    });
+  });
+
+  it("opens no page from a `split` outside the app, and never a third one", () => {
+    expect(translateLegacyLink(at("/threads/t?split=https%3A%2F%2Fexample.org"))).toEqual({ kind: "pair", main: "/threads/t", side: null });
+    expect(translateLegacyLink(at(`/threads/t?split=${encodeURIComponent("/reviews?split=/data")}`))).toEqual({ kind: "pair", main: "/threads/t", side: "/reviews" });
   });
 
   it("puts the Thread beside a document, keeping the pinned version and the segment", () => {

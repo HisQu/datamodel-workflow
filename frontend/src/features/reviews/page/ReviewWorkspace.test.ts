@@ -14,7 +14,7 @@ const { redirect, review, pending } = vi.hoisted(() => {
 });
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect }));
+vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
 vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
   return {

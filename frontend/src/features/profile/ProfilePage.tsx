@@ -6,6 +6,7 @@ import { appPaths, PROFILE_PREFERENCES_ANCHOR } from "../../shared/routing/appPa
 import PersonAvatar from "../../ui/avatars/PersonAvatar";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
+import { useWorkspace } from "../../shell/workspace";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
@@ -44,6 +45,7 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
   const navigate = useNavigate();
   const { signOut } = useSession();
   const signOutSubmission = useSubmission();
+  const { confirmLeave } = useWorkspace();
 
   return (
     <>
@@ -54,9 +56,12 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
         </div>
         <AppButton
           onClick={() => {
-            signOutSubmission.submit(async () => {
-              await signOut();
-              await navigate(appPaths.login());
+            // Every tab's unsaved drafts are offered for saving first, as the account menu does.
+            confirmLeave(() => {
+              signOutSubmission.submit(async () => {
+                await signOut();
+                await navigate(appPaths.login());
+              });
             });
           }}
           variant="dangerSolid"

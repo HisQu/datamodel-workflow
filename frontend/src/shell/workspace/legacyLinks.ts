@@ -2,20 +2,21 @@ import { matchPath } from "react-router";
 import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
 import { parseContentAddress } from "../../shared/references/contentReferences";
 import { appPaths, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
-import { sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
+import { mainPathOf, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
 /**
- * Old `?beside=` links, translated once into a pair of routes (WA-10, SB-03): the document's
- * and the Thread's private splits are gone, and the split view shows the second route. The
- * pinned version, the segment and the entry anchor stay in the main route.
+ * Old links that named two pages, translated once into a pair of routes (WA-10, SB-03, F90):
+ * the workspace opens the main route as a tab and the second one beside it. The pinned
+ * version, the segment and the entry anchor stay in the main route.
  *
+ * - `<page>?split=<path>` (the split view before tabs) → the page, and the path beside it;
  * - `/documents/<ref>?beside=thread&thread=<id>` → the document, and the Thread beside it;
  * - `…?beside=ontology` with the ontology's keys → the page, and the ontology route beside it;
  * - `/threads/<id>?beside=source` → the Thread, and its subject document beside it, which
  *   only the server knows (`subjectOfThread`).
  *
- * This file is the only code that reads `beside`.
+ * This file is the only code that reads `beside` and `split`.
  */
 const BESIDE_PARAMETER = "beside";
 const BESIDE_THREAD_PARAMETER = "thread";
@@ -36,15 +37,15 @@ function ontologyRoute(query: URLSearchParams): AppPath {
   return view === "" ? path : `${path}?${view}`;
 }
 
-/** The pair an old link names, or `null` for an address without `beside`. */
+/** The pair an old link names, or `null` for an address that names one page. */
 export function translateLegacyLink(address: AddressParts): LegacyLinkTranslation | null {
   const query = new URLSearchParams(address.search);
   const beside = query.get(BESIDE_PARAMETER);
-  if (beside === null) {
-    return null;
-  }
-  // A `split` already in the address wins: it is the newer layout.
+  // A `split` wins over `beside`: it is the newer layout.
   const existingSide = sidePathOf(address.search);
+  if (beside === null) {
+    return query.has(SPLIT_PARAMETER) ? { kind: "pair", main: mainPathOf(address), side: existingSide } : null;
+  }
   query.delete(BESIDE_PARAMETER);
   query.delete(SPLIT_PARAMETER);
   // The route table names the Thread, and decodes its ID (a malformed one stays as it is).

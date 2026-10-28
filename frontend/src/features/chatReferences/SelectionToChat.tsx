@@ -35,7 +35,7 @@ interface Selected {
  */
 export default function SelectionToChat({ projectId, subject, onEdit, className, children }: SelectionToChatProps) {
   const { t } = useTranslation();
-  const { split } = useWorkspace();
+  const workspace = useWorkspace();
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Selected | null>(null);
@@ -88,8 +88,9 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
               {t("chatReferences.ask")}
             </AppButton>
           )}
-          {sent && !split.isOpen ? (
-            <AppButton variant="ghost" size="xs" onClick={() => { split.open(appPaths.threads()); }}>
+          {/* The Threads beside this page: a tab there already on them is focused (F90). */}
+          {sent ? (
+            <AppButton variant="ghost" size="xs" onClick={() => { workspace.open(appPaths.threads(), { placement: "beside" }); }}>
               {t("chatReferences.openChat")}
             </AppButton>
           ) : null}
