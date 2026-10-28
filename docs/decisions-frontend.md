@@ -1969,6 +1969,10 @@ status and details mixed. Proposal (pending his sign-off; mockup shown in the th
   Download (F47 installer), Open it (it shows a code), Enter a code.
 - Setup text appears only when it is needed. Knowing which paired PC is the one the browser runs
   on needs a local check through the connector; with one PC it is that PC.
+**Corrected (28 Oct).** I wrote that F47 ruled out anything needing a console. Wrong: F47 says
+historians must never have to open one, and the copied command stays as the backup. So the
+not-connected state keeps a secondary "Or use a command" with the one pair command, under the three
+steps. Only the npm build instructions go, since building from source is not that backup.
 
 ## F79 · The profile area: the menu and the page tabs disagree, and memories sit there unexplained
 

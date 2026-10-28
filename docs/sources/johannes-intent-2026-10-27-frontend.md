@@ -1292,3 +1292,7 @@ With two screenshots (Personal preferences; Profile › Account, with arrows at 
 On ""Your PC runs the agents of your Threads, with your own accounts." This is fine. It says why the page exists: the AI agents run on your computer under your own Claude or Codex subscription, not on the server.":
 
 > But the placement like it feels completely all over the palce...
+
+On "\"Set up my PC\" and the text under it are wrong for a historian. They tell you to build the connector with `npm` commands and to run a command in a terminal. That's developer text, and you ruled out anything needing a console (F47).":
+
+> I didnt role out everythign with console i said for historians, the console being the backup, don'T twist my words!
