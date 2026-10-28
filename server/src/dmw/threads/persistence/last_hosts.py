@@ -2,7 +2,10 @@
 person, so the automatic host is decided on the server for every browser alike (BA12-02).
 
 Written from the Thread log (`LastHostRecorder`): the connector the Thread went live on, its
-route and its permission profile. A write sets the whole record, and only over an older one.
+route and its permission profile, as they were at the entry that chose them. A write sets the
+whole record, and only over one from an earlier entry (`_earlier`): by the entries' times, and
+where the clock gave two entries the same millisecond, by Thread and entry number, so the later
+entry of one Thread wins and two Threads tie the same way every time (BA14-01).
 """
 
 from __future__ import annotations
@@ -20,8 +23,9 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.protocol.turns import TurnRoute
 
 if TYPE_CHECKING:
-    from dmw.kernel.persistence.documents import DocumentCollection
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.kernel.refs import ThreadEntryRef
 
 LAST_HOSTS_COLLECTION_NAME: Final = "threads_last_hosts"
 
@@ -42,6 +46,22 @@ class StoredLastHost(StoredDocument):
     permission_profile: str
     at: datetime
     """When the entry that made it the last host was appended."""
+    thread_id: uuid.UUID
+    entry_number: int
+    """That entry: what orders two records whose entries share a millisecond."""
+
+
+def _earlier(user_id: UserId, at: datetime, entry: ThreadEntryRef) -> Document:
+    """The person's record, if its entry comes before `entry` at time `at`."""
+    thread = entry.thread_id.value
+    return {
+        "_id": user_id.value,
+        "$or": [
+            {"at": {"$lt": at}},
+            {"at": at, "thread_id": {"$lt": thread}},
+            {"at": at, "thread_id": thread, "entry_number": {"$lt": entry.entry_number}},
+        ],
+    }
 
 
 @final
@@ -67,20 +87,24 @@ class LastHostRepository:
             permission_profile=stored.permission_profile,
         )
 
-    async def save(self, user_id: UserId, last: LastHost, *, at: datetime) -> None:
+    async def save(
+        self, user_id: UserId, last: LastHost, *, at: datetime, entry: ThreadEntryRef
+    ) -> None:
+        """`last` as the person's last host, chosen by `entry` at `at`, unless the record
+        already comes from a later entry: observations may arrive in either order."""
         stored = StoredLastHost(
             user_id=user_id.value,
             connector_id=last.connector_id.value,
             route=last.route,
             permission_profile=last.permission_profile,
             at=at,
+            thread_id=entry.thread_id.value,
+            entry_number=entry.entry_number,
         )
         document = stored.to_document()
         fields = {name: value for name, value in document.items() if name != "_id"}
-        # Only an older record is replaced: of two entries recorded at once, the later one
-        # stays, whichever write lands last (Sol round 1, S3).
-        older = {"_id": user_id.value, "at": {"$lt": at}}
-        if await self._collection.update_one(older, {"$set": fields}):
+        earlier = _earlier(user_id, at, entry)
+        if await self._collection.update_one(earlier, {"$set": fields}):
             return
         if await self._collection.insert_one(document) is InsertOutcome.DUPLICATE_KEY:
-            await self._collection.update_one(older, {"$set": fields})
+            await self._collection.update_one(earlier, {"$set": fields})
