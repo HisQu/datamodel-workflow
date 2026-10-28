@@ -7,7 +7,7 @@ unique on a server; the DMW library's earlier versions keep the old ones.
 | Items | What they are |
 |---|---|
 | `workflows/`, `steps/`, `tools/` | "Update the source" (M3-1): the reviewed `convert_rg_source` tool (body from `tools/rg/reviewed-tool.py`, import block sorted for the server's ruff), its step "Convert the source" over the Thread's bound `source_version`, proposing the corpus update for curator review; "Render the regests" (F11 option A, Johannes 27 Oct: "The regest tab may use daniels script however we like"; a prototype, built provisionally): the reviewed tool `render_regests` runs Daniel's regest viewer (`HisQu/Ontology-Development`, `src/viewer/regest_viewer.py`), pinned by commit and SHA-256 in a clone in the host's workspace, never copied, on the project's accepted instance data (`accepted_instance_data@1`) and the model version's term cards; its `html_page` is what the Data model page's Regests tab frames |
-| `artifacts/rg-library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles |
+| `artifacts/rg-library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles. The loader pins the DMW library in it (`seed.json`), as every project pins it (ADR-0037 D2) |
 
 `just seed-rg` loads it as the project "RG library" before the RG project. Repin it from
 `server/` with `uv run --no-sync python seed/rg-library/repin.py`.
