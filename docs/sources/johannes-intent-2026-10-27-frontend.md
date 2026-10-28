@@ -1416,6 +1416,14 @@ On sending F86 to F93 now, and F93's server demo:
 >
 > So send it i ll review the frontend further now
 
+## The regest viewer on the document page (F94)
+
+With a screenshot of a document's "Added to this document" section: "Rendered Oct 28, 2026, 4:12 PM · Open its Thread · Render", then a framed page with Essentials / Details / Technical, the title "Conradus cler. Constant. dioc.", "2 source texts · 0 statements", "Jump to: head, Regest 1", and two cards (Head, Regest 1), each with its text and "No statements.":
+
+> what is this component ?
+> Is this the way we incorporated the regest viewer from Daniel in the DMW and aligned it with our codebase and made it modular and more integrated?
+> Seems not really in the intended design?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

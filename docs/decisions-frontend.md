@@ -2443,6 +2443,39 @@ Time-critical: he wants it for 29 Oct.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#a-design-proposal-for-tabs-deployable-for-a-live-round-with-historians-f90-f93)
 **Passed on** with F86 to F92, 28 Oct, afternoon.
 
+## F94 · The regest viewer on the document page: wired as agreed, but not the intended design
+
+**His finding (28 Oct, afternoon, screenshot).** A document's "Added to this document" section shows
+"Rendered … · Open its Thread · Render", then a framed page with Essentials / Details / Technical, a
+title, "2 source texts · 0 statements", "Jump to: head, Regest 1" and one card per part with "No
+statements.". "Is this the way we incorporated the regest viewer from Daniel … made it modular and more
+integrated? Seems not really in the intended design?"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-regest-viewer-on-the-document-page-f94)
+**What it is.**
+- The framed page is Daniel's viewer, pinned and not copied: RG's tool `render-regests.py` runs
+  `HisQu/Ontology-Development` `src/viewer/regest_viewer.py` at `4afd98e0`, checked by SHA-256
+  (`server/seed/rg-library/items/tools/render-regests.py:55-84`), through a DMW subclass for term links
+  (`:330`).
+- The **Render the regests** Workflow runs it on the person's connector for this document; the stored page
+  is shown sandboxed in `PresentationFrame` with DMW's colours mapped in
+  (`frontend/src/features/sources/document/presentation/PresentationFrame.tsx`). Documents owns the slot,
+  RG owns the viewer (design pass K-07, D-07, H-11).
+- The section around it, `AddedToDocumentSection.tsx`, is meant to show annotations first, then
+  statements, then the project's page.
+**So the wiring follows the agreed contract** (F64, F75, K-07: pinned, on Documents, term links beside).
+**Where the result misses his intent:**
+- **A page inside a page.** The viewer brings its own title, "Jump to" navigation, level switch and cards
+  inside the document page. His words on F35: "The sidebar for navigation", the page "more focused on the
+  actual regest" (`sources/johannes-intent-2026-10-27-frontend.md:381`).
+- **Seeing needs a run.** A historian presses **Render**, a Thread starts on their PC, and the page shows
+  "Rendered …" and "Open its Thread". The machinery is on screen; viewing a regest should just show it.
+- **Empty structure.** "0 statements" and "No statements." under every part; F64 sharpened: show what was
+  added "when there is something".
+- **Two visual languages.** White cards, serif text and a pill switch from the viewer's own CSS, beside
+  DMW's components (F80, split brain).
+**Status:** for the orchestrator's design. The pin-not-copy integration stays; what the document page shows
+and how needs a design that meets F64's "fully in the Documents page".
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
