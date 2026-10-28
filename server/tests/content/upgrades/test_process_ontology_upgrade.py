@@ -220,6 +220,59 @@ def test_a_release_2_project_moves_in_one_system_change(client: TestClient) -> N
     assert _latest(api, project_id) == latest
 
 
+CITATION_ID: Final = "019a1111-0000-7000-8000-000000000021"
+
+
+def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClient) -> None:
+    """PG-5: the system change moves the pins a run reads. A description and a value an
+    artifact records that name the replaced version keep it; the artifact gets no next
+    version."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project_id = _project(api, "Fictional citations")
+    with _stored_by_a_release_2_server(client):
+        _merged(
+            api,
+            project_id,
+            "Fictional step",
+            [{"operation": "create", "item_id": STEP_ID, "content": content_of(STEP_FILE)}],
+        )
+        step = api.item_reference(project_id, STEP_ID)
+        assert step is not None
+        citation: JsonValue = {
+            "kind": "artifact",
+            "name": "Fictional citation",
+            "description": "Cites a step version.",
+            "media_type": "application/json",
+            "schema": "fictional-citation/1",
+            "derived_from": [],
+            "content": {"citation": step},
+        }
+        _merged(
+            api,
+            project_id,
+            "Fictional Workflow and citation",
+            [
+                {
+                    "operation": "create",
+                    "item_id": WORKFLOW_ID,
+                    "content": content_of({**workflow_file(step), "description": step}),
+                },
+                {"operation": "create", "item_id": CITATION_ID, "content": citation},
+            ],
+        )
+    cited = api.item_reference(project_id, CITATION_ID)
+
+    assert _run(client, project_id, user.id).state is UpgradeState.CURRENT
+
+    workflow = api.item_reference(project_id, WORKFLOW_ID)
+    assert workflow is not None
+    moved = json.loads(api.item_file(workflow))
+    assert moved["steps"][0]["step"] == api.item_reference(project_id, STEP_ID) != step
+    assert moved["description"] == step
+    assert api.item_reference(project_id, CITATION_ID) == cited
+
+
 def test_a_project_that_needs_judgement_is_held_until_its_repair_merges(
     client: TestClient,
 ) -> None:

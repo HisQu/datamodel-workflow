@@ -24,12 +24,14 @@ itself held.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import project_bindings_of
+from dmw.content.process.definition_references import repinned, structured_references
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
 from dmw.content.project.item_files import display_name, read_item_file
@@ -51,8 +53,6 @@ from dmw.kernel.refs import GitObjectId
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
 
-    from pydantic import JsonValue
-
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ItemLocation
@@ -62,8 +62,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 
-_PIN: Final = re.compile(r"^(?P<item>[0-9a-f-]{36})@(?P<version>[0-9a-f]{40})$")
-"""An exact version: `<item id>@<blob>`, or a library's `<collection id>@<commit>`."""
 _SUBCLASS_OF: Final = RDFS["subClassOf"].value
 _LIBRARY_HELD: Final = (
     "A library this project pins is held for the DMW process ontology 1.0.0; it moves once "
@@ -184,24 +182,29 @@ def _answer(
     try:
         if needs_next_version(content, codec):
             return True
-        pins = _pins_of(content)
+        pins = _pins_of(read_item_file(content).content)
     except DmwError:
         return False
     unknown = False
-    for match in pins:
-        below = _reaches(GitObjectId(match["version"]), stores, codec, known)
+    for pin in pins:
+        below = _reaches(_version_of(pin), stores, codec, known)
         if below is True:
             return True
         unknown = unknown or below is None
     return None if unknown else False
 
 
-def _pins_of(content: bytes) -> list[re.Match[str]]:
-    item = read_item_file(content).content
+def _pins_of(item: AnyItemContent) -> list[str]:
+    """The exact versions the item depends on (`structured_references`); a library pin of
+    a bindings artifact is a collection version, which the library closure follows."""
     if isinstance(item, OntologyModuleContent | ShapesContent):
         return []
-    texts = _pin_texts(item.model_dump(mode="json", by_alias=True))
-    return [match for text in sorted(texts) if (match := _PIN.fullmatch(text)) is not None]
+    fields = item.model_dump(mode="json", by_alias=True)
+    return sorted({pin for _path, pin in structured_references(fields, {})})
+
+
+def _version_of(pin: str) -> GitObjectId:
+    return GitObjectId(pin.rsplit("@", 1)[1])
 
 
 def needs_next_version(content: bytes, codec: ItemFileCodec) -> bool:
@@ -427,21 +430,25 @@ def _repin_to_fixpoint(
 
 
 def _with_pins(content: AnyItemContent, pins: Mapping[str, str]) -> AnyItemContent:
+    """The item with what it depends on moved as `pins` maps it: a definition's exact pins
+    (`repinned`), and a bindings artifact's library versions through its schema. Prose,
+    code and other artifacts' values stay as they are."""
     if isinstance(content, OntologyModuleContent | ShapesContent):
         return content
+    if isinstance(content, ArtifactContent):
+        bindings = project_bindings_of(content)
+        if bindings is None:
+            return content
+        libraries = {
+            library: pins.get(version, version) for library, version in bindings.libraries.items()
+        }
+        if libraries == bindings.libraries:
+            return content
+        moved_bindings = bindings.model_copy(update={"libraries": libraries})
+        return content.model_copy(update={"content": moved_bindings.model_dump(mode="json")})
     fields = content.model_dump(mode="json", by_alias=True)
-    moved = _moved(fields, pins)
+    moved = repinned(fields, pins)
     return content if moved == fields else type(content).model_validate(moved)
-
-
-def _moved(value: JsonValue, pins: Mapping[str, str]) -> JsonValue:
-    if isinstance(value, dict):
-        return {key: _moved(child, pins) for key, child in value.items()}
-    if isinstance(value, list):
-        return [_moved(child, pins) for child in value]
-    if isinstance(value, str):
-        return pins.get(value, value)
-    return value
 
 
 def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the findings
@@ -462,29 +469,19 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
             or isinstance(item.final, OntologyModuleContent | ShapesContent)
         ):
             continue
-        for text in sorted(_pin_texts(item.final.model_dump(mode="json", by_alias=True))):
-            match = _PIN.fullmatch(text)
-            if match is None or text in pins.values():
+        for pin in _pins_of(item.final):
+            if pin in pins.values():
                 continue
-            blob = GitObjectId(match["version"])
+            blob = _version_of(pin)
+            pinned_item = pin.split("@", 1)[0]
             target = next(
-                (other for other in items.values() if str(other.location.item_id) == match["item"]),
+                (other for other in items.values() if str(other.location.item_id) == pinned_item),
                 None,
             )
             if target is not None and target.stored_blob == blob:
                 continue
             if reaches_old_terms(blob, stores, codec, reached):
-                findings.add(item_id, Judgement(TermUse.PIN, text, _OLDER_PIN))
-
-
-def _pin_texts(value: JsonValue) -> set[str]:
-    if isinstance(value, dict):
-        return {text for child in value.values() for text in _pin_texts(child)}
-    if isinstance(value, list):
-        return {text for child in value for text in _pin_texts(child)}
-    if isinstance(value, str) and _PIN.fullmatch(value):
-        return {value}
-    return set()
+                findings.add(item_id, Judgement(TermUse.PIN, pin, _OLDER_PIN))
 
 
 def _files(store: VersionStore, commit: GitObjectId) -> list[StoredItemFile]:
