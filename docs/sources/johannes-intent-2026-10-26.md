@@ -1019,3 +1019,19 @@ On the editor-tools rule:
 After the reasoning-first checks were reported done, and before the end-to-end design pass (F84) reported:
 
 > make sure that the tooling build for the DMW is kidna build as if it was build through the DMW so that we can make sure its adequate
+
+
+## Page widths and the UI taste questions (28 Oct, night)
+
+On the orchestrator's connector fix (the server's live connection decides what "Set up on this PC" does; otherwise "Get the connector"):
+
+> That is great!
+
+On "Form pages about 1150 px, lists about 1280 px, workspaces (Threads, graph, Documents, Data model) full width":
+
+> Liek the review page inside the thrad view for example woudl get an extra added left side bar that is appended width right?  Like to display the queued items to decide)
+> We just scale the width down when the page width shrinks...
+
+On the seven UI taste questions (UI-01 to UI-17) and their recommendations:
+
+> many of the taste questiosn sound a bit absolute to me, liek the recommendations, it depends, but most important for me is unified design elements so it is less all overthe place and the overall aestetic and styling works out better, for the questionable parts, don'T make super big changes just the obvious, i guess i agree on most of the recommendations from principle
