@@ -6,12 +6,12 @@ DMW-Server.
 
 ## Installieren und koppeln {#pair}
 
-Auf der Seite **Connectors** führt Sie **Meinen PC einrichten** hindurch. Laden Sie dort die
+Auf der Seite **Diesen PC verbinden** führen Sie drei Schritte hindurch. Laden Sie dort die
 App **DMW Connector** für Ihr System herunter und installieren Sie sie; sie wird nur für Sie
 installiert, ohne Administratorrechte. Die App ist noch nicht signiert, daher warnt Windows
 oder macOS beim ersten Öffnen; die Seite sagt, was Sie wählen.
 
-Wählen Sie dann **Diesen PC verbinden**. Die App fragt, ob Sie diesen Server bestätigen. Dann
+Wählen Sie dann **DMW Connector öffnen**. Die App fragt, ob Sie diesen Server bestätigen. Dann
 bietet sie an, Claude Code und Codex mit dem Connector herunterzuladen, je eine Frage;
 **Download** ist die erste Wahl, und nach einem, das Sie schon installiert haben, fragt sie nicht
 ([Mitgeliefert oder Ihr eigenes](/help/agents#included)). Danach öffnet Ihr Browser eine Seite,
@@ -21,9 +21,13 @@ auf der Sie **Kopplung bestätigen** wählen.
 > Bestätigen Sie eine Kopplung nur, wenn Sie sie selbst auf Ihrem PC gestartet haben.
 > Sonst wählen Sie **Ablehnen**.
 
-Das ist einmal je PC nötig. Danach hat jeder Agent auf der Seite **Connectors** eine Karte,
+Das ist einmal je PC nötig. Danach hat jeder Agent auf der Seite **Diesen PC verbinden** eine Karte,
 die sagt, ob er bereit ist, und ihn verbindet. Welche Agenten Sie nutzen können und
 wie Sie einen installieren, steht unter [Einen Agenten auf dem PC installieren](/help/agents).
+
+Einen API-Schlüssel hinterlegen Sie ebenso: Die Karte einer API-Route bietet **Schlüssel auf ‹PC›
+hinterlegen**, das öffnet die eigene Seite dieses PCs. Dort geben Sie den Schlüssel ein; DMW prüft
+ihn beim Anbieter, und er bleibt im Schlüsselbund dieses PCs, nie auf dem DMW-Server.
 
 Was ein Connector tut:
 
@@ -35,7 +39,7 @@ Was ein Connector tut:
   lesbarer Form.
 - Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, wird auf
   diesem PC festgelegt, nie vom Server.
-- Sie können einen Connector jederzeit unter **Connectors** widerrufen. Er kann sich dann
+- Sie können einen Connector jederzeit unter **Diesen PC verbinden** widerrufen. Er kann sich dann
   nicht mehr verbinden.
 
 ## Die App auf Ihrem PC {#app}
@@ -51,7 +55,7 @@ abgebrochen. **Check for updates now** sieht sofort nach.
 
 ## Ihre Connectors {#list}
 
-Das Kontomenü (Ihr Avatar) → **Connectors** listet Ihre gekoppelten PCs und ob jeder online
+Das Kontomenü (Ihr Avatar) → **Diesen PC verbinden** listet Ihre gekoppelten PCs und ob jeder online
 ist. Entfernen Sie einen PC, den Sie nicht mehr nutzen.
 
 ## Werkzeuge auf Ihrem PC {#tool-consent}

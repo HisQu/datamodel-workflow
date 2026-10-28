@@ -26,8 +26,10 @@ export interface ProviderCard {
   readonly key: string;
   readonly kind: "agent" | "api_key";
   readonly routeId: string;
-  /** What the agent calls itself, else its ID on the PC. */
+  /** What the agent calls itself, else its ID on the PC; an API route's own id. */
   readonly name: string;
+  /** An API route's provider, as the PC reported it: its API kind and host (DR-C-08); `null` for an agent. */
+  readonly provider: { readonly api: string | null; readonly host: string } | null;
   /**
    * Its state on every PC, or `null` when its PCs differ (F86): ready on one PC never stands
    * for the card while another needs a sign-in. Each PC then says its own.
@@ -51,7 +53,7 @@ const AGENT_STATES: Readonly<Record<AgentStatus, ProviderState>> = {
 };
 
 interface Sighting {
-  readonly card: Pick<ProviderCard, "key" | "kind" | "routeId" | "name">;
+  readonly card: Pick<ProviderCard, "key" | "kind" | "routeId" | "name" | "provider">;
   readonly pc: ProviderOnPc;
   readonly models: number;
 }
@@ -68,7 +70,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
   const pageOnPc = status.approvalPageUrl !== null;
   return [
     ...status.agents.map((agent) => ({
-      card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId },
+      card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId, provider: null },
       pc: onPc(AGENT_STATES[agent.status], agent.status === "ready" ? null : agent.problem, pageOnPc),
       models: agent.models.length,
     })),
@@ -76,7 +78,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
       const blocked = route.blocksTurns;
       const state: ProviderState = !route.keyPresent || blocked ? "needs_key" : route.status === "ready" ? "ready" : "not_working";
       return {
-        card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId },
+        card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId, provider: { api: route.api, host: route.baseUrlHost } },
         pc: onPc(state, state === "ready" ? null : route.problem, false),
         models: route.models.length,
       };

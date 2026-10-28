@@ -7,7 +7,6 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import ConnectorExplanation from "../ConnectorExplanation";
 import PairingOutcome from "./PairingOutcome";
 import PairingRequestPanel from "./PairingRequestPanel";
 import { usePairingFlow, type PairingFlowHandle } from "./usePairingFlow";
@@ -61,7 +60,6 @@ export default function ConnectorPairingPage() {
           onEnterOtherCode={enterOtherCodeAndForgetIt}
         />
       </div>
-      <ConnectorExplanation />
     </div>
   );
 }

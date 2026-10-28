@@ -30,14 +30,6 @@
     "otherSystems": "Other systems:",
     "windowsNote": "Not signed yet: Windows says “Windows protected your PC”. Choose More info, then Run anyway. It installs for you alone, without administrator rights."
   },
-  "explanation": {
-    "keysStay": "Logins and API keys stay on that PC. They never reach the DMW server in readable form.",
-    "limits": "What an agent may do on the PC, such as reading folders or running programs, is set in the connector's configuration on that PC.",
-    "revoke": "You can revoke a connector at any time under Profile → Connect this PC. It can then no longer connect.",
-    "runsAgents": "A connector is a small program on a PC. Once it is paired with your account, DMW sends it work from Threads, and it runs AI agents on that PC.",
-    "title": "What a connector does",
-    "usesSubscriptions": "It works with the agent logins, subscriptions and API keys of the person who set it up on that PC, so any usage and cost falls on those."
-  },
   "list": {
     "connectAnother": "Connect another PC",
     "details": "Details",
@@ -115,25 +107,24 @@
     "requestedAt": "Requested",
     "selfReported": "The PC name, system and version are what the connector reports about itself.",
     "server": "DMW server",
-    "showConnectors": "Show your connectors",
-    "title": "Pair a connector",
+    "title": "Connect a PC: enter its code",
     "warningMessage": "Approve only if you have just started the connector on your PC and it shows the code {{userCode}}. If someone sent you this link or code, deny it: approving would let their PC work under your account.",
     "warningTitle": "Approve only a pairing you started yourself"
   },
   "pcPage": {
     "answers": {
-      "noAnswer": "{{pc}} didn't answer. If the DMW Connector runs there, run this in a terminal on it:",
-      "noBrowser": "{{pc}} can't open a browser: open the DMW Connector there, or run this in a terminal on it:",
-      "noPage": "{{pc}} has its own page turned off. Run this in a terminal on it:",
+      "noAnswer": "{{pc}} didn't answer. Check that the DMW Connector runs there.",
+      "noBrowser": "{{pc}} can't open a browser. Open the DMW Connector there.",
+      "noPage": "{{pc}} has its own page turned off.",
       "offline": "{{pc}} went offline. Start the DMW Connector there.",
       "opened": "Opened on {{pc}}.",
-      "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds. Or run this in a terminal on it:",
-      "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here. Until then, run this in a terminal on it:"
+      "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds.",
+      "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here."
     },
     "asking": "Asking {{pc}}…"
   },
   "providers": {
-    "addKey": "Add its key in a terminal on {{pcs}}:",
+    "addKeyOn": "Add a key on {{pc}}",
     "apiKey": "API key",
     "inTerminal": "In a terminal on {{pcs}}:",
     "models_one": "{{count}} LLM",

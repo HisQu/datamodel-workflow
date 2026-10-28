@@ -5,6 +5,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import CommandFold from "../CommandFold";
 import CommandLine from "../CommandLine";
 
 /** The connector's answer, or that it went offline before it could give one. */
@@ -64,7 +65,7 @@ export default function OpenOnPc({ connectorId, pc, section, label, command, var
       <div role="status" aria-live="polite" className="space-y-1">
         {state.status === "submitting" ? <p className="app-text-muted text-xs">{t("connectors.pcPage.asking", { pc })}</p> : null}
         {text === null ? null : <p className="app-text text-xs">{t(`connectors.pcPage.answers.${text.key}`, { pc })}</p>}
-        {text?.withCommand ? <CommandLine command={command} /> : null}
+        {text?.withCommand ? <CommandFold><CommandLine command={command} /></CommandFold> : null}
       </div>
     </div>
   );

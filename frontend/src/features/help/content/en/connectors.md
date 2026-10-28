@@ -5,12 +5,12 @@ Codex subscription. Its requests go out from your PC, not from the DMW server.
 
 ## Install and pair {#pair}
 
-On the **Connectors** page, **Set up my PC** leads you through it. Download the **DMW
+On the **Connect this PC** page, three steps lead you through it. Download the **DMW
 Connector** app for your system there and install it; it installs for you alone, without
 administrator rights. The app is not signed yet, so Windows or macOS warns the first time you
 open it; the page says what to choose.
 
-Then press **Connect this PC**. The app asks you to confirm this server. It then offers to
+Then press **Open DMW Connector**. The app asks you to confirm this server. It then offers to
 download Claude Code and Codex with the connector, one question each; **Download** is the first
 choice, and one you already installed is not asked about
 ([Bundled or your own](/help/agents#included)). Your browser then opens a page where you press
@@ -19,9 +19,13 @@ choice, and one you already installed is not asked about
 > [!WARNING/Approve only your own code]
 > Approve a pairing only if you started it yourself on your PC. Otherwise press **Deny**.
 
-You do this once per PC. Each agent then has a card on the **Connectors** page that says
+You do this once per PC. Each agent then has a card on the **Connect this PC** page that says
 whether it is ready and connects it. Which agents you can use, and how to install one, is in
 [Install an agent on your PC](/help/agents).
+
+An API key is added the same way: an API route's card offers **Add a key on ‹PC›**, which opens
+that PC's own page. You type the key there; DMW checks it with the provider, and it stays in that
+PC's keychain, never on the DMW server.
 
 What a connector does:
 
@@ -32,7 +36,7 @@ What a connector does:
 - Logins and API keys stay on that PC. They never reach the DMW server in readable form.
 - What an agent may do on the PC, such as reading folders or running programs, is set on
   that PC, never from the server.
-- You can revoke a connector at any time under **Connectors**. It can then no longer
+- You can revoke a connector at any time under **Connect this PC**. It can then no longer
   connect.
 
 ## The app on your PC {#app}
@@ -47,7 +51,7 @@ updates now** looks at once.
 
 ## Your connectors {#list}
 
-The account menu (your avatar) → **Connectors** lists your paired PCs and whether each is
+The account menu (your avatar) → **Connect this PC** lists your paired PCs and whether each is
 online. Remove a PC you no longer use.
 
 ## Tools on your PC {#tool-consent}

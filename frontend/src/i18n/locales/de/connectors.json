@@ -30,14 +30,6 @@
     "otherSystems": "Andere Systeme:",
     "windowsNote": "Noch nicht signiert: Windows meldet „Der Computer wurde durch Windows geschützt“. Wählen Sie Weitere Informationen, dann Trotzdem ausführen. Er wird nur für Sie installiert, ohne Administratorrechte."
   },
-  "explanation": {
-    "keysStay": "Anmeldungen und API-Schlüssel bleiben auf diesem PC. Sie erreichen den DMW-Server nie in lesbarer Form.",
-    "limits": "Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, legt die Konfiguration des Connectors auf diesem PC fest.",
-    "revoke": "Sie können einen Connector jederzeit unter Profil → Diesen PC verbinden widerrufen. Er kann sich dann nicht mehr verbinden.",
-    "runsAgents": "Ein Connector ist ein kleines Programm auf einem PC. Sobald er mit Ihrem Konto gekoppelt ist, schickt DMW ihm Arbeit aus Threads, und er führt KI-Agenten auf diesem PC aus.",
-    "title": "Was ein Connector tut",
-    "usesSubscriptions": "Er arbeitet mit den Agent-Anmeldungen, Abonnements und API-Schlüsseln der Person, die ihn auf diesem PC eingerichtet hat. Nutzung und Kosten gehen also zu deren Lasten."
-  },
   "list": {
     "connectAnother": "Weiteren PC verbinden",
     "details": "Details",
@@ -115,25 +107,24 @@
     "requestedAt": "Angefragt",
     "selfReported": "PC-Name, System und Version sind Angaben des Connectors über sich selbst.",
     "server": "DMW-Server",
-    "showConnectors": "Ihre Connectors anzeigen",
-    "title": "Connector koppeln",
+    "title": "PC verbinden: Code eingeben",
     "warningMessage": "Bestätigen Sie nur, wenn Sie den Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
     "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben"
   },
   "pcPage": {
     "answers": {
-      "noAnswer": "{{pc}} hat nicht geantwortet. Wenn der DMW Connector dort läuft, führen Sie dies in einem Terminal darauf aus:",
-      "noBrowser": "{{pc}} kann keinen Browser öffnen: Öffnen Sie dort den DMW Connector, oder führen Sie dies in einem Terminal darauf aus:",
-      "noPage": "Auf {{pc}} ist die eigene Seite ausgeschaltet. Führen Sie dies in einem Terminal darauf aus:",
+      "noAnswer": "{{pc}} hat nicht geantwortet. Prüfen Sie, ob der DMW Connector dort läuft.",
+      "noBrowser": "{{pc}} kann keinen Browser öffnen. Öffnen Sie dort den DMW Connector.",
+      "noPage": "Auf {{pc}} ist die eigene Seite ausgeschaltet.",
       "offline": "{{pc}} ist offline gegangen. Starten Sie dort den DMW Connector.",
       "opened": "Auf {{pc}} geöffnet.",
-      "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal. Oder führen Sie dies in einem Terminal darauf aus:",
-      "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen. Bis dahin führen Sie dies in einem Terminal darauf aus:"
+      "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal.",
+      "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen."
     },
     "asking": "Frage {{pc}} …"
   },
   "providers": {
-    "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf {{pcs}}:",
+    "addKeyOn": "Schlüssel auf {{pc}} hinterlegen",
     "apiKey": "API-Schlüssel",
     "inTerminal": "In einem Terminal auf {{pcs}}:",
     "models_one": "{{count}} LLM",
