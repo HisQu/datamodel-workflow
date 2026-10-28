@@ -51,6 +51,7 @@ from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
+from dmw.threads.services.thread_actions.last_hosts import LastHostRecorder
 from dmw.threads.services.thread_actions.offers import Offers
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
@@ -58,6 +59,7 @@ from dmw.threads.services.thread_actions.source_updates import SourceUpdates
 from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 from dmw.threads.services.thread_log.log import ThreadLog
+from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHosting
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from dmw.threads.services.thread_reads.route_options import RouteOptions
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
@@ -125,6 +127,8 @@ class ThreadsModule:
     placements: ThreadPlacements
     """Where each person keeps a Thread in their list: settled or snoozed (F44)."""
     route_options: RouteOptions
+    automatic_hosting: AutomaticHosting
+    """Where a Thread runs without asking (F55): the server's one decision (BA12-02)."""
     tool_support: ToolSupport
     connector_hub: ConnectorHub
     live: LiveHub
@@ -189,7 +193,7 @@ class ThreadsModule:
         await self.batches.background.wait()
 
 
-def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
+def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: every port by keyword
     connection: DatabaseConnection,
     settings: ThreadsSettings,
     *,
@@ -325,9 +329,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         now=now,
     )
     starts = ThreadStarts(context)
-    hosting = Hosting(
-        context, starts, (options := RouteOptions(context, capabilities)).automatic_settings
-    )
+    automatic_hosting = AutomaticHosting(context, options := RouteOptions(context, capabilities))
+    hosting = Hosting(context, starts, automatic_hosting.settings_on)
     hub = ConnectorHub(
         policy=HubPolicy(
             mcp_endpoint_url=f"{hub_settings.public_origin}{mcp.path}",
@@ -410,6 +413,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         memory_answers=memory_answers,
         auto_settle=auto_settle,
     )
+    events.subscribe(ThreadEntryAppended, LastHostRecorder(context).on_entry_appended)
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
     # these two doesn't decide what a browser sees (Sol S5).
     events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
@@ -453,6 +457,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         reads=reads,
         placements=placements,
         route_options=options,
+        automatic_hosting=automatic_hosting,
         tool_support=ToolSupport(
             context,
             maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,

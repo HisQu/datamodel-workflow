@@ -177,17 +177,3 @@ export function replyLacksTools(option: RouteOption | undefined): boolean {
 export function opensWorkspaceToTools(profile: ReportedProfile | undefined): boolean {
   return profile !== undefined && profile.itemToolsWorkspace !== "none";
 }
-
-/**
- * The permission profile to preselect: the Thread's own if the connector offers it, unless
- * a step asks for a workspace file and it does not open the workspace to tools; then the
- * first profile that does. Without any, the Thread's own or the first offered.
- */
-export function suggestedProfile(profiles: readonly ReportedProfile[], current: string, workspaceFileSteps: readonly string[]): string {
-  const own = profiles.find((profile) => profile.name === current);
-  if (workspaceFileSteps.length > 0 && !opensWorkspaceToTools(own)) {
-    const opening = profiles.find(opensWorkspaceToTools);
-    if (opening !== undefined) return opening.name;
-  }
-  return own?.name ?? profiles[0]?.name ?? current;
-}

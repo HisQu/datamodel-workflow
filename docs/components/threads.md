@@ -1307,11 +1307,26 @@ Built provisionally, awaiting acceptance.
 ## As built: the Thread view, round 3 (F67 to F69, OW-01, OW-03, OW-04, OW-06, OW-08, OW-09, 2026-10-28)
 
 - **Going live without an agent.** Attach is the one place every go-live passes through. A
-  Thread with no route takes the connector's only ready route that runs every turn (an agent
-  with its own default model, or an API route that lists one model), as the host's own logged
-  settings change, before `went_live` (F55). With several or none, the host chooses; the
-  composer and a Problem entry about the missing route offer "Choose an agent". A source
-  update's Thread, started without settings, so gets the route a message needs (F67).
+  Thread with no route takes the automatic choice on that connector (`AutomaticHosting`, next
+  bullet) as the host's own logged settings change, before `went_live` (F55). With several or
+  none, the host chooses; the composer and a Problem entry about the missing route offer
+  "Choose an agent". A source update's Thread, started without settings, so gets the route a
+  message needs (F67).
+- **One owner of the automatic host (BA12-02, H-03).** `AutomaticHosting` decides where a
+  Thread runs without asking, for attach and for the web app (`GET
+  /threads/{t}/automatic-host`): the person's last host if its route runs every turn, else the
+  only ready route that does (an agent with its own default model, or an API route that lists
+  one model), across their online connectors. The choice is whole: the route, the permission
+  profile the Thread's steps need (Q-81, `suggested_profile`, which route options also give
+  the hosting form), fallbacks without the route, and the default memory tools off a route
+  without tools. The last host is kept per person in `threads_last_hosts`, written from the
+  log when a person's step leaves a Thread live with a route (going live, a hand-off, a
+  settings change); the browser keeps none.
+- **Auto-settle decided when it writes (BA12-01, BA12-05).** `auto_settle` is module C's own
+  placement event, allowed only from an active, unpinned placement; a person's Settle still
+  unpins. Under the Thread's lock, the folded log and the placement as they are then decide
+  it. A round reads one page of 100 quiet, idle Threads per project (index `project_quiet`),
+  shared by everyone listing it, and the next round goes on after it.
 - **Who runs the open turn.** The overview's and the live state's open turn state `executor`
   (`agent` or `tool`) and `requested_at`, so a tool step never reads "Agent working" and its
   elapsed time counts from its request (F67).

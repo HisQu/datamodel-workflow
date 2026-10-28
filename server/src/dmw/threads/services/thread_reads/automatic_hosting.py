@@ -1,0 +1,163 @@
+"""Where a Thread runs without asking (F55, decided 27 Oct after lunch), decided here alone
+(BA12-02, H-03): on the connector and route the person last ran a Thread on, or else on the
+only ready one; with several and none used before, or a route that lacks what the Thread's
+turns need, the person chooses.
+
+The whole choice is made here: the route, which must run every turn the Thread asks for
+(`RouteOptions`, the same check as preparing a turn); the permission profile the connector
+offers for the Thread's steps (Q-81); the fallbacks without the route; and the default memory
+tools off a route without tools (memory.md MEM-3). The web app asks for it before running
+your own Thread or taking over another's, and a Thread that goes live without a route takes
+it (`Hosting.attach`). The last host is kept per person on the server (`LastHostRecorder`),
+so every browser decides alike.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.threads.services.thread_reads.route_options import suggested_profile
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.kernel.ids import ConnectorId, ThreadId, UserId
+    from dmw.threads.capabilities.matching import RequirementEvaluation
+    from dmw.threads.domain.settings import ThreadSettings
+    from dmw.threads.protocol.turns import TurnRoute
+    from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_reads.route_options import (
+        RouteOption,
+        RouteOptionListing,
+        RouteOptions,
+        TurnFit,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AutomaticHost:
+    connector_id: ConnectorId
+    route: TurnRoute
+    settings: ThreadSettings
+    """The Thread's settings with this choice."""
+    changes_settings: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _Candidate:
+    connector_id: ConnectorId
+    option: RouteOption
+    listing: RouteOptionListing
+
+
+@final
+class AutomaticHosting:
+    __slots__ = ("_context", "_route_options")
+
+    def __init__(self, context: ServiceContext, route_options: RouteOptions) -> None:
+        self._context = context
+        self._route_options = route_options
+
+    async def for_actor(self, thread_id: ThreadId, actor: UserId) -> AutomaticHost | None:
+        """Where `actor` would run the Thread without asking, on one of their online
+        connectors; `None` when they choose."""
+        online = sorted(
+            (connector.connector_id for connector in self._context.presence.online_of(actor)),
+            key=str,
+        )
+        return await self._chosen(thread_id, actor, online)
+
+    async def settings_on(
+        self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
+    ) -> ThreadSettings | None:
+        """The Thread's settings for going live on `connector_id` with no route chosen: the
+        automatic choice there; `None` when the host chooses or nothing changes."""
+        host = await self._chosen(thread_id, actor, (connector_id,))
+        return host.settings if host is not None and host.changes_settings else None
+
+    async def _chosen(
+        self, thread_id: ThreadId, actor: UserId, connectors: Sequence[ConnectorId]
+    ) -> AutomaticHost | None:
+        settings = (await self._context.runner.load(thread_id)).view.settings
+        tools = settings.reply_tools.dmw
+        only_defaults = bool(tools) and set(tools) <= set(self._context.policy.default_reply_tools)
+        last = await self._context.storage.last_hosts.find(actor)
+        remembered: _Candidate | None = None
+        ready: list[_Candidate] = []
+        for connector_id in connectors:
+            listing = await self._route_options.for_thread(thread_id, connector_id, actor)
+            models_per_api_route = Counter(
+                option.route.route_id
+                for option in listing.options
+                if option.route.kind == "api_key"
+            )
+            for option in listing.options:
+                if not _runs_every_turn(option, only_default_reply_tools=only_defaults):
+                    continue
+                candidate = _Candidate(connector_id, option, listing)
+                if last is not None and (last.connector_id, last.route) == (
+                    connector_id,
+                    option.route,
+                ):
+                    remembered = candidate
+                # An agent runs its own default model; an API route only when it offers one.
+                if (
+                    option.route.model_id is None
+                    if option.route.kind == "agent"
+                    else models_per_api_route[option.route.route_id] == 1
+                ):
+                    ready.append(candidate)
+        if remembered is None and len(ready) != 1:
+            return None
+        chosen = remembered if remembered is not None else ready[0]
+        route = chosen.option.route
+        profile = (
+            last.permission_profile
+            if remembered is not None and last is not None
+            else settings.permission_profile
+        )
+        drops_tools = only_defaults and any(
+            _reply_tools_gap(fit, evaluation) and not evaluation.met
+            for fit in chosen.option.fits
+            for evaluation in fit.evaluations
+        )
+        with_choice = settings.model_copy(
+            update={
+                "route": route,
+                "permission_profile": suggested_profile(
+                    chosen.listing.permission_profiles,
+                    profile,
+                    chosen.listing.workspace_file_steps,
+                ),
+                "fallback_routes": tuple(
+                    fallback for fallback in settings.fallback_routes if fallback != route
+                ),
+                "reply_tools": (
+                    settings.reply_tools.model_copy(update={"dmw": []})
+                    if drops_tools
+                    else settings.reply_tools
+                ),
+            }
+        )
+        return AutomaticHost(
+            connector_id=chosen.connector_id,
+            route=route,
+            settings=with_choice,
+            changes_settings=with_choice != settings,
+        )
+
+
+def _runs_every_turn(option: RouteOption, *, only_default_reply_tools: bool) -> bool:
+    """Available, and no turn lacks a capability it requires. With only the default memory
+    tools, a route without tools still runs the replies: the tools come off."""
+    return option.capabilities.available and not any(
+        evaluation.blocks and not (only_default_reply_tools and _reply_tools_gap(fit, evaluation))
+        for fit in option.fits
+        for evaluation in fit.evaluations
+    )
+
+
+def _reply_tools_gap(fit: TurnFit, evaluation: RequirementEvaluation) -> bool:
+    return fit.step_key is None and evaluation.capability == "tools"

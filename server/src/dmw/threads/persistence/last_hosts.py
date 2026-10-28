@@ -1,0 +1,84 @@
+"""`threads_last_hosts`: where each person last ran a Thread they host (F55), one record per
+person, so the automatic host is decided on the server for every browser alike (BA12-02).
+
+Written from the Thread log (`LastHostRecorder`): the connector the Thread went live on, its
+route and its permission profile. Writes set the whole record, so the last one wins.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+from typing import TYPE_CHECKING, Final, final
+
+from pydantic import Field
+
+from dmw.kernel.ids import ConnectorId, UserId
+from dmw.kernel.persistence.documents import InsertOutcome
+from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.threads.protocol.turns import TurnRoute
+
+if TYPE_CHECKING:
+    from dmw.kernel.persistence.documents import DocumentCollection
+    from dmw.kernel.persistence.ports import DatabaseConnection
+
+LAST_HOSTS_COLLECTION_NAME: Final = "threads_last_hosts"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LastHost:
+    """The connector, route and permission profile a person last ran a Thread with."""
+
+    connector_id: ConnectorId
+    route: TurnRoute
+    permission_profile: str
+
+
+class StoredLastHost(StoredDocument):
+    user_id: uuid.UUID = Field(alias="_id")
+    connector_id: uuid.UUID
+    route: TurnRoute
+    permission_profile: str
+    at: datetime
+    """When the entry that made it the last host was appended."""
+
+
+@final
+class LastHostRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self._collection: DocumentCollection = connection.document_collection(
+            LAST_HOSTS_COLLECTION_NAME
+        )
+
+    async def ensure_indexes(self) -> None:
+        """Keyed by the person's ID alone; no index of its own."""
+
+    async def find(self, user_id: UserId) -> LastHost | None:
+        found = await self._collection.find_one({"_id": user_id.value})
+        if found is None:
+            return None
+        stored = StoredLastHost.from_document(found)
+        return LastHost(
+            connector_id=ConnectorId(stored.connector_id),
+            route=stored.route,
+            permission_profile=stored.permission_profile,
+        )
+
+    async def save(self, user_id: UserId, last: LastHost, *, at: datetime) -> None:
+        stored = StoredLastHost(
+            user_id=user_id.value,
+            connector_id=last.connector_id.value,
+            route=last.route,
+            permission_profile=last.permission_profile,
+            at=at,
+        )
+        document = stored.to_document()
+        fields = {name: value for name, value in document.items() if name != "_id"}
+        if await self._collection.update_one({"_id": user_id.value}, {"$set": fields}):
+            return
+        if await self._collection.insert_one(document) is InsertOutcome.DUPLICATE_KEY:
+            # Written by another entry in between: this one is the later write.
+            await self._collection.update_one({"_id": user_id.value}, {"$set": fields})

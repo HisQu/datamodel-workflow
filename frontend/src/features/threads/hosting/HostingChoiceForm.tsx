@@ -17,7 +17,7 @@ import RefreshFactsButton from "./RefreshFactsButton";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
-import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
+import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
@@ -112,6 +112,8 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const { state: optionsState, refresh: reloadOptions } = useLoad(loadOptions);
   const options = optionsState.status === "loaded" ? optionsState.value.options : null;
   const workspaceFileSteps = optionsState.status === "loaded" ? optionsState.value.workspaceFileSteps : [];
+  // The server suggests the profile (Q-81), as it decides the automatic host's (BA12-02).
+  const suggestedProfile = optionsState.status === "loaded" ? optionsState.value.suggestedPermissionProfile : current.permissionProfile;
   const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
   const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
@@ -121,7 +123,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const profiles = connector.status.permissionProfiles;
   // `null` until the host picks one: then the suggestion follows the server's answer.
   const [chosenProfile, setProfile] = useState<string | null>(null);
-  const profile = chosenProfile ?? suggestedProfile(profiles, current.permissionProfile, workspaceFileSteps);
+  const profile = chosenProfile ?? suggestedProfile;
   const profileLacksWorkspace = workspaceFileSteps.length > 0 && !opensWorkspaceToTools(profiles.find((candidate) => candidate.name === profile));
   const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
   // Only the default memory tools make reply turns need tools: a route without them starts without those tools.

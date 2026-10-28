@@ -155,6 +155,9 @@ class RouteOptionsBody(_Body):
     workspace_file_steps: list[str]
     """Steps that ask the host for a file in their workspace: the Thread needs a permission
     profile whose `item_tools_workspace` opens it (Q-81)."""
+    suggested_permission_profile: str
+    """The profile to preselect: the Thread's own if this connector offers it and it serves
+    those steps, else the first that does (the server's `suggested_profile`)."""
 
     @classmethod
     def of(
@@ -167,6 +170,7 @@ class RouteOptionsBody(_Body):
             report_received_at=listing.report_received_at,
             overrides_used=list(listing.overrides_used),
             workspace_file_steps=list(listing.workspace_file_steps),
+            suggested_permission_profile=listing.suggested_permission_profile,
             options=[
                 RouteOptionBody.of(option, vocabulary, host_pays_routes)
                 for option in listing.options

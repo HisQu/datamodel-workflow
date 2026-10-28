@@ -19,6 +19,7 @@ from dmw.api.routes.threads.bodies import (
     AcceptHostOfferBody,
     ApproveHostRequestBody,
     AttachBody,
+    AutomaticHostBody,
     ChangeSettingsBody,
     ForkOfferRequestBody,
     HostOfferBody,
@@ -227,6 +228,21 @@ async def list_route_options(
     server_keys = application_resources(request).server_keys
     host_pays = await server_keys.host_pays_routes(connector) if server_keys else frozenset()
     return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary, host_pays)
+
+
+@hosting_router.get(
+    "/threads/{thread_id}/automatic-host",
+    summary="Where this Thread would run for you without asking, or null when you choose",
+    responses=THREAD_RESPONSES,
+)
+async def read_automatic_host(thread_id: str, caller: Caller) -> AutomaticHostBody | None:
+    """F55, decided by the server alone (BA12-02): on the connector and route you last ran a
+    Thread on, else on your only ready one, when it runs every turn the Thread asks for."""
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    host = await caller.threads.automatic_hosting.for_actor(
+        thread.thread_id, caller.principal.user_id
+    )
+    return None if host is None else AutomaticHostBody.of(host)
 
 
 @hosting_router.post(
