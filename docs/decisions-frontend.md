@@ -2719,6 +2719,16 @@ reproducible and batchable, and give the rerun a note: "Run again with a note" a
 annotations as the starting point) to the step's input, recorded in the Thread. A rerun with the same prompt prefix
 also reuses the provider's prompt cache. A conversational fix-up belongs to a Thread-session step that the Workflow
 offers after the review.
+**His decision (28 Oct, afternoon): "No".** The companion's take is withdrawn. He wants a general Workflow step,
+"talk with agent":
+- it attaches to a previous agent step and its review step;
+- it feeds back the changes from the manual review and a prompt;
+- to the same agent thread, which then produces a new output that updates the reviewed item;
+- and it can follow **any** review step.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#talk-with-the-agent-after-any-review-step-f105)
+**Open for the orchestrator's design:** today the annotate step runs `isolated`, without a session to continue. "The
+same agent thread" means that step's agent session is kept, and resumed, for this follow-up. How that fits batch
+runs, which rely on isolated steps, is part of the design.
 
 ### F106 · An agent step shows no model choice; the ontology-generated input cards don't carry it
 

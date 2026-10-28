@@ -1551,6 +1551,15 @@ Sent with his close of the review, repeated:
 >
 > ok i think this is enough to work through for now for the orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual historians under some guideance by me, especailly makint sure the connector works :)
 
+## Talk with the agent after any review step (F105)
+
+On the companion's take (keep the annotate step's fresh start and add "Run again with a note"; a conversation step after the review):
+
+> No, we need also workflow steps for talk with agent, liek a general fit for this in this case, that attaches to a previous agent and review step, and feeds back:
+> - changes fro mthe manual review
+> - and a prompt
+> To the same agent thread and with that requests a new output for updating the reviewed item, that shoudl be somethign that can be done on any review step
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
