@@ -1428,6 +1428,21 @@ With a second screenshot, the same page at the "Technical" level: next to the ti
 
 > especially as it does not fit design at all i want to udnerstand what went wrong here, we don't want all these random ids and hashes all over the plaster no?
 
+## The modelling Workflow, step by step (F95)
+
+With a screenshot of the Workflow "Modelling mode: annotate and model": its inputs (Term properties, Reference vocabularies, Terms of the data model, Competency questions, Few-shot examples) and its pipeline of 12 steps, each labelled "Sub-workflow", "Agent step definition", "Human step definition" or "Tool step definition", three of them with "Waits for Run":
+
+> the full workflow that is supposed to model the regest and suggest new htings is a bit all over the palce in my eyes, can you explain it step by step please
+> - where do the competency questions get generated
+> - where does the reasoner and the shacl shapes and the CQ verification steps run
+> - Where does the merge happen
+> - Where do the human review steps happen
+> - How can a human point at something basically and say: I want to to change that
+> - how can a human distinguish what steps are their and what are the agents steps here directly from the designed view, no extra effort reading things, what indications are there for the different types
+> - How can the selfcontained ontology snipped be viewed in the datamodel view for that specific snippet
+> - how can the ABox review be done based on the design proposed by Daniels Regest viewer before merging anything
+> - How can we make sure that we understand where a regest is in this step if its treated by the workflow, or how many regests are in there, when it works on a collection
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

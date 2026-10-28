@@ -2499,6 +2499,60 @@ text, with a baseline for the few places that show one on purpose (the ratchet r
 new screen against the recorded intent before a demo, by the big-picture audit (Opus agents on the live
 app).
 
+## F95 · The modelling Workflow is hard to follow, and its answers aren't on screen
+
+**His finding (28 Oct, afternoon, screenshot of "Modelling mode: annotate and model").** "a bit all over the
+palce in my eyes"; he asked nine questions.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-modelling-workflow-step-by-step-f95)
+**The Workflow as defined** (`server/seed/library/items/workflows/modelling-mode-annotate-and-model.json`;
+step items in `server/seed/library/items/steps/`):
+1. **Prepare the entry** (sub-workflow): expand abbreviations.
+2. **Annotate the entry** (agent, starts by itself).
+3. **Review the annotations** (person, starts by itself): correct, confirm, optional comment.
+4. **Find term candidates** (tool).
+5. **Match equivalent terms** (sub-workflow: embeddings, vector and lexical ranking, fused).
+6. **Select similar examples** (sub-workflow).
+7. **Select the ontology slice** (tool): the terms the entry needs, with parents and properties, each with why.
+8. **Plan the model change** (agent, only on request: "Waits for Run").
+9. **Propose the model change** (agent): a change set of ontology terms, competency questions and one few-shot
+   example holding the entry's individuals (the regest's ABox, as Q-80 decided).
+10. **Run the checks** (tool, `builtin:run_checks`): SHACL shapes, competency questions, consistency,
+    unsatisfiable classes.
+11. **Assess the result** (agent, on request).
+12. **Talk to the process assistant** (agent, on request): may propose changes to the process.
+Then, outside the Workflow: the change set goes to the curators' review, where it is merged.
+**His questions, answered from the code and records:**
+- **Where CQs are made:** not in this Workflow. It reads the project's CQs tagged model-gap as an input; another
+  Workflow drafts them ("create CQs with another workflow", 21 Oct; FR-MODEL-9). Step 9 may add CQs. The design
+  pass found no handoff between the two (D-05), no runnable CQ in RG (D-06), and that a CQ without an expected
+  answer passes (H-01).
+- **Where reasoner, SHACL and CQ checks run:** step 10, on the proposed change set; the agent in step 9 may also
+  call `run_checks` itself. The reasoner is `reasonable` (OWL 2 RL).
+- **Where the merge happens:** not in the Workflow. The change set waits in the review inbox, and a curator
+  accepts and merges it there (ADR-0026; curators do the final inspection and merge, 21 Oct). The screen shows
+  neither that end nor the way there.
+- **Where people review:** only step 3 is a person's step. The curator's review of the change set is outside.
+  Steps 8, 11 and 12 "Wait for Run": agent steps a person starts, which look like waiting on a person.
+- **Pointing at something to change it:** step 3's corrections and comment, the chat with the agent (F70), the
+  process assistant (step 12) and comments in the review. Nothing on this view lets him point at a step, an input
+  or a result and say "change that". Daniel's mark-and-comment (C-B7 D6) is proposed, not built.
+- **Telling person, agent and tool steps apart at a glance:** only a text prefix in the same style ("Human step
+  definition", "Agent step definition", "Tool step definition"), with "definition" as jargon. No icon, colour or
+  shape; F61 decided three step kinds as card kinds in the graph, but this list doesn't show them.
+- **Viewing the ontology slice in the Data model:** not possible. The slice passes between steps as text, and no
+  web-app code shows it (no match for the slice in `frontend/src`).
+- **ABox review in Daniel's design before merging:** designed, not built. `docs/components/abox-view.md` (C-B7,
+  proposed 20 Oct) takes Daniel's issue HisQu/datamodel-workflow#115: no Turtle by default, a structured viewer,
+  explanations first, mark and comment passages. There is no `frontend/src/features/abox/`. The regest page shows
+  only what was **accepted** (`render-regests.py:22`, `:217`), so after the merge, not before.
+- **Where a regest is, and how many, on a collection:** "Run on many documents" starts a batch with one child
+  Thread per document (`docs/components/workflows.md:554`), with a batch page. This view shows no position, count
+  or progress. The batch page was not checked live.
+**What it shows.** The Workflow is a pipeline of parts, but the screen lists them all as equals: inputs, sub-
+workflows and steps, person and agent, automatic and on request, in one style. The things he asked about (where
+people act, where checks run, where it ends in a merge, what the agent works on, how far it got) aren't visible
+on it. Principle P-I applies again: the screen answers the user's questions without extra reading.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
