@@ -15,6 +15,7 @@ from dmw.data import (
     CarriedAnchor,
     CarriedForwardGeneration,
     CurationDecisionKind,
+    CurationState,
     ResultKey,
     evidence_spans,
 )
@@ -24,6 +25,7 @@ from tests.api.companion_captures_setup import (
     NAME,
     TARGET,
     CaptureWorld,
+    accept_in_module_d,
 )
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.api.threads_setup import ENTRY
@@ -156,14 +158,10 @@ def test_save_reviews_the_published_base_and_accepts_in_its_lineage(
     assert proposed.facts.instance_data.entity_root == world.base["source"]
     assert evidence_spans(proposed.facts) == evidence_spans(base)
     assert '"Adela Fictional"' in proposed.facts.instance_data.statements[1].triples[0]
-    accepted = _ok(
-        api.client.post(
-            f"/api/knowledge-data/extractions/{answer.thread_id}/{answer.entry_number}/decisions",
-            headers=api.headers,
-            json={"kind": "accept", "comment": "Fictional correction checked."},
-        )
+    accepted = accept_in_module_d(
+        api, world.resources, str(answer), "Fictional correction checked."
     )
-    assert accepted["state"] == "accepted"
+    assert accepted.state is CurationState.ACCEPTED
     head = api.client.portal.call(world.resources.knowledge.extractions.lineage_head, base.key)
     assert head is not None
     assert head.facts.key == answer
@@ -178,13 +176,7 @@ def test_carried_human_review_keeps_the_earlier_threads_entity_root(world: Captu
     reference = world.admission(first).answer_ref
     assert reference is not None
     source = ResultKey.parse(reference)
-    _ok(
-        api.client.post(
-            f"/api/knowledge-data/extractions/{source.thread_id}/{source.entry_number}/decisions",
-            headers=api.headers,
-            json={"kind": "accept", "comment": "Fictional first correction checked."},
-        )
-    )
+    accept_in_module_d(api, world.resources, str(source), "Fictional first correction checked.")
     carried = _carry(world, source)
     assert carried.instance_data is not None
     assert carried.instance_data.entity_root == world.base["source"] != str(carried.source)
@@ -212,13 +204,7 @@ def test_carried_human_review_keeps_the_earlier_threads_entity_root(world: Captu
     assert record.facts.document == carried.document
     assert record.facts.generation.kind == "human_review"
     assert record.facts.generation.reviewed_output == str(carried.key)
-    _ok(
-        api.client.post(
-            f"/api/knowledge-data/extractions/{answer.thread_id}/{answer.entry_number}/decisions",
-            headers=api.headers,
-            json={"kind": "accept", "comment": "Fictional second correction checked."},
-        )
-    )
+    accept_in_module_d(api, world.resources, str(answer), "Fictional second correction checked.")
     head = api.client.portal.call(world.resources.knowledge.extractions.lineage_head, carried.key)
     assert head is not None
     assert head.facts.key == answer

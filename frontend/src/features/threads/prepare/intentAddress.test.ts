@@ -17,7 +17,7 @@ const INTENTS: readonly ThreadIntent[] = [
   { kind: "fork", projectId: "fictional-project", returnTo: "/threads/thread-1", threadId: "thread-1", atEntry: 12 },
   { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entryNumber: 3, quote: "a fictional quote", occurrence: 0 }], skipped: 1 },
   { kind: "release", projectId: "fictional-project", returnTo: "/data-model" },
-  { kind: "run", projectId: "fictional-project", returnTo: "/data-model/regests", workflow: "wf@1", entries: [], contentVersion: "project@older" },
+  { kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" },
 ];
 
 it.each(INTENTS)("reads back the $kind intent and its request key from the address", (intent) => {

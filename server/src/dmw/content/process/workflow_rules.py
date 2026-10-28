@@ -17,12 +17,12 @@ from typing import TYPE_CHECKING
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
+from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationDestination,
     AnnotationsOutput,
     HumanStepDefinition,
-    ReviewOutputResponse,
     StepContent,
     StepDefinition,
 )

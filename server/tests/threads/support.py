@@ -331,6 +331,7 @@ class World:
             server_version="0.1.0-test",
             library_pin_permission=self.pins,
             change_set_curation=self.curation,
+            result_curation=self.curation,
             memory_permissions=self.memory_permissions,
         )
 
@@ -446,6 +447,7 @@ async def build_world(
             server_version="0.1.0-test",
             library_pin_permission=pins,
             change_set_curation=curation,
+            result_curation=curation,
             memory_permissions=memory_permissions,
         )
         await threads.ensure_storage_ready()

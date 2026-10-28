@@ -394,6 +394,7 @@
       "changeSet": "Proposes a change set for curator review",
       "changeSetOptional": "Can propose a change set for review",
       "choice": "Chooses one of: {{options}}",
+      "decideResults": "Curators accept or reject the result",
       "examples": {"all": "all examples", "matching_subject": "examples that match the entry"},
       "fewShot_one": "At most {{count}} example",
       "fewShot_other": "At most {{count}} examples",

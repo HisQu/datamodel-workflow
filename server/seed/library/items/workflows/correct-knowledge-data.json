@@ -14,6 +14,15 @@
       "role": "main",
       "start": "automatic",
       "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@28b6a8e87f6a5c06571b425f72c2a2ca9cfa46c4"
+    },
+    {
+      "input_bindings": {
+        "result": {"from_step": "correct", "part": "result"}
+      },
+      "key": "accept",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@d76010170a96fff3eb5b58b9806bf1a697b2edb7"
     }
   ],
   "structure": {"kind": "sequence"}

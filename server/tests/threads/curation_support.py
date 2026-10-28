@@ -13,14 +13,20 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
+    from dmw.data import ExtractionRecord
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @dataclass
 class FakeCuration:
-    """Module A's curation answers: each curator here curates every touched item."""
+    """Module A's curation answers: each curator here curates every touched item, and every
+    knowledge-data result (ADR-0026 slice 3a)."""
 
     curators: set[UserId] = field(default_factory=set)
+
+    async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
+        del record
+        return actor in self.curators
 
     async def standing(
         self,

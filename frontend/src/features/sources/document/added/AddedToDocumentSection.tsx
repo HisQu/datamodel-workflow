@@ -1,0 +1,146 @@
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
+import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { useLoad } from "../../../../shared/loading/useLoad";
+import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../../shared/references/contentReferences";
+import { appPaths } from "../../../../shared/routing/appPaths";
+import { formatTimeAgo } from "../../../../shared/formatting/relativeTimes";
+import { useWorkspace } from "../../../../shell/workspace";
+import AppButton from "../../../../ui/buttons/AppButton";
+import EmptyState from "../../../../ui/feedback/EmptyState";
+import LoadStatus from "../../../../ui/feedback/LoadStatus";
+import AnnotationSetView from "../../../annotation/AnnotationSetView";
+import CurationStateBadge from "../../../knowledgeData/extractions/CurationStateBadge";
+import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
+import OpenReview from "../../../knowledgeData/results/OpenReview";
+import DocumentVersionName from "../DocumentVersionName";
+import DocumentPresentation from "../presentation/DocumentPresentation";
+import { loadPresentation } from "../presentation/presentationWorkflow";
+import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
+
+/**
+ * "Added to this document" (F84 D-02, §9), the Documents lens on the data: annotations
+ * first, through the one span view the Threads use, then statements, each in its state;
+ * a project that presents its documents shows its page with them (K-07).
+ * What is accepted shows; proposals and closed results wait behind one toggle. A statement
+ * opens its result's one view beside the document. Nothing is decided here: a proposal is
+ * accepted in its review step.
+ */
+export default function AddedToDocumentSection({ projectId, document }: { projectId: string; document: DocumentVersionRef }) {
+  const { t } = useTranslation();
+  const { documentId } = document;
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [sets, results, presentation] = await Promise.all([
+      listDocumentAnnotationSets(projectId, documentId, signal),
+      listDocumentResults(projectId, documentId, signal),
+      loadPresentation(projectId, signal),
+    ]);
+    return { ...addedToDocument(sets, results), presentation };
+  }, [projectId, documentId]);
+  const { state, reload } = useLoad(load);
+  const [showAll, setShowAll] = useState(false);
+  if (state.status !== "loaded") {
+    return <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} />;
+  }
+  const { annotations, statements, presentation } = state.value;
+  const waiting = [...annotations, ...statements].filter((item) => !isShownFirst(item.state)).length;
+  const shownAnnotations = showAll ? annotations : annotations.filter((item) => isShownFirst(item.state));
+  const shownStatements = showAll ? statements : statements.filter((item) => isShownFirst(item.state));
+  const shown = formatDocumentVersionRef(document);
+  return (
+    <section className="space-y-3" aria-labelledby="added-to-document">
+      <div className="flex flex-wrap items-center gap-2 px-4 sm:px-0">
+        <h3 id="added-to-document" className="app-title text-base font-semibold">{t("sources.document.added.title")}</h3>
+        {waiting === 0 ? null : (
+          <AppButton size="sm" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
+            {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers", { count: waiting })}
+          </AppButton>
+        )}
+      </div>
+      {shownAnnotations.length === 0 && shownStatements.length === 0 && presentation?.page == null ? (
+        <EmptyState className="px-4 sm:px-0">{t(waiting === 0 ? "sources.document.added.none" : "sources.document.added.noneAccepted")}</EmptyState>
+      ) : null}
+      {shownAnnotations.length === 0 ? null : (
+        <div className="space-y-3">
+          <h4 className="app-label text-xs">{t("sources.document.added.annotations")}</h4>
+          {shownAnnotations.map((item) => <AnnotationItem key={item.key} item={item} shown={shown} />)}
+        </div>
+      )}
+      {presentation === null ? null : <DocumentPresentation presentation={presentation} />}
+      {shownStatements.length === 0 ? null : (
+        <div className="space-y-2">
+          <h4 className="app-label text-xs">{t("sources.document.added.statements")}</h4>
+          <ul className="space-y-1">
+            {shownStatements.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AnnotationItem({ item, shown }: { item: AddedAnnotations; shown: string }) {
+  return (
+    <article className="app-card space-y-2 p-3">
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        <CurationStateBadge state={item.state} />
+        <EarlierVersion document={item.set.document} shown={shown} />
+        <TargetLink target={item.target} />
+        {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
+      </p>
+      <AnnotationSetView output={item.set} />
+    </article>
+  );
+}
+
+function StatementsItem({ item, shown }: { item: AddedStatements; shown: string }) {
+  const { t, i18n } = useTranslation();
+  const workspace = useWorkspace();
+  return (
+    <li className="app-surface flex flex-wrap items-center gap-2 rounded border p-2 text-sm">
+      <CurationStateBadge state={item.state} />
+      <button type="button" className="app-link" onClick={() => { workspace.open(proposalPath(item.source), { placement: "beside" }); }}>
+        {t("sources.document.added.statementCount", { count: item.statements })}
+      </button>
+      <EarlierVersion document={item.document} shown={shown} />
+      <span className="app-text-muted text-xs">{formatTimeAgo(item.recordedAt, i18n.resolvedLanguage)}</span>
+      <OpenReview source={item.source} state={item.state} review={item.review} />
+    </li>
+  );
+}
+
+/** v1 marked what was added on another version of the document; its name opens that version. */
+function EarlierVersion({ document, shown }: { document: string; shown: string }) {
+  const { t } = useTranslation();
+  if (document === shown) return null;
+  return (
+    <span className="app-text-muted text-xs">
+      {t("sources.document.added.otherVersion")} <DocumentVersionName reference={document} />
+    </span>
+  );
+}
+
+function TargetLink({ target }: { target: AddedTarget }) {
+  const { t } = useTranslation();
+  const workspace = useWorkspace();
+  switch (target.kind) {
+    case "result":
+      return <button type="button" className="app-link text-xs" onClick={() => { workspace.open(proposalPath(target.source), { placement: "beside" }); }}>{t("sources.document.added.openResult")}</button>;
+    case "review":
+      return (
+        <>
+          <Link className="app-link text-xs" to={appPaths.review(target.changeSetId)}>{t("sources.document.added.openReview")}</Link>
+          {target.origin === null ? null : <Link className="app-link text-xs" to={threadEntryPath(target.origin)}>{t("sources.document.added.openThread")}</Link>}
+        </>
+      );
+    case "item":
+      return <Link className="app-link text-xs" to={appPaths.item(target.reference)}>{t("sources.document.added.openItem")}</Link>;
+  }
+}
+
+function threadEntryPath(entry: string): string {
+  const [threadId = "", number = ""] = entry.split("#");
+  return appPaths.thread(threadId, Number(number));
+}

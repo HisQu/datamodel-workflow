@@ -18,6 +18,10 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_WRITE_RESPONSES,
     Caller,
 )
+from dmw.api.routes.content.project_content.document_annotation_bodies import (
+    DocumentAnnotationSetBody,
+    DocumentAnnotationSetListBody,
+)
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
     ItemMadeByBody,
@@ -180,6 +184,25 @@ async def read_item_usage(
         for origin in report.versions
     ]
     return ItemUsageBody.of(report, made_by)
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/documents/{document_id}/annotation-sets",
+    summary="The content annotation sets on any version of one document: merged on main, "
+    "then proposed in open change sets",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_document_annotation_sets(
+    project_id: str, document_id: str, caller: Caller
+) -> DocumentAnnotationSetListBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    found = await caller.content.document_annotations.of_document(
+        project, ItemId.parse(document_id)
+    )
+    return DocumentAnnotationSetListBody(
+        items=[DocumentAnnotationSetBody.of(annotation_set) for annotation_set in found]
+    )
 
 
 async def _item_version_body(

@@ -8,6 +8,7 @@ there is never a decision without its state, nor a state without its decision.
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
@@ -16,6 +17,7 @@ from pydantic import Field, JsonValue
 
 from dmw.data.knowledge.domain.curation import (
     CURATION_STATE_MACHINE,
+    AcceptanceSubject,
     CurationDecision,
     CurationState,
     ExtractionRecord,
@@ -32,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.data.knowledge.domain.result_keys import ResultReference
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 EXTRACTIONS_COLLECTION_NAME: Final = "data_extractions"
@@ -48,6 +50,8 @@ class _ExtractionDocument(StoredDocument):
     decisions: list[dict[str, JsonValue]]
     lineage: str | None = None
     """The lineage key of an instance-data result (`model/lineages.py`); `None` otherwise."""
+    acceptance_subject: dict[str, JsonValue] | None = None
+    """The step that decides it (ADR-0026-D3); claimed once, never moved."""
 
 
 @final
@@ -72,6 +76,22 @@ class MongoExtractionRecords:
             keys=(
                 ("project_id", SortDirection.ASCENDING),
                 ("recorded_at", SortDirection.DESCENDING),
+            ),
+        ),
+        # A document's results (`list_of_document`): an anchored prefix of a version
+        # reference is a range of either index.
+        IndexDefinition(
+            name="project_document",
+            keys=(
+                ("project_id", SortDirection.ASCENDING),
+                ("facts.document", SortDirection.ASCENDING),
+            ),
+        ),
+        IndexDefinition(
+            name="project_documents",
+            keys=(
+                ("project_id", SortDirection.ASCENDING),
+                ("facts.documents", SortDirection.ASCENDING),
             ),
         ),
     )
@@ -116,6 +136,22 @@ class MongoExtractionRecords:
         )
         return [_record(document) for document in documents]
 
+    async def list_of_document(
+        self, project_id: ProjectId, document_id: ItemId, *, limit: int | None
+    ) -> list[ExtractionRecord]:
+        """Every result on any version of the document, a batch's included, newest first.
+        A version reference starts with its item ID and `@`, so the match is a prefix."""
+        prefix = {"$regex": f"^{re.escape(str(document_id))}@"}
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "$or": [{"facts.document": prefix}, {"facts.documents": prefix}],
+            },
+            sort=[("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=limit,
+        )
+        return [_record(document) for document in documents]
+
     async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:
         """Every result of one lineage, oldest first: the first result is found by its
         `_id`, which is the lineage key, the revisions by their `lineage` field."""
@@ -125,6 +161,22 @@ class MongoExtractionRecords:
             limit=None,
         )
         return [_record(document) for document in documents]
+
+    async def claim_acceptance(
+        self, source: ResultReference, subject: AcceptanceSubject
+    ) -> AcceptanceSubject | None:
+        """The result's acceptance subject: `subject` if no step had claimed it, else the
+        one that did; `None` if no result has this key. One conditional write."""
+        claimed = await self._collection.find_one_and_update(
+            {"_id": str(source), "acceptance_subject": None},
+            {"$set": {"acceptance_subject": subject.model_dump(mode="json")}},
+        )
+        found = (
+            claimed
+            if claimed is not None
+            else await self._collection.find_one({"_id": str(source)})
+        )
+        return _record(found).acceptance_subject if found is not None else None
 
     async def decide(
         self, record: ExtractionRecord, decision: CurationDecision
@@ -158,6 +210,11 @@ def _document(record: ExtractionRecord) -> _ExtractionDocument:
         digests=record.digests.model_dump(mode="json"),
         decisions=[decision.model_dump(mode="json") for decision in record.decisions],
         lineage=lineage_of(record.facts),
+        acceptance_subject=(
+            record.acceptance_subject.model_dump(mode="json")
+            if record.acceptance_subject is not None
+            else None
+        ),
     )
 
 
@@ -169,4 +226,9 @@ def _record(document: Document) -> ExtractionRecord:
         digests=stored_value(GraphDigests, stored.digests),
         recorded_at=stored.recorded_at,
         decisions=tuple(stored_value(CurationDecision, decision) for decision in stored.decisions),
+        acceptance_subject=(
+            stored_value(AcceptanceSubject, stored.acceptance_subject)
+            if stored.acceptance_subject is not None
+            else None
+        ),
     )

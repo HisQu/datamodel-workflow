@@ -996,3 +996,90 @@ summaries); `tests/data/knowledge/test_datasets_and_exports.py` (a version witho
 keeps its bytes and reads but is not exported); `test_knowledge_data_routes.py` (the report
 through HTTP; both package routes in both formats say `pass`, or `unchecked` with the file
 name, and a pre-D4 version is not exported); `releaseCheckDecoders.test.ts`.
+
+### As built: the two lenses and acceptance as a step (documents-and-lenses, 2026-10-28)
+
+From the F84 design pass §9 (D-02, H-21) and ADR-0026 slice 3a. The slice is built
+provisionally, awaiting acceptance of its shape; ADR-0026 itself is accepted.
+
+**Reads by document and by term.** `Extractions.of_document` lists every result on any version
+of a document, a batch's included, newest first, up to `maximum_listed_extractions`: an
+anchored prefix match on `facts.document` and `facts.documents`, with an index on each, so no
+stored field and no backfill. `Extractions.uses_of_term` lists the instance-data results whose
+individuals are typed with a term or whose statements have it as predicate, by one query over
+the store's assertion graphs (K-6), each with its record's state. Routes:
+`GET /projects/{p}/knowledge-data/documents/{d}/extractions` (annotation results carry their
+spans) and `GET /projects/{p}/knowledge-data/term-uses?iri=`.
+
+**One step decides a result.** A result is accepted or rejected only by answering its
+acceptance step, "Accept the knowledge data" (response kind `decide_results`; the part
+`choice` is `accept` or `reject`, a reject with a reason). The first step asked for a result
+claims it: `acceptance_subject` on the record, one conditional write; any other Thread, a fork
+included, is refused. Each decision keeps the key of the Thread answer that made it
+(`answer_key`), so an answer repeated after a stop decides once. Module A answers who curates
+a result through one rule (`principal_curates`), the same for the routes and the step.
+
+- The library's extraction Workflows ("Extraction: extract instance data", "Extraction mode:
+  extract knowledge", "Correct knowledge data") end with the step, bound to their review's
+  result.
+- A result no Workflow's step decides (an older Workflow version, a carried revision, a
+  recording through the API) gets a run of the Workflow whose `purpose` is `accept_results`,
+  given the result's key, started by the curator who opens its review:
+  `POST /knowledge-data/extractions/{t}/{e}/review` answers with its Thread and step. An
+  agent's output that a review step of its own Workflow reviews gets none: the reviewed
+  result is accepted after that review, in its Thread (ADR-0026 D2 and the gap at :52).
+- In a fork, a request's reviewed output is the result of the Thread that entry belongs to.
+  An answer keeps its key across retries, so a decision D already made is recorded once.
+- **Removed:** `POST /knowledge-data/extractions/{t}/{e}/decisions`, the free curation route
+  (ADR-0026 Q8, Johannes: no deprecated route beside the steps).
+- A decided result with no subject (decided before this) stays history: nothing opens for it.
+
+**Web app.** A document's page shows "Added to this document": module B's content annotation
+sets and D's annotation results through `AnnotationSetView`, then D's instance-data results,
+each with its state; accepted first, proposals and closed results behind one toggle. A term's
+usage on the Data model ends with "In the data", by state. The Instances list page is gone: the
+review inbox lists what waits; its old address opens the inbox. A result keeps its page at
+`/data-model/instances/<thread>/<entry>` (NFR-16) and shows in its one view (`ResultView`:
+`ABoxView` with its state, passages, provenance tab and term links for instance data;
+`AnnotationSetView` and the result's provenance for annotations). Every place a waiting result
+shows offers "Open its review"; the step's view is the answer form (`AcceptResultStep`, the
+former curation block).
+
+**A project's presentation of a document (F84 K-07, D-07, H-11, D-15, P-07).** Documents
+owns the slot; a project fills it with the Workflow whose `purpose` is `present_documents`,
+found by purpose, never by item ID. Documents frames its newest `page` at the latest model
+version, sandboxed, with its date and Thread, beside the annotations and statement rows,
+which keep their states and review links. It offers no "Render…": the run binds the hosted
+source the Workflow reads, and a start from Documents cannot bind one yet. The frame tells the page DMW's language and colours, and a
+term link opens the term on the Data model beside. RG fills it with "Render the regests":
+Daniel's viewer at `4afd98e0`, pinned by SHA-256 of its LF bytes, its seam extended as
+`term_link(self, node, content, *args, **kwargs)` around the viewer's own (its hover
+definitions stay), the toolbar trimmed to the vita choice and the detail level, and the
+viewer staged from the project's hosted source of HisQu/Ontology-Development, which the run
+binds as its `source_version` (content.md D-18), so no workspace clone and no wider
+permission profile. The Regests prototype page and route are gone; its address opens
+Documents.
+
+**Not built (item 2 of the package): per-document pages and the source projection.** The page
+is still one page per project at a model version, and the viewer still reads only the
+accepted N-Triples, so RG's fragments get no `c4o:hasContent` text. Both need a new contract:
+the accepted statements of one document with their evidence spans, as a tool input (a
+selector version; module B defines it, module C reads it, module D answers it), pages listed
+by the Thread's subject, and a render when a result is accepted. The design pass makes the
+projection depend on one real accepted RG result, which no seed holds. The vita choice stays
+on the page until a page shows one document. RG's ontology pin is not moved (P-10): it is
+read from a workspace clone by "Import pinned ontology modules", and moving it with the
+viewer pin means one reviewed change set through that Workflow.
+
+**Provisional choices.** A merged content annotation set shows as accepted, a proposed one as
+proposed (B has no other states). The lenses open a result beside the page, asking the split
+question as F75 does. After a merge the step does not list the proposals that could not be
+closed (`skipped`); the result's lineage notice still names the closed ones.
+
+Tests: `tests/data/knowledge/test_document_and_term_reads.py`,
+`test_acceptance_subjects.py`; `tests/content/project/test_document_annotations.py`;
+`tests/threads/knowledge_recording/test_result_acceptance.py` (a run opened for a result, found
+again, answered once by a curator only; another Thread's step is read-only);
+`tests/api/routes/data/test_knowledge_data_routes.py` and `test_instance_data_routes.py` (the
+route is gone; a curator decides through the review route and the step's answer);
+`addedItems.test.ts`, `humanStepResponse.test.ts`.

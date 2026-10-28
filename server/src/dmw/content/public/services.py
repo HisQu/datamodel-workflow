@@ -57,6 +57,11 @@ from dmw.content.services.process.type_contracts import (
     TypeStatus,
     TypeUse,
 )
+from dmw.content.services.project.document_annotations import (
+    AnnotationSetState,
+    DocumentAnnotationSet,
+    DocumentAnnotationSets,
+)
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
@@ -105,6 +110,7 @@ from dmw.content.upgrades.process_ontology_1.upgrade import SystemMergeStanding
 
 __all__ = [
     "NO_LIBRARY_PINS",
+    "AnnotationSetState",
     "BoundVocabularies",
     "BoundVocabularySummary",
     "CandidateListing",
@@ -127,6 +133,8 @@ __all__ = [
     "Dependent",
     "DependentSource",
     "DiscussionService",
+    "DocumentAnnotationSet",
+    "DocumentAnnotationSets",
     "DocumentChangeKind",
     "HistoricalAccount",
     "HistoricalActorAccounts",

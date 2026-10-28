@@ -144,21 +144,26 @@ from dmw.content.process.selectors import (
 from dmw.content.process.skill_rendering import SKILL_RENDERING, RenderedSkill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.step_inputs import InputSlot, InputSource, SelectorSource
+from dmw.content.process.step_responses import (
+    ChoiceResponse,
+    DecideResultsResponse,
+    KeepMemoryResponse,
+    ReleasePart,
+    ReleasePartResponse,
+    ReviewMemoryResponse,
+    ReviewOutputResponse,
+    TextResponse,
+    WorkspaceFileResponse,
+)
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationDestination,
     AnnotationsOutput,
     ChangeSetOutput,
-    ChoiceResponse,
     CompactionMethod,
     HumanStepDefinition,
     InstanceDataOutput,
-    KeepMemoryResponse,
     OutputPartName,
-    ReleasePart,
-    ReleasePartResponse,
-    ReviewMemoryResponse,
-    ReviewOutputResponse,
     SessionMode,
     SessionPolicy,
     SkillUse,
@@ -167,9 +172,7 @@ from dmw.content.process.steps import (
     StepDefinition,
     StepLimits,
     TextOutput,
-    TextResponse,
     ToolPermissions,
-    WorkspaceFileResponse,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.process.tool_steps import (
@@ -273,6 +276,7 @@ __all__ = [
     "CoreTermWords",
     "CorpusImportValue",
     "CorpusProposalTarget",
+    "DecideResultsResponse",
     "DefinitionProblem",
     "DisabledCode",
     "DisabledReason",

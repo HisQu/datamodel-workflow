@@ -1,6 +1,7 @@
 """Knowledge data over HTTP with every module real (M6): a fake connector annotates the
 invented entry; module C hands the output to D with its recorded facts; only the label
-list's curator accepts it. Fictional people, devices and texts only."""
+list's curator accepts it, in its acceptance step (ADR-0026 slice 3a). Fictional people,
+devices and texts only."""
 
 from __future__ import annotations
 
@@ -8,12 +9,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.data.knowledge_world import IRI_BASE, annotated, member, ok
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from pydantic import JsonValue
-
     from tests.api.threads_setup import ApiWorld
 
 pytestmark = pytest.mark.mongo_integration
@@ -47,8 +47,7 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     assert at(generation, "step_key") == "annotate"
     assert at(extraction, "can_decide") is False
 
-    accept: dict[str, JsonValue] = {"kind": "accept", "comment": ""}
-    denied = client.post(f"{path}/decisions", headers=world.headers, json=accept)
+    denied = client.post(f"{path}/review", headers=world.headers)
     assert denied.status_code == 403, denied.text
     assert denied.json()["code"] == "permission_denied"
     administrator = str(
@@ -62,9 +61,16 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
         ),
         201,
     )
-    accepted = ok(client.post(f"{path}/decisions", headers=world.headers, json=accept))
+    # ADR-0026 slice 3a, Q8: no route decides beside the acceptance step.
+    gone = client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"})
+    assert gone.status_code in {404, 405}, gone.text
+    add_acceptance_workflow(client, world.headers, world.project_id, administrator)
+    decide_in_review(client, world.headers, f"{thread_id}#{entry}")
+    accepted = ok(client.get(path, headers=world.headers))
     assert at(accepted, "state") == "accepted"
     assert at(accepted, "decisions", 0, "curator") == administrator
+    review = at(accepted, "review")
+    assert review == ok(client.post(f"{path}/review", headers=world.headers)), "found again"
 
     reader, _ = member(
         world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}

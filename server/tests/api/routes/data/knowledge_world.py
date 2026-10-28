@@ -1,5 +1,6 @@
 """Helpers of the knowledge-data HTTP world (its fixtures are in this folder's conftest):
-a fake connector annotates the invented entry, a curator accepts it, members join. Other
+a fake connector annotates the invented entry, a curator accepts it in its acceptance
+step, members join. Other
 route tests reuse them. Fictional people, devices and texts only."""
 
 from __future__ import annotations
@@ -7,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from tests.api.account_signup import verify_and_approve
+from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     accept_turn,
@@ -111,7 +113,8 @@ def curated(world: ApiWorld) -> tuple[str, str, dict[str, str]]:
         ),
         201,
     )
-    ok(client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"}))
+    add_acceptance_workflow(client, world.headers, world.project_id, administrator)
+    decide_in_review(client, world.headers, source)
     reader, _ = member(
         world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
     )

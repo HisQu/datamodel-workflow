@@ -12,6 +12,7 @@ import EvidenceText from "./EvidenceText";
 import { evidenceRanges, groupIndividuals } from "./aboxViewModel";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
+vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
 const reference = "fictional@version";
 const span = (start: number, end: number) => ({ segment: `${reference}#paragraph.1/words`, segmentIri: "https://example.invalid/segment", start, end, quote: "Ada" });
 const statements: InstanceStatement[] = [

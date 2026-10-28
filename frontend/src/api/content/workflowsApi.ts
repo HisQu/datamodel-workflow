@@ -36,7 +36,7 @@ export interface WorkflowSummary {
 
 export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
 
-export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true, draft_questions: true });
+export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true });
 
 /** The project's model versions, newest first. */
 export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {

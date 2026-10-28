@@ -19,7 +19,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
-from pydantic import Field, JsonValue, StringConstraints, model_validator
+from pydantic import Field, JsonValue, model_validator
 
 from dmw.content.process.declarations.model import DeclaredInputs, DeclaredOutputs
 from dmw.content.process.definition_values import (
@@ -29,7 +29,6 @@ from dmw.content.process.definition_values import (
     KeyName,
     LocalName,
     VersionRefText,
-    is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import (
@@ -43,6 +42,19 @@ from dmw.content.process.step_inputs import (
     InputSource,
     PlaceholderSource,
     SelectorSource,
+)
+from dmw.content.process.step_responses import (
+    ChoiceResponse,
+    DecideResultsResponse,
+    HumanResponse,
+    KeepMemoryResponse,
+    ProposeChangeResponse,
+    ReleasePart,
+    ReleasePartResponse,
+    ReviewChangeSetResponse,
+    ReviewMemoryResponse,
+    ReviewOutputResponse,
+    WorkspaceFileResponse,
 )
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.value_kinds import ValueKind
@@ -238,130 +250,6 @@ class AgentStepDefinition(DefinitionModel):
         return MappingProxyType(parts)
 
 
-class TextResponse(DefinitionModel):
-    kind: Literal["text"]
-
-
-class ChoiceOption(DefinitionModel):
-    key: KeyName
-    label: ItemName
-
-
-class ChoiceResponse(DefinitionModel):
-    kind: Literal["choice"]
-    options: tuple[ChoiceOption, ...] = Field(min_length=1, max_length=50)
-
-    @model_validator(mode="after")
-    def _option_keys_are_unique(self) -> Self:
-        keys = [option.key for option in self.options]
-        if len(set(keys)) != len(keys):
-            message = "choice option keys must be unique"
-            raise ValueError(message)
-        return self
-
-
-class CommentRule(StrEnum):
-    OPTIONAL = "optional"
-    REQUIRED = "required"
-
-
-class ReviewOutputResponse(DefinitionModel):
-    """The participant confirms or edits the structured input `input`."""
-
-    kind: Literal["review_output"]
-    input: KeyName
-    comment: CommentRule
-
-
-FileSuffix = Annotated[str, StringConstraints(pattern=r"^\.[a-z0-9]{1,10}$")]
-"""A lowercase file name suffix with its dot, such as `.pdf`."""
-
-
-class WorkspaceFileResponse(DefinitionModel):
-    """The participant names one file in the host's workspace by its relative path (Q-81).
-    The part `result` is a `workspace_file` value; the file itself stays on the host's PC,
-    where a tool step reads it."""
-
-    kind: Literal["workspace_file"]
-    suffixes: tuple[FileSuffix, ...] = Field(min_length=1, max_length=10)
-    """The file name must end with one of these, compared without case."""
-
-
-class ReviewChangeSetResponse(DefinitionModel):
-    """Curators review the change set the input `input` names (ADR-0026-D2): each answers
-    approve, request changes, scrap or merge on its exact head, through module B's review
-    rules. The step settles on a merge, a send-back or a scrap; a send-back makes the step
-    that produced the change set due again."""
-
-    kind: Literal["review_change_set"]
-    input: KeyName
-
-
-class ProposeChangeResponse(DefinitionModel):
-    """The participant edits in the step's view, today's form or editor, and answers with
-    the change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The
-    part `result` is that change set; the review step after it decides it."""
-
-    kind: Literal["propose_change"]
-
-
-class ReleasePart(StrEnum):
-    """The parts of a release, one person step each, as the release dialog's pages were."""
-
-    WHAT = "what"
-    """The model version and the accepted results."""
-    METADATA = "metadata"
-    WHERE = "where"
-    """Whether the release goes to the installation's ResearchSpace."""
-
-
-class ReleasePartResponse(DefinitionModel):
-    """The participant fills one part of a release (ADR-0026 slice 3b, Johannes 27 Oct): the
-    step's view is that part's form, and the answer's `result` is the whole
-    `release_request` with this part filled. Every part after the first reads the request so
-    far from the input `input` and keeps what it holds."""
-
-    kind: Literal["release_part"]
-    part: ReleasePart
-    input: KeyName | None = None
-
-
-class KeepMemoryResponse(DefinitionModel):
-    """The participant keeps the passages the step's inputs name as a memory, with a title,
-    an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
-    awaiting acceptance). Module C creates it through its memories service; the part
-    `result` names the memory. A memory active at once ends the Workflow; a proposed one
-    waits for the review step after it."""
-
-    kind: Literal["keep_memory"]
-    origin: KeyName | None = Field(default=None, exclude_if=is_unset)
-    """The input that names where the memory is kept from: a Thread ID, with `/<step key>`
-    when it is kept from a step. `None`: no origin is recorded."""
-
-
-class ReviewMemoryResponse(DefinitionModel):
-    """A participant who may approve confirms or discards the proposed memory the input
-    `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
-    `discard`, applied through module C's memories service."""
-
-    kind: Literal["review_memory"]
-    input: KeyName
-
-
-type HumanResponse = Annotated[
-    TextResponse
-    | ChoiceResponse
-    | ReviewOutputResponse
-    | WorkspaceFileResponse
-    | ReviewChangeSetResponse
-    | ProposeChangeResponse
-    | ReleasePartResponse
-    | KeepMemoryResponse
-    | ReviewMemoryResponse,
-    Field(discriminator="kind"),
-]
-
-
 class HumanStepDefinition(DefinitionModel):
     kind: Literal["human"]
     name: ItemName
@@ -389,7 +277,11 @@ class HumanStepDefinition(DefinitionModel):
             if isinstance(response, KeepMemoryResponse)
             else response.input
             if isinstance(
-                response, ReviewOutputResponse | ReviewChangeSetResponse | ReviewMemoryResponse
+                response,
+                ReviewOutputResponse
+                | ReviewChangeSetResponse
+                | ReviewMemoryResponse
+                | DecideResultsResponse,
             )
             else None
         )
@@ -404,6 +296,16 @@ class HumanStepDefinition(DefinitionModel):
         ):
             message = (
                 f"review_change_set reads input '{response.input}', which must accept change_set"
+            )
+            raise ValueError(message)
+        if isinstance(response, DecideResultsResponse) and not set(slot.accepts) <= {
+            ValueKind.ANNOTATIONS,
+            ValueKind.INSTANCE_DATA,
+            ValueKind.TEXT,
+        }:
+            message = (
+                f"decide_results reads input '{response.input}', which accepts a result: "
+                "annotations, instance_data or its key as text"
             )
             raise ValueError(message)
         return self
@@ -445,7 +347,8 @@ class HumanStepDefinition(DefinitionModel):
         elif isinstance(self.response, KeepMemoryResponse):
             # The memory, by its ID; review steps written before `memory` read it as text.
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.MEMORY, ValueKind.TEXT})
-        elif isinstance(self.response, ReviewMemoryResponse):
+        elif isinstance(self.response, ReviewMemoryResponse | DecideResultsResponse):
+            # Confirm or discard; accept or reject: the decision is the step's output.
             parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         return MappingProxyType(parts)
 

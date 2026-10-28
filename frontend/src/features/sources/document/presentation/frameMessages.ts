@@ -1,6 +1,6 @@
-/** What a framed regest page posts when a term link is clicked: the term's IRI. The page's
- * tool writes it (`render-regests.py`, its `term_link`); the app opens that term at the
- * page's model version. */
+/** What a framed presentation page posts when a term link is clicked: the term's IRI. The
+ * page's tool writes it (the presentation's `term_link`); the app opens that term
+ * at the page's model version. */
 const TERM_MESSAGE_TYPE = "dmw-term";
 const MAXIMUM_IRI_LENGTH = 2000;
 const ABSOLUTE_IRI = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|\\`^]+$/;

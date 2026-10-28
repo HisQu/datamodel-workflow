@@ -31,12 +31,35 @@
     "shown": "Corpora in the list"
   },
   "document": {
+    "added": {
+      "annotations": "Annotations",
+      "hideOthers": "Hide proposals and closed results",
+      "loading": "Loading what was added…",
+      "none": "Nothing has been added to this document yet.",
+      "noneAccepted": "Nothing has been accepted yet.",
+      "openItem": "Open",
+      "openResult": "Open",
+      "openReview": "Open its review",
+      "openThread": "Open its Thread",
+      "otherVersion": "On",
+      "showOthers_one": "Show {{count}} proposal or closed result",
+      "showOthers_other": "Show {{count}} proposals and closed results",
+      "statementCount_one": "{{count}} statement",
+      "statementCount_other": "{{count}} statements",
+      "statements": "Statements",
+      "title": "Added to this document"
+    },
     "findingLatest": "Finding the latest version…",
     "fullText": "Full text",
     "loading": "Loading document…",
     "metadata": "Metadata",
     "noFullText": "This document has no full text.",
     "noSegments": "This document is not split into segments.",
+    "presentation": {
+      "frameTitle": "Presentation of the document: {{title}}",
+      "openThread": "Open its Thread",
+      "rendered": "Rendered {{when}}"
+    },
     "segment": "Segment {{segmentPath}}",
     "segments": "Segments",
     "startThread": "Start a Thread with this document",

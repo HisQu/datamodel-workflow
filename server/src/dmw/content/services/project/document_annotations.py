@@ -1,0 +1,163 @@
+"""A document's content annotation sets, for its page (F84 D-02): the `dmw-annotation-set/1`
+artifacts that name a version of the document, merged on `main` and proposed in the change
+sets of project content that are still open.
+
+Content annotations are what a document contains (Q-43, processes.md P-7); the modelling
+Workflow's review proposes them as artifacts, and curators merge them like any item. Module
+D's extraction results are the other kind; the page composes the two. Read the way an
+item's page reads its usage (`item_usage_reads.py`): every artifact at a commit, in a worker
+thread.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, final
+
+from dmw.content.domain.change_sets import STATES_THAT_TAKE_COMMITS
+from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
+from dmw.content.process.definition_files import parse_definition
+from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
+from dmw.content.project.project_repository import list_item_files
+from dmw.content.services.change_sets.change_set_heads import displayed_head_of
+from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.blob_reads import required_blob
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from pydantic import JsonValue
+
+    from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.project.project_content import ProjectContentService
+    from dmw.content.versioning.ports import StoredFile, VersionStore
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
+    from dmw.kernel.refs import GitObjectId, ThreadEntryRef
+
+
+class AnnotationSetState(StrEnum):
+    MERGED = "merged"
+    """On `main`: part of the project's content."""
+    PROPOSED = "proposed"
+    """In a change set that still takes commits; curators have not merged it."""
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentAnnotationSet:
+    reference: VersionRef
+    """The artifact version."""
+    name: str
+    state: AnnotationSetState
+    change_set_id: ChangeSetId | None
+    """For a proposed set: the change set that proposes it."""
+    origin: tuple[ThreadEntryRef, ...]
+    """For a proposed set: the Thread entries its change set was saved from (R-8)."""
+    content: JsonValue
+    """The set as the Thread showed it: `document`, `label_list`, `annotations`."""
+
+
+@final
+class DocumentAnnotationSets:
+    __slots__ = ("_context", "_project_content")
+
+    def __init__(self, context: ContentContext, project_content: ProjectContentService) -> None:
+        self._context = context
+        self._project_content = project_content
+
+    async def of_document(
+        self, project_id: ProjectId, document_id: ItemId
+    ) -> list[DocumentAnnotationSet]:
+        """The merged sets first, then the proposed ones, newest change set first. A project
+        without content yet has none."""
+        context = self._context
+        collection = await self._project_content.find_project_content(project_id)
+        if collection is None:
+            return []
+        open_change_sets = [
+            record
+            for record in await context.records.change_sets.list_for_collection(
+                collection.collection_id, None, context.maximum_listed_items
+            )
+            if record.state in STATES_THAT_TAKE_COMMITS
+        ]
+
+        def read() -> list[DocumentAnnotationSet]:
+            store = context.open_store(collection.collection_id)
+            head = store.read_reference(context.main_branch)
+            merged = (
+                []
+                if head is None
+                else [
+                    _annotation_set(store, stored, AnnotationSetState.MERGED, None)
+                    for stored in _artifact_files_at(store, head)
+                ]
+            )
+            proposed = [
+                _annotation_set(store, stored, AnnotationSetState.PROPOSED, record)
+                for record in open_change_sets
+                for stored in _changed_artifacts(store, record)
+            ]
+            return [
+                found
+                for found in (*merged, *proposed)
+                if found is not None and _names_document(found.content, document_id)
+            ]
+
+        return await in_worker_thread(read)
+
+
+def _artifact_files_at(store: VersionStore, commit: GitObjectId) -> Iterable[StoredFile]:
+    return (
+        item.file
+        for item in list_item_files(store, commit)
+        if item.location.kind is ProjectItemKind.ARTIFACT
+    )
+
+
+def _changed_artifacts(store: VersionStore, record: ChangeSetRecord) -> Iterable[StoredFile]:
+    """The artifacts the change set adds or changes, at the head it shows."""
+    head = displayed_head_of(store, record)
+    for change in store.changed_files(record.base_commit, head):
+        location = item_location_of_path(change.path)
+        if location is None or location.kind is not ProjectItemKind.ARTIFACT:
+            continue
+        stored = store.read_file(head, change.path)
+        if stored is not None:
+            yield stored
+
+
+def _annotation_set(
+    store: VersionStore,
+    stored: StoredFile,
+    state: AnnotationSetState,
+    record: ChangeSetRecord | None,
+) -> DocumentAnnotationSet | None:
+    location = item_location_of_path(stored.path)
+    content = parse_definition(required_blob(store, stored.blob)).content
+    if (
+        location is None
+        or not isinstance(content, ArtifactContent)
+        or content.schema_name != ANNOTATION_SET_SCHEMA
+    ):
+        return None
+    return DocumentAnnotationSet(
+        reference=VersionRef(item_id=location.item_id, version=stored.blob),
+        name=content.name,
+        state=state,
+        change_set_id=record.change_set_id if record is not None else None,
+        origin=record.origin.thread_entries if record is not None and record.origin else (),
+        content=content.content,
+    )
+
+
+def _names_document(content: JsonValue, document_id: ItemId) -> bool:
+    """Whether the set annotates a version of the document, alone or in a batch."""
+    if not isinstance(content, dict):
+        return False
+    documents = content.get("documents")
+    named = [content.get("document"), *(documents if isinstance(documents, list) else [])]
+    prefix = f"{document_id}@"
+    return any(isinstance(reference, str) and reference.startswith(prefix) for reference in named)

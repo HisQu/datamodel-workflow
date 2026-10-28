@@ -9,8 +9,7 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
   it("are told apart by their path, the terms being the page's own address and a version below it", () => {
     expect(dataModelPageOfPath("/data-model")).toBe("terms");
     expect(dataModelPageOfPath(`/data-model/${COMMIT}/terms/t`)).toBe("terms");
-    expect(dataModelPageOfPath("/data-model/instances/thread/9")).toBe("instances");
-    expect(dataModelPageOfPath(`/data-model/regests/${COMMIT}`)).toBe("regests");
+    expect(dataModelPageOfPath("/data-model/instances/thread/9")).toBe("result");
     expect(dataModelPageOfPath("/data-model/releases/d1")).toBe("release");
   });
 
@@ -20,15 +19,15 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
       ROUTE_PATTERNS.ontologyTerm,
       ROUTE_PATTERNS.instances,
       ROUTE_PATTERNS.formerChecks,
-      ROUTE_PATTERNS.regests,
+      ROUTE_PATTERNS.legacyRegests,
       ROUTE_PATTERNS.formerReleases,
       ROUTE_PATTERNS.release,
     ].map((path) => ({ path }));
     const matched = (pathname: string) => matchRoutes(routes, pathname)?.at(-1)?.route.path;
     expect(matched("/data-model/instances")).toBe(ROUTE_PATTERNS.instances);
-    // The pages that went keep their addresses, which open the Data model.
+    // The pages that went keep their addresses, which open the Data model or Documents.
     expect(matched(`/data-model/checks/${COMMIT}`)).toBe(ROUTE_PATTERNS.formerChecks);
-    expect(matched("/data-model/regests")).toBe(ROUTE_PATTERNS.regests);
+    expect(matched("/data-model/regests")).toBe(ROUTE_PATTERNS.legacyRegests);
     expect(matched("/data-model/releases")).toBe(ROUTE_PATTERNS.formerReleases);
     expect(matched("/data-model/releases/d1")).toBe(ROUTE_PATTERNS.release);
     expect(matched(`/data-model/${COMMIT}`)).toBe(ROUTE_PATTERNS.ontologyVersion);
@@ -41,8 +40,7 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
     expect(namesOneResource("/data-model/releases")).toBe(false);
   });
 
-  it("keep the chosen model version between the terms and the regests", () => {
-    expect(versionedPagePath("regests", COMMIT)).toBe(`/data-model/regests/${COMMIT}`);
+  it("open the terms at the chosen model version, or the latest", () => {
     expect(versionedPagePath("terms", COMMIT)).toBe(`/data-model/${COMMIT}`);
     expect(versionedPagePath("terms", null)).toBe("/data-model");
   });

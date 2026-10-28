@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.process.steps import HumanStepDefinition, StepContent, WorkspaceFileResponse
+from dmw.content.process.step_responses import WorkspaceFileResponse
+from dmw.content.process.steps import HumanStepDefinition, StepContent
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolRuntime
 from dmw.content.process.value_kinds import ValueKind

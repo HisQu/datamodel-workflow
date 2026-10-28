@@ -1,20 +1,22 @@
 # Extracted data and releases
 
-Extraction Workflows turn documents into data that fits the data model. **Data model →
-Instances** lists the results by state.
+Extraction Workflows turn documents into data that fits the data model. A document shows
+what was added to it under **Added to this document**, and a term on the **Data model** shows
+its uses **In the data**, each result with its state.
 
 ## Accept extracted data {#accept}
 
 Confirmed results wait as proposals. Accepting them is a step in a Thread, like a review: it
-waits under **Waiting for you** for a curator.
+waits under **Waiting for you** for a curator. **Open its review** opens it from wherever the
+result shows.
 
-Open a result. Each statement shows the exact span of text it rests on. A curator accepts it
-into the knowledge data or rejects it.
+Each statement shows the exact span of text it rests on. In the step, a curator accepts the
+result into the knowledge data or rejects it with a reason.
 
 ## Provenance {#provenance}
 
-Pick a statement to see where it came from: the source segment, the step and its version, the
-Thread entry, and who reviewed it. DMW records this when it happens; the agent never writes
+A result's **Provenance** says where it came from: the step and its version, the Thread entry,
+the LLM, and who reviewed and decided it. DMW records this when it happens; the agent never writes
 it.
 
 ## Release and export {#export}

@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.services.change_sets.instance_data import InstanceDataService
-from dmw.data import AdmissionState, ResultKey
+from dmw.data import AdmissionState, CurationState, ResultKey
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckResult, CheckStatus
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from tests.api.companion_captures_setup import NAME
+from tests.api.companion_captures_setup import NAME, accept_in_module_d
 from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.api.threads_setup import ENTRY
@@ -149,14 +149,10 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
         201,
     )
     assert at(response, "payload", "result") == result
-    accepted = _ok(
-        world.api.client.post(
-            f"/api/knowledge-data/extractions/{thread}/{response['number']}/decisions",
-            headers=world.api.headers,
-            json={"kind": "accept", "comment": "Fictional unchanged output checked."},
-        )
+    accepted = accept_in_module_d(
+        world.api, world.resources, f"{thread}#{response['number']}", "Fictional output checked."
     )
-    assert accepted["state"] == "accepted"
+    assert accepted.state is CurationState.ACCEPTED
 
 
 def _checks_stopped(

@@ -77,7 +77,7 @@ it("opening a preparation creates nothing; Start creates the Thread once, by the
 });
 
 it("starts on the model version the intent names, not the newest", async () => {
-  // Spec: the Regests tab's Render… renders the version it shows (F11; review R2).
+  // Spec: a document's presentation's Render… renders the version it shows (F11; review R2).
   const versions = [
     { reference: "project@newer", commit: "newer", committedAt: "2026-10-22T12:00:00Z", message: "Newer" },
     { reference: "project@older", commit: "older", committedAt: "2026-10-21T12:00:00Z", message: "Older" },
@@ -87,7 +87,7 @@ it("starts on the model version the intent names, not the newest", async () => {
     version: `project@${String(commit)}`,
     workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null }],
   }));
-  await show({ kind: "run", projectId: "fictional-project", returnTo: "/data-model/regests", workflow: "wf@1", entries: [], contentVersion: "project@older" });
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" });
   await act(async () => {
     button("threads.prepare.run.start").click();
     await new Promise((resolve) => setTimeout(resolve, 0));

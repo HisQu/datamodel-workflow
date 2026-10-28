@@ -1,5 +1,10 @@
 """Curation of extraction results (K-1): a curator accepts a proposal into the knowledge
-data or rejects it. Decisions are append-only; the state follows the machine."""
+data or rejects it. Decisions are append-only; the state follows the machine.
+
+A curator decides in the result's acceptance step, "Accept the knowledge data" (ADR-0026
+slice 3a, D3): exactly one Thread step decides a result, the first one asked for it, and
+each decision carries the key of the Thread answer that made it, so an answer repeated
+after a stop decides once."""
 
 from __future__ import annotations
 
@@ -12,7 +17,7 @@ from pydantic import Field, StringConstraints, model_validator
 from dmw.data.knowledge.domain.facts import ExtractionFacts
 from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import CurationDecisionIdText, Digest, KnowledgeModel
-from dmw.kernel.reference_texts import UserIdText
+from dmw.kernel.reference_texts import ThreadIdText, UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
 
 MAXIMUM_CURATION_COMMENT: Final = 10_000
@@ -59,6 +64,9 @@ class CurationDecision(KnowledgeModel):
     superseded_by: ResultKeyText | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    answer_key: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The key of the Thread answer that made it; `None` for a decision no step answered
+    (a supersede, or one recorded before the acceptance step)."""
 
     @model_validator(mode="after")
     def _decision_is_complete(self) -> Self:
@@ -74,6 +82,19 @@ class CurationDecision(KnowledgeModel):
             message = "superseding needs a reason and the result merged instead"
             raise ValueError(message)
         return self
+
+
+class AcceptanceSubject(KnowledgeModel):
+    """The one Thread step that decides a result (ADR-0026-D3): the first acceptance step
+    asked for it claims it; any other Thread, a fork included, shows the result read-only.
+    Module C names the Thread and step; D stores them without reading."""
+
+    thread_id: ThreadIdText
+    step_key: str
+    claimed_at: datetime
+
+    def is_step(self, thread_id: str, step_key: str) -> bool:
+        return self.thread_id == thread_id and self.step_key == step_key
 
 
 class GraphDigests(KnowledgeModel):
@@ -97,6 +118,12 @@ class ExtractionRecord(KnowledgeModel):
     """When module D recorded it."""
     decisions: tuple[CurationDecision, ...]
     """Append-only, oldest first."""
+    acceptance_subject: AcceptanceSubject | None = None
+    """The step that decides it, once one was asked for it."""
+
+    def decision_of_answer(self, answer_key: str) -> CurationDecision | None:
+        """The decision a Thread answer already made, if it made one."""
+        return next((d for d in self.decisions if d.answer_key == answer_key), None)
 
     @property
     def acceptance(self) -> CurationDecision | None:

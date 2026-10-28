@@ -1,12 +1,13 @@
 import { apiUrl } from "../http/apiConfiguration";
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
+import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readObject } from "../http/jsonDecoding";
 import {
   readDataset,
   readDatasetVersion,
+  readAcceptanceStep,
   readExtraction,
   readExtractionSummary,
-  type CurationDecisionKind,
+  type AcceptanceStep,
   type CurationState,
   type Dataset,
   type DatasetVersion,
@@ -14,6 +15,7 @@ import {
   type ExtractionSummary,
   type PackageFormat,
 } from "./knowledgeDataDecoders";
+import { readDocumentResult, readTermUse, type DocumentResult, type TermUse } from "./lensDecoders";
 
 /**
  * Knowledge data (`docs/components/knowledge-data.md`): extraction results and their
@@ -46,17 +48,36 @@ export function listExtractions(
   });
 }
 
+/** What was recorded on any version of a document, both kinds, every state, newest first (the Documents lens). */
+export function listDocumentResults(projectId: string, documentId: string, signal?: AbortSignal): Promise<DocumentResult[]> {
+  return requestJson({
+    method: "GET",
+    path: `${project(projectId)}/knowledge-data/documents/${encodeURIComponent(documentId)}/extractions`,
+    signal,
+    decodeResponse: items(readDocumentResult),
+  });
+}
+
+/** The instance-data results that use a term, as a class or as a property (the term lens). */
+export function listTermUses(projectId: string, iri: string, signal?: AbortSignal): Promise<TermUse[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`${project(projectId)}/knowledge-data/term-uses`, { iri }),
+    signal,
+    decodeResponse: items(readTermUse),
+  });
+}
+
 export function getExtraction(source: string, signal?: AbortSignal): Promise<Extraction> {
   return requestJson({ method: "GET", path: extraction(source), signal, decodeResponse: readExtraction });
 }
 
-export function decideOnExtraction(source: string, kind: Extract<CurationDecisionKind, "accept" | "reject">, comment: string): Promise<Extraction> {
-  return requestJson({
-    method: "POST",
-    path: extraction(source, "/decisions"),
-    body: jsonBody({ kind, comment }),
-    decodeResponse: readExtraction,
-  });
+/**
+ * The step that decides the result (ADR-0026 slice 3a): its acceptance step, started now for
+ * a curator if none was asked for it. A result is accepted or rejected only there.
+ */
+export function openReview(source: string): Promise<AcceptanceStep> {
+  return requestJson({ method: "POST", path: extraction(source, "/review"), decodeResponse: readAcceptanceStep });
 }
 
 export function listDatasets(projectId: string, signal?: AbortSignal): Promise<Dataset[]> {

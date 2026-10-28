@@ -1,15 +1,14 @@
-import type { CurationDecision, Extraction, Statement } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { parseContentAddress } from "../../../shared/references/contentReferences";
+import type { CurationDecision, Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 
 /**
- * The provenance of one extracted statement, as rows the panel shows: its exact source,
- * the Thread entry that holds it, the versions the step used, the model and the people
- * (knowledge-data.md K-2, K-3). Every value is a recorded fact; nothing is derived from
- * what the model wrote. Pure, so the panel only renders.
+ * The provenance of one extraction result, as rows the panel shows: the Thread entry that
+ * holds it, the versions the step used, the model and the people (knowledge-data.md K-2,
+ * K-3). Every value is a recorded fact; nothing is derived from what the model wrote. Each
+ * statement's exact source is its span, which the result's view draws on the text (H-21).
+ * Pure, so the panel only renders.
  */
 
 export type ProvenanceLink =
-  | { readonly kind: "segment"; readonly documentId: string; readonly version: string; readonly segmentPath: string }
   | { readonly kind: "threadEntry"; readonly threadId: string; readonly entry: number }
   | { readonly kind: "item"; readonly reference: string }
   | { readonly kind: "person"; readonly userId: string };
@@ -22,11 +21,6 @@ export interface ProvenanceRow {
 }
 
 export type ProvenanceRowKey =
-  | "segment"
-  | "span"
-  | "quote"
-  | "label"
-  | "ontologyTerms"
   | "threadEntry"
   | "generatedBy"
   | "stepKey"
@@ -49,32 +43,16 @@ export type ProvenanceRowKey =
   | "curator"
   | "mapping";
 
-export function statementProvenance(extraction: Extraction, statement: Statement): readonly ProvenanceRow[] {
+export function resultProvenance(extraction: Extraction): readonly ProvenanceRow[] {
   return [
-    ...sourceRows(extraction, statement),
-    ...generationRows(extraction),
-    ...curationRows(extraction.decisions),
-    { key: "mapping", value: extraction.mappingVersion, link: null },
-  ];
-}
-
-function sourceRows(extraction: Extraction, statement: Statement): ProvenanceRow[] {
-  const address = parseContentAddress(statement.segment);
-  const segmentLink: ProvenanceLink | null =
-    address?.document.version != null && address.segmentPath !== null
-      ? { kind: "segment", documentId: address.document.documentId, version: address.document.version, segmentPath: address.segmentPath }
-      : null;
-  return [
-    { key: "segment", value: statement.segment, link: segmentLink },
-    { key: "span", value: `${String(statement.start)}–${String(statement.end)}`, link: null },
-    { key: "quote", value: statement.quote, link: null },
-    { key: "label", value: statement.label, link: null },
-    ...(statement.ontologyTerms.length > 0 ? [{ key: "ontologyTerms" as const, value: statement.ontologyTerms.join(", "), link: null }] : []),
     {
       key: "threadEntry",
       value: `${extraction.threadId}#${String(extraction.outputEntry)}`,
       link: { kind: "threadEntry", threadId: extraction.threadId, entry: extraction.outputEntry },
     },
+    ...generationRows(extraction),
+    ...curationRows(extraction.decisions),
+    { key: "mapping", value: extraction.mappingVersion, link: null },
   ];
 }
 

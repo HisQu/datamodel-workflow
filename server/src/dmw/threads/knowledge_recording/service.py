@@ -29,12 +29,13 @@ from dmw.threads.knowledge_recording.facts import (
     human_facts,
     reviewed_output_of,
 )
+from dmw.threads.ports import ResultDecisions
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction, ResultReference
+    from dmw.data import ExtractionFacts, RecordedExtraction
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
@@ -46,12 +47,11 @@ _COMPLETING_KINDS: Final = frozenset({EntryKind.TURN_FINISHED, EntryKind.HUMAN_I
 """Entries that can complete an output that is data (K-1)."""
 
 
-class KnowledgeDataIntake(Protocol):
-    """Module D's extraction results (`KnowledgeData.extractions`)."""
+class KnowledgeDataIntake(ResultDecisions, Protocol):
+    """Module D's extraction results (`KnowledgeData.extractions`): recorded from Thread
+    outputs, and decided in their acceptance step (ADR-0026 slice 3a)."""
 
     async def record(self, facts: ExtractionFacts) -> RecordedExtraction: ...
-
-    async def view(self, source: ResultReference) -> ExtractionRecord: ...
 
 
 @final

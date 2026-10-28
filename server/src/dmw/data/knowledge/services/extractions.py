@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.data.knowledge.domain.curation import (
+    AcceptanceSubject,
     CurationDecision,
     CurationDecisionKind,
     CurationState,
@@ -30,15 +31,15 @@ from dmw.data.knowledge.graphs.packages import (
     serialise_package,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import canonical_n_triples
+from dmw.kernel.rdf import Iri, canonical_n_triples, term_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
-    from dmw.kernel.ids import ProjectId, UserId
-    from dmw.kernel.rdf import Iri, Quad
+    from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
+    from dmw.kernel.rdf import Quad
 
 RESOURCE_KIND: Final = "extraction"
 
@@ -65,6 +66,17 @@ class AcceptedInstanceData:
     """The result keys read: of each lineage its accepted head."""
     n_triples: str
     """Their assertion graphs' triples, canonical N-Triples."""
+
+
+@dataclass(frozen=True, slots=True)
+class TermUse:
+    """How one instance-data result uses a term."""
+
+    record: ExtractionRecord
+    individuals: int
+    """Individuals typed with the term (`rdf:type`)."""
+    statements: int
+    """Triples whose predicate is the term."""
 
 
 @final
@@ -145,12 +157,17 @@ class Extractions:
         kind: CurationDecisionKind,
         comment: str,
         curator: UserId,
+        answer_key: str | None = None,
     ) -> DecidedExtraction:
         """Decide after the caller checked the result's curation scope (K-9a).
         A merge follows proposed bases to the accepted head, then closes newer
-        proposals and included bases with conditional decisions (K-9b).
+        proposals and included bases with conditional decisions (K-9b). With the key of
+        the Thread answer that decides it, an answer repeated after a stop finds its
+        decision instead of deciding again (ADR-0026 slice 3a).
         """
         record = await self.view(source)
+        if answer_key is not None and record.decision_of_answer(answer_key) is not None:
+            return DecidedExtraction(record)
         lineage_records = await self.lineage(source)
         lineage = lineage_of(record.facts)
         if kind is CurationDecisionKind.ACCEPT and lineage is not None:
@@ -175,6 +192,7 @@ class Extractions:
                 curator=str(curator),
                 comment=comment,
                 at=self._context.now(),
+                answer_key=answer_key,
             )
         except ValueError as error:
             raise DmwError(
@@ -207,6 +225,21 @@ class Extractions:
                     superseded.append(target)
         return DecidedExtraction(decided, tuple(superseded), tuple(skipped))
 
+    async def claim_acceptance(
+        self, source: ResultReference, *, thread_id: ThreadId, step_key: str
+    ) -> AcceptanceSubject:
+        """The step that decides the result (ADR-0026-D3): this one, unless another step
+        claimed it first; that one is then the only place it is decided."""
+        claimed = await self._context.records.extractions.claim_acceptance(
+            source,
+            AcceptanceSubject(
+                thread_id=str(thread_id), step_key=step_key, claimed_at=self._context.now()
+            ),
+        )
+        if claimed is None:
+            raise _not_found(source)
+        return claimed
+
     async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
         key = lineage_of((await self.view(source)).facts)
         return [] if key is None else await self._context.records.extractions.list_of_lineage(key)
@@ -214,11 +247,7 @@ class Extractions:
     async def view(self, source: ResultReference) -> ExtractionRecord:
         record = await self._context.records.extractions.find(source)
         if record is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No extraction result comes from this Thread entry.",
-                details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
-            )
+            raise _not_found(source)
         return record
 
     async def lineage_head(self, source: ResultReference) -> ExtractionRecord | None:
@@ -243,6 +272,45 @@ class Extractions:
             limit=self._context.policy.maximum_listed_extractions,
             instance_data_only=instance_data_only,
         )
+
+    async def of_document(
+        self, project_id: ProjectId, document_id: ItemId
+    ) -> list[ExtractionRecord]:
+        """What was recorded on any version of the document (the Documents lens): both
+        kinds, every state, newest first, up to the listing limit."""
+        return await self._context.records.extractions.list_of_document(
+            project_id, document_id, limit=self._context.policy.maximum_listed_extractions
+        )
+
+    async def uses_of_term(self, project_id: ProjectId, term: Iri) -> list[TermUse]:
+        """The instance-data results that use the term (the Data model's term lens): the
+        individuals typed with it as a class, and the statements with it as a property.
+        One query over the store's assertion graphs (K-6), so a class and a property are
+        read alike; each result keeps its state from its record."""
+        context = self._context
+        records = await context.records.extractions.list_of_project(
+            project_id, state=None, limit=None, instance_data_only=True
+        )
+        await self.ensure_in_store(records)
+        by_graph = {context.iris.extraction(record.facts.key): record for record in records}
+        iri = term_text(term)
+        table = await context.store.select(
+            "SELECT ?g (COUNT(DISTINCT ?typed) AS ?individuals) (COUNT(?used) AS ?statements) "
+            f"WHERE {{ GRAPH ?g {{ {{ ?typed a {iri} }} UNION {{ ?used {iri} ?value }} }} }} "
+            "GROUP BY ?g",
+            graphs=list(by_graph),
+            maximum_solutions=context.policy.maximum_listed_extractions,
+        )
+        uses = [
+            TermUse(
+                record=by_graph[Iri(graph[1:-1])],
+                individuals=_count(individuals),
+                statements=_count(statements),
+            )
+            for graph, individuals, statements in table.rows
+            if graph is not None and Iri(graph[1:-1]) in by_graph
+        ]
+        return sorted(uses, key=lambda use: use.record.recorded_at, reverse=True)
 
     async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
         """The accepted head of each instance-data lineage of the project, with what it
@@ -300,6 +368,19 @@ class Extractions:
             iris.extraction(source): graphs.assertion,
             iris.provenance_graph(source): graphs.provenance,
         }
+
+
+def _not_found(source: ResultReference) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "No extraction result comes from this Thread entry.",
+        details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
+    )
+
+
+def _count(value: str | None) -> int:
+    """An aggregate's value, as the store writes it: `"3"^^<xsd:integer>`."""
+    return 0 if value is None else int(value.split('"')[1])
 
 
 def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionRecord:

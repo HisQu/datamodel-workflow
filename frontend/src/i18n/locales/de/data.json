@@ -4,6 +4,7 @@
     "coverageHint": "Markierte Passagen belegen Aussagen. Für unmarkierten Text sind keine Belege erfasst.",
     "download": "N-Quads herunterladen",
     "overview": "Übersicht",
+    "provenance": "Herkunft",
     "source": "Quelle",
     "sourceUnavailable": "Diese Dokumentreferenz ist nicht verfügbar.",
     "technical": "Technische Details",
@@ -63,11 +64,8 @@
     "instanceStatements_one": "{{count}} Aussage der Instanzdaten",
     "instanceStatements_other": "{{count}} Aussagen der Instanzdaten",
     "openThread": "Im Thread öffnen",
-    "pickStatement": "Wählen Sie eine Aussage, um zu sehen, woher sie stammt.",
     "saysTriples": "Was sie sagt",
     "showTriples": "Technische Details: die Tripel",
-    "statements_one": "{{count}} extrahierte Aussage",
-    "statements_other": "{{count}} extrahierte Aussagen",
     "title": "Extraktionsergebnis"
   },
   "generation": {
@@ -76,17 +74,20 @@
     "human_review": "Von einer Person geprüft"
   },
   "index": {
-    "all": "Alle",
-    "extractions": "Extraktionsergebnisse",
-    "findDocument": "Starten Sie einen Extraktions-Workflow an einem Dokument unter Dokumente.",
-    "intro": "Instanzdaten, die Threads aus Dokumenten extrahiert haben, jedes Ergebnis mit seinen genauen Textstellen und seiner Provenienz. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an oder lehnt es ab; angenommene Ergebnisse werden mit „Veröffentlichen…“ veröffentlicht.",
-    "noExtractions": "Hier gibt es keine Extraktionsergebnisse.",
-    "statementsBy_one": "{{count}} Aussage, {{generation}}",
-    "statementsBy_other": "{{count}} Aussagen, {{generation}}",
     "statementsResults_one": "{{count}} Ergebnis",
     "statementsResults_other": "{{count}} Ergebnisse",
     "statements_one": "{{count}} Aussage",
     "statements_other": "{{count}} Aussagen"
+  },
+  "lenses": {
+    "term": {
+      "byState": "{{state}}: {{uses}}",
+      "individuals_one": "{{count}} Individuum",
+      "individuals_other": "{{count}} Individuen",
+      "none": "Noch keine Instanzdaten verwenden diesen Begriff.",
+      "statements_one": "{{count}} Aussage",
+      "statements_other": "{{count}} Aussagen"
+    }
   },
   "lineage": {
     "closed": "Geschlossene Vorschläge:",
@@ -112,26 +113,21 @@
       "generatedBy": "Erzeugt durch",
       "host": "Host",
       "inputDigest": "Prüfsumme der Eingabe",
-      "label": "Label",
       "mapping": "Provenienz-Abbildung",
       "model": "LLM",
-      "ontologyTerms": "Ontologiebegriffe",
       "prompt": "Prompt-Version",
-      "quote": "Zitat",
       "referencesRead": "Gelesene Versionen",
       "requestedBy": "Angefordert von",
       "reviewedOutput": "Geprüftes Ergebnis",
       "reviewer": "Prüfende Person",
       "route": "Weg",
-      "segment": "Quellsegment",
-      "span": "Zeichen",
       "started": "Begonnen",
       "step": "Schrittversion",
       "stepKey": "Schritt",
       "threadEntry": "Thread-Eintrag",
       "workflow": "Workflow-Version"
     },
-    "title": "Provenienz von Aussage {{number}}"
+    "title": "Herkunft"
   },
   "release": {
     "button": "Veröffentlichen…",
@@ -219,6 +215,11 @@
       "published": "In ResearchSpace",
       "requested": "Angefordert"
     }
+  },
+  "review": {
+    "noResult": "Dieser Schritt nennt kein Ergebnis, über das zu entscheiden ist.",
+    "open": "Prüfung öffnen",
+    "record": "Entscheidung in diesem Schritt festhalten"
   },
   "states": {
     "accepted": "Angenommen",

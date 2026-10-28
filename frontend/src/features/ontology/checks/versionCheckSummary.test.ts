@@ -5,6 +5,7 @@ import { versionCheckSummary } from "./versionCheckSummary";
 
 const result = (checkId: string, status: CheckStatus): CheckResult => ({
   checkId,
+  title: null,
   kind: "shapes",
   status,
   summary: "",

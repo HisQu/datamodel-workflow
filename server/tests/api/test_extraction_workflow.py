@@ -121,7 +121,7 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
             for result in results
             if at(result, "facts", "generation", "kind") == "human_review"
         ]
-        _assert_knowledge_inbox(world, revision)
+        curator_headers = _assert_knowledge_inbox(world, revision)
         assert at(revision, "facts", "instance_data", "entity_root") == first["source"]
         assert at(revision, "facts", "generation", "reviewed_output") == first["source"]
         for original, reviewed in zip(
@@ -137,11 +137,48 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
         )
         finished = _ok(world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers))
         assert at(finished, "workflow_progress", "review_extraction") == "done"
-        assert at(finished, "workflow_progress", "assistant") == "due"
+        # The reviewed result waits in its acceptance step for a curator (ADR-0026 slice 3a).
+        assert at(finished, "workflow_progress", "accept") == "in_progress"
+        assert at(finished, "workflow_progress", "assistant") == "not_due"
         assert finished["open_turn"] is None
+        _accept_in_its_step(world, finished, revision, curator_headers)
 
 
-def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> None:
+def _accept_in_its_step(
+    world: ApiWorld,
+    finished: dict[str, JsonValue],
+    revision: dict[str, JsonValue],
+    curator_headers: dict[str, str],
+) -> None:
+    """Only the result's curator answers its acceptance step, in this Thread (slice 3a)."""
+    accept = {
+        "answers_entry": finished["open_human_step_entry"],
+        "choice": "accept",
+        "comment": None,
+        "client_request_id": "accept",
+    }
+    refused = world.client.post(
+        f"/api/threads/{world.thread_id}/human-inputs", headers=world.headers, json=accept
+    )
+    assert refused.status_code == 403, "the author no longer curates knowledge data"
+    _ok(
+        world.client.post(
+            f"/api/threads/{world.thread_id}/human-inputs", headers=curator_headers, json=accept
+        ),
+        201,
+    )
+    thread_id, entry = str(revision["source"]).split("#")
+    decided = _ok(
+        world.client.get(
+            f"/api/knowledge-data/extractions/{thread_id}/{entry}", headers=world.headers
+        )
+    )
+    assert at(decided, "state") == "accepted"
+    assert at(decided, "review") == {"thread_id": world.thread_id, "step_key": "accept"}
+
+
+def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> dict[str, str]:
+    """The inbox lists the revision for its curator; their headers."""
     reviewer = str(at(revision, "facts", "generation", "reviewer"))
     assert revision["working_state_of"] == reviewer
     inbox = _ok(
@@ -186,3 +223,4 @@ def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> 
     assert revision["source"] in [
         at(item, "source") for item in each(waiting, "knowledge_data", "waiting_for_me")
     ]
+    return curator_headers

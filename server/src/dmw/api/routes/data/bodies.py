@@ -11,8 +11,8 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.data import (
+    AcceptanceSubject,
     CurationDecision,
-    CurationDecisionKind,
     CurationState,
     DatasetId,
     DatasetMetadata,
@@ -24,8 +24,10 @@ from dmw.data import (
     ExtractionRecord,
     HumanGeneration,
     KnowledgeIris,
+    RecordedAnnotation,
     ReleaseChecks,
     SolutionTable,
+    TermUse,
     named_triples,
 )
 from dmw.kernel.checks import CheckStatus
@@ -71,6 +73,17 @@ class InstanceStatementBody(DataBody):
     evidence: list[EvidenceBody]
 
 
+class AcceptanceStepBody(DataBody):
+    """Where a result is decided: its acceptance step (ADR-0026 slice 3a, D3)."""
+
+    thread_id: str
+    step_key: str
+
+    @classmethod
+    def of(cls, subject: AcceptanceSubject | None) -> Self | None:
+        return cls(thread_id=subject.thread_id, step_key=subject.step_key) if subject else None
+
+
 class ExtractionSummaryBody(DataBody):
     source: str = Field(
         description="The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision."
@@ -83,6 +96,9 @@ class ExtractionSummaryBody(DataBody):
     statements: int
     generation: Literal["agent_turn", "human_review", "carried_forward"]
     recorded_at: datetime
+    review: AcceptanceStepBody | None = Field(
+        default=None, description="Its acceptance step, once one was asked for it."
+    )
 
     @classmethod
     def of(cls, record: ExtractionRecord, iris: KnowledgeIris) -> Self:
@@ -101,11 +117,51 @@ class ExtractionSummaryBody(DataBody):
             ),
             generation=facts.generation.kind,
             recorded_at=record.recorded_at,
+            review=AcceptanceStepBody.of(record.acceptance_subject),
         )
 
 
 class ExtractionListBody(DataBody):
     items: list[ExtractionSummaryBody]
+
+
+class DocumentResultBody(ExtractionSummaryBody):
+    """A result on a document, for its page: an annotation result carries its spans, so the
+    page draws them as the Thread does; an instance-data result opens on its own page."""
+
+    documents: list[str] = Field(description="A batch's document versions; empty otherwise.")
+    annotations: list[RecordedAnnotation]
+
+    @classmethod
+    def of_document(cls, record: ExtractionRecord, iris: KnowledgeIris) -> Self:
+        summary = ExtractionSummaryBody.of(record, iris)
+        return cls(
+            **summary.model_dump(),
+            documents=list(record.facts.documents),
+            annotations=list(record.facts.annotations),
+        )
+
+
+class DocumentResultListBody(DataBody):
+    items: list[DocumentResultBody] = Field(description="Newest first.")
+
+
+class TermUseBody(ExtractionSummaryBody):
+    """An instance-data result that uses a term."""
+
+    individuals: int = Field(description="Its individuals typed with the term.")
+    term_statements: int = Field(description="Its triples whose predicate is the term.")
+
+    @classmethod
+    def of_use(cls, use: TermUse, iris: KnowledgeIris) -> Self:
+        summary = ExtractionSummaryBody.of(use.record, iris)
+        return cls(
+            **summary.model_dump(), individuals=use.individuals, term_statements=use.statements
+        )
+
+
+class TermUseListBody(DataBody):
+    items: list[TermUseBody] = Field(description="Newest first.")
 
 
 class PendingProposalBody(DataBody):
@@ -141,6 +197,9 @@ class ExtractionBody(DataBody):
     provenance_digest: str
     can_decide: bool = Field(
         description="The caller curates the result's label list or project knowledge data."
+    )
+    review: AcceptanceStepBody | None = Field(
+        default=None, description="Its acceptance step, once one was asked for it."
     )
 
     @classmethod
@@ -183,6 +242,7 @@ class ExtractionBody(DataBody):
             assertion_digest=record.digests.assertion,
             provenance_digest=record.digests.provenance,
             can_decide=can_decide and record.state is CurationState.PROPOSED,
+            review=AcceptanceStepBody.of(record.acceptance_subject),
         )
 
 
@@ -216,11 +276,6 @@ def _instance_statements(
         )
         for number, statement in enumerate(instance.statements, start=1)
     ]
-
-
-class CurationRequestBody(DataBody):
-    kind: Literal[CurationDecisionKind.ACCEPT, CurationDecisionKind.REJECT]
-    comment: str = Field(default="", max_length=10_000, description="Required to reject.")
 
 
 class SparqlRequestBody(DataBody):

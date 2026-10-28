@@ -28,7 +28,7 @@ from dmw.threads.events import (
     TurnProgressed,
 )
 from dmw.threads.frozen_scopes.service import SourceInputs
-from dmw.threads.knowledge_recording.service import KnowledgeHandoff
+from dmw.threads.knowledge_recording.wiring import KnowledgeRecording, build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, build_thread_memories
 from dmw.threads.memories.services.memory_threads import MemoryThreads
@@ -92,6 +92,7 @@ if TYPE_CHECKING:
         ParticipantDirectory,
         PersonStepAudience,
         ReleasePermission,
+        ResultCuration,
         SessionTokens,
         ToolUploadTokens,
     )
@@ -119,6 +120,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     memory_permissions: MemoryPermissions,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
+    result_curation: ResultCuration | None = None,
     person_step_audience: PersonStepAudience | None = None,
     auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
@@ -226,13 +228,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         content=content,
         screening=screening,
         presence=presence,
-        policy=ThreadsPolicy(
-            default_history_preamble=settings.default_history_preamble,
-            maximum_message_characters=settings.maximum_message_characters,
-            maximum_entries_per_page=settings.maximum_entries_per_page,
-            host_offer_lifetime=timedelta(hours=settings.host_offer_lifetime_hours),
-            host_request_lifetime=timedelta(minutes=settings.host_request_lifetime_minutes),
-            default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else (),
+        policy=ThreadsPolicy.of(
+            settings, default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else ()
         ),
         now=now,
     )
@@ -304,15 +301,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     )
     builder.connect_memories(memories.memories)
     builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
-    live = LiveHub(
-        reads,
-        LivePolicy(
-            maximum_backfill_entries=settings.maximum_backfill_entries,
-            maximum_subscriptions_per_connection=(
-                settings.live_updates.maximum_subscriptions_per_connection
-            ),
-        ),
-    )
+    live = LiveHub(reads, LivePolicy.of(settings))
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
         context,
@@ -331,14 +320,22 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     events.subscribe(ThreadListingChanged, live.on_listing_changed)
     events.subscribe(TurnProgressed, live.on_turn_progressed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
-    knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
-    events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
+    recording = build_knowledge_recording(
+        context=context,
+        content=content,
+        reads=reads,
+        knowledge=knowledge,
+        curation=result_curation,
+        starts=starts,
+        events=events,
+    )
     change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)
     conversation = Conversation(
         context,
         maximum_output_items=mcp.maximum_annotations_per_submission,
         reviews=change_set_reviews,
         memory_answers=memory_answers,
+        acceptances=recording.acceptances,
     )
     batches = build_batch_runs(
         connection,
@@ -395,7 +392,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),
-        knowledge_handoff=knowledge_handoff,
+        knowledge=recording,
         batches=batches,
         memories=memories,
         memory_threads=MemoryThreads(

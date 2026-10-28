@@ -2260,7 +2260,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -2269,8 +2269,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept the result into the knowledge data, or reject it with a reason */
-        post: operations["decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post"];
+        /**
+         * The step that decides the result: its acceptance step, started now for a curator if none was asked for it (ADR-0026 slice 3a)
+         * @description A result is accepted or rejected only by answering this step, in its Thread.
+         */
+        post: operations["open_review_api_knowledge_data_extractions__thread_id___entry__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2486,6 +2489,23 @@ export interface paths {
         put?: never;
         /** Check a process item draft as saving it on top of main would, without saving */
         post: operations["validate_definition_api_projects__project_id__content_definitions_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/documents/{document_id}/annotation-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The content annotation sets on any version of one document: merged on main, then proposed in open change sets */
+        get: operations["list_document_annotation_sets_api_projects__project_id__content_documents__document_id__annotation_sets_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2976,6 +2996,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/knowledge-data/documents/{document_id}/extractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was recorded on any version of one document: annotations and instance data, in every state, newest first */
+        get: operations["list_document_extractions_api_projects__project_id__knowledge_data_documents__document_id__extractions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/knowledge-data/extractions": {
         parameters: {
             query?: never;
@@ -3021,6 +3058,23 @@ export interface paths {
         put?: never;
         /** A read-only SPARQL query over the project's knowledge data and its provenance */
         post: operations["query_knowledge_data_api_projects__project_id__knowledge_data_sparql_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/knowledge-data/term-uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The instance-data results that use a term: individuals of a class, statements with a property, in every state, newest first */
+        get: operations["list_term_uses_api_projects__project_id__knowledge_data_term_uses_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4350,6 +4404,16 @@ export interface components {
             expected_last_entry_number: number;
         };
         /**
+         * AcceptanceStepBody
+         * @description Where a result is decided: its acceptance step (ADR-0026 slice 3a, D3).
+         */
+        AcceptanceStepBody: {
+            /** Step Key */
+            step_key: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /**
          * AcceptedInstanceDataSelector
          * @description The project's accepted instance data as it is when the step runs: of each lineage
          *     its accepted head, as canonical N-Triples `text`, for a tool input. The results read
@@ -4777,6 +4841,11 @@ export interface components {
              */
             output_kind: "annotations";
         };
+        /**
+         * AnnotationSetState
+         * @enum {string}
+         */
+        AnnotationSetState: "merged" | "proposed";
         /**
          * AnnotationsOutput
          * @description Annotations submitted with `submit_annotations`, checked against the label list the
@@ -6757,6 +6826,12 @@ export interface components {
         /** CurationDecision */
         CurationDecision: {
             /**
+             * Answer Key
+             * @description The key of the Thread answer that made it; `None` for a decision no step answered
+             *     (a supersede, or one recorded before the acceptance step).
+             */
+            answer_key?: string | null;
+            /**
              * At
              * Format: date-time
              */
@@ -6781,20 +6856,6 @@ export interface components {
          * @enum {string}
          */
         CurationDecisionKind: "accept" | "reject" | "supersede" | "withdraw";
-        /** CurationRequestBody */
-        CurationRequestBody: {
-            /**
-             * Comment
-             * @description Required to reject.
-             * @default
-             */
-            comment: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "accept" | "reject";
-        };
         /**
          * CurationState
          * @enum {string}
@@ -6988,6 +7049,23 @@ export interface components {
             package_digest: string;
             /** Package Quads */
             package_quads: number;
+        };
+        /**
+         * DecideResultsResponse
+         * @description Curators accept the knowledge-data result the input `input` names, or reject it with
+         *     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
+         *     is `accept` or `reject`. The input is the reviewed result the step before produced
+         *     (`annotations` or `instance_data`), or the result's key as text in a run started for
+         *     it. The answer settles the step; only a curator of the result answers.
+         */
+        DecideResultsResponse: {
+            /** Input */
+            input: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "decide_results";
         };
         /** DecisionBody */
         DecisionBody: {
@@ -7333,6 +7411,37 @@ export interface components {
              */
             writes: boolean;
         };
+        /** DocumentAnnotationSetBody */
+        DocumentAnnotationSetBody: {
+            /**
+             * Change Set Id
+             * @description For a proposed set: its change set.
+             */
+            change_set_id: string | null;
+            /** @description The `dmw-annotation-set/1` content: `document`, `label_list`, `annotations`. */
+            content: components["schemas"]["JsonValue"];
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @description For a proposed set: the Thread entries (`<thread>#<entry>`) it was saved from.
+             */
+            origin: string[];
+            /**
+             * Reference
+             * @description The artifact version: `<item id>@<blob id>`.
+             */
+            reference: string;
+            state: components["schemas"]["AnnotationSetState"];
+        };
+        /** DocumentAnnotationSetListBody */
+        DocumentAnnotationSetListBody: {
+            /**
+             * Items
+             * @description The merged sets, then the proposed ones.
+             */
+            items: components["schemas"]["DocumentAnnotationSetBody"][];
+        };
         /** DocumentBody */
         DocumentBody: {
             /** Item Id */
@@ -7369,6 +7478,59 @@ export interface components {
             key: string;
             /** Reference */
             reference: string;
+        };
+        /**
+         * DocumentResultBody
+         * @description A result on a document, for its page: an annotation result carries its spans, so the
+         *     page draws them as the Thread does; an instance-data result opens on its own page.
+         */
+        DocumentResultBody: {
+            /** Annotations */
+            annotations: components["schemas"]["RecordedAnnotation"][];
+            /** Document */
+            document: string;
+            /**
+             * Documents
+             * @description A batch's document versions; empty otherwise.
+             */
+            documents: string[];
+            /**
+             * Generation
+             * @enum {string}
+             */
+            generation: "agent_turn" | "human_review" | "carried_forward";
+            /** Iri */
+            iri: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotations" | "instance_data";
+            /** Label List */
+            label_list: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
+            /**
+             * Source
+             * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
+             */
+            source: string;
+            state: components["schemas"]["CurationState"];
+            /** Statements */
+            statements: number;
+        };
+        /** DocumentResultListBody */
+        DocumentResultListBody: {
+            /**
+             * Items
+             * @description Newest first.
+             */
+            items: components["schemas"]["DocumentResultBody"][];
         };
         /** DocumentsScope */
         DocumentsScope: {
@@ -7650,6 +7812,8 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
             /** Skipped */
             skipped?: string[];
             /** Source */
@@ -7742,6 +7906,8 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
             /**
              * Source
              * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
@@ -8687,7 +8853,7 @@ export interface components {
             /** @description For `review_change_set`: the curator's decision; absent for every other response. */
             review?: components["schemas"]["ChangeSetReviewAnswer"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["ReleasePartResponse"] | components["schemas"]["KeepMemoryResponse"] | components["schemas"]["ReviewMemoryResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["DecideResultsResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["ReleasePartResponse"] | components["schemas"]["KeepMemoryResponse"] | components["schemas"]["ReviewMemoryResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /** Declared Inputs */
@@ -14194,6 +14360,61 @@ export interface components {
              */
             via: string | null;
         };
+        /**
+         * TermUseBody
+         * @description An instance-data result that uses a term.
+         */
+        TermUseBody: {
+            /** Document */
+            document: string;
+            /**
+             * Generation
+             * @enum {string}
+             */
+            generation: "agent_turn" | "human_review" | "carried_forward";
+            /**
+             * Individuals
+             * @description Its individuals typed with the term.
+             */
+            individuals: number;
+            /** Iri */
+            iri: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotations" | "instance_data";
+            /** Label List */
+            label_list: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
+            /**
+             * Source
+             * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
+             */
+            source: string;
+            state: components["schemas"]["CurationState"];
+            /** Statements */
+            statements: number;
+            /**
+             * Term Statements
+             * @description Its triples whose predicate is the term.
+             */
+            term_statements: number;
+        };
+        /** TermUseListBody */
+        TermUseListBody: {
+            /**
+             * Items
+             * @description Newest first.
+             */
+            items: components["schemas"]["TermUseBody"][];
+        };
         /** TermsOf */
         TermsOf: {
             /**
@@ -16022,7 +16243,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "draft_questions";
+        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
         /**
          * WorkflowRole
          * @enum {string}
@@ -27191,7 +27412,7 @@ export interface operations {
             };
         };
     };
-    decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post: {
+    open_review_api_knowledge_data_extractions__thread_id___entry__review_post: {
         parameters: {
             query?: {
                 revision?: number;
@@ -27203,11 +27424,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CurationRequestBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -27215,7 +27432,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExtractionBody"];
+                    "application/json": components["schemas"]["AcceptanceStepBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -28607,6 +28824,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_document_annotation_sets_api_projects__project_id__content_documents__document_id__annotation_sets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentAnnotationSetListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -31440,6 +31739,88 @@ export interface operations {
             };
         };
     };
+    list_document_extractions_api_projects__project_id__knowledge_data_documents__document_id__extractions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResultListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_extractions_api_projects__project_id__knowledge_data_extractions_get: {
         parameters: {
             query?: {
@@ -31697,6 +32078,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_term_uses_api_projects__project_id__knowledge_data_term_uses_get: {
+        parameters: {
+            query: {
+                /** @description The term's IRI. */
+                iri: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermUseListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

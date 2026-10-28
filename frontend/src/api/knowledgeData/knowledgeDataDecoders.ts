@@ -31,6 +31,12 @@ const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review
 const RESULT_KINDS: readonly ExtractionSummary["kind"][] = ["annotations", "instance_data"];
 const ROUTE_KINDS: readonly RecordedRoute["kind"][] = ["agent", "api_key"];
 
+/** Where a result is decided: its acceptance step, a Thread step (ADR-0026 slice 3a). */
+export interface AcceptanceStep {
+  readonly threadId: string;
+  readonly stepKey: string;
+}
+
 export interface ExtractionSummary {
   /** The Thread entry that holds the output: `<thread>#<n>`. */
   readonly source: string;
@@ -43,6 +49,8 @@ export interface ExtractionSummary {
   readonly statements: number;
   readonly generation: "agent_turn" | "human_review" | "carried_forward";
   readonly recordedAt: string;
+  /** Its acceptance step, once one was asked for it; `null` before. */
+  readonly review: AcceptanceStep | null;
 }
 
 /** One span of a source that says a statement of instance data. */
@@ -161,11 +169,15 @@ export interface Extraction {
   readonly statements: readonly Statement[];
   /** Empty unless the result is instance data. */
   readonly instanceStatements: readonly InstanceStatement[];
+  /** The model version instance data was written against (`<collection>@<commit>`); `null` for annotations. */
+  readonly model: string | null;
   readonly decisions: readonly CurationDecision[];
   readonly mappingVersion: string;
   readonly assertionDigest: string;
   readonly provenanceDigest: string;
   readonly canDecide: boolean;
+  /** Its acceptance step, once one was asked for it; `null` before. */
+  readonly review: AcceptanceStep | null;
 }
 
 export interface DatasetMetadata {
@@ -229,7 +241,18 @@ export function readExtractionSummary(value: unknown): ExtractionSummary {
     statements: readInteger(body, "statements"),
     generation: readOneOf(body, "generation", GENERATION_KINDS),
     recordedAt: readString(body, "recorded_at"),
+    review: readOptionalAcceptanceStep(body),
   };
+}
+
+export function readAcceptanceStep(value: unknown): AcceptanceStep {
+  const body = readObject(value, "acceptance step");
+  return { threadId: readString(body, "thread_id"), stepKey: readString(body, "step_key") };
+}
+
+function readOptionalAcceptanceStep(body: JsonObject): AcceptanceStep | null {
+  const review = body["review"];
+  return review === null || review === undefined ? null : readAcceptanceStep(review);
 }
 
 export function readExtraction(value: unknown): Extraction {
@@ -260,11 +283,13 @@ export function readExtraction(value: unknown): Extraction {
     generation: readGeneration(readObject(facts["generation"], "generation")),
     statements: readArray(body["statements"], "statements", readStatement),
     instanceStatements: readArray(body["instance_statements"], "instance_statements", readInstanceStatement),
+    model: facts["instance_data"] === null || facts["instance_data"] === undefined ? null : readString(readObject(facts["instance_data"], "instance data"), "model"),
     decisions: readArray(body["decisions"], "decisions", readDecision),
     mappingVersion: readString(body, "mapping_version"),
     assertionDigest: readString(body, "assertion_digest"),
     provenanceDigest: readString(body, "provenance_digest"),
     canDecide: readBoolean(body, "can_decide"),
+    review: readOptionalAcceptanceStep(body),
   };
 }
 

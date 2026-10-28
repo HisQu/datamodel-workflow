@@ -44,7 +44,7 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
         ]}
         onChange={(version) => {
           // The terms keep their view (display, kind, module); a term of another version may not exist.
-          if (version !== "") void navigate(`${versionedPagePath(page, version)}${page === "terms" ? search : ""}`);
+          if (version !== "") void navigate(`${versionedPagePath(page, version)}${search}`);
         }}
         placeholder={t("ontologyViewer.chooseVersion")}
       />

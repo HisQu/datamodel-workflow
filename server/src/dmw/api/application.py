@@ -57,6 +57,7 @@ from dmw.api.threads_ports import (
     AccountsParticipantDirectory,
     AccountsPersonStepAudience,
     AccountsReleasePermission,
+    AccountsResultCuration,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
     KnowledgeDataReleases,
@@ -219,6 +220,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 memory_permissions=AccountsMemoryPermissions(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
+                result_curation=AccountsResultCuration(accounts),
                 person_step_audience=AccountsPersonStepAudience(accounts, content),
                 auto_settle=AccountsAutoSettlePolicies(accounts),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.maintenance import HubMaintenance
     from dmw.threads.frozen_scopes.service import SourceInputs
-    from dmw.threads.knowledge_recording.service import KnowledgeHandoff
+    from dmw.threads.knowledge_recording.wiring import KnowledgeRecording
     from dmw.threads.live.hub import LiveHub
     from dmw.threads.memories import ThreadMemories
     from dmw.threads.memories.services.memory_threads import MemoryThreads
@@ -79,8 +79,9 @@ class ThreadsModule:
     workflow_saving: WorkflowSaving
     imports: ThreadImports
     """Recorded Threads imported as saved example runs."""
-    knowledge_handoff: KnowledgeHandoff
-    """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
+    knowledge: KnowledgeRecording
+    """Thread outputs that are data, to module D, and each result's acceptance step
+    (knowledge-data.md K-2; ADR-0026 slice 3a)."""
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories

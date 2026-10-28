@@ -11,12 +11,10 @@ import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import ConnectionCallbackPage from "../features/profile/connections/ConnectionCallbackPage";
 import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage";
-import InstancesPage from "../features/knowledgeData/extractions/InstancesPage";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
-import RegestsPage from "../features/ontology/regests/RegestsPage";
 import TermsPage from "../features/ontology/page/TermsPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
@@ -101,11 +99,12 @@ export const APP_ROUTES: RouteObject[] = [
                   { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.instances, element: <InstancesPage />, handle: helpHandle("data") },
+                  // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
+                  { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.formerChecks, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
-                  { path: ROUTE_PATTERNS.regests, element: <RegestsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsPage />, handle: helpHandle("ontology") },
+                  // The regests prototype moved to Documents, as a project's presentation of a document (P-07).
+                  { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
                   { path: ROUTE_PATTERNS.formerReleases, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],

@@ -40,6 +40,7 @@ from dmw.threads.services.thread_actions.release_parts import (
     RELEASE_PART_RESPONSE,
     release_part_result,
 )
+from dmw.threads.services.thread_actions.result_acceptances import DECIDE_RESULTS_RESPONSE
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -74,6 +75,7 @@ if TYPE_CHECKING:
         KeepMemoryAnswer,
         MemoryAnswering,
     )
+    from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
@@ -83,7 +85,13 @@ HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
 
 @final
 class Conversation:
-    __slots__ = ("_context", "_maximum_output_items", "_memory_answers", "_reviews")
+    __slots__ = (
+        "_acceptances",
+        "_context",
+        "_maximum_output_items",
+        "_memory_answers",
+        "_reviews",
+    )
 
     def __init__(
         self,
@@ -92,11 +100,13 @@ class Conversation:
         maximum_output_items: int,
         reviews: ChangeSetReviewAnswers,
         memory_answers: MemoryAnswering,
+        acceptances: ResultAcceptances,
     ) -> None:
         self._context = context
         self._maximum_output_items = maximum_output_items
         self._reviews = reviews
         self._memory_answers = memory_answers
+        self._acceptances = acceptances
 
     async def append_message(
         self,
@@ -355,8 +365,9 @@ class Conversation:
                 details={"entry_number": answers_entry},
             )
         response_kind = request.payload.response.get("kind")
-        if response_kind == REVIEW_MEMORY_RESPONSE:
-            # The memories service decides who may approve (ADR-0031 D5), not the host.
+        if response_kind in {REVIEW_MEMORY_RESPONSE, DECIDE_RESULTS_RESPONSE}:
+            # The memories service, or the result's curators, decide who answers (ADR-0031
+            # D5, ADR-0026 slice 3a), not the host.
             require_not_closed(loaded.view)
         else:
             require_writer(loaded.view, actor)
@@ -374,6 +385,10 @@ class Conversation:
         for text in (comment, choice):
             if text is not None:
                 context.screening.reject_secrets(text, field="answer")
+        if response_kind == DECIDE_RESULTS_RESPONSE:
+            await self._acceptances.decide(
+                loaded, request.payload, choice=choice, comment=comment, actor=actor, answer_key=key
+            )
         result, ends_workflow = await self._answer_result(
             loaded, request.payload, result=result, choice=choice, memory=memory, actor=actor
         )

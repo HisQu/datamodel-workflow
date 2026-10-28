@@ -1,22 +1,22 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import type { Extraction, Statement } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useMemberNames } from "../../threads/data/useMemberNames";
-import { statementProvenance, type ProvenanceLink, type ProvenanceRow, type ProvenanceRowKey } from "./statementProvenance";
+import { resultProvenance, type ProvenanceLink, type ProvenanceRow, type ProvenanceRowKey } from "./resultProvenance";
 
 const MONOSPACED_ROWS: ReadonlySet<ProvenanceRowKey> = new Set(["contentVersion", "corpusVersion", "inputDigest"]);
 
 /**
- * The provenance of the statement picked in an extraction result: its exact source
- * segment and span, the Thread entry that holds it, the versions, model and people of the
- * step that produced it, and the curator who accepted it (FR-DATA-3).
+ * The provenance of an extraction result: the Thread entry that holds it, the versions,
+ * model and people of the step that produced it, and the curators who decided it
+ * (FR-DATA-3). Each statement's exact source is drawn on the text beside it.
  */
-export default function ProvenancePanel({ extraction, statement }: { extraction: Extraction; statement: Statement }) {
+export default function ProvenancePanel({ extraction }: { extraction: Extraction }) {
   const { t } = useTranslation();
   const people = useMemberNames(extraction.projectId);
-  const rows = statementProvenance(extraction, statement);
+  const rows = resultProvenance(extraction);
   const shown = (row: ProvenanceRow): string => {
     if (row.link?.kind === "person") {
       const name = people.nameOf(row.link.userId);
@@ -26,10 +26,7 @@ export default function ProvenancePanel({ extraction, statement }: { extraction:
   };
 
   return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="statement-provenance">
-      <h3 id="statement-provenance" className="app-title text-base font-semibold">
-        {t("data.provenance.title", { number: statement.number })}
-      </h3>
+    <section className="space-y-2" aria-label={t("data.provenance.title")}>
       <dl className="grid grid-cols-[minmax(7rem,9rem)_1fr] gap-x-3 gap-y-1 text-sm">
         {rows.map((row, index) => (
           <Fragment key={`${row.key}-${String(index)}`}>
@@ -53,8 +50,6 @@ export default function ProvenancePanel({ extraction, statement }: { extraction:
 
 function linkPath(link: Exclude<ProvenanceLink, { kind: "person" }>): string {
   switch (link.kind) {
-    case "segment":
-      return appPaths.sourceDocument({ documentId: link.documentId, version: link.version }, link.segmentPath);
     case "threadEntry":
       return appPaths.thread(link.threadId, link.entry);
     case "item":
