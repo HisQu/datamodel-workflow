@@ -332,13 +332,9 @@ layers = [
     "persistence | structured_logging",
     "config",
     "instance_iris | reference_texts",
-    "dmw_terms | error_schema | rdf_vocabularies | refs",
+    "dmw_terms | error_schema | problem_details | rdf_vocabularies | refs",
     "ids | json_forms | rdf | state_machine",
     "anchor_impact | capability_vocabulary | checks | digests | errors",
-]
-ignore_imports = [
-    # A problem names its request (RequestId); request IDs could live beside the error model.
-    "dmw.kernel.errors -> dmw.kernel.ids",
 ]
 
 [[tool.importlinter.contracts]]

@@ -1,0 +1,37 @@
+{
+  "description": "Publish the confirmed release to the project's publication target as a draft pull request, or as this step's output in a dry run.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "documentation": {
+      "accepts": ["html_page"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "documentation": {"input": "documentation", "source": "input"},
+    "module": {
+      "selector": {
+        "item": {"role": "released_module"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "target": {
+      "selector": {
+        "item": {"role": "publication_target"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a1838a-388e-757e-b718-86abb2b0fef7",
+  "kind": "tool",
+  "limits": null,
+  "name": "Publish the ontology release",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:publish_ontology_release@1"
+}

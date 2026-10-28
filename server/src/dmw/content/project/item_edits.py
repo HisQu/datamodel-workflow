@@ -312,7 +312,10 @@ def _stored_item_file(
 def _item_exists(
     context: ItemEditContext, plan: _Plan, kind: ProjectItemKind, item_id: ItemId
 ) -> bool:
-    """In the tree the edits apply to, or written by this commit."""
+    """In the tree the edits apply to, or written by this commit; an ontology module this
+    commit removes no longer exists."""
+    if kind is ProjectItemKind.ONTOLOGY_MODULE and item_id in plan.modules:
+        return plan.modules[item_id] is not None
     return _stored_item_file(context, kind, item_id) is not None or any(
         edited.item_id == item_id and edited.content.item_kind is kind
         for edited in plan.definitions

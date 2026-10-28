@@ -50,6 +50,7 @@ Owner: DMW server.
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
       - **`slice/`** The ontology slice for one entry (content D-19): the small, connected part of the model a modelling step needs, with a reason for every term. Method adapted from haiu (HisQu AI Utilities) by Martin Kuric, MIT licence; see carry-over CO-13.
+    - **`ontology_releases/`** An ontology module's release: its header, artefacts, written parts and where they go (V14).
     - **`persistence/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`process/`** Process definitions: prompts, label lists, steps and Workflows (workflows.md).
       - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).

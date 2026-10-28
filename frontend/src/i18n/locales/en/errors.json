@@ -173,6 +173,10 @@
       "message": "The agent or API on the host's PC does not offer the chosen LLM. The host can choose another.",
       "title": "LLM not available"
     },
+    "ontology_release_checks_failed": {
+      "message": "The data model version's checks did not pass, so its ontology module is not released. The check step's report says which check failed.",
+      "title": "Release checks failed"
+    },
     "output_invalid": {
       "message": "The result does not fit the step's output format. The details say what is wrong.",
       "title": "Result not valid"

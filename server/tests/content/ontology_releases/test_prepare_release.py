@@ -1,0 +1,207 @@
+"""Spec: V14 and Johannes's decisions of 28 Oct, evening: a release of an ontology module is
+made from one merged model version and passes its gate there (reasoning, consistency, SHACL,
+competency questions) or is not made. Its artefacts follow ODK: base is the module as the
+project holds it, full is base with the closure the checks reason on written in, and the main
+artefact is the full one; beside them the shapes, the questions with their results, the
+gate's report and the documentation the review confirmed, at the target's paths. Fictional
+ontology only."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.public.process import ArtifactContent, ArtifactMediaType
+from dmw.content.public.project import (
+    BooleanExpectedResult,
+    CompetencyQuestionContent,
+    CreateItem,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ReleaseRecord,
+    ShapesContent,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, UserId
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import admit_any_pins
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.content import ContentModule
+    from dmw.content.public.project import PreparedRelease
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+AUTHOR: Final = UserId.generate()
+MODULE: Final = (
+    PREFIXES
+    + """@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+<http://example.invalid/fictional> a owl:Ontology ;
+    owl:versionIRI <http://example.invalid/fictional/2.1.0> ;
+    owl:versionInfo "2.1.0" ;
+    rdfs:label "Fictional ontology"@en ;
+    skos:changeNote "2.1.0: monks live in monasteries."@en .
+ex:Person a owl:Class ; rdfs:label "Person"@en .
+ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:subClassOf ex:Person .
+ex:Abbot a owl:Class ; rdfs:label "Abbot"@en ; rdfs:subClassOf ex:Monk ,
+    [ a owl:Restriction ; owl:onProperty ex:livesIn ; owl:someValuesFrom ex:Monastery ] .
+ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:livesIn a owl:ObjectProperty ; rdfs:label "lives in"@en .
+ex:hildebrand a ex:Abbot .
+"""
+)
+LABEL_SHAPES: Final = (
+    PREFIXES + "ex:LabelShape a sh:NodeShape ; sh:targetClass owl:Class ;\n"
+    "    sh:property [ sh:path rdfs:label ; sh:minCount 1 ] .\n"
+)
+ABBOT_IS_A_PERSON: Final = (
+    f"PREFIX ex: <{FICTIONAL_NAMESPACE}>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n"
+    "ASK { ex:Abbot rdfs:subClassOf ex:Person }"
+)
+TARGET: Final[JsonValue] = {
+    "repository": "fictional/site",
+    "base_branch": "main",
+    "branch": "release/{version}",
+    "dry_run": True,
+    "files": {
+        "main": ["onto.ttl", "onto/{version}.ttl"],
+        "base": ["onto/{version}-base.ttl"],
+        "full": ["onto/{version}-full.ttl"],
+        "shapes": ["onto/{version}-shapes.ttl"],
+        "questions": ["onto/{version}-cqs.json"],
+        "question_page": ["onto/{version}-cqs.html"],
+        "report": ["onto/{version}-report.md"],
+        "documentation": ["onto/index.html"],
+    },
+}
+RECORD: Final = ReleaseRecord(thread_id="fictional-thread", model_version="fictional@version")
+
+
+async def _merged(
+    content: ContentModule, *, expected: bool
+) -> tuple[CollectionVersionRef, VersionRef, VersionRef]:
+    """A merged version with the module, its shapes, one question and the target; the
+    module's and the target's versions in it."""
+    project = ProjectId.generate()
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A fictional ontology to release",
+        edits=[
+            CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=MODULE)),
+            CreateItem(ShapesContent(kind="shapes", name="Labels", turtle=LABEL_SHAPES)),
+            CreateItem(
+                CompetencyQuestionContent(
+                    kind="competency_question",
+                    question="Is an abbot a person?",
+                    sparql=ABBOT_IS_A_PERSON,
+                    example_answer=None,
+                    expected_result=BooleanExpectedResult(kind="boolean", value=expected),
+                    tags=(),
+                )
+            ),
+            CreateItem(
+                ArtifactContent(
+                    kind="artifact",
+                    name="Publication",
+                    media_type=ArtifactMediaType.JSON,
+                    schema="dmw-ontology-publication/1",
+                    derived_from=(),
+                    content=TARGET,
+                    description="Where a release of the fictional ontology goes.",
+                )
+            ),
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."
+    )
+    version = await content.project_content.latest_version(project)
+    listing = await content.project_content.list_items(version, offset=0, limit=50)
+    by_kind = {item.kind: item.reference for item in listing.items}
+    return version, by_kind[ProjectItemKind.ONTOLOGY_MODULE], by_kind[ProjectItemKind.ARTIFACT]
+
+
+async def _prepare(content: ContentModule, *, expected: bool) -> PreparedRelease:
+    version, module, target = await _merged(content, expected=expected)
+    return await content.ontology_releases.prepare(
+        version=version,
+        module=module,
+        target=target,
+        documentation=b"<html>docs</html>",
+        record=RECORD,
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_release_holds_odk_artefacts_at_the_targets_paths(
+    content_module: ContentModule,
+) -> None:
+    release = await _prepare(content_module, expected=True)
+    files = {file.path: file for file in release.files}
+
+    assert release.header.version == "2.1.0"
+    assert release.branch == "release/2.1.0"
+    assert set(files) == {
+        "onto.ttl",
+        "onto/2.1.0.ttl",
+        "onto/2.1.0-base.ttl",
+        "onto/2.1.0-full.ttl",
+        "onto/2.1.0-shapes.ttl",
+        "onto/2.1.0-cqs.json",
+        "onto/2.1.0-cqs.html",
+        "onto/2.1.0-report.md",
+        "onto/index.html",
+    }
+    full = files["onto/2.1.0-full.ttl"].content.decode()
+    base = files["onto/2.1.0-base.ttl"].content.decode()
+    # The main artefact is the full one (ODK `primary_release: full`).
+    assert files["onto.ttl"].content == files["onto/2.1.0-full.ttl"].content
+    # Base is the module as held; full adds what reasoning entails, as ordinary triples.
+    abbot = full[full.index("ex:Abbot a owl:Class") :].split(" .\n", 1)[0]
+    assert "ex:Person" in abbot
+    assert "ex:Person" not in base[base.index("ex:Abbot") :].split(" .\n", 1)[0]
+    assert files["onto/index.html"].content == b"<html>docs</html>"
+    # Published files are plain Turtle: DMW's item header stays in DMW.
+    assert not base.startswith("#")
+    assert not files["onto/2.1.0-shapes.ttl"].content.startswith(b"#")
+    questions = json.loads(files["onto/2.1.0-cqs.json"].content)
+    assert [
+        (q["question"]["en"], q["inference"], q["result"]["status"]) for q in questions["questions"]
+    ] == [("Is an abbot a person?", "owl_2_rl", "pass")]
+    report = files["onto/2.1.0-report.md"].content.decode()
+    assert "Result: **pass**" in report
+    assert "reasonable" in report
+    assert "2.1.0: monks live in monasteries." in release.body
+    assert "`onto/2.1.0-full.ttl`" in release.body
+
+
+@pytest.mark.asyncio
+async def test_a_release_made_again_has_the_same_bytes(content_module: ContentModule) -> None:
+    # The publish step runs again after a stop and finds its branch by these very files.
+    version, module, target = await _merged(content_module, expected=True)
+
+    made = [
+        await content_module.ontology_releases.prepare(
+            version=version, module=module, target=target, documentation=b"<html/>", record=RECORD
+        )
+        for _ in range(3)
+    ]
+
+    assert len({tuple((file.path, file.sha256) for file in release.files) for release in made}) == 1
+    full = next(file for file in made[0].files if file.path == "onto/2.1.0-full.ttl")
+    assert b"owl:Restriction" in full.content
+
+
+@pytest.mark.asyncio
+async def test_a_version_whose_checks_fail_is_not_released(
+    content_module: ContentModule,
+) -> None:
+    with pytest.raises(DmwError) as refused:
+        await _prepare(content_module, expected=False)
+
+    assert refused.value.code is ErrorCode.ONTOLOGY_RELEASE_CHECKS_FAILED

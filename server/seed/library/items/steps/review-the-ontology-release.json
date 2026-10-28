@@ -1,0 +1,15 @@
+{
+  "description": "A person who may make releases checks the release before DMW publishes it.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "documentation": {
+      "accepts": ["html_page"],
+      "required": true
+    }
+  },
+  "instructions": "Check the release as a whole: the check step's report must pass, and the documentation must show what this version should publish. **Confirm** to publish it as you; DMW checks the version again and refuses it if a check fails. To change the ontology, change it in the project and release again.",
+  "item_id": "01a1838a-364e-7a3f-995d-7fa427e9365d",
+  "kind": "human",
+  "name": "Review the ontology release",
+  "response": {"comment": "optional", "input": "documentation", "kind": "review_output"}
+}

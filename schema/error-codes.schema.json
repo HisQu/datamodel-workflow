@@ -165,6 +165,9 @@
     "no_active_turn": {
       "const": {"status": 409, "title": "No active turn"}
     },
+    "ontology_release_checks_failed": {
+      "const": {"status": 422, "title": "Ontology release checks failed"}
+    },
     "output_invalid": {
       "const": {"status": 422, "title": "Invalid output"}
     },
@@ -421,6 +424,7 @@
     "dataset_version_conflict",
     "dataset_member_invalid",
     "dataset_checks_failed",
+    "ontology_release_checks_failed",
     "dataset_version_unchecked",
     "export_target_failed",
     "correction_base_stale",

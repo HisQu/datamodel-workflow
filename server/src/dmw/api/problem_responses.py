@@ -22,9 +22,8 @@ from dmw.kernel.errors import (
     INTERNAL_ERROR_MESSAGE,
     DmwError,
     ErrorCode,
-    ProblemDetails,
-    problem_details_for,
 )
+from dmw.kernel.problem_details import ProblemDetails, problem_details_for
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:

@@ -17,6 +17,7 @@ from dmw.kernel.checks import (
     CheckResult,
     CheckStatus,
     ContextGraph,
+    MaterialisedGraph,
     RdfGraphSource,
 )
 
@@ -37,6 +38,10 @@ class Engine:
         del request
         self.calls += 1
         return self.report
+
+    async def materialise(self, source: RdfGraphSource) -> MaterialisedGraph:
+        """Not cached: an ontology release's full artefact is made once per release."""
+        raise NotImplementedError(source.name)
 
 
 class PausedEngine(Engine):
