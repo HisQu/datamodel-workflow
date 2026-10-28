@@ -21,12 +21,14 @@ interface ProposeTermEditDialogProps {
   details: TermDetails;
   request: TermEditRequest;
   knownIris: readonly string[];
+  /** The project's own modules, the only ones an edit may go into. */
+  ownModules: ReadonlySet<string>;
   onClose: () => void;
   onProposed: (changeSetId: string) => void;
 }
 
 /** Propose one simple edit of a term as a triple patch in a change set, for review. */
-export default function ProposeTermEditDialog({ projectId, details, request, knownIris, onClose, onProposed }: ProposeTermEditDialogProps) {
+export default function ProposeTermEditDialog({ projectId, details, request, knownIris, ownModules, onClose, onProposed }: ProposeTermEditDialogProps) {
   const { t, i18n } = useTranslation();
   const termName = orderedLabels(details.term.labels, i18n.language)[0]?.value ?? compactIri(details.term.iri);
   const replaced = replacedStatement(request);
@@ -43,7 +45,7 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
 
   const submit = () => {
     submission.submit(async () => {
-      onProposed(await proposeTermEdit(projectId, details, edit, choice));
+      onProposed(await proposeTermEdit(projectId, details, edit, choice, ownModules));
     });
   };
 

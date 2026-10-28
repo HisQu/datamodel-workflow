@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { readOntologyTerm, type OntologyModule, type TermDetails } from "../../../api/content/ontologyApi";
+import { readOntologyTerm, type OntologyModule, type TermDetails, type TermStatement } from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -11,6 +11,7 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import ProposeTermEditDialog from "../proposals/ProposeTermEditDialog";
 import type { TermEditRequest } from "../proposals/termEditDraft";
+import { targetModuleOf } from "../proposals/termPatches";
 import { DetailSection, EntityChipList, EntityHeader, type EntityLookup } from "../viewer/detailParts";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
@@ -58,8 +59,11 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
   const [proposedIn, setProposedIn] = useState<string | null>(null);
   const { term } = details;
   const name = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
-  // A term only an inherited module declares, such as the DMW basis's, is read-only here.
-  const ownTerm = details.declaredIn.some((reference) => modules.find((candidate) => candidate.reference === reference)?.library === null);
+  // What only inherited modules hold, such as the DMW basis's, is read-only here: an edit goes
+  // into one of the project's own modules (`targetModuleOf`), statement by statement.
+  const ownModules = new Set(modules.filter((module) => module.library === null).map((module) => module.reference));
+  const ownTerm = targetModuleOf(details, { kind: "addLabel", text: "", language: null }, ownModules) !== null;
+  const ownStatement = (statement: TermStatement) => targetModuleOf(details, { kind: "renameLabel", statement, text: "" }, ownModules) !== null;
   const mayPropose = ownTerm && chosenProjectPermits(projects, "propose_change");
   const proposing = canPropose && mayPropose;
   const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
@@ -113,6 +117,7 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
           onEdit={(statement) => {
             setRequest({ kind: "renameLabel", statement });
           }}
+          isEditable={ownStatement}
         />
       </DetailSection>
       <DetailSection
@@ -127,6 +132,7 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
           onEdit={(statement) => {
             setRequest({ kind: "editDefinition", statement });
           }}
+          isEditable={ownStatement}
         />
       </DetailSection>
       {term.kind !== "individual" ? (
@@ -173,6 +179,7 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
           details={details}
           request={request}
           knownIris={knownIris}
+          ownModules={ownModules}
           onClose={() => {
             setRequest(null);
           }}

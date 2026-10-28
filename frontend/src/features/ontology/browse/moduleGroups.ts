@@ -34,9 +34,10 @@ export function moduleGroups(modules: readonly OntologyModule[]): {
   };
 }
 
-/** The module to show a picked term in: the inherited module that declares it, such as the
- * DMW basis's, since the project's own view doesn't hold it; otherwise the module shown. */
-export function moduleShowing(modules: readonly OntologyModule[], termModule: string, shown: string | null): string | null {
+/** The view to show a picked term in, one that holds it: the project's own ("All", `null`)
+ * for a term one of its modules declares, else the inherited module that declares it, such as
+ * the DMW basis's (Sol r1, r2). `termModule` is the first module declaring it, own first. */
+export function moduleShowing(modules: readonly OntologyModule[], termModule: string): string | null {
   const declaring = modules.find((module) => module.reference === termModule);
-  return declaring !== undefined && declaring.library !== null ? declaring.itemId : shown;
+  return declaring === undefined || declaring.library === null ? null : declaring.itemId;
 }

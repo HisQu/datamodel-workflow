@@ -17,11 +17,11 @@ const BASIS: OntologyModule = {
   library: { projectId: "fictional-library", version: "library-content@1" },
 };
 
-const details = (declaredIn: readonly string[]): TermDetails => ({
+const details = (declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): TermDetails => ({
   version: "content@1",
   term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: declaredIn[0] ?? "" },
   declaredIn,
-  labels: [{ predicate: "http://www.w3.org/2000/01/rdf-schema#label", text: "Letter", language: "en", datatype: null, modules: declaredIn }],
+  labels: [{ predicate: "http://www.w3.org/2000/01/rdf-schema#label", text: "Letter", language: "en", datatype: null, modules: labelIn }],
   definitions: [],
   children: [],
   restrictions: [],
@@ -42,9 +42,9 @@ const projects = {
   refreshSelectedProject: () => undefined,
 } as const satisfies ProjectContextValue;
 
-function shown(declaredIn: readonly string[]): string {
+function shown(declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): string {
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
-  const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup });
+  const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn, labelIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup });
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view)));
 }
 
@@ -60,5 +60,11 @@ describe("a term's details on the Data model page (D-08, H-09)", () => {
   it("are read-only for a term only an inherited module declares, such as the DMW basis's", () => {
     // An edit would patch a module the project does not hold, and be refused.
     expect(shown(["basis@1"])).not.toContain("Add label");
+  });
+
+  it("offer no edit of a statement only an inherited module holds, on a term of its own (Sol r2)", () => {
+    const markup = shown(["own@1", "basis@1"], ["basis@1"]);
+    expect(markup).toContain("Add label");
+    expect(markup).not.toContain("Rename");
   });
 });

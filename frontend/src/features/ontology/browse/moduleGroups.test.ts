@@ -29,14 +29,14 @@ describe("the modules a version sees (D-08, H-09)", () => {
   });
 });
 
-describe("a term picked in the search (Sol r1)", () => {
+describe("a term picked in the search opens in a view that holds it (Sol r1, r2)", () => {
   const modules = [module("draft", "model", null), module("process", "process", "dmw", true)];
 
-  it("opens in the inherited module that declares it, since the project's own view doesn't hold it", () => {
-    expect(moduleShowing(modules, "process@1", null)).toBe("process");
+  it("the inherited module that declares it, since the project's own view doesn't hold it", () => {
+    expect(moduleShowing(modules, "process@1")).toBe("process");
   });
 
-  it("keeps the module shown for a term of the project's own", () => {
-    expect(moduleShowing(modules, "draft@1", null)).toBeNull();
+  it("the project's own view for its own term, whatever module was chosen before", () => {
+    expect(moduleShowing(modules, "draft@1")).toBeNull();
   });
 });

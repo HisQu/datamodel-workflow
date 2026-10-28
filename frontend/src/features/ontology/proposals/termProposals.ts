@@ -20,8 +20,13 @@ export async function proposeTermEdit(
   details: TermDetails,
   edit: TermEdit,
   choice: ChangeSetChoice,
+  ownModules: ReadonlySet<string>,
 ): Promise<string> {
-  const shownModule = parseDocumentVersionRef(targetModuleOf(details, edit));
+  const target = targetModuleOf(details, edit, ownModules);
+  if (target === null) {
+    throw new Error("Only an inherited module holds this statement; the project can't change it.");
+  }
+  const shownModule = parseDocumentVersionRef(target);
   if (shownModule === null) {
     throw new Error("The server named a module without an exact version.");
   }

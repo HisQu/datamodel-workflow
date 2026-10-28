@@ -86,7 +86,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
               version: commit,
               termIri: term.iri,
               pane: entityTypeOfKind(term.kind),
-              module: moduleShowing(whole.modules, term.module, selection.module),
+              module: moduleShowing(whole.modules, term.module),
             });
           }}
         />
