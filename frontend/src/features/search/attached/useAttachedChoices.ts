@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { readAttachedChoices, type AttachedChoices } from "../../../api/content/searchApi";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
-import { termName, useTermCards } from "../../ontology/terms/termNames";
+import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
 import { facetsOf, type AttachedFacet } from "./attachedFilter";
 
 export interface AttachedFilterChoices {
@@ -38,7 +38,7 @@ export function useAttachedChoices(projectId: string): { readonly state: LoadSta
   }, [projectId]);
   const { state, reload } = useLoad(load);
   const read = state.status === "loaded" ? state.value : null;
-  const cards = useTermCards(read?.choices.termsNamedAt?.commit ?? null);
+  const cards = useProjectTermCards(projectId, read?.choices.termsNamedAt?.commit ?? null);
   const language = i18n.resolvedLanguage ?? "en";
   const named = useMemo((): LoadState<AttachedFilterChoices> => {
     if (state.status !== "loaded") return state;

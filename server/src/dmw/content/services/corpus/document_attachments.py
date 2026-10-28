@@ -65,7 +65,6 @@ class DocumentAttachmentsService:
     def __init__(
         self,
         context: ContentContext,
-        *,
         annotation_sets: DocumentAnnotationSets,
         process_items: ProcessItemService,
         corpora: CorpusService,
