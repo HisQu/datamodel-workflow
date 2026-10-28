@@ -30,25 +30,33 @@ as the functionality still works and the result is cleaner.
 - **Reuse components, don't rebuild them.** <!-- rule:reuse-components --> Large, maintained
   projects with a use of their own elsewhere stay their own repos; DMW pins them and improves
   them through pull requests there. Small code only DMW needs moves under DMW, into the
-  module that owns its job, and its copies go (2026-10-26). Before copying, moving or
-  rebuilding one, present the options to Johannes.
+  module that owns its job, and its copies go (2026-10-26). Decide by size, outside use and
+  maintenance, and report every copy, move or rebuild with its reason. Ask Johannes first
+  only for a large, maintained component, a HisQu component NFR-17 names, or a move that
+  can't be undone.
   <!-- DMW: GTA's provider work was ported into the connector without asking (2026-10-20). -->
+  <!-- DMW: context. 2026-10-20, after that silent port: "you haven't ever presented me with the decision and benefits/concerns or downsides" (docs/sources/johannes-intent-2026-10-20.md:159). Later he gave the criteria himself, 2026-10-26 JD-1: "reuse them if they are small can sometimes mean incoporate them … if they are large and have use on their own elsewhere … we can maybe pin them" (johannes-intent-2026-10-26.md:522-525); 2026-10-28: "take decisions where you think you got a good recommendation … if they can still be 'reversed'" (:1075). Rule-context audit R3, 2026-10-28. -->
 - **Discover, don't hardcode.** <!-- rule:discover-provider-facts --> Provider and model
   facts come from the providers at run time, never from constants in code.
 - **Native and memory-light.** <!-- rule:native-low-memory --> Prefer native dependencies
-  with a small memory footprint; name a non-JVM option first (Johannes, 2026-10-19).
+  with a small memory footprint, above all for long-running services; name a non-JVM option
+  first (Johannes, 2026-10-19). A working JVM tool that saves a rebuild is weighed by its
+  memory cost, not excluded.
+  <!-- DMW: context. 2026-10-19: "We don'T want Java if possible, anythign thats RAM hogging is not possible for us" (docs/sources/johannes-intent-2026-10-19.md:123). Later: mongot, "if thats mongot then yes" (johannes-intent-2026-10-20.md:269); ROBOT, "i asked for ROBOT to be a tool we can use … Did we assess its better to just redo the parts we need ourselves?" (2026-10-27, johannes-intent-2026-10-26.md:873). Rule-context audit R7, 2026-10-28. -->
 
 ## How decisions are made
 
-- **Johannes designs; agents give input.** <!-- rule:johannes-designs --> Johannes writes
-  plain-English notes in `docs/notes/`; his newest decisions are verbatim in
-  `docs/sources/johannes-intent-*.md`. When asked, sort his notes into design documents
-  using `docs/outlines/`. Keep his intent, link each item back to its note, and ask
-  instead of filling gaps. Never edit his notes. Where the spec and his words disagree,
+- **Johannes designs; agents give input.** <!-- rule:johannes-designs --> His words come in
+  chat and are recorded verbatim in `docs/sources/johannes-intent-*.md`; `docs/notes/` is
+  open to him. Never edit his notes or his recorded words. When asked, sort them into design
+  documents using `docs/outlines/`, keep his intent and link each item back to its source.
+  Ask when his intent or the domain is unclear; agents fill design and implementation gaps,
+  following established practice, and report them. Where the spec and his words disagree,
   report it. Before asking him, look up how v1 decided it (`../legacy/`, and the branches
   in `docs/carry-over/v1-branches.md`) or what established practice does, and answer with
   that evidence. Proposals go to [docs/open-questions.md](docs/open-questions.md), or to the
   orchestrator if your brief says so.
+  <!-- DMW: context. "Ask instead of filling gaps" belonged to the design phase of 2026-10-18 and -19; he has never written in docs/notes/. Later: "i am trusting you to also come up with some good solutions throughout the app design whiel implementing!" (johannes-intent-2026-10-19.md:276); "i think you can figure out the correct way to model my intent" (2026-10-26, johannes-intent-2026-10-26.md:228); "take decisions where you think you got a good recommendation … if they can still be 'reversed'" (2026-10-28, :1075); balanced by "please ask if thigns become unclear" (johannes-intent-2026-10-20.md:528). Rule-context audit R11, 2026-10-28. -->
 - **Top-down order:** <!-- rule:top-down-order --> requirements → architecture →
   component specs → carry-over. A lower document never decides something a higher one
   leaves open; raise it as an open question.
@@ -58,9 +66,11 @@ as the functionality still works and the result is cleaner.
 - **Decisions** <!-- rule:provisional-builds --> that are hard to reverse get an ADR in
   `docs/adr/`. Johannes accepts ADRs.
   <!-- DMW: seven proposed ADRs and the creator_curates self-merge default were built before acceptance (audit AUD-49, §6.5). -->
-  Build a proposed ADR, or a default that decides who may merge, approve or run
+  Build a proposed ADR, or a fixed default that decides who may merge, approve or run
   something, only as far as the MVP row needs, and call it "built provisionally, awaiting
-  acceptance" in the commit message and the report.
+  acceptance" in the commit message and the report. A default that is a setting in the
+  permission system can be changed later, so it follows the normal decision rules.
+  <!-- DMW: context. On defaults he asked for settings: D3, "This is a permission system and setting question rather than a specific one" (2026-10-26, johannes-intent-2026-10-26.md:85-87); D24, "i accept the defaults as defaults but i asked for this to be configurable in the permission system" (:201-202); MA-C1, "Yes accepted as default and configurable in permissions" (2026-10-28, :1105). Rule-context audit R12, 2026-10-28. -->
 - **Owner and level first** <!-- rule:owner-and-level-first --> (Johannes, 2026-10-21).
   Before building, fixing or reviewing, question the design: what abstraction level and
   owner should hold this job? Keep one owner for each job, state and decision; reuse or fix
