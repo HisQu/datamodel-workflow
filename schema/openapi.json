@@ -10615,7 +10615,16 @@
         "type": "object"
       },
       "PlacementEvent": {
-        "enum": ["settle", "unsettle", "snooze", "wake", "pin", "unpin", "thread_woke"],
+        "enum": [
+          "settle",
+          "unsettle",
+          "snooze",
+          "wake",
+          "pin",
+          "unpin",
+          "thread_woke",
+          "auto_settle"
+        ],
         "title": "PlacementEvent",
         "type": "string"
       },

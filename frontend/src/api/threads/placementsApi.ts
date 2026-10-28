@@ -9,8 +9,8 @@ import { readArray, readNullableInteger, readNullableString, readObject, readOne
 
 export type PlacementState = ApiSchema<"PlacementState">;
 export type PlacementEvent = ApiSchema<"PlacementEvent">;
-/** What a person does; `thread_woke` is module C's own, from the Thread's log. */
-export type PersonPlacementEvent = Exclude<PlacementEvent, "thread_woke">;
+/** What a person does; `thread_woke` and `auto_settle` are module C's own. */
+export type PersonPlacementEvent = Exclude<PlacementEvent, "thread_woke" | "auto_settle">;
 
 const PLACEMENT_STATES = enumMembers<PlacementState>({ active: true, settled: true, snoozed: true, woke: true });
 
