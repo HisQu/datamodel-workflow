@@ -1560,6 +1560,12 @@ On the companion's take (keep the annotate step's fresh start and add "Run again
 > - and a prompt
 > To the same agent thread and with that requests a new output for updating the reviewed item, that shoudl be somethign that can be done on any review step
 
+## Handed off; the demo may go offline
+
+After all findings were passed on:
+
+> ok when its alldone and dusted for now and handed off i can go home for now and the demo can be taken offline, questions can be raised if things are not fully clear by the orchstrator to me directly
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
