@@ -82,7 +82,7 @@ class ModelClosure:
         self._cores = cores
         self._codec = codec
         self._core: OntologyCore | None = None
-        self._pinned: tuple[OntologyCore, VersionRef] | _Unread | None = _UNREAD
+        self._pinned: tuple[OntologyCore, frozenset[VersionRef]] | _Unread | None = _UNREAD
 
     @property
     def version(self) -> CollectionVersionRef:
@@ -99,9 +99,9 @@ class ModelClosure:
         self, graphs: frozenset[CheckedGraph] | None = None, reach: ModuleReach = ModuleReach.PINNED
     ) -> Iterator[OntologyModuleVersion]:
         """The modules of `graphs` (every graph for `None`) within `reach`, own first; never
-        the core module."""
+        a module that is the core."""
         pinned = self._pinned_core()
-        core_module = None if pinned is None else pinned[1]
+        core_modules = frozenset() if pinned is None else pinned[1]
         found = (
             self._searched.own_ontology_modules()
             if reach is ModuleReach.OWN
@@ -110,7 +110,7 @@ class ModelClosure:
         return (
             module
             for module in found
-            if module.reference != core_module and (graphs is None or module.graph in graphs)
+            if module.reference not in core_modules and (graphs is None or module.graph in graphs)
         )
 
     def process_sources(self) -> tuple[RdfGraphSource, ...]:
@@ -133,21 +133,29 @@ class ModelClosure:
             ),
         )
 
-    def _pinned_core(self) -> tuple[OntologyCore, VersionRef] | None:
-        """The nearest module that is a version of the ontology, with its reference; `None`
-        if none is. `STORED_CONTENT_INVALID` if two hold different versions, or one does not
-        read as the ontology."""
+    def _pinned_core(self) -> tuple[OntologyCore, frozenset[VersionRef]] | None:
+        """The nearest module that is a version of the ontology, with the references of
+        every module that is the same version; `None` if none is. Two are the same version
+        only if their graphs are equal: one release label on two different graphs is two
+        versions. `STORED_CONTENT_INVALID` for two versions, or a module that does not read
+        as the ontology."""
         if isinstance(self._pinned, _Unread):
-            cores = [
-                (_core_of(module), module)
-                for module in self._searched.ontology_modules()
-                if PROCESS_ONTOLOGY_MENTION in module.content
-                and is_process_ontology(self._codec.rdf.parse(module.content).graph.triples)
-            ]
-            for other in cores[1:]:
-                if other[0].vocabulary.version != cores[0][0].vocabulary.version:
-                    raise _two_versions(cores[0], other)
-            self._pinned = (cores[0][0], cores[0][1].reference) if cores else None
+            found = []
+            for module in self._searched.ontology_modules():
+                if PROCESS_ONTOLOGY_MENTION not in module.content:
+                    continue
+                graph = self._codec.rdf.parse(module.content).graph
+                if is_process_ontology(graph.triples):
+                    found.append((module, graph))
+            if not found:
+                self._pinned = None
+                return None
+            (nearest, nearest_graph), *others = found
+            core = _core_of(nearest)
+            for other, other_graph in others:
+                if other_graph != nearest_graph:
+                    raise _two_versions((core, nearest), (_core_of(other), other))
+            self._pinned = (core, frozenset(module.reference for module, _graph in found))
         return self._pinned
 
 
@@ -174,11 +182,14 @@ def _two_versions(
     second: tuple[OntologyCore, OntologyModuleVersion],
 ) -> DmwError:
     (first_core, first_module), (second_core, second_module) = first, second
+    same_label = first_core.vocabulary.version == second_core.vocabulary.version
     return DmwError(
         ErrorCode.STORED_CONTENT_INVALID,
         f"The project's data model holds two versions of the DMW process ontology: "
         f"{first_core.vocabulary.version} in {_path(first_module)} and "
-        f"{second_core.vocabulary.version} in {_path(second_module)}. Keep one of them.",
+        f"{second_core.vocabulary.version} in {_path(second_module)}"
+        f"{', which differ though both name that release' if same_label else ''}. "
+        "Keep one of them.",
         details={
             "first_module": _path(first_module),
             "first_version": first_core.vocabulary.version,

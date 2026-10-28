@@ -64,16 +64,21 @@ permitted replacement (M-3) may change."""
 
 
 RELEASE: Final = f'owl:versionInfo "{DMWP.version}"'
+RDFS_SUBCLASS_OF: Final = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
 
 
-def _ontology_module(release: str) -> OntologyModuleContent:
-    """The shipped ontology as a project's module, at `release`."""
+def _ontology_module(
+    release: str, *, prefix: str = "dmwp", more: str = ""
+) -> OntologyModuleContent:
+    """The shipped ontology as a project's module, at `release`, its namespace spelt
+    `prefix:`, with `more` Turtle added."""
     turtle = REPLACEMENT.vocabulary.turtle.decode()
     assert turtle.count(RELEASE) == 1
+    turtle = turtle.replace(RELEASE, f'owl:versionInfo "{release}"').replace("dmwp:", f"{prefix}:")
     return OntologyModuleContent(
         kind="ontology_module",
-        name=f"Fictional DMW process ontology {release}",
-        turtle=turtle.replace(RELEASE, f'owl:versionInfo "{release}"'),
+        name=f"Fictional DMW process ontology {release}{more and ' (changed)'}",
+        turtle=turtle + more,
     )
 
 
@@ -182,10 +187,11 @@ async def test_a_module_declaring_the_process_ontology_is_the_core(
     content_module: ContentModule,
 ) -> None:
     """M-3: the project's own version of the ontology replaces the core the seam gives, and is
-    not one of the closure's modules as well."""
+    not one of the closure's modules as well. It is read by its triples, whatever prefix
+    spells its namespace."""
     library, version, _step, _flow = await fictional_library(content_module)
     project, _labels = await pinning_project(content_module, library, version)
-    await merged(content_module, project, [CreateItem(_ontology_module("9.0.0"))])
+    await merged(content_module, project, [CreateItem(_ontology_module("9.0.0", prefix="basis"))])
     latest = await content_module.project_content.latest_version(project)
 
     context = content_module.model_closures._context  # noqa: SLF001 - the module's own context
@@ -216,3 +222,25 @@ async def test_two_versions_of_the_process_ontology_in_one_closure_are_refused(
     assert (details["first_version"], details["second_version"]) == ("9.1.0", "9.0.0")
     assert str(details["first_module"]).startswith("the project's module")
     assert str(details["second_module"]).startswith(f"library {library}")
+
+
+@pytest.mark.asyncio
+async def test_two_graphs_naming_one_release_are_two_versions(
+    content_module: ContentModule,
+) -> None:
+    """M6-4 b: a release label is no identity. The project's module adds an axiom under the
+    library's label; it is refused, not read as a domain module."""
+    library, _version, _step, _flow = await fictional_library(content_module)
+    await merged(content_module, library, [CreateItem(_ontology_module("9.0.0"))])
+    pinned = await content_module.project_content.latest_version(library)
+    project, _labels = await pinning_project(content_module, library, pinned)
+    changed = _ontology_module(
+        "9.0.0",
+        more=f"\n<{PROMPT}> <{RDFS_SUBCLASS_OF}> <{FICTIONAL}Other> .\n",
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await merged(content_module, project, [CreateItem(changed)])
+
+    assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID
+    assert "differ though both name that release" in raised.value.message

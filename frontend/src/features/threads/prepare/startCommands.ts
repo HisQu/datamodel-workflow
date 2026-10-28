@@ -1,7 +1,6 @@
-import { readProcessItem } from "../../../api/content/processItemsApi";
 import { openProjectContent } from "../../../api/content/workflowsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { forkThread, postMessage, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { forkThread, postMessage, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
 import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
 import { EDITED_ITEM_INPUT } from "../entries/humanStepResponse";
 import type { EntryPassageRef } from "./threadIntent";
@@ -94,13 +93,15 @@ export interface EditStart {
  * edit Thread of an item its hold names (V21).
  */
 export async function startEdit(start: EditStart): Promise<ThreadOverview> {
-  const workflow = await readProcessItem(start.workflow);
-  const editStep = workflow.kind === "workflow" ? (workflow.workflow.steps[0]?.key ?? null) : null;
+  const bindings = { content_version: start.contentVersion, corpus_version: null, subject: null };
+  // The first step's key as the server flattens it, so a sub-workflow's step is named in full.
+  const prepared = await prepareStart({ projectId: start.projectId, workflow: start.workflow, bindings, inputValues: {} });
+  const editStep = prepared.steps[0]?.stepKey ?? null;
   const thread = await startThread({
     projectId: start.projectId,
     title: start.title,
     workflow: start.workflow,
-    bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
+    bindings,
     clientRequestId: start.requestKey,
     inputValues: editStep === null ? undefined : { [`${editStep}.${EDITED_ITEM_INPUT}`]: start.item },
   });

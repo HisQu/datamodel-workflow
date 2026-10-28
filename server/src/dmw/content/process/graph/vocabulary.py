@@ -70,15 +70,17 @@ class ProcessVocabulary:
 def process_vocabulary() -> ProcessVocabulary:
     """The file shipped with the server, read once."""
     return read_process_vocabulary(
-        resources.files(__package__).joinpath(VOCABULARY_FILE).read_bytes()
+        resources.files(__package__).joinpath(VOCABULARY_FILE).read_bytes(), shipped=True
     )
 
 
-def read_process_vocabulary(turtle: bytes) -> ProcessVocabulary:
+def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessVocabulary:
     """A file of the DMW process ontology: the shipped one, or a pinned closure's core
-    (`ontology_core.py`)."""
+    (`ontology_core.py`). Only the shipped file must spell the namespace `dmwp:`, the
+    house convention its lint reads; a pinned core is read by its triples, whatever its
+    prefixes."""
     parsed = OxigraphRdfSyntax().parse_turtle(turtle, maximum_triples=_MAXIMUM_VOCABULARY_TRIPLES)
-    if parsed.prefixes.get(PROCESS_VOCABULARY_PREFIX) != PROCESS_NAMESPACE:
+    if shipped and parsed.prefixes.get(PROCESS_VOCABULARY_PREFIX) != PROCESS_NAMESPACE:
         message = f"{VOCABULARY_FILE} must declare @prefix dmwp: <{PROCESS_NAMESPACE}>."
         raise DmwError(ErrorCode.INTERNAL_ERROR, message)
     versions: list[str] = []

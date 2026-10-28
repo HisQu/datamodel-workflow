@@ -28,12 +28,10 @@ vi.mock("../../../api/threads/threadsApi", () => ({
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   postMessage: vi.fn().mockResolvedValue({}),
   requestTurn: vi.fn().mockResolvedValue({}),
+  prepareStart: vi.fn().mockResolvedValue({ steps: [{ stepKey: "edit" }] }),
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
-vi.mock("../../../api/content/processItemsApi", () => ({
-  readProcessItem: vi.fn().mockResolvedValue({ kind: "workflow", workflow: { steps: [{ kind: "step", key: "edit" }] } }),
-}));
 
 let container: HTMLDivElement;
 let root: Root;

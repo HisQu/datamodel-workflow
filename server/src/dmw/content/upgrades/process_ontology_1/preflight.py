@@ -152,23 +152,48 @@ def reaches_old_terms(
 ) -> bool:
     """Whether an item version needs a next version, or a version it pins does, however far
     down: what a run of it reads (AR-01's reachable references). A version none of `stores`
-    holds, or that does not read as an item, counts as current; `known` caches by blob."""
+    holds, or that does not read as an item, counts as current; `known` caches by blob,
+    only answers that do not rest on such a version, since a wider set of stores may hold
+    it."""
+    return _reaches(blob, stores, codec, known) is True
+
+
+def _reaches(
+    blob: GitObjectId,
+    stores: Sequence[VersionStore],
+    codec: ItemFileCodec,
+    known: MutableMapping[GitObjectId, bool],
+) -> bool | None:
+    """`reaches_old_terms`, with `None` where the answer rests on a version `stores` lack."""
     cached = known.get(blob)
     if cached is not None:
         return cached
     content = next((found for found in (s.read_blob(blob) for s in stores) if found), None)
+    answer = None if content is None else _answer(content, stores, codec, known)
+    if answer is not None:
+        known[blob] = answer
+    return answer
+
+
+def _answer(
+    content: bytes,
+    stores: Sequence[VersionStore],
+    codec: ItemFileCodec,
+    known: MutableMapping[GitObjectId, bool],
+) -> bool | None:
     try:
-        reaches = content is not None and (
-            needs_next_version(content, codec)
-            or any(
-                reaches_old_terms(GitObjectId(match["version"]), stores, codec, known)
-                for match in _pins_of(content)
-            )
-        )
+        if needs_next_version(content, codec):
+            return True
+        pins = _pins_of(content)
     except DmwError:
-        reaches = False
-    known[blob] = reaches
-    return reaches
+        return False
+    unknown = False
+    for match in pins:
+        below = _reaches(GitObjectId(match["version"]), stores, codec, known)
+        if below is True:
+            return True
+        unknown = unknown or below is None
+    return None if unknown else False
 
 
 def _pins_of(content: bytes) -> list[re.Match[str]]:
