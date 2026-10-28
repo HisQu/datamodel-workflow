@@ -7939,6 +7939,19 @@ export interface components {
             route_kind: components["schemas"]["RouteKind"];
         };
         FactValue: boolean | number | string;
+        /** FavouriteWorkflowChangeBody */
+        FavouriteWorkflowChangeBody: {
+            /**
+             * Favourite
+             * @description `true` stars it, `false` unstars it.
+             */
+            favourite: boolean;
+            /**
+             * Workflow
+             * @description The Workflow's item ID.
+             */
+            workflow: string;
+        };
         /**
          * FewShotExampleContent
          * @description An input text and the output a step should give for it (reviews.md R-6).
@@ -10716,6 +10729,13 @@ export interface components {
          * @enum {string}
          */
         PageSection: "agents" | "approvals";
+        /** ParentWorkflowBody */
+        ParentWorkflowBody: {
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+        };
         /** PasswordResetConfirmationBody */
         PasswordResetConfirmationBody: {
             /**
@@ -15922,6 +15942,11 @@ export interface components {
         UserPreferencesBody: {
             /** @description After how long without activity a Thread settles itself in your list. */
             auto_settle_after: components["schemas"]["AutoSettleAfter"];
+            /**
+             * Favourite Workflows
+             * @description The Workflows you starred, by item ID: every version of each (F97).
+             */
+            favourite_workflows: string[];
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
@@ -15935,6 +15960,8 @@ export interface components {
          */
         UserPreferencesChangeBody: {
             auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
+            /** @description Star or unstar one Workflow; the others stay as they are. */
+            favourite_workflow?: components["schemas"]["FavouriteWorkflowChangeBody"] | null;
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
@@ -16219,10 +16246,21 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * From Basis
+             * @description It comes from the DMW library the server installs, the DMW basis every project inherits (F63, F97); otherwise it is the project's, its own or a library's it pins.
+             * @default false
+             */
+            from_basis: boolean;
+            /**
              * Inputs
              * @description What it takes to start: declared, or derived from its steps.
              */
             inputs: components["schemas"]["DeclaredWorkflowInputBody"][];
+            /**
+             * Library
+             * @description The library project the Workflow comes from; `null` for the project's own.
+             */
+            library?: string | null;
             /** Name */
             name: string;
             /**
@@ -16230,6 +16268,11 @@ export interface components {
              * @description Its exports.
              */
             outputs: components["schemas"]["DeclaredOutputBody"][];
+            /**
+             * Part Of
+             * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
+             */
+            part_of?: components["schemas"]["ParentWorkflowBody"][];
             /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**

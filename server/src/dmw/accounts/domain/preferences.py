@@ -12,7 +12,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import ItemId
 
 
 class WorkflowGraphDensity(StrEnum):
@@ -82,6 +85,17 @@ class UserPreferences:
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     """Off until the person chooses (provisional): nobody's list changes by itself on update."""
+    favourite_workflows: frozenset[str] = frozenset()
+    """The Workflows the person starred, by item ID, so each newer version stays starred (F97)."""
+
+
+@dataclass(frozen=True, slots=True)
+class FavouriteWorkflowChange:
+    """Star or unstar one Workflow: one item per change, so two devices never undo each
+    other's stars."""
+
+    workflow: ItemId
+    favourite: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,3 +107,4 @@ class UserPreferencesChange:
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     auto_settle_after: AutoSettleAfter | None = None
+    favourite_workflow: FavouriteWorkflowChange | None = None

@@ -6,7 +6,7 @@ import { documentActivity, presentationWorkflowOf } from "./presentationWorkflow
 const HTML_PAGE = { type: processTerm("HtmlPage"), many: false, segmentType: null, holds: [] };
 
 const workflow = (reference: string, purpose: WorkflowSummary["purpose"]): WorkflowSummary => ({
-  reference, name: "Fictional", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [HTML_PAGE], purpose,
+  reference, name: "Fictional", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [HTML_PAGE], purpose, library: null, fromBasis: false, partOf: [],
 });
 
 it("finds the project's presentation by its purpose, not another Workflow that renders HTML", () => {

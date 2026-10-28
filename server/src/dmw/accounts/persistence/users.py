@@ -72,6 +72,7 @@ class _PreferencesDocument(StoredDocument):
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
+    favourite_workflows: list[str] = Field(default_factory=list)
 
     def domain(self) -> UserPreferences:
         return UserPreferences(
@@ -80,6 +81,7 @@ class _PreferencesDocument(StoredDocument):
             workflow_graph_layout=self.workflow_graph_layout,
             open_help_in_new_tab=self.open_help_in_new_tab,
             auto_settle_after=self.auto_settle_after,
+            favourite_workflows=frozenset(self.favourite_workflows),
         )
 
 
@@ -385,7 +387,8 @@ class UserRepository:
         self, user_id: UserId, change: UserPreferencesChange
     ) -> UserPreferences | None:
         """Set each setting `change` names, one field at a time, so that two changes of
-        different settings never undo each other. None if there is no such user."""
+        different settings never undo each other; a star is added or removed by itself. None
+        if there is no such user."""
         fields: dict[str, object] = {}
         if change.workflow_graph_density is not None:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
@@ -397,11 +400,13 @@ class UserRepository:
             fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
         if change.auto_settle_after is not None:
             fields["preferences.auto_settle_after"] = change.auto_settle_after.value
-        if not fields:
+        update: dict[str, object] = {"$set": fields} if fields else {}
+        if change.favourite_workflow is not None:
+            starred = {"preferences.favourite_workflows": str(change.favourite_workflow.workflow)}
+            update["$addToSet" if change.favourite_workflow.favourite else "$pull"] = starred
+        if not update:
             return await self.preferences_of(user_id)
-        document = await self._collection.find_one_and_update(
-            {"_id": user_id.value}, {"$set": fields}
-        )
+        document = await self._collection.find_one_and_update({"_id": user_id.value}, update)
         return _UserDocument.from_document(document).preferences.domain() if document else None
 
     async def auto_settling(self) -> list[tuple[UserId, AutoSettleAfter]]:

@@ -1,3 +1,5 @@
+import { StarIcon as StarredIcon } from "@heroicons/react/20/solid";
+import { StarIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -5,10 +7,15 @@ import { itemIdOf } from "../../../../api/content/processDefinitions";
 import type { WorkflowListing, WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import AppButton from "../../../../ui/buttons/AppButton";
+import IconButton from "../../../../ui/buttons/IconButton";
+import Chip from "../../../../ui/feedback/Chip";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
+import { changePreferences, useUserPreferences } from "../../../profile/preferences/userPreferences";
+import { namesText } from "../../stepPlans/planText";
+import { workflowGroups } from "./workflowGroups";
 
 interface WorkflowChoiceProps {
   /** The content version's Workflows; `null` before the project's first content version. */
@@ -26,13 +33,18 @@ interface WorkflowChoiceProps {
 /**
  * Which Workflow the run follows (F52). A chosen Workflow, chosen here or before ("Run this
  * Workflow…"), closes the list to its card, so the focus moves on to its inputs (F98);
- * "Choose another Workflow…" opens the list again: the content version's Workflows and a free
- * Thread (`""`).
+ * "Choose another Workflow…" opens the list again. The list is grouped (F97): the person's
+ * favourites, the project's Workflows, the DMW basis, and the parts of other Workflows,
+ * folded away; then a free Thread (`""`). A star keeps a Workflow among the favourites, in
+ * the person's own settings.
  */
 export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, requestKey, disabled, onPick }: WorkflowChoiceProps) {
   const { t } = useTranslation();
   const [listOpen, setListOpen] = useState(false);
-  const workflows = listing?.workflows ?? [];
+  const { preferences, status, saving } = useUserPreferences();
+  // One star at a time, once the stars are read: each answer replaces the settings shown.
+  const starsLocked = status !== "loaded" || saving;
+  const groups = workflowGroups(listing?.workflows ?? [], preferences.favouriteWorkflows);
 
   if (workflow !== null && !listOpen) {
     return (
@@ -51,24 +63,40 @@ export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, re
   }
   // Chosen before, but not among this content version's Workflows: say so, never fall back to a free Thread unseen.
   const missing = cameWithWorkflow && workflow === null && !listOpen;
+  const card = (candidate: WorkflowSummary, marked: boolean) => (
+    <WorkflowCard
+      key={candidate.reference}
+      candidate={candidate}
+      name={`${requestKey}-workflow`}
+      checked={workflow?.reference === candidate.reference}
+      favourite={preferences.favouriteWorkflows.has(itemIdOf(candidate.reference))}
+      marked={marked}
+      starsLocked={starsLocked}
+      onChoose={() => { setListOpen(false); onPick(itemIdOf(candidate.reference)); }}
+    />
+  );
   return (
-    <FieldGroup legend={t("threads.prepare.run.workflow")} className="space-y-2" disabled={disabled}>
+    <FieldGroup legend={t("threads.prepare.run.workflow")} className="space-y-3" disabled={disabled}>
       {missing ? (
         <StatusMessage tone="warning" title={t("threads.prepare.run.chosenMissingTitle")}>
           <p>{t("threads.prepare.run.chosenMissingBody")}</p>
         </StatusMessage>
       ) : null}
-      {workflows.map((candidate) => (
-        <ChoiceCard
-          key={candidate.reference}
-          name={`${requestKey}-workflow`}
-          checked={workflow?.reference === candidate.reference}
-          onChoose={() => { setListOpen(false); onPick(itemIdOf(candidate.reference)); }}
-          title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
-          description={candidate.description}
-          aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}
-        />
-      ))}
+      {groups.map((group) => {
+        const title = t(`threads.prepare.run.groups.${group.name}`, { count: group.workflows.length });
+        const cards = group.workflows.map((candidate) => card(candidate, group.marksOrigin));
+        return group.folded ? (
+          <details key={group.name} open={group.workflows.some((candidate) => candidate.reference === workflow?.reference)}>
+            <summary className="app-title cursor-pointer text-xs font-semibold">{title}</summary>
+            <div className="mt-2 space-y-2">{cards}</div>
+          </details>
+        ) : (
+          <section key={group.name} className="space-y-2" aria-label={title}>
+            <h4 className="app-title text-xs font-semibold">{title}</h4>
+            {cards}
+          </section>
+        );
+      })}
       <ChoiceCard
         name={`${requestKey}-workflow`}
         checked={workflow === null && !missing}
@@ -80,9 +108,60 @@ export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, re
         <StatusMessage tone="info" title={t("threads.prepare.run.noContentTitle")}>
           <p>{t("threads.prepare.run.noContentBody")}</p>
         </StatusMessage>
-      ) : workflows.length === 0 ? (
+      ) : listing.workflows.length === 0 ? (
         <EmptyState size="small">{t("threads.prepare.run.noWorkflows")}</EmptyState>
       ) : null}
     </FieldGroup>
+  );
+}
+
+interface WorkflowCardProps {
+  candidate: WorkflowSummary;
+  name: string;
+  checked: boolean;
+  favourite: boolean;
+  /** Where no group heading says where it comes from: mark the DMW basis or the project. */
+  marked: boolean;
+  /** The star waits: settings not read yet, or a change still saving. */
+  starsLocked: boolean;
+  onChoose: () => void;
+}
+
+/** One Workflow to choose: what it is part of, a star, and a link to its definition. */
+function WorkflowCard({ candidate, name, checked, favourite, marked, starsLocked, onChoose }: WorkflowCardProps) {
+  const { t } = useTranslation();
+  const item = itemIdOf(candidate.reference);
+  const partOf = candidate.partOf.map((parent) => parent.name);
+  return (
+    <ChoiceCard
+      name={name}
+      checked={checked}
+      onChoose={onChoose}
+      title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
+      description={
+        <>
+          {candidate.description}
+          {partOf.length === 0 ? null : <span className="block">{t("threads.prepare.run.partOf", { workflows: namesText(partOf, t) })}</span>}
+        </>
+      }
+      aside={
+        <span className="flex items-center gap-2">
+          {marked ? <Chip size="compact">{t(candidate.fromBasis ? "threads.prepare.run.groups.basis" : "threads.prepare.run.groups.project")}</Chip> : null}
+          <IconButton
+            className="p-0.5"
+            label={t(favourite ? "threads.prepare.run.unstar" : "threads.prepare.run.star", { workflow: candidate.name })}
+            aria-pressed={favourite}
+            disabled={starsLocked}
+            onClick={(event) => {
+              event.preventDefault();
+              void changePreferences({ favouriteWorkflow: { workflow: item, favourite: !favourite } });
+            }}
+          >
+            {favourite ? <StarredIcon className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <StarIcon className="h-4 w-4" aria-hidden="true" />}
+          </IconButton>
+          <Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>
+        </span>
+      }
+    />
   );
 }

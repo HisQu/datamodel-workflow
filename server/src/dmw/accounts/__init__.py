@@ -93,6 +93,7 @@ from dmw.accounts.domain.permissions import (
 )
 from dmw.accounts.domain.preferences import (
     AutoSettleAfter,
+    FavouriteWorkflowChange,
     PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
@@ -231,6 +232,7 @@ __all__ = [
     "ExternalConnectionId",
     "ExternalConnectionState",
     "ExternalConnections",
+    "FavouriteWorkflowChange",
     "Group",
     "GroupId",
     "GroupName",

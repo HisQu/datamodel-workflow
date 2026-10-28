@@ -1,5 +1,6 @@
 """The steps and Workflows a project can use at a content version: its own and those of the
-libraries it pins, each marked with what a picker needs (PG-5, content.md D-18, F36).
+libraries it pins, each marked with what a picker needs (PG-5, content.md D-18, F36), a
+Workflow also with the listed Workflows that run it as a sub-workflow (F97).
 One traversal for both kinds (`listed_definitions`); pins resolve as a run at that version
 resolves them. Synchronous, for worker threads.
 """
@@ -23,7 +24,7 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import WorkflowContent, WorkflowPurpose
+from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent, WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.process.run_versions import definition_reader, flatten_in
@@ -91,6 +92,17 @@ class WorkflowListingEntry:
     (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""
     purpose: WorkflowPurpose | None = None
     """The job it does for the web app's entry points (ADR-0031 D3), as its file says."""
+    part_of: tuple[ParentWorkflow, ...] = ()
+    """The listed Workflows with a step that runs this one, any version of it (`dmwp:runs`):
+    it is a part of them (F97). Empty for a Workflow no listed one runs."""
+
+
+@dataclass(frozen=True, slots=True)
+class ParentWorkflow:
+    """A listed Workflow that runs another as one of its steps."""
+
+    reference: VersionRef
+    name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,27 +151,50 @@ def _matches(needle: str, name: str, description: str) -> bool:
 def workflow_entries(
     context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
 ) -> list[WorkflowListingEntry]:
-    """The Workflows of every listed module whose name or description holds `needle`."""
+    """The Workflows of every listed module whose name or description holds `needle`, each
+    with the listed Workflows that run it, whether or not those match."""
+    listed = [
+        (module, reference, workflow)
+        for module in scope.modules
+        for reference, workflow in listed_definitions(context, module, ProjectItemKind.WORKFLOW)
+        if isinstance(workflow, WorkflowContent)
+    ]
+    parents = _parents([(reference, workflow) for _, reference, workflow in listed])
     entries: list[WorkflowListingEntry] = []
-    for module in scope.modules:
-        for reference, workflow in listed_definitions(context, module, ProjectItemKind.WORKFLOW):
-            if not isinstance(workflow, WorkflowContent) or not _matches(
-                needle, workflow.name, workflow.description
-            ):
-                continue
-            entries.append(
-                workflow_entry(
-                    context,
-                    searched,
-                    reference,
-                    workflow,
-                    library=module.library,
-                    runs_in_project=(
-                        module.library is None or str(reference.item_id) in scope.named_workflows
-                    ),
-                )
+    for module, reference, workflow in listed:
+        if not _matches(needle, workflow.name, workflow.description):
+            continue
+        entries.append(
+            workflow_entry(
+                context,
+                searched,
+                reference,
+                workflow,
+                library=module.library,
+                runs_in_project=(
+                    module.library is None or str(reference.item_id) in scope.named_workflows
+                ),
+                part_of=parents.get(str(reference.item_id), ()),
             )
+        )
     return entries
+
+
+def _parents(
+    listed: list[tuple[VersionRef, WorkflowContent]],
+) -> dict[str, tuple[ParentWorkflow, ...]]:
+    """Each listed Workflow's item ID → the listed Workflows with a step that runs it."""
+    found: dict[str, list[ParentWorkflow]] = {}
+    for reference, workflow in listed:
+        parent = ParentWorkflow(reference=reference, name=workflow.name)
+        children = {
+            str(VersionRef.parse(step.workflow).item_id)
+            for step in workflow.steps
+            if isinstance(step, SubWorkflowUse)
+        }
+        for child in children:
+            found.setdefault(child, []).append(parent)
+    return {child: tuple(parents) for child, parents in found.items()}
 
 
 def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was listed
@@ -170,6 +205,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
     *,
     library: ProjectId | None,
     runs_in_project: bool,
+    part_of: tuple[ParentWorkflow, ...] = (),
 ) -> WorkflowListingEntry:
     """One Workflow version with its declarations, flattened as a run at the version
     flattens it."""
@@ -192,6 +228,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         and any(reads_source_version(step.definition) for step in plan.steps),
         runs_in_project=runs_in_project,
         purpose=workflow.purpose,
+        part_of=part_of,
     )
 
 

@@ -5941,6 +5941,24 @@
           {"maxLength": 200, "minLength": 1, "type": "string"}
         ]
       },
+      "FavouriteWorkflowChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "favourite": {
+            "description": "`true` stars it, `false` unstars it.",
+            "title": "Favourite",
+            "type": "boolean"
+          },
+          "workflow": {
+            "description": "The Workflow's item ID.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["workflow", "favourite"],
+        "title": "FavouriteWorkflowChangeBody",
+        "type": "object"
+      },
       "FewShotExampleContent": {
         "additionalProperties": false,
         "description": "An input text and the output a step should give for it (reviews.md R-6).",
@@ -10348,6 +10366,16 @@
         "enum": ["agents", "approvals"],
         "title": "PageSection",
         "type": "string"
+      },
+      "ParentWorkflowBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "reference": {"title": "Reference", "type": "string"}
+        },
+        "required": ["reference", "name"],
+        "title": "ParentWorkflowBody",
+        "type": "object"
       },
       "PasswordResetConfirmationBody": {
         "additionalProperties": false,
@@ -19059,6 +19087,12 @@
             "$ref": "#/components/schemas/AutoSettleAfter",
             "description": "After how long without activity a Thread settles itself in your list."
           },
+          "favourite_workflows": {
+            "description": "The Workflows you starred, by item ID: every version of each (F97).",
+            "items": {"type": "string"},
+            "title": "Favourite Workflows",
+            "type": "array"
+          },
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
@@ -19072,7 +19106,8 @@
           "personal_memory_policy",
           "workflow_graph_layout",
           "open_help_in_new_tab",
-          "auto_settle_after"
+          "auto_settle_after",
+          "favourite_workflows"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -19086,6 +19121,13 @@
               {"$ref": "#/components/schemas/AutoSettleAfter"},
               {"type": "null"}
             ]
+          },
+          "favourite_workflow": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FavouriteWorkflowChangeBody"},
+              {"type": "null"}
+            ],
+            "description": "Star or unstar one Workflow; the others stay as they are."
           },
           "open_help_in_new_tab": {
             "anyOf": [
@@ -19666,17 +19708,37 @@
         "additionalProperties": false,
         "properties": {
           "description": {"title": "Description", "type": "string"},
+          "from_basis": {
+            "default": false,
+            "description": "It comes from the DMW library the server installs, the DMW basis every project inherits (F63, F97); otherwise it is the project's, its own or a library's it pins.",
+            "title": "From Basis",
+            "type": "boolean"
+          },
           "inputs": {
             "description": "What it takes to start: declared, or derived from its steps.",
             "items": {"$ref": "#/components/schemas/DeclaredWorkflowInputBody"},
             "title": "Inputs",
             "type": "array"
           },
+          "library": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The library project the Workflow comes from; `null` for the project's own.",
+            "title": "Library"
+          },
           "name": {"title": "Name", "type": "string"},
           "outputs": {
             "description": "Its exports.",
             "items": {"$ref": "#/components/schemas/DeclaredOutputBody"},
             "title": "Outputs",
+            "type": "array"
+          },
+          "part_of": {
+            "description": "The listed Workflows with a step that runs this one: it is a part of them (F97).",
+            "items": {"$ref": "#/components/schemas/ParentWorkflowBody"},
+            "title": "Part Of",
             "type": "array"
           },
           "purpose": {

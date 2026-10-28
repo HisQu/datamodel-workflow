@@ -32,6 +32,18 @@ export interface WorkflowSummary {
   readonly outputTypes: readonly DataTypeRef[];
   /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
   readonly purpose: WorkflowPurpose | null;
+  /** The library project it comes from; `null` for the project's own. */
+  readonly library: string | null;
+  /** It comes from the DMW library the server installs, the DMW basis every project inherits (F63, F97). */
+  readonly fromBasis: boolean;
+  /** The listed Workflows with a step that runs this one: it is a part of them (F97). */
+  readonly partOf: readonly ParentWorkflow[];
+}
+
+/** A Workflow that runs another as one of its steps. */
+export interface ParentWorkflow {
+  readonly reference: string;
+  readonly name: string;
 }
 
 export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
@@ -86,6 +98,12 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         runsInProject: readBoolean(workflow, "runs_in_project"),
         outputTypes: readArray(workflow["outputs"], "Workflow outputs", (output) => readArray(readObject(output, "Workflow output")["produces"], "produced types", readTypeRef)).flat(),
         purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
+        library: workflow["library"] === undefined ? null : readNullableString(workflow, "library"),
+        fromBasis: workflow["from_basis"] === true,
+        partOf: workflow["part_of"] === undefined ? [] : readArray(workflow["part_of"], "parent Workflows", (item) => {
+          const parent = readObject(item, "parent Workflow");
+          return { reference: readString(parent, "reference"), name: readString(parent, "name") };
+        }),
       };
     }),
   };
