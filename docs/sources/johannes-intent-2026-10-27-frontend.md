@@ -1443,6 +1443,50 @@ With a screenshot of the Workflow "Modelling mode: annotate and model": its inpu
 > - how can the ABox review be done based on the design proposed by Daniels Regest viewer before merging anything
 > - How can we make sure that we understand where a regest is in this step if its treated by the workflow, or how many regests are in there, when it works on a collection
 
+## His answers on F94 and F95 (F88, F94, F95, F96, P-I)
+
+On "How to show the viewer was decided without you … DMW shows the regest with its own components and uses Daniel's viewer for its structure and logic":
+
+> Check how v1 did it for the Annotation view, that is at least the minimum we can do now again forthe documetns page to have the things showing that exist, and we need some filtering for which data has which properties attached to it, so we can filter for only annotated regestas, you can also check how the search updates came in from simeon on the search to be able to search fo example the annotations or the tbox
+> -> it still needs to be agnostic but we can make that generalized agnostic to have that mapped with the DMW internal Ontology, that needs to be able to handle this, that is what it is for
+
+On "DMW itself made those IDs":
+
+> Seems a bit arbitrary i would like semantic useful information isntead of those arbitrary IDs
+> -> like labels etc.
+
+On "Every check asked 'does it work?' and none asked 'is it what you meant?'":
+
+> Then we need to up our game and actually let the reviewer ask the correct question and question the design as we already stated in the Lords Command Skill/Rule stack i would hope? and the skill for that critique ....
+
+On "Plan · agent · Only when someone presses Run":
+
+> So is this an optional step?
+
+On "Where competency questions are made: not here …":
+
+> ok
+
+On "The merge: not in the Workflow …":
+
+> How would it reach the review inbox then, i would expect the workflow to have that still in there so i can understand where the output goes! Else the connection is kinda nil
+> Or even the review step being the last one
+
+On "Pointing at something and saying 'change that' …":
+
+> Well but the whole idea is, i can like do the edits like i was doing with the v1 on annotations, and can also select a label, or any artifact produced really, and select that and ask about it, kinda like i drag a mouse over text in t3 and it adds that context to the chat box to refer to, or i am able to edit it out right, and those manual edit steps need a deidacted save in the end or discard so i can make sure i can save my edits or discard them
+> -> like how else do i get the flexibility to actually work on my Ontology and design
+
+On "Your steps vs the agent's at a glance …":
+
+> Then fix that :) add that to the lsit
+
+On "The ontology slice in the Data model: not possible …":
+
+> Thats bad, we had that better in v1 i assume, but we should be able to make that work by reusing the datamodel view but on the small data snippet, like we need to have some good udnerstanding what it means this ontology snipped and how it would look like if merged, there is no doubt about it that reviewing exactly that is kidna the bottleneck and thats what the review view was for, and it would be super helpful to browse both through the small selfcontained snipped or the full ontology in the split / Tab view
+>
+> -> and the ability to view and edit the turtle is always there too right
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

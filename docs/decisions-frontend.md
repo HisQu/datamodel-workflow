@@ -2307,6 +2307,22 @@ nothing shows a document's annotations (F84, "Annotations in Documents").
 **What it shows.** The work done on a document is invisible from the list, so the list can't guide the
 next step. Reuse v1 where it was better (the reuse-v1-frontend rule): the orchestrator decides how the
 status is shown, given that in v2 annotations and statements are data with their own owners.
+**His direction (28 Oct, afternoon), with F94.**
+- **The minimum now:** the Documents page shows what exists on a document the way v1's annotation view
+  did: the span view with label bars, edit, add and delete labels
+  (`legacy/dmw/datamodel-workflow/frontend/src/components/ner/AnnotationTextEditor.tsx`).
+- **Filter by what is attached:** "filtering for which data has which properties attached to it, so we
+  can filter for only annotated regestas".
+- **Simeon's search already does this** (`HisQu/MongoDBAPI` `feature/regest_search`, 14 to 20 Oct: annotation
+  label search, ontology full-text search, "Allow Annotationlabel Search with A/T - Box Search"). Each hit
+  shows its most developed form: ontology, else annotated, else raw (`docs/carry-over/v1-branches.md`
+  row 4). ADR-0034 took the syntax and engine; the annotation-label filters were left as "consider later,
+  once annotation sets exist (Q-43)". Annotation sets exist now.
+- **Agnostic, through the DMW process ontology:** "it still needs to be agnostic but we can make that
+  generalized agnostic to have that mapped with the DMW internal Ontology, that needs to be able to handle
+  this, that is what it is for". The filters name kinds of attached data (annotations, statements,
+  terms) as the process ontology defines them, not RG's segment types.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
 
 ## F89 · "The server's answer could not be read" when opening a new or live Thread
 
@@ -2498,6 +2514,20 @@ mechanical form: a check in the app's end-to-end run that fails on raw IDs, hash
 text, with a baseline for the few places that show one on purpose (the ratchet rule). Plus a look at each
 new screen against the recorded intent before a demo, by the big-picture audit (Opus agents on the live
 app).
+**His answers (28 Oct, afternoon).**
+- **Labels, not IDs:** "i would like semantic useful information isntead of those arbitrary IDs -> like
+  labels etc." Even the detail level shows names a historian reads (labels, the segment's type and
+  position), not URNs and commits.
+- **The minimum on Documents now** is v1's annotation view (see F88).
+- **Reviewers ask the right question:** "we need to up our game and actually let the reviewer ask the
+  correct question and question the design as we already stated in the Lords Command Skill/Rule stack i
+  would hope? and the skill for that critique". What the stack has: the `frontend-design` skill's "review
+  against the brief, build, critique" with screenshots; the rule that every word on screen must help the
+  user; the reviewer role's owner, level and duplication check; `doubt-review`. What it lacks: no role is
+  required to hold a finished screen against the owner's recorded intent before acceptance. DMW's review
+  round is the builder's Sol loop on code. Making that a rule or a reviewer's question is a Lords Command
+  change for the orchestrator to propose.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
 
 ## F95 · The modelling Workflow is hard to follow, and its answers aren't on screen
 
@@ -2552,6 +2582,47 @@ Then, outside the Workflow: the change set goes to the curators' review, where i
 workflows and steps, person and agent, automatic and on request, in one style. The things he asked about (where
 people act, where checks run, where it ends in a merge, what the agent works on, how far it got) aren't visible
 on it. Principle P-I applies again: the screen answers the user's questions without extra reading.
+**His answers (28 Oct, afternoon).**
+- **"So is this an optional step?"** Yes. `on_request` steps run only when someone starts them, and Propose
+  doesn't need the plan. The spec says such a step has "a dotted card, a dotted edge into it and an
+  'Optional, on request' chip, in both views" (`docs/components/workflows.md:873`); this list shows "Waits
+  for Run" instead, which reads as blocking.
+- **The way to the merge belongs in the Workflow:** "i would expect the workflow to have that still in
+  there so i can understand where the output goes! Else the connection is kinda nil. Or even the review
+  step being the last one". The curator's review and merge show as the Workflow's last step.
+- **Step kinds at a glance: "Then fix that :) add that to the lsit".** Person, agent and tool steps differ
+  visibly (F61's three kinds), without reading a prefix; "definition" goes.
+- **The ontology slice, browsable in the Data model view:** "reusing the datamodel view but on the small
+  data snippet". He wants to understand the snippet and "how it would look like if merged"; "reviewing
+  exactly that is kidna the bottleneck and thats what the review view was for"; browse the snippet or the
+  full ontology side by side "in the split / Tab view" (F90). And "the ability to view and edit the turtle
+  is always there too". v1 had a merge review panel with prompts, explanation, TBox and ABox sections and
+  TBox editing (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/OntologyReviewPanel.tsx`),
+  and Patrick's `dev` put the ontology viewer next to the per-entity merge decisions (`v1-branches.md` row 1).
+  v2 has a Turtle editor in the review (`frontend/src/features/reviews/focus/TurtleEditor.tsx`) and a
+  module's Turtle on the Data model (`ontology/browse/ModuleTurtle.tsx`); not checked live.
+- **CQs:** "ok" to the answer (a separate Workflow drafts them; D-05, D-06 and H-01 stand).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
+
+## F96 · Work directly on what the agents made: select it, ask about it, or edit it, then save or discard
+
+**His intent (28 Oct, afternoon).** "the whole idea is, i can like do the edits like i was doing with the v1 on
+annotations, and can also select a label, or any artifact produced really, and select that and ask about it,
+kinda like i drag a mouse over text in t3 and it adds that context to the chat box to refer to, or i am able
+to edit it out right, and those manual edit steps need a deidacted save in the end or discard … like how else do
+i get the flexibility to actually work on my Ontology and design".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
+**What he asks for:**
+- **Select and ask:** select a label, a span, a term, a statement or any artifact a step produced, and it
+  goes into the chat as a reference, as selecting text in T3 adds it to the message.
+- **Edit in place:** change it directly, as v1's annotation editor did.
+- **One explicit save or discard** for manual edits, so he knows what he keeps.
+**What exists:** step 3's corrections and comment, the chat (F70), the review's comments, Daniel's
+mark-and-comment designed in C-B7 (D6) but not built. No selection becomes a chat reference today.
+**Why it matters:** it is how he works on his ontology and design; without it, every change goes through the
+agent or a separate review.
+
+## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
