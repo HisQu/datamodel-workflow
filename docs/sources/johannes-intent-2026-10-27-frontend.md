@@ -1296,3 +1296,9 @@ On ""Your PC runs the agents of your Threads, with your own accounts." This is f
 On "\"Set up my PC\" and the text under it are wrong for a historian. They tell you to build the connector with `npm` commands and to run a command in a terminal. That's developer text, and you ruled out anything needing a console (F47).":
 
 > I didnt role out everythign with console i said for historians, the console being the backup, don'T twist my words!
+
+## Memories as project data, beside skills and tools (F83)
+
+On "\"My memories\" in your profile. These are the notes agents keep about you across all your projects, plus your rule for whether agents may save them. They're under your profile because they belong to you, not to a project.":
+
+> Ok fair enough but we create them with our Threads no? With specific workflows for them right? I would have expected them as part of the data for the project i am working on even if they are personal maybe they probably would live under skills and tools and so on and shoudl be shareable

@@ -1988,6 +1988,12 @@ menu and the tabs. Memories stay with the person, under a heading that says what
 
 **Accepted (28 Oct):** "F78 and F79 accepted".
 
+**Corrected (28 Oct): memories.** I told him personal memories are notes agents keep about him
+"across all your projects". Wrong: every memory belongs to one project, including personal ones
+(`docs/components/memory.md`: "No cross-project scope"). Profile › My memories shows the personal
+memories of the chosen project (`features/memories/MyMemoriesPage.tsx:8`). Only the agent memory
+policy is kept with the account. Follow-up: F83.
+
 ## F80 · UI split brain: pages built one by one instead of from shared parts
 
 **At stake.** Each page lays itself out on its own. There are twelve hand-written page titles
@@ -2046,6 +2052,33 @@ all on SO MUCH SPACE".
 - A compact layout: the label on the left, the value and its action on the right, as in common
   settings pages.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#preferences-and-the-account-page-dead-displays-and-too-much-space-f81-f82)
+
+## F83 · Memories as project data, beside skills and tools, and shareable
+
+**At stake.** He asks: "we create them with our Threads no? With specific Workflows for them right?
+I would have expected them as part of the data for the project i am working on even if they are
+personal maybe they probably would live under skills and tools and so on and shoudl be shareable".
+**How it is today.**
+- Yes, they are made in Threads: "Keep as memory" opens a small Thread, and agents save them in a
+  turn. The memory Workflows ship with DMW (F23; "Clean up memories",
+  `server/seed/library/items/workflows/clean-up-memories.json`).
+- They are project data: each belongs to one project, scope `project` (the project's readers) or
+  `personal` (only its owner).
+- They are not library items. They live in the Threads module (`dmw.threads.memories`), unversioned,
+  and are not on the Workflows page with skills, tools and prompts. A personal memory can't be
+  shared, and no memory moves to another project.
+- V7 stays: a memory is its own type, not a skill.
+**Proposal (pending his decision):** memories become a kind in the project's library, beside skills,
+tools and prompts:
+- versioned and reviewed like them, with PROV linking each one back to its Thread entries;
+- personal ones visible only to their owner;
+- shared by proposing them to the project, through the usual review;
+- reused in other projects through the library's normal pinning and inheritance.
+
+Profile › My memories goes; the person's policy stays an option card (F81). This moves an owner
+(module C to the content library), so `docs/components/memory.md` and the module boundary need an
+amendment, which the orchestrator drafts for his acceptance.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#memories-as-project-data-beside-skills-and-tools-f83)
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
