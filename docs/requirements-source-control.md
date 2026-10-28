@@ -1,10 +1,13 @@
 # Source-control requirements
 
-Status: proposed, awaiting Johannes. Recorded 2026-10-21 by lane h6.
-Implements the direction of Q-114 and Q-122 to Q-125; it does not accept
-[ADR-0022](adr/0022-hosted-workspaces-and-a-source-control-port.md) or change the
-accepted [requirements](requirements.md) and [ADR-0003]. Numeric budgets, the mirror
-schedule and the concrete provenance profile below are provisional proposals.
+Status: proposed 2026-10-21 by lane h6; Johannes found its open points acceptable the same
+day, with [ADR-0022](adr/0022-hosted-workspaces-and-a-source-control-port.md) ("I find all
+of those acceptable", [his words](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)).
+Recorded as accepted on 28 Oct, **built provisionally, awaiting his confirmation**.
+Implements the direction of Q-114 and Q-122 to Q-125; it does not change the accepted
+[requirements](requirements.md) and [ADR-0003]. The numeric budgets are budgets to
+benchmark, not measured results; benchmarks and implementation conformance remain to be
+demonstrated.
 
 This is an acceptance contract for Git and a future RDF/NRESE implementation.
 Every SC-ID is stable. “Must” describes required observable behaviour if accepted;
@@ -360,9 +363,9 @@ It does not require a complete offline corpus or store Threads/secrets in versio
 Reference stability does not grant access after permission revocation. Destructive
 erasure conflicting with historical retention needs a separate explicit decision.
 
-Johannes still needs to accept the numeric budgets, mirror cadence/layout, private-area
-visibility/retention and the provenance/squash profile. ADR-0022 records proposals and
-the required follow-up edits; existing documents are not silently overruled by this file.
+Johannes accepted the transfer ceilings, daily backup batch, owner-only private areas and
+provenance/squash profile on 21 October (ADR-0022). Benchmarking and implementation
+conformance remain to be demonstrated.
 
 [J-21]: sources/johannes-intent-2026-10-21.md#verbatim
 [J-20]: sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim

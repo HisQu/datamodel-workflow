@@ -41,7 +41,7 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
 | **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment, Q-49). |
 | **Turn** | One unit of agent work: a `reply` to messages or a `step`. One turn is open at a time per Thread. |
 | **Agent session** | A conversation inside an agent on the host's PC. A cache that saves context and cost; never the source of truth (T-5). |
-| **Host** | The user whose connector runs the agent for everyone in the Thread (FR-THREAD-4). |
+| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101). **Built provisionally, awaiting acceptance** of the proposed FR-THREAD-4 amendment; today the host's connector still runs every turn (T-6). |
 | **Attached connector** | The one paired connector of the host that runs this Thread. |
 
 ## Decisions
@@ -71,7 +71,8 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
   `idempotency_key_conflict` (409). T3 Code's rule is the same: "duplicate command ids
   must return the same receipt-backed result without re-running provider side effects"
   (`pingdotgg/t3code`, `docs/orchestration-v2`).
-- Entries are never updated or deleted. Redaction is open (Q-47).
+- Entries are append-only. Q-47 permits redaction that hides content and retains
+  fingerprint, actor and reason.
 
 ### T-2 · Entry kinds
 
@@ -300,7 +301,8 @@ A participant can always rerun explicitly.
 reports them, and a total: route kind, agent name and version, provider if known, LLM
 ID, input, output, cached-input and reasoning tokens, cost with currency, and `source`
 (`provider_reported` or `agent_reported`). Unknown values are `null`, never `0` (v1
-V1-K13). Sums per Thread, user and project are queries. Budgets are open (Q-50).
+V1-K13). Sums per Thread, user and project are queries. Q-50 decides token/call limits and that
+unknown usage is never zero; numeric budgets remain separately configurable.
 
 ### T-13 · Search and references (FR-THREAD-8)
 

@@ -73,7 +73,11 @@ The two kinds of annotation Q-43 expects are built apart, each with one review:
   human review of them (`threads/knowledge_recording/facts.py`, `goes_to_content` and
   `reviews_content_annotations`).
 - **Extraction results** (provenance annotations and instance data that map to the data
-  model) are recorded here in D and accepted by a curator of the label list.
+  model) are recorded here in D. Provenance annotation results are accepted by a curator
+  of their label list. Instance-data results require `review_change` on the project's
+  `knowledge_data` curation scope ([K-9a](#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)).
+  Content annotation artifacts use B's ordinary change-set review. These are the required
+  authorities; confirm runtime enforcement separately before claiming it as built.
 
 So no annotation is reviewed twice (Q-43, Q-75).
 

@@ -101,6 +101,10 @@ fits. DMW adds terms only where none does.
 | `dmwp:Port` | an input slot, tool input, output part or export | `p-plan:Variable` |
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
 | `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion` | data items that steps bind and steps propose | `prov:Entity` |
+| `dmwp:Memory` | a kept memory, distinct from a skill | source Thread entries linked through PROV (V7) |
+
+Memory is a distinct type; its storage and lifecycle stay those of
+[memory.md](memory.md) (module C).
 
 The export asserts the DMW class and the aligned standard classes, so a consumer needs no
 reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
@@ -125,13 +129,21 @@ reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
 | `dmwp:inModule` | item → module | exactly 1 | |
 | `dmwp:dependsOn` | project → library version | 0..n | like `owl:imports` of a version IRI; not a subproperty |
 
-Recorded values: `dmwp:valueKind` (a port's value kind), `dmwp:runtime`, `dmwp:modelUse`,
+Port types use `dmwp:dataType` class IRIs; requiredness, cardinality and facets follow
+[ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D2 and D6. There is no duplicate
+`valueKind` field.
+
+Recorded values: `dmwp:runtime`, `dmwp:modelUse`,
 `dmwp:dependenciesPinned`, `dmwp:limitsDeclared`, `dmwp:mentionsIri` (IRIs in a
 prompt's, skill's or tool's text, found by the conflict check's scanner, R-5),
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
 D-4, for exact copies) and `dmwp:curatedBy` (PG-8).
 
-**Source of truth: one file in the repository, not a versioned item.** The vocabulary is
+**Source of truth: one file in the repository, not a versioned item** (20 October). The target
+changed with [ADR-0029 Amendment 1](../adr/0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly)
+(F73, M-3, M-4; **built provisionally, awaiting acceptance**, not built yet): the installation's
+load writes the same file into the DMW project as its versioned ontology module, and a project may
+pin a compatible replacement. Until that is built, this paragraph describes the code. The vocabulary is
 `server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per
 release (`dmw-process@2`). Reasons:
 
@@ -420,9 +432,8 @@ Proposal:
 
 **Roles.** Curators per item kind (module A, Q-29) and per module: a library has its own
 curators, a project its own. Four eyes for executable items (R-2) holds in libraries and
-on library bumps. A change that only touches a tool's header text (description, name,
-lifecycle) while its code body is unchanged could skip the second reviewer; proposal for
-later.
+on library bumps. Header-only changes use ADR-0028's classifier; no independent exemption
+is defined here.
 
 **Curation rules like CODEOWNERS.** GitHub's model
 (<https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners>):
@@ -430,8 +441,9 @@ patterns map to owners, the last match wins, owners are requested automatically,
 rules are read from the target branch. DMW proposal: a `dmw-curation-rules/1` artifact in
 the project mapping patterns (kind, name glob, "in the closure of Workflow W", module) to
 curators. It is read at `main`, never at the change set's head, so a change set cannot
-choose its own reviewers. Module A evaluates it with item facts the API hands over. Waits
-for Q-29.
+choose its own reviewers. Module A evaluates it with item facts the API hands over. Q-29's
+additive curator semantics are decided; the pattern-artifact proposal itself remains
+unaccepted.
 
 **Review load.**
 
@@ -502,9 +514,9 @@ no copied items.
 
 ## Open points
 
-Q-29 (curator semantics; curation rules wait for it), Q-77 (namespace), Q-82 (tool
-tests), Q-99 (does retiring stop running Threads at once). Q-98 (who may read and pin a
-library) is decided as JD-2.
+Q-29, Q-77 and Q-99 are decided, and Q-98 (who may read and pin a library) is decided as
+JD-2. Q-82 (tool tests) remains open. Curation-rule artifact design is a separate
+proposal.
 
 ## Proposed changes to other specs
 
@@ -694,7 +706,13 @@ with `bindsRole` and `bindsItem`; PS-6 no longer reports bindings as orphans.
 
 **Libraries (PG-5, GW-7).** `content/services/project_libraries.py`: the pinned closure of
 a content version (libraries may pin libraries, nearest pin wins, depth 8), cached per
-content version beside the process graph cache.
+content version beside the process graph cache. Nearest-pin precedence applies to ordinary
+library item lookup, not ontology import resolution. Ontology cycles and conflicting
+versions are explicit consistency errors under M6-4 (accepted 28 October,
+[decisions-frontend.md](../decisions-frontend.md)): surface the bug and its conflicting
+pins; do not choose an ontology by nearest-pin precedence. Library item lookup remains a
+separate policy. This is the accepted target; whether ontology import resolution already
+behaves so is not claimed here.
 
 | Where | As built |
 |---|---|

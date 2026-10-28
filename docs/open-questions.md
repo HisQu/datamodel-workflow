@@ -481,7 +481,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   ([answer to Q-13](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim)).
 - **Options:** (a) a user marks messages, or a passage, as a memory; (b) the agent
   proposes a short memory at the end of a talk and a user confirms it; (c) both.
-- **Open:** are memories visible to the whole project? Can they be edited or retired
+- **Original questions (historical):** are memories visible to the whole project? Can they be edited or retired
   when the model moves on? Should a memory link to the Thread point and ontology
   version it was about?
 - **Proposal:** (c). Each memory links to its Thread point and ontology version, is
@@ -491,7 +491,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   none of these. Memory is simply the Thread history: past Threads that can be
   searched, found and referenced by other models or agents through skills, or by
   mentions. There is no separate memory item.
-- **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: memory component spec (in progress).
+- **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: [components/memory.md](components/memory.md), revised for accepted ADR-0031. Sharing memories in a library (F83) was proposed and withdrawn on 28 October: memories keep this design ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
 
 ### Q-21 · What one review covers
 
@@ -817,7 +817,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a new item kind `annotation_set` (one per document and label list) in project content, accepted through a change set like any item; (b) RDF graphs in module D (Web Annotation), accepted by a review record; (c) both: curated as items in B, exported to D as RDF.
 - **Input:** (a) reuses versioning, review and the conflict check, which already lists annotations among the items connected to the model (FR-VERSION-5), and makes accepted annotations usable as few-shot material. One file per document keeps Git trees sharded. v1 modelled provenance with `fco_extraction`, extending Web Annotation (V1-D16).
 - **Proposal:** (c): `annotation_set` items reviewed in M5, exported as Web Annotation RDF with provenance in M6.
-- **As built:** the two kinds the decision expects are built apart, each with one review. Content annotations (what a document contains) are `dmw-annotation-set/1` artifacts in project content, proposed as a change set in module B and merged there. Extraction results (provenance annotations and instance data) live in module D, where a curator of the label list accepts them, and they export as Web Annotation RDF with PROV-O. D doesn't record content annotations, so no annotation is reviewed twice ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal); Q-75). They aren't shown on a document's page yet (F84, D-02).
+- **As built:** the two kinds the decision expects are built apart, each with one review. Content annotations (what a document contains) are `dmw-annotation-set/1` artifacts in project content, proposed as a change set in module B and merged there. Extraction results (provenance annotations and instance data) live in module D: a curator of their label list accepts provenance annotation results, and instance-data results require `review_change` on the project's `knowledge_data` curation scope (K-9a). They export as Web Annotation RDF with PROV-O. D doesn't record content annotations, so no annotation is reviewed twice ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal); Q-75). They aren't shown on a document's page yet (F84, D-02).
 - **Status:** decided 2026-10-20: annotations are reviewed, versioned items as in v1. When created from a label list and the ontology, their version is bound to that ontology version. Two kinds are expected: annotations of what a document contains, and thorough provenance annotations that map completely to the data model and come with extraction processes. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-44 · What a DMW skill is
@@ -841,7 +841,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Q-24 is answered (configurable by the user); its safe default is still a proposal. The connector narrows an agent with an empty working folder, a dedicated agent profile and its answers to permission requests, but that is not an operating-system sandbox ([connector spec CN-8](components/connector.md#cn-8--permissions-and-isolation-on-the-pc)).
 - **Open:** (1) is `dmw_tools_only` the default profile? (2) dedicated agent profiles by default, which costs one extra login per agent, or the user's normal profile with its own MCP servers, hooks and skills? (3) an `ask` setting that shows permission requests to the host in the web app? (4) a stronger boundary (a container or a separate OS user) for shared Threads?
 - **Proposal:** (1) yes; (2) dedicated by default; (3) after the MVP; (4) documented as an option, not built.
-- **Status:** decided 2026-10-20: as built (DMW tools only, in an empty folder, until the PC owner allows more). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** decided 2026-10-20: as built (DMW tools only, in an empty folder, until the PC owner allows more). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim)) Revised 21 October: extend the user's own agent setup by default ([agent-profiles.md](components/agent-profiles.md)). This differs from the connector's permission profile. Stronger OS isolation and any undecided permission UI remain separate questions.
 
 ### Q-47 · Removing content from an append-only Thread log
 
@@ -1083,18 +1083,18 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** a Thread output that is data becomes an extraction result in state `proposed`; only accepted results enter a dataset version ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal)). Q-15 makes curation a review; Q-29 makes curators per item.
 - **Options:** (a) a curator of the result's label list (`review_change` on that item); (b) a curator of the Workflow that produced it; (c) a new action `curate_data` per project.
 - **Input:** (a) needs no new concept: every annotation set names exactly one label list version, and whoever curates the labels judges whether they were applied well. (b) fails for ad-hoc runs without a Workflow.
-- **As built (M6):** (a).
-- **Proposal:** (a); revisit with Q-43 if accepted annotations become `annotation_set` items.
-- **Status:** open
+- **As built (M6, historical):** (a), before K-9a moved instance data to `knowledge_data` curators.
+- **Decision:** content annotation artifacts use B's normal review. D's annotation results require a label-list curator; instance-data results require `knowledge_data` coverage ([K-9a](components/knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118), accepted 21 October). ADR-0028 governs self-acceptance.
+- **Status:** answered; finer dataset scoping is a separate future question.
 
 ### Q-76 · Which action creates datasets, versions and exports
 
 - **Context:** creating a dataset version releases data under a licence; an export sends it to another system ([knowledge-data.md, Provided interface](components/knowledge-data.md#provided-interface)). Module A has no action for either.
 - **Options:** (a) `propose_change` (contributors), since only accepted results enter a version; (b) project administrators only; (c) a new action `publish_data`, assignable like curators.
 - **Input:** a version cannot hold anything a curator did not accept, and every version and export records who made it. An export to a shared QLever or NRESE is outward-facing, which argues for (c) once teams share targets.
-- **As built (M6):** (a), the least committal option.
-- **Proposal:** (a) for the MVP; (c) when a target is shared beyond the team.
-- **Status:** open
+- **As built (M6, historical):** (a), the least committal option.
+- **Release decision (27 October, [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases)):** a distinct make-releases permission; project administrators by default, configurable per role in project Rules. Release and export are separate Workflow effects (ADR-0026).
+- **Status:** release authorization decided; target/export authorization remains open where not covered by another accepted rule.
 
 ### Q-77 · The namespace of DMW's own terms in exported data
 
@@ -1438,7 +1438,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (c) drops every corrected value as "outside DMW's graphs". (a) needs no product code and keeps ResearchSpace's own editing; it amends ADR-0014's rule. (b) records who and when per edit but needs a form generator for ResearchSpace templates and a new ADR. Comparison in [mvp3/scope.md](mvp3/scope.md#candidate-shapes).
 - **Proposal:** (a), pending the trial's runtime check of RS-4; (b) if in-place deletes turn out unreadable.
 - **Trial result (2026-10-20, [RS-4](research/researchspace-trial.md)):** on Blazegraph, editing a person's name deleted the four name triples from DMW's graph and wrote the new name, with who and when, into ResearchSpace's shared graph `…/resource/g/data`; no earlier version is kept. On QLever, DMW's graph stayed unchanged, so the person had two names. Re-exporting after an edit puts the old value back beside the edit. So `GET ?graph=<IRI>` alone misses every edit: (a) must read per resource across graphs, and the export guard is needed; (b), forms for DMW's types writing into a graph DMW owns, was not tested.
-- **Status:** Decided in principle 2026-10-20; R5 returned 2026-10-21. [ADR-0025](adr/0025-write-back-from-companion-apps.md) (proposed) makes the backward unit an attributable proposal with explicit additions and deletions against an identified published revision, captured before save and passed through DMW's Workflow, checks and curator inbox. A store diff detects drift only. M3-7 builds the real ResearchSpace capture path; no detection stand-in (Q-127).
+- **Status:** Decided in principle 2026-10-20; R5 returned 2026-10-21. [ADR-0025](adr/0025-write-back-from-companion-apps.md) (accepted by Johannes, 21 October) makes the backward unit an attributable proposal with explicit additions and deletions against an identified published revision, captured before save and passed through DMW's Workflow, checks and curator inbox. A store diff detects drift only. M3-7 builds the real ResearchSpace capture path; no detection stand-in (Q-127).
 - **Plan:** [M3-7a](mvp3/build-plan.md#lane-k--researchspace-as-a-dmw-process) builds now: the library Workflow "Correct knowledge data", result revisions with the editor as author, the export guard. [M3-7b](mvp3/build-plan.md#lane-k--researchspace-as-a-dmw-process) connects ResearchSpace to that step after R5. Building before R5: Q-127.
 
 ### Q-117 · Who made an edit in ResearchSpace, and shared login
@@ -1447,7 +1447,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the importing DMW user only; the editor is unknown; (b) an account link: a curator links a ResearchSpace user IRI to a DMW user ID; linked editors are named by DMW ID, unlinked ones as an opaque agent keyed by a digest of the IRI; (c) shared OIDC login in MVP 3 (FR-ACCESS-2), so both apps know the same subject.
 - **Input:** (a) loses the historian's authorship. (c) is the full answer but is a separate requirement with its own provider choice, about three days, and depends on RS-5. (b) is half a day and survives the move to (c), since the link becomes the OIDC subject.
 - **Proposal:** (b) in MVP 3; (c) with FR-ACCESS-2 after it.
-- **Status:** Decided in principle 2026-10-20; R4 returned 2026-10-21. [ADR-0024](adr/0024-identity-for-companion-apps.md) (proposed) recommends Hydra as the OIDC engine with DMW accounts, login and sessions retained. Every human edit maps an issuer-qualified, pseudonymous app subject to an active DMW account. M3-8 must prove the real login/edit/revocation path and RAM fit; provider choice awaits Johannes's acceptance.
+- **Status:** Decided in principle 2026-10-20; R4 returned 2026-10-21. [ADR-0024](adr/0024-identity-for-companion-apps.md) (proposed) recommends Hydra as the OIDC engine with DMW accounts, login and sessions retained. Every human edit maps an issuer-qualified, pseudonymous app subject to an active DMW account. Hydra and this identity design were accepted by Johannes on 21 October; live integration and resource validation remain implementation checks.
 - **Plan:** [M3-8a](mvp3/build-plan.md#lane-k--researchspace-as-a-dmw-process) builds now: a stable, non-personal subject per DMW user toward a connected app. [M3-8b](mvp3/build-plan.md#lane-k--researchspace-as-a-dmw-process) the sign-in mechanism, after R4.
 
 ### Q-118 · Stable IRIs for extracted individuals
@@ -1485,7 +1485,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) knowledge-data corrections only; statements about model terms are listed, and a person can open a DMW issue (reviews R-7) from them; (b) statements about model terms become a proposed ontology change set; (c) both kinds, plus ResearchSpace's own new entities as proposals.
 - **Input:** (b) bypasses modelling mode's term alignment (AL-1 to AL-5) unless the change set runs the same checks, which it would; but a change set from a store diff has no rationale or evidence. (a) keeps the model where it is designed.
 - **Proposal:** (a) in MVP 3.
-- **Status:** Decided in principle 2026-10-20; R5 returned 2026-10-21. [ADR-0025](adr/0025-write-back-from-companion-apps.md) (proposed) routes supported instance corrections through knowledge-data revision review, and schema, mappings and new modelling needs through modelling change sets. Identity changes and competing interpretations need explicit workflows. All changes retain evidence and authorship; using a model predicate on an individual is not itself a model change. No ResearchSpace write bypasses DMW review.
+- **Status:** Decided in principle 2026-10-20; R5 returned 2026-10-21. [ADR-0025](adr/0025-write-back-from-companion-apps.md) (accepted by Johannes, 21 October) routes supported instance corrections through knowledge-data revision review, and schema, mappings and new modelling needs through modelling change sets. Identity changes and competing interpretations need explicit workflows. All changes retain evidence and authorship; using a model predicate on an individual is not itself a model change. No ResearchSpace write bypasses DMW review.
 - **Plan:** [M3-14](mvp3/build-plan.md#lane-k--researchspace-as-a-dmw-process): model graphs are read-only in ResearchSpace; a captured statement about a model term starts modelling mode's "Propose the model change" and its checks.
 
 <!-- Q-122 to Q-129: MVP 3 round 2, sources, workspaces and ResearchSpace (docs/mvp3/scope.md). -->
@@ -1552,7 +1552,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) viewing only; corrections in DMW (M3-7a); (b) two or three types, for example a person, a petition and its date, named once M3-12 has mapped them; (c) every class of the instance data.
 - **Input:** (b) tests the loop MVP 3 is about at a bounded cost. (c) multiplies forms to check against FCO's patterns. (a) leaves ResearchSpace editing out of MVP 3.
 - **Proposal:** (b).
-- **Status:** Answered in part 2026-10-21; [ADR-0025](adr/0025-write-back-from-companion-apps.md) proposes generic, shape-driven forms by default for supported instance patterns, plus reusable FCO pattern forms. Every class can have a generated page, but unsupported or ambiguous edits route to DMW with context rather than receive an unsafe writable form. MVP 3 verifies real FCO/RGO patterns and publishes generation coverage; universal editing is not yet demonstrated. This recommendation awaits Johannes's acceptance.
+- **Status:** Answered in part 2026-10-21; [ADR-0025](adr/0025-write-back-from-companion-apps.md) specifies generic, shape-driven forms by default for supported instance patterns, plus reusable FCO pattern forms. Every class can have a generated page, but unsupported or ambiguous edits route to DMW with context rather than receive an unsafe writable form. MVP 3 verifies real FCO/RGO patterns and publishes generation coverage; universal editing is not yet demonstrated. This recommendation was accepted with ADR-0025 on 21 October.
 
 ### Q-130 · Splitting a change set during review
 

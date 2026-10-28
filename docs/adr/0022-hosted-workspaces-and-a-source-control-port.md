@@ -16,7 +16,8 @@
 
 Q-114 requires frictionless automatic or on-demand updates, work saved in DMW's cloud,
 and replaceable source control, potentially based on NRESE. The newer decisions refine
-this direction. They do not accept this ADR's implementation choice.
+this direction. Johannes accepted this revised choice on 21 October; implementation and
+benchmarking remain separate.
 
 - Only material a user changes or works on needs checkout. Frozen sources stay in
   DMW's database/server and are accessed there; opening DMW must not fetch megabytes.
@@ -120,8 +121,9 @@ materialisation at most selected missing body bytes + 2 MiB; incremental update 
 most missing selected body bytes + 512 KiB; unchanged cached bodies are not refetched.
 These count deferred work too. They are proposed budgets to benchmark, not measured results.
 
-User-specific does not automatically mean private. Visibility/retention needs Johannes's
-policy. Provisional safe design: disable private areas until enforced, or isolate them
+User-specific data is owner-only private data under the accepted policy. Until isolation is
+implemented, private areas stay disabled or physically isolated (recorded 28 Oct, **built
+provisionally, awaiting acceptance**). Safe design: disable private areas until enforced, or isolate them
 in owner-only storage that is never included in a shared pack or GitHub mirror. A Git
 branch, hidden ref or sparse path is not an access-control boundary. Exclude secrets,
 runtime environments and rebuildable caches from all versioned sync.
