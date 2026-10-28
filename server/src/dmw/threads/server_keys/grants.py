@@ -97,6 +97,9 @@ class Refusal(StrEnum):
     ROUTE_NOT_TRIAL = "route_not_trial"
     KEY_REVOKED = "key_revoked"
     BUDGET_EXHAUSTED = "budget_exhausted"
+    GRANT_CHANGED = "grant_changed"
+    """The paying grant changed each time it was read to admit the turn; starting the turn
+    again reads it anew."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -150,7 +153,7 @@ def budget_period(kind: GrantKind, now: datetime) -> str:
 
 def admit_turn(grant: GrantTerms, key: KeyTerms, now: datetime) -> Refusal | None:
     """`None` if a turn on `key` may start under `grant` at `now`; otherwise why not.
-    The budget is checked by the reservation (`reservation_fits`)."""
+    The budget is checked by the reservation, in the store, as `reservation_fits` states."""
     if grant.state is not GrantState.ACTIVE:
         return Refusal.GRANT_INACTIVE
     if grant.expires_at is not None and now >= grant.expires_at:

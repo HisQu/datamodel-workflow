@@ -14,7 +14,14 @@ import pytest
 import pytest_asyncio
 
 from dmw.kernel.ids import generate_uuid7
-from dmw.threads.server_keys.grants import Budget, GrantKind, GrantState, KeyState, Reservation
+from dmw.threads.server_keys.grants import (
+    Budget,
+    GrantKind,
+    GrantState,
+    KeyState,
+    Reservation,
+    Settlement,
+)
 from dmw.threads.server_keys.model import GrantUsage, ServerKey, ServerKeyGrant
 from dmw.threads.server_keys.records import MongoGrantRecords, MongoServerKeyRecords
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -194,3 +201,21 @@ async def test_a_budget_raised_after_it_was_read_is_read_again_not_refused(
 
     assert await stores.grants.reserve(read, PERIOD, 2) is Reservation.GRANT_CHANGED
     assert await stores.grants.reserve(raised, PERIOD, 2) is Reservation.RESERVED
+
+
+async def test_calls_a_settled_turn_freed_since_the_read_are_reserved(stores: _Stores) -> None:
+    """The budget is judged on the counters as they are when the reservation is made, not as
+    they were read."""
+    grant = _grant(generate_uuid7(), budget_calls=3)
+    await stores.grants.insert(grant)
+    assert await stores.grants.reserve(grant, PERIOD, 2) is Reservation.RESERVED
+    read = await stores.grants.find(grant.grant_id)
+    assert read is not None
+    await stores.grants.settle(
+        grant.grant_id, reserved_calls=2, settlement=Settlement(calls=1, tokens=10, unknown_calls=0)
+    )
+
+    assert await stores.grants.reserve(read, PERIOD, 2) is Reservation.RESERVED
+    stored = await stores.grants.find(grant.grant_id)
+    assert stored is not None
+    assert (stored.usage.used_calls, stored.usage.reserved_calls) == (1, 2)

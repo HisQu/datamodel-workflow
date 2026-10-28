@@ -11,7 +11,7 @@ import os
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import pytest_asyncio
@@ -22,7 +22,14 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault, SealedSecret
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
-from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState, TurnParties
+from dmw.threads.server_keys.grants import (
+    Budget,
+    GrantKind,
+    GrantState,
+    KeyState,
+    Reservation,
+    TurnParties,
+)
 from dmw.threads.server_keys.model import (
     GrantUsage,
     ServerKey,
@@ -44,6 +51,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.server_keys.ports import GrantRecords
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -100,7 +108,7 @@ class RecordingChannel:
 class Bench:
     connection: DatabaseConnection
     vault: KeyVault
-    grants: MongoGrantRecords
+    grants: GrantRecords
     gateway: FakeGateway
     parties: TurnParties
 
@@ -353,3 +361,45 @@ async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
     usage = charged.usage
     assert (usage.used_calls, usage.used_tokens, usage.unknown_calls) == charged_usage
     assert usage.reserved_calls == 0
+
+
+class _RaisedBeforeEachReservation:
+    """Grant records an administrator changes, raising the budget, between every read of a
+    grant and its reservation."""
+
+    def __init__(self, records: GrantRecords) -> None:
+        self._records = records
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._records, name)
+
+    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
+        current = await self._records.find(grant.grant_id)
+        assert current is not None
+        await self._records.change_terms(
+            current,
+            routes=current.routes,
+            budget=Budget(calls=(current.budget_calls or 0) + 1, tokens=None),
+            expires_at=current.expires_at,
+            now=NOW,
+        )
+        return await self._records.reserve(grant, period, calls)
+
+
+async def test_a_grant_changing_at_every_read_refuses_the_turn_as_changed_not_exhausted(
+    connection: DatabaseConnection,
+) -> None:
+    """Every budget would fit the turn; the runner reads the grant twice, then says why."""
+    bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
+    own = await bench.grant(GUEST, budget_calls=ROUNDS + 1)
+    bench.grants = cast("GrantRecords", _RaisedBeforeEachReservation(bench.grants))
+
+    channel = await bench.run()
+
+    assert channel.types() == ["turn.rejected"]
+    assert at(channel.sent[0][1], "problem", "code") == "illegal_state_transition"
+    assert at(channel.sent[0][1], "problem", "details") == {"reason": "server_grant_changed"}
+    assert bench.gateway.calls == []
+    stored = await bench.grants.find(own)
+    assert stored is not None
+    assert (stored.budget_calls, stored.usage.reserved_calls) == (ROUNDS + 3, 0)

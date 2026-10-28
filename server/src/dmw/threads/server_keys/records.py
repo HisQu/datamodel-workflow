@@ -26,7 +26,6 @@ from dmw.threads.server_keys.grants import (
     KeyEvent,
     KeyState,
     Reservation,
-    reservation_fits,
 )
 from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
 
@@ -266,8 +265,6 @@ class MongoGrantRecords:
             if current is None or not _unchanged(grant, current, period):
                 return Reservation.GRANT_CHANGED
             grant = current
-        if not reservation_fits(grant.budget(), grant.usage.usage(), calls):
-            return await self._refused(grant, period)
         query: dict[str, object] = {
             "_id": grant.grant_id,
             "revision": grant.revision,

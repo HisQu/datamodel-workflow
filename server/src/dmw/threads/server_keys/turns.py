@@ -187,8 +187,16 @@ class ServerTurnRunner:
         key = await self._keys.active_by_route(turn.route.route_id)
         if key is None:
             return Refusal.KEY_REVOKED
-        parties = await self._parties(turn)
-        calls = turn.limits.maximum_tool_rounds + 1
+        payer = await self._reserved_payer(
+            key, await self._parties(turn), turn.limits.maximum_tool_rounds + 1
+        )
+        return payer if isinstance(payer, Refusal) else (key, payer)
+
+    async def _reserved_payer(
+        self, key: ServerKey, parties: TurnParties, calls: int
+    ) -> UsagePayer | Refusal:
+        """Who pays, with `calls` reserved on their grant. A grant that changed after it was
+        read is read and checked again, once."""
         for _ in range(_ADMISSION_READS):
             now = self._now()
             candidates = payer_candidates(
@@ -207,16 +215,15 @@ class ServerTurnRunner:
                     grant, budget_period(grant.kind, now), calls
                 )
                 if reservation is Reservation.RESERVED:
-                    payer = UsagePayer(
+                    return UsagePayer(
                         kind=kind,
                         user_id=str(grant.user_id) if grant.user_id is not None else None,
                         grant_id=str(grant.grant_id),
                     )
-                    return key, payer
                 changed = changed or reservation is Reservation.GRANT_CHANGED
             if not changed:
-                break
-        return Refusal.BUDGET_EXHAUSTED
+                return Refusal.BUDGET_EXHAUSTED
+        return Refusal.GRANT_CHANGED
 
     async def _grant_of(self, user_id: str) -> tuple[ServerKeyGrant, GrantTerms] | None:
         return _with_terms(await self._grants.open_of_user(uuid.UUID(user_id)))
@@ -314,6 +321,12 @@ def _problem(refusal: Refusal | DmwError, message_id: str) -> dict[str, JsonValu
             ErrorCode.RATE_LIMITED,
             "Your budget for the DMW server's keys is used up for now.",
             details={"reason": "server_budget_exhausted"},
+        )
+    elif refusal is Refusal.GRANT_CHANGED:
+        error = DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "Your key-use grant changed while this turn started; start it again.",
+            details={"reason": "server_grant_changed"},
         )
     elif refusal is Refusal.NO_PAYER:
         error = DmwError(
