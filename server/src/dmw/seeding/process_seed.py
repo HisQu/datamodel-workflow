@@ -158,8 +158,14 @@ class SeedItem:
     stored_as_written: bool
     """Definitions are stored byte for byte, so their Git blob is known before storing and
     pins to them resolve; RDF graphs and examples are stored in canonical form."""
-    blob: str
-    """The Git blob ID of the file's bytes: the version a pin names."""
+    content: bytes
+    """The file's bytes: as the seed folder holds them, or, for a released module, the release
+    with its item header (`path` then names the release, not a file)."""
+
+    @property
+    def blob(self) -> str:
+        """The Git blob ID of the file's bytes: the version a pin names."""
+        return git_blob_id(self.content)
 
     @property
     def kind(self) -> ProjectItemKind:
@@ -385,7 +391,7 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
         path=path,
         file=item_file,
         stored_as_written=kind.is_process_definition,
-        blob=git_blob_id(content),
+        content=content,
     )
 
 
@@ -407,7 +413,7 @@ def _released_item(module: ReleasedModuleSeed) -> SeedItem:
         path=Path(released.release),
         file=read_item_file(content),
         stored_as_written=False,
-        blob=git_blob_id(content),
+        content=content,
     )
 
 

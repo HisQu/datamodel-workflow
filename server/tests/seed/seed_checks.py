@@ -33,7 +33,7 @@ def checked_items(seed: str) -> list[CheckedItemFile]:
             kind=item.file.content.item_kind,
             item_id=item.file.item_id,
             reference=str(VersionRef.parse(f"{item.file.item_id}@{item.blob}")),
-            content=item.path.read_bytes(),
+            content=item.content,
         )
         for item in read_process_seed(SEEDS / seed).items
         if item.file.content.item_kind in CHECKED_ITEM_KINDS
