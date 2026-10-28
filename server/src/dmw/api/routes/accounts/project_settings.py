@@ -85,7 +85,7 @@ class ProjectRulesBody(RequestBody):
     )
     server_key_groups: list[str] = Field(
         description="The IDs of the groups whose members run agent turns here on the server's "
-        "paid API keys: the project's own groups or installation groups (MA-C4, built "
+        "paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built "
         "provisionally)."
     )
     installation_merges_system_changes: bool = Field(
@@ -152,6 +152,10 @@ class InstallationSettingsValuesBody(RequestBody):
     member_project_limit: PositiveInt | None = Field(description="None: no limit.")
     creator_curates: bool
     new_projects: ProjectRulesBody
+    server_key_groups: list[str] = Field(
+        description="The IDs of the installation groups account administrators approved for "
+        "the server's paid API keys; projects name only these (Q-SK-1, built provisionally)."
+    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -160,6 +164,7 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectRulesBody.of(settings.new_projects),
+            server_key_groups=sorted(str(group) for group in settings.server_key_groups),
         )
 
     def domain(self) -> InstallationSettings:
@@ -168,6 +173,7 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
+            server_key_groups=frozenset(GroupId.parse(group) for group in self.server_key_groups),
         )
 
 

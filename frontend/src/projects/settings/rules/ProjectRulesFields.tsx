@@ -31,7 +31,7 @@ interface ProjectRulesFieldsProps {
   rules: ProjectRules;
   /** The projects a library may list as pinning it; omitted for the installation's defaults. */
   pinningChoices?: readonly ProjectSummary[];
-  /** The groups the project may name for the server's keys; omitted for the installation's defaults, which name none. */
+  /** The approved groups the project may name for the server's keys; omitted for the installation's defaults, which name none. */
   serverKeyGroupChoices?: readonly Group[];
   /** Omitted: the rules are shown read-only. */
   onChange?: (rules: ProjectRules) => void;
@@ -152,7 +152,8 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
       </div>
 
       {serverKeyGroupChoices === undefined ? null : (
-        <ServerKeyGroupsField groupIds={rules.serverKeyGroups} choices={serverKeyGroupChoices}
+        <ServerKeyGroupsField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
+          none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups} choices={serverKeyGroupChoices}
           onChange={onChange === undefined ? undefined : (serverKeyGroups) => { onChange({ ...rules, serverKeyGroups }); }} />
       )}
 

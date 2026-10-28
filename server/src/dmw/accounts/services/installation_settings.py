@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.groups import check_approved
 from dmw.accounts.domain.installation_settings import (
     InstallationSettingName,
     InstallationSettingsRecord,
@@ -106,7 +107,8 @@ class InstallationSettingsService:
             raise invalid_value(
                 field="settings", rule="changed", message="The settings already have these values."
             )
-        await self._group_access.require_nameable(None, settings.new_projects.server_key_groups)
+        await self._group_access.require_approvable(settings.server_key_groups)
+        check_approved(settings.new_projects.server_key_groups, settings.server_key_groups)
         await self._installed.record(
             settings, changed=changed, reason=reason, actor=principal.user_id
         )

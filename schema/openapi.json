@@ -7854,7 +7854,8 @@
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects"
+          "new_projects",
+          "server_key_groups"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -7905,13 +7906,20 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
-          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
+          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"},
+          "server_key_groups": {
+            "description": "The IDs of the installation groups account administrators approved for the server's paid API keys; projects name only these (Q-SK-1, built provisionally).",
+            "items": {"type": "string"},
+            "title": "Server Key Groups",
+            "type": "array"
+          }
         },
         "required": [
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects"
+          "new_projects",
+          "server_key_groups"
         ],
         "title": "InstallationSettingsValuesBody",
         "type": "object"
@@ -11875,7 +11883,7 @@
             "type": "array"
           },
           "server_key_groups": {
-            "description": "The IDs of the groups whose members run agent turns here on the server's paid API keys: the project's own groups or installation groups (MA-C4, built provisionally).",
+            "description": "The IDs of the groups whose members run agent turns here on the server's paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built provisionally).",
             "items": {"type": "string"},
             "title": "Server Key Groups",
             "type": "array"

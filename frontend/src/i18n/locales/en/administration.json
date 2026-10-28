@@ -30,11 +30,15 @@
       "creator_curates": "creator curates",
       "member_project_limit": "project limit",
       "members_create_projects": "members create projects",
-      "new_projects": "rules for new projects"
+      "new_projects": "rules for new projects",
+      "server_key_groups": "groups for the server's keys"
     },
     "newProjects": "New projects start with",
     "newProjectsHint": "Each project can change its own rules afterwards. Changing these leaves existing projects as they are.",
     "none": "The installation has no settings yet.",
+    "serverKeyGroups": "Groups that may use the server's paid API keys",
+    "serverKeyGroupsHint": "Projects may name only these groups for the server's keys, and only their members run there. Withdrawing a group takes effect at once.",
+    "serverKeyGroupsNone": "No installation groups yet. Create one under Groups first.",
     "title": "Installation settings"
   },
   "onlyAdministrators": "Only administrators administer the installation.",

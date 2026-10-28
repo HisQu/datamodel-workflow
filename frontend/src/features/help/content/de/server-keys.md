@@ -1,9 +1,9 @@
 # Serverschlüssel
 
 Mit Serverschlüsseln arbeiten Menschen im Browser, ohne Connector auf ihrem PC: Ihre Agenten
-laufen über API-Schlüssel, die der Server hält. Nur die Personen, die ein Projekt nennt,
-dürfen sie nutzen, und jeder Schlüssel hat ein Monatsbudget. Die Administration richtet das
-unter **Administration › Serverschlüssel** ein.
+laufen über API-Schlüssel, die der Server hält. Die Kontoadministration entscheidet, welche
+Gruppen sie nutzen dürfen, Projekte wählen unter diesen Gruppen, und jeder Schlüssel hat ein
+Monatsbudget.
 
 ## Einen Schlüssel hinzufügen {#add-a-key}
 
@@ -25,17 +25,24 @@ Schlüsselverschlüsselungsschlüssel: Wer den Server betreibt, setzt
 
 ## Wer sie nutzen darf {#who-may-use-them}
 
-Ein Projekt entscheidet, wer dort über die Schlüssel des Servers läuft:
+Die Kontoadministration entscheidet, welche Gruppen die Schlüssel nutzen dürfen, wie es die
+Organisationseinstellungen der großen Anbieter tun; jedes Projekt wählt dann unter diesen
+Gruppen:
 
-1. Legen Sie in den **Einstellungen › Gruppen** des Projekts eine Gruppe an, etwa
-   „Serverschlüssel“, und nehmen Sie die Personen auf.
-2. Kreuzen Sie in **Einstellungen › Regeln** diese Gruppe unter **Wer die API-Schlüssel des
-   Servers nutzen darf** an.
+1. Die Kontoadministration legt unter **Administration › Gruppen** eine Gruppe an, etwa
+   „Serverschlüssel“, und nimmt die Personen auf.
+2. Unter **Administration › Installation** kreuzt sie diese Gruppe unter **Gruppen, die die
+   bezahlten API-Schlüssel des Servers nutzen dürfen** an. Nimmt sie das Kreuz später weg,
+   gilt die Gruppe sofort in keinem Projekt mehr.
+3. Die Projektadministration kreuzt die Gruppe in den **Einstellungen › Regeln** des Projekts
+   unter **Wer die API-Schlüssel des Servers nutzen darf** an. Wählbar sind nur freigegebene
+   Gruppen.
 
 Jede dieser Personen bekommt einen **DMW-Server** unter ihren Connectoren und kann Threads
 darauf live schalten. Alle anderen nutzen den Connector auf ihrem eigenen PC. In einem
-geteilten Thread laufen die Nachrichten jeder Person als ihre eigenen: Wer nicht in der Gruppe
-ist, wartet auf den eigenen Connector.
+geteilten Thread laufen die Nachrichten jeder Person als ihre eigenen: Auf einem DMW-Server
+wird abgelehnt, wer nicht in den freigegebenen Gruppen ist, und nutzt stattdessen den eigenen
+Connector.
 
 ## Die Ausgaben bei den Anbietern sehen {#provider-spend}
 

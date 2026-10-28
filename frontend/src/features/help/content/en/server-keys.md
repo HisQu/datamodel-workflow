@@ -1,8 +1,8 @@
 # Server keys
 
 Server keys let people work from the browser, without a connector on their PC: their agents
-run on API keys the server holds. Only the people a project names may use them, and each
-key has a monthly budget. Administrators set this up in **Administration › Server keys**.
+run on API keys the server holds. Account administrators decide which groups may use them,
+projects choose among those groups, and each key has a monthly budget.
 
 ## Add a key {#add-a-key}
 
@@ -21,15 +21,20 @@ the server sets `[vault] key_encryption_key_file` in its configuration.
 
 ## Who may use them {#who-may-use-them}
 
-A project decides who runs on the server's keys there:
+Account administrators decide which groups may spend the keys, as the large providers'
+organization settings do; each project then chooses among those groups:
 
-1. In the project's **Settings › Groups**, create a group, such as "Server key users", and
-   add the people.
-2. In **Settings › Rules**, tick that group under **Who may use the server's API keys**.
+1. An account administrator creates a group under **Administration › Groups**, such as
+   "Server key users", and adds the people.
+2. Under **Administration › Installation**, they tick that group under **Groups that may use
+   the server's paid API keys**. Unticking it later stops it at once, in every project.
+3. A project administrator ticks the group in the project's **Settings › Rules**, under **Who
+   may use the server's API keys**. Only approved groups can be chosen there.
 
 Each of them gets a **DMW server** among their connectors and can put Threads live on it.
 Everyone else runs on their own PC's connector. In a shared Thread, each person's messages
-run as their own: a participant outside the group waits for their own connector.
+run as their own: on a DMW server, a participant outside the approved groups is refused and
+runs on their own connector instead.
 
 ## See the spend at the providers {#provider-spend}
 

@@ -29,7 +29,7 @@ interface RulesSectionsProps {
  * why; changing them needs a reason. Publishing to ResearchSpace (knowledge-data.md K-13)
  * is one of these rules; module D applies it. A library may list the projects that pin it
  * from those the user can see (JD-2), and name the groups that run on the server's paid API
- * keys from the project's own and the installation's groups (MA-C4).
+ * keys among those account administrators approved (MA-C4, Q-SK-1).
  */
 export default function RulesSections({ projectId, settings, permitted, onChanged }: RulesSectionsProps) {
   const { t, i18n } = useTranslation();
@@ -41,7 +41,9 @@ export default function RulesSections({ projectId, settings, permitted, onChange
     [projectId, mayChange],
   );
   const { state: groups } = useLoad(loadGroups);
-  const serverKeyGroupChoices = groups.status === "loaded" ? groups.value : [];
+  // Only groups account administrators approved may be named (Q-SK-1).
+  const approved = new Set(settings.installation.serverKeyGroups);
+  const serverKeyGroupChoices = groups.status === "loaded" ? groups.value.filter((group) => approved.has(group.groupId)) : [];
   return (
     <>
       <Section title={t("projects.settings.rules.title")} hint={t("projects.settings.rules.hint")}>

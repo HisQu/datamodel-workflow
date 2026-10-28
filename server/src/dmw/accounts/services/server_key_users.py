@@ -3,8 +3,9 @@
 allowed to use paid server tokens with the servers API keys can use the Server"). Built
 provisionally, awaiting acceptance of ADR-0023.
 
-In a project, an active member who is in a group its rule `server_key_groups` names, as
-the pure `can` decides (`Action.USE_SERVER_KEYS`). Everyone else runs on their own PC's
+In a project, an active member who is in a group its rule `server_key_groups` names and
+account administrators approved (Q-SK-1), as the pure `can` decides
+(`Action.USE_SERVER_KEYS`). Everyone else runs on their own PC's
 connector. Server keys (module C) ask this through their port, per turn and for the list
 of people who get a server host.
 """
@@ -21,23 +22,26 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.projects import ProjectRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.group_access import GroupAccess
+    from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.rules_in_force import RulesInForce
     from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class ServerKeyUsers:
-    __slots__ = ("_access", "_group_access", "_projects", "_rules", "_users")
+    __slots__ = ("_access", "_group_access", "_installed", "_projects", "_rules", "_users")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
         users: UserRecords,
         projects: ProjectRecords,
         access: AccessControl,
         rules: RulesInForce,
+        installed: InstalledSettings,
         group_access: GroupAccess,
     ) -> None:
+        self._installed = installed
         self._users = users
         self._projects = projects
         self._access = access
@@ -57,8 +61,9 @@ class ServerKeyUsers:
     async def everyone(self) -> frozenset[UserId]:
         """Everyone who may use the keys in at least one project: who gets a server host."""
         found: set[UserId] = set()
+        approved = (await self._installed.current()).server_key_groups
         for project in await self._projects.list_by_ids(None):
-            groups = (await self._rules.of(project.id)).server_key_groups
+            groups = (await self._rules.of(project.id)).server_key_groups & approved
             for user_id in await self._group_access.people_in(project.id, groups) - found:
                 if await self.may_use(user_id, project.id):
                     found.add(user_id)

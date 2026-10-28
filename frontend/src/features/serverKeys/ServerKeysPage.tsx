@@ -19,7 +19,8 @@ import { budgetOf, changeKeyBudget, readServerKeys, revokeServerKey, type Server
 /**
  * Server keys (account administrators; ADR-0023, MA-C4, built provisionally): the
  * installation's API keys, write-only, each with its monthly budget and DMW's count of its
- * use; who has a "DMW server" because a project's settings name a group of theirs; and the
+ * use; who has a "DMW server" because a project names a group of theirs that administrators
+ * approved; and the
  * providers' own spend, where an admin key is set up (monitoring only).
  */
 export default function ServerKeysPage() {

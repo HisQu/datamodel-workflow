@@ -30,11 +30,15 @@
       "creator_curates": "Ersteller kuratiert",
       "member_project_limit": "Projektgrenze",
       "members_create_projects": "Mitglieder legen Projekte an",
-      "new_projects": "Regeln für neue Projekte"
+      "new_projects": "Regeln für neue Projekte",
+      "server_key_groups": "Gruppen für die Schlüssel des Servers"
     },
     "newProjects": "Neue Projekte beginnen mit",
     "newProjectsHint": "Jedes Projekt kann seine Regeln danach selbst ändern. Eine Änderung hier lässt bestehende Projekte, wie sie sind.",
     "none": "Die Installation hat noch keine Einstellungen.",
+    "serverKeyGroups": "Gruppen, die die bezahlten API-Schlüssel des Servers nutzen dürfen",
+    "serverKeyGroupsHint": "Projekte dürfen für die Schlüssel des Servers nur diese Gruppen nennen, und nur ihre Mitglieder laufen dort. Eine zurückgenommene Gruppe gilt sofort nicht mehr.",
+    "serverKeyGroupsNone": "Noch keine Gruppen der Installation. Lege zuerst unter Gruppen eine an.",
     "title": "Einstellungen der Installation"
   },
   "onlyAdministrators": "Nur Administratorinnen und Administratoren verwalten die Installation.",

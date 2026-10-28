@@ -104,6 +104,8 @@ class InstallationSettingsDocument(StoredDocument):
     member_project_limit: int | None
     creator_curates: bool
     new_projects: ProjectSettingsDocument
+    server_key_groups: list[uuid.UUID] = Field(default_factory=list)
+    """Absent from records made before the setting existed: no group approved (Q-SK-1)."""
     # Retired (ADR-0037 D2): the libraries new projects pinned before the DMW library was
     # built in. Records from then hold them; they are read and ignored, never written.
     new_project_libraries: list[uuid.UUID] = Field(default_factory=list)
@@ -116,6 +118,7 @@ class InstallationSettingsDocument(StoredDocument):
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectSettingsDocument.of(settings.new_projects),
+            server_key_groups=sorted(group.value for group in settings.server_key_groups),
         )
 
     def domain(self) -> InstallationSettings:
@@ -124,6 +127,7 @@ class InstallationSettingsDocument(StoredDocument):
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
+            server_key_groups=frozenset(GroupId(group) for group in self.server_key_groups),
         )
 
 

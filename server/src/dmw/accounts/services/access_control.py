@@ -163,7 +163,9 @@ class AccessControl:
             group_ids=await self._groups.group_ids_of(principal.user_id)
             if rules is not None
             else frozenset(),
-            rule_groups=rules.rule_groups() if rules is not None else None,
+            rule_groups=rules.rule_groups((await self._installed.current()).server_key_groups)
+            if rules is not None
+            else None,
             release_only=await self._release_only(principal, project_id),
         )
 

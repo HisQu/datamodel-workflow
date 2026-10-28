@@ -340,6 +340,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             projects=storage.projects,
             access=access,
             rules=rules,
+            installed=installed,
             group_access=group_access,
         ),
         registration=registration,

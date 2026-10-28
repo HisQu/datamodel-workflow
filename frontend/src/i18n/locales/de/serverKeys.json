@@ -15,7 +15,7 @@
   "geminiBilledOnly": "Nutze einen Schlüssel eines Cloud-Projekts mit Abrechnung. Kostenlose Schlüssel dürfen nicht anderen dienen; sie gehören in den eigenen Connector einer Person.",
   "hostOffline": "DMW-Server offline",
   "hostOnline": "DMW-Server online",
-  "hostsHint": "Eine Person bekommt einen DMW-Server, sobald die Einstellungen eines Projekts eine ihrer Gruppen unter „Wer die API-Schlüssel des Servers nutzen darf“ nennen. Er führt ihre Turns mit diesen Schlüsseln aus, solange ein Projekt das noch tut.",
+  "hostsHint": "Eine Person bekommt einen DMW-Server, sobald die Kontoadministration eine ihrer Gruppen freigibt (Administration › Installation) und ein Projekt sie unter „Wer die API-Schlüssel des Servers nutzen darf“ nennt. Er führt ihre Turns mit diesen Schlüsseln aus, solange ein Projekt das noch tut.",
   "hostsTitle": "DMW-Server",
   "intro": "API-Schlüssel, die der Server für Personen ohne Connector nutzt. Schlüssel werden verschlüsselt und nie wieder angezeigt. Wer sie nutzen darf, steht in den Einstellungen jedes Projekts; das Budget jedes Schlüssels begrenzt seine Nutzung.",
   "keyDetails": "…{{hint}} · {{models}} LLMs · hinzugefügt {{time}}",

@@ -117,11 +117,16 @@ Built provisionally, awaiting acceptance (MA-C4; Johannes, 2026-10-28).
 
 - **Managing keys:** `MANAGE_SERVER_KEYS` (installation), account administrators only.
   Members cannot be given it through `MemberPermissions`.
-- **Using keys:** the project rule `server_key_groups` names the project's own groups or
-  installation groups. `USE_SERVER_KEYS` (project) is a group-ruled action of module A's
-  one `can`: a member of the project whose groups, with those around them, meet the
-  named ones, whatever their role; not an account administrator as such. No group is named
-  by default. Project administrators set the rule, with a reason, as any rule (ST-1).
+- **Approving groups** (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading
+  standards"): account administrators decide which installation groups may use the paid keys
+  (the installation setting `server_key_groups`, with a reason), as organisations'
+  administrators control spending at OpenAI (projects), GitHub (spending controls) and Azure
+  (resource grants). No off switch.
+- **Using keys:** the project rule `server_key_groups` names approved groups only.
+  `USE_SERVER_KEYS` (project) is a group-ruled action of module A's one `can`: a member of
+  the project whose groups, with those around them, meet the named groups that are still
+  approved, whatever their role; not an account administrator as such. No group is named by
+  default. Project administrators set the rule, with a reason, as any rule (ST-1).
 - **Admission** asks module A per turn, through the port `ServerKeyUsers.may_use(causer,
   project)`: refused, the turn is `turn.rejected` with `permission_denied` and reason
   `not_a_server_key_user`, before any provider contact. The server host's own report and

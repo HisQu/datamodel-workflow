@@ -9114,7 +9114,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -9148,6 +9148,11 @@ export interface components {
             /** Members Create Projects */
             members_create_projects: boolean;
             new_projects: components["schemas"]["ProjectRulesBody"];
+            /**
+             * Server Key Groups
+             * @description The IDs of the installation groups account administrators approved for the server's paid API keys; projects name only these (Q-SK-1, built provisionally).
+             */
+            server_key_groups: string[];
         };
         /**
          * InstanceDataFacts
@@ -11585,7 +11590,7 @@ export interface components {
             release_roles: components["schemas"]["ProjectRole"][];
             /**
              * Server Key Groups
-             * @description The IDs of the groups whose members run agent turns here on the server's paid API keys: the project's own groups or installation groups (MA-C4, built provisionally).
+             * @description The IDs of the groups whose members run agent turns here on the server's paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built provisionally).
              */
             server_key_groups: string[];
         };

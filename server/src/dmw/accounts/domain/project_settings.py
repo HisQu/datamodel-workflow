@@ -90,9 +90,10 @@ class ProjectSettings:
     contributors and project administrators."""
     server_key_groups: frozenset[GroupId]
     """The groups whose members run their agent turns here on the server's paid API keys
-    (MA-C4; Johannes, 2026-10-28). Everyone else runs on their own PC's connector. The
-    project's own groups or installation groups; none by default. Built provisionally,
-    awaiting acceptance of ADR-0023."""
+    (MA-C4; Johannes, 2026-10-28). Everyone else runs on their own PC's connector. Only
+    groups the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1)
+    may be named, and only those count; none by default. Built provisionally, awaiting
+    acceptance of ADR-0023."""
     installation_merges_system_changes: bool
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
@@ -136,9 +137,14 @@ class ProjectSettings:
             }
         )
 
-    def rule_groups(self) -> Mapping[Action, frozenset[GroupId]]:
-        """The groups each group-ruled action's rule names (`permissions.GROUP_RULED_ACTIONS`)."""
-        return MappingProxyType({Action.USE_SERVER_KEYS: self.server_key_groups})
+    def rule_groups(
+        self, approved_server_key_groups: frozenset[GroupId]
+    ) -> Mapping[Action, frozenset[GroupId]]:
+        """The groups each group-ruled action's rule names (`permissions.GROUP_RULED_ACTIONS`),
+        as far as the installation approved them: a withdrawn approval counts at once."""
+        return MappingProxyType(
+            {Action.USE_SERVER_KEYS: self.server_key_groups & approved_server_key_groups}
+        )
 
     def admits_pins_from(self, project_id: ProjectId) -> bool:
         """Whether, as a library, this project may be pinned into `project_id` (JD-2)."""

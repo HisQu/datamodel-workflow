@@ -25,6 +25,7 @@ to set it up: [Server keys](/help/server-keys).
 - Who may create projects, and how many each member may create.
 - Whether a project's creator curates it at first.
 - The rules new projects start with.
+- Which groups may use the server's paid API keys ([Server keys](/help/server-keys)).
 
 Each change needs a reason, and the list of changes shows who made each, when and why.
 

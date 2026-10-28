@@ -73,8 +73,9 @@ class Action(StrEnum):
     provisionally). Account administrators only."""
     USE_SERVER_KEYS = "use_server_keys"
     """Run one's agent turns in the project on the server's paid API keys (MA-C4; Johannes,
-    2026-10-28): members of a group the project's rule `server_key_groups` names. Built
-    provisionally, awaiting acceptance of ADR-0023."""
+    2026-10-28): members of a group the project's rule `server_key_groups` names that
+    account administrators approved (Q-SK-1). Built provisionally, awaiting acceptance of
+    ADR-0023."""
 
 
 class ResourceKind(StrEnum):

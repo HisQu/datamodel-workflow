@@ -15,7 +15,7 @@
   "geminiBilledOnly": "Use a key of a Cloud project with billing. Free-tier keys may not serve other people; they belong in a person's own connector.",
   "hostOffline": "DMW server offline",
   "hostOnline": "DMW server online",
-  "hostsHint": "A person gets a DMW server once a project's settings name a group of theirs under \"Who may use the server's API keys\". It runs their turns on these keys while a project still does.",
+  "hostsHint": "A person gets a DMW server once an account administrator approves a group of theirs (Administration › Installation) and a project names it under \"Who may use the server's API keys\". It runs their turns on these keys while a project still does.",
   "hostsTitle": "DMW servers",
   "intro": "API keys the server uses for people without a connector. Keys are encrypted and never shown again. Who may use them is set in each project's settings; each key's budget caps its use.",
   "keyDetails": "…{{hint}} · {{models}} LLMs · added {{time}}",

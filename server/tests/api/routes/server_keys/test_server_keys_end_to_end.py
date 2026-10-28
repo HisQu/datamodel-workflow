@@ -1,8 +1,9 @@
-"""Server keys end to end (ADR-0023, MA-C4, built provisionally): a project names a group
-for the server's keys and an administrator adds a key; the group member's "DMW server" host
-runs a Thread's turn through the real GTA (`completion.tool_loop`) against a fictional
-provider and DMW's MCP endpoint; the key's budget stops the next turn; leaving the group
-takes the host offline; and a canary key never shows up anywhere it must not.
+"""Server keys end to end (ADR-0023, MA-C4, built provisionally): an account administrator
+approves a group for the server's keys, a project names it, and an administrator adds a key;
+the group member's "DMW server" host runs a Thread's turn through the real GTA
+(`completion.tool_loop`) against a fictional provider and DMW's MCP endpoint; the key's budget
+stops the next turn; leaving the group takes the host offline; and a canary key never shows
+up anywhere it must not.
 
 The server runs the pinned GTA through `uv tool run` (it needs uv and SSH access to
 HisQu/GTA, as the connector's tests do), under uvicorn on a free local port, so GTA can
@@ -299,6 +300,26 @@ def _name_server_key_groups(
     )
 
 
+def _approve_server_key_groups(
+    client: httpx2.Client, headers: dict[str, str], groups: list[str]
+) -> None:
+    """An account administrator approves the groups for the server's keys (Q-SK-1)."""
+    path = "/api/accounts/installation-settings"
+    records = client.get(path, headers=headers).json()
+    assert isinstance(records, list)
+    current = at(records, -1, "settings")
+    assert isinstance(current, dict)
+    approved = client.put(
+        path,
+        json={
+            "settings": {**current, "server_key_groups": groups},
+            "reason": "Fictional: the research group's key users.",
+        },
+        headers=headers,
+    )
+    assert approved.status_code == 200, approved.text
+
+
 def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # noqa: PLR0915
     live: tuple[httpx2.Client, DmwSettings], capture: Capture
 ) -> None:
@@ -314,9 +335,7 @@ def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         )
         group = _ok(
             client.post(
-                f"/api/projects/{world.project_id}/groups",
-                json={"name": "Fictional key users"},
-                headers=headers,
+                "/api/accounts/groups", json={"name": "Fictional key users"}, headers=headers
             ),
             201,
         )
@@ -326,6 +345,7 @@ def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
             headers=headers,
         )
         assert added.status_code == 204, added.text
+        _approve_server_key_groups(client, headers, [str(group["group_id"])])
         _name_server_key_groups(client, headers, world.project_id, [str(group["group_id"])])
 
         key = _ok(

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.groups import check_nameable, with_enclosing_groups, with_inner_groups
+from dmw.accounts.domain.groups import check_approvable, with_enclosing_groups, with_inner_groups
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -72,15 +72,12 @@ class GroupAccess:
         groups = {group.id: group for group in await self._groups.list_installation_groups()}
         return with_enclosing_groups(direct, groups)
 
-    async def require_nameable(
-        self, project_id: ProjectId | None, group_ids: Iterable[GroupId]
-    ) -> None:
-        """Refuse groups a project's rule may not name (`check_nameable`); `project_id`
-        None for the rules new projects start with."""
+    async def require_approvable(self, group_ids: Iterable[GroupId]) -> None:
+        """Refuse groups that can't be approved for the server's keys (`check_approvable`)."""
         named = list(group_ids)
         if named:
             found = {group.id: group for group in await self._groups.list_by_ids(named)}
-            check_nameable(named, found, project_id)
+            check_approvable(named, found)
 
     async def _grants_reaching(self, user_id: UserId) -> list[GroupGrant]:
         reaching = await self.group_ids_of(user_id)

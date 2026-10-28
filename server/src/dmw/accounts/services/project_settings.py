@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.groups import check_approved
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
@@ -119,7 +120,8 @@ class ProjectSettingsService:
                 field="settings", rule="changed", message="The rules already have these values."
             )
         if ProjectRuleName.SERVER_KEY_GROUPS in changed:
-            await self._group_access.require_nameable(project_id, settings.server_key_groups)
+            approved = (await self._installed.current()).server_key_groups
+            check_approved(settings.server_key_groups, approved)
         await self._history.settings_recorded(
             project_id,
             ProjectSettingsChange(settings=settings, changed=changed, reason=reason),
