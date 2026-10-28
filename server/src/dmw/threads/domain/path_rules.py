@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.threads.domain.entries import HostingChangedPayload, ThreadEntry
-    from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn
+    from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn, StepProgress
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
     from dmw.threads.protocol.turns import TurnOutcome
@@ -100,6 +100,9 @@ def apply_hosting(header: FoldHeader, payload: HostingChangedPayload) -> bool:
     return went_live
 
 
+_RUN_TO_SPENT: Final = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
+
+
 @dataclass(slots=True)
 class FoldHeader:
     """The mutable header of a path view while folding."""
@@ -123,6 +126,13 @@ class FoldHeader:
     last_turn_outcome: TurnOutcome | None = None
     run_to: str | None = None
     """The step the host runs the Workflow to (`run_to`), until it settles."""
+
+    def spend_run_to(self, steps: Mapping[str, StepProgress]) -> None:
+        """A run to a step ends once that step is done or skipped (F100): a later rerun of an
+        earlier step reopens it, but doesn't start the run again."""
+        target = steps.get(self.run_to) if self.run_to is not None else None
+        if target is not None and target.state in _RUN_TO_SPENT:
+            self.run_to = None
 
 
 def output_value_kind(structured: StructuredOutput) -> ValueKind:

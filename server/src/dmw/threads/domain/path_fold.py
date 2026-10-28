@@ -30,7 +30,6 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.human_answers import answer_outputs
 from dmw.threads.domain.lifecycles import (
     StepProgressEvent,
-    StepProgressState,
     ThreadEvent,
     ThreadState,
 )
@@ -69,9 +68,6 @@ from dmw.threads.protocol.turns import (
 if TYPE_CHECKING:
     from dmw.threads.domain.entries import KeptInputChange, ThreadEntry
     from dmw.threads.domain.path_types import WorkflowOutline
-
-
-_RUN_TO_SPENT = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
 
 
 @dataclass(slots=True)
@@ -451,14 +447,8 @@ class _Fold:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A workflow event lacks its step key.")
 
     def _entry_applied(self, number: int) -> None:
-        """The entry is the last one read. A run to a step ends once that step is done or
-        skipped (F100): a later rerun of an earlier step reopens it, but doesn't start the
-        run again."""
-        header = self.header
-        header.last_number = number
-        target = self.progress.steps.get(header.run_to) if header.run_to is not None else None
-        if target is not None and target.state in _RUN_TO_SPENT:
-            header.run_to = None
+        self.header.last_number = number
+        self.header.spend_run_to(self.progress.steps)
 
     def _superseded(self, request_entry: int) -> None:
         """The rerun withdraws the waiting request: the step is not due until the rerun
