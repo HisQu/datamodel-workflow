@@ -28,10 +28,9 @@ function Command({ text }: { text: string }) {
 
 /**
  * A step that did not run because its tool version waits for the PC owner's approval
- * (web-app.md WA-3): which version, that only the owner approves it, on that PC, how, and
- * then back to the failed step, which runs it again (OW-08). The host may have their connector
- * open its own approval page on that PC, through the server (F85); opening it approves nothing,
- * and the web app does not offer to.
+ * (web-app.md WA-3): one sentence, then the owner's way, opening the approval page on that PC
+ * through the server (F85), and back to the failed step, which runs it again (OW-08). The
+ * version and the terminal's way are the backup (F47, P-F), folded away. Nothing here approves.
  */
 export default function ToolApprovalNotice({ approval, onReturnToStep, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
@@ -51,21 +50,21 @@ export default function ToolApprovalNotice({ approval, onReturnToStep, hostConne
             />
           </div>
         )}
-        <p className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-          {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
-          <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
-        </p>
-        <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.inTerminal")}</p>
-        <Command text={approval.connectorCommand} />
-        <p className="mt-2 text-xs">{t("threads.toolApproval.withConfig")}</p>
-        <p className="mt-2 text-xs">{t("threads.toolApproval.inCheckout")}</p>
-        <Command text={approval.approveCommand} />
-        <p className="mt-3 text-xs">{t("threads.toolApproval.answer")}</p>
         {onReturnToStep === null ? null : (
           <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={onReturnToStep}>
             {t("threads.toolApproval.returnToStep")}
           </AppButton>
         )}
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer">{t("threads.toolApproval.useCommand")}</summary>
+          <p className="mt-2 flex flex-wrap items-center gap-1">
+            {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
+            <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
+          </p>
+          <p className="mt-2">{t("threads.toolApproval.inTerminal")}</p>
+          <Command text={approval.connectorCommand} />
+          <p className="mt-2">{t("threads.toolApproval.answer")}</p>
+        </details>
       </StatusMessage>
     </div>
   );

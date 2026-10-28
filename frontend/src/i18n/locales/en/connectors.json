@@ -45,6 +45,7 @@
     "hideDetails": "Hide details",
     "intro": "Your PC runs the agents of your Threads, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
+    "loadFailed": "Your PC list couldn't be loaded",
     "neverSeen": "Not connected yet",
     "noPc": "No PC is connected to your account yet.",
     "online": "Connected",
