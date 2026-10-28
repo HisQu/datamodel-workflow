@@ -46,7 +46,9 @@ interface WorkflowEditorProps {
   base: WorkflowBase;
   process: LoadedProcess;
   options: AuthoringOptions;
-  onClose: () => void;
+  /** Leaves edit mode on the Workflow page. Without it there is nothing to close: embedded
+   * in a person step, the step owns finishing the edit (OW-11). */
+  onClose?: () => void;
 }
 
 type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null };
@@ -184,7 +186,9 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
         <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
           {t("workflows.edit.discard")}
         </AppButton>
-        <AppButton variant="secondary" size="sm" onClick={() => { requestClose(onClose, true); }}>{t("workflows.edit.close")}</AppButton>
+        {onClose === undefined ? null : (
+          <AppButton variant="secondary" size="sm" onClick={() => { requestClose(onClose, true); }}>{t("workflows.edit.close")}</AppButton>
+        )}
       </div>
       <p className="app-text-muted min-h-[1.25rem] text-xs" role="status" aria-live="polite">{message}</p>
       <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
