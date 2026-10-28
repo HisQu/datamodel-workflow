@@ -1,6 +1,6 @@
 {
   "account": {
-    "connectors": "Connectors",
+    "connectors": "Connect this PC",
     "open": "Account menu of {{name}}",
     "preferences": "Personal preferences",
     "profile": "Profile and account"

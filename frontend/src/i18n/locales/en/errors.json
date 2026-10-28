@@ -50,7 +50,7 @@
       "title": "Connector busy"
     },
     "connector_limit_reached": {
-      "message": "Your account has as many active connectors as it may have. Revoke one you no longer use under Profile → Connectors, then approve again.",
+      "message": "Your account has as many active connectors as it may have. Revoke one you no longer use under Profile → Connect this PC, then approve again.",
       "title": "Too many connectors"
     },
     "connector_lost": {

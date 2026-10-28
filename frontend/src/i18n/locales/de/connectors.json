@@ -8,7 +8,8 @@
   "connect": {
     "download": "DMW Connector herunterladen und installieren",
     "enterCode": "Den angezeigten Code eingeben",
-    "open": "Ihn öffnen"
+    "open": "Ihn öffnen",
+    "useCommand": "Stattdessen einen Befehl verwenden"
   },
   "device": {
     "keyFingerprint": "Schlüssel-Fingerabdruck",
@@ -18,11 +19,13 @@
   },
   "download": {
     "button": "DMW Connector {{version}} für {{system}} herunterladen ({{size}} MB)",
-    "connect": "Diesen PC verbinden",
+    "connect": "DMW Connector öffnen",
     "linuxNote": "Erlauben Sie nach dem Herunterladen, die Datei als Programm auszuführen.",
     "macNote": "Nicht von Apple signiert: macOS blockiert ihn beim ersten Mal. Öffnen Sie Systemeinstellungen › Datenschutz & Sicherheit und wählen Sie Trotzdem öffnen.",
-    "none": "Fragen Sie Ihre Administration nach dem DMW Connector.",
-    "noneForSystem": "Für dieses System gibt es noch kein Installationsprogramm. Nutzen Sie den Befehl unten in einem Terminal.",
+    "none": "Dieser Server bietet noch kein Installationsprogramm an.",
+    "noneAdministrator": "Legen Sie eine Connector-Version in seinen Release-Ordner (threads.connector_hub.release_folder).",
+    "noneForSystem": "Für dieses System gibt es noch kein Installationsprogramm. Verwenden Sie stattdessen unten einen Befehl.",
+    "noneMember": "Bitten Sie Ihre Administration, eines bereitzustellen.",
     "nothingOpened": "Nichts geöffnet? Installieren Sie zuerst den DMW Connector und versuchen Sie es dann erneut.",
     "otherSystems": "Andere Systeme:",
     "windowsNote": "Noch nicht signiert: Windows meldet „Der Computer wurde durch Windows geschützt“. Wählen Sie Weitere Informationen, dann Trotzdem ausführen. Er wird nur für Sie installiert, ohne Administratorrechte."
@@ -30,7 +33,7 @@
   "explanation": {
     "keysStay": "Anmeldungen und API-Schlüssel bleiben auf diesem PC. Sie erreichen den DMW-Server nie in lesbarer Form.",
     "limits": "Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, legt die Konfiguration des Connectors auf diesem PC fest.",
-    "revoke": "Sie können einen Connector jederzeit unter Profil → Connectors widerrufen. Er kann sich dann nicht mehr verbinden.",
+    "revoke": "Sie können einen Connector jederzeit unter Profil → Diesen PC verbinden widerrufen. Er kann sich dann nicht mehr verbinden.",
     "runsAgents": "Ein Connector ist ein kleines Programm auf einem PC. Sobald er mit Ihrem Konto gekoppelt ist, schickt DMW ihm Arbeit aus Threads, und er führt KI-Agenten auf diesem PC aus.",
     "title": "Was ein Connector tut",
     "usesSubscriptions": "Er arbeitet mit den Agent-Anmeldungen, Abonnements und API-Schlüsseln der Person, die ihn auf diesem PC eingerichtet hat. Nutzung und Kosten gehen also zu deren Lasten."
@@ -43,7 +46,7 @@
     "intro": "Ihr PC führt die Agenten Ihrer Threads aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
     "neverSeen": "Noch nicht verbunden",
-    "noPc": "Dieser PC ist nicht verbunden",
+    "noPc": "Mit Ihrem Konto ist noch kein PC verbunden.",
     "online": "Verbunden",
     "pairedAt": "Gekoppelt",
     "revoke": "Widerrufen",
@@ -53,7 +56,7 @@
     "revoking": "Wird widerrufen …",
     "startOn": "Starten Sie den DMW Connector auf {{pc}}.",
     "thisPc": "Dieser PC",
-    "title": "Connectors",
+    "title": "Diesen PC verbinden",
     "yourPcs": "Ihre PCs"
   },
   "models": {
@@ -186,7 +189,7 @@
     },
     "button": {
       "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur für die Gruppen, die ein Projekt in seinen Einstellungen nennt. Bitten Sie die Projektadministration, Sie aufzunehmen, oder verbinden Sie Ihren PC.",
-      "label": "Ihren PC verbinden",
+      "label": "Diesen PC verbinden",
       "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
     },
     "check": "Erneut prüfen",

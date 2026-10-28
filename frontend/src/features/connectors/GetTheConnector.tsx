@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readConnectorDownloads } from "../../api/connectorReleasesApi";
 import { readConnectorServerAddress } from "../../api/connectorsApi";
+import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
 import { browserSystem, connectorPairingLink, downloadFor } from "./connectorLinks";
@@ -13,21 +15,23 @@ function systemName(os: string, arch: string): string {
   return `${SYSTEM_NAMES[os] ?? os}${os === "darwin" ? (arch === "aarch64" ? " (Apple Silicon)" : " (Intel)") : ""}`;
 }
 
-/** How long "Connect this PC" waits for the app to take the focus before it offers the other ways. */
+/** How long "Open DMW Connector" waits for the app to take the focus before it offers the other ways. */
 const APP_LINK_WAIT_MILLISECONDS = 2_000;
 
 /**
  * Getting the connector without a console (F47, O-5): the installer for this browser's system
  * from this server's release channel (`threads.connector_hub.release_folder`, its links on the
  * server's public address). The SHA-256 is shown beside it (trust on first use, CI-9), and the
- * one warning an unsigned build meets on that system. Without a release, the administrator is
- * the way (D-03).
+ * one warning an unsigned build meets on that system. Without a release, it says so in one line
+ * with the next step, the administrator's (D-03, TR-A1-01); a list that couldn't be read says
+ * that, never an empty step.
  */
 export default function GetTheConnector() {
   const { t } = useTranslation();
+  const { session } = useSession();
   const loadDownloads = useCallback((signal: AbortSignal) => readConnectorDownloads(signal), []);
-  const downloads = useLoad(loadDownloads).state;
-  if (downloads.status !== "loaded") return null;
+  const { state: downloads, reload } = useLoad(loadDownloads);
+  if (downloads.status !== "loaded") return <LoadStatus state={downloads} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const { version } = downloads.value;
   const offered = downloads.value.downloads;
   const system = browserSystem(navigator.userAgent);
@@ -35,7 +39,12 @@ export default function GetTheConnector() {
   const others = offered.filter((download) => download !== chosen);
 
   if (version === null || offered.length === 0) {
-    return <p className="app-text-muted text-sm">{t("connectors.download.none")}</p>;
+    const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
+    return (
+      <p className="app-text text-sm">
+        {t("connectors.download.none")} {t(isAdministrator ? "connectors.download.noneAdministrator" : "connectors.download.noneMember")}
+      </p>
+    );
   }
   return (
     <div className="space-y-3">
@@ -66,7 +75,7 @@ export default function GetTheConnector() {
 }
 
 /**
- * Before pairing, no connection to the PC exists to ask through (F85), so "Connect this PC"
+ * Before pairing, no connection to the PC exists to ask through (F85), so "Open DMW Connector"
  * tries the app's link. Whether an app answered can't be known; a page that keeps the focus
  * for two seconds only adds the other ways, as Zoom, Slack and Teams do. It never claims the
  * app is there. Without a server address to pair with, there is nothing to offer.
