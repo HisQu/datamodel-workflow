@@ -30,11 +30,12 @@ export async function applyHostingChoice(thread: ThreadOverview, choice: Hosting
 }
 
 /**
- * Your own saved Thread runs where the server says. `false` when it can't without your
- * choice; the Thread then stays saved.
+ * Your own saved Thread runs where the server says: on `connectorId` when its start chose that
+ * PC (F106), with the route it chose. `false` when it can't without your choice; the Thread
+ * then stays saved.
  */
-export async function runOnOwnConnector(threadId: string): Promise<boolean> {
-  const [thread, host] = await Promise.all([readThread(threadId), readAutomaticHost(threadId)]);
+export async function runOnOwnConnector(threadId: string, connectorId: string | null = null): Promise<boolean> {
+  const [thread, host] = await Promise.all([readThread(threadId), readAutomaticHost(threadId, undefined, connectorId)]);
   if (thread.state !== "saved" || host === null) return false;
   if (host.settings !== null) {
     await changeThreadSettings(thread.threadId, thread.lastEntryNumber, host.settings, thread.bindings);

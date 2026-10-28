@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -107,7 +108,8 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
 function RouteFields({ threadId, connector: listed, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
   // The PC's report and the route options, read together with the picker's and renewed with its Refresh.
-  const { state: optionsState, refresh, reload } = useLlmChoices(threadId, [listed.connectorId], null);
+  const optionsOf = useCallback((connectorId: string, signal: AbortSignal) => listRouteOptions(threadId, connectorId, signal), [threadId]);
+  const { state: optionsState, refresh, reload } = useLlmChoices([listed.connectorId], optionsOf);
   const loaded = optionsState.status === "loaded" ? optionsState.value[0] : undefined;
   const connector = loaded?.connector ?? listed;
   const choices = routeChoicesOf(connector);

@@ -8,6 +8,7 @@ import { notifyThreadListChanged } from "../data/threadListEvents";
 import { entryBindings } from "./run/entrySelection";
 import { keepPreparedAnswer } from "./preparedAnswer";
 import type { ThreadSubject } from "./threadIntent";
+import { startRoutesOf, type StartRouteDraft } from "../llmChoice/startRouteDraft";
 
 /**
  * The preparation's Start, and the only code that creates Threads (WA-11, the `thread-start`
@@ -26,6 +27,8 @@ export interface RunStart {
   readonly entries: readonly ThreadSubject[];
   /** Values for the Workflow's inputs, by exposed name or destination (ADR-0032 D7, built provisionally). */
   readonly inputValues?: Readonly<Record<string, unknown>>;
+  /** The LLMs the start chose (F106, TR-A2-04): sent so the first agent step runs on them. */
+  readonly routes?: StartRouteDraft | null;
   readonly requestKey: string;
 }
 
@@ -41,6 +44,7 @@ export async function startRun(start: RunStart): Promise<ThreadOverview> {
     },
     clientRequestId: start.requestKey,
     inputValues: start.inputValues,
+    routes: start.routes === undefined || start.routes === null ? null : startRoutesOf(start.routes),
   });
   notifyThreadListChanged();
   return thread;

@@ -104,9 +104,11 @@ export interface StartThreadRequest {
    * when not empty.
    */
   readonly inputValues?: Readonly<Record<string, unknown>>;
+  /** The LLM routes the start chose (F106): the Thread's default and agent steps' own, over the server's default settings. */
+  readonly routes?: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>> } | null;
 }
 
-/** Start a Thread with the server's default settings; the host picks a route on attach. */
+/** Start a Thread with the server's default settings and the routes the start chose, if any; without them the host picks a route on attach. */
 export function startThread(request: StartThreadRequest): Promise<ThreadOverview> {
   const body = {
     title: fitThreadTitle(request.title),
@@ -122,6 +124,7 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
       ...body,
       bindings: { ...body.bindings, selection: request.bindings.selection?.length ? request.bindings.selection : undefined, context_outputs: request.bindings.context_outputs?.length ? request.bindings.context_outputs : undefined },
       input_values: request.inputValues !== undefined && Object.keys(request.inputValues).length > 0 ? request.inputValues : undefined,
+      routes: request.routes ?? undefined,
     }),
     decodeResponse: decodeThreadOverview,
   });

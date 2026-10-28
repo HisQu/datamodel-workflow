@@ -1,5 +1,5 @@
 import type { ApiSchema } from "../apiSchema";
-import { jsonBody, requestJson } from "../http/httpClient";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readObject, readString } from "../http/jsonDecoding";
 import { readThreadEntry, readThreadSettings, type AgentRoute, type ApiKeyRoute, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import { decodeRoute } from "./routeOptions";
@@ -36,10 +36,11 @@ export interface AutomaticHost {
   readonly settings: ThreadSettings | null;
 }
 
-export function readAutomaticHost(threadId: string, signal?: AbortSignal): Promise<AutomaticHost | null> {
+/** `connectorId`: run on that connector of yours, as the start chose it (F106); else the server picks. */
+export function readAutomaticHost(threadId: string, signal?: AbortSignal, connectorId: string | null = null): Promise<AutomaticHost | null> {
   return requestJson({
     method: "GET",
-    path: threadPath(threadId, "/automatic-host"),
+    path: connectorId === null ? threadPath(threadId, "/automatic-host") : withQuery(threadPath(threadId, "/automatic-host"), { connector_id: connectorId }),
     signal,
     decodeResponse: (body) => {
       if (body === null) return null;

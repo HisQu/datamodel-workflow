@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { requestJson, withQuery } from "../http/httpClient";
+import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
   JsonContractError,
@@ -111,17 +111,46 @@ export function listRouteOptions(threadId: string, connectorId: string, signal?:
     method: "GET",
     path: withQuery(`/threads/${encodeURIComponent(threadId)}/route-options`, stepKey === null ? { connector_id: connectorId } : { connector_id: connectorId, step_key: stepKey }),
     signal,
-    decodeResponse: (body) => {
-      const listing = readObject(body, "route options");
-      return {
-        reportReceivedAt: readNullableString(listing, "report_received_at"),
-        overridesUsed: readArray(listing["overrides_used"], "overrides used", (item) => readString({ item }, "item")),
-        options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
-        workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
-        suggestedPermissionProfile: readString(listing, "suggested_permission_profile"),
-      };
-    },
+    decodeResponse: decodeListing,
   });
+}
+
+/** What a start would run with: its Workflow, the content version it binds and the routes chosen so far. */
+export interface StartRouteQuestion {
+  readonly projectId: string;
+  readonly workflow: string;
+  readonly contentVersion: string;
+  /** The routes chosen so far: steps with their own leave the default's fit. */
+  readonly routes: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>> } | null;
+}
+
+/** The same before a Thread exists (F106, TR-A2-04): for a start of the Workflow, so its LLMs are chosen before it runs. */
+export function listStartRouteOptions(question: StartRouteQuestion, connectorId: string, signal?: AbortSignal, stepKey: string | null = null): Promise<RouteOptionListing> {
+  const body = {
+    workflow: question.workflow,
+    content_version: question.contentVersion,
+    connector_id: connectorId,
+    step_key: stepKey,
+    routes: question.routes === null ? null : { route: question.routes.route, step_routes: { ...question.routes.step_routes } },
+  } satisfies ApiSchema<"StartRouteOptionsBody">;
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(question.projectId)}/route-options`,
+    body: jsonBody(body),
+    signal,
+    decodeResponse: decodeListing,
+  });
+}
+
+function decodeListing(body: unknown): RouteOptionListing {
+  const listing = readObject(body, "route options");
+  return {
+    reportReceivedAt: readNullableString(listing, "report_received_at"),
+    overridesUsed: readArray(listing["overrides_used"], "overrides used", (item) => readString({ item }, "item")),
+    options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
+    workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
+    suggestedPermissionProfile: readString(listing, "suggested_permission_profile"),
+  };
 }
 
 function decodeRouteOption(option: JsonObject): RouteOption {

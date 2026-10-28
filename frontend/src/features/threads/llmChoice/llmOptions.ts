@@ -1,8 +1,11 @@
 import type { TFunction } from "i18next";
+import type { RunsWith } from "../../../api/content/stepPlans";
+import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort } from "../../../api/connectorStatus";
 import type { RouteOptionListing } from "../../../api/threads/routeOptions";
 import type { StarredLlm } from "../../../api/userPreferencesApi";
+import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
 import { routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
 
 /**
@@ -131,4 +134,9 @@ export function offeredOn(route: TurnRoute, connector: ListedConnector | undefin
   const choice = routeChoicesOf(connector).find((candidate) => candidate.kind === route.kind && candidate.id === (route.kind === "agent" ? route.agent_id : route.route_id));
   if (choice === undefined || choice.unavailableBecause !== null) return false;
   return route.model_id === null || choice.models.some((model) => model.modelId === route.model_id);
+}
+
+/** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */
+export function picksLlm(runsWith: RunsWith): boolean {
+  return resolvePresentation(lineageOf({ type: runsWith.routeType, many: false, segmentType: null, holds: [] }, []), "pick")?.presentation.view === "llmRoute";
 }

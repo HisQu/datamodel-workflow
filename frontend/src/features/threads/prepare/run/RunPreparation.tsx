@@ -23,6 +23,9 @@ import StartPlan from "./StartPlan";
 import { startBlockers } from "./startBlockers";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
+import { StartRoutes } from "../../llmChoice/StartRoutes";
+import { StartRoutesContext } from "../../llmChoice/startRoutesContext";
+import type { StartRouteDraft } from "../../llmChoice/startRouteDraft";
 
 /** A project before its first change set: no content version, so no Workflows; a free Thread opens the content. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
@@ -105,6 +108,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // Values given for one Workflow's inputs: another Workflow starts empty.
   const [given, setGiven] = useState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>({ forItem: null, values: NO_VALUES });
   const values = given.forItem === pickedItem ? given.values : NO_VALUES;
+  // The LLMs chosen for one Workflow (F106, TR-A2-04): another Workflow's steps start over.
+  const [chosenRoutes, setChosenRoutes] = useState<{ readonly forItem: string | null; readonly draft: StartRouteDraft } | null>(null);
+  const routeDraft = chosenRoutes?.forItem === pickedItem ? chosenRoutes.draft : null;
+  const onRouteDraftChange = useCallback((draft: StartRouteDraft) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem]);
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow"), by item:
   // at another content version it has another exact version.
@@ -160,13 +167,17 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         corpusVersion,
         entries: boundEntries,
         inputValues: workflow === null ? NO_VALUES : values,
+        routes: workflow === null ? null : routeDraft,
         requestKey,
       });
-      onStarted(thread.threadId);
+      onStarted(thread.threadId, workflow === null ? undefined : routeDraft?.connectorId);
     });
   };
 
+  const routes = workflow === null || contentVersion === null ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting };
+
   return (
+    <StartRoutesContext.Provider value={routes}>
     <div className="space-y-5">
       <WorkflowChoice listing={listing.value === null ? null : { ...listing.value, workflows }} workflow={workflow} cameWithWorkflow={intent.workflow !== null} requestKey={requestKey} disabled={starting} onPick={pick} />
       <div ref={inputsRef} tabIndex={-1} className="space-y-5 outline-none">
@@ -197,6 +208,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         {t("threads.prepare.run.title", { title })} {corpusName === null ? null : t("threads.prepare.run.corpus", { corpus: corpusName })}{" "}
         {t("threads.prepare.run.hostHint")}
       </p>
+      <StartRoutes />
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
@@ -205,5 +217,6 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         </AppButton>
       </div>
     </div>
+    </StartRoutesContext.Provider>
   );
 }

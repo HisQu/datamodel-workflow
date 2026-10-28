@@ -8,6 +8,7 @@ import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInpu
 import { namesText } from "../../stepPlans/planText";
 import StepReadiness from "../../stepPlans/StepReadiness";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
+import { StartStepRoute } from "../../llmChoice/StartRoutes";
 import type { PreparedStartState } from "./usePreparedStart";
 
 interface StartPlanProps {
@@ -45,6 +46,7 @@ export default function StartPlan({ state, values, onValuesChange, disabled }: S
               <StepKindMark kind={plan.stepKind} />
               <ReadinessChip plan={plan} stepName={stepName} />
             </div>
+            <StartStepRoute plan={plan} />
             <PlannedInputsList
               prompt={plan.prompt}
               inputs={plan.inputs}

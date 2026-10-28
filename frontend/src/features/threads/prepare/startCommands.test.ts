@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { requestTurn, startThread } from "../../../api/threads/threadsApi";
-import { startEdit, startKeepMemory } from "./startCommands";
+import { startEdit, startKeepMemory, startRun } from "./startCommands";
 
 vi.mock("../../../api/threads/threadsApi", async () => ({
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending", merge: "pending" } }),
@@ -28,4 +28,12 @@ it("starts a memory's own Thread and asks its keep step with the passages and th
     clientRequestId: "key-2-keep",
     inputValues: { passages: JSON.stringify([{ entry: "thread-1#4", quote: "x", occurrence: 1 }]), origin: "thread-1" },
   });
+});
+
+// Spec: F106 with TR-A2-04: the LLMs chosen before Start go with the start, so the first agent step runs on them.
+it("sends the LLMs the start chose with the start", async () => {
+  const route = { kind: "agent", agent_id: "codex", model_id: "fictional-large", reasoning_effort: "high" } as const;
+  const own = { kind: "agent", agent_id: "codex", model_id: "fictional-small" } as const;
+  await startRun({ projectId: "p", title: "Tag places", workflow: "tag@1", contentVersion: "c1", corpusVersion: null, entries: [], routes: { connectorId: "pc-a", route, stepRoutes: { tag: own } }, requestKey: "key-3" });
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "tag@1", routes: { route, step_routes: { tag: own } } }));
 });
