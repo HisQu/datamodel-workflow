@@ -1232,3 +1232,8 @@ LLM stops the step and offers the picker; stars follow the LLM on its route), an
 On what tonight's build leads to:
 
 > As soon as we have DMW v2 first full nightly we ll be able to fully develop the DMW inside itself :)
+
+On F90, tabs and docking (the proposal recommended Design B: one window, a memory router per tab behind the
+workspace owner, FlexLayout first and dockview as fallback behind one adapter, after a one-day trial build):
+
+> For F90 i just don't want a bunch of super complex code added it would be best if we had a component we can reuse and make our own and rely on it with little to no maintainance
