@@ -101,7 +101,8 @@ export function useSuggestionSources(query: SuggestionQuery | null, projectId: s
   };
 }
 
-const SEARCHABLE_WORD = /^[\p{L}\p{N}]{2,}$/u;
+/** A typed word worth searching: letters and digits, joined as item names join them (`annotate-segments`, `list_witnesses`). */
+const SEARCHABLE_WORD = /^[\p{L}\p{N}][\p{L}\p{N}_-]+$/u;
 
 /** The library's items of `kinds` that `word` finds, or by name without one: what the composer matches as the writer types. */
 function libraryItems(projectId: string, kinds: readonly LibraryKind[], signal: AbortSignal, word = ""): Promise<readonly Suggestion[]> {
