@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// P-I, the mechanical form (F94): the main pages, opened headless on fictional data, show no raw
+// IDs, hashes or URNs in their visible text. `visible-ids-baseline.json` lists what pages show
+// today, by `<page> <kind>`, each with its count and reason; it only shrinks (AGENTS.md,
+// ratchet-baselines). The fictional world comes from `just check-visible-ids`, which stages it,
+// serves the app and runs this with its plan; never the owner's browser or data.
+//
+//   node scripts/check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]
+//
+// The plan names the session cookie and the pages: `{"cookie": "name=value", "pages": [[name, path]]}`.
+/* global document -- the functions passed to page.evaluate and page.waitForFunction run in the page */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { compareWithBaseline, rawIdentifiers } from "./visibleIds.mjs";
+
+const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "visible-ids-baseline.json");
+const [origin, planFile, ...options] = process.argv.slice(2);
+if (origin === undefined || planFile === undefined) {
+  console.error("Usage: check-visible-ids.mjs <web origin> <plan.json> [--shots <folder>] [--list]");
+  process.exit(2);
+}
+const shots = options.includes("--shots") ? options[options.indexOf("--shots") + 1] : undefined;
+const plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
+const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
+const [cookieName, cookieValue] = plan.cookie.split("=");
+if (shots !== undefined) fs.mkdirSync(shots, { recursive: true });
+
+// The browser Playwright installed for this version; CHECK_CHROMIUM names another (the server
+// refuses unknown DMW_ variables, and the world passes its environment on).
+const chromiumPath = process.env.CHECK_CHROMIUM;
+const browser = await chromium.launch({ headless: true, ...(chromiumPath ? { executablePath: chromiumPath } : {}) });
+const found = new Map();
+const broken = [];
+try {
+  for (const language of shots === undefined ? ["en"] : ["en", "de"]) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
+    await context.addCookies([{ name: cookieName, value: cookieValue, url: origin }]);
+    const page = await context.newPage();
+    page.on("pageerror", (error) => { broken.push(`${language}: ${error.message}`); });
+    for (const [name, address] of plan.pages) {
+      await page.goto(origin + address);
+      await page.waitForLoadState("networkidle");
+      // Read a page only once it shows its data: no loading indicator left, then a moment to settle.
+      try {
+        await page.waitForFunction(() => document.querySelector(".app-loading-indicator") === null, null, { timeout: 15000 });
+      } catch {
+        broken.push(`${language}: ${name} still loading after 15 s`);
+      }
+      await page.waitForTimeout(1000);
+      if (shots !== undefined) await page.screenshot({ path: path.join(shots, `${name}-${language}.png`), fullPage: true });
+      // What a person reads: the rendered text, and the values of the fields shown. A copy
+      // control's value is the exact ID on purpose (CP-02) and is left out.
+      const text = await page.evaluate(() => {
+        for (const copied of document.querySelectorAll("[data-copy-value]")) copied.remove();
+        return [
+          document.body.innerText,
+          ...[...document.querySelectorAll("input, textarea")].filter((field) => field.checkVisibility()).map((field) => field.value),
+        ].join("\n");
+      });
+      if (language === "en") found.set(name, rawIdentifiers(text));
+    }
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
+
+const byKey = new Map();
+for (const [name, uses] of found) {
+  for (const use of uses) byKey.set(`${name} ${use.kind}`, [...(byKey.get(`${name} ${use.kind}`) ?? []), use]);
+}
+if (options.includes("--list")) {
+  for (const [key, uses] of byKey) console.log(`${key}: ${uses.map((use) => `"${use.context}"`).join("; ")}`);
+}
+const failures = [...broken.map((error) => `page error ${error}`), ...compareWithBaseline(byKey, baseline)];
+for (const failure of failures) console.error(failure);
+console.log(`${String(found.size)} pages read, ${String([...byKey.values()].flat().length)} raw IDs, ${String(failures.length)} failures.`);
+process.exit(failures.length === 0 ? 0 : 1);

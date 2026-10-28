@@ -14,7 +14,9 @@ describe("copy reference", () => {
     expect(html).toContain('aria-label="common.copyReference.label"');
     const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1];
     expect(describedBy).toBeDefined();
-    expect(html).toContain(`id="${describedBy ?? ""}" class="sr-only">${REFERENCE}</span>`);
+    // The element the button points to holds the copied value, whatever else it carries.
+    const description = new RegExp(`<[^>]*\\bid="${describedBy ?? ""}"[^>]*>([^<]*)<`).exec(html)?.[1];
+    expect(description).toBe(REFERENCE);
   });
 
   it("takes a caller's accessible name", () => {

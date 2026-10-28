@@ -23,10 +23,10 @@ type ABoxTab = "overview" | "source" | "provenance";
  * job, not this view's.
  */
 export default function ABoxView({ extraction, statementParts }: { extraction: ABoxSubject; statementParts?: (number: number) => ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
   const [selected, setSelected] = useState<number | null>(null);
-  const individuals = groupIndividuals(extraction.instanceStatements);
+  const individuals = groupIndividuals(extraction.instanceStatements, i18n.resolvedLanguage ?? "en");
   const recorded = "decisions" in extraction ? extraction : null;
   const commit = recorded?.model?.split("@")[1] ?? null;
   const tabs: readonly ABoxTab[] = recorded === null ? ["overview", "source"] : ["overview", "source", "provenance"];
@@ -40,7 +40,7 @@ export default function ABoxView({ extraction, statementParts }: { extraction: A
             {individuals.map((individual) => (
               <section key={individual.iri} className="app-surface rounded border p-3">
                 <h4 className="flex flex-wrap items-center gap-2 font-semibold">
-                  <span title={individual.iri}>{shortTerm(individual.iri)}</span>
+                  <span title={individual.iri}>{individual.name ?? shortTerm(individual.iri)}</span>
                   {individual.classes.map((iri) => <span key={iri} className="text-xs font-normal"><TermLink iri={iri} commit={commit} /></span>)}
                 </h4>
                 <ul className="mt-2 space-y-1">

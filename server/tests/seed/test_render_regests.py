@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 from rdflib import Graph, Literal, Namespace, URIRef
-from rdflib.namespace import DCTERMS, RDF
+from rdflib.namespace import DCTERMS, RDF, RDFS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -92,6 +92,8 @@ def test_the_page_brings_no_brand_or_language_switch_of_its_own(tool: types.Modu
     assert '.seg[data-key="lang"]' in page
     assert ".bar select" in page, "one entry a page: no vita choice"
     assert "dmw-display" in page.split("<body>")[1], "the app tells it DMW's language and colours"
+    # F94: the Technical level prints IRIs where the page shows labels; it is not offered.
+    assert '.seg[data-key="level"] button[data-v="3"], .lvl3 { display: none !important; }' in page
 
 
 OA: Final = Namespace("http://www.w3.org/ns/oa#")
@@ -180,6 +182,9 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
     opens = tool.project(viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards))
 
     head_node, regest_node = (fragment.node for fragment in fragments)
+    # F94: the tool names no node itself; the entry and its parts carry labels only.
+    assert not any(str(term).startswith("urn:dmw:") for triple in graph for term in triple)
+    assert str(graph.value(regest_node, RDFS.label)) == "Regest 1"
     assert str(graph.value(regest_node, viewer.C4O.hasContent)) == regest
     (factoid,) = graph.subjects(fco.assertsEvent, provision)
     assert (factoid, RDF.type, fco.Factoid) in graph

@@ -15,7 +15,7 @@ import {
   type ExtractionSummary,
   type PackageFormat,
 } from "./knowledgeDataDecoders";
-import { readDocumentResult, readTermUse, type DocumentResult, type TermUse } from "./lensDecoders";
+import { readAcceptedResult, readDocumentResult, readTermUse, type AcceptedResult, type DocumentResult, type TermUse } from "./lensDecoders";
 
 /**
  * Knowledge data (`docs/components/knowledge-data.md`): extraction results and their
@@ -55,6 +55,16 @@ export function listDocumentResults(projectId: string, documentId: string, signa
     path: `${project(projectId)}/knowledge-data/documents/${encodeURIComponent(documentId)}/extractions`,
     signal,
     decodeResponse: items(readDocumentResult),
+  });
+}
+
+/** What is accepted on one exact document version (`<item id>@<blob>`): each accepted result with the statements said on it (F94). */
+export function listAcceptedStatements(projectId: string, documentVersion: string, signal?: AbortSignal): Promise<AcceptedResult[]> {
+  return requestJson({
+    method: "GET",
+    path: `${project(projectId)}/knowledge-data/document-versions/${encodeURIComponent(documentVersion)}/accepted-statements`,
+    signal,
+    decodeResponse: items(readAcceptedResult),
   });
 }
 

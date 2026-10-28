@@ -122,6 +122,45 @@
         "title": "AcceptedInvitationBody",
         "type": "object"
       },
+      "AcceptedResultBody": {
+        "additionalProperties": false,
+        "description": "One accepted instance-data result on a document version, as its page shows it.",
+        "properties": {
+          "model": {
+            "description": "The model version the data was written against.",
+            "title": "Model",
+            "type": "string"
+          },
+          "source": {
+            "description": "The result key, which opens the result's own page.",
+            "title": "Source",
+            "type": "string"
+          },
+          "statements": {
+            "description": "Those said on the version, by their numbers in the result.",
+            "items": {"$ref": "#/components/schemas/InstanceStatementBody"},
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": ["source", "model", "statements"],
+        "title": "AcceptedResultBody",
+        "type": "object"
+      },
+      "AcceptedResultListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "By result key.",
+            "items": {"$ref": "#/components/schemas/AcceptedResultBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "AcceptedResultListBody",
+        "type": "object"
+      },
       "AccessSetting": {
         "enum": ["allow", "deny"],
         "title": "AccessSetting",
@@ -35719,6 +35758,90 @@
         },
         "summary": "Open an issue on a subject",
         "tags": ["discussions"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/document-versions/{document}/accepted-statements": {
+      "get": {
+        "operationId": "list_accepted_statements_api_projects__project_id__knowledge_data_document_versions__document__accepted_statements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "document",
+            "required": true,
+            "schema": {"title": "Document", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AcceptedResultListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What is accepted on one exact document version: each accepted instance-data result with the statements said on it (F94)",
+        "tags": ["knowledge data"]
       }
     },
     "/api/projects/{project_id}/knowledge-data/documents/{document_id}/extractions": {

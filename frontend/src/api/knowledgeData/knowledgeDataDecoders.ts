@@ -293,7 +293,7 @@ export function readExtraction(value: unknown): Extraction {
   };
 }
 
-function readInstanceStatement(value: unknown): InstanceStatement {
+export function readInstanceStatement(value: unknown): InstanceStatement {
   const body = readObject(value, "instance statement");
   return {
     number: readInteger(body, "number"),

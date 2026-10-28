@@ -37,7 +37,8 @@ export default function CopyReference({ value, label, className }: CopyReference
       >
         {status === "copied" ? <CheckIcon className="h-3.5 w-3.5" /> : <ClipboardDocumentIcon className="h-3.5 w-3.5" />}
       </IconButton>
-      <span id={descriptionId} className="sr-only">{value}</span>
+      {/* The one place an exact ID is meant to be read (F102 CP-02); the visible-ID check skips it. */}
+      <span id={descriptionId} className="sr-only" data-copy-value="">{value}</span>
       <span className="sr-only" aria-live="polite">{outcome}</span>
       {tooltip.shown === null ? null : (
         <AnchoredTooltip anchor={tooltip.shown.anchor} className="app-copy-reference-tooltip font-mono">
