@@ -105,8 +105,7 @@ function groupOf(tab: TabNode): TabSetNode | null {
   return parent instanceof TabSetNode ? parent : null;
 }
 
-export function addTab(group: TabSetNode, route: AppPath): { readonly id: TabId; readonly action: Action } {
-  const id = newTabId();
+export function addTab(group: TabSetNode, route: AppPath, id: TabId = newTabId()): { readonly id: TabId; readonly action: Action } {
   return { id, action: Actions.addTab(tabJson(id, route), group.getId(), DockLocation.CENTER, -1, true) };
 }
 
@@ -116,10 +115,10 @@ export function addTabNextTo(model: Model, tab: TabNode, route: AppPath): { read
   return group === null ? null : addTab(group, route);
 }
 
-/** A tab on `route` in the active group; the first group when none is active. */
-export function addTabToActiveGroup(model: Model, route: AppPath): { readonly id: TabId; readonly action: Action } | null {
+/** A tab on `route` in the active group, the first group when none is active; `id` reopens a closed tab as itself. */
+export function addTabToActiveGroup(model: Model, route: AppPath, id?: TabId): { readonly id: TabId; readonly action: Action } | null {
   const group = activeGroup(model);
-  return group === null ? null : addTab(group, route);
+  return group === null ? null : addTab(group, route, id);
 }
 
 /** The group beside `group`: the next in layout order, else the one before; `undefined` when it is alone. */

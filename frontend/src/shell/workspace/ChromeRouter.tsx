@@ -17,8 +17,8 @@ export default function ChromeRouter({ owner, children }: { owner: WorkspaceOwne
   const navigator = useMemo<Navigator>(
     () => ({
       createHref: pathOf,
-      push: (to) => { controller.navigateActive(pathOf(to), false); },
-      replace: (to) => { controller.navigateActive(pathOf(to), true); },
+      push: (to, state: unknown) => { controller.navigateActive(pathOf(to), false, state); },
+      replace: (to, state: unknown) => { controller.navigateActive(pathOf(to), true, state); },
       go: (delta) => { window.history.go(delta); },
     }),
     [controller],

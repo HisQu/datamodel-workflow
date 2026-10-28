@@ -33,17 +33,31 @@ export interface WorkspaceSnapshot {
 /** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped. */
 export type CloseGuard = (close: () => void) => void;
 
-/** The window history entry's state: which tab the entry belongs to (F87, Back across tabs). */
+/**
+ * The window history entry's state: which tab the entry belongs to (F87, Back across tabs), and
+ * its place in the order the owner wrote entries, so a Back a draft guard stops can be undone.
+ */
 interface WindowEntryState {
   readonly dmwTab: TabId;
+  readonly dmwEntry: number;
+}
+
+/** Where the window's history shows the workspace: a tab, its route, and the entry's place. */
+interface ShownEntry {
+  readonly tab: TabId;
+  readonly path: AppPath;
+  readonly entry: number;
 }
 
 const START_PAGE: AppPath = ROUTE_PATTERNS.threads;
 const SAVE_DELAY_MS = 400;
 
-function entryTabOf(location: Location): TabId | null {
+function entryStateOf(location: Location): Partial<WindowEntryState> {
   const state = location.state as Partial<WindowEntryState> | null;
-  return typeof state?.dmwTab === "string" ? state.dmwTab : null;
+  return {
+    ...(typeof state?.dmwTab === "string" ? { dmwTab: state.dmwTab } : {}),
+    ...(typeof state?.dmwEntry === "number" ? { dmwEntry: state.dmwEntry } : {}),
+  };
 }
 
 /** A tab router's matched routes, as `useMatches` gives them in a page. */
@@ -71,7 +85,11 @@ export class WorkspaceController {
   private readonly guards = new Map<TabId, CloseGuard>();
   private readonly listeners = new Set<() => void>();
   /** The window history entry last written or followed: what the address shows. */
-  private shown: { readonly tab: TabId; readonly path: AppPath } | null = null;
+  private shown: ShownEntry | null = null;
+  /** The place of the last entry the owner wrote; new entries count on from it. */
+  private lastEntry: number;
+  /** A Back or Forward the tab hasn't followed yet: if its draft guard keeps the page, the step is undone. */
+  private pendingStep: { readonly tab: TabId; readonly back: boolean } | null = null;
   private snapshot: WorkspaceSnapshot;
   private narrow = false;
   private attached = false;
@@ -81,6 +99,7 @@ export class WorkspaceController {
 
   constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string) {
     const { pathname, search, hash } = browser.router.state.location;
+    this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
     const legacy = translateLegacyLink({ pathname, search, hash });
     const start = legacy?.main ?? createPath({ pathname, search, hash });
     if (legacy?.kind === "pair" && legacy.side !== null) this.pendingSide = legacy.side;
@@ -140,6 +159,7 @@ export class WorkspaceController {
       open: (route, options) => { this.open(tab, route, options?.placement ?? "active"); },
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
+      confirmLeave: (then) => { this.requestCloseAll(then); },
     };
   }
 
@@ -149,11 +169,18 @@ export class WorkspaceController {
   mountTab(id: TabId, router: DataRouter): () => void {
     this.routers.set(id, router);
     let shownKey: string | null = null;
+    let blocked = false;
     const report = () => {
-      const { location, historyAction, navigation } = router.state;
+      const { location, historyAction, navigation, blockers } = router.state;
+      if ([...blockers.values()].some((blocker) => blocker.state === "blocked")) {
+        blocked = true;
+        return;
+      }
+      if (blocked && location.key === shownKey) this.tabKeptItsPage(id);
+      blocked = false;
       if (navigation.state !== "idle" || location.key === shownKey) return;
       shownKey = location.key;
-      this.tabNavigated(id, createPath(location), historyAction);
+      this.tabNavigated(id, location, historyAction);
     };
     const stop = router.subscribe(report);
     report();
@@ -186,7 +213,7 @@ export class WorkspaceController {
 
   open(from: TabId, route: AppPath, placement: Placement): void {
     if (!this.browser.isWorkspacePath(route)) {
-      void this.browser.router.navigate(route);
+      this.leaveFor(route, false, null);
       return;
     }
     const tab = tabById(this.model, from) ?? activeTab(this.model);
@@ -257,18 +284,19 @@ export class WorkspaceController {
   }
 
   /** The chrome's links and commands act on the active tab, as a link in it does; the window's own pages leave the workspace. */
-  navigateActive(path: AppPath, replace: boolean): void {
+  navigateActive(path: AppPath, replace: boolean, state: unknown): void {
     if (!this.browser.isWorkspacePath(path)) {
-      void this.browser.router.navigate(path, { replace });
+      this.leaveFor(path, replace, state);
       return;
     }
     const tab = activeTab(this.model);
-    if (tab !== null) this.navigateTab(tab, path, replace);
+    if (tab !== null) this.navigateTab(tab, path, replace, state);
   }
 
-  /** Signing out: every tab's draft guard asks in turn, then `close` runs. */
-  requestCloseAll(close: () => void): void {
-    [...this.guards.values()].reduceRight<() => void>((next, guard) => () => { guard(next); }, close)();
+  /** Leaving the workspace (signing out, the window's own pages): each tab's draft guard but `asked`'s asks in turn, then `close` runs. */
+  requestCloseAll(close: () => void, asked: TabId | null = null): void {
+    const guards = [...this.guards].filter(([tab]) => tab !== asked).map(([, guard]) => guard);
+    guards.reduceRight<() => void>((next, guard) => () => { guard(next); }, close)();
   }
 
   setNarrow(narrow: boolean): void {
@@ -278,23 +306,27 @@ export class WorkspaceController {
 
   // ---- Private --------------------------------------------------------------------------
 
-  private navigateTab(tab: TabNode, path: AppPath, replace: boolean): void {
+  private navigateTab(tab: TabNode, path: AppPath, replace: boolean, state: unknown = null): void {
     const router = this.routers.get(tab.getId());
     if (router !== undefined) {
-      if (createPath(router.state.location) !== path) void router.navigate(path, { replace });
+      if (createPath(router.state.location) !== path) void router.navigate(path, { replace, state });
     } else if (tabPlace(tab)?.route !== path) {
       // Not mounted yet: it mounts on this route when it shows.
       this.model.doAction(movedTo(tab, path));
     }
   }
 
-  private tabNavigated(id: TabId, path: AppPath, historyAction: NavigationType): void {
+  private tabNavigated(id: TabId, location: Location, historyAction: NavigationType): void {
+    const path = createPath(location);
     if (!this.browser.isWorkspacePath(path)) {
-      void this.browser.router.navigate(path);
+      // A link to the window's own pages (help): the tab stays where it was; its own guard asked already.
+      void this.routers.get(id)?.navigate(-1);
+      this.leaveFor(path, false, location.state, id);
       return;
     }
     const tab = tabById(this.model, id);
     if (tab === null) return;
+    if (this.pendingStep?.tab === id) this.pendingStep = null;
     // The window first: the layout change that follows then finds the address already there.
     if (activeTab(this.model)?.getId() === id) this.showInWindow(id, path, historyAction !== NavigationType.Push);
     if (tabPlace(tab)?.route !== path) this.model.doAction(movedTo(tab, path));
@@ -313,7 +345,7 @@ export class WorkspaceController {
     // Another tab became the one worked in: one entry in the window's history.
     const tab = activeTab(this.model);
     if (tab !== null && tab.getId() !== this.shown?.tab) this.showInWindow(tab.getId(), this.routeOf(tab), false);
-    this.showOneGroupWhenNarrow();
+    if (this.narrow) this.showOneGroupWhenNarrow();
     this.refresh();
     this.scheduleSave();
   }
@@ -322,29 +354,50 @@ export class WorkspaceController {
   private followWindow(location: Location): void {
     const path = createPath(location);
     if (!this.browser.isWorkspacePath(path)) return;
-    const tab = tabById(this.model, entryTabOf(location));
+    const { dmwTab, dmwEntry } = entryStateOf(location);
+    const back = dmwEntry !== undefined && this.shown !== null && dmwEntry < this.shown.entry;
+    const tab = tabById(this.model, dmwTab);
     if (tab !== null) {
-      this.shown = { tab: tab.getId(), path };
+      this.shown = { tab: tab.getId(), path, entry: dmwEntry ?? this.lastEntry };
       if (activeTab(this.model) !== tab) this.model.doAction(selectTab(tab.getId()));
+      if (this.routers.has(tab.getId()) && this.routeOf(tab) !== path) this.pendingStep = { tab: tab.getId(), back };
       this.navigateTab(tab, path, true);
       return;
     }
-    const added = addTabToActiveGroup(this.model, path);
+    // A closed tab opens again, as itself, so its other entries find it.
+    const added = addTabToActiveGroup(this.model, path, dmwTab);
     if (added === null) return;
-    this.shown = { tab: added.id, path };
+    this.shown = { tab: added.id, path, entry: dmwEntry ?? this.lastEntry };
     this.model.doAction(added.action);
-    this.writeEntry(added.id, path, true);
+    if (dmwTab === undefined) this.writeEntry(added.id, path, true);
+  }
+
+  /** The tab's draft guard kept its page against a Back or Forward: the window steps back to where it was. */
+  private tabKeptItsPage(id: TabId): void {
+    const step = this.pendingStep;
+    if (step?.tab !== id) return;
+    this.pendingStep = null;
+    void this.browser.router.navigate(step.back ? 1 : -1);
+  }
+
+  /** Leaves the workspace for one of the window's own pages once every tab's drafts are saved or dropped; signing out asked before. */
+  private leaveFor(path: AppPath, replace: boolean, state: unknown, asked: TabId | null = null): void {
+    const leave = () => { void this.browser.router.navigate(path, { replace, state }); };
+    if (pathnameOf(path) === ROUTE_PATTERNS.login) leave();
+    else this.requestCloseAll(leave, asked);
   }
 
 
   private showInWindow(id: TabId, path: AppPath, replace: boolean): void {
     if (this.shown?.tab === id && this.shown.path === path) return;
-    this.shown = { tab: id, path };
     this.writeEntry(id, path, replace);
   }
 
   private writeEntry(id: TabId, path: AppPath, replace: boolean): void {
-    const state: WindowEntryState = { dmwTab: id };
+    const entry = replace ? this.shown?.entry ?? this.lastEntry : this.lastEntry + 1;
+    this.lastEntry = Math.max(this.lastEntry, entry);
+    this.shown = { tab: id, path, entry };
+    const state: WindowEntryState = { dmwTab: id, dmwEntry: entry };
     void this.browser.router.navigate(path, { replace, state });
   }
 

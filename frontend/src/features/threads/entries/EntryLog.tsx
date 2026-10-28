@@ -33,6 +33,7 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
   const { t } = useTranslation();
   const client = useThreadLiveClient();
   const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const followingEnd = useRef(true);
   const scrolledToHighlight = useRef<number | null>(null);
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
@@ -55,7 +56,8 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
 
   useLayoutEffect(() => {
     if (highlightedEntry !== null && scrolledToHighlight.current !== highlightedEntry) {
-      const element = document.getElementById(entryAnchor(highlightedEntry));
+      // In this log only: another tab may show another Thread with the same entry number (F90).
+      const element = logRef.current?.querySelector(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
       if (element !== null) {
         scrolledToHighlight.current = highlightedEntry;
         element.scrollIntoView({ block: "center" });
@@ -78,7 +80,7 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
   }
 
   return (
-    <div className="space-y-2">
+    <div ref={logRef} className="space-y-2">
       {live.log.base > 0 ? (
         <div className="flex justify-center">
           <AppButton variant="ghost" size="xs" disabled={live.loadingEarlier} onClick={() => { void client.loadEarlier(threadId); }}>

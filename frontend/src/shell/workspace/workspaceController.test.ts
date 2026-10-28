@@ -149,11 +149,56 @@ describe("the workspace owner (F90)", () => {
     expect(address()).toBe("/threads/t-1");
   });
 
-  it("sends the window's own pages to the window, outside the workspace", async () => {
-    const { controller, active, address } = start("/threads");
+  it("sends the window's own pages to the window, outside the workspace, with their state", async () => {
+    const { controller, active, address, browser } = start("/threads");
     controller.open(active(), "/login", "newTab");
     await settle();
     expect(address()).toBe("/login");
     expect(controller.listTabs()).toHaveLength(1);
+    controller.navigateActive("/login/help", false, { helpReturnTo: "/threads" });
+    await settle();
+    expect(browser.router.state.location.state).toEqual({ helpReturnTo: "/threads" });
+  });
+
+  it("leaves the workspace for the window's own pages only once every tab's drafts are saved or dropped", async () => {
+    const { controller, active, address } = start("/threads");
+    const release = vi.fn<() => void>();
+    controller.guardTab(active(), (close) => { release.mockImplementation(close); });
+    controller.navigateActive("/login/help", false, null);
+    await settle();
+    expect(address()).toBe("/threads");
+    release();
+    await settle();
+    expect(address()).toBe("/login/help");
+  });
+
+  it("undoes a Back that a tab's draft guard stops, so the address stays on the page shown", async () => {
+    const { tabRouter, active, address, browser } = start("/documents");
+    const tab = tabRouter(active());
+    await tab.navigate("/documents/d-1@v1");
+    await settle();
+    tab.getBlocker("draft", () => true);
+    await browser.router.navigate(-1);
+    await settle();
+    expect(createPath(tab.state.location)).toBe("/documents/d-1@v1");
+    tab.state.blockers.get("draft")?.reset?.();
+    await settle();
+    expect(address()).toBe("/documents/d-1@v1");
+  });
+
+  it("opens a closed tab again as itself, so its earlier entries come back to the same tab", async () => {
+    const { controller, active, tabRouter, mountAll, browser } = start("/threads/t-1");
+    const first = active();
+    await tabRouter(first).navigate("/threads/t-1#4");
+    await settle();
+    controller.open(first, "/documents", "newTab");
+    mountAll();
+    await settle();
+    controller.close(first);
+    await browser.router.navigate(-1);
+    await settle();
+    await browser.router.navigate(-1);
+    await settle();
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/documents", "/threads/t-1"]);
   });
 });

@@ -37,6 +37,8 @@ export interface Workspace {
   readonly close: () => void;
   /** Names the calling tab after its page; `null` goes back to the section's name. Pages use `useTabTitle`. */
   readonly setTitle: (title: string | null) => void;
+  /** Leaving the workspace, as signing out does: every tab's draft guard asks in turn, then `then` runs. */
+  readonly confirmLeave: (then: () => void) => void;
 }
 
 export interface PaneQueryOptions {
