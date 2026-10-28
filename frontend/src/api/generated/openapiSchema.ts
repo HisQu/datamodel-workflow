@@ -2891,6 +2891,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/document-presentations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the project's presentation of one document: a run of its Workflow that presents documents, bound to the hosted source that Workflow reads (F84 D-07) */
+        post: operations["start_presentation_api_projects__project_id__document_presentations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/git-tokens": {
         parameters: {
             query?: never;
@@ -4395,8 +4412,11 @@ export interface components {
         /**
          * AcceptedInstanceDataSelector
          * @description The project's accepted instance data as it is when the step runs: of each lineage
-         *     its accepted head, as canonical N-Triples `text`, for a tool input. The results read
-         *     are recorded, so the run names exactly what it rendered.
+         *     its accepted head, as canonical N-Triples `text`, for a tool input. Version 2 reads
+         *     only the results on the Thread's subject document version: one document's accepted
+         *     statements, each with its evidence (the statement annotations and their targets of
+         *     knowledge-data K-9). The results read are recorded, so the run names exactly what it
+         *     rendered.
          */
         AcceptedInstanceDataSelector: {
             /**
@@ -4406,9 +4426,9 @@ export interface components {
             kind: "accepted_instance_data";
             /**
              * Version
-             * @constant
+             * @enum {integer}
              */
-            version: 1;
+            version: 1 | 2;
         };
         /** AcceptedInvitationBody */
         AcceptedInvitationBody: {
@@ -8747,6 +8767,8 @@ export interface components {
             sha256: string;
             /** Size Bytes */
             size_bytes: number;
+            /** Subject */
+            subject: string | null;
             /** Thread Id */
             thread_id: string;
             /** Title */
@@ -13693,6 +13715,16 @@ export interface components {
             };
             /** Workflow */
             workflow: string;
+        };
+        /**
+         * StartPresentationBody
+         * @description A run of the project's presentation of one document (F84 D-07, D-15).
+         */
+        StartPresentationBody: {
+            /** Client Request Id */
+            client_request_id: string;
+            /** Subject */
+            subject: string;
         };
         /** StartThreadBody */
         StartThreadBody: {
@@ -30776,6 +30808,102 @@ export interface operations {
             };
         };
     };
+    start_presentation_api_projects__project_id__document_presentations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPresentationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     issue_git_token_api_projects__project_id__git_tokens_post: {
         parameters: {
             query?: never;
@@ -31301,6 +31429,8 @@ export interface operations {
                 workflow?: string | null;
                 /** @description Only pages of this tool output. */
                 output?: string | null;
+                /** @description Only pages whose Thread worked on a version of this document (item ID). */
+                document?: string | null;
                 limit?: number;
             };
             header?: never;

@@ -376,6 +376,7 @@ class ToolTurnResults:
                         sha256=page.sha256,
                         size_bytes=page.size_bytes,
                         recorded_at=appended[name].at,
+                        subject=request.versions_used.subject,
                     ),
                     html=html,
                 )

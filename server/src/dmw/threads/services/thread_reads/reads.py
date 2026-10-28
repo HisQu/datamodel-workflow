@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.live.messages import ThreadListing
-    from dmw.threads.persistence.html_pages import HtmlPageListing, KeptHtmlPage
+    from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.capabilities import CapabilityReport
@@ -202,24 +202,11 @@ class ThreadReads:
         return listed
 
     async def html_pages(
-        self,
-        project_id: ProjectId,
-        *,
-        content_version: str | None,
-        workflow: str | None = None,
-        output: str | None = None,
-        limit: int,
+        self, project_id: ProjectId, filters: HtmlPageFilter, *, limit: int
     ) -> list[HtmlPageListing]:
-        """The project's rendered pages, newest first; only those made at `content_version`,
-        by the Workflow version `workflow` and as its tool output `output`, for each given."""
+        """The project's rendered pages that `filters` keeps, newest first."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
-        return await self._context.storage.html_pages.newest(
-            project_id,
-            content_version=content_version,
-            workflow=workflow,
-            output=output,
-            limit=page,
-        )
+        return await self._context.storage.html_pages.newest(project_id, filters, limit=page)
 
     async def html_page(self, thread_id: ThreadId, entry_number: int) -> KeptHtmlPage:
         """The page an output entry names."""

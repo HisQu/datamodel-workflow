@@ -1,5 +1,6 @@
 """What Threads give module D and ask of it, built once: outputs that are data are recorded
-(K-2), and each result is decided in its acceptance step (ADR-0026 slice 3a)."""
+(K-2), each result is decided in its acceptance step (ADR-0026 slice 3a), and an accepted
+result's document is presented again with it (F84 D-07)."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from typing import TYPE_CHECKING
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceThreads
 from dmw.threads.knowledge_recording.service import KnowledgeHandoff
+from dmw.threads.services.thread_actions.document_presentations import DocumentPresentations
 from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
 
 if TYPE_CHECKING:
@@ -27,6 +29,8 @@ class KnowledgeRecording:
     acceptances: ResultAcceptances
     """The answers of acceptance steps, for the Thread's conversation."""
     acceptance_threads: AcceptanceThreads
+    presentations: DocumentPresentations
+    """A project's presentation of a document, started from Documents or by an acceptance."""
 
 
 def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
@@ -43,6 +47,10 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
     events.subscribe(ThreadEntryAppended, handoff.on_entry_appended)
     acceptances = ResultAcceptances(context, knowledge, curation)
     events.subscribe(ThreadEntryAppended, acceptances.on_entry_appended)
+    presentations = DocumentPresentations(
+        context=context, content=content, knowledge=knowledge, starts=starts
+    )
+    events.subscribe(ThreadEntryAppended, presentations.on_entry_appended)
     return KnowledgeRecording(
         handoff=handoff,
         acceptances=acceptances,
@@ -52,4 +60,5 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
             acceptances=acceptances,
             starts=starts,
         ),
+        presentations=presentations,
     )

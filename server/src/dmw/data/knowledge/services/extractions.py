@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.rdf import Quad
+    from dmw.kernel.refs import VersionRef
 
 RESOURCE_KIND: Final = "extraction"
 
@@ -312,15 +313,35 @@ class Extractions:
         ]
         return sorted(uses, key=lambda use: use.record.recorded_at, reverse=True)
 
-    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
+    async def accepted_instance_data(
+        self, project_id: ProjectId, document: VersionRef | None = None
+    ) -> AcceptedInstanceData:
         """The accepted head of each instance-data lineage of the project, with what it
-        asserts: the `accepted_instance_data@1` selector's value (K-9). All of them: the
+        asserts: the `accepted_instance_data@1` selector's value (K-9); with `document`, only
+        the heads recorded on that exact document version, `@2`'s value. All of them: the
         listing limit of the pages is no limit of what a tool reads."""
-        heads = accepted_heads(
-            await self._context.records.extractions.list_of_project(
-                project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
+        records = self._context.records.extractions
+        if document is None:
+            heads = accepted_heads(
+                await records.list_of_project(
+                    project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
+                )
             )
-        )
+        else:
+            # Heads of the document's lineages first, then those on this version.
+            of_document = await records.list_of_document(project_id, document.item_id, limit=None)
+            heads = [
+                head
+                for head in accepted_heads(
+                    [
+                        record
+                        for record in of_document
+                        if record.state is CurationState.ACCEPTED
+                        and record.facts.instance_data is not None
+                    ]
+                )
+                if str(document) in (head.facts.documents or (head.facts.document,))
+            ]
         quads = [quad for head in heads for quad in self._graphs(head.facts).assertion]
         return AcceptedInstanceData(
             results=tuple(str(head.facts.key) for head in heads),

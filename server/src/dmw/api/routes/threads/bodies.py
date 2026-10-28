@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
 from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
 from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.kernel import reference_texts
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
     AgentSetupKind,
@@ -74,6 +75,14 @@ class StartThreadBody(_Body):
         "(ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks "
         "them; a missing one is not refused.",
     )
+
+
+class StartPresentationBody(_Body):
+    """A run of the project's presentation of one document (F84 D-07, D-15)."""
+
+    subject: reference_texts.VersionRefText
+    """The document version: its version in its corpus's latest version."""
+    client_request_id: ClientKey
 
 
 class StartPreparationBody(_Body):

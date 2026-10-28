@@ -21,6 +21,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.data import ExtractionFacts, ResultReference
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
+    from dmw.kernel.refs import VersionRef
 
 
 @dataclass
@@ -32,6 +33,8 @@ class FakeKnowledgeIntake:
         default_factory=lambda: AcceptedInstanceData(results=(), n_triples="")
     )
     """What `accepted_instance_data` answers, for every project."""
+    asked_documents: list[VersionRef | None] = field(default_factory=list)
+    """The document version each `accepted_instance_data` call named, `None` for a project."""
     subjects: dict[str, AcceptanceSubject] = field(default_factory=dict)
     """Each result's acceptance step, by result key, once claimed."""
     decided: dict[str, tuple[CurationDecisionKind, str, str]] = field(default_factory=dict)
@@ -89,8 +92,11 @@ class FakeKnowledgeIntake:
             self.decided[str(source)] = (kind, str(curator), answer_key or "")
         return DecidedExtraction(await self.view(source))
 
-    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
+    async def accepted_instance_data(
+        self, project_id: ProjectId, document: VersionRef | None = None
+    ) -> AcceptedInstanceData:
         del project_id
+        self.asked_documents.append(document)
         return self.accepted
 
 

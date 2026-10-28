@@ -23,6 +23,7 @@ from dmw.data import (
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.rdf import Iri
+from dmw.kernel.refs import VersionRef
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.data.knowledge import fictional_facts as fictional
 
@@ -144,3 +145,30 @@ async def test_a_term_lists_the_results_that_use_it_as_a_class_or_a_property(
         (named.key, 0, 1),
         (typed.key, 0, 1),
     ]
+
+
+async def test_one_documents_accepted_data_is_what_was_accepted_on_that_version(
+    knowledge: KnowledgeData,
+) -> None:
+    """`accepted_instance_data@2`'s value (F84 D-07): the accepted heads recorded on the exact
+    document version, each statement with its evidence; not a proposal, not another version,
+    not another document."""
+    accepted = _instance_data(5, fictional.DOCUMENT, (f'<urn:dmw:entity:ada> <{NAME}> "Ada" .',))
+    proposed = _instance_data(7, fictional.DOCUMENT, (f'<urn:dmw:entity:bo> <{NAME}> "Bo" .',))
+    later = _instance_data(9, LATER_VERSION, (f'<urn:dmw:entity:cy> <{NAME}> "Cy" .',))
+    other = _instance_data(11, OTHER_DOCUMENT, (f'<urn:dmw:entity:di> <{NAME}> "Di" .',))
+    for facts in (accepted, proposed, later, other):
+        await knowledge.extractions.record(facts)
+    for facts in (accepted, later, other):
+        await knowledge.extractions.decide(
+            facts.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
+        )
+
+    read = await knowledge.extractions.accepted_instance_data(
+        PROJECT, VersionRef.parse(fictional.DOCUMENT)
+    )
+
+    assert read.results == (str(accepted.key),)
+    assert '"Ada"' in read.n_triples
+    assert not any(name in read.n_triples for name in ('"Bo"', '"Cy"', '"Di"'))
+    assert "http://www.w3.org/ns/oa#TextPositionSelector" in read.n_triples, "with its evidence"

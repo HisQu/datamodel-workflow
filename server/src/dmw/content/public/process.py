@@ -173,6 +173,7 @@ from dmw.content.process.steps import (
     StepLimits,
     TextOutput,
     ToolPermissions,
+    source_version_selectors,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.process.tool_steps import (
@@ -408,6 +409,7 @@ __all__ = [
     "picked_reference",
     "read_dmw_term",
     "search_dmw_vocabularies",
+    "source_version_selectors",
     "step_declarations",
     "step_values",
     "value_fits",
