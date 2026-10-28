@@ -80,10 +80,7 @@
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
-  "pages": {
-    "release": "Veröffentlichung",
-    "result": "Ergebnis"
-  },
+  "pages": {"release": "Veröffentlichung", "result": "Ergebnis"},
   "parents": "Übergeordnet",
   "predicates": {
     "altLabel": "other label",

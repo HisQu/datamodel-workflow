@@ -28,7 +28,7 @@ from dmw.threads.events import (
     TurnProgressed,
 )
 from dmw.threads.frozen_scopes.service import SourceInputs
-from dmw.threads.knowledge_recording.wiring import KnowledgeRecording, build_knowledge_recording
+from dmw.threads.knowledge_recording.wiring import build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, build_thread_memories
 from dmw.threads.memories.services.memory_threads import MemoryThreads
