@@ -8,8 +8,6 @@ parsed modules of the few most recent versions are kept in memory.
 
 from __future__ import annotations
 
-import threading
-from collections import OrderedDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
@@ -27,6 +25,7 @@ from dmw.content.project.project_repository import list_item_files
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
@@ -122,23 +121,22 @@ class EntrySlice:
     """The slice as a prompt reads it (`render.slice_text`)."""
 
 
-@dataclass(slots=True)
-class _Derived:
-    """What the slice and the walks read, built once per cached model version."""
-
-    graph: SchemaGraph
-    indexes: dict[tuple[str, ...], SliceIndex]
-
-
 @final
 class OntologyService:
-    __slots__ = ("_cache", "_cache_lock", "_context", "_derived")
+    __slots__ = ("_context", "_models", "_schema_graphs", "_slice_indexes")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
-        self._cache: OrderedDict[CollectionVersionRef, ModelGraph] = OrderedDict()
-        self._derived: dict[CollectionVersionRef, _Derived] = {}
-        self._cache_lock = threading.Lock()
+        self._models: BoundedCache[CollectionVersionRef, ModelGraph] = BoundedCache(
+            CACHED_MODEL_VERSIONS
+        )
+        self._schema_graphs: BoundedCache[CollectionVersionRef, SchemaGraph] = BoundedCache(
+            CACHED_MODEL_VERSIONS
+        )
+        """What the slices and the walks read."""
+        self._slice_indexes: BoundedCache[
+            tuple[CollectionVersionRef, tuple[str, ...]], SliceIndex
+        ] = BoundedCache(CACHED_MODEL_VERSIONS)
 
     async def search_terms(
         self,
@@ -203,7 +201,7 @@ class OntologyService:
         model = await self._model(content_version, modules)
 
         def read() -> SliceContent:
-            graph = None if modules is not None else self._derived_of(content_version, model).graph
+            graph = None if modules is not None else self._schema_graph(content_version, model)
             return ontology_slice(model, iris, depth=depth, graph=graph, walk=walk)
 
         content = await in_worker_thread(read)
@@ -226,13 +224,10 @@ class OntologyService:
         model = await self._model(content_version, None)
 
         def select() -> tuple[SelectedSlice, SliceIndex]:
-            derived = self._derived_of(content_version, model)
-            with self._cache_lock:
-                index = derived.indexes.get(triggers)
-            if index is None:
-                index = slice_index(model, triggers, derived.graph)
-                with self._cache_lock:
-                    derived.indexes[triggers] = index
+            index = self._slice_indexes.get_or_build(
+                (content_version, triggers),
+                lambda: slice_index(model, triggers, self._schema_graph(content_version, model)),
+            )
             return select_ontology_slice(index, request), index
 
         selected, index = await in_worker_thread(select)
@@ -272,18 +267,11 @@ class OntologyService:
         }
         return tuple(sorted(used & model.terms.keys()))
 
-    def _derived_of(self, content_version: CollectionVersionRef, model: ModelGraph) -> _Derived:
+    def _schema_graph(
+        self, content_version: CollectionVersionRef, model: ModelGraph
+    ) -> SchemaGraph:
         """Synchronous: call it in a worker."""
-        with self._cache_lock:
-            derived = self._derived.get(content_version)
-        if derived is None:
-            derived = _Derived(graph=schema_graph(model), indexes={})
-            with self._cache_lock:
-                derived = self._derived.setdefault(content_version, derived)
-                for stale in set(self._derived) - set(self._cache):
-                    if stale != content_version:
-                        del self._derived[stale]
-        return derived
+        return self._schema_graphs.get_or_build(content_version, lambda: schema_graph(model))
 
     async def term_details(
         self, content_version: CollectionVersionRef, iri: str
@@ -370,16 +358,11 @@ class OntologyService:
         await self._context.collection(
             content_version.collection_id, CollectionKind.PROJECT_CONTENT
         )
-        with self._cache_lock:
-            whole = self._cache.get(content_version)
-            if whole is not None:
-                self._cache.move_to_end(content_version)
-        if whole is None:
-            whole = await in_worker_thread(lambda: self._read_model(content_version))
-            with self._cache_lock:
-                self._cache[content_version] = whole
-                while len(self._cache) > CACHED_MODEL_VERSIONS:
-                    self._cache.popitem(last=False)
+        whole = await in_worker_thread(
+            lambda: self._models.get_or_build(
+                content_version, lambda: read_model_graph(self._context, content_version)
+            )
+        )
         if modules is None:
             return whole
         wanted = set(modules)
@@ -392,9 +375,6 @@ class OntologyService:
                 details={"resource_kind": "item", "item_id": str(min(missing, key=str))},
             )
         return model_graph(selected)
-
-    def _read_model(self, content_version: CollectionVersionRef) -> ModelGraph:
-        return read_model_graph(self._context, content_version)
 
 
 def read_model_graph(context: ContentContext, content_version: CollectionVersionRef) -> ModelGraph:

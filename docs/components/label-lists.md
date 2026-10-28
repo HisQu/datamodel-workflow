@@ -105,7 +105,7 @@ keeps these three apart.
 | **Adjustment layer** | All adjustments of a label list. Survives regeneration. |
 | **Effective labels** | The generated layer with the adjustments applied. What steps, annotations and the guideline use. Computed, never stored. |
 | **Pending term** | A candidate nobody has decided on yet, when the rule set says new candidates wait for a decision. |
-| **In step** | A label list is in step at a model version when it was generated from exactly that version's ontology modules. |
+| **In step** | A label list is in step at a data model version when it was generated from exactly that version's ontology modules. |
 
 ```mermaid
 flowchart LR
@@ -162,7 +162,7 @@ still names one `VersionRef` (W-6). The file (`dmw-label-list/2`, canonical JSON
   (`candidate: false`), with its fields as the rules produced them.
 - `adjustments` is the human layer (L-4).
 - The **effective labels** are `effective_labels(generated, adjustments, rules)`, a pure
-  function. The `Label` model of W-1 gains `term` (the IRI it stands for, `null` for a
+  function. The `Label` type of W-1 gains `term` (the IRI it stands for, `null` for a
   hand-made label), `group` and `triggers`; `ontology_terms` stays (the term, plus any
   added by an adjustment).
 
@@ -272,14 +272,14 @@ one line of this file, in a reviewed change set, and the next generation picks i
 
 ### L-3 · Generation is a built-in tool: pure, deterministic, on the server
 
-`builtin:generate_label_list@1` reads the model version's parsed graph (the reads of
+`builtin:generate_label_list@1` reads the data model version's parsed graph (the reads of
 content D-15 already keep it in memory), the rule set and, if given, the previous label
 list version. It returns a new `dmw-label-list/2` content: new `generation` pins, a new
 generated layer, the previous adjustments unchanged, and a report (L-5).
 
 Built-in rather than an item tool (processes.md P-3): the in-step check (L-8) must
 regenerate on the server to compare, and its result must not depend on whose PC ran it.
-It calls no model and reads only the server's repositories. Rules change behaviour;
+It calls no LLM and reads only the server's repositories. Rules change behaviour;
 the generator only interprets them. A generator that interprets rules differently is
 `@2`; lists pinned to `@1` regenerate the same as before.
 
@@ -459,11 +459,11 @@ The decisions are recorded once. The next core change shows only its own delta.
 
 | Service · operation | Input | Output | Errors | Idempotent |
 |---|---|---|---|---|
-| `label_generation.generate` (pure) | rules, model graph and module refs, previous label list or none | label list content, report | `label_rules_invalid` | yes |
+| `label_generation.generate` (pure) | rules, data model graph and module refs, previous label list or none | label list content, report | `label_rules_invalid` | yes |
 | `label_lists.effective_labels` (pure) | label list content | labels, pending terms, adjustment statuses | — | yes |
 | `label_lists.regenerate_in_change_set` | change set, expected head, label list item, actor | `ChangeSetView` | `content_version_conflict`, `label_rules_invalid`, not found | yes for an equal result (no commit) |
 | `label_lists.decide_terms` | change set, expected head, label list, `[{term, include or exclude}]`, reason, actor | `ChangeSetView` | as above, `invalid_value` | yes |
-| built-in tool `builtin:generate_label_list@1` | inputs `rules` (`item`), `previous` (`item`, optional), model version | output `label_list` (`item`), `report` | as `generate` | memoised by run digest (P-6) |
+| built-in tool `builtin:generate_label_list@1` | inputs `rules` (`item`), `previous` (`item`, optional), data model version | output `label_list` (`item`), `report` | as `generate` | memoised by run digest (P-6) |
 
 HTTP: `POST /content/change-sets/{id}/label-lists/{item}/regenerate` `{expected_head}` and
 `…/decisions` `{expected_head, decisions, reason}`, both needing `propose_change`; the
@@ -474,7 +474,7 @@ and `decide_label_terms` with the same inputs, within the step's allowed item ki
 
 | Port | Provider | Smallest interface |
 |---|---|---|
-| Model graph at a version | module B's ontology reads (D-15) | parsed graph of the read modules, with their `VersionRef`s |
+| Data model graph at a version | module B's ontology reads (D-15) | parsed graph of the read modules, with their `VersionRef`s |
 | Rename hints | module B's conflict check (R-5) | `renamed_to` for removed terms |
 | Change-set commits | module B (D-5, D-17) | commit edits on an expected head |
 
@@ -515,7 +515,7 @@ The rule sets themselves are project content, not configuration.
 
 ## Quality
 
-- **NFR-10:** generation walks the model graph once per root; the main ontology (649
+- **NFR-10:** generation walks the data model graph once per root; the main ontology (649
   classes, 7945 lines) is milliseconds. Results are memoised by run digest.
 - **NFR-4:** the generated layer is stored; old versions never depend on the generator.
 - **NFR-5:** a rule set that names a missing property or root is valid (ontologies change),
@@ -534,8 +534,8 @@ the change set, the label list curator's approval is required, and the merge tak
 
 | # | Work | Hours |
 |---|---|---|
-| 1 | `dmw-label-rules/1` and `dmw-label-list/2` models, validation, `/1` read as `/2` | 2 |
-| 2 | Pure `generate` over the parsed model graph (selection, hierarchy, fields, examples) | 2.5 |
+| 1 | `dmw-label-rules/1` and `dmw-label-list/2` Pydantic models, validation, `/1` read as `/2` | 2 |
+| 2 | Pure `generate` over the parsed data model graph (selection, hierarchy, fields, examples) | 2.5 |
 | 3 | Pure `effective_labels` and `adjustment_status` | 1 |
 | 4 | Built-in tool, regenerate and decide routes, three checks, conflict findings | 1.5 |
 | 5 | Seeds: `rg-main-v1-criteria` and `rg-core` rule sets, the core label list (fictional demo variant for the MVP project) | 1 |

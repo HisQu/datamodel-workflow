@@ -14,7 +14,7 @@ unter **Threads**. Die Thread-Ansicht öffnet sich in Vorbereitung:
 2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
 3. Wählen Sie **Starten**.
 
-Das Öffnen der Ansicht ruft kein Modell auf und legt nichts an. Das tut erst **Starten**.
+Das Öffnen der Ansicht ruft kein LLM auf und legt nichts an. Das tut erst **Starten**.
 
 ## Live schalten {#go-live}
 
@@ -27,7 +27,7 @@ Gehen Sie offline, ist der Thread wieder gespeichert. Andere können ihn weiter 
 abzweigen.
 
 > [!NOTE/Wenn eine Fähigkeit unbekannt ist]
-> DMW sagt vielleicht, dass niemand gesagt hat, ob dieses Modell etwas kann, etwa wie viel
+> DMW sagt vielleicht, dass niemand gesagt hat, ob dieses LLM etwas kann, etwa wie viel
 > Text es auf einmal liest. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, wählen Sie
 > **… für dieses Projekt festhalten…** und halten es in einem Capability-Override fest;
 > Kuratoren prüfen ihn wie jede Änderung. Ein Thread behält die Versionen, mit denen er
@@ -54,7 +54,7 @@ ihn ansprechen: Beginnen Sie mit `@agent`. Ohne das lesen nur Menschen Ihre Nach
 Schalter **Agent antwortet: wenn angesprochen / auf jede Nachricht** ändert das für den
 Thread.
 
-Unter jeder Antwort zeigt **Details** das Modell, seinen Verbrauch und die Kosten, soweit der
+Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.
 
 ## Abzweigen und übergeben {#fork}

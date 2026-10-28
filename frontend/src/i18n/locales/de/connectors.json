@@ -62,8 +62,8 @@
       "itemName": "Kontextgröße von {{model}}",
       "needsNumber": "Geben Sie eine ganze Zahl von Tokens über 0 ein.",
       "note": "Wo Sie es gelesen haben",
-      "notePlaceholder": "Zum Beispiel: die Modellseite des Anbieters",
-      "question": "DMW weiß nicht, wie viele Tokens dieses Modell aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Modellseite des Anbieters, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
+      "notePlaceholder": "Zum Beispiel: die Seite des Anbieters zu diesem LLM",
+      "question": "DMW weiß nicht, wie viele Tokens dieses LLM aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Seite des Anbieters zu diesem LLM, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
       "reviewNotice": "Kommt als Eintrag für Fähigkeitsüberschreibungen in einen Änderungssatz. Die Kuration prüft ihn wie jeden Eintrag.",
       "title": "Kontextgröße von {{model}} ist unbekannt",
       "tokens": "Kontextgröße (Tokens)"
@@ -176,7 +176,7 @@
       "needOne": "Sie brauchen mindestens einen Agenten oder API-Schlüssel, der bereit ist."
     },
     "button": {
-      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-Modelle nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
+      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
       "label": "Ihren PC verbinden",
       "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
     },

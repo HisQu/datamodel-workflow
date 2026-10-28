@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.server_keys.records import StoredServerKey
+    from dmw.threads.server_keys.model import ServerKey
 
 SERVER_PROFILE: Final = "server_dmw_tools"
 """The one permission profile of a server host: DMW's MCP tools, nothing on any disk."""
@@ -61,7 +61,7 @@ def route_host(api: ApiKind, base_url: str | None) -> str:
     return API_HOSTS.get(api) or urlsplit(base_url or "http://unknown.invalid").netloc
 
 
-def route_report(key: StoredServerKey) -> ApiRouteReport:
+def route_report(key: ServerKey) -> ApiRouteReport:
     return ApiRouteReport(
         route_id=key.route_id,
         status=ApiRouteStatus.READY,
@@ -76,7 +76,7 @@ def route_report(key: StoredServerKey) -> ApiRouteReport:
 
 
 def capability_report(
-    keys: list[StoredServerKey], *, server_version: str, maximum_concurrent_turns: int
+    keys: list[ServerKey], *, server_version: str, maximum_concurrent_turns: int
 ) -> CapabilityReport:
     return CapabilityReport(
         connector_version=server_version,

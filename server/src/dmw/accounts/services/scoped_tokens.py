@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
     from dmw.accounts.domain.scoped_tokens import TokenScope, TokenScopeFilter
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -55,7 +55,7 @@ def _authentication_required() -> DmwError:
 class ScopedTokenService:
     __slots__ = ("_clock", "_storage")
 
-    def __init__(self, *, storage: AccountsStorage, clock: Clock) -> None:
+    def __init__(self, *, storage: AccountRecords, clock: Clock) -> None:
         self._storage = storage
         self._clock = clock
 

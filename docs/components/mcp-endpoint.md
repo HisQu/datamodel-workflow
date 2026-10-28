@@ -13,7 +13,7 @@ rights, and record every call in the Thread's log.
 
 ## Satisfies
 
-FR-THREAD-9 (tools that condense context to the relevant data and model parts),
+FR-THREAD-9 (tools that condense context to the relevant data and data model parts),
 FR-THREAD-8 (agents find and quote Threads), FR-WF-1 (the tools a step may use),
 FR-MODEL-2 (checks on proposals), FR-MODEL-7 (annotation output); NFR-3, NFR-5, NFR-6,
 NFR-10 for its part.
@@ -130,7 +130,7 @@ input.
 |---|---|---|---|
 | `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset?` (code points); `max_characters?`; `include_segments?` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
 | `search_corpus` | `query` (1–500 characters, DMW's one search syntax: [content.md D-16](content.md#d-16--corpus-search-m3)), `segment_type?`, `limit?` | `corpus_version`, `hits: [{segment, document, document_key, snippet, score}]`: documents, each with the segment where it matches most | `read_project` |
-| `search_ontology_terms` | `query` (label or IRI text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module}]`; the model only | `read_project` |
+| `search_ontology_terms` | `query` (label or IRI text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module}]`; the data model only | `read_project` |
 | `read_ontology_slice` | `iris` (1–50), `depth?` 0–2, `format?`: `turtle` or `term_cards`, `relations?` (schema-graph relations: `subclass_of`, `subproperty_of`, `domain`, `range`, `restricts`, `restricts_to`, `instance_of`, `inverse_of`, `equivalent_to`), `direction?` (`outgoing`, `incoming`, `both`), `connect?` | `content_version`, `modules` read (`VersionRef`s), the slice, its `edges`, with `connect` the `paths` joining the terms, `missing_iris`, `truncated` | `read_project` |
 | `select_ontology_slice` | `text?` (a passage, ≤ 20,000 characters), `iris?` (≤ 20 anchors); one of them | `content_version`, `modules`, the slice as compact cards (`slice`), `terms: [{iri, tier, why}]`, `candidates`, `status` (content D-19) | `read_project` |
 | `read_term_cards` | `iris` (1–50), `annotation_properties?` (≤ 20) | `content_version`, `modules`, `cards` (kind, labels, definition, parents, domain, range, module, the annotations asked for), `unknown_iris` | `read_project` |
@@ -157,7 +157,7 @@ input.
 | `read_change_set` | `change_set_id`, `offset?`, `limit?` (1–100, default 20), `triples_per_unit?` (0–20, default 3), `token_budget?` (200–8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
 | `resubmit_change_set` | `change_set_id`, `reason` | `change_set_id`, `state`, `head`, the new check run | `propose_change`; only a change set this Thread opened |
 | `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, `document?` (default: the Thread's subject) | `accepted`, each annotation anchored as `{segment, start, end}` | the turn's step must declare an `annotations` output |
-| `submit_instance_data` | `statements: [{turtle, evidence: [{segment_path, quote, occurrence}], note}]`, `prefixes?`, `document?` | `accepted`, `triples`, the recorded statements with anchored evidence | the step declares an `instance_data` output; terms of the bound model only, its shapes pass ([knowledge-data.md K-9](knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)) |
+| `submit_instance_data` | `statements: [{turtle, evidence: [{segment_path, quote, occurrence}], note}]`, `prefixes?`, `document?` | `accepted`, `triples`, the recorded statements with anchored evidence | the step declares an `instance_data` output; terms of the bound data model only, its shapes pass ([knowledge-data.md K-9](knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)) |
 | `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
 
 Details that matter:
@@ -165,7 +165,7 @@ Details that matter:
 - **Depth of a slice:** 0 is the triples whose subject is one of the terms; 1 adds their
   direct parents and children and the properties with them as domain or range; 2 adds
   one more step. This is how the agent reads "this part of the ontology" without the
-  whole model in context (FR-THREAD-9, intent ¶1).
+  whole data model in context (FR-THREAD-9, intent ¶1).
 - **Proposal retries.** A new proposal may name `client_key` (1 to 200 characters), unique
   per project and caller. Persist the key before calling and retry with the same payload
   and actor. Retries return the original change set, including after a lost response or
@@ -223,7 +223,7 @@ without the vocabulary in its context.
   at most 4000 characters), SKOS mappings, domain and range, and the neighbourhood:
   parents, children, siblings, `skos:related` terms and the properties with the concept as
   domain or range, each list at most 50 with its total.
-- **Pure.** No model and no embedding. The index is built from the parsed Turtle once per
+- **Pure.** No LLM and no embedding. The index is built from the parsed Turtle once per
   artifact version (`content/term_alignment/vocabulary_index.py`, `vocabulary_search.py`)
   and kept for the eight most recently read. On the RG taxonomy: 0.05 s to index, about
   25 ms a search, 600 to 5000 characters a page instead of 617 000.

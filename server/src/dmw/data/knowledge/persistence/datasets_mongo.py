@@ -26,7 +26,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.exports import ExportEvent
-    from dmw.data.knowledge.domain.values import DatasetId, ExportId
+    from dmw.data.knowledge.domain.values import DatasetId
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
@@ -74,9 +74,6 @@ class MongoDatasetRecords:
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
-
-    async def ensure_ready(self) -> None:
-        await self._collection.ensure_indexes(self.INDEXES)
 
     async def insert(self, record: DatasetRecord) -> None:
         outcome = await self._collection.insert_one(_dataset_document(record).to_document())
@@ -144,9 +141,6 @@ class MongoDatasetVersionRecords:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def ensure_ready(self) -> None:
-        await self._collection.ensure_indexes(self.INDEXES)
-
     async def insert(self, version: DatasetVersion) -> bool:
         """True if written; False if the dataset already has a version with this number."""
         stored = _VersionDocument(
@@ -191,9 +185,6 @@ class MongoExportRecords:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def ensure_ready(self) -> None:
-        await self._collection.ensure_indexes(self.INDEXES)
-
     async def insert(self, record: ExportRecord) -> None:
         outcome = await self._collection.insert_one(_export_document(record).to_document())
         if outcome is InsertOutcome.DUPLICATE_KEY:
@@ -202,10 +193,6 @@ class MongoExportRecords:
                 "An export with this ID already exists.",
                 details={"resource_kind": "export"},
             )
-
-    async def find(self, export_id: ExportId) -> ExportRecord | None:
-        document = await self._collection.find_one({"_id": export_id.value})
-        return _export(document) if document is not None else None
 
     async def list_of(self, dataset_id: DatasetId, number: int) -> list[ExportRecord]:
         documents = await self._collection.find_many(

@@ -70,7 +70,11 @@ from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import open_vault
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
+from dmw.threads import (
+    ThreadsStepCatalogue,
+    build_server_keys,
+    build_threads_module,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -228,7 +232,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 server_version=version(DISTRIBUTION_NAME),
             )
             # Server hosts run turns on administrator-held keys (ADR-0023, provisional).
-            server_keys = ServerKeys(
+            server_keys = build_server_keys(
                 connection,
                 settings.threads.server_keys,
                 vault=vault,

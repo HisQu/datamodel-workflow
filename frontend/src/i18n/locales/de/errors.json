@@ -82,7 +82,7 @@
       "title": "Die Anfrage wurde nicht angenommen"
     },
     "dataset_checks_failed": {
-      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Veröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Modellversion warum nicht bestand.",
+      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Veröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Datenmodellversion warum nicht bestand.",
       "title": "Veröffentlichungsprüfungen nicht bestanden"
     },
     "dataset_member_invalid": {

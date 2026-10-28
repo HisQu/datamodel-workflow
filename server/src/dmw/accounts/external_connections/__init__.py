@@ -20,8 +20,8 @@ from dmw.accounts.external_connections.service import ExternalConnectionService,
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.accounts.external_connections.records import ExternalConnectionRecords
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.config import ExternalConnectionSettings
@@ -45,7 +45,7 @@ def build_external_connections(  # noqa: PLR0913 - collaborators by keyword
     vault: KeyVault | None,
     records: ExternalConnectionRecords,
     access: AccessControl,
-    users: UserRepository,
+    users: UserRecords,
     clock: Clock,
 ) -> ExternalConnections:
     """Builds without I/O beyond reading the configured secret files once."""

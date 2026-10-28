@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
@@ -20,6 +19,7 @@ from pydantic import Field
 
 from dmw.accounts.external_connections.model import (
     BindingState,
+    ConnectAttempt,
     ConnectionOwnerKind,
     ExternalConnection,
     ExternalConnectionId,
@@ -28,12 +28,14 @@ from dmw.accounts.external_connections.model import (
     RepositoryBinding,
     RepositoryBindingId,
     RepositoryLocator,
+    SealedTokens,
+    StoredConnection,
     UpstreamAccount,
 )
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.kernel.secret_vault import StoredSealed
+from dmw.kernel.secret_vault.stored import StoredSealed
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import Document, DocumentCollection
@@ -63,7 +65,7 @@ EXTERNAL_CONNECT_ATTEMPT_INDEXES: Final = (
 )
 
 
-class StoredTokens(StoredDocument):
+class _TokensDocument(StoredDocument):
     access_token: StoredSealed
     access_expires_at: datetime | None
     refresh_token: StoredSealed | None
@@ -79,7 +81,7 @@ class _ConnectionDocument(StoredDocument):
     upstream_account_id: str
     upstream_login: str
     state: ExternalConnectionState
-    tokens: StoredTokens | None
+    tokens: _TokensDocument | None
     revision: int
     generation: int
     connected_at: datetime
@@ -111,20 +113,15 @@ class _AttemptDocument(StoredDocument):
     consumed: bool
 
 
-@dataclass(frozen=True, slots=True)
-class StoredConnection:
-    connection: ExternalConnection
-    tokens: StoredTokens | None
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectAttempt:
-    digest: str
-    actor: UserId
-    provider_kind: str
-    code_verifier: StoredSealed
-    return_to: str
-    expires_at: datetime
+def _tokens_document(tokens: SealedTokens) -> _TokensDocument:
+    return _TokensDocument(
+        access_token=StoredSealed.of(tokens.access_token),
+        access_expires_at=tokens.access_expires_at,
+        refresh_token=None
+        if tokens.refresh_token is None
+        else StoredSealed.of(tokens.refresh_token),
+        refresh_expires_at=tokens.refresh_expires_at,
+    )
 
 
 def _connection_from(document: Document) -> StoredConnection:
@@ -146,7 +143,14 @@ def _connection_from(document: Document) -> StoredConnection:
             refresh_expires_at=None if tokens is None else tokens.refresh_expires_at,
             remote_revocation=stored.remote_revocation,
         ),
-        tokens,
+        None
+        if tokens is None
+        else SealedTokens(
+            access_token=tokens.access_token.sealed(),
+            access_expires_at=tokens.access_expires_at,
+            refresh_token=None if tokens.refresh_token is None else tokens.refresh_token.sealed(),
+            refresh_expires_at=tokens.refresh_expires_at,
+        ),
     )
 
 
@@ -166,7 +170,7 @@ def _binding_from(document: Document) -> RepositoryBinding:
     )
 
 
-class ExternalConnectionRecords:
+class MongoExternalConnectionRecords:
     __slots__ = ("_attempts", "_bindings", "_connections")
 
     def __init__(
@@ -196,7 +200,7 @@ class ExternalConnectionRecords:
         return None if document is None else _connection_from(document)
 
     async def insert_connection(
-        self, connection: ExternalConnection, tokens: StoredTokens, *, now: datetime
+        self, connection: ExternalConnection, tokens: SealedTokens, *, now: datetime
     ) -> bool:
         """False if this person already has a connection to the provider instance."""
         document = _ConnectionDocument(
@@ -208,7 +212,7 @@ class ExternalConnectionRecords:
             upstream_account_id=connection.account.account_id,
             upstream_login=connection.account.login,
             state=connection.state,
-            tokens=tokens,
+            tokens=_tokens_document(tokens),
             revision=connection.revision,
             generation=connection.generation,
             connected_at=connection.connected_at,
@@ -223,7 +227,7 @@ class ExternalConnectionRecords:
         *,
         account: UpstreamAccount,
         state: ExternalConnectionState,
-        tokens: StoredTokens,
+        tokens: SealedTokens,
         now: datetime,
     ) -> StoredConnection | None:
         """New tokens and account on the record as last read; `None` if it changed since.
@@ -234,7 +238,7 @@ class ExternalConnectionRecords:
                 "upstream_account_id": account.account_id,
                 "upstream_login": account.login,
                 "state": state.value,
-                "tokens": tokens.to_document(),
+                "tokens": _tokens_document(tokens).to_document(),
                 "connected_at": now,
                 "remote_revocation": None,
             },
@@ -243,10 +247,12 @@ class ExternalConnectionRecords:
         )
 
     async def replace_tokens(
-        self, connection: ExternalConnection, tokens: StoredTokens, *, now: datetime
+        self, connection: ExternalConnection, tokens: SealedTokens, *, now: datetime
     ) -> StoredConnection | None:
         """A refreshed pair, written only on the revision it was refreshed from."""
-        return await self._swap(connection, {"tokens": tokens.to_document()}, now=now)
+        return await self._swap(
+            connection, {"tokens": _tokens_document(tokens).to_document()}, now=now
+        )
 
     async def change_state(
         self, connection: ExternalConnection, state: ExternalConnectionState, *, now: datetime
@@ -336,7 +342,7 @@ class ExternalConnectionRecords:
             id=attempt.digest,
             actor=attempt.actor.value,
             provider_kind=attempt.provider_kind,
-            code_verifier=attempt.code_verifier,
+            code_verifier=StoredSealed.of(attempt.code_verifier),
             return_to=attempt.return_to,
             expires_at=attempt.expires_at,
             consumed=False,
@@ -355,7 +361,7 @@ class ExternalConnectionRecords:
             digest=stored.id,
             actor=UserId(stored.actor),
             provider_kind=stored.provider_kind,
-            code_verifier=stored.code_verifier,
+            code_verifier=stored.code_verifier.sealed(),
             return_to=stored.return_to,
             expires_at=stored.expires_at,
         )

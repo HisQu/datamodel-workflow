@@ -18,7 +18,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.users import User
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, OidcEngine
     from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
     from dmw.kernel.ids import UserId
@@ -38,7 +38,7 @@ class CompanionLoginService:
         *,
         engine: OidcEngine,
         identity: CompanionIdentityService,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         clock: Clock,
     ) -> None:
         self._engine = engine

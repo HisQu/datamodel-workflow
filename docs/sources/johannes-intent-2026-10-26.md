@@ -1012,3 +1012,85 @@ On one private stack file holding every project's part:
 On the editor-tools rule:
 
 > I mean it should not be a hard rule, after all it should only prevent problems so it must be moe a rule of thumb that is guiding rather than restricting
+
+
+## DMW's tooling is built as if through DMW (28 Oct, night)
+
+After the reasoning-first checks were reported done, and before the end-to-end design pass (F84) reported:
+
+> make sure that the tooling build for the DMW is kidna build as if it was build through the DMW so that we can make sure its adequate
+
+
+## Page widths and the UI taste questions (28 Oct, night)
+
+On the orchestrator's connector fix (the server's live connection decides what "Set up on this PC" does; otherwise "Get the connector"):
+
+> That is great!
+
+On "Form pages about 1150 px, lists about 1280 px, workspaces (Threads, graph, Documents, Data model) full width":
+
+> Liek the review page inside the thrad view for example woudl get an extra added left side bar that is appended width right?  Like to display the queued items to decide)
+> We just scale the width down when the page width shrinks...
+
+On the seven UI taste questions (UI-01 to UI-17) and their recommendations:
+
+> many of the taste questiosn sound a bit absolute to me, liek the recommendations, it depends, but most important for me is unified design elements so it is less all overthe place and the overall aestetic and styling works out better, for the questionable parts, don'T make super big changes just the obvious, i guess i agree on most of the recommendations from principle
+
+
+## Data model page, term names, R1, M6-4, F83 and `reasonable` (28 Oct, night)
+
+On where Checks, Instances and Releases live on the Data model page:
+
+> What is that you mean the subthigns on the Datamodel page?
+> what even is a check? Is Isntances just ABox?
+> Hope you come up with non redudnant stuff, because the documents corpus also has the regest viewer then (at least i asked you to fully incorporate it from Daniel, the newest version there) that applies both to annotations first i guess and then also to fully aboxed regests
+
+On the names of term kinds (a: OWL's words with a plain hint; b: plain words with OWL in the hint):
+
+> Well it depends on if the label is a standardized vocabulary then we use it, if its our choice we try to make sure the label fits what we would expect, write for historians doesn't mean they can't follow the basics, so i would expect a but hints not plastered all oer the place but subtle like hover over or so, depending on which way where what is written. Design language though needs to keep the same kinda user behavior throughout the app and not be inconsistent. IT could almost follow its own datamodel...
+
+On R1 (who releases ontologies later):
+
+> b
+
+On M6-4 (circular imports and conflicting versions of one ontology):
+
+> That should have been consistancy checked and that is a bug, any bugs that come up when reading in ontologies must be raised like industry standard way
+> so: I'd take **b**. W3C advises it too. It replaces today's "nearest pin wins" rule for ontologies; how the library looks up items is a separate question.
+
+On F83 (one memory kind in the library: personal memories in the owner's private area, quick, private and deletable; "Share" proposes it to the project as a change set, then a versioned library item, retired, never deleted):
+
+> Sounds good
+
+On the pull request to `reasonable`:
+
+> I don't see why we need that pull request when we will work towards repalcing all that wit hnrese anyways. reasonable is just an intermediary solution for OWL 2 RL
+> And we ll move to OWL 2 DL later
+
+
+## Overnight decisions, and memories back to their existing design (28 Oct, night)
+
+On the orchestrator taking decisions overnight:
+
+> please  take decisions where you think you got a good recommendation overnight, if they can still be 'reversed' or at least done up later, so no worries, just make sure to keep sticking to giving subagents audits and checks on good coding practices and all the things layed out about abstraction levels, introspection and right ownership levels and questioning existing design and making sure less redundancies are produced and things keep building on the design patterns and software stack that already preexists
+
+On "Copyright and deletion for memories shared across projects. Memories quote source text verbatim, and shared library items are never deleted." (F83, SC-06):
+
+> Ifeel liek sharing memories is jsut off the table now, just go back to the functionign existing design on them, its been too much, memories are something for personal work only, i admit i needed to realize this first 8you can make sure the intent and decisiosn taken by me stay updated and consistant with my last takes)
+> -> and maybe answer some of those thigns by that that you come bringing up when i already answered it probably
+
+
+## The connector in its own public repository (28 Oct, night)
+
+On the GitHub plan refusing required reviewers for the updater key on the private repository:
+
+> maybe just publish the repo public
+
+> ok then if this actually isn'T needed to downlaod the connector, maybe we can have the connector in its own little public repo that the DMW conencts to?
+> modualr anyways
+
+On the split, the licence and the history:
+
+> i am only asking for that if it makes sense i don't want to contradict 006 but the connector seems like it kidna needs to be public, we can stil lfold it in alter again if its all done and dusted and released right?
+
+> We only do the public for the connector now and we can do MIT or Apache 2.0 your chocie, jsut one of them ,i trust you on it

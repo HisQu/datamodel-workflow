@@ -66,9 +66,16 @@ extraction result. Not owned: the Thread log (module C), item and document versi
   existing result. The key is the entry's `ThreadEntryRef` in the Thread that owns it, so
   a fork's review of a parent's output links to the parent's result.
 
-This is Q-43 option (b) for now: results live in D and are accepted by a D decision. If
-Johannes picks (a) or (c), acceptance moves to an `annotation_set` item in module B and D
-keeps the recorded facts and graphs unchanged (Q-43, Q-75).
+The two kinds of annotation Q-43 expects are built apart, each with one review:
+- **Content annotations** (what a document contains) go to project content. An annotation
+  step whose output goes to content proposes a `dmw-annotation-set/1` artifact as a change
+  set in module B, reviewed and merged there. D doesn't record them, and neither does a
+  human review of them (`threads/knowledge_recording/facts.py`, `goes_to_content` and
+  `reviews_content_annotations`).
+- **Extraction results** (provenance annotations and instance data that map to the data
+  model) are recorded here in D and accepted by a curator of the label list.
+
+So no annotation is reviewed twice (Q-43, Q-75).
 
 ### K-2 · How a Thread output reaches module D
 
@@ -912,7 +919,7 @@ hold many checks. Three settings bound it, each with one owner in module D's con
 |---|---|---|
 | `data.checks.maximum_checks_per_run` | 1000 | the checks one engine run may hold (checks.md) |
 | `data.knowledge.maximum_check_report_text_bytes` | 256 KiB | every listed text together: summaries, findings, reasons, as the JSON they become (U+0001 takes six bytes) |
-| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report as MongoDB stores it (`DatabaseConnection.stored_size`, the BSON size) |
+| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report, counted by BSON's length rules as MongoDB stores it (`report_size`, D's own measure, so another store cuts no report differently) |
 
 In this order (`release_report_budget.py`, `ReleaseChecks.of`):
 
@@ -927,7 +934,7 @@ In this order (`release_report_budget.py`, `ReleaseChecks.of`):
    triple over that is left out, and its finding says "[N involved triples left out …]".
    Then the shapes findings, the consistency findings and the members' reasons fill the
    rest, until the next does not fit; `shortened` says so.
-5. **The whole** is measured as stored; text space is taken back until it fits.
+5. **The whole** is measured by `report_size`; text space is taken back until it fits.
 
 Every refusal is one compact `cannot_run` result of kind `run`, which names what was requested
 and what was omitted (`too_many_checks` from the engine, `report_too_large` from the report),

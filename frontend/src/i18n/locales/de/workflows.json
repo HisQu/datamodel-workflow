@@ -403,7 +403,7 @@
       "Integer": "Ganzzahl",
       "ItemVersion": "Element",
       "LabelList": "Labelliste",
-      "ModelRoute": "Modell",
+      "ModelRoute": "LLM-Route",
       "Number": "Zahl",
       "OntologyModule": "Ontologiemodul",
       "Prompt": "Prompt",

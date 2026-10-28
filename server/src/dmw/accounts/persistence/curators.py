@@ -12,11 +12,11 @@ from dmw.accounts.domain.identifiers import CuratorAssignmentId
 from dmw.accounts.domain.projects import CurationScope, CuratorAssignment
 from dmw.accounts.domain.values import ItemKindName
 from dmw.kernel.ids import ItemId, ProjectId, UserId
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
-    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 CURATOR_ASSIGNMENTS_COLLECTION_NAME: Final = "accounts_curator_assignments"
 
@@ -66,8 +66,8 @@ class CuratorAssignmentRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, assignment: CuratorAssignment) -> InsertOutcome:
-        """`DUPLICATE_KEY` if the user already curates exactly this scope."""
+    async def insert(self, assignment: CuratorAssignment) -> bool:
+        """True if written; false if the user already curates exactly this scope."""
         document = _CuratorAssignmentDocument(
             id=assignment.id.value,
             project_id=assignment.project_id.value,
@@ -79,7 +79,7 @@ class CuratorAssignmentRepository:
             assigned_by=assignment.assigned_by.value,
             assigned_at=assignment.assigned_at,
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def list_for(
         self, project_id: ProjectId, *, user_id: UserId | None = None

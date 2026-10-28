@@ -9,7 +9,7 @@ The part of knowledge data (module D, architecture §4.2) that runs checks. The 
 ## Responsibility
 
 Answer one question in one call: "run these shapes, these competency-question queries and
-these consistency checks on this model version plus this data", and return one typed
+these consistency checks on this data model version plus this data", and return one typed
 report with a status per check, within configured size and time limits.
 
 ## Satisfies
@@ -34,8 +34,8 @@ class CheckEngine(Protocol):
 
 | Field | Meaning |
 |---|---|
-| `model` | RDF graphs of the model version: `RdfGraphSource(name, turtle)`; `name` is what the graph is, such as a `VersionRef` |
-| `data` | further RDF graphs to check together with the model (examples, extracted data); empty in M2 |
+| `model` | RDF graphs of the data model version: `RdfGraphSource(name, turtle)`; `name` is what the graph is, such as a `VersionRef` |
+| `data` | further RDF graphs to check together with the data model (examples, extracted data); empty in M2 |
 | `shapes_checks` | `ShapesCheck(check_id, shapes, inference)`, one per shapes graph |
 | `competency_question_checks` | `CompetencyQuestionCheck(check_id, query, expected, inference)` |
 | `run_consistency_checks` | whether to add the two consistency checks below |
@@ -65,10 +65,10 @@ claims no more than those rules show; D4, 2026-10-26), and:
 A check never passes partly: anything that stops it early is `cannot_run`.
 
 `CannotRunReason`: `input_too_large`, `inference_too_large`, `time_limit_exceeded`,
-`result_too_large`, `invalid_input` (a model or data graph does not parse),
+`result_too_large`, `invalid_input` (a data model or data graph does not parse),
 `invalid_shapes`, `invalid_query`, `invalid_expected_result`, `engine_failed`.
 `time_limit_exceeded` and `engine_failed` are transient (`CannotRunReason.is_transient`):
-the same check may pass when run again. The others depend on the input or the model
+the same check may pass when run again. The others depend on the input or the data model
 version and give the same result every time.
 
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
@@ -86,7 +86,7 @@ content is a result, never an exception.
 `EmbeddedCheckEngine`, built by `build_data_module(settings.data)`; no Java, native
 libraries only (Q-4, C-2).
 
-1. **Load.** Parse every model and data graph with rdflib into one asserted graph,
+1. **Load.** Parse every data model and data graph with rdflib into one asserted graph,
    counting triples. Over `maximum_input_triples`: every check is `cannot_run`
    (`input_too_large`). A graph that does not parse: every check is `cannot_run`
    (`invalid_input`, naming the graph).
@@ -129,7 +129,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `maximum_input_triples` | 200000 | asserted triples of model plus data |
+| `maximum_input_triples` | 200000 | asserted triples of data model plus data |
 | `maximum_inferred_triples` | 1000000 | triples after OWL 2 RL closure |
 | `maximum_run_seconds` | 60 | wall-clock budget of one run |
 | `maximum_query_solutions` | 10000 | solutions (or triples) one query may return |
@@ -224,9 +224,9 @@ A project binds the role `reference_vocabularies` (process-governance.md PG-5) t
 artifact of schema `dmw-reference-vocabularies/1`, which names one or more vocabularies:
 each an artifact holding the vocabulary as Turtle, with the properties that hold its
 trigger forms. For the RG it names the historians' taxonomy. Daniel Motz's FCO and RGO are not a
-reference vocabulary: they are the RG model itself, as pinned upstream modules (TA-2). Library
+reference vocabulary: they are the RG data model itself, as pinned upstream modules (TA-2). Library
 items know only the role. A reference vocabulary is **bound, never imported**: it never
-becomes an ontology module, and its triples never enter the model or its closure.
+becomes an ontology module, and its triples never enter the data model or its closure.
 
 ### TA-2 · Context graphs in the check contract
 
@@ -236,7 +236,7 @@ becomes an ontology module, and its triples never enter the model or its closure
 |---|---|
 | `context_graphs` | `ContextGraph(iri, sources)`: named graphs a SHACL-SPARQL constraint or a competency question reads with `GRAPH <iri> { … }`. They are not part of the checked graph, so no shape targets their nodes, the OWL 2 RL closure leaves them out, and a plain pattern does not see them. Their triples count towards `maximum_input_triples`; one that does not parse makes every check `cannot_run` (`invalid_input`). |
 
-Module B fills two of them for the model's request; their IRIs are fixed, so shapes can
+Module B fills two of them for the data model's request; their IRIs are fixed, so shapes can
 name them:
 
 | Graph | Holds |
@@ -261,8 +261,8 @@ they are the upstream owner's, and aligning them is a later Workflow run. A chan
 edits a pinned module without moving its pin gets every rule, so a local edit cannot slip a
 term past them. An unreadable pins artifact exempts nothing.
 
-**Library model shapes.** A pinned library's shapes and questions with `graph: model` join
-the project's model request, as its process checks already do (PG-5), so a generic shape is
+**Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
+the project's data model request, as its process checks already do (PG-5), so a generic shape is
 written once in the library and checks every project that pins it.
 
 ### TA-3 · Every new term records its alignment in the ontology
@@ -279,7 +279,7 @@ Reviewable RDF in the proposed module, next to the term:
 `dmwt:` is DMW's terms vocabulary at its final namespace `https://w3id.org/hisqu/dmw/terms#`
 (identifiers.md ID-2; the provenance graphs move there with ID-6). No provenance or core
 term fits: `rgo:hasSource` relates assertions to fragments, IAO's definition source cites a
-definition, and both live in a project's model. **Accepted by Johannes 2026-10-20**
+definition, and both live in a project's data model. **Accepted by Johannes 2026-10-20**
 ([statement](../sources/johannes-intent-2026-10-20.md#term-alignment-as-built-workflows-the-terms-dmws-own-model-same-day-verbatim)):
 the three annotation properties and their names.
 
@@ -287,7 +287,7 @@ the three annotation properties and their names.
 
 A shapes item "DMW term alignment shapes" in the DMW library (`graph: model`), authored in
 the app by the process engineer. Every rule fires only for terms in the change context, so
-existing terms and other projects' unchanged models are unaffected.
+existing terms and other projects' unchanged data models are unaffected.
 
 | ID | Rule | Severity |
 |---|---|---|
@@ -308,12 +308,12 @@ process check **PS-13** keeps it so for every step that proposes new terms:
 
 | ID | Rule | Severity |
 |---|---|---|
-| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` and has a required input feeds one of its required inputs from the output of a step that reads the role `reference_vocabularies`. Left out: a use whose required inputs all come from tool steps that run no model (an import or repin of pinned upstream modules). | violation if the Workflow or step is touched; warning otherwise |
+| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` and has a required input feeds one of its required inputs from the output of a step that reads the role `reference_vocabularies`. Left out: a use whose required inputs all come from tool steps that run no LLM (an import or repin of pinned upstream modules). | violation if the Workflow or step is touched; warning otherwise |
 
 The reference vocabularies are reference for proposing new terms only
 ([Johannes, 2026-10-21](../sources/johannes-intent-2026-10-21.md), "On PS-13"). Importing or
 repinning pinned upstream modules proposes no new terms: "Import pinned ontology modules"
-reads the files with a tool that runs no model and proposes them unchanged, and their terms
+reads the files with a tool that runs no LLM and proposes them unchanged, and their terms
 are left out of the alignment rules (TA-2). The rule is about what a Workflow feeds a step,
 so a step with no required input, such as "Talk to the process assistant", is left out too:
 it works from a conversation and searches the reference vocabularies itself
@@ -331,7 +331,7 @@ The review page lists, for each new term at the head with a SKOS mapping into a 
 reference vocabulary: the mapping, both labels, **both definitions side by side**, both
 parents, and the evidence for each trigger. The AL findings appear in the checks panel as
 any other finding. Read: `GET /api/content/change-sets/{change_set_id}/term-alignments`
-(`read_project`, beside the other change-set reads), computed from the head's model and the
+(`read_project`, beside the other change-set reads), computed from the head's data model and the
 bound vocabularies.
 
 ### TA-7 · Module sketch
@@ -360,7 +360,7 @@ frontend/src/features/reviews/alignment/
 
 Two shapes were compared. **(a) Context graphs** (chosen): the engine stays generic, the
 rules are reviewed content a team can change, and the reference never mixes with the
-model. **(b) Alignment findings computed in code** in module B: simpler to test, but the
+data model. **(b) Alignment findings computed in code** in module B: simpler to test, but the
 rules would be code, not encodable in the Workflow, which is what Johannes asked for.
 Merging the reference into the data graph was rejected: shapes would target the
 reference's own classes.
@@ -373,7 +373,7 @@ Built after Johannes accepted the design (above). Departures and additions:
   matcher's settings artifact (`dmw-reference-vocabularies/1`); the brief said
   `reference_vocabulary`. One artifact names one to four vocabularies, so the role stays
   one binding. DMW now validates that schema at commit (`content/process/reference_vocabularies.py`).
-  Why the names differed, and how DMW's own model gets DMW's own checks: [Q-111](../open-questions.md#q-111--dmws-own-data-model-as-a-project-dmw-manages).
+  Why the names differed, and how DMW's own data model gets DMW's own checks: [Q-111](../open-questions.md#q-111--dmws-own-data-model-as-a-project-dmw-manages).
 - **The vocabulary's Turtle** is the first fenced `turtle` block of its Markdown artifact.
   The descriptor's `sha256` names the workspace file the matcher reads (RGC-14); the
   artifact's block does not hash to it, so the checks do not compare the two.
@@ -381,11 +381,11 @@ Built after Johannes accepted the design (above). Departures and additions:
   is `ContextGraph.problem`: every check of the run is `cannot_run` (`invalid_input`)
   naming the vocabulary, never a pass that read an empty reference graph.
 - **DMW's terms vocabulary** is `server/src/dmw/kernel/dmw-terms.ttl` with the constants in
-  `dmw.kernel.dmw_terms`; every model request includes it as the model graph "DMW terms
+  `dmw.kernel.dmw_terms`; every data model request includes it as the data model graph "DMW terms
   vocabulary", so the alignment terms are declared wherever they are used. ID-6 adds the
   provenance terms to the same file.
 - **New terms** are classes, object properties and datatype properties declared at the head
-  and not at the change set's diff base (the merge base with `main`), from module B's model
+  and not at the change set's diff base (the merge base with `main`), from module B's data model
   graph. The base run of the conflict check has no change context, so alignment findings
   show as new at the head.
 - **Shapes and context graphs.** pySHACL validates a dataset whose default graph is a copy
@@ -441,7 +441,7 @@ on its merged members (knowledge-data.md, "As built: release checks"). What runs
 the fullest reasoning available today: the `reasonable` OWL 2 RL closure and the eight
 false-head rules (`OWL 2 RL subset`), plus the four unsatisfiable-class patterns; each
 result names its rule set. The [NRESE A/B](../research/2026-10-21-nrese-check-ab.md) shows
-what is missing: `dt-not-type` (it makes the RG model plus the historians' taxonomy
+what is missing: `dt-not-type` (it makes the RG data model plus the historians' taxonomy
 inconsistent, AB-3 a), `scm-int` (closed since in DMW's own pattern), and the DL cases
 (union, existential, cardinality; one DL-only inconsistency). Options, none built:
 

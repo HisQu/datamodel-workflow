@@ -61,14 +61,16 @@ export function withBuiltInAgents(configured: unknown): Record<string, unknown> 
 /**
  * An agent's program. For Claude Code and Codex the PC owner chooses (Johannes, 27 Oct, "We
  * should give the option for choice"): the bundled one, the version the carried adapter was
- * released with, which the connector downloads once when the owner confirms; or their own
- * install, which the connector finds and reads the version of. OpenCode is always the
+ * released with, which a packaged connector downloads once, offered at its setup; or their
+ * own install, which the connector finds and reads the version of. OpenCode is always the
  * person's own (O-3). A missing one shows one line with the official install page. A newer
  * version is never blocked or flagged: what it can do is discovered at run time, and only a
  * missing capability is reported (Johannes, 27 Oct: providers move quickly).
  */
 export interface AgentProgram {
   readonly name: string;
+  /** What it is, for a person who doesn't know it, as the setup asks about it: "Claude Code is …". */
+  readonly about: string;
   /** The command it installs on PATH. */
   readonly command: string;
   /** The adapter's variable that names the program; `null` when the command is the agent itself. */
@@ -80,6 +82,7 @@ export interface AgentProgram {
 
 const claudeCode: AgentProgram = {
   name: "Claude Code",
+  about: "Anthropic's AI agent",
   command: "claude",
   pathVariable: "CLAUDE_CODE_EXECUTABLE",
   installUrl: "https://code.claude.com/docs/en/setup",
@@ -88,6 +91,7 @@ const claudeCode: AgentProgram = {
 
 const codex: AgentProgram = {
   name: "Codex",
+  about: "OpenAI's AI agent",
   command: "codex",
   pathVariable: "CODEX_PATH",
   installUrl: "https://github.com/openai/codex#quickstart",
@@ -96,6 +100,7 @@ const codex: AgentProgram = {
 
 const openCode: AgentProgram = {
   name: "OpenCode",
+  about: "an open-source AI agent",
   command: "opencode",
   pathVariable: null,
   installUrl: "https://opencode.ai/download",

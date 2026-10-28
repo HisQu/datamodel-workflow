@@ -1,4 +1,4 @@
-# C-C2 · Model capabilities, discovered
+# C-C2 · LLM capabilities, discovered
 
 Status: proposed, 2026-10-20; built, see [As built](#as-built) · Owners: the connector (discovery), module C (resolution and
 matching), module B (overrides as items) · Replaces the static manifest of
@@ -12,13 +12,13 @@ years". Build on GTA's ideas.
 
 ## Responsibility
 
-Know what each route and model can do from what providers and agents report, what DMW
+Know what each route and LLM can do from what providers and agents report, what DMW
 observes, and what people assert, with the source of every fact, and match steps against
 it in one place.
 
 ## Satisfies
 
-FR-CONN-6 (only models with the capabilities a step needs), FR-CONN-1, 2, NFR-13 (no
+FR-CONN-6 (only LLMs with the capabilities a step needs), FR-CONN-1, 2, NFR-13 (no
 hardcoded defaults), NFR-14 (one place for provider facts), NFR-12; Q-25, Q-45.
 
 ## Evidence
@@ -28,21 +28,21 @@ hardcoded defaults), NFR-14 (one place for provider facts), NFR-12; Q-25, Q-45.
   where a provider exposes them (Gemini `models.get`: input and output token limits,
   supported methods); a static table fills gaps; unknown stays `None`, never a guess.
   `legacy/deps/GTA-refactor/src/gta/completion/capabilities.py` separates connection facts
-  from model facts and says "None means this contract has no evidence".
+  from LLM facts and says "None means this contract has no evidence".
 - **T3 Code** (`pingdotgg/t3code`, `docs/internals/model-manifest.md`, `providers.md`):
-  providers that report their models are the source (Codex's `model/list`); a manifest
+  providers that report their LLMs are the source (Codex's `model/list`); a manifest
   only classifies on top; "capabilities must describe what the provider can actually do";
   "cached model lists do not establish current access, and an authoritative empty catalog
   must clear the old list"; health checks never open sessions; behaviour is
   "capability-driven, not provider-name-driven".
 - **v1 NER** (`legacy/pipelines/NER/src/ner/scripts/model_capabilities.py`) fell back to
-  hardcoded model names: the thing to avoid.
+  hardcoded LLM names: the thing to avoid.
 
 ## Concepts
 
 | Term | Meaning |
 |---|---|
-| **Subject** | what a fact is about: a route (`agent` with its name, or `api_key` with its route name and base URL host) and optionally a model ID; "the agent's default model" is a subject too |
+| **Subject** | what a fact is about: a route (`agent` with its name, or `api_key` with its route name and base URL host) and optionally an LLM ID; "the agent's default LLM" is a subject too |
 | **Capability key** | an open, namespaced name such as `tools`, `reasoning`, `image_input`, `context_tokens`, `embedding`; the vocabulary is configuration (CAP-5) |
 | **Fact** | `{subject, key, value, source, observed_at, evidence}`; `value` is a boolean, an integer or a string |
 | **Source** | `override_project`, `override_host`, `reported`, `probed`, `observed`, or nothing (then the capability is `unknown`) |
@@ -53,32 +53,32 @@ hardcoded defaults), NFR-14 (one place for provider facts), NFR-12; Q-25, Q-45.
 
 | Source | Where it comes from | Examples |
 |---|---|---|
-| `reported` | ACP `initialize` (agent level); ACP session config options (models; whether a reasoning-effort option exists); the provider's model listing; a provider's model detail endpoint where it has one | `image_input` from `promptCapabilities.image`; `mcp_http`; `session_load` from `loadSession`; the model list; `context_tokens` and `output_tokens` from a detail endpoint; `tools`, `image_input`, `embedding`, `reasoning` where a listing names them |
+| `reported` | ACP `initialize` (agent level); ACP session config options (LLMs; whether a reasoning-effort option exists); the provider's LLM listing; a provider's LLM detail endpoint where it has one | `image_input` from `promptCapabilities.image`; `mcp_http`; `session_load` from `loadSession`; the LLM list; `context_tokens` and `output_tokens` from a detail endpoint; `tools`, `image_input`, `embedding`, `reasoning` where a listing names them |
 | `probed` | an explicit test the user starts: one tiny tool-call request, one embedding request | `tools = true`, `embedding = true`, `embedding_dimensions = 768` |
 | `observed` | finished turns and runs | a turn with tool calls (`tools = true`); a provider error that rejects tools or images (`false`); usage reported (`usage_reported = true`) |
-| `override_host` | `connector.toml`, by the PC owner, for their routes | "my local model handles tools" |
-| `override_project` | a versioned `capability_overrides` item, reviewed (CAP-4) | "this model is not good enough for reasoning steps here" |
+| `override_host` | `connector.toml`, by the PC owner, for their routes | "my local LLM handles tools" |
+| `override_project` | a versioned `capability_overrides` item, reviewed (CAP-4) | "this LLM is not good enough for reasoning steps here" |
 
-Nothing comes from DMW code or a shipped model table. The shipped
+Nothing comes from DMW code or a shipped LLM table. The shipped
 `model-capabilities.toml` is removed; an installation may still name an operator file of
 the same override shape (`[threads] capability_overrides_file`, empty by default).
 
 ### CAP-2 · Discovery lives in the connector, by API shape, never by provider name
 
-- **Agents:** at start, `initialize` only (CN-4, unchanged). Models from the latest
+- **Agents:** at start, `initialize` only (CN-4, unchanged). LLMs from the latest
   session's config options, with `observed_at`. Nothing opens a session for discovery;
   a refresh probe is an explicit user action (T3: health checks never open sessions).
 - **API routes:** `GET {base_url}/models` always. Then **discovery adapters**, small
   connector modules each for one response shape: an OpenAI-style listing (IDs only), a
   listing with `context_length` and `supported_parameters` (OpenRouter style), an
-  Ollama-style `/api/show` (`capabilities`, context length), a Gemini-style model resource
+  Ollama-style `/api/show` (`capabilities`, context length), a Gemini-style LLM resource
   (`inputTokenLimit`, `outputTokenLimit`, supported actions), an Anthropic-style
   `/v1/models`. A route's `discovery` setting is `auto` (try the shapes whose endpoints
   answer, keep what parses) or an explicit list. Each adapter reads fields that exist and
   leaves the rest unknown. A new provider with a known shape needs only configuration; a
   new shape is one adapter.
 - **Freshness:** facts carry `observed_at`; a listing that comes back empty and
-  authoritative removes the old model list (T3); a model missing from a fresh listing is
+  authoritative removes the old LLM list (T3); an LLM missing from a fresh listing is
   `available = false`, its other facts kept for history.
 - **Report:** capability report v2 (feature `capability_facts/1`) carries the facts. Keys
   and values only, never keys to providers, never local paths.
@@ -92,9 +92,9 @@ Module C resolves each key for a subject in this order and keeps the source:
 
 - Overrides come first because they are deliberate, named and recorded; evidence that
   disagrees with an override is shown next to it in the route picker.
-- Facts for a model ID apply to every route that serves the same model ID only if the
+- Facts for an LLM ID apply to every route that serves the same LLM ID only if the
   route kind and base URL host match; DMW never assumes two providers serve the same
-  model the same way.
+  LLM the same way.
 - `unknown` counts as missing. The host can make it known with a host override, which is
   recorded in the turn as `capability_assertions` (Q-45's option (b), as data rather than
   a click).
@@ -109,7 +109,7 @@ Module C resolves each key for a subject in this order and keeps the source:
 `capability_overrides` items (`dmw-capability-overrides/1`, canonical JSON, under
 `capability-overrides/<shard>/<item id>.json`) hold entries
 `{route_kind, route_match, model_match, key, value, note}` with glob matches. They are
-reviewed like any item, so a team's judgement about models is versioned and visible
+reviewed like any item, so a team's judgement about LLMs is versioned and visible
 (FR-VERSION-1), and a Thread records the override version it used. Several items may
 exist; a conflict between them is a validation error.
 
@@ -148,7 +148,7 @@ capability_overrides`, `[agents.<name>] capability_overrides`.
 ## Testing
 
 Each discovery adapter against recorded fixture responses (no network); resolution order
-and source reporting; an empty authoritative listing clears models; `dmw-step/1`
+and source reporting; an empty authoritative listing clears LLMs; `dmw-step/1`
 requirements mapping; unknown blocks unless a host override names it; picker and runner
 agree on every fixture.
 
@@ -177,10 +177,10 @@ ideas this spec needs. Evidence, all read-only in `legacy/deps/GTA-refactor`:
 
 | GTA file (on that branch) | What it does | Use in DMW |
 |---|---|---|
-| `src/gta/capabilities.py` | `ModelCapabilities` with context window, maximum output, tool support and a `source` of `live`, `static` or `unknown`. Live discovery for Gemini (limits from the models API) and KISSKI (model IDs from `/models`); OpenAI and KISSKI limits filled from a static table because those APIs don't report them. | Port the shape and the source labels. Keep live-first. Turn the static table into reviewed `capability_overrides` data instead of code. |
+| `src/gta/capabilities.py` | `ModelCapabilities` with context window, maximum output, tool support and a `source` of `live`, `static` or `unknown`. Live discovery for Gemini (limits from the models API) and KISSKI (LLM IDs from `/models`); OpenAI and KISSKI limits filled from a static table because those APIs don't report them. | Port the shape and the source labels. Keep live-first. Turn the static table into reviewed `capability_overrides` data instead of code. |
 | `src/gta/completion/capabilities.py` | `ConnectionCapabilities` per provider and connection mode (API or local CLI): temperature, output cap, retained sessions; `None` means no evidence. | Port as connection facts on the route, with the same "no evidence is unknown" rule. |
-| `src/gta/completion/local/probe.py`, `local/codex/probe.py`, `local/gemini/probe.py`, `local/claude.py` | Bounded probes of the Codex, Gemini and Claude Code CLIs: installed, version, signed in or not, subscription or API key, model catalogue; no sign-in, no model request, output and time limits. | The connector's capability report follows the same rules; Claude Code's probe reports exact model IDs and labels without a prompt. |
-| `docs/completion.md`; tests `test_capabilities_light.py`, `test_connection_capabilities.py`, `test_dynamic_models.py`, `test_explicit_catalog.py`, `test_text_generation_filter.py`, `test_completion_local_probe.py` | Usage and the rules as tests (a listed model doesn't prove tool support; unknown stays `None`; text-generation filtering of model lists). | Carry the rules as test cases. |
+| `src/gta/completion/local/probe.py`, `local/codex/probe.py`, `local/gemini/probe.py`, `local/claude.py` | Bounded probes of the Codex, Gemini and Claude Code CLIs: installed, version, signed in or not, subscription or API key, LLM catalogue; no sign-in, no LLM request, output and time limits. | The connector's capability report follows the same rules; Claude Code's probe reports exact LLM IDs and labels without a prompt. |
+| `docs/completion.md`; tests `test_capabilities_light.py`, `test_connection_capabilities.py`, `test_dynamic_models.py`, `test_explicit_catalog.py`, `test_text_generation_filter.py`, `test_completion_local_probe.py` | Usage and the rules as tests (a listed LLM doesn't prove tool support; unknown stays `None`; text-generation filtering of LLM lists). | Carry the rules as test cases. |
 
 The code is Python, while discovery in DMW runs in the TypeScript connector (C-3), so it
 is ported, not imported. It enters v2 through a carry-over row when the capability work
@@ -201,26 +201,26 @@ from the decisions above.
   with GTA's own source (`reported`, `probed`, `observed`; `unknown` is left out):
   `context_window_tokens` → `context_tokens`, `max_output_tokens` → `output_tokens`,
   `native_tool_calls` → `native_tool_calls`, `thinking` → `reasoning`. GTA's listings: OpenAI
-  and KISSKI report IDs only, Anthropic and Gemini limits and thinking. Every model of an
+  and KISSKI report IDs only, Anthropic and Gemini limits and thinking. Every LLM of an
   API route also gets `tools = true` (`reported`, evidence "gta: tool calls run natively
-  where probed, otherwise emulated"), as every ACP agent does: DMW's tools reach the model
-  natively or through GTA's emulation (Q-96). An empty listing clears the models; a route
+  where probed, otherwise emulated"), as every ACP agent does: DMW's tools reach the LLM
+  natively or through GTA's emulation (Q-96). An empty listing clears the LLMs; a route
   with configured `models` and no readable listing still offers them. GTA keeps its facts
   in its own cache, so a report reads them again without provider requests.
 - **Route status** (Q-93): GTA's `routes.status` per route (`ok`, `invalid_key`,
   `insufficient_credits`, `rate_limited`, `unavailable`) is reported as
   `ApiRouteReport.provider_status`; the report is sent again after every API turn that
   changed it.
-- **ACP agents**: their own model catalogue and finished turns give `context_tokens`
+- **ACP agents**: their own LLM catalogue and finished turns give `context_tokens`
   ([below](#context-windows-and-unknown-facts-d17-2026-10-26)). `initialize` gives `text` and `tools` (every ACP agent takes text prompts
   and stdio MCP servers, which is how DMW's tools reach it), `image_input`, `audio_input`,
   `embedded_context`, `mcp_http` and `session_load`. ACP defines an omitted capability as
   unsupported, so an omitted flag is a reported `false` (LIT-109). A session's
-  `thought_level` option gives `reasoning` for the model selected then. Facts about the
+  `thought_level` option gives `reasoning` for the LLM selected then. Facts about the
   whole route have `model_id` `null`.
-- **Probed, automatically** (Q-93): before a model's first turn with tools the connector
+- **Probed, automatically** (Q-93): before an LLM's first turn with tools the connector
   calls GTA's `capabilities.probe`. GTA sends one request with a dummy tool and caches the
-  answer per route, model and adapter version; a later turn reads the cache. A native call
+  answer per route, LLM and adapter version; a later turn reads the cache. A native call
   gives `native_tool_calls = true`; the turn then sends tools natively, otherwise emulated.
   `just connector-probe <route> [model]` is the manual refresh (the listing, or a forced
   probe); `probe <agent>` opens one session without a prompt. There is no probe button.
@@ -242,20 +242,20 @@ from the decisions above.
   read by both. `skills` has `met_by_any = ["native_skills", "tools"]` (W-10). A
   requirement or override on a key outside it, or with a value of another type, is a
   definition problem (W-12); a reported key outside it is shown and cannot be required.
-  `available` is not a key: a model's presence in the report's model list says it.
+  `available` is not a key: an LLM's presence in the report's LLM list says it.
 - **Scope** (research IMP-002): a fact applies only to the route of the connector that
-  reported it, never to another route serving the same model ID, even on the same host.
+  reported it, never to another route serving the same LLM ID, even on the same host.
   This is narrower than CAP-3's "same route kind and host".
 - **Resolution order**: `override_project`, `override_installation` (the operator's
   `[threads] capability_overrides_file`, `[[overrides]]` in the items' entry shape),
-  `override_host`, `reported`, `probed`, `observed`; within one source a model's fact comes
+  `override_host`, `reported`, `probed`, `observed`; within one source an LLM's fact comes
   before the route's. The most specific matching override decides (literal characters in
   `route_match` and `model_match`); overrides that are equally specific and disagree leave
   the key unknown, shown as a conflict. Within one item a second value for the same claim
   is a validation error; across items it is caught here, not at review.
 - **Overrides** match agents by their own name from `initialize` and APIs by their base URL
   host, so a project's assertion holds on every host's PC; `model_match = "*"` also
-  matches an agent's default model.
+  matches an agent's default LLM.
 - `route_capabilities` and `evaluate_requirements`, through one `CapabilityChecker`, serve
   the runner (T-4) and the route options (Q-63). Only a requirement known to fall short
   blocks; an unknown one warns (D17, below).
@@ -271,7 +271,7 @@ from the decisions above.
 overrides_used, options}`; each option lists every resolved capability with its deciding
 claim and the claims that disagree, and per turn every requirement with its outcome.
 `GET /projects/{p}/content/capability-vocabulary` lists the vocabulary. **Go live…** shows
-the chosen model's facts with their sources ("What DMW knows about this model") and, for
+the chosen LLM's facts with their sources ("What DMW knows about this LLM") and, for
 each unknown requirement, a warning, a link to the capability overrides form with that
 entry filled in, and the probe command for API routes. **Put live** stays enabled for
 unknown requirements. The form saves a `capability_overrides` item into a change set; the library has a
@@ -284,7 +284,7 @@ whose `provider_status` is not `invalid_key` or `insufficient_credits`
 `next_route`. A turn that fails with `provider_insufficient_credits` names that route in
 its problem. When every allowed route is blocked, the turn is not prepared
 (`capability_mismatch`, `blocked` lists them). **Profile → Connectors** shows each agent
-and API route with its status, provider status, models and how many facts came from each
+and API route with its status, provider status, LLMs and how many facts came from each
 source, and the GTA version, as T3 Code lists its providers. Choosing fallback routes in
 **Go live…** is not built yet (Q-96).
 
@@ -297,7 +297,7 @@ getting llm information in the old GTA i thought we reused that? [...] So get th
 The Opus app audit found **Put live** disabled in every fresh project: no source stated the
 agents' `context_tokens`, and only a reviewed override plus a new Thread got past it.
 
-**What GTA has, and why it did not fill the gap.** GTA's model-information work is on its
+**What GTA has, and why it did not fill the gap.** GTA's LLM-information work is on its
 `dev` branch, which DMW pins (`8844849`): #24 `DynamicModelSelection` was merged and partly
 ported, and #28 `feat/capability-discovery` adds `capabilities.discover` with a persistent
 cache, the tool-use probe and route status (GTA `docs/dev-branch.md`). DMW uses all of it
@@ -312,8 +312,8 @@ either (`gta/completion/local/codex/probe.py`).
 
 | Source | Route | Evidence | When |
 |---|---|---|---|
-| `reported` | ACP agents with a model catalogue | the agent's own installed catalogue: Codex's `codex debug models`, field `context_window` per `slug` | at connector start, on **Look again on this PC** in **Go live…** (`capabilities.refresh`), when a turn shows a new agent version, and with `capabilities probe <agent>` |
-| `observed`, provenance `estimate` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"): the last a completed turn reported, for the model the session had confirmed then. A hint, shown and never matched | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
+| `reported` | ACP agents with an LLM catalogue | the agent's own installed catalogue: Codex's `codex debug models`, field `context_window` per `slug` | at connector start, on **Look again on this PC** in **Go live…** (`capabilities.refresh`), when a turn shows a new agent version, and with `capabilities probe <agent>` |
+| `observed`, provenance `estimate` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"): the last a completed turn reported, for the LLM the session had confirmed then. A hint, shown and never matched | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
 | `reported`, `observed` | API-key routes | GTA's listing and overflow facts | unchanged |
 
 - The catalogue command runs read only, with the agent's own environment (`CODEX_HOME`)
@@ -321,7 +321,7 @@ either (`gta/completion/local/codex/probe.py`).
   what codex-acp's sessions run. It sends no prompt and opens no session, within the
   agent's start time limit and 8 MiB of output. `[agents.<name>] model_catalogue =
   { command, format }` names another; `format` is a shape (`codex_models`), not a provider.
-  Hidden models and fields other than `context_window` are not read. The evidence names
+  Hidden LLMs and fields other than `context_window` are not read. The evidence names
   the format and the program's name only (`codex_models catalogue of codex`), never an
   argument, which could hold a secret, nor a folder.
 - **One budget per report** (`capabilities/reportFacts.ts`). Every fact is checked against
@@ -329,13 +329,13 @@ either (`gta/completion/local/codex/probe.py`).
   so an invalid one neither takes room nor invalidates the report. Host overrides, stored
   probes and observations and what agents and API routes report come first; the agents'
   catalogues share what is left of the schema's limit in equal parts, a smaller one
-  passing its unused part on. One claim per identity (route, model, key, source) is kept:
+  passing its unused part on. One claim per identity (route, LLM, key, source) is kept:
   an equivalent repeat is dropped, otherwise a stated claim wins over an estimate and a
   newer one over an older. Facts are collected by iteration, never spread into a call.
   Host overrides are mandatory and keep room first; if they exceed the limit themselves
-  (a pattern expanded over a long model list), their route is reported `failed` with
+  (a pattern expanded over a long LLM list), their route is reported `failed` with
   `configuration_invalid`, so no known negative quietly becomes unknown, and the detail
-  names each entry that did not fit: its place in `capability_overrides`, key, model
+  names each entry that did not fit: its place in `capability_overrides`, key, LLM
   pattern, how many facts it expanded to and how many were left out, and that the limit
   is shared by every route of the PC (R4-3). Optional facts (stored observations and
   probes, what agents and API routes report) come next: what of them does not fit is only
@@ -344,7 +344,7 @@ either (`gta/completion/local/codex/probe.py`).
   Each agent's report carries `model_catalogue` (`state`, `facts_reported`,
   `facts_invalid`, `facts_over_budget`): counts only, never a row. Output that is not a
   catalogue is a failed read; rows the parser refuses (no usable slug, a window that is
-  not a positive integer) count as invalid, a hidden or windowless model does not.
+  not a positive integer) count as invalid, a hidden or windowless LLM does not.
   **Profile → Connectors** shows the counts when something was left out, and an agent's
   problem when it failed.
 - **Estimates are hints** (R2-1, D17). A fact has a `provenance`: `stated` (the default) or
@@ -361,17 +361,17 @@ either (`gta/completion/local/codex/probe.py`).
   `provenance`; a report without it comes from an older connector, and the server reads
   its `observed` `context_tokens`, which were `usage_update` sizes, as estimates, in new
   and stored reports alike (R3-1). Any other fact without it stays stated.
-- An observation is filed under the model the session has confirmed at that moment: the
-  model the agent's `setConfigOption` answer names (its own ID, perhaps an alias; DMW
-  guesses none), then each `config_option_update`. A changed model starts the turn's
-  window over, so two models' sizes never mix; the turn's result and its usage name the
-  model it ended on. The ACP connection keeps each session's options for its whole life,
+- An observation is filed under the LLM the session has confirmed at that moment: the
+  LLM the agent's `setConfigOption` answer names (its own ID, perhaps an alias; DMW
+  guesses none), then each `config_option_update`. A changed LLM starts the turn's
+  window over, so two LLMs' sizes never mix; the turn's result and its usage name the
+  LLM it ended on. The ACP connection keeps each session's options for its whole life,
   including an update sent between turns, so a continued session starts from the options
-  last stated (R3-3). Without a confirmed model nothing is recorded: never a route-wide
+  last stated (R3-3). Without a confirmed LLM nothing is recorded: never a route-wide
   fact.
 - The fact store's format is `dmw-connector-capability-facts/2`. Loading the earlier `/1`
-  drops its route-wide observed `context_tokens` of agents (which held for every model)
-  and keeps the models' own as estimates; probes are untouched. A file in a format the
+  drops its route-wide observed `context_tokens` of agents (which held for every LLM)
+  and keeps the LLMs' own as estimates; probes are untouched. A file in a format the
   connector does not know (a newer connector's) is kept as it is: none of its facts is
   used, nothing is written to it, and the connector logs
   `capability_facts_format_unsupported` with the format named only if it is of the file's
@@ -383,7 +383,7 @@ either (`gta/completion/local/codex/probe.py`).
   agent's start time limit and the adapter ended after it; the catalogue is reported as
   soon as it is read, whatever the probe session does.
 - The connector reports the facts; the server keeps the latest report per connector, so
-  "What DMW knows about this model" shows each with its source, evidence and time.
+  "What DMW knows about this LLM" shows each with its source, evidence and time.
 - **Look again on this PC** sends `capabilities.refresh` through
   `POST /api/connectors/{id}/capabilities/refresh` (the connector's owner only;
   `connector_offline` when it is not connected); the dialog reads the route options again
@@ -406,24 +406,24 @@ or room for the answer. Unknown warns on the turn as above; a known window that 
 blocks, as for steps. Route options cannot know a reply's input before it is prepared, so
 **Go live…** shows no context gap for replies.
 
-### Asked where the model is picked (F39, 2026-10-27)
+### Asked where the LLM is picked (F39, 2026-10-27)
 
 Johannes decided on 27 Oct ([decisions-frontend.md F39](../decisions-frontend.md#f39--model-capabilities-fetched-kept-with-the-models-and-a-connect-button)):
-where a model's context size is unknown, DMW asks for it where the model is picked and saves
+where an LLM's context size is unknown, DMW asks for it where the LLM is picked and saves
 the answer as a reviewed project setting. Facts about one PC stay in its connector.
 
 - **Where.** The go-live form (`HostingChoiceForm`) shows `ContextSizeField`
-  (`frontend/src/features/connectors/models/`) under the chosen model's facts, while no source
+  (`frontend/src/features/connectors/models/`) under the chosen LLM's facts, while no source
   decided `context_tokens` (`decided` is `null` in the route options).
 - **Never a guess.** The field starts empty. An agent's own estimate (the D17 hint) is shown
   beside it and never saved on its own. Only a positive whole number can be proposed.
 - **One write path.** The answer becomes a new `capability_overrides` item with one entry
-  (route kind, the route's identity, the model ID or `*`, `context_tokens`, the number, and
+  (route kind, the route's identity, the LLM ID or `*`, `context_tokens`, the number, and
   where the person read it), saved through the same `itemEditAt` and `AddToChangeSet` as the
   overrides form (CAP-4). A curator reviews it; it applies from its merge on.
 - **Still to route (to the go-live form's owner):** `assertableGaps`
   (`features/threads/hosting/capabilityFacts.ts`) still offers an "assert" link for an unknown
   `context_tokens`, which opens the overrides form prefilled with the step's *requirement*
-  (such as 32,000), not the model's size: a second way to answer, and a guessed value. Proposed:
+  (such as 32,000), not the LLM's size: a second way to answer, and a guessed value. Proposed:
   `assertableGaps` leaves out `context_tokens`, which `ContextSizeField` now asks for; whether
   the link stays for other keys follows the Library's Capabilities tab going (F39).

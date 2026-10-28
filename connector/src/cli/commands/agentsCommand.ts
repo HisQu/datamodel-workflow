@@ -1,3 +1,4 @@
+import { programSetupOffer } from "../../agentPrograms/programSetup.js";
 import { builtInAgents } from "../../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../../config/configurationWriter.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
@@ -5,7 +6,7 @@ import { signInAgent } from "../../routes/acp/agentSignIn.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 
-const usage = "Usage: dmw-connector agents list | enable <agent> | disable <agent> | login <agent> [--dmw-only]";
+const usage = "Usage: dmw-connector agents list | enable <agent> | disable <agent> | login <agent> [--dmw-only] | offer";
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
 
 /**
@@ -13,7 +14,9 @@ const loginTimeoutMilliseconds = 10 * 60 * 1000;
  * (written to connector.toml by its one writer), and the agent's own login in the folder
  * its turns use. `--dmw-only` signs an agent with the user's profile in to DMW's own folder,
  * which its DMW-only turns use (agent-profiles.md AP-1). A running connector applies a
- * change made here when it starts again; the PC's own page applies it at once.
+ * change made here when it starts again; the PC's own page applies it at once. `offer`
+ * prints, as one JSON line, the bundled programs the setup offers to download with the
+ * connector; the tray asks the person about them before pairing (`programSetup`).
  */
 export async function agentsCommand(action: string | undefined, agentId: string | undefined, flags: CommonFlags & { readonly dmwOnly?: boolean }): Promise<number> {
   const context = createCommandContext(flags);
@@ -30,6 +33,9 @@ export async function agentsCommand(action: string | undefined, agentId: string 
       printLine(`${agentId} is ${action === "enable" ? "on" : "off"}${change === "unchanged" ? " already" : ""}. A running connector applies it when it starts again; its page applies it at once.`);
       return 0;
     }
+    case "offer":
+      printLine(JSON.stringify(await programSetupOffer(context.configuration, context.paths.dataDirectory)));
+      return 0;
     case "login": {
       if (agentId === undefined) throw new UsageError(usage);
       const agent = context.configuration.agents[agentId];

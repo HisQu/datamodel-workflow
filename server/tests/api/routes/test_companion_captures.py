@@ -14,8 +14,8 @@ from dmw.content.public.project import ListedTripleDiff, PatchRdfItem, ProjectIt
 from dmw.content.public.services import ProjectChangeSetService
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import AdmissionState
-from dmw.data.knowledge.companion_admissions.repository import ADMISSIONS_COLLECTION
 from dmw.data.knowledge.companion_admissions.service import ConnectedApps
+from dmw.data.knowledge.persistence.admissions_mongo import ADMISSIONS_COLLECTION_NAME
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples
@@ -179,7 +179,9 @@ def test_retry_is_one_admission_and_answer_and_changed_bytes_conflict(world: Cap
     assert world.post(edit) == first
 
     async def admissions() -> int:
-        records = world.resources.database_connection.document_collection(ADMISSIONS_COLLECTION)
+        records = world.resources.database_connection.document_collection(
+            ADMISSIONS_COLLECTION_NAME
+        )
         return len(await records.find_many({"app_id": "researchspace"}, sort=(), limit=None))
 
     assert world.api.client.portal is not None
@@ -368,7 +370,9 @@ def test_legacy_modelling_opening_without_key_requires_manual_duplicate_check(
     assert opening.state is AdmissionState.MODELLING_OPENING
 
     async def remove_legacy_key() -> None:
-        records = world.resources.database_connection.document_collection(ADMISSIONS_COLLECTION)
+        records = world.resources.database_connection.document_collection(
+            ADMISSIONS_COLLECTION_NAME
+        )
         await records.find_one_and_update(
             {"app_id": "researchspace", "capture_id": edit.capture_id},
             {"$unset": {"admission.modelling_client_key": ""}},

@@ -9,14 +9,13 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
 
-from dmw.accounts import AccountPermissionEvent
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.responses import UserBody
+from dmw.api.routes.accounts.responses import AccountPermissionEvent, UserBody
 from dmw.kernel.ids import UserId
 
 users_router = APIRouter(prefix="/accounts/users", tags=["accounts"])
@@ -104,4 +103,7 @@ async def account_permission_history(
     accounts: Accounts,
     limit: Annotated[int, Query(ge=1, le=1000)] = 200,
 ) -> list[AccountPermissionEvent]:
-    return await accounts.permission_history.account_history(principal, limit=limit)
+    return [
+        AccountPermissionEvent.of(change)
+        for change in await accounts.permission_history.account_history(principal, limit=limit)
+    ]

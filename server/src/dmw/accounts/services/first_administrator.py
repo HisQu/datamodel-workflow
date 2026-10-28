@@ -13,17 +13,17 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.credentials import SecretToken
 from dmw.accounts.domain.users import AccountRole, AccountState, User
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.shared_lookups import ResourceKindName, already_exists
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from pydantic import SecretStr
 
     from dmw.accounts.domain.credentials import Password, PasswordPolicy
     from dmw.accounts.domain.values import DisplayName, EmailAddress
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.permission_history import PermissionHistoryService
 
@@ -39,7 +39,7 @@ class FirstAdministratorService:
     def __init__(  # noqa: PLR0913 - collaborators injected by keyword
         self,
         *,
-        users: UserRepository,
+        users: UserRecords,
         hasher: PasswordHasher,
         policy: PasswordPolicy,
         clock: Clock,
@@ -86,9 +86,9 @@ class FirstAdministratorService:
         )
         password_hash = await self._hasher.hash(password)
         outcome = await self._users.insert(user, password_hash, first_administrator=True)
-        if outcome is InsertOutcome.DUPLICATE_KEY:
-            if await self._users.first_administrator_exists():
-                raise self._already_completed()
+        if outcome is AccountInsert.FIRST_ADMINISTRATOR_EXISTS:
+            raise self._already_completed()
+        if outcome is AccountInsert.EMAIL_TAKEN:
             raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
         await self._history.account_changed(user, None, actor=user.id)
         return user

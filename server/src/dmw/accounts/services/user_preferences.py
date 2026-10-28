@@ -11,7 +11,7 @@ if TYPE_CHECKING:
         UserPreferences,
         UserPreferencesChange,
     )
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.kernel.ids import UserId
 
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 class UserPreferencesService:
     __slots__ = ("_users",)
 
-    def __init__(self, *, users: UserRepository) -> None:
+    def __init__(self, *, users: UserRecords) -> None:
         self._users = users
 
     async def read(self, principal: Principal) -> UserPreferences:

@@ -31,15 +31,16 @@ from dmw.accounts.domain.users import (
     UserCredentials,
 )
 from dmw.accounts.domain.values import DisplayName, EmailAddress
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.kernel.ids import UserId
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dmw.accounts.domain.member_suggestions import SuggestionQuery
-    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
 
@@ -174,9 +175,7 @@ class UserRepository:
 
     async def insert(
         self, user: User, password_hash: PasswordHash | None, *, first_administrator: bool
-    ) -> InsertOutcome:
-        """`DUPLICATE_KEY` if the email is taken, or if `first_administrator` is set and
-        the first administrator already exists."""
+    ) -> AccountInsert:
         document = _UserDocument(
             id=user.id.value,
             email=user.email.normalised,
@@ -193,7 +192,11 @@ class UserRepository:
             credential_generation=user.credential_generation,
             kind=user.kind,
         )
-        return await self._collection.insert_one(document.to_document())
+        if await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED:
+            return AccountInsert.INSERTED
+        if first_administrator and await self.first_administrator_exists():
+            return AccountInsert.FIRST_ADMINISTRATOR_EXISTS
+        return AccountInsert.EMAIL_TAKEN
 
     async def delete(self, user_id: UserId) -> bool:
         return await self._collection.delete_one({"_id": user_id.value})

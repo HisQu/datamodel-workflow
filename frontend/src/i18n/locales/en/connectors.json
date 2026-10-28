@@ -62,8 +62,8 @@
       "itemName": "Context size of {{model}}",
       "needsNumber": "Enter a whole number of tokens, above 0.",
       "note": "Where you read it",
-      "notePlaceholder": "For example: the provider's model page",
-      "question": "DMW does not know how many tokens this model can take, and it never guesses. If you know it, for example from the provider's model page, enter it. It becomes a project setting once a curator accepts it.",
+      "notePlaceholder": "For example: the provider's page for this LLM",
+      "question": "DMW does not know how many tokens this LLM can take, and it never guesses. If you know it, for example from the provider's page for this LLM, enter it. It becomes a project setting once a curator accepts it.",
       "reviewNotice": "Goes into a change set as a capability overrides item. Curators review it like any item.",
       "title": "Context size of {{model}} is unknown",
       "tokens": "Context size (tokens)"
@@ -174,7 +174,7 @@
   "setup": {
     "agents": {"needOne": "You need at least one agent or API key that is ready."},
     "button": {
-      "cloudNeedsPermission": "Without a connector on your PC, cloud models run only on the server's API keys, and only if an administrator allowed you to use them. Ask an administrator of this installation for that permission, or connect your PC.",
+      "cloudNeedsPermission": "Without a connector on your PC, cloud LLMs run only on the server's API keys, and only if an administrator allowed you to use them. Ask an administrator of this installation for that permission, or connect your PC.",
       "label": "Connect your PC",
       "nothingRunsTitle": "Nothing of yours is connected"
     },
