@@ -1321,6 +1321,8 @@ dmwp:TalkStepDefinition a owl:Class ;
     rdfs:comment "F105 (Johannes, 28 Oct 2026); workflows.md, As built: talk with the agent."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:TalkStepDefinition skos:prefLabel "talk step"@en , "Gesprächsschritt"@de .
+
 dmwp:SessionMode a owl:Class ;
     rdfs:label "session mode"@en , "Sitzungsart"@de ;
     obo:IAO_0000115 "Which agent session an agent step runs in: the Thread's ongoing one, or its own new one."@en ,
