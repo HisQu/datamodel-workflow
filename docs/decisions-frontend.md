@@ -2248,6 +2248,58 @@ answer: "That is great!"
 - A summary badge that hides a PC where the agent can't run is P-B again: the page claims more than is true.
 - The F78, F79 and F85 fixes that were accepted are not in this build, or not visible here.
 
+## F87 · No way back from the profile pages
+
+**His finding (28 Oct, afternoon).** "menunavigation feels a bit off": after setting up his PC on
+Profile › Connectors he finds no way back to where he was. "a small heroicon with a chevronleft or
+righticon or anything would suffice".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
+**What the code does.** `frontend/src/features/profile/` has no back link. The only one is on the
+provider sign-in callback page (`profile/connections/ConnectionCallbackPage.tsx:44`), and it leads to the
+profile, not back to the work.
+**What it shows.** The profile area is a detour from work: one step in, one step back to the page he came
+from. With F79 (the profile menu and the page tabs disagree) it is the second navigation finding in the
+profile area.
+
+## F88 · The regest list doesn't show which regests are already annotated or modelled
+
+**His finding (28 Oct, afternoon).** "regestlist lacks information": starting in the drawer, he has "no
+way of knowing how i navigate to already annoated / ontologized regests. v1 had this feature but now i
+do not find it anymore".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
+**v1, as evidence.**
+- The drawer's filter chose the regest type: raw, annotated or ontology, and sorted by id, creation date
+  or version (`legacy/dmw/datamodel-workflow/frontend/src/components/Filter.tsx:55-76`).
+- The list then showed each regest's annotation and ontology versions, expandable
+  (`legacy/dmw/datamodel-workflow/frontend/src/components/drawer/RegestList.tsx:11-50`).
+**v2 today.** The Documents sidebar list (`frontend/src/features/sources/sidebar/DocumentList.tsx`,
+`SourcesSidebar.tsx`) has no filter, sort or per-document status. The design pass already found that
+nothing shows a document's annotations (F84, "Annotations in Documents").
+**What it shows.** The work done on a document is invisible from the list, so the list can't guide the
+next step. Reuse v1 where it was better (the reuse-v1-frontend rule): the orchestrator decides how the
+status is shown, given that in v2 annotations and statements are data with their own owners.
+
+## F89 · "The server's answer could not be read" when opening a new or live Thread
+
+**His finding (28 Oct, afternoon, screenshot).** In RG, Threads › Prepare › Start work shows "The
+server's answer could not be read. The server answered (HTTP 200), but not in the form this app
+expects. The app and the server may be out of step." It happens:
+- after **Start a Thread with this document**, then **Open here** (**Open in split view** works);
+- on **New Thread** in the Threads view;
+- when opening a Thread that is already live.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
+**Companion's check (28 Oct, about 16:10 Berlin), headless as the fictional Cora, on the same demo**
+(worktree `5ee96f25`, clean): all three paths worked. New Thread and Open here showed the Prepare page
+with its Workflows. "Render the regests" opened with its entries, and every API call answered 200. Script:
+`.local/ux-review/ui-consistency/scripts/why-unreadable.mjs`.
+**Not reproduced, so the cause is open.** What differs in his session is unknown: the account, a
+browser tab that loaded an older build of the app, or the state at the time (Threads running). The
+message itself says app and server "may be out of step", which points to a stale tab.
+**What it shows, either way.**
+- One unreadable answer blanks the whole page, with no hint which call failed. A historian can't act
+  on it, and a report can't name the call.
+- The main working path, starting or opening a Thread, has to work in the demo.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

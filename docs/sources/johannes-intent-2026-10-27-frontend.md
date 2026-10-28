@@ -1358,3 +1358,17 @@ On "Two widths, every page centred. Forms and settings use a narrower reading wi
 On Profile › Connectors (batch 15): the Claude Agent card shows "Ready" with "Laptop: Ready" and "Desk PC: Sign-in needed", and "Your PCs" lists "Laptop" and "Desk PC", both "Online now":
 
 > it says Claude is connected and what is this laptop and Desk PC thing why are they there
+
+## Menu navigation, the regest list, and "could not be read" (F87 to F89)
+
+> > menunavigation feels a bit off
+>
+> for example after going into the connector i do not really find a comeback button after setting up my pc. a small heroicon with a chevronleft or righticon or anything would suffice
+>
+> > regestlist lacks information
+>
+> i start in the drawer and have no way of knowing how i navigate to already annoated / ontologized regests. v1 had this feature but now i do not find it anymore
+
+With a screenshot of Threads › Prepare › Start work in RG, showing "The server's answer could not be read. The server answered (HTTP 200), but not in the form this app expects. The app and the server may be out of step.":
+
+> this happens after starting the thread for a doc and hitting the "open here" menu. open in split view seems to work. this happens also when i click on "new thread" in the thread view. loading already live threads also does not work
