@@ -208,6 +208,25 @@ describe("the workspace owner (F90)", () => {
     expect(address()).toBe("/documents/d-1@v1");
   });
 
+  it("steps back from a page's own Back as the browser does, through a nested detour, and to the fallback with nothing before (F87, TR-A1-03)", async () => {
+    const { controller, tabRouter, active, address } = start("/projects");
+    const tab = tabRouter(active());
+    const back = () => { controller.workspaceOf(active(), true).back("/profile"); };
+    await tab.navigate("/profile/connectors");
+    await settle();
+    await tab.navigate("/connectors/pair");
+    await settle();
+    back();
+    await settle();
+    expect([address(), createPath(tab.state.location)]).toEqual(["/profile/connectors", "/profile/connectors"]);
+    back();
+    await settle();
+    expect([address(), createPath(tab.state.location)]).toEqual(["/projects", "/projects"]);
+    back();
+    await settle();
+    expect([address(), createPath(tab.state.location)]).toEqual(["/profile", "/profile"]);
+  });
+
   it("opens a closed tab again as itself, so its earlier entries come back to the same tab", async () => {
     const { controller, active, tabRouter, mountAll, browser } = start("/threads/t-1");
     const first = active();

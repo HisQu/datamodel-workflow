@@ -475,7 +475,9 @@ view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The own
   page. Every navigation in a tab and every change of tab is one entry in the window's history,
   so Back and Forward return to exactly the previous place, in its tab; a closed tab opens again.
   A link opened from outside opens as a tab in the restored layout, or focuses the tab already
-  on it. Old `?split=` and `?beside=` links open their second page beside, once
+  on it. A detour page's own Back and Escape take the same one step as the browser's Back
+  (`Workspace.back`), so a nested detour (Connectors, then pairing) returns to Connectors by all
+  three (TR-A1-03); with nothing of DMW before it, a detour goes to its `returnTo`. Old `?split=` and `?beside=` links open their second page beside, once
   (`legacyLinks.ts`).
 - **Links (Q2).** A plain click stays in its tab. Ctrl+click or a middle click opens a new tab,
   Alt+click opens beside; the same in the top bar and the sidebar.
