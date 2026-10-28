@@ -391,9 +391,11 @@ def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:
     return seed
 
 
-def _wait_for[T](found: Callable[[], T | None]) -> T:
-    """What the installation, running in the background, has done once `found` sees it."""
-    deadline = time.monotonic() + _INSTALLED_WITHIN_SECONDS
+def _wait_for[T](found: Callable[[], T | None], *, within: float = _INSTALLED_WITHIN_SECONDS) -> T:
+    """What the installation, running in the background, has done once `found` sees it,
+    within `within` seconds: the shipped library, with its history, takes longer than the
+    fictional one."""
+    deadline = time.monotonic() + within
     while (result := found()) is None or result == []:
         assert time.monotonic() < deadline, "The DMW library was not installed in time."
         time.sleep(0.2)

@@ -1,6 +1,7 @@
 """The references a process definition makes in its structured fields (PG-5): the one reading
-of what a definition depends on. Prose and code that mention a version are no dependency.
-Discovery's reverse references and the versions a run reads both use it. Pure."""
+of what a definition depends on, and its one rewriting (`repinned`). Prose and code that
+mention a version are no dependency. Discovery's reverse references, the versions a run
+reads and an upgrade's pin moves all use it. Pure."""
 
 from __future__ import annotations
 
@@ -32,6 +33,21 @@ def structured_references(
             yield from structured_references(child, current, f"{path}[{number}]")
     elif isinstance(value, str) and _REFERENCE.fullmatch(value):
         yield path, value
+
+
+def repinned(value: JsonValue, pins: Mapping[str, str]) -> JsonValue:
+    """`value` with each exact pin `structured_references` reads replaced as `pins` maps it;
+    prose, code and opaque `content` keep every mention of a version."""
+    if isinstance(value, dict):
+        return {
+            key: child if key in _PROSE_FIELDS else repinned(child, pins)
+            for key, child in value.items()
+        }
+    if isinstance(value, list):
+        return [repinned(child, pins) for child in value]
+    if isinstance(value, str) and _REFERENCE.fullmatch(value):
+        return pins.get(value, value)
+    return value
 
 
 def floating_items(value: JsonValue) -> frozenset[str]:

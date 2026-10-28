@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    from dmw.kernel.config import DmwSettings
+
 CURATOR_EMAIL: Final = "ada.fictional@example.invalid"
 PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
 
@@ -59,11 +61,14 @@ def running_application(
     verify_administrator: bool = True,
     maximum_documents_per_import: int | None = None,
     local_mirrors: bool = False,
+    restartable: DmwSettings | None = None,
 ) -> Iterator[TestClient]:
     """A server of its own: a fresh database and repositories in `directory`. Item IDs are
     unique on a server, so a seed exported from one server loads again into another.
-    `local_mirrors`: sources may follow a local upstream, as test fixtures do."""
-    settings = mongo_test_settings(directory)
+    `local_mirrors`: sources may follow a local upstream, as test fixtures do.
+    `restartable`: the server's settings (`mongo_test_settings(directory)`), for a test that
+    starts it again on them; that test gives the database back."""
+    settings = restartable or mongo_test_settings(directory)
     if local_mirrors:
         content = settings.content
         hosting = content.hosting.model_copy(update={"allow_local_mirrors": True})
@@ -108,4 +113,5 @@ def running_application(
                 )
             yield test_client
     finally:
-        release_test_database(settings)
+        if restartable is None:
+            release_test_database(settings)

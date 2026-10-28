@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, replace
-from functools import lru_cache
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.graph.vocabulary import (
@@ -22,6 +21,7 @@ from dmw.content.process.graph.vocabulary import (
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import concept_read, search_vocabularies
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMWT_NAMESPACE
 
 if TYPE_CHECKING:
@@ -35,6 +35,8 @@ PROCESS_VOCABULARY_NAME: Final = "dmw-process"
 TERMS_VOCABULARY_NAME: Final = "dmw-terms"
 _MAXIMUM_TRIPLES: Final = 10_000
 _CACHED_CORES: Final = 4
+_INDEXES: Final[BoundedCache[bytes, tuple[VocabularyIndex, ...]]] = BoundedCache(_CACHED_CORES)
+"""Each core's vocabulary indexes, by its process Turtle."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,10 +70,10 @@ def _files(process_turtle: bytes) -> tuple[DmwVocabularyFile, ...]:
 
 def dmw_vocabulary_indexes(core: OntologyCore) -> tuple[VocabularyIndex, ...]:
     """Each vocabulary as an index of its terms, parsed once per core."""
-    return _indexes(core.vocabulary.turtle)
+    turtle = core.vocabulary.turtle
+    return _INDEXES.get_or_build(turtle, lambda: _indexes(turtle))
 
 
-@lru_cache(maxsize=_CACHED_CORES)
 def _indexes(process_turtle: bytes) -> tuple[VocabularyIndex, ...]:
     syntax = OxigraphRdfSyntax()
     return tuple(

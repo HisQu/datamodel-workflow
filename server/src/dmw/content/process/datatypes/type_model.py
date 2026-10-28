@@ -14,7 +14,6 @@ subclass walk; this module reads it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import DATA_CLASS, BaseType
@@ -22,6 +21,7 @@ from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.vocabulary_types import ancestors, class_parents
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.kernel.bounded_cache import BoundedCache
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 
 _MAXIMUM_CORE_TRIPLES: Final = 5000
 _CACHED_CORES: Final = 4
+_CORE_TYPES: Final[BoundedCache[bytes, TypeModel]] = BoundedCache(_CACHED_CORES)
+"""Each core's type model, by its Turtle."""
 _BASES: Final = frozenset(BaseType)
 _LITERAL_TYPES: Final = frozenset(DMWP.literal_types)
 _XSD_DERIVATIONS: Final = {BaseType.INTEGER.value: (BaseType.DECIMAL.value,)}
@@ -121,10 +123,13 @@ class TypeModel:
         return TypeModel(parents=merged)
 
 
-@lru_cache(maxsize=_CACHED_CORES)
 def core_types(turtle: bytes = DMWP.turtle) -> TypeModel:
     """A core ontology's classes and literal types, each core read once: a pinned
     closure's (`ModelClosure.core`), else the shipped file's."""
+    return _CORE_TYPES.get_or_build(turtle, lambda: _parsed_core_types(turtle))
+
+
+def _parsed_core_types(turtle: bytes) -> TypeModel:
     parsed = OxigraphRdfSyntax().parse_turtle(turtle, maximum_triples=_MAXIMUM_CORE_TRIPLES)
     parents = dict(class_parents(parsed.triples))
     for literal in _LITERAL_TYPES:

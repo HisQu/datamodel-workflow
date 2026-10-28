@@ -3,13 +3,16 @@ written (V13, V21, AR-01). Pure over the stores it is given; synchronous, for a 
 thread.
 
 A project is **current** when its latest content names no term outside the ontology and
-every library version it pins is current too. Otherwise its preflight plans the edits of
-one system change:
+every library version of its pinned closure is current too. A version deeper in the closure
+counts for the library the project pins directly and reaches it through
+(`reached_through`), so a failure anywhere in the closure is one of a direct pin. Otherwise
+its preflight plans the edits of one system change:
 
 - each item that names a release 2 term gets its next version in 1.0.0's terms
   (`rewrites.py`);
 - each pinned library version that is not current moves to the library's latest, if that
-  is current; the project's pins of a library item at the pinned version move with it;
+  and its own closure are current; the project's pins of a library item at the pinned
+  version move with it. No pin of a library the project reaches only indirectly is added;
 - the cascade: every item pinning a version the change replaces pins the new one, until
   nothing changes (pins name exact blobs, so the order of versions is a DAG);
 - the fingerprints are the store's own (`blob_id_of` over the codec's canonical bytes), the
@@ -24,46 +27,49 @@ itself held.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import project_bindings_of
+from dmw.content.process.definition_references import repinned
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
 from dmw.content.project.item_files import display_name, read_item_file
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.process.project_libraries import read_bindings
+from dmw.content.upgrades.process_ontology_1.currentness import (
+    exact_pins,
+    needs_next_version,
+    pinned_version,
+    reaches_old_terms,
+)
 from dmw.content.upgrades.process_ontology_1.rewrites import (
     Judgement,
     TermUse,
-    has_leftover_inference,
     rewrite_item,
 )
 from dmw.content.upgrades.process_ontology_1.term_map import LITERAL_TYPES
-from dmw.content.upgrades.undeclared_process_terms import undeclared_process_terms
-from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf_vocabularies import RDFS
-from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
-
-    from pydantic import JsonValue
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.project.project_repository import StoredItemFile
-    from dmw.content.services.process.project_libraries import OntologyModuleVersion
+    from dmw.content.services.process.project_libraries import (
+        LibraryVersion,
+        OntologyModuleVersion,
+    )
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId, ProjectId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
-_PIN: Final = re.compile(r"^(?P<item>[0-9a-f-]{36})@(?P<version>[0-9a-f]{40})$")
-"""An exact version: `<item id>@<blob>`, or a library's `<collection id>@<commit>`."""
 _SUBCLASS_OF: Final = RDFS["subClassOf"].value
 _LIBRARY_HELD: Final = (
     "A library this project pins is held for the DMW process ontology 1.0.0; it moves once "
@@ -106,7 +112,32 @@ class PinnedLibrary:
     latest: CollectionVersionRef
     store: VersionStore
     pinned_is_current: bool
+    """The pinned version and every version of the project's closure reached through it."""
     latest_is_current: bool
+    """The latest version and its own closure."""
+
+
+def reached_through(
+    pinned: Mapping[ProjectId, CollectionVersionRef],
+    closure: Sequence[LibraryVersion],
+    closures_of: Mapping[ProjectId, Sequence[LibraryVersion]],
+) -> dict[ProjectId, tuple[CollectionVersionRef, ...]]:
+    """Each version of a project's library closure (`library_closure`) the project does not
+    pin itself, by the library it pins directly and reaches it through: each whose own
+    closure (`closures_of`) holds that version, else each whose closure names that library.
+    Every such version counts for at least one direct pin."""
+    found: dict[ProjectId, list[CollectionVersionRef]] = {library: [] for library in pinned}
+    for member in closure:
+        if member.project_id in pinned:
+            continue
+        holding = [library for library in pinned if member in closures_of[library]] or [
+            library
+            for library in pinned
+            if any(other.project_id == member.project_id for other in closures_of[library])
+        ]
+        for library in holding:
+            found[library].append(member.version)
+    return {library: tuple(versions) for library, versions in found.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,91 +155,6 @@ class ProjectPreflight:
     moves: Mapping[str, str] = field(default_factory=dict)
     """Each exact version the system change replaces → its next version, the libraries'
     included: what an open change set's pins move to."""
-
-
-def is_current(
-    store: VersionStore,
-    commit: GitObjectId,
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-    others: Sequence[VersionStore] = (),
-) -> bool:
-    """Whether a content version names only terms the running ontology declares, and no
-    process item says `inference: none`, in its items and in every version they pin,
-    looked up in `store` and `others` (`reaches_old_terms`). `known` holds each answer by
-    blob, which no commit changes, so only files new since an earlier answer are read."""
-    stores = (store, *others)
-    return not any(
-        reaches_old_terms(stored.file.blob, stores, codec, known)
-        for stored in _files(store, commit)
-    )
-
-
-def reaches_old_terms(
-    blob: GitObjectId,
-    stores: Sequence[VersionStore],
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-) -> bool:
-    """Whether an item version needs a next version, or a version it pins does, however far
-    down: what a run of it reads (AR-01's reachable references). A version none of `stores`
-    holds, or that does not read as an item, counts as current; `known` caches by blob,
-    only answers that do not rest on such a version, since a wider set of stores may hold
-    it."""
-    return _reaches(blob, stores, codec, known) is True
-
-
-def _reaches(
-    blob: GitObjectId,
-    stores: Sequence[VersionStore],
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-) -> bool | None:
-    """`reaches_old_terms`, with `None` where the answer rests on a version `stores` lack."""
-    cached = known.get(blob)
-    if cached is not None:
-        return cached
-    content = next((found for found in (s.read_blob(blob) for s in stores) if found), None)
-    answer = None if content is None else _answer(content, stores, codec, known)
-    if answer is not None:
-        known[blob] = answer
-    return answer
-
-
-def _answer(
-    content: bytes,
-    stores: Sequence[VersionStore],
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-) -> bool | None:
-    try:
-        if needs_next_version(content, codec):
-            return True
-        pins = _pins_of(content)
-    except DmwError:
-        return False
-    unknown = False
-    for match in pins:
-        below = _reaches(GitObjectId(match["version"]), stores, codec, known)
-        if below is True:
-            return True
-        unknown = unknown or below is None
-    return None if unknown else False
-
-
-def _pins_of(content: bytes) -> list[re.Match[str]]:
-    item = read_item_file(content).content
-    if isinstance(item, OntologyModuleContent | ShapesContent):
-        return []
-    texts = _pin_texts(item.model_dump(mode="json", by_alias=True))
-    return [match for text in sorted(texts) if (match := _PIN.fullmatch(text)) is not None]
-
-
-def needs_next_version(content: bytes, codec: ItemFileCodec) -> bool:
-    """Whether an item file names a term outside 1.0.0 or keeps a leftover `inference`."""
-    return bool(undeclared_process_terms(content, codec)) or has_leftover_inference(
-        read_item_file(content).content
-    )
 
 
 @dataclass(slots=True)
@@ -236,15 +182,17 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     codec: ItemFileCodec,
     *,
     libraries: Sequence[PinnedLibrary],
+    closure_stores: Sequence[VersionStore],
     closure_modules: Callable[[], Iterable[OntologyModuleVersion]],
     only: frozenset[ItemId] | None = None,
     moved: Mapping[str, str] | None = None,
 ) -> ProjectPreflight:
     """The preflight at `version`: a project's latest content, or with `only`, the items an
     open change set changed, at its head, after `moved` (the project's system change)
-    replaced versions they may pin. `closure_modules` reads the pinned model closure
-    (`model_closure`), for classes extending release 2's value classes through other
-    classes."""
+    replaced versions they may pin. `libraries` are the ones it pins directly;
+    `closure_stores` hold the libraries it reaches through them, where a version its items
+    pin may be. `closure_modules` reads the pinned model closure (`model_closure`), for
+    classes extending release 2's value classes through other classes."""
     stored_files = _files(store, version.commit)
     contents = {stored.file.blob: _required(store, stored.file.blob) for stored in stored_files}
     rewritten = {
@@ -259,7 +207,7 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
         and needs_next_version(contents[stored.file.blob], codec)
     }
     stale_libraries = [library for library in libraries if not library.pinned_is_current]
-    stores = (store, *(library.store for library in libraries))
+    stores = (store, *(library.store for library in libraries), *closure_stores)
     reached: dict[GitObjectId, bool] = {}
     pins_stale = any(
         reaches_old_terms(stored.file.blob, stores, codec, reached)
@@ -427,21 +375,29 @@ def _repin_to_fixpoint(
 
 
 def _with_pins(content: AnyItemContent, pins: Mapping[str, str]) -> AnyItemContent:
+    """The item with what it depends on moved as `pins` maps it: its exact pins in structured
+    fields (`repinned`, which `_pins_of` reads), and a bindings artifact's library versions
+    through its schema. Prose, code and an artifact's own `content` stay as they are."""
     if isinstance(content, OntologyModuleContent | ShapesContent):
         return content
+    if isinstance(content, ArtifactContent):
+        content = _with_library_pins(content, pins)
     fields = content.model_dump(mode="json", by_alias=True)
-    moved = _moved(fields, pins)
+    moved = repinned(fields, pins)
     return content if moved == fields else type(content).model_validate(moved)
 
 
-def _moved(value: JsonValue, pins: Mapping[str, str]) -> JsonValue:
-    if isinstance(value, dict):
-        return {key: _moved(child, pins) for key, child in value.items()}
-    if isinstance(value, list):
-        return [_moved(child, pins) for child in value]
-    if isinstance(value, str):
-        return pins.get(value, value)
-    return value
+def _with_library_pins(artifact: ArtifactContent, pins: Mapping[str, str]) -> ArtifactContent:
+    bindings = project_bindings_of(artifact)
+    if bindings is None:
+        return artifact
+    libraries = {
+        library: pins.get(version, version) for library, version in bindings.libraries.items()
+    }
+    if libraries == bindings.libraries:
+        return artifact
+    moved = bindings.model_copy(update={"libraries": libraries})
+    return artifact.model_copy(update={"content": moved.model_dump(mode="json")})
 
 
 def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the findings
@@ -462,29 +418,19 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
             or isinstance(item.final, OntologyModuleContent | ShapesContent)
         ):
             continue
-        for text in sorted(_pin_texts(item.final.model_dump(mode="json", by_alias=True))):
-            match = _PIN.fullmatch(text)
-            if match is None or text in pins.values():
+        for pin in exact_pins(item.final):
+            if pin in pins.values():
                 continue
-            blob = GitObjectId(match["version"])
+            blob = pinned_version(pin)
+            pinned_item = pin.split("@", 1)[0]
             target = next(
-                (other for other in items.values() if str(other.location.item_id) == match["item"]),
+                (other for other in items.values() if str(other.location.item_id) == pinned_item),
                 None,
             )
             if target is not None and target.stored_blob == blob:
                 continue
             if reaches_old_terms(blob, stores, codec, reached):
-                findings.add(item_id, Judgement(TermUse.PIN, text, _OLDER_PIN))
-
-
-def _pin_texts(value: JsonValue) -> set[str]:
-    if isinstance(value, dict):
-        return {text for child in value.values() for text in _pin_texts(child)}
-    if isinstance(value, list):
-        return {text for child in value for text in _pin_texts(child)}
-    if isinstance(value, str) and _PIN.fullmatch(value):
-        return {value}
-    return set()
+                findings.add(item_id, Judgement(TermUse.PIN, pin, _OLDER_PIN))
 
 
 def _files(store: VersionStore, commit: GitObjectId) -> list[StoredItemFile]:

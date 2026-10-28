@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.candidates.lexical import jaro_winkler, normalised
-from dmw.content.conflicts.sparql_terms import rewritten_sparql
 from dmw.content.public.process import Label, LabelListContent
 from dmw.content.public.project import (
     CompetencyQuestionContent,
@@ -27,6 +26,7 @@ from dmw.content.public.reviews import (
     ResolutionKind,
     ResolutionRequest,
 )
+from dmw.content.rdf.sparql_terms import rewritten_sparql
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES

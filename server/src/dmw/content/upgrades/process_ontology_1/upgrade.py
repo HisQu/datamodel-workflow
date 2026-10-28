@@ -1,7 +1,11 @@
 """The move of every project to the DMW process ontology 1.0.0, through DMW's own versioning
 (V13, V15, V21): for each project, one system change by the installation, proposed and
-merged like any change set. The installation merging in a team's project decides who may
-merge, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
+merged like any change set, through the review's one merge (`ReviewService.merge`): the
+consistency refusal no acknowledgement overrides, the exact head and acknowledgements apply
+as to anyone, and a system change those refuse stays open with its findings, for its
+curators. Only the installation's standing to merge it, which module A's composition gives
+(`SystemMergeStanding`), is the installation's; it decides who may merge in a team's
+project, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
 `provisional-builds`).
 
 The order: the DMW library first, then the other libraries, then every other project, so a
@@ -17,18 +21,19 @@ project's pins move to libraries already moved. A project is
   repair: an "Edit an item" Thread of a named item, and a change set that edits only named
   items. After a merge in a held project, and at every start, its upgrade is tried again.
 
-A Thread start's hold is read from the stored content, never kept: a project whose latest
-content, or a library version it pins, is not current refuses Thread starts, whether it
-waits for its system change or for its curators. So nothing runs on a mixed basis before a
-start's run, after one that failed, or where none runs. In a current project, a change set
-opened on an earlier basis merges only once the items it changes are current, so one the
-system change could not move waits for its curators.
+Both holds are read from the stored content at every start and every request, never kept:
+a project whose latest content, or a library version it pins, is not current refuses
+Thread starts, whether it waits for its system change or for its curators, and a held one
+merges only its repair. So nothing runs on a mixed basis before a start's run, after one
+that failed, or where none runs, and a merge is admitted alike before, during and after a
+run. In a current project, a change set opened on an earlier basis merges only once the
+items it changes are current, so one the system change could not move waits for its
+curators.
 
-Only the merge hold of a held project needs a run's verdict: a seed's history replay passes
-through states a run would hold, and merges them on purpose (V21). So merges keep to the
-repair only in a project the upgrade has found held since this start, judged by its
-content's findings at the merge. Finished Threads and other records keep the versions they
-pinned (V21).
+The one history replay that passes through held states on purpose is the installation's
+load of the DMW library into its own project (V21), which only the installation changes
+(module A's release-only core); that project is exempt, as the required library. Finished
+Threads and other records keep the versions they pinned (V21).
 
 **Deleted with this package** once every installation has run it and logs "nothing to
 upgrade" (`upgrade_installation`'s summary); the term map goes with it.
@@ -37,7 +42,6 @@ upgrade" (`upgrade_installation`'s summary); the term map goes with it.
 from __future__ import annotations
 
 import logging
-from collections import OrderedDict
 from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Final, final
@@ -48,29 +52,24 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of, touched_items
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import model_closure
-from dmw.content.upgrades.process_ontology_1.preflight import (
-    PinnedLibrary,
-    ProjectPreflight,
-    UpgradeState,
-    is_current,
-    preflight_project,
-)
+from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight, UpgradeState
+from dmw.content.upgrades.process_ontology_1.preflight_reads import PreflightReads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+    from collections.abc import Awaitable, Callable, Iterable, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.edit_planning import PinAdmission
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
-    from dmw.content.versioning.ports import VersionStore
+    from dmw.content.services.reviews.reviews import ReviewService
     from dmw.kernel.events import ChangeSetOutcomeRecorded
     from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -84,8 +83,6 @@ CHANGE_NOTE: Final = (
 )
 _CLIENT_KEY: Final = "process-ontology-1.0.0"
 _HOLD_RULE: Final = "process_ontology_upgrade"
-_CACHED_PREFLIGHTS: Final = 256
-_KNOWN_BLOBS: Final = 100_000
 _SHOWN_ITEMS: Final = 20
 
 type AdmissionOf = Callable[[ProjectId], Awaitable[PinAdmission]]
@@ -93,9 +90,23 @@ type AdmissionOf = Callable[[ProjectId], Awaitable[PinAdmission]]
 
 
 @dataclass(frozen=True, slots=True)
+class SystemMergeStanding:
+    """The installation's standing to merge its system change in one project, as module A's
+    composition gives it: what the review's merge takes from a curator (reviews.md R-2)."""
+
+    covered_items: frozenset[ItemLocation]
+    second_reviewer_required: bool
+
+
+type StandingOf = Callable[[ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding]]
+"""The installation's standing for a system change touching these items in one project."""
+
+
+@dataclass(frozen=True, slots=True)
 class _System:
     actor: UserId
     admission: AdmissionOf
+    standing: StandingOf
 
 
 @final
@@ -106,18 +117,17 @@ class ProcessOntologyUpgrade:
     __slots__ = (
         "_change_sets",
         "_context",
-        "_found_held",
-        "_known",
         "_libraries",
-        "_preflights",
         "_project_change_sets",
         "_project_content",
+        "_reads",
+        "_reviews",
         "_running",
         "_system",
         "_system_changes",
     )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the services it composes, by keyword
         self,
         context: ContentContext,
         *,
@@ -125,33 +135,39 @@ class ProcessOntologyUpgrade:
         libraries: ProjectLibraryService,
         project_change_sets: ProjectChangeSetService,
         change_sets: ChangeSetService,
+        reviews: ReviewService,
     ) -> None:
         self._context = context
         self._project_content = project_content
         self._libraries = libraries
         self._project_change_sets = project_change_sets
         self._change_sets = change_sets
+        self._reviews = reviews
         self._system: _System | None = None
         self._running: set[ProjectId] = set()
         self._system_changes = 0
-        self._found_held: set[ProjectId] = set()
-        """The projects the upgrade found held: their merges keep to the repair."""
-        self._known: dict[GitObjectId, bool] = {}
-        """Whether each item file, by blob, needs a next version (`is_current`)."""
-        self._preflights: OrderedDict[tuple[str, ...], ProjectPreflight] = OrderedDict()
+        self._reads = PreflightReads(context, project_content=project_content, libraries=libraries)
 
     async def preflight(self, project_id: ProjectId) -> ProjectPreflight | None:
         """The project's preflight at its latest content; `None` before it has content."""
         if await self._project_content.find_project_content(project_id) is None:
             return None
-        return await self._preflight_at(await self._project_content.latest_version(project_id))
+        return await self._reads.preflight_at(
+            await self._project_content.latest_version(project_id)
+        )
 
     async def upgrade_installation(
-        self, projects: Sequence[ProjectId], *, actor: UserId, admission: AdmissionOf
+        self,
+        projects: Sequence[ProjectId],
+        *,
+        actor: UserId,
+        admission: AdmissionOf,
+        standing: StandingOf,
     ) -> dict[ProjectId, ProjectPreflight]:
         """Move every project, libraries first; what each one's state is afterwards. A
-        project that fails is logged, and its content keeps it held until a later try."""
-        self._system = _System(actor=actor, admission=admission)
+        project that fails, or whose system change its review refuses, is logged, and its
+        content keeps it held until a later try."""
+        self._system = _System(actor=actor, admission=admission, standing=standing)
         changes_before = self._system_changes
         results: dict[ProjectId, ProjectPreflight] = {}
         waiting = await self._library_first(projects)
@@ -203,10 +219,7 @@ class ProcessOntologyUpgrade:
                 await self._system_change(project_id, found, self._system)
                 found = await self.preflight(project_id)
             if found is not None and found.state is UpgradeState.HELD:
-                self._found_held.add(project_id)
                 _log_hold(project_id, found)
-            else:
-                self._found_held.discard(project_id)
             return found
         finally:
             self._running.discard(project_id)
@@ -236,9 +249,8 @@ class ProcessOntologyUpgrade:
         the hold names (its repair) or leaves the project current (the system change); and,
         in a current project, a change set opened on an earlier basis whose own items are not
         current yet. A project waiting for its system change merges: that change moves what
-        merged; so does one the upgrade has not found held, such as a replay. The DMW library
-        is exempt: the installation's seed load, which replays its history, is its system
-        change."""
+        merged. The DMW library is exempt: the installation's seed load, which replays its
+        history, is its system change."""
         collection = await self._context.collection(record.collection_id)
         if (
             collection.kind is not CollectionKind.PROJECT_CONTENT
@@ -246,19 +258,17 @@ class ProcessOntologyUpgrade:
         ):
             return
         held = await self._hold_of(collection.project_id)
-        if held is not None and (
-            held.state is UpgradeState.UPGRADABLE or collection.project_id not in self._found_held
-        ):
+        if held is not None and held.state is UpgradeState.UPGRADABLE:
             return
         store = self._context.open_store(record.collection_id)
         base = CollectionVersionRef(record.collection_id, record.base_commit)
-        if held is None and await in_worker_thread(partial(self._is_current, store, base)):
+        if held is None and await in_worker_thread(partial(self._reads.is_current, store, base)):
             return
         touched, head = await in_worker_thread(partial(self._touched, record))
         if held is None:
             # Opened on an earlier basis, and the system change could not move it: its own
             # items decide, so it merges once its curators have changed them.
-            own = await self._preflight_at(
+            own = await self._reads.preflight_at(
                 CollectionVersionRef(record.collection_id, head), only=touched
             )
             if own.named_items:
@@ -271,7 +281,7 @@ class ProcessOntologyUpgrade:
             return
         if touched <= held.named_items:
             return
-        at_head = await self._preflight_at(CollectionVersionRef(record.collection_id, head))
+        at_head = await self._reads.preflight_at(CollectionVersionRef(record.collection_id, head))
         if at_head.state is not UpgradeState.CURRENT:
             raise _held_error(held, "A change set that edits only these items merges.")
 
@@ -292,18 +302,9 @@ class ProcessOntologyUpgrade:
         if await self._project_content.find_project_content(project_id) is None:
             return None
         latest = await self._project_content.latest_version(project_id)
-        closure = (latest, *(pin.version for pin in await self._libraries.library_versions(latest)))
-
-        def all_current() -> bool:
-            stores = [self._context.open_store(version.collection_id) for version in closure]
-            return all(
-                self._is_current(store, version, stores)
-                for store, version in zip(stores, closure, strict=True)
-            )
-
-        if await in_worker_thread(all_current):
+        if await self._reads.closure_is_current(latest):
             return None
-        found = await self._preflight_at(latest)
+        found = await self._reads.preflight_at(latest)
         return None if found.state is UpgradeState.CURRENT else found
 
     async def _system_change(
@@ -319,11 +320,17 @@ class ProcessOntologyUpgrade:
             client_key=f"{_CLIENT_KEY}:{found.version.commit}",
             admit_pins=admission,
         )
-        await self._change_sets.merge_change_set(
-            view.record.change_set_id,
+        change_set_id = view.record.change_set_id
+        touched = await self._project_change_sets.touched_items(change_set_id)
+        standing = await system.standing(project_id, touched)
+        await self._reviews.merge(
+            change_set_id,
             reviewed_head=view.diff.head,
-            actor=system.actor,
+            covered_items=standing.covered_items,
+            acknowledgement=None,
             reason=CHANGE_NOTE,
+            actor=system.actor,
+            second_reviewer_required=standing.second_reviewer_required,
         )
         self._system_changes += 1
         await self._move_open_change_sets(project_id, found, system.actor, admission)
@@ -340,7 +347,7 @@ class ProcessOntologyUpgrade:
                     continue
                 version = CollectionVersionRef(record.collection_id, head)
                 touched, _ = await in_worker_thread(partial(self._touched, record))
-                moved = await self._preflight_at(version, only=touched, moved=found.moves)
+                moved = await self._reads.preflight_at(version, only=touched, moved=found.moves)
                 # One that needs judgement stays as it is; `require_mergeable` holds it.
                 if moved.state is UpgradeState.UPGRADABLE:
                     await self._project_change_sets.commit_item_edits(
@@ -351,73 +358,6 @@ class ProcessOntologyUpgrade:
                         client_key=f"{_CLIENT_KEY}:{head}",
                         admit_pins=admission,
                     )
-
-    async def _preflight_at(
-        self,
-        version: CollectionVersionRef,
-        *,
-        only: frozenset[ItemId] | None = None,
-        moved: Mapping[str, str] | None = None,
-    ) -> ProjectPreflight:
-        bindings = await self._libraries.bindings(version)
-        pinned = {} if bindings is None else dict(bindings.bindings.library_versions)
-        latest = {
-            library: await self._project_content.latest_version(library) for library in pinned
-        }
-        # Content versions never change: a preflight is one of its inputs' versions.
-        key = (
-            str(version),
-            *sorted(str(latest_version) for latest_version in latest.values()),
-            *sorted(str(item) for item in only or ()),
-            *sorted(f"{old}>{new}" for old, new in (moved or {}).items()),
-        )
-        cached = self._preflights.get(key)
-        if cached is not None:
-            return cached
-
-        def read() -> ProjectPreflight:
-            codec = self._context.item_files
-            store = self._context.open_store(version.collection_id)
-            libraries = []
-            for library, pin in pinned.items():
-                library_store = self._context.open_store(pin.collection_id)
-                libraries.append(
-                    PinnedLibrary(
-                        project_id=library,
-                        pinned=pin,
-                        latest=latest[library],
-                        store=library_store,
-                        pinned_is_current=self._is_current(library_store, pin),
-                        latest_is_current=self._is_current(library_store, latest[library]),
-                    )
-                )
-            return preflight_project(
-                store,
-                version,
-                codec,
-                libraries=libraries,
-                closure_modules=lambda: tuple(
-                    model_closure(self._context, version, store).modules()
-                ),
-                only=only,
-                moved=moved,
-            )
-
-        found = await in_worker_thread(read)
-        self._preflights[key] = found
-        while len(self._preflights) > _CACHED_PREFLIGHTS:
-            self._preflights.popitem(last=False)
-        return found
-
-    def _is_current(
-        self,
-        store: VersionStore,
-        version: CollectionVersionRef,
-        others: Sequence[VersionStore] = (),
-    ) -> bool:
-        if len(self._known) > _KNOWN_BLOBS:
-            self._known.clear()
-        return is_current(store, version.commit, self._context.item_files, self._known, others)
 
     def _touched(self, record: ChangeSetRecord) -> tuple[frozenset[ItemId], GitObjectId]:
         """The items the change set changes against `main`, and its head."""
@@ -464,8 +404,9 @@ def _held_error(held: ProjectPreflight, then: str) -> DmwError:
     if held.state is UpgradeState.UPGRADABLE:
         return DmwError(
             ErrorCode.DEFINITION_INVALID,
-            "This project is waiting for its move to the DMW process ontology 1.0.0, which "
-            "the server makes itself. Threads start in it again once it has moved.",
+            "This project is waiting for its move to the DMW process ontology 1.0.0, the "
+            f'change set "{SYSTEM_CHANGE_TITLE}". Threads start in it again once that has '
+            "merged.",
             details={"rule": _HOLD_RULE, "items": _shown(held.named_items)},
         )
     names = [

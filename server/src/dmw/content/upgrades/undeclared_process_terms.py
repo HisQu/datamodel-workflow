@@ -1,12 +1,14 @@
 """Terms in the DMW process ontology's namespace that the running release does not declare
 (V15, V21): what an item file names, read the way each part of it is used.
 
-An item's structured fields and prose are read as text; RDF items are parsed, and their
-SPARQL literals are read with the prefixes the query and the graph's `sh:declare` bind.
-Competency questions' `sparql` likewise. A term the ontology declares is never a finding,
-whatever it means (`dmwp:Deprecated` is a lifecycle state, and `owl:deprecated` on a retired
-item is a fact about the item). Pure and synchronous: RDF parsing is CPU work for a worker
-thread.
+An item's structured fields and prose are read as text, where a term is a full IRI or a
+`dmwp:` name, as prose writes it. RDF items are parsed. A query (a SHACL-SPARQL literal, a
+competency question's `sparql`) is scanned for its terms (`sparql_term_tokens`): its IRIs
+and the prefixed names its own and its graph's `sh:declare` prefixes resolve, never its
+strings or comments; and a `dmwp:` name it does not declare, whose meaning no scan settles.
+A term the ontology declares is never a finding, whatever it means (`dmwp:Deprecated` is a
+lifecycle state, and `owl:deprecated` on a retired item is a fact about the item). Pure and
+synchronous: RDF parsing is CPU work for a worker thread.
 
 Upgrades use it to tell what still needs a new version, and their tests to show that
 nothing current names an old term; it outlives any one upgrade.
@@ -29,6 +31,7 @@ from dmw.content.project.item_contents import (
     ShapesContent,
 )
 from dmw.content.project.item_files import read_item_file
+from dmw.content.rdf.sparql_terms import sparql_term_tokens
 from dmw.content.rdf.terms import SHACL_NAMESPACE, Iri, Literal
 
 if TYPE_CHECKING:
@@ -41,7 +44,10 @@ if TYPE_CHECKING:
 
 _LOCAL_NAME: Final = r"[A-Za-z][A-Za-z0-9]*"
 _FULL_IRI: Final = re.compile(re.escape(PROCESS_NAMESPACE) + f"({_LOCAL_NAME})")
-_QUERY_PREFIX: Final = re.compile(r"(?i)\bPREFIX\s+([A-Za-z][\w.-]*)?:\s*<([^>]*)>")
+_LOCAL: Final = re.compile(_LOCAL_NAME)
+_PROSE_TERM: Final = re.compile(
+    rf"(?<![\w.:-]){re.escape(PROCESS_VOCABULARY_PREFIX)}:({_LOCAL_NAME})(?![\w-])"
+)
 SPARQL_PREDICATES: Final = frozenset(
     f"{SHACL_NAMESPACE}{name}" for name in ("select", "ask", "construct", "update")
 )
@@ -52,32 +58,21 @@ _SHACL_PREFIX: Final = f"{SHACL_NAMESPACE}prefix"
 _SHACL_NAMESPACE: Final = f"{SHACL_NAMESPACE}namespace"
 
 
-def prefixed_term(prefix: str) -> re.Pattern[str]:
-    """`<prefix>:<local name>` as a whole token."""
-    return re.compile(rf"(?<![\w.:-]){re.escape(prefix)}:({_LOCAL_NAME})(?![\w-])")
+def terms_in_text(text: str) -> set[str]:
+    """Local names of the process terms prose names: full IRIs and `dmwp:` names."""
+    return set(_FULL_IRI.findall(text)) | set(_PROSE_TERM.findall(text))
 
 
-def query_prefixes(query: str, declared: Mapping[str, str]) -> dict[str, str]:
-    """The prefixes a query uses: what the graph declares for it (`sh:declare`), then its
-    own `PREFIX` lines, which win."""
-    prefixes = dict(declared)
-    prefixes.update({name or "": namespace for name, namespace in _QUERY_PREFIX.findall(query)})
-    return prefixes
-
-
-def process_prefixes(prefixes: Mapping[str, str]) -> frozenset[str]:
-    """The prefixes bound to the process namespace; `dmwp` always, as prose writes it."""
-    return frozenset(
-        {PROCESS_VOCABULARY_PREFIX}
-        | {name for name, namespace in prefixes.items() if namespace == PROCESS_NAMESPACE}
-    )
-
-
-def terms_in_text(text: str, prefixes: Iterable[str]) -> set[str]:
-    """Local names of the process terms a text names, in full or with one of `prefixes`."""
-    names = set(_FULL_IRI.findall(text))
-    for prefix in prefixes:
-        names.update(prefixed_term(prefix).findall(text))
+def terms_in_query(query: str, declared: Mapping[str, str]) -> set[str]:
+    """Local names of the process terms a query names (`sparql_term_tokens`, with the
+    prefixes its graph declares for it), and of each `dmwp:` name it does not declare."""
+    names: set[str] = set()
+    for term in sparql_term_tokens(query, declared).terms:
+        if term.iri is not None:
+            if is_process_term(term.iri):
+                names.add(term.iri.removeprefix(PROCESS_NAMESPACE))
+        elif term.prefix == PROCESS_VOCABULARY_PREFIX and _LOCAL.fullmatch(term.local):
+            names.add(term.local)
     return names
 
 
@@ -115,9 +110,9 @@ def terms_in_triples(triples: tuple[RdfTriple, ...]) -> set[str]:
                     names.add(term.datatype.value.removeprefix(PROCESS_NAMESPACE))
                 text = term.lexical_form
                 if triple.predicate.value in SPARQL_PREDICATES:
-                    names |= terms_in_text(text, process_prefixes(query_prefixes(text, declared)))
+                    names |= terms_in_query(text, declared)
                 else:
-                    names |= terms_in_text(text, process_prefixes({}))
+                    names |= terms_in_text(text)
     return names
 
 
@@ -128,8 +123,7 @@ def terms_in_json(value: JsonValue, key: str = "") -> set[str]:
     if isinstance(value, list):
         return {name for item in value for name in terms_in_json(item, key)}
     if isinstance(value, str):
-        prefixes = query_prefixes(value, {}) if key == SPARQL_FIELD else {}
-        return terms_in_text(value, process_prefixes(prefixes))
+        return terms_in_query(value, {}) if key == SPARQL_FIELD else terms_in_text(value)
     return set()
 
 

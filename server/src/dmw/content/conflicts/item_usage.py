@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.model import FindingItem
-from dmw.content.conflicts.sparql_terms import sparql_terms
 from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
     FewShotExampleVersion,
@@ -30,6 +29,7 @@ from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, read_item_version
+from dmw.content.rdf.sparql_terms import sparql_terms
 from dmw.content.rdf.terms import Iri
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef

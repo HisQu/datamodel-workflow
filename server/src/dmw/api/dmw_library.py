@@ -6,7 +6,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
   library loaded into it through the API, moves every project to the DMW process ontology
-  this release ships (`upgrade_every_project`, V21), then reconciles every project
+  this release ships (`upgrade_every_project`, V21; the installation's standing to merge
+  each system change is `installation_standing`), then reconciles every project
   (`keep_every_project_pinning`).
 - `start_new_project` gives a project just created the library, with its starters, once
   this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
@@ -28,16 +29,18 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 from dmw.accounts import Action, ProjectResource
 from dmw.api.in_process import InProcessApi
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.content.public.services import SystemMergeStanding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Mapping
+    from collections.abc import AsyncIterator, Mapping, Sequence
 
     from starlette.types import ASGIApp
 
     from dmw.accounts import AccountsModule, Principal
     from dmw.content import ContentModule
+    from dmw.content.public.project import ItemLocation
     from dmw.content.public.services import PinAdmission
     from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef
@@ -165,7 +168,18 @@ async def upgrade_every_project(
         [library, *(project for project in projects if project != library)],
         actor=installation.user_id,
         admission=partial(installation_admission, accounts),
+        standing=installation_standing,
     )
+
+
+async def installation_standing(
+    _project_id: ProjectId, touched: Sequence[ItemLocation]
+) -> SystemMergeStanding:
+    """The installation's standing to merge its own system change in a project (V21): it
+    covers the items the change touches, and as their only author needs no second curator.
+    The review's merge rules apply to it as to anyone. Who may merge in a team's project is
+    decided here, built provisionally, awaiting acceptance (AGENTS.md `provisional-builds`)."""
+    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=False)
 
 
 async def installation_admission(accounts: AccountsModule, project_id: ProjectId) -> PinAdmission:
