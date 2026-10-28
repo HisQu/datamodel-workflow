@@ -24,7 +24,6 @@ from urllib.parse import quote, urlsplit
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from dmw.accounts.external_connections import oauth
-from dmw.accounts.external_connections.http_client import provider_unavailable
 from dmw.accounts.external_connections.model import (
     AuthorizedAccount,
     ProviderCapabilities,
@@ -37,14 +36,15 @@ from dmw.accounts.external_connections.model import (
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.provider_http import provider_unavailable
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.accounts.external_connections.github.app_jwt import AppJwtSigner
-    from dmw.accounts.external_connections.http_client import ProviderHttp, ProviderResponse
     from dmw.accounts.external_connections.model import TokenSet
     from dmw.kernel.config import GitHubAppSettings
+    from dmw.kernel.provider_http import ProviderHttp, ProviderResponse
 
 PROVIDER_NAME: Final = "GitHub"
 _API_VERSION: Final = "2022-11-28"

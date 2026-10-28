@@ -11,9 +11,9 @@ from pydantic import SecretStr
 
 from dmw.accounts.external_connections.github.adapter import GitHubAppProvider
 from dmw.accounts.external_connections.github.app_jwt import AppJwtSigner
-from dmw.accounts.external_connections.http_client import ProviderHttp
 from dmw.accounts.external_connections.model import ProviderOff
 from dmw.kernel.errors import DmwError
+from dmw.kernel.provider_http import ProviderHttp
 
 if TYPE_CHECKING:
     from collections.abc import Callable
