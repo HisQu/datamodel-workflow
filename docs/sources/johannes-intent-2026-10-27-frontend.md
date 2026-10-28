@@ -1223,3 +1223,39 @@ On "dmw-process is a real OWL ontology … my sentence meant: the ontology exist
 ## Ontology generation from competency questions, for the demo (V20)
 
 > i believe even inthe original design specs we had ontology generation with Competency questions generated from the historians/experts intent and data that is being worked on in the threads. That was target and shoudl be built out for the demo!
+
+## The Astra critique answered: versions, coverage, labels, reasoner, release, Daniel's ontologies (V21 to V25, V17, V14, M-6)
+
+On "Each frozen version also carries a fingerprint (a digest), which proves it hasn't changed. Since there are no old terms left after the upgrade, that history has to be rewritten to the new terms. Its fingerprint then changes too.":
+
+> i mean is that not automatic? Where would that carry, don't we have the versioning system for that already?
+>
+> We should just make sure the next version is the version 1.0.0 and updates don't go major version right away so we can do small incremental upgrades now that our basis is solid now. We can then ofc do the versioning system for the update, maybe i don't g et the proposal correctly?
+> What problem is it solving?
+
+On "What the data model shows: export the start controls, choice lists and type alternatives you can already set. Drop the three terms reserved for features that don't exist yet (Cookbook, "uses cookbook", "mentions IRI").":
+
+> What is a cookbook?!
+> Like i would expect the DMW ontology and vocabulary to cover all the things that we discussed about how the system itself works and define the datatypes etc of the fundamentals so that all the dmw inherent workflows and steps that come with it and tools etc are grounded in it and can be based on that vocabulary and work also formalized on it, like the thread view where it has input fields generated in it for a step relies on the ontology itself right.
+>
+> Things like  these just need to work!
+
+On "Plain labels: for example "input source" instead of "Binding", "validation rules" instead of "ShapesGraph", "has workflow input" instead of "hasSlot". The labels would come from the data model itself, not from separate copies in the app's text.":
+
+> Yes the labels need to relate to what we actualyl have in the DMW and still we need to use terms that are industry and ontological standards and align along that rather than making things up from scratch. Did we take research into account for what exists out there for process vocabulary and ontology?
+
+On "Konclude: at most an optional second opinion, never part of DMW. DMW's own reasoner stays `reasonable`.":
+
+> I mean which one is better here for which reasons, is what i asked that would be best discussed, we coudl still swap it, but i would say we don't bother we can just use reasonable for now and later move the whole backbone over to nrese which needs to be kept in mind so our modules and functional code stays flexible to have features and modules swapped when necessary for any industry standard or upcoming toolage
+
+On "Releasing the ontology: who may start a release of the DMW process ontology in the read-only DMW project. I recommend installation administrators.":
+
+> Sure but i would expect for now nobody, because its just me who rleases that, we can release that if we have a proper way for it that comes later, or i can discuss iwth the orchestrator with some recommendations from her
+
+On "Daniel's ontologies: whether Daniel later gets his own project for FCO and RGO. I recommend yes.":
+
+> Sure? I mean if they are their own, i thought we had them all in the RG but maybe if that doesnÄT make sense we shoudl make projects in the DMW for them and make sure the inheritence and dependencies are internally clear for the DMW, what woudl be industry standard here, what is the defining way to do this, let the orchestrator come up with proposals if that is somethign we need
+
+Then:
+
+> The problem offragmenting these all over the projects woudl be, that we can'T all adjsut the thigns on the right ownership level within one project, i would expect that we find changes to multiple ontology modules throughout some runs that we must do, and therefore the multi module files and ontologies basically need to live in one project

@@ -2294,4 +2294,47 @@ and the R7/R8/R9 syntheses beside it.
   history and releases get new identities), AR-06 (graph coverage of start policy, choices and type
   alternatives; dropping the reserved Cookbook, usesCookbook, mentionsIri), AR-07 (plain public
   labels, served from the data model rather than i18n copies), Konclude (V17).
+- **V21 (AR-01), the upgrade goes through the versioning system; the first release is 1.0.0.**
+  Decided, 28 Oct. No separate migration machinery: each affected item gets a new version through
+  DMW's versioning system. It computes the fingerprint itself, the old version stays as history,
+  and the change note says why. The process ontology's first release is **1.0.0**, not 3.0.0. After
+  that, changes come in small semver steps: patch for fixes, minor for additions, major only for a
+  real breaking change. Open for the orchestrator: finished Threads have no next version. Confirm
+  whether any installation holds Thread history that is not rebuilt from the fictional seeds. If
+  none does, reseed; if some does, bring a proposal.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#the-astra-critique-answered-versions-coverage-labels-reasoner-release-daniels-ontologies-v21-to-v25-v17-v14-m-6)
+- **V22 (AR-06), the ontology grounds everything DMW does.** Decided, 28 Oct. The process ontology
+  covers how the system works: the data types, step kinds, tools, Workflows and controls. The
+  built-in Workflows, steps and tools are described in it, and the Thread's generated input fields
+  rest on it. That includes the parameters' labels, bounds, patterns and choice lists (`sh:in`), each
+  type alternative with its own multiplicity, and the start controls (automatic or on request; main
+  or input). One owner: the runtime declarations stay the source, and the graph is their complete,
+  lossless projection. Type resolution reads the ontology (AR-04). Interpretation, mine: Cookbook is
+  the designed but unbuilt skill bundle (`docs/components/skills.md` SK-2: a versioned list of skill
+  versions that a Workflow or Thread pins). Cookbook, usesCookbook and mentionsIri (the PS-4 check)
+  enter the ontology when they are built, so the ontology never describes something that doesn't
+  work.
+- **V23 (AR-07), labels: standard terms first, plain DMW words only where no standard exists.**
+  Decided, 28 Oct. Each term is aligned to the standard that covers it, and its label uses that
+  standard's own term where one exists. Only where none exists does it get a plain label naming what
+  it is in DMW. The definitions stay plain. Labels and definitions are served from the data model, not
+  from i18n copies. Research was taken into account
+  (`docs/research/literature/dmw-process-vocabulary-mapping-2026-10-27.md`, the expert review
+  VR-1 to VR-10). The builder produces a table of term, standard source (with link) and label, in en
+  and de, and a Sol lookup checks it. Against Astra's list, for example: ShapesGraph keeps "shapes
+  graph", which is SHACL's own term, instead of "validation rules". Binding becomes "input source",
+  after CWL's `source` on a step input.
+- **V17 decided: `reasonable` now, NRESE later, swappable.** 28 Oct. `reasonable` (OWL 2 RL, Rust)
+  stays DMW's reasoner. The backbone moves to NRESE (OWL-RS's Rust OWL 2 DL reasoner) when it is
+  ready. Konclude is not used. The reasoner sits behind one seam, so that a swap is configuration,
+  not a rewrite. The same goes for other modules where a standard or new tool may replace them.
+- **V14 decided: no release from the app for now.** 28 Oct. Only Johannes releases the process
+  ontology. A proper release path comes later; the orchestrator brings him recommendations.
+- **M-6 decided: ontology modules that change together live in one project.** 28 Oct. No separate
+  projects for FCO and RGO. A run often changes several modules at once, and splitting them across
+  projects would stop one change set from adjusting each at its own owner level. They stay separate
+  module files and namespaces (M-2) in one project, with each module's creator credited (Daniel for
+  FCO and RGO). Interpretation, mine: that project is the RG project. The DMW process ontology stays
+  in the DMW project (F73). The orchestrator proposes how inheritance and dependencies stay clear
+  inside DMW, with the industry practice for ontology families.
 
