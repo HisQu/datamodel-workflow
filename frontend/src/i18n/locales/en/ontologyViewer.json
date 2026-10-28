@@ -166,12 +166,12 @@
     "close": "Show the whole data model",
     "editInReview": "Edit in the review",
     "loading": "Loading the slice…",
-    "merged": "As merged",
     "missingBody": "The link names a Thread entry that holds no ontology terms, or the Thread can't be read.",
     "missingTitle": "No slice here",
     "now": "Data model now",
     "of_one": "{{count}} term of the slice from",
     "of_other": "{{count}} terms of the slice from",
+    "proposed": "As proposed",
     "versions": "Data model version",
     "wholeBeside": "Whole data model beside"
   },
