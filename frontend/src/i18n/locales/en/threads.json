@@ -403,7 +403,7 @@
     "noMatch": "No LLM matches.",
     "noStars": "No starred LLMs yet. Star one under All.",
     "notChosen": "No LLM chosen yet",
-    "notOffered": "{{pc}} no longer offers this LLM. Choose another to run this step.",
+    "notOffered": "{{pc}} no longer offers this LLM. Choose another.",
     "search": "Search LLMs",
     "seen": "Seen {{time}}",
     "show": "Show",

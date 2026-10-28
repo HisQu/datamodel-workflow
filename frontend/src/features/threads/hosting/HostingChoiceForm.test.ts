@@ -62,3 +62,25 @@ it("submits no profile before the server suggests one, then the suggested one", 
   await act(async () => { goLive()?.click(); await Promise.resolve(); });
   expect(submitted.map((choice) => choice.permissionProfile)).toEqual(["reviewed-b"]);
 });
+
+// Spec: F106 question 3, Sol round 2 S5: an LLM the PC's latest report no longer offers can't be submitted; nothing falls back.
+it("submits no LLM that the PC's newest report no longer lists", async () => {
+  const withModels = (modelIds: readonly string[]) =>
+    ({ ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: modelIds.map((modelId) => ({ modelId, displayName: modelId })), reasoningEfforts: [] }] } }) as unknown as ListedConnector;
+  // The dialog opened on a report listing model A; the picker's read (and its Refresh) finds only model B.
+  vi.mocked(listConnectors).mockResolvedValueOnce([withModels(["model-a"])]).mockResolvedValue([withModels(["model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const submitted: HostingChoice[] = [];
+  const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b", replyTools: [] };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const goLive = [...container.querySelectorAll("button")].find((button) => button.textContent === "Go live");
+
+  expect(container.textContent).toContain("no longer offers this LLM");
+  expect(goLive?.disabled).toBe(true);
+  await act(async () => { goLive?.click(); await Promise.resolve(); });
+  expect(submitted).toEqual([]);
+});

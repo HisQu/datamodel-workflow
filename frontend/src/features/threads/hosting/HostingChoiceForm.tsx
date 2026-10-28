@@ -132,6 +132,8 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   const onlyDefaultTools = hasOnlyDefaultReplyTools(current.replyTools);
   const dropsDefaultTools = onlyDefaultTools && replyLacksTools(optionOf(options, offeredRoute));
   const fit = routeFitOf(options, offeredRoute, onlyDefaultTools);
+  // The PC's report as last read: an LLM a Refresh no longer finds can't be chosen (F106).
+  const offered = route !== null && offeredOn(route, connector);
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
@@ -156,6 +158,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
+      {route !== null && !offered ? <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector.device.label })}</p> : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />
@@ -166,9 +169,9 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
         <AppButton
           variant="primary"
           size="sm"
-          disabled={submitting || route === null || profile === null || fit.kind === "lacks"}
+          disabled={submitting || route === null || !offered || profile === null || fit.kind === "lacks"}
           onClick={() => {
-            if (route !== null && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools });
+            if (route !== null && offered && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools });
           }}
         >
           {submitLabel}

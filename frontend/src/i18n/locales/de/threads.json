@@ -411,7 +411,7 @@
     "noMatch": "Kein LLM passt.",
     "noStars": "Noch keine LLMs mit Stern. Markieren Sie eins unter Alle.",
     "notChosen": "Noch kein LLM gewählt",
-    "notOffered": "{{pc}} bietet dieses LLM nicht mehr an. Wählen Sie ein anderes, um diesen Schritt auszuführen.",
+    "notOffered": "{{pc}} bietet dieses LLM nicht mehr an. Wählen Sie ein anderes.",
     "search": "LLMs suchen",
     "seen": "Gesehen {{time}}",
     "show": "Anzeigen",
