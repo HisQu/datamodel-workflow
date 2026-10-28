@@ -27,7 +27,7 @@ Owner: DMW server.
     - **`mcp/`** The MCP endpoint over Streamable HTTP (mcp-endpoint.md) and the framework every MCP tool is built on.
       - **`tools/`** The MCP endpoint's tools, one module per tool group, and the registry of all of them (mcp-endpoint.md, Tools).
     - **`routes/`** Route packages of the HTTP API, one per module.
-      - **`accounts/`** HTTP routes of accounts and projects (module A): `/api/accounts/...` and `/api/projects/...`.
+      - **`accounts/`** HTTP routes of accounts and projects (module A): `/api/accounts/...`, `/api/projects/...`, and `/api/dmw-library`, the library the projects pin.
       - **`connectors/`** Routes of connectors: pairing by device authorization and managing connectors (module A's records; connector-protocol.md, Pairing), and the connectors' WebSocket (module C's hub).
       - **`content/`** HTTP routes of project content (module B): corpora, references to exact versions, the project's content and its ontology, its change sets, their reviews, and comments and issues.
         - **`change_sets/`** Routes of change sets: project and corpus change sets, imports, saved Workflows, impact and term alignments.

@@ -842,8 +842,15 @@ setting `new_project_libraries`.
   After each load, every project without the pin gets it: an empty one whose creator asked
   for it (`Project.starts_with_dmw_library`, kept by module A) starts the same way, and
   other empty ones, such as a seed's, are left empty (its own bindings pin the library); one
-  with items is offered it for review, as a newer version is (below; Johannes,
-  2026-10-27: nothing writes into a project's namespace without its review). Module B's edit planning
+  with items that has started is offered it for review, as a newer version is (below;
+  Johannes, 2026-10-27: nothing writes into a project's namespace without its review). A
+  project made empty starts when its creator says its load has ended
+  (`POST /projects/{id}/start`, `start_with_own_content`; the seeder does at the end of a
+  seed); until then no offer reaches it, so a seed that runs while the library loads or
+  across a restart is not offered a pin it is about to write itself (D-11, 28 Oct). Both
+  starts record the same `refs/dmw/start`, from which its versions count at 1.0.0 (I-7). A
+  seed that names the DMW library first waits until this start has installed it
+  (`GET /dmw-library`), so it builds on and pins the version the release ships. Module B's edit planning
   refuses an edit that drops it (`required_libraries`, `DEFINITION_INVALID`, rule
   `required_library`; content.md). Every project may pin it, whatever `pinning_projects`
   says (JD-2). A seed's project starts empty (`start_with_dmw_library: false`), because the

@@ -23,8 +23,8 @@ from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.loader_change_sets import (
     LOADER_TITLE_PREFIX,
-    change_set_title,
     merge_loader_change_set,
+    pin_title,
 )
 from dmw.seeding.replay_titles import replayed_change_set_id
 
@@ -72,8 +72,8 @@ class ProjectPins:
         """Pin the libraries as `pins` name them before a replay; a loader change set, so
         no export takes it for history."""
         versions = pinned_versions(api, pins)
-        shown = ", ".join(f"{pin.library} after {pin.after or 'its seed'}" for pin in pins)
-        title = change_set_title(self.seed_name, f"pin {shown or 'no library'}")
+        names = [pin.library for pin in pins]
+        title = pin_title(self.seed_name, names, as_recorded=True)
         self.write(api, project_id, versions, title=title)
 
     def write(

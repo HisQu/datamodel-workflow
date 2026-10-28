@@ -1,5 +1,5 @@
-"""HTTP routes of accounts and projects (module A): `/api/accounts/...` and
-`/api/projects/...`."""
+"""HTTP routes of accounts and projects (module A): `/api/accounts/...`,
+`/api/projects/...`, and `/api/dmw-library`, the library the projects pin."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from dmw.api.routes.accounts.invitations import invitations_router
 from dmw.api.routes.accounts.permission_history import permission_history_router
 from dmw.api.routes.accounts.preferences import preferences_router
 from dmw.api.routes.accounts.project_settings import settings_router
-from dmw.api.routes.accounts.projects import projects_router
+from dmw.api.routes.accounts.projects import dmw_library_router, projects_router
 from dmw.api.routes.accounts.registration import registration_router
 from dmw.api.routes.accounts.sessions import sessions_router
 from dmw.api.routes.accounts.users import users_router
@@ -29,6 +29,7 @@ ACCOUNTS_ROUTERS: Final = (
     avatars_router,
     users_router,
     projects_router,
+    dmw_library_router,
     groups_router,
     permission_history_router,
     settings_router,

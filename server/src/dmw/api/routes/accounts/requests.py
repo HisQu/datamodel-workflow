@@ -83,8 +83,8 @@ class ProjectCreationBody(RequestBody):
     start_with_dmw_library: bool = Field(
         default=True,
         description="Whether the project starts pinning the DMW library, with its starters "
-        "(ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW "
-        "library, or the server pins it into the project at its next start.",
+        "(ADR-0037 D2). A seed that brings its own bindings, which pin the DMW library, says "
+        "false and starts the project once they are loaded (`POST /projects/{id}/start`).",
     )
 
     def project_name(self) -> ProjectName:

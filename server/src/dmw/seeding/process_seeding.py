@@ -20,9 +20,14 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
 from dmw.content.public.project import read_item_file
+from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import ProjectPins
-from dmw.seeding.loader_change_sets import change_set_title, merge_loader_change_set
+from dmw.seeding.loader_change_sets import (
+    change_set_title,
+    merge_loader_change_set,
+    pin_title,
+)
 from dmw.seeding.process_seed import ExistingItemPolicy, read_process_seed
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
@@ -74,6 +79,8 @@ class SeedReport:
     """The change set histories replayed before the items."""
     library_pins: tuple[str, ...] = ()
     """The library versions the bindings pin, as `<name> at <content version>`."""
+    started_at: str | None = None
+    """The content version the project started at; `None` for the installation's load."""
 
     @property
     def items_added(self) -> int:
@@ -128,6 +135,9 @@ def seed_processes(
     or the project `project_id`, as the server loads the DMW library into its own project.
     `SeedingFailedError` if a step fails; what was done before stays (and is skipped on
     the next run)."""
+    loads_by_name = project_id is None
+    if loads_by_name and any(library.project == DMW_LIBRARY_NAME for library in seed.libraries):
+        api.wait_for_dmw_library()  # its items and pins build on the version this start ships
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
@@ -170,6 +180,9 @@ def seed_processes(
     )
     if pins is not None and seed.saved_runs:
         library_pins = pin_libraries(api, project_id, seed)  # the runs' replays pinned older
+    # The project starts once loaded, its versions at 1.0.0 (I-7); the installation starts
+    # its own project.
+    started_at = api.start_project(project_id) if loads_by_name else None
     return SeedReport(
         project_id=project_id,
         project_created=project_created,
@@ -179,6 +192,7 @@ def seed_processes(
         saved_runs=saved_runs,
         history=history,
         library_pins=library_pins,
+        started_at=started_at,
     )
 
 
@@ -220,11 +234,16 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
             layer.existing_items is ExistingItemPolicy.REPLACE_DEFINITION
             and item.stored_as_written
             and reference != _written_reference(item)
-            and not _pins_differ_only(api, reference, item)
         ):
-            edits.append(_edit(item, "replace", based_on=reference.split("@", 1)[1]))
-            written.append(item)
-            replaced += 1
+            based_on = reference.split("@", 1)[1]
+            bindings = _bindings_keeping_pins(api, reference, item)
+            if bindings is None:
+                edits.append(_edit(item, "replace", based_on=based_on))
+                written.append(item)
+                replaced += 1
+            elif bindings.wanted != bindings.stored:
+                edits.append(_edit(item, "replace", based_on=based_on, content=bindings.wanted))
+                replaced += 1
     return _LayerEdits(edits=edits, written=written, added=added, replaced=replaced)
 
 
@@ -307,12 +326,20 @@ def _written_reference(item: SeedItem) -> str:
     return f"{item.file.item_id}@{item.blob}"
 
 
-def _edit(item: SeedItem, operation: str, *, based_on: str | None = None) -> JsonValue:
-    content: JsonValue = item.file.content.model_dump(mode="json")
+def _edit(
+    item: SeedItem,
+    operation: str,
+    *,
+    based_on: str | None = None,
+    content: ArtifactContent | None = None,
+) -> JsonValue:
+    """The edit writing `item`, as its seed file holds it unless `content` is given."""
+    stored = item.file.content if content is None else content
+    written: JsonValue = stored.model_dump(mode="json")
     edit: dict[str, JsonValue] = {
         "operation": operation,
         "item_id": str(item.file.item_id),
-        "content": content,
+        "content": written,
     }
     if based_on is not None:
         edit["based_on"] = based_on
@@ -339,18 +366,31 @@ def _require_stored_as_written(
         raise SeedingFailedError(message)
 
 
-def _pins_differ_only(api: DmwApiClient, reference: str, item: SeedItem) -> bool:
-    """Whether the project's bindings artifact differs from the seed's only in the library
-    pins, which the loader writes (`pin_libraries`): then it stays as it is."""
+@dataclass(frozen=True, slots=True)
+class _KeptPins:
+    stored: ArtifactContent
+    wanted: ArtifactContent
+    """The seed's bindings with the library pins `stored` holds."""
+
+
+def _bindings_keeping_pins(api: DmwApiClient, reference: str, item: SeedItem) -> _KeptPins | None:
+    """For the seed's bindings artifact, the project's and the seed's with the project's
+    library pins: the loader writes the pins (`ProjectPins`, `pin_libraries`), never the
+    seed file, and no project drops its pin of the DMW library (ADR-0037 D2). The seed's
+    roles and Workflows replace the project's, such as the fewer roles a history replay
+    bound. `None` for any other item."""
     seeded = item.file.content
     if not isinstance(seeded, ArtifactContent) or seeded.schema_name != BINDINGS_SCHEMA:
-        return False
-    current = read_item_file(api.item_file(reference)).content
-    if not isinstance(current, ArtifactContent):
-        return False
-    keep = ProjectBindings.model_validate(current.content).libraries
+        return None
+    stored = read_item_file(api.item_file(reference)).content
+    if not isinstance(stored, ArtifactContent):
+        return None
+    keep = ProjectBindings.model_validate(stored.content).libraries
     pinned = ProjectBindings.model_validate(seeded.content).model_copy(update={"libraries": keep})
-    return current == seeded.model_copy(update={"content": pinned.model_dump(mode="json")})
+    return _KeptPins(
+        stored=stored,
+        wanted=seeded.model_copy(update={"content": pinned.model_dump(mode="json")}),
+    )
 
 
 def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
@@ -455,6 +495,6 @@ def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tupl
         latest = api.project_content(library.id).latest_version
         libraries[library.id] = latest
         pins.append(f"{library_seed.project} at {latest}")
-    title = change_set_title(seed.name, f"pin {', '.join(pins)}")
-    target.write(api, project_id, libraries, title=title)
+    names = [library_seed.project for library_seed in seed.libraries]
+    target.write(api, project_id, libraries, title=pin_title(seed.name, names, as_recorded=False))
     return tuple(pins)

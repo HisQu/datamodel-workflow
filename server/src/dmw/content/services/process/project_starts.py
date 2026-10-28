@@ -1,6 +1,11 @@
-"""A project's pin of the DMW library, which every project holds (ADR-0037 D2, F16,
-ADR-0021, process-governance.md PG-5).
+"""A project's start and its pin of the DMW library, which every project holds (ADR-0037
+D2, F16, ADR-0021, process-governance.md PG-5).
 
+- A project starts once, at a version of its content recorded as its start
+  (`refs/dmw/start`): its versions count from there (I-7, ADR-0033), and the DMW library's
+  offers reach it from then on. `start` starts a new project with the library;
+  `start_with_own_content` starts one whose creator loaded its content, such as a seed's,
+  once that load has ended. `started_at` reads the start.
 - `start` writes a new project's first content: its bindings pinning the library at its
   latest version, a copy of each starter artifact the library names, bound to its role, and
   the Workflows the library names for a project to run.
@@ -31,7 +36,8 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import commit_on_branch
-from dmw.content.versioning.ports import CommitDescription
+from dmw.content.versioning.ports import CommitDescription, ReferenceUpdate
+from dmw.content.versioning.repository_layout import PROJECT_START_REFERENCE
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -44,7 +50,9 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.refs import GitObjectId
 
 BINDINGS_NAME: Final = "Project bindings"
 _BINDINGS_DESCRIPTION: Final = (
@@ -106,8 +114,38 @@ class ProjectStartService:
             *(CreateItem(content=copy.content, item_id=copy.item_id) for copy in offered.starters),
             CreateItem(content=_bindings_artifact(bindings)),
         ]
-        return await self._commit_on_main(
+        started = await self._commit_on_main(
             project_id, edits, actor, admit_pins, "Start the project with the DMW library"
+        )
+        await self._record_start(started)
+        return started
+
+    async def start_with_own_content(self, project_id: ProjectId) -> CollectionVersionRef:
+        """Start a project whose creator loaded its content themselves, such as a seed's,
+        at its latest version, once that load has ended. A project that has started keeps
+        its start. `RESOURCE_NOT_FOUND` while it has no content."""
+        started = await self.started_at(project_id)
+        if started is not None:
+            return started
+        latest = await self._project_content.latest_version(project_id)
+        await self._record_start(latest)
+        return latest
+
+    async def started_at(self, project_id: ProjectId) -> CollectionVersionRef | None:
+        """The version the project started at; `None` before its start, and for a project
+        started before starts were recorded."""
+        record = await self._project_content.find_project_content(project_id)
+        if record is None:
+            return None
+        commit = await in_worker_thread(
+            lambda: recorded_start(self._context.open_store(record.collection_id))
+        )
+        return None if commit is None else CollectionVersionRef(record.collection_id, commit)
+
+    async def _record_start(self, version: CollectionVersionRef) -> None:
+        update = ReferenceUpdate(PROJECT_START_REFERENCE, expected=None, new=version.commit)
+        await in_worker_thread(
+            lambda: self._context.open_store(version.collection_id).update_references([update])
         )
 
     async def pin_edit(self, project_id: ProjectId, library: ProjectId) -> ItemEdit | None:
@@ -213,6 +251,11 @@ class ProjectStartService:
                 )
             )
         return LibraryOffer(starters=tuple(copies), workflows=found.bindings.workflows)
+
+
+def recorded_start(store: VersionStore) -> GitObjectId | None:
+    """The commit a project content repository records as the project's start, if any."""
+    return store.read_reference(PROJECT_START_REFERENCE)
 
 
 def _bindings_artifact(bindings: ProjectBindings) -> ArtifactContent:

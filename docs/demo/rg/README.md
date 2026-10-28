@@ -55,19 +55,21 @@ Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khalees
    clone; leave an existing shared RG_data folder alone. The exporter takes about 20 seconds.
    `RG_DATA_DIRECTORY` points the seed at another clone. The first run converts the
    source and takes longer; changed source digests invalidate the conversion cache.
-   The seed loads the library project first, then RG with its bindings, then eight
-   saved runs: `01` (the annotation guideline), the RG campaign's `03` to `08`, whose
-   generic items come from the library, not from copies, and `09`, the open proposal of
-   the RG extension on Daniel Motz's stack ([the ontology move](ontology-move-phase-2.md)). The old modelling run on RG 6
+   The seed loads the library project first, then RG with its bindings, then six
+   saved runs: `01` (the annotation guideline), the RG campaign's `03`, `04`, `07` and
+   `08`, whose generic items come from the library, not from copies, and `09`, the open
+   proposal of the RG extension on Daniel Motz's stack ([the ontology move](ontology-move-phase-2.md)). The old modelling run on RG 6
    10600302 is gone: it no longer matched the updated text
-   ([source review](../../research/rg-source-update.md#saved-runs)).
+   ([source review](../../research/rg-source-update.md#saved-runs)). The modelling runs on
+   RG 7 and RG 9 are gone too: their last turn proposed nothing, so their Threads ended
+   failed (F43, H-15, 28 Oct); their merged change sets stay in the history.
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"
    and "First steps"), or use the [Windows setup](../2026-10-21/khaleesi-setup.md).
    That administrator is the curator account the seed and the campaign use.
 3. **Load the project:**
 
    ```powershell
-   just seed-rg <curator email>                    # 360 entries including saved-run subjects, eight Threads
+   just seed-rg <curator email>                    # 360 entries including saved-run subjects, six Threads
    just seed-rg <curator email> RG --server https://dmw.example.org   # any server origin
    just seed-rg-full <curator email>               # all 72,696 entries; much longer
    ```
@@ -304,9 +306,9 @@ New to DMW? The help in the app (`/help`) explains Threads, reviews and Workflow
 2. **The corpus.** *Sources* lists *Repertorium Germanicum* with its documents, one per
    Petentenvita, named by RG key. Open one: the full text, the volume as metadata, and the
    segments `head` and `subentry.1`, `subentry.2` …
-3. **The saved example Threads.** *Threads* lists eight recordings, marked "Example run,
+3. **The saved example Threads.** *Threads* lists six recordings, marked "Example run,
    recorded ... with ...". The seed imports them; no model runs or costs accrue while
-   loading them. They include the guideline rebuild, modelling on RG 3/5/7/9, extraction,
+   loading them. They include the guideline rebuild, modelling on RG 3/5, extraction,
    competency questions, and an open ontology-extension proposal. The older RG 6 10600302
    run is no longer imported because its source text changed.
 4. **Run one modelling turn live.** Pair the connector (`just connector-pair`, then `just
@@ -324,12 +326,12 @@ New to DMW? The help in the app (`/help`) explains Threads, reviews and Workflow
 
 ## The saved example runs
 
-The eight files in `server/seed/rg/rg-derived/saved-runs/` are:
+The six files in `server/seed/rg/rg-derived/saved-runs/` are:
 
 | File | Example |
 |---|---|
 | `01` | Build the annotation guideline |
-| `03` to `06` | Modelling RG 3 10300058, RG 5 10500240, RG 7 10700441, RG 9 10905046 |
+| `03`, `04` | Modelling RG 3 10300058, RG 5 10500240 |
 | `07` | Extraction RG 8 10801796 |
 | `08` | Competency questions |
 | `09` | Ontology extension proposal, left open for review |

@@ -248,7 +248,7 @@ def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> Non
 def test_the_saved_runs_are_whole_recordings_with_their_change_sets(seed: ProcessSeed) -> None:
     runs = [run for run in seed.saved_runs if isinstance(run, SavedRun)]
 
-    assert len(runs) == len(seed.saved_runs) == 8
+    assert len(runs) == len(seed.saved_runs) == 6
     for run in runs:
         recording = RecordedThread.model_validate(run.thread)
         require_recorded_digests(entries_as_recorded(recording))

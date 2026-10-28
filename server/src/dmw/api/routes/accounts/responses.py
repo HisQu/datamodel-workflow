@@ -234,6 +234,20 @@ class ProjectBody(ResponseBody):
         )
 
 
+class ProjectStartBody(ResponseBody):
+    started_at: str = Field(
+        description="The project content version the project started at, "
+        "`<collection id>@<commit>`: its versions count from here, at 1.0.0."
+    )
+
+
+class DmwLibraryBody(ResponseBody):
+    project_id: str | None = Field(
+        description="The DMW project, once this start has installed the library; null while "
+        "it loads, or if the server ships none."
+    )
+
+
 class ProjectOverviewBody(ResponseBody):
     project: ProjectBody
     permitted_actions: list[Action]

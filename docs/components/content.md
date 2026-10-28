@@ -184,6 +184,10 @@ The text is stored once. Segments are half-open spans in Unicode code points, as
   that does not descend from it, and archive refs are never moved or deleted.
 - **Scrap** deletes the branch and creates `refs/dmw/change-sets/<id>/scrapped`; reopen
   recreates the branch from it. Send back keeps the branch.
+- **A project's start** is `refs/dmw/start` in its content repository, written once and
+  never moved (`services/process/project_starts.py`): the first commit of a project started
+  with the DMW library, or the version its creator's own load ended at, such as a seed's
+  (ADR-0037 D2). Version labels count from it (ADR-0033, I-7).
 
 Corpus import commits straight to `main` with the same compare-and-swap (Q-30).
 

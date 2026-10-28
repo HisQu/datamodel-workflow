@@ -18,7 +18,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
+from dmw.api.dmw_library import keep_every_project_pinning
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.entry_point import build_application
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.test_pinned_library_reads import _merged
@@ -46,6 +49,7 @@ pytestmark = pytest.mark.mongo_integration
 
 _BINDINGS_ID: Final = "019a0000-0000-7000-8000-0000000000b1"
 _RULES_ID: Final = "019a0000-0000-7000-8000-0000000000b2"
+_OWN_RULES_ID: Final = "019a0000-0000-7000-8000-0000000000c2"
 _INSTALLED_WITHIN_SECONDS: Final = 60.0
 _RULES: Final[dict[str, JsonValue]] = {"split": "paragraphs"}
 _TOOL: Final = Path(__file__).resolve().parents[2] / "seed/library/items/tools/merge-rankings.py"
@@ -116,7 +120,7 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
             library_id = seed_processes(
                 api, read_process_seed(loaded), project_name="DMW library", user=user
             ).project_id
-            pinning = _project(client, administrator, "Fictional pinning")
+            pinning = _older_project(client, administrator, "Fictional pinning")
             pinned = _latest(client, administrator, library_id)
             _merged(
                 client,
@@ -128,7 +132,7 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
             _merged(
                 client, administrator, library_id, administrator_id, [_prompt("Fictional later")]
             )
-            without = _project(client, administrator, "Fictional notes")
+            without = _older_project(client, administrator, "Fictional notes")
             _merged(client, administrator, without, administrator_id, [_prompt("Fictional note")])
 
         for _ in range(2):  # a second start offers nothing twice
@@ -169,11 +173,15 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
 def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
     """From an empty database: the server installs the DMW library while a project seed with
     its own bindings, which pin no library yet, loads into a project it made meanwhile; the
-    seed then pins the DMW library itself (the RG seed's path, `just seed-rg-full`)."""
+    seed then pins the DMW library itself (the RG seed's path, `just seed-rg-full`). Until the
+    seed has loaded it, the project is offered nothing; then it starts, at 1.0.0 whatever its
+    load counted (I-7). Its prepared layer, binding another role, keeps the pin and the
+    start."""
     settings = mongo_test_settings(tmp_path)
+    seed = _project_seed(tmp_path)
     try:
         with _installing(settings, tmp_path) as client:
-            first, administrator, _, _ = _project_with_reader(client)
+            first, administrator, administrator_id, _ = _project_with_reader(client)
             api = DmwApiClient(TestClientTransport(client))
             user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
             # Made while the library loads, as a seed makes it: empty, its bindings to come.
@@ -181,21 +189,57 @@ def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
             library = _wait_for(partial(_dmw_project, client, administrator))
             # The reconciliation after the load has started the project that asked for it.
             _wait_for(partial(_pins, client, administrator, first))
+            # The server started the project that asked for the library; it answers that start,
+            # as a seed loaded into it asks.
+            started = client.post(f"/api/projects/{first}/start", headers=administrator)
+            assert started.status_code == 200, started.text
+            assert started.json()["started_at"] == _latest(client, administrator, first)
+            installed = client.get("/api/dmw-library", headers=administrator)
+            assert installed.json() == {"project_id": library["id"]}
+            # A seed halfway: items, no pin yet. The reconciliation leaves it to its creator.
+            _merged(client, administrator, seeded, administrator_id, [_prompt("Fictional half")])
+            reconcile = partial(_reconcile, client, str(library["id"]))
+            reconcile()
+            assert _open_offers(client, administrator, seeded) == []
 
             report = seed_processes(
+                api, read_process_seed(seed), project_name="Fictional seeded", user=user
+            )
+
+            assert report.project_id == seeded
+            assert report.started_at == _latest(client, administrator, seeded)
+            items = _items(client, administrator, seeded)
+            assert "Project bindings" not in items
+            pinned = {library["id"]: _latest(client, administrator, str(library["id"]))}
+            bindings = _item_file(client, administrator, items["Fictional project bindings"])
+            assert at(bindings, "content", "libraries") == pinned
+            assert _content_versions(client, administrator, seeded) == ["1.0.0"]
+            merged = client.get(
+                f"/api/projects/{seeded}/content/change-sets",
+                params={"state": "merged"},
+                headers=administrator,
+            )
+            assert all("@" not in entry["title"] for entry in merged.json())
+            reconcile()  # it pins the latest version already
+            assert _open_offers(client, administrator, seeded) == []
+
+            # A layer that replaces the bindings, whose file pins nothing, keeps the pin (D-01).
+            _prepare_another_role(seed)
+            again = seed_processes(
                 api,
-                read_process_seed(_project_seed(tmp_path)),
+                read_process_seed(seed, with_prepared=True),
                 project_name="Fictional seeded",
                 user=user,
             )
 
-            assert report.project_id == seeded
+            assert again.started_at == report.started_at
             items = _items(client, administrator, seeded)
-            assert "Project bindings" not in items
             bindings = _item_file(client, administrator, items["Fictional project bindings"])
-            assert at(bindings, "content", "libraries") == {
-                library["id"]: _latest(client, administrator, str(library["id"]))
-            }
+            assert at(bindings, "content", "libraries") == pinned
+            assert at(bindings, "content", "roles") == {"fictional_rules": _OWN_RULES_ID}
+            versions = _content_versions(client, administrator, seeded)
+            assert len(versions) == 2
+            assert versions[-1] == "1.0.0"
     finally:
         release_test_database(settings)
 
@@ -215,6 +259,11 @@ def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -
             assert created.status_code == 201, created.text
             asked = str(created.json()["id"])
             made_empty = _project(client, administrator, "Fictional made empty")
+            # No library installed: a seed waits; the server starts what asked for it later.
+            installed = client.get("/api/dmw-library", headers=administrator)
+            assert installed.json() == {"project_id": None}
+            refused = client.post(f"/api/projects/{asked}/start", headers=administrator)
+            _assert_problem(refused, 409, "illegal_state_transition")
 
         with _installing(settings, tmp_path) as client:
             administrator = _log_in_headers(client)
@@ -247,6 +296,47 @@ def _project_seed(directory: Path) -> Path:
     }
     (artifacts / "project-bindings.json").write_bytes(readable_json_bytes(bindings))
     return seed
+
+
+def _prepare_another_role(seed: Path) -> None:
+    """The seed's `prepared/` layer: a rules artifact of its own, bound to a role in its
+    bindings, whose file pins no library, as the seed's do."""
+    artifacts = seed / "prepared" / "artifacts"
+    artifacts.mkdir(parents=True)
+    rules = {
+        "content": _RULES,
+        "derived_from": [],
+        "description": "How the fictional project's letters split.",
+        "format": "dmw-artifact/1",
+        "item_id": _OWN_RULES_ID,
+        "media_type": "application/json",
+        "name": "Fictional own rules",
+        "schema": "fictional-rules/1",
+    }
+    (artifacts / "own-rules.json").write_bytes(readable_json_bytes(rules))
+    bindings = json.loads((seed / "items" / "artifacts" / "project-bindings.json").read_bytes())
+    bindings["content"]["roles"] = {"fictional_rules": _OWN_RULES_ID}
+    (artifacts / "project-bindings.json").write_bytes(readable_json_bytes(bindings))
+
+
+def _reconcile(client: TestClient, library: str) -> None:
+    """The reconciliation every start runs after the load, run once more and awaited."""
+    resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    client.portal.call(
+        keep_every_project_pinning,
+        resources.accounts,
+        resources.content,
+        ProjectId.parse(library),
+    )
+
+
+def _content_versions(client: TestClient, headers: dict[str, str], project_id: str) -> list[str]:
+    """The project content's version labels, newest first."""
+    listed = client.get(f"/api/projects/{project_id}/version-labels/history", headers=headers)
+    assert listed.status_code == 200, listed.text
+    return [str(label["version"]) for label in listed.json()]
 
 
 def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None) -> TestClient:
@@ -355,6 +445,14 @@ def _project(client: TestClient, headers: dict[str, str], name: str) -> str:
     created = client.post(
         "/api/projects", json={"name": name, "start_with_dmw_library": False}, headers=headers
     )
+    assert created.status_code == 201, created.text
+    return str(created.json()["id"])
+
+
+def _older_project(client: TestClient, headers: dict[str, str], name: str) -> str:
+    """A project as an installation before ADR-0037 made it: stored records default to
+    `starts_with_dmw_library`; with no library to start from, it starts empty."""
+    created = client.post("/api/projects", json={"name": name}, headers=headers)
     assert created.status_code == 201, created.text
     return str(created.json()["id"])
 

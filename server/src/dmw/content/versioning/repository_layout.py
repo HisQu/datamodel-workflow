@@ -9,6 +9,7 @@ refs/heads/<main branch>                          merged versions
 refs/heads/change-sets/<change set id>            an open (or sent back) change set
 refs/dmw/change-sets/<change set id>/merged       its head when merged; never moved
 refs/dmw/change-sets/<change set id>/scrapped     its head when last scrapped
+refs/dmw/start                                    a project's start (ADR-0037 D2); never moved
 """
 
 from __future__ import annotations
@@ -57,6 +58,9 @@ def _raise(error: OSError) -> None:
 
 def branch_reference(branch_name: str) -> ReferenceName:
     return ReferenceName(f"refs/heads/{branch_name}")
+
+
+PROJECT_START_REFERENCE: Final = ReferenceName("refs/dmw/start")
 
 
 def change_set_branch_reference(change_set_id: ChangeSetId) -> ReferenceName:
