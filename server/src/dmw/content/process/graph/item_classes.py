@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -56,6 +57,12 @@ STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
     "tool": DMWP.term("ToolStepDefinition"),
 }
 """The class of each step definition's `kind`: the class a step version is."""
+
+MODULE_CLASSES: Final[Mapping[ModuleKind, Iri]] = {
+    ModuleKind.PROJECT: DMWP.term("Project"),
+    ModuleKind.LIBRARY: DMWP.term("Library"),
+}
+"""The class of a project's module, as its bindings say (PG-5)."""
 
 LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
     LifecycleState.DRAFT: DMWP.term("Draft"),
