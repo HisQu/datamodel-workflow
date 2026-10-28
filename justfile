@@ -343,6 +343,10 @@ check-server-tests:
 check-web:
     npm --prefix frontend run check
 
+# P-I (F94): the main pages, headless on a fictional world (a disposable MongoDB, the web dev server on free ports), show no raw IDs, hashes or URNs beyond frontend/scripts/visible-ids-baseline.json; `--list` prints each, `--shots <folder>` saves screenshots in English and German.
+check-visible-ids *flags:
+    python scripts/mongo_search.py run --owner visible-ids dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
+
 # Type check, lint, tests, size checks and build of the connector.
 check-connector:
     npm --prefix connector run check

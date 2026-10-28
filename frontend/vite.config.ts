@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
     build: { outDir: "dist", sourcemap: true },
     test: {
       environment: "node",
-      include: ["src/**/*.test.ts"],
+      include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
       // Vitest's default cache sits at the workspace root Vite finds, a folder above the checkout that every checkout shares.
       fsModuleCachePath: "node_modules/.vitest-cache",
       // The worker budget for local checks (CHECK_WORKERS, justfile); unset, Vitest takes every CPU.
