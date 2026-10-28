@@ -13,9 +13,9 @@ project's pins move to libraries already moved. A project is
   its pins follow the moved versions and a merge conflicts only where both sides changed an
   item differently;
 - **held**: its findings are logged by item, and until its curators resolve them a Thread
-  start and a merge in it are refused (`require_runnable`, `require_mergeable`), except a
-  change set that edits only the named items, the repair. After a merge in a held project,
-  and at every start, its upgrade is tried again.
+  start and a merge in it are refused (`require_runnable`, `require_mergeable`), except the
+  repair: an "Edit an item" Thread of a named item, and a change set that edits only named
+  items. After a merge in a held project, and at every start, its upgrade is tried again.
 
 A Thread start's hold is read from the stored content, never kept: a project whose latest
 content, or a library version it pins, is not current refuses Thread starts, whether it
@@ -211,11 +211,25 @@ class ProcessOntologyUpgrade:
         finally:
             self._running.discard(project_id)
 
-    async def require_runnable(self, project_id: ProjectId) -> None:
-        """Refuses a Thread start in a project that is not current, naming what holds it."""
+    async def require_runnable(
+        self,
+        project_id: ProjectId,
+        repairing: Callable[[], Awaitable[frozenset[ItemId]]] | None = None,
+    ) -> None:
+        """Refuses a Thread start in a project that is not current, naming what holds it.
+        A held project still starts its repair: `repairing` gives the items the Thread edits,
+        if it is an "Edit an item" Thread, and every one of them must be named by the hold."""
         held = await self._hold_of(project_id)
-        if held is not None:
-            raise _held_error(held, "Threads start in it again once they are resolved.")
+        if held is None:
+            return
+        if held.state is UpgradeState.HELD and repairing is not None:
+            edited = await repairing()
+            if edited and edited <= held.named_items:
+                return
+        raise _held_error(
+            held,
+            "Until they are resolved, only an edit Thread of one of these items starts in it.",
+        )
 
     async def require_mergeable(self, record: ChangeSetRecord) -> None:
         """Refuses a merge in a held project unless the change set edits only the items

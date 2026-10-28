@@ -9,12 +9,15 @@ vi.mock("../../../api/threads/threadsApi", () => ({
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../../api/content/processItemsApi", () => ({
+  readProcessItem: vi.fn().mockResolvedValue({ kind: "workflow", workflow: { steps: [{ kind: "step", key: "edit" }] } }),
+}));
 
 beforeEach(() => { vi.clearAllMocks(); });
 
-it("starts an edit Thread and asks its first step with the item, both under the request key (ADR-0031 D2)", async () => {
+it("starts an edit Thread naming the item, and asks its first step with it, both under the request key (ADR-0031 D2, V21)", async () => {
   await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-1" });
-  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1" }));
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1", inputValues: { "edit.item": "step-1@v3" } }));
   expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", { kind: "step", stepKey: "edit", clientRequestId: "key-1-edit", inputValues: { item: "step-1@v3" } });
 });
 

@@ -291,7 +291,9 @@ own versioning
 - **A preflight first.** It names the items whose upgrade needs judgement, because a
   rewrite would change what they mean (AR-05: a project class extending an old text class,
   a query on the old terms). A project with findings is held until they are fixed: Thread
-  starts and merges are refused, except a change set that fixes the named items.
+  starts and merges are refused, except the repair. That is an "Edit an item" Thread whose
+  start names one of the named items (the web app's Edit), and a change set that edits only
+  named items (built provisionally, awaiting acceptance).
 - **The start hold is read from stored content.** A project whose latest content, or a
   library version it pins, is not current refuses Thread starts, before the start's run,
   after one that failed, or where none runs. In a current project, a change set opened on

@@ -337,6 +337,134 @@ def test_a_pin_of_an_older_version_in_old_terms_holds_the_project(client: TestCl
     assert [str(finding.location.item_id) for finding in held.findings] == [WORKFLOW_ID]
 
 
+EDIT_STEP_ID: Final = "019a1111-0000-7000-8000-000000000011"
+EDIT_WORKFLOW_ID: Final = "019a1111-0000-7000-8000-000000000012"
+
+
+def _edit_an_item(api: DmwApiClient, project_id: str) -> str:
+    """A fictional "Edit an item" Workflow (ADR-0031 D2) in the project; its reference."""
+    step: dict[str, JsonValue] = {
+        "description": "A person edits one item version.",
+        "format": "dmw-step/2",
+        "inputs": {"item": {"accepts": ["text"], "required": False}},
+        "instructions": "Edit the item and save.",
+        "item_id": EDIT_STEP_ID,
+        "kind": "human",
+        "name": "Edit the fictional item",
+        "response": {"kind": "propose_change"},
+    }
+    _merged(
+        api,
+        project_id,
+        "Fictional edit step",
+        [{"operation": "create", "item_id": EDIT_STEP_ID, "content": content_of(step)}],
+    )
+    pinned = api.item_reference(project_id, EDIT_STEP_ID)
+    assert pinned is not None
+    workflow: dict[str, JsonValue] = {
+        "derived_from": None,
+        "description": "Edit one item.",
+        "exports": {"change_set": {"from_step": "edit", "part": "result"}},
+        "format": "dmw-workflow/2",
+        "item_id": EDIT_WORKFLOW_ID,
+        "name": "Edit a fictional item",
+        "purpose": "edit_item",
+        "steps": [
+            {
+                "input_bindings": {},
+                "key": "edit",
+                "role": "main",
+                "start": "on_request",
+                "step": pinned,
+            }
+        ],
+        "structure": {"kind": "sequence"},
+    }
+    _merged(
+        api,
+        project_id,
+        "Fictional edit Workflow",
+        [{"operation": "create", "item_id": EDIT_WORKFLOW_ID, "content": content_of(workflow)}],
+    )
+    reference = api.item_reference(project_id, EDIT_WORKFLOW_ID)
+    assert reference is not None
+    return reference
+
+
+def _start(
+    api: DmwApiClient, project_id: str, workflow: str, values: dict[str, JsonValue]
+) -> JsonValue:
+    return api.json(
+        "POST",
+        f"/projects/{project_id}/threads",
+        json_body={
+            "title": "Fictional repair",
+            "workflow": workflow,
+            "bindings": {
+                "content_version": _latest(api, project_id),
+                "corpus_version": None,
+                "subject": None,
+            },
+            "settings": None,
+            "client_request_id": f"fictional-repair-{str(values.get('edit.item', ''))[-8:]}",
+            "input_values": values,
+        },
+    )
+
+
+def test_a_held_project_starts_only_the_edit_thread_of_a_named_item(client: TestClient) -> None:
+    """The repair runs in the app: a held project refuses an ordinary Thread and an edit
+    Thread of another item, starts an "Edit an item" Thread of a named item, and the
+    repair's merge releases it."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project_id = _project(api, "Fictional repair in the app")
+    with _stored_by_a_release_2_server(client):
+        edit_workflow = _edit_an_item(api, project_id)
+        _merged(
+            api,
+            project_id,
+            "Fictional release 2 items",
+            [
+                {
+                    "operation": "create",
+                    "item_id": HELD_SHAPES_ID,
+                    "content": shapes("Fictional step inputs", INPUT_VARIABLES_OF_DEFINITIONS),
+                },
+            ],
+        )
+    assert _run(client, project_id, user.id).state is UpgradeState.HELD
+    held_shapes = api.item_reference(project_id, HELD_SHAPES_ID)
+    edit_step = api.item_reference(project_id, EDIT_STEP_ID)
+    assert held_shapes is not None
+    assert edit_step is not None
+
+    with pytest.raises(SeedingFailedError, match="only an edit Thread of one of these items"):
+        _start(api, project_id, edit_workflow, {})
+    with pytest.raises(SeedingFailedError, match="only an edit Thread of one of these items"):
+        _start(api, project_id, edit_workflow, {"edit.item": edit_step})
+    # By destination, as the web app's "Edit by hand" names it.
+    started = _start(api, project_id, edit_workflow, {"edit.item": held_shapes})
+    assert isinstance(started, dict)
+
+    # Its repair merges, and the project is current again.
+    _merged(
+        api,
+        project_id,
+        "Fictional repair",
+        [
+            {
+                "operation": "replace",
+                "item_id": HELD_SHAPES_ID,
+                "content": shapes("Fictional step inputs", WORKFLOW_STEPS_ONLY),
+                "based_on": held_shapes.split("@", 1)[1],
+            }
+        ],
+    )
+    assert client.portal is not None
+    client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
+
+
 @pytest.mark.library_seed
 def test_the_library_history_replays_and_needs_no_system_change(client: TestClient) -> None:
     """The seed load is the library's system change (V21): its history keeps release 2's

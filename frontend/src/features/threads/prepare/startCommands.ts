@@ -1,3 +1,4 @@
+import { readProcessItem } from "../../../api/content/processItemsApi";
 import { openProjectContent } from "../../../api/content/workflowsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { forkThread, postMessage, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
@@ -88,17 +89,22 @@ export interface EditStart {
 /**
  * "Edit" by hand (ADR-0031 D2): a Thread of "Edit an item", and its first step asked with the
  * item as its input, so the step's view is the item's form. Both writes carry the request
- * key, so Start again returns the same Thread and the same request.
+ * key, so Start again returns the same Thread and the same request. The start names the item
+ * too, for the first step: a project held for the process ontology upgrade starts only the
+ * edit Thread of an item its hold names (V21).
  */
 export async function startEdit(start: EditStart): Promise<ThreadOverview> {
+  const workflow = await readProcessItem(start.workflow);
+  const editStep = workflow.kind === "workflow" ? (workflow.workflow.steps[0]?.key ?? null) : null;
   const thread = await startThread({
     projectId: start.projectId,
     title: start.title,
     workflow: start.workflow,
     bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
     clientRequestId: start.requestKey,
+    inputValues: editStep === null ? undefined : { [`${editStep}.${EDITED_ITEM_INPUT}`]: start.item },
   });
-  const [firstStep] = Object.keys(thread.workflowProgress);
+  const firstStep = editStep ?? Object.keys(thread.workflowProgress)[0];
   if (firstStep !== undefined) {
     await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
   }

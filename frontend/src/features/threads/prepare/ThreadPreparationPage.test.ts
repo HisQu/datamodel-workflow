@@ -31,6 +31,9 @@ vi.mock("../../../api/threads/threadsApi", () => ({
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../../api/content/processItemsApi", () => ({
+  readProcessItem: vi.fn().mockResolvedValue({ kind: "workflow", workflow: { steps: [{ kind: "step", key: "edit" }] } }),
+}));
 
 let container: HTMLDivElement;
 let root: Root;
