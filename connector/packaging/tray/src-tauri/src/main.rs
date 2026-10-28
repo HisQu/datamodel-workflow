@@ -64,12 +64,8 @@ fn main() {
 }
 
 fn open_link(app: &tauri::AppHandle, link: &url::Url) {
-    match links::parse(link) {
-        Some(links::Link::Page { section }) => {
-            trace(&format!("page link: {section}"));
-            connector::open_page(app, section);
-        }
-        Some(links::Link::Pair { server_origin }) => {
+    match links::pairing_server(link) {
+        Some(server_origin) => {
             trace(&format!("pairing link for {server_origin}"));
             // Any web page can open this link: the person confirms the server first.
             let app = app.clone();

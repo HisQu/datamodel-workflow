@@ -10,6 +10,7 @@ from dmw.threads.protocol.codec import (
     problem_about_message,
 )
 from dmw.threads.protocol.envelope import ErrorMessage, ProblemPayload
+from dmw.threads.protocol.page_messages import PageOpen
 from dmw.threads.protocol.server_messages import (
     AgentSessionClose,
     AgentSessionCloseMessage,
@@ -30,6 +31,7 @@ from dmw.threads.protocol.server_messages import (
     ConnectorRevokedMessage,
     HeartbeatAck,
     HeartbeatAckMessage,
+    PageOpenMessage,
     TurnCancel,
     TurnCancelMessage,
     TurnCancelReason,
@@ -49,6 +51,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.errors import DmwError
+    from dmw.threads.protocol.page_messages import PageSection
     from dmw.threads.protocol.tool_turns import ToolTurnStart
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.protocol.workspace_messages import (
@@ -227,6 +230,17 @@ def workspace_source_moved(now: datetime, payload: WorkspaceSourceMoved) -> str:
             {**_envelope(now, None), "type": "workspace.source_moved", "payload": payload}
         )
     )
+
+
+def page_open(now: datetime, section: PageSection) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `page.opened` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        PageOpenMessage.model_validate(
+            {**envelope, "type": "page.open", "payload": PageOpen(section=section)}
+        )
+    )
+    return frame, str(envelope["message_id"])
 
 
 def error(now: datetime, problem_error: DmwError, about: str) -> str:

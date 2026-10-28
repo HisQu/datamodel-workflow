@@ -1,6 +1,6 @@
 import readline from "node:readline";
 
-import type { PageSection } from "../approvalPage/runningApprovalPage.js";
+import type { PageSection } from "../protocol/messages.js";
 import type { RuntimeControls, TrayLink } from "../runtime/connectorRuntime.js";
 import type { ConnectorStatus } from "../runtime/runtimeStatus.js";
 
@@ -43,7 +43,7 @@ export class TrayChannel implements TrayLink {
     if (this.pendingPage !== null) {
       const section = this.pendingPage;
       this.pendingPage = null;
-      this.write({ kind: "reply", request: "open_page", outcome: controls.openPage(section) });
+      this.replyToOpenPage(controls, section);
     }
   }
 
@@ -68,9 +68,13 @@ export class TrayChannel implements TrayLink {
       case "open_page":
         // Asked while the connector still starts: opened once it can.
         if (this.controls === null) this.pendingPage = request.section;
-        else this.write({ kind: "reply", request: request.request, outcome: this.controls.openPage(request.section) });
+        else this.replyToOpenPage(this.controls, request.section);
         return;
     }
+  }
+
+  private replyToOpenPage(controls: RuntimeControls, section: PageSection): void {
+    void controls.openPage(section).then((outcome) => { this.write({ kind: "reply", request: "open_page", outcome }); });
   }
 
   private write(message: object): void {

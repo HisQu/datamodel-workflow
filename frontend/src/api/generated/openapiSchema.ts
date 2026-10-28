@@ -1139,6 +1139,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/page/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to open its own page on its PC
+         * @description The connector opens its page in its PC's browser at `section`, signed in with a one-time link it makes itself, and answers what came of it (F85). The server never sees the link. Opening the page approves nothing.
+         */
+        post: operations["open_connector_page_api_connectors__connector_id__page_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -6307,6 +6327,22 @@ export interface components {
             user_id: string;
         };
         /**
+         * ConnectorPageOpenBody
+         * @description What came of asking a connector to open its page on its PC (F85).
+         */
+        ConnectorPageOpenBody: {
+            /**
+             * Outcome
+             * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.
+             */
+            outcome: components["schemas"]["PageOpening"] | components["schemas"]["PageOpenUnanswered"];
+        };
+        /** ConnectorPageOpenRequestBody */
+        ConnectorPageOpenRequestBody: {
+            /** @description Where the connector's page opens. */
+            section: components["schemas"]["PageSection"];
+        };
+        /**
          * ConnectorServerAddressBody
          * @description The address connectors pair with and connect to (Q-65).
          */
@@ -10429,6 +10465,23 @@ export interface components {
          * @enum {string}
          */
         PackageFormat: "nquads" | "trig";
+        /**
+         * PageOpenUnanswered
+         * @description Why a connected connector gave no `page.opened` (F85).
+         * @enum {string}
+         */
+        PageOpenUnanswered: "no_answer" | "update_needed";
+        /**
+         * PageOpening
+         * @description What came of a `page.open`, as the connector reports it.
+         * @enum {string}
+         */
+        PageOpening: "opened" | "too_soon" | "browser_never" | "no_browser" | "no_page";
+        /**
+         * PageSection
+         * @enum {string}
+         */
+        PageSection: "agents" | "approvals";
         /** PasswordResetConfirmationBody */
         PasswordResetConfirmationBody: {
             /**
@@ -20599,6 +20652,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    open_connector_page_api_connectors__connector_id__page_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorPageOpenRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorPageOpenBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

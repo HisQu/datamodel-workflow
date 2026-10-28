@@ -630,7 +630,7 @@
     "inCheckout": "Läuft der Connector aus einem DMW-Checkout mit just, im Ordner v2:",
     "inTerminal": "Oder in einem Terminal auf diesem PC:",
     "message": "Dieser Schritt wartet auf eine Freigabe. Er führt eine neue Version eines Werkzeugs auf dem PC aus, dessen Connector diesen Thread hostet, und nur die Person, der dieser PC gehört, kann sie erlauben. Sie gibt diese Version einmal an ihrem Connector frei: auf seiner Freigabeseite oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
-    "openOnPc": "Öffnen Sie DMW Connector auf {{pc}} und genehmigen Sie es dort.",
+    "openApprovalsOn": "Freigaben auf {{pc}} öffnen",
     "returnToStep": "Zum fehlgeschlagenen Schritt",
     "title": "{{tool}} auf dem PC des Hosts freigeben",
     "version": "Werkzeug {{tool}}, Version {{version}}",

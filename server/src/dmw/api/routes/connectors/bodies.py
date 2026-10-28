@@ -13,7 +13,13 @@ from dmw.accounts import (
     DevicePollStatus,
 )
 from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
-from dmw.threads import CapabilityReport, ConnectorStatus
+from dmw.threads import (
+    CapabilityReport,
+    ConnectorStatus,
+    PageOpening,
+    PageOpenUnanswered,
+    PageSection,
+)
 
 if TYPE_CHECKING:
     from dmw.accounts import (
@@ -174,6 +180,21 @@ class CapabilitiesRefreshRequestBody(_Body):
         default=None,
         max_length=64,
         description="One agent of the connector's configuration; `null` for every agent.",
+    )
+
+
+class ConnectorPageOpenRequestBody(_Body):
+    section: PageSection = Field(description="Where the connector's page opens.")
+
+
+class ConnectorPageOpenBody(_Body):
+    """What came of asking a connector to open its page on its PC (F85)."""
+
+    outcome: PageOpening | PageOpenUnanswered = Field(
+        description=(
+            "The connector's answer; `no_answer` when it gave none in time, "
+            "`update_needed` when its version cannot be asked."
+        )
     )
 
 

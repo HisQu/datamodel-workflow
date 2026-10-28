@@ -9,13 +9,23 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId, TurnId
-from dmw.threads import CloseCode, ThreadState, TurnState
+from dmw.threads import (
+    CloseCode,
+    PageOpening,
+    PageOpenUnanswered,
+    PageSection,
+    ThreadState,
+    TurnState,
+)
+from dmw.threads.connector_hub import hub as hub_module
 from dmw.threads.domain.capability_basis import CapabilitySource, RequirementOutcome
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.turns import InputBlock
 from tests.support import at, each
 from tests.threads.fictional_threads import capability_report, finished_payload
@@ -198,6 +208,37 @@ async def test_a_refresh_reaches_the_connected_connector_only(world: World) -> N
         assert await hub.push_capabilities_refresh(world.connector_id, "fake-agent")
         await socket.wait_for("capabilities.refresh")
     assert at(socket.of_type("capabilities.refresh")[0], "payload") == {"agent_id": "fake-agent"}
+
+
+async def test_a_page_opens_on_the_named_connector_and_its_answer_comes_back(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F85: the web app asks one connected PC to open its page; the connector's own answer
+    is returned, and a connector that can't be asked or doesn't answer says so."""
+    hub = world.threads.connector_hub
+    with pytest.raises(DmwError) as offline:
+        await hub.open_page(world.connector_id, PageSection.AGENTS)
+    assert offline.value.code is ErrorCode.CONNECTOR_OFFLINE
+    async with connected(world) as older:
+        assert await hub.open_page(world.connector_id, PageSection.AGENTS) is (
+            PageOpenUnanswered.UPDATE_NEEDED
+        )
+    assert older.of_type("page.open") == [], "a connector without pages/1 is never asked"
+    async with connected(world, features=[PAGES_FEATURE]) as socket:
+        asking = asyncio.create_task(hub.open_page(world.connector_id, PageSection.APPROVALS))
+        await socket.wait_for("page.open")
+        request = socket.of_type("page.open")[0]
+        assert at(request, "payload") == {"section": "approvals"}
+        socket.push("page.opened", {"outcome": "opened"}, in_reply_to=str(request["message_id"]))
+        assert await asking is PageOpening.OPENED
+        monkeypatch.setattr(hub_module, "PAGE_OPEN_ANSWER_SECONDS", 0.05)
+        assert await hub.open_page(world.connector_id, PageSection.AGENTS) is (
+            PageOpenUnanswered.NO_ANSWER
+        )
+        late = socket.of_type("page.open")[1]
+        socket.push("page.opened", {"outcome": "opened"}, in_reply_to=str(late["message_id"]))
+        await socket.until_handled()
+        assert socket.of_type("error") == [], "a late answer is dropped quietly"
 
 
 async def test_a_requirement_no_fact_states_warns_and_the_turn_still_runs(world: World) -> None:

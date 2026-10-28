@@ -14,11 +14,11 @@
   "download": {
     "button": "Download DMW Connector {{version}} for {{system}} ({{size}} MB)",
     "connect": "Connect this PC",
-    "connectHint": "After installing: the DMW Connector app asks you to confirm this server, then you approve it here. Nothing happens? Install the app first.",
     "linuxNote": "After downloading, allow the file to run as a program.",
     "macNote": "Not signed by Apple: macOS blocks it the first time. Open System Settings › Privacy & Security and choose Open Anyway.",
-    "none": "This server offers no connector download yet. Ask your administrator, or build the connector from the DMW repository: in its connector folder, run npm ci, npm run build and npm link (Node.js 24 LTS). Then the command dmw-connector works in a new terminal.",
+    "none": "Ask your administrator for the DMW Connector.",
     "noneForSystem": "There is no installer for this system yet. Use the command below in a terminal.",
+    "nothingOpened": "Nothing opened? Install the DMW Connector above, or pair with a code.",
     "otherSystems": "Other systems:",
     "windowsNote": "Not signed yet: Windows says “Windows protected your PC”. Choose More info, then Run anyway. It installs for you alone, without administrator rights."
   },
@@ -31,30 +31,25 @@
     "usesSubscriptions": "It works with the agent logins, subscriptions and API keys of the person who set it up on that PC, so any usage and cost falls on those."
   },
   "list": {
-    "activeLabel": "Active connectors",
+    "connectAnother": "Connect another PC",
     "details": "Details",
-    "empty": "No connector is paired with your account yet.",
     "enterCode": "Enter a code",
     "hideDetails": "Hide details",
     "intro": "Your PC runs the agents of your Threads, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
     "neverSeen": "Not connected yet",
-    "noneActive": "No connector is active. Revoked ones are listed below.",
-    "online": "Online now",
-    "pairAlternative": "Or, in a terminal on the PC, run this and approve the code it shows:",
+    "noPc": "No PC is connected yet.",
+    "online": "Connected",
     "pairedAt": "Paired",
-    "pcsTitle_one": "This PC",
+    "pcsTitle_one": "Your PC",
     "pcsTitle_other": "Your PCs",
     "revoke": "Revoke",
     "revokeConfirm": "Revoke connector",
     "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
     "revokeConfirmTitle": "Revoke “{{label}}”",
-    "revokedAt": "Revoked",
-    "revokedTitle_one": "{{count}} revoked connector",
-    "revokedTitle_other": "{{count}} revoked connectors",
     "revoking": "Revoking…",
-    "title": "Connectors",
-    "versionShort": "connector {{version}}"
+    "startOn": "Start the DMW Connector on {{pc}}.",
+    "title": "Connectors"
   },
   "models": {
     "contextSize": {
@@ -116,19 +111,28 @@
     "warningMessage": "Approve only if you have just started the connector on your PC and it shows the code {{userCode}}. If someone sent you this link or code, deny it: approving would let their PC work under your account.",
     "warningTitle": "Approve only a pairing you started yourself"
   },
+  "pcPage": {
+    "answers": {
+      "noAnswer": "{{pc}} didn't answer. If the DMW Connector runs there, run this in a terminal on it:",
+      "noBrowser": "{{pc}} can't open a browser: open the DMW Connector there, or run this in a terminal on it:",
+      "noPage": "{{pc}} has its own page turned off. Run this in a terminal on it:",
+      "offline": "{{pc}} went offline. Start the DMW Connector there.",
+      "opened": "Opened on {{pc}}.",
+      "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds. Or run this in a terminal on it:",
+      "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here. Until then, run this in a terminal on it:"
+    },
+    "asking": "Asking {{pc}}…"
+  },
   "providers": {
     "addKey": "Add its key in a terminal on {{pcs}}:",
-    "connect": "Set up on this PC",
-    "kinds": {"agent": "Agent", "api_key": "API key"},
+    "apiKey": "API key",
+    "inTerminal": "In a terminal on {{pcs}}:",
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
-    "neededOn": "Needed on {{pcs}}. The button opens the connector of this PC; for another PC, open DMW there.",
     "none": "No PC has reported its agents yet. Set up your PC, and they show up here.",
     "onPc": "{{pc}}: {{state}}",
-    "orInstall": "The PC's own page says how to install it.",
-    "orTerminal": "Or in a terminal on the PC:",
-    "signIn": "Sign in on this PC",
-    "startConnector": "Start the connector on that PC.",
+    "setUpOn": "Set up on {{pc}}",
+    "signInOn": "Sign in on {{pc}}",
     "states": {
       "needs_key": "Key needed",
       "needs_sign_in": "Sign-in needed",
@@ -187,11 +191,11 @@
       "title": "This PC is ready"
     },
     "followCurrent": "Go to the current step",
-    "get": {"title": "Get the connector"},
+    "get": {"title": "Get the DMW Connector"},
     "later": "Do this later",
+    "orCommand": "Or use a command:",
     "pair": {
-      "body": "Run this in a terminal on this PC. It opens the pairing page with a code. Approve it there, then come back here.",
-      "notFound": "“Command not found”? Open a new terminal, and check that Node.js is on the PATH.",
+      "body": "Open the DMW Connector on this PC. It shows a code: enter it here.",
       "title": "Pair",
       "waiting": "Waiting for your connector…"
     },
@@ -200,7 +204,7 @@
       "member": "Waiting for your administrator to set the server address."
     },
     "setUpMyPc": "Set up my PC",
-    "start": {"body": "Start the connector and keep it running while you work in Threads:"},
+    "start": {"body": "Start the DMW Connector on {{pcs}}. It connects by itself."},
     "status": {
       "current": "current step",
       "done": "done",
@@ -223,6 +227,5 @@
       "notNow": "Not now, I only read and review",
       "start": "Set up this PC"
     }
-  },
-  "states": {"active": "Active", "revoked": "Revoked"}
+  }
 }

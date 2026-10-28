@@ -1,15 +1,10 @@
 import type { ConnectorDownload } from "../../api/connectorReleasesApi";
 
 /**
- * Links the DMW Connector app on the person's PC answers (plan CI-4.3, CI-4.8). Whichever PC's
- * browser opens one, that PC's connector answers, so a link never has to guess which PC the
- * browser is on. Without the app installed, the browser does nothing with them.
+ * "Connect this PC", the one link the DMW Connector app on the person's PC answers (plan CI-4.3):
+ * the app asks them to confirm the server, then pairs (CN-2). Only before pairing: once a PC is
+ * paired, the server asks its connector directly (F85). Without the app, nothing happens.
  */
-export function connectorPageLink(section: "agents" | "approvals"): string {
-  return `dmw-connector://${section}`;
-}
-
-/** "Connect this PC": the app asks the person to confirm the server, then pairs (CN-2). */
 export function connectorPairingLink(serverOrigin: string): string {
   return `dmw-connector://pair?server=${encodeURIComponent(serverOrigin)}`;
 }

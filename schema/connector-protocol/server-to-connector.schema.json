@@ -654,6 +654,54 @@
       "title": "MountPolicy",
       "type": "string"
     },
+    "PageOpen": {
+      "properties": {
+        "section": {"$ref": "#/$defs/PageSection"}
+      },
+      "required": ["section"],
+      "title": "PageOpen",
+      "type": "object"
+    },
+    "PageOpenMessage": {
+      "description": "Feature `pages/1`. Lossy: answered once with `page.opened`, never repeated.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/PageOpen"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "page.open", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "PageOpenMessage",
+      "type": "object"
+    },
+    "PageSection": {
+      "enum": ["agents", "approvals"],
+      "title": "PageSection",
+      "type": "string"
+    },
     "Problem": {
       "description": "The kernel's problem details (RFC 9457) on this socket: `request_id` is the\n`message_id` the problem is about, and `instance` is\n`urn:dmw:connector-message:<message id>`.",
       "properties": {
@@ -1710,6 +1758,7 @@
     {"$ref": "#/$defs/AgentSessionCloseMessage"},
     {"$ref": "#/$defs/WorkspaceChangedMessage"},
     {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
+    {"$ref": "#/$defs/PageOpenMessage"},
     {"$ref": "#/$defs/HeartbeatAckMessage"},
     {"$ref": "#/$defs/ConnectorRevokedMessage"},
     {"$ref": "#/$defs/ErrorMessage"}

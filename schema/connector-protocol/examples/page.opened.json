@@ -1,0 +1,8 @@
+{
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000047",
+  "message_id": "0192f0d0-0000-7000-8000-000000000048",
+  "payload": {"outcome": "opened"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:05:01.000Z",
+  "type": "page.opened"
+}

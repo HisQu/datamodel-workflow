@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.protocol.page_messages import PageOpen
 from dmw.threads.protocol.tool_turns import TurnStartPayload
 from dmw.threads.protocol.values import (
     Base64UrlValue,
@@ -183,6 +184,13 @@ class WorkspaceSourceMovedMessage(ProtocolMessage):
     payload: WorkspaceSourceMoved
 
 
+class PageOpenMessage(ProtocolMessage):
+    """Feature `pages/1`. Lossy: answered once with `page.opened`, never repeated."""
+
+    type: Literal["page.open"]
+    payload: PageOpen
+
+
 class HeartbeatAckMessage(ProtocolMessage):
     type: Literal["heartbeat.ack"]
     payload: HeartbeatAck
@@ -209,6 +217,7 @@ ServerToConnectorMessage = Annotated[
     | AgentSessionCloseMessage
     | WorkspaceChangedMessage
     | WorkspaceSourceMovedMessage
+    | PageOpenMessage
     | HeartbeatAckMessage
     | ConnectorRevokedMessage
     | ErrorMessage,

@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readConnectorDownloads } from "../../api/connectorReleasesApi";
 import { readConnectorServerAddress } from "../../api/connectorsApi";
 import { useLoad } from "../../shared/loading/useLoad";
+import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
 import { browserSystem, connectorPairingLink, downloadFor } from "./connectorLinks";
 
@@ -12,11 +13,14 @@ function systemName(os: string, arch: string): string {
   return `${SYSTEM_NAMES[os] ?? os}${os === "darwin" ? (arch === "aarch64" ? " (Apple Silicon)" : " (Intel)") : ""}`;
 }
 
+/** How long "Connect this PC" waits for the app to take the focus before it offers the other ways. */
+const APP_LINK_WAIT_MILLISECONDS = 2_000;
+
 /**
  * Getting the connector without a console (F47, O-5): the installer for this browser's system
  * from this server's release channel, then "Connect this PC", which the installed app answers.
  * The SHA-256 is shown beside it (trust on first use, CI-9), and the one warning an unsigned
- * build meets on that system.
+ * build meets on that system. Without a release, the administrator is the way (D-03).
  */
 export default function GetTheConnector() {
   const { t } = useTranslation();
@@ -61,10 +65,42 @@ export default function GetTheConnector() {
       )}
       {origin === null ? null : (
         <div className="space-y-1">
-          <ButtonLink href={connectorPairingLink(origin)} variant="secondary">{t("connectors.download.connect")}</ButtonLink>
-          <p className="app-help-text text-xs">{t("connectors.download.connectHint")}</p>
+          <ConnectThisPc origin={origin} />
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Before pairing, no connection to the PC exists to ask through (F85), so "Connect this PC"
+ * tries the app's link. Whether an app answered can't be known; a page that keeps the focus
+ * for two seconds only adds the other ways, as Zoom, Slack and Teams do. It never claims the
+ * app is there.
+ */
+function ConnectThisPc({ origin }: { origin: string }) {
+  const { t } = useTranslation();
+  const [nothingOpened, setNothingOpened] = useState(false);
+  const waiting = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (waiting.current !== null) window.clearTimeout(waiting.current);
+  }, []);
+  const tryApp = () => {
+    setNothingOpened(false);
+    let left = false;
+    const leave = () => { left = true; };
+    window.addEventListener("blur", leave, { once: true });
+    window.location.assign(connectorPairingLink(origin));
+    if (waiting.current !== null) window.clearTimeout(waiting.current);
+    waiting.current = window.setTimeout(() => {
+      window.removeEventListener("blur", leave);
+      setNothingOpened(!left && !document.hidden);
+    }, APP_LINK_WAIT_MILLISECONDS);
+  };
+  return (
+    <>
+      <AppButton type="button" variant="secondary" size="sm" onClick={tryApp}>{t("connectors.download.connect")}</AppButton>
+      {nothingOpened ? <p role="status" className="app-help-text text-xs">{t("connectors.download.nothingOpened")}</p> : null}
+    </>
   );
 }

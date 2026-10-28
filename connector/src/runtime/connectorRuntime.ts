@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { startApprovalPage, type PageOpening, type PageSection, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
+import { startApprovalPage, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
 import { removeLeftoverProbeFolders } from "../capabilities/agentProbe.js";
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { FactStore } from "../capabilities/facts/factStore.js";
@@ -17,6 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
+import type { PageOpening, PageSection } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -64,7 +65,7 @@ export interface ConnectorRuntimeInput {
 
 /** What the tray may ask of the running connector. */
 export interface RuntimeControls {
-  openPage(section: PageSection): PageOpening;
+  openPage(section: PageSection): Promise<PageOpening>;
   checkAgents(): void;
   /** Takes no new turn, then stops once the running ones finished: no turn is cancelled (an update). */
   stopWhenIdle(): void;
@@ -282,6 +283,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             return;
           case "capabilities.refresh":
             inBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
+            return;
+          case "page.open":
+            void page.openSignedIn(message.payload.section).then((outcome) => {
+              logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
+              hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
+            });
             return;
           default:
             return;

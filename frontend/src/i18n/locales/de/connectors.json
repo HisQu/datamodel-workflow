@@ -14,11 +14,11 @@
   "download": {
     "button": "DMW Connector {{version}} für {{system}} herunterladen ({{size}} MB)",
     "connect": "Diesen PC verbinden",
-    "connectHint": "Nach der Installation: Die App DMW Connector fragt, ob Sie diesen Server bestätigen, dann bestätigen Sie hier. Passiert nichts? Installieren Sie zuerst die App.",
     "linuxNote": "Erlauben Sie nach dem Herunterladen, die Datei als Programm auszuführen.",
     "macNote": "Nicht von Apple signiert: macOS blockiert ihn beim ersten Mal. Öffnen Sie Systemeinstellungen › Datenschutz & Sicherheit und wählen Sie Trotzdem öffnen.",
-    "none": "Dieser Server bietet noch keinen Connector zum Herunterladen an. Fragen Sie Ihre Administration danach, oder bauen Sie den Connector aus dem DMW-Repository: Führen Sie in dessen Ordner connector npm ci, npm run build und npm link aus (Node.js 24 LTS). Danach funktioniert der Befehl dmw-connector in einem neuen Terminal.",
+    "none": "Fragen Sie Ihre Administration nach dem DMW Connector.",
     "noneForSystem": "Für dieses System gibt es noch kein Installationsprogramm. Nutzen Sie den Befehl unten in einem Terminal.",
+    "nothingOpened": "Nichts geöffnet? Installieren Sie oben den DMW Connector, oder koppeln Sie mit einem Code.",
     "otherSystems": "Andere Systeme:",
     "windowsNote": "Noch nicht signiert: Windows meldet „Der Computer wurde durch Windows geschützt“. Wählen Sie Weitere Informationen, dann Trotzdem ausführen. Er wird nur für Sie installiert, ohne Administratorrechte."
   },
@@ -31,30 +31,25 @@
     "usesSubscriptions": "Er arbeitet mit den Agent-Anmeldungen, Abonnements und API-Schlüsseln der Person, die ihn auf diesem PC eingerichtet hat. Nutzung und Kosten gehen also zu deren Lasten."
   },
   "list": {
-    "activeLabel": "Aktive Connectors",
+    "connectAnother": "Weiteren PC verbinden",
     "details": "Details",
-    "empty": "Mit Ihrem Konto ist noch kein Connector gekoppelt.",
     "enterCode": "Code eingeben",
     "hideDetails": "Details ausblenden",
     "intro": "Ihr PC führt die Agenten Ihrer Threads aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
     "neverSeen": "Noch nicht verbunden",
-    "noneActive": "Kein Connector ist aktiv. Widerrufene stehen unten.",
-    "online": "Jetzt online",
-    "pairAlternative": "Oder führen Sie dies in einem Terminal auf dem PC aus und bestätigen Sie den angezeigten Code:",
+    "noPc": "Noch ist kein PC verbunden.",
+    "online": "Verbunden",
     "pairedAt": "Gekoppelt",
-    "pcsTitle_one": "Dieser PC",
+    "pcsTitle_one": "Ihr PC",
     "pcsTitle_other": "Ihre PCs",
     "revoke": "Widerrufen",
     "revokeConfirm": "Connector widerrufen",
     "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
     "revokeConfirmTitle": "„{{label}}“ widerrufen",
-    "revokedAt": "Widerrufen",
-    "revokedTitle_one": "{{count}} widerrufener Connector",
-    "revokedTitle_other": "{{count}} widerrufene Connectors",
     "revoking": "Wird widerrufen …",
-    "title": "Connectors",
-    "versionShort": "Connector {{version}}"
+    "startOn": "Starten Sie den DMW Connector auf {{pc}}.",
+    "title": "Connectors"
   },
   "models": {
     "contextSize": {
@@ -116,19 +111,28 @@
     "warningMessage": "Bestätigen Sie nur, wenn Sie den Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
     "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben"
   },
+  "pcPage": {
+    "answers": {
+      "noAnswer": "{{pc}} hat nicht geantwortet. Wenn der DMW Connector dort läuft, führen Sie dies in einem Terminal darauf aus:",
+      "noBrowser": "{{pc}} kann keinen Browser öffnen: Öffnen Sie dort den DMW Connector, oder führen Sie dies in einem Terminal darauf aus:",
+      "noPage": "Auf {{pc}} ist die eigene Seite ausgeschaltet. Führen Sie dies in einem Terminal darauf aus:",
+      "offline": "{{pc}} ist offline gegangen. Starten Sie dort den DMW Connector.",
+      "opened": "Auf {{pc}} geöffnet.",
+      "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal. Oder führen Sie dies in einem Terminal darauf aus:",
+      "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen. Bis dahin führen Sie dies in einem Terminal darauf aus:"
+    },
+    "asking": "Frage {{pc}} …"
+  },
   "providers": {
     "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf {{pcs}}:",
-    "connect": "Auf diesem PC einrichten",
-    "kinds": {"agent": "Agent", "api_key": "API-Schlüssel"},
+    "apiKey": "API-Schlüssel",
+    "inTerminal": "In einem Terminal auf {{pcs}}:",
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
-    "neededOn": "Nötig auf {{pcs}}. Die Schaltfläche öffnet den Connector dieses PCs; für einen anderen PC öffnen Sie DMW dort.",
     "none": "Noch kein PC hat seine Agenten gemeldet. Richten Sie Ihren PC ein, dann erscheinen sie hier.",
     "onPc": "{{pc}}: {{state}}",
-    "orInstall": "Die Seite auf dem PC sagt, wie Sie ihn installieren.",
-    "orTerminal": "Oder in einem Terminal auf dem PC:",
-    "signIn": "Auf diesem PC anmelden",
-    "startConnector": "Starten Sie den Connector auf dem betreffenden PC.",
+    "setUpOn": "Auf {{pc}} einrichten",
+    "signInOn": "Auf {{pc}} anmelden",
     "states": {
       "needs_key": "Schlüssel nötig",
       "needs_sign_in": "Anmeldung nötig",
@@ -189,11 +193,11 @@
       "title": "Dieser PC ist bereit"
     },
     "followCurrent": "Zum aktuellen Schritt",
-    "get": {"title": "Connector holen"},
+    "get": {"title": "DMW Connector holen"},
     "later": "Später erledigen",
+    "orCommand": "Oder mit einem Befehl:",
     "pair": {
-      "body": "Führen Sie das in einem Terminal auf diesem PC aus. Es öffnet die Kopplungsseite mit einem Code. Bestätigen Sie ihn dort und kommen Sie dann hierher zurück.",
-      "notFound": "„Befehl nicht gefunden“? Öffnen Sie ein neues Terminal und prüfen Sie, ob Node.js im PATH liegt.",
+      "body": "Öffnen Sie den DMW Connector auf diesem PC. Er zeigt einen Code: Geben Sie ihn hier ein.",
       "title": "Koppeln",
       "waiting": "Warte auf Ihren Connector …"
     },
@@ -202,9 +206,7 @@
       "member": "Ihre Administration muss erst die Serveradresse festlegen."
     },
     "setUpMyPc": "Meinen PC einrichten",
-    "start": {
-      "body": "Starten Sie den Connector und lassen Sie ihn laufen, solange Sie in Threads arbeiten:"
-    },
+    "start": {"body": "Starten Sie den DMW Connector auf {{pcs}}. Er verbindet sich von selbst."},
     "status": {
       "current": "aktueller Schritt",
       "done": "erledigt",
@@ -227,6 +229,5 @@
       "notNow": "Jetzt nicht, ich lese und prüfe nur",
       "start": "Diesen PC einrichten"
     }
-  },
-  "states": {"active": "Aktiv", "revoked": "Widerrufen"}
+  }
 }
