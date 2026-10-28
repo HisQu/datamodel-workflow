@@ -5,7 +5,7 @@ import type { TermEdit } from "../proposals/termPatches";
 
 /**
  * A term's labels and definitions edited in place (F96), kept as term edits until one Save
- * proposes them all (`proposeTermEdits`). An existing statement is named by its triple; a new
+ * proposes them all (`termEditCommit`). An existing statement is named by its triple; a new
  * one by its section and a number.
  */
 export type StatementSection = "label" | "definition";

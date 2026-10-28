@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useContext } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ChangeSetStepContext } from "../../processAuthoring/draft/changeSetStep";
 import { listContentVersions, listWorkflows } from "../../../api/content/workflowsApi";
-import { postMessage, requestTurn, startThread } from "../../../api/threads/threadsApi";
+import { answerHumanStep, postMessage, requestTurn, startThread } from "../../../api/threads/threadsApi";
 import { preparationPath } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
 import ThreadPreparationPage from "./ThreadPreparationPage";
@@ -27,11 +28,21 @@ vi.mock("../../../api/threads/threadsApi", async () => ({
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   postMessage: vi.fn().mockResolvedValue({}),
-  requestTurn: vi.fn().mockResolvedValue({}),
+  requestTurn: vi.fn().mockResolvedValue({ number: 2 }),
+  answerHumanStep: vi.fn().mockResolvedValue({}),
   prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("edit")),
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
+vi.mock("../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
+// The item's form saves through the step around it, as AddToChangeSet does.
+vi.mock("../page/currentStep/EditedItemEditor", () => ({
+  default: function SavingEditor() {
+    const step = useContext(ChangeSetStepContext);
+    return createElement("button", { type: "button", onClick: () => { void step.save("fictional-project", { kind: "new", title: "Edit" }, []); } }, "save the form");
+  },
+}));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
   return { useUserPreferences: () => ({ status: "loaded", saving: false, preferences: DEFAULT_USER_PREFERENCES }), changePreferences: vi.fn() };
@@ -137,26 +148,38 @@ it("a second preparation in the same tab starts from its own intent, not the fir
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ clientRequestId: "request-b", bindings: expect.objectContaining({ subject: "b@v1" }) as unknown }));
 });
 
-it("edits by hand in a Thread of the listed \"Edit an item\", from the listing it has, never the bare form (ADR-0031 D2)", async () => {
-  vi.mocked(listWorkflows).mockResolvedValueOnce({
-    version: "project@model",
-    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null }],
-  });
+const EDIT_LISTING = {
+  version: "project@model",
+  workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: "edit_item" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null }],
+};
+
+it("edits by hand in the \"Edit an item\" step's view: opening it starts nothing, its save starts the Thread and answers the step (ADR-0031 D2, WA-11)", async () => {
+  // The preparation's listing, then the save's own.
+  vi.mocked(listWorkflows).mockResolvedValueOnce(EDIT_LISTING).mockResolvedValueOnce(EDIT_LISTING);
   vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending" } } as never);
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
-  // A shipped single-job Workflow is no general choice; "by hand" starts it.
+  // A shipped single-job Workflow is no general choice; "by hand" is its step.
   expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("Edit an item"))).toBe(false);
   await act(async () => {
     [...container.querySelectorAll("label")].find((label) => label.textContent.includes("threads.prepare.author.byHand"))?.click();
     await Promise.resolve();
   });
+  expect(startThread).not.toHaveBeenCalled();
   await act(async () => {
-    button("threads.prepare.run.start").click();
+    button("save the form").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "edit@1", clientRequestId: "request-1" }));
   expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", expect.objectContaining({ stepKey: "edit", inputValues: { item: "step-1@a" } }));
+  expect(answerHumanStep).toHaveBeenCalledExactlyOnceWith("thread-2", expect.objectContaining({ answersEntry: 2, result: expect.objectContaining({ change_set_id: "cs-1", head: "head-1" }) as unknown, clientRequestId: "request-1-answer" }));
   expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-2");
+});
+
+it("opens an old form address's preparation on the manual way, so the step's view shows at once (CP-06)", async () => {
+  vi.mocked(listWorkflows).mockResolvedValueOnce(EDIT_LISTING);
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", byHand: true });
+  expect(button("save the form")).toBeTruthy();
+  expect(startThread).not.toHaveBeenCalled();
 });
 
 

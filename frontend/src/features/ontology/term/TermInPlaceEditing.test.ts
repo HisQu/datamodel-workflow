@@ -3,7 +3,9 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { commitPatches, proposeChangeSet } from "../../../api/content/changeSetsApi";
+import { commitItemEdits, proposeItemEdits } from "../../../api/content/changeSetsApi";
+import { answerHumanStep } from "../../../api/threads/threadsApi";
+import { startEdit } from "../../threads/prepare/startCommands";
 import type { OntologyModule, TermDetails } from "../../../api/content/ontologyApi";
 import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
@@ -12,11 +14,15 @@ import { TermDetailsView } from "./TermDetailCard";
 vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 vi.mock("../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
-vi.mock("../../../api/content/changeSetsApi", () => ({
-  proposeChangeSet: vi.fn(() => Promise.resolve({ kind: "proposed", changeSetId: "fictional-change-set" })),
-  commitPatches: vi.fn(),
-  readChangeSetHead: vi.fn(),
+vi.mock("../../../api/content/changeSetsApi", async (original) => ({
+  ...await original<object>(),
+  proposeItemEdits: vi.fn(() => Promise.resolve({ kind: "proposed", changeSetId: "fictional-change-set" })),
+  commitItemEdits: vi.fn(),
+  readChangeSetHead: vi.fn(() => Promise.resolve("head-1")),
 }));
+const keys = vi.hoisted(() => ({ next: 0 }));
+vi.mock("../../../api/threads/threadsApi", () => ({ answerHumanStep: vi.fn(() => Promise.resolve({})), newClientKey: () => `key-${String(++keys.next)}` }));
+vi.mock("../../threads/prepare/startCommands", () => ({ startEdit: vi.fn(() => Promise.resolve({ threadId: "edit-thread", entry: 2 })) }));
 
 const TERM = "https://example.invalid/fictional#Letter";
 const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
@@ -54,7 +60,7 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
-  const view = createElement(TermDetailsView, { projectId: "fictional", details: DETAILS, canPropose: true, knownIris: [TERM], modules: [OWN], lookup });
+  const view = createElement(TermDetailsView, { projectId: "fictional", details: DETAILS, canPropose: true, knownIris: [TERM], modules: [OWN], lookup, editStep: "beforeThread" });
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: PROJECTS }, view)));
     await Promise.resolve();
@@ -66,6 +72,11 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+/** The triples the first proposal adds, as its one patch. */
+const firstAdded = () => {
+  const edit = vi.mocked(proposeItemEdits).mock.calls[0]?.[2][0];
+  return edit?.operation === "patch_rdf" ? edit.add_turtle : undefined;
+};
 const byLabel = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
 const buttonNamed = (text: string) => [...container.querySelectorAll("button")].find((found) => found.textContent === text);
 const press = async (element: HTMLElement | null | undefined) => {
@@ -97,23 +108,29 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(container.querySelector("del")?.textContent).toContain("Letter");
     expect([...container.querySelectorAll("ins")].map((ins) => ins.textContent)).toEqual([expect.stringContaining("Charter"), expect.stringContaining("Urkunde")]);
     expect(container.textContent).toContain(i18n.t("editing.unsaved", { count: 2 }));
-    expect(proposeChangeSet).not.toHaveBeenCalled();
+    expect(proposeItemEdits).not.toHaveBeenCalled();
+    expect(startEdit).not.toHaveBeenCalled();
   });
 
-  it("propose all edits by one Save, as one patch of the module that holds them", async () => {
+  it("propose all edits by one Save, as one patch of the module that holds them, answering the edit step of the Thread the Save starts (ADR-0031 D2)", async () => {
     await editTwice();
     await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
-    expect(proposeChangeSet).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(proposeChangeSet).mock.calls[0]?.[2]).toEqual([
+    expect(proposeItemEdits).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(proposeItemEdits).mock.calls[0]?.[2]).toEqual([
       {
-        itemId: "own",
-        basedOn: "1",
-        addTurtle: `<${TERM}> <${LABEL}> "Charter"@en .\n<${TERM}> <${LABEL}> "Urkunde"@de .\n`,
-        removeTurtle: `<${TERM}> <${LABEL}> "Letter"@en .\n`,
+        operation: "patch_rdf",
+        kind: "ontology_module",
+        item_id: "own",
+        based_on: "1",
+        add_turtle: `<${TERM}> <${LABEL}> "Charter"@en .\n<${TERM}> <${LABEL}> "Urkunde"@de .\n`,
+        remove_turtle: `<${TERM}> <${LABEL}> "Letter"@en .\n`,
       },
     ]);
+    // The edit names the term in the module version its edits go into.
+    expect(startEdit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: "fictional", item: `own@1#${TERM}` }));
+    expect(answerHumanStep).toHaveBeenCalledExactlyOnceWith("edit-thread", expect.objectContaining({ answersEntry: 2, result: expect.objectContaining({ change_set_id: "fictional-change-set", head: "head-1" }) as unknown }));
     expect(container.textContent).not.toContain(i18n.t("editing.unsaved", { count: 2 }));
-    expect(container.textContent).toContain(i18n.t("ontologyViewer.proposals.sentTitle"));
+    expect(container.querySelector('a[href="/threads/edit-thread"]')?.textContent).toBe(i18n.t("authoring.changeSet.openThread"));
   });
 
   it("keep what is being typed when another edit opens, so Save and the leave guard see it (Sol S1)", async () => {
@@ -122,10 +139,10 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     await press(buttonNamed(i18n.t("ontologyViewer.proposals.addLabel")));
     expect(container.textContent).toContain(i18n.t("editing.unsaved", { count: 1 }));
     await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
-    expect(vi.mocked(proposeChangeSet).mock.calls[0]?.[2][0]?.addTurtle).toBe(`<${TERM}> <${LABEL}> "Charter"@en .\n`);
+    expect(firstAdded()).toBe(`<${TERM}> <${LABEL}> "Charter"@en .\n`);
   });
 
-  it("open a new change set again for the next edits, since the shown version doesn't hold the proposed ones (Sol S2)", async () => {
+  it("open a new change set, in a Thread of its own, for the next edits, since the shown version doesn't hold the proposed ones (Sol S2)", async () => {
     const rename = async (text: string) => {
       await press(byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") })));
       await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), text);
@@ -134,8 +151,10 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     };
     await rename("Charter");
     await rename("Deed");
-    expect(proposeChangeSet).toHaveBeenCalledTimes(2);
-    expect(commitPatches).not.toHaveBeenCalled();
+    expect(proposeItemEdits).toHaveBeenCalledTimes(2);
+    expect(commitItemEdits).not.toHaveBeenCalled();
+    const [first, second] = vi.mocked(startEdit).mock.calls.map(([start]) => start.requestKey);
+    expect(first).not.toBe(second);
   });
 
   it("close the field being typed in on Discard, so Cancel can't bring an edit back (Sol N1)", async () => {
@@ -169,7 +188,7 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     await typeInto(byLabel(i18n.t("ontologyViewer.proposals.language")), "fr");
     await press(buttonNamed(i18n.t("common.cancel")));
     await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
-    expect(vi.mocked(proposeChangeSet).mock.calls[0]?.[2][0]?.addTurtle).toBe(`<${TERM}> <${LABEL}> "Urkunde"@de .\n`);
+    expect(firstAdded()).toBe(`<${TERM}> <${LABEL}> "Urkunde"@de .\n`);
   });
 
   it("close an open edit once Save proposed it, so Cancel can't bring back the edit before it (Sol R1)", async () => {
@@ -190,6 +209,6 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(container.querySelector("ins")).toBeNull();
     expect(container.textContent).toContain("Letter");
     expect(container.textContent).not.toContain(i18n.t("editing.unsaved", { count: 2 }));
-    expect(proposeChangeSet).not.toHaveBeenCalled();
+    expect(proposeItemEdits).not.toHaveBeenCalled();
   });
 });

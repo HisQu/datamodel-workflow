@@ -12,8 +12,8 @@ import WorkflowEditor from "./WorkflowEditor";
 /** Reads what edit mode starts from: the Workflow's own definition, and the forms' options.
  * `density`: the view's own, resolved by the embedding (F76): the Workflow page's, or a person
  * step's default. `onClose` leaves edit mode; an embedding without one, such as a person step,
- * has no Close. */
-export default function WorkflowEditMode({ projectId, reference, process, density, onClose }: { projectId: string; reference: string; process: LoadedProcess; density: WorkflowGraphDensity; onClose?: () => void }) {
+ * has no Close. `carry`: a step or sub-workflow version to add as it opens ("Use in a Workflow"). */
+export default function WorkflowEditMode({ projectId, reference, process, density, onClose, carry = null }: { projectId: string; reference: string; process: LoadedProcess; density: WorkflowGraphDensity; onClose?: () => void; carry?: string | null }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readAuthoredItem(reference, signal), [reference]);
   const item = useLoad(load);
@@ -39,6 +39,7 @@ export default function WorkflowEditMode({ projectId, reference, process, densit
       options={options.state.value}
       density={density}
       onClose={onClose}
+      carry={carry}
     />
   );
 }

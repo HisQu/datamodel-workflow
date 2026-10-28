@@ -62,6 +62,10 @@ export interface EditIntent extends IntentBase {
   /** The item's exact `VersionRef`. */
   readonly item: string;
   readonly name: string;
+  /** The manual way first: an address that opened the item's form or editor before (CP-06). */
+  readonly byHand?: boolean;
+  /** A step or sub-workflow `VersionRef` to add to the edited Workflow's draft ("Use in a Workflow"). */
+  readonly carry?: string;
 }
 
 /** Import into the project's documents (WA-12, SB-15). */

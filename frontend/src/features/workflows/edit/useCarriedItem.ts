@@ -1,7 +1,5 @@
 import { useEffect } from "react";
-import { useSearchParams } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
-import { WORKFLOW_ADD_PARAMETER } from "../../../shared/routing/appPaths";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import type { WorkflowRole } from "../model/workflowDraft";
@@ -15,10 +13,8 @@ export async function carriedItem(reference: string, selfItemId: string, signal:
   return { kind: item.kind, reference: item.reference, name: item.name };
 }
 
-/** Consume once, preserving all other editor URL state. Nothing is committed here. */
-export function useCarriedItem(selfItemId: string, add: (item: PaletteItem, role: WorkflowRole) => void, invalid: () => void): void {
-  const [parameters, setParameters] = useSearchParams();
-  const reference = parameters.get(WORKFLOW_ADD_PARAMETER);
+/** Add the item "Use in a Workflow" carried (`reference`, the edit's `carry`) to the draft as the editor opens. Nothing is committed here. */
+export function useCarriedItem(reference: string | null, selfItemId: string, add: (item: PaletteItem, role: WorkflowRole) => void, invalid: () => void): void {
   useEffect(() => {
     if (reference === null) return;
     const controller = new AbortController();
@@ -27,14 +23,9 @@ export function useCarriedItem(selfItemId: string, add: (item: PaletteItem, role
         if (controller.signal.aborted) return;
         if (item === null) invalid();
         else add(item, "main");
-        setParameters((current) => {
-          const next = new URLSearchParams(current);
-          next.delete(WORKFLOW_ADD_PARAMETER);
-          return next;
-        }, { replace: true });
       },
       (caught: unknown) => { if (!controller.signal.aborted) reportUiError(toUiError(caught)); },
     );
     return () => { controller.abort(); };
-  }, [reference, selfItemId, add, invalid, setParameters]);
+  }, [reference, selfItemId, add, invalid]);
 }

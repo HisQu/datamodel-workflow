@@ -4,19 +4,23 @@ import { startEdit, startKeepMemory, startRun } from "./startCommands";
 
 vi.mock("../../../api/threads/threadsApi", async () => ({
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending", merge: "pending" } }),
-  requestTurn: vi.fn().mockResolvedValue({}),
+  requestTurn: vi.fn().mockResolvedValue({ number: 2 }),
   prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("repair.edit")),
   postMessage: vi.fn(),
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../../api/content/workflowsApi", () => ({
+  listWorkflows: vi.fn().mockResolvedValue({ version: "c1", workflows: [{ reference: "edit-item@1", purpose: "edit_item", runsInProject: true }] }),
+  openProjectContent: vi.fn(),
+}));
 
 beforeEach(() => { vi.clearAllMocks(); });
 
-it("starts an edit Thread naming the item, and asks its first step with it, both under the request key (ADR-0031 D2, V21)", async () => {
-  await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-1" });
+it("starts a Thread of the listed \"Edit an item\" naming the item, and asks its first step with it, both under the edit's key (ADR-0031 D2, V21)", async () => {
+  expect(await startEdit({ projectId: "p", title: "Edit Fictional step", item: "step-1@v3", requestKey: "key-1" })).toEqual({ threadId: "thread-2", entry: 2 });
   // The first step as the server flattens it: here inside a sub-workflow.
-  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1", inputValues: { "repair.edit.item": "step-1@v3" } }));
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1", bindings: expect.objectContaining({ content_version: "c1" }) as unknown, inputValues: { "repair.edit.item": "step-1@v3" } }));
   expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", { kind: "step", stepKey: "repair.edit", clientRequestId: "key-1-edit", inputValues: { item: "step-1@v3" } });
 });
 

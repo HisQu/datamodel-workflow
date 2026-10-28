@@ -1,4 +1,4 @@
-import { openProjectContent } from "../../../api/content/workflowsApi";
+import { listWorkflows, openProjectContent } from "../../../api/content/workflowsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { forkThread, postMessage, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
 import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
@@ -7,6 +7,7 @@ import type { EntryPassageRef } from "./threadIntent";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { entryBindings } from "./run/entrySelection";
 import { keepPreparedAnswer } from "./preparedAnswer";
+import { shippedWorkflowOf } from "./shippedWorkflow";
 import type { ThreadSubject } from "./threadIntent";
 import { startRoutesOf, type StartRouteDraft } from "../llmChoice/startRouteDraft";
 
@@ -81,40 +82,47 @@ export async function startAuthoring(start: AuthoringStart): Promise<ThreadOverv
 export interface EditStart {
   readonly projectId: string;
   readonly title: string;
-  /** The library's "Edit an item" Workflow, as the project's listing marks it. */
-  readonly workflow: string;
-  readonly contentVersion: string;
-  /** The item's exact `VersionRef`. */
+  /** What the step edits, as its `item` input names it (`editedItem.ts`). */
   readonly item: string;
+  /** The edit's key: one Thread and one step for every try of the same edit. */
   readonly requestKey: string;
 }
 
+export interface StartedEdit {
+  readonly threadId: string;
+  /** The request of the edit step, which the save answers. */
+  readonly entry: number;
+}
+
 /**
- * "Edit" by hand (ADR-0031 D2): a Thread of "Edit an item", and its first step asked with the
- * item as its input, so the step's view is the item's form. Both writes carry the request
- * key, so Start again returns the same Thread and the same request. The start names the item
- * too, for the first step: a project held for the process ontology upgrade starts only the
- * edit Thread of an item its hold names (V21).
+ * "Edit" by hand (ADR-0031 D2): the first save of an edit starts a Thread of the library's
+ * "Edit an item", which every project pins (ADR-0037 D6), on the model version it lists, and
+ * asks its first step with the item as its input. Both writes carry the edit's key, so a save
+ * tried again returns the same Thread and the same request. The start names the item too,
+ * for the first step: a project held for the process ontology upgrade starts only the edit
+ * Thread of an item its hold names (V21).
  */
-export async function startEdit(start: EditStart): Promise<ThreadOverview> {
-  const bindings = { content_version: start.contentVersion, corpus_version: null, subject: null };
+export async function startEdit(start: EditStart): Promise<StartedEdit> {
+  const listing = await listWorkflows(start.projectId, null);
+  const workflow = shippedWorkflowOf(listing.workflows, "edit_item");
+  if (workflow === null) throw new Error("This project runs no \"Edit an item\" Workflow; it pins no DMW library.");
+  const bindings = { content_version: listing.version, corpus_version: null, subject: null };
   // The first step's key as the server flattens it, so a sub-workflow's step is named in full.
-  const prepared = await prepareStart({ projectId: start.projectId, workflow: start.workflow, bindings, inputValues: {} });
+  const prepared = await prepareStart({ projectId: start.projectId, workflow: workflow.reference, bindings, inputValues: {} });
   const editStep = prepared.steps[0]?.stepKey ?? null;
   const thread = await startThread({
     projectId: start.projectId,
     title: start.title,
-    workflow: start.workflow,
+    workflow: workflow.reference,
     bindings,
     clientRequestId: start.requestKey,
     inputValues: editStep === null ? undefined : { [`${editStep}.${EDITED_ITEM_INPUT}`]: start.item },
   });
-  const firstStep = editStep ?? Object.keys(thread.workflowProgress)[0];
-  if (firstStep !== undefined) {
-    await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
-  }
   notifyThreadListChanged();
-  return thread;
+  const firstStep = editStep ?? Object.keys(thread.workflowProgress)[0];
+  if (firstStep === undefined) throw new Error("The \"Edit an item\" Workflow has no step to edit in.");
+  const request = await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
+  return { threadId: thread.threadId, entry: request.number };
 }
 
 export interface KeepMemoryStart {

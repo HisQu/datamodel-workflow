@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listWorkflows } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
+import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import { useWorkspace } from "../../../../shell/workspace";
@@ -13,10 +14,14 @@ import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
+import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
+import EditedItemEditor from "../../page/currentStep/EditedItemEditor";
 import type { PreparationViewProps } from "../preparationView";
 import { shippedWorkflowOf } from "../shippedWorkflow";
-import { startAuthoring, startEdit } from "../startCommands";
-import { authoringTitle, byHandPath, preparedMessage, type ItemIntent } from "./authorChoices";
+import { startAuthoring } from "../startCommands";
+import type { EditIntent } from "../threadIntent";
+import { authoringTitle, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
+import { useStepBeforeThread } from "./editStep";
 
 /** The ways to make the item: by hand in its form, the agent in a free Thread, or a Workflow. */
 const BY_HAND = "by-hand";
@@ -28,7 +33,8 @@ const WITH_THE_AGENT = "";
  * hand), the agent, and the project's Workflows; which Workflows match the item's input and
  * output is the server's `prepare` (ADR-0032 D7) once it lands. The prepared message names
  * the item at its exact version; it is sent in a free Thread, or answers the Workflow's first
- * person step.
+ * person step. An edit by hand shows the "Edit an item" step's view right here: its save
+ * starts the Thread (ADR-0031 D2, WA-11).
  */
 export default function AuthorPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ItemIntent>) {
   const { t } = useTranslation();
@@ -36,8 +42,8 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const { projectId } = intent;
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: listing, reload } = useLoad(load);
-  const handPath = byHandPath(intent);
-  const [way, setWay] = useState(WITH_THE_AGENT);
+  const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
+  const [way, setWay] = useState(intent.kind === "edit" && intent.byHand === true ? BY_HAND : WITH_THE_AGENT);
   const [message, setMessage] = useState(() => preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
@@ -53,14 +59,6 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const byHand = way === BY_HAND && byHandOffered;
 
   const start = () => {
-    if (byHand && intent.kind === "edit" && editWorkflow !== null) {
-      const item = intent.item;
-      submit(async () => {
-        const thread = await startEdit({ projectId, title: authoringTitle(intent, t), workflow: editWorkflow.reference, contentVersion: listing.value.version, item, requestKey });
-        onStarted(thread.threadId);
-      });
-      return;
-    }
     if (byHand && handPath !== null) {
       workspace.open(handPath);
       return;
@@ -114,6 +112,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           />
         ))}
       </FieldGroup>
+      {byHand && intent.kind === "edit" ? (
+        <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />
+      ) : null}
       {byHand ? null : (
         <Field label={t("threads.prepare.author.message")} hint={workflow === null ? t("threads.prepare.author.messageHint") : t("threads.prepare.author.answerHint")}>
           {(control) => (
@@ -121,17 +122,52 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           )}
         </Field>
       )}
-      <p className={FORM_HELP_TEXT_CLASS}>
-        {byHand && editWorkflow !== null
-          ? t("threads.prepare.author.byHandThread", { workflow: editWorkflow.name })
-          : byHand ? t("threads.prepare.author.byHandNote") : t("threads.prepare.run.title", { title: authoringTitle(intent, t) })}
-      </p>
-      {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
-      <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || (!byHand && message.trim() === "")}>
-          {starting ? t("threads.prepare.starting") : byHand && editWorkflow === null ? t("threads.prepare.author.openForm") : t("threads.prepare.run.start")}
-        </AppButton>
-      </div>
+      {byHand && intent.kind === "edit" ? (
+        editWorkflow === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.author.byHandThread", { workflow: editWorkflow.name })}</p>
+      ) : (
+        <>
+          <p className={FORM_HELP_TEXT_CLASS}>{byHand ? t("threads.prepare.author.byHandNote") : t("threads.prepare.run.title", { title: authoringTitle(intent, t) })}</p>
+          {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
+          <div className="flex justify-end">
+            <AppButton variant="primary" size="sm" onClick={start} disabled={starting || (!byHand && message.trim() === "")}>
+              {starting ? t("threads.prepare.starting") : byHand ? t("threads.prepare.author.openForm") : t("threads.prepare.run.start")}
+            </AppButton>
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+interface EditByHandProps {
+  readonly intent: EditIntent;
+  readonly title: string;
+  /** The model version the preparation lists, which the Thread binds. */
+  readonly contentVersion: string;
+  readonly requestKey: string;
+  readonly onStarted: (threadId: string) => void;
+}
+
+/** The "Edit an item" step's view before its Thread: the save starts it, then the Thread opens in place of the preparation. */
+function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: EditByHandProps) {
+  const { t } = useTranslation();
+  const beforeThread = useStepBeforeThread({ projectId: intent.projectId, title, edited: { kind: "item", reference: intent.item }, requestKey });
+  const step = useMemo<ChangeSetStep>(
+    () => ({
+      shownIn: beforeThread.shownIn,
+      save: async (projectId, choice, builders) => {
+        const saved = await beforeThread.save(projectId, choice, builders);
+        if (saved.kind === "answered") onStarted(saved.threadId);
+        return saved;
+      },
+    }),
+    [beforeThread, onStarted],
+  );
+  const commit = parseCollectionVersionRef(contentVersion)?.commit ?? null;
+  if (commit === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.editStep.noItem")}</p>;
+  return (
+    <ChangeSetStepContext.Provider value={step}>
+      <EditedItemEditor edited={{ kind: "item", reference: intent.item }} projectId={intent.projectId} contentCommit={commit} carry={intent.carry ?? null} />
+    </ChangeSetStepContext.Provider>
   );
 }

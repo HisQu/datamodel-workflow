@@ -63,8 +63,18 @@ function readIntent(value: unknown): ThreadIntent {
     }
     case "author":
       return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name") };
-    case "edit":
-      return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), item: readString(intent, "item"), name: readString(intent, "name") };
+    case "edit": {
+      const carry = readOptionalString(intent, "carry");
+      return {
+        ...base,
+        kind,
+        itemKind: readOneOf(intent, "itemKind", ITEM_KINDS),
+        item: readString(intent, "item"),
+        name: readString(intent, "name"),
+        ...(intent["byHand"] === true ? { byHand: true } : {}),
+        ...(carry === undefined ? {} : { carry }),
+      };
+    }
     case "import":
       return { ...base, kind, corpusId: readNullableString(intent, "corpusId") };
     case "batch":

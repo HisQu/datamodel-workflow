@@ -7,7 +7,7 @@ export const PROCESS_DISPLAYS: readonly ProcessDisplay[] = ["graph", "list"];
 
 export const PROCESS_DISPLAY_PARAMETER = "display";
 
-/** Edit mode of the Workflow page (authoring-ui.md AU-6): `?mode=edit`. View state too. */
+/** Edit mode's old address on the Workflow page (`?mode=edit`): it opens the edit's preparation, by hand (ADR-0031 D2). */
 export const PROCESS_MODE_PARAMETER = "mode";
 export const EDIT_MODE = "edit";
 

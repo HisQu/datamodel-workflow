@@ -1,15 +1,59 @@
 import { createContext } from "react";
+import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
 
 /**
- * A form shown as a Thread step's view (ADR-0031 D2): the "Edit an item" step waits for the
- * change set the person saves. `AddToChangeSet`, the end of every form, hands the change set
- * it saved to `answer`, so saving the form answers the step; the forms themselves don't know
- * where they are shown.
+ * What a save did: nothing to change; the change set an edit step was answered with, in the
+ * Thread that reviews it; or, outside an edit step, only the change set.
+ */
+export type StepSave =
+  | { readonly kind: "nothingToChange" }
+  | { readonly kind: "answered"; readonly changeSetId: string; readonly threadId: string }
+  | { readonly kind: "committed"; readonly changeSetId: string };
+
+/**
+ * An editor shown as the "Edit an item" step's view (ADR-0031 D2): saving commits the edits
+ * into the chosen change set and answers the step with it, and the step's Thread reviews it.
+ * The editors don't know where they are shown: in the Thread the step waits; before it, the
+ * first save starts the Thread (WA-11: opening the editor creates nothing).
  */
 export interface ChangeSetStep {
-  /** Answers the step with the change set the form saved into; it rejects if the step refused it. */
-  readonly answer: (changeSetId: string) => Promise<void>;
+  readonly save: (projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[]) => Promise<StepSave>;
+  /** The Thread whose page shows the step, so its review follows right here; `null` elsewhere. */
+  readonly shownIn: string | null;
 }
 
-/** `null` outside a step: the form only saves, as on its own page. */
-export const ChangeSetStepContext = createContext<ChangeSetStep | null>(null);
+/**
+ * The one save of an edit step: commit, then `answer`, which names the Thread that reviews the
+ * change set. A save whose answer failed made its change set, so the next save commits into it
+ * and answers with it, never a second one.
+ */
+export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null): ChangeSetStep {
+  let unanswered: string | null = null;
+  return {
+    shownIn,
+    save: async (projectId, choice, builders) => {
+      const outcome = await commitToChangeSet(projectId, unanswered === null ? choice : { kind: "existing", changeSetId: unanswered }, builders);
+      const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;
+      if (changeSetId === null) return { kind: "nothingToChange" };
+      unanswered = changeSetId;
+      const threadId = await answer(changeSetId);
+      unanswered = null;
+      return { kind: "answered", changeSetId, threadId };
+    },
+  };
+}
+
+/**
+ * No edit step: a new item's form (ADR-0031 D3's "by hand" is its own Workflow, not built yet)
+ * and a part saved inside a larger edit, such as a step made in the Workflow editor, whose own
+ * save answers the step. It commits only.
+ */
+export const COMMIT_ONLY: ChangeSetStep = {
+  shownIn: null,
+  save: async (projectId, choice, builders) => {
+    const outcome = await commitToChangeSet(projectId, choice, builders);
+    return outcome.kind === "proposed" ? { kind: "committed", changeSetId: outcome.changeSetId } : outcome;
+  },
+};
+
+export const ChangeSetStepContext = createContext<ChangeSetStep>(COMMIT_ONLY);

@@ -28,7 +28,6 @@ import NewArtifactPage from "../features/processAuthoring/artifacts/NewArtifactP
 import NewLabelListPage from "../features/processAuthoring/labelLists/NewLabelListPage";
 import NewSkillPage from "../features/processAuthoring/skills/NewSkillPage";
 import NewCapabilityOverridesPage from "../features/processAuthoring/capabilities/NewCapabilityOverridesPage";
-import ItemEditPage from "../features/processAuthoring/ItemEditPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import { helpHandle } from "../features/help/helpArticles";
@@ -51,6 +50,7 @@ import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import PaneRedirect from "./PaneRedirect";
+import { ItemEditAddress } from "../features/threads/prepare/author/EditAddressRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RouteErrorPage from "./RouteErrorPage";
 
@@ -136,7 +136,7 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
       { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
-      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditAddress />, handle: helpHandle("workflows") },
       {
         element: <ProfileLayout />,
         handle: asDetour({}),

@@ -5,7 +5,6 @@ import {
   type DocumentAddress,
 } from "../references/contentReferences";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
-import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
 
 /**
  * Every route of the web app, and the only code that builds or reads their addresses
@@ -99,6 +98,7 @@ export const ROUTE_PATTERNS = {
   review: "/reviews/:changeSetId",
   importProposal: "/import-proposals/:changeSetId",
   item: "/items/:itemReference",
+  /** An item form's old address: it opens the edit's preparation, by hand (CP-06). */
   itemEdit: "/items/:itemReference/edit",
   /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
   issueReport: "/report-a-problem",
@@ -115,13 +115,10 @@ export const HOME_PATH = ROUTE_PATTERNS.sources;
 /** The fragment of the profile page's preferences section. */
 export const PROFILE_PREFERENCES_ANCHOR = "preferences";
 
-/** An exact item version to add to the Workflow editor's local draft. */
+/** An exact item version to add to the Workflow editor's draft, on edit mode's old address (`?mode=edit&add=`), which opens the edit's preparation. */
 export const WORKFLOW_ADD_PARAMETER = "add";
 /** The Thread whose run of the Workflow the Workflow view shows (F103): each step's state in it. */
 export const WORKFLOW_THREAD_PARAMETER = "thread";
-
-/** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
-export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
 
 /** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
 export const THREAD_STEP_PARAMETER = "step";
@@ -235,25 +232,12 @@ export const appPaths = {
   /** A Thread's run of this Workflow version (F103): the Workflow view with the Thread's step states. */
   workflowRun: (reference: string, threadId: string) =>
     `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${new URLSearchParams({ [WORKFLOW_THREAD_PARAMETER]: threadId }).toString()}`,
-  /** Edit this Workflow version, optionally adding an exact step/sub-workflow to the draft. */
-  workflowEdit: (reference: string, addReference: string | null = null) => {
-    const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE });
-    if (addReference !== null) parameters.set(WORKFLOW_ADD_PARAMETER, addReference);
-    return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
-  },
-  /** Edit this Workflow version with the form of its step `stepKey` open. */
-  workflowEditStep: (reference: string, stepKey: string) => {
-    const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE, [WORKFLOW_EDIT_STEP_PARAMETER]: stepKey });
-    return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
-  },
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** A corpus import a Workflow proposed, for its curator (Q-30). */
   importProposal: (changeSetId: string) => `/import-proposals/${encodePathSegment(changeSetId)}`,
   /** Any project item at one exact version: `<item id>@<version>`. */
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
-  /** A form for the next version of a step or an artifact, starting from this version. */
-  itemEdit: (reference: string) => `/items/${encodePathSegment(reference)}/edit`,
   /** "Report a problem", with the reference of the error it is about. */
   issueReport: (reference: string | null) =>
     reference === null
