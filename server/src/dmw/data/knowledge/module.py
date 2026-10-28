@@ -17,6 +17,7 @@ from dmw.data.knowledge.persistence.mongo import MongoKnowledgeRecords
 from dmw.data.knowledge.researchspace.compose_runtime import ComposeResearchSpaceRuntime
 from dmw.data.knowledge.researchspace.service import ResearchSpaceParts, ResearchSpacePublishing
 from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
+from dmw.data.knowledge.services.accepted_data import AcceptedData
 from dmw.data.knowledge.services.context import KnowledgeContext, KnowledgePolicy
 from dmw.data.knowledge.services.datasets import Datasets
 from dmw.data.knowledge.services.exports import Exports
@@ -49,6 +50,7 @@ class KnowledgeData:
     `recover` once MongoDB answers, before the first request needs it."""
 
     extractions: Extractions
+    accepted_data: AcceptedData
     datasets: Datasets
     releases: Releases
     exports: Exports
@@ -140,6 +142,7 @@ def build_knowledge_data(
     )
     return KnowledgeData(
         extractions=extractions,
+        accepted_data=AcceptedData(context, extractions),
         datasets=datasets,
         releases=Releases(datasets, researchspace_publishing),
         exports=exports,

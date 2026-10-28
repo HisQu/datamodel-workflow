@@ -89,7 +89,7 @@ async def list_accepted_statements(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     version = VersionRef.parse(document)
-    heads = await caller.knowledge.extractions.accepted_on_document(project, version)
+    heads = await caller.knowledge.accepted_data.accepted_on_document(project, version)
     iris = caller.knowledge.iris
     return AcceptedResultListBody(
         items=[AcceptedResultBody.of_document(head, iris, version) for head in heads]

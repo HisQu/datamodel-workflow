@@ -212,7 +212,7 @@ async def test_one_documents_accepted_data_is_what_was_accepted_on_that_version(
             facts.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
         )
 
-    read = await knowledge.extractions.accepted_instance_data(
+    read = await knowledge.accepted_data.accepted_instance_data(
         PROJECT, VersionRef.parse(fictional.DOCUMENT)
     )
 
@@ -259,7 +259,7 @@ async def test_a_result_of_several_documents_gives_each_only_what_is_said_on_it(
         facts.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
     )
 
-    read = await knowledge.extractions.accepted_instance_data(
+    read = await knowledge.accepted_data.accepted_instance_data(
         PROJECT, VersionRef.parse(fictional.DOCUMENT)
     )
 
@@ -321,10 +321,10 @@ async def test_a_correction_that_leaves_a_document_out_leaves_it_nothing_to_read
             facts.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
         )
 
-    on_left_out = await knowledge.extractions.accepted_instance_data(
+    on_left_out = await knowledge.accepted_data.accepted_instance_data(
         PROJECT, VersionRef.parse(left_out)
     )
-    on_kept = await knowledge.extractions.accepted_instance_data(PROJECT, VersionRef.parse(kept))
+    on_kept = await knowledge.accepted_data.accepted_instance_data(PROJECT, VersionRef.parse(kept))
 
     assert on_left_out.results == (), "the head no longer names it"
     assert '"ada"' not in on_left_out.n_triples

@@ -79,7 +79,9 @@ async def test_every_accepted_head_is_read_beyond_the_listing_limit(
         )
         sources.append(str(facts.key))
 
-    answer = await knowledge.extractions.accepted_instance_data(ProjectId.parse(fictional.PROJECT))
+    answer = await knowledge.accepted_data.accepted_instance_data(
+        ProjectId.parse(fictional.PROJECT)
+    )
 
     assert sorted(answer.results) == sorted(sources)
 
@@ -118,17 +120,17 @@ async def test_each_statement_is_its_own_unit_and_together_they_are_the_graph(
     document = VersionRef.parse(fictional.DOCUMENT)
 
     for on in (None, document):
-        read = await knowledge.extractions.accepted_instance_data(project, on)
+        read = await knowledge.accepted_data.accepted_instance_data(project, on)
 
         assert len(read.statements) == 250
         assert read.n_triples == graph
         for statement in read.statements:
             assert len(statement.n_triples.encode()) < UNIT_BYTES
-            again = await knowledge.extractions.accepted_statement(statement.reference, on)
+            again = await knowledge.accepted_data.accepted_statement(statement.reference, on)
             assert again == statement.n_triples
     elsewhere = VersionRef.parse(f"{document.item_id}@{'9' * 40}")
     with pytest.raises(DmwError) as refused:
-        await knowledge.extractions.accepted_statement(read.statements[0].reference, elsewhere)
+        await knowledge.accepted_data.accepted_statement(read.statements[0].reference, elsewhere)
     assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND, "said on another version only"
 
 
@@ -171,7 +173,7 @@ async def test_a_documents_statement_is_worked_out_by_hand(knowledge: KnowledgeD
         facts.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
     )
 
-    read = await knowledge.extractions.accepted_instance_data(
+    read = await knowledge.accepted_data.accepted_instance_data(
         ProjectId.parse(fictional.PROJECT), VersionRef.parse(fictional.DOCUMENT)
     )
 
