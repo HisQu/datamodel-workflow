@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from dmw.accounts import AccountRole, Principal
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
+from dmw.entry_point import build_application
 from dmw.kernel.ids import UserId
 from dmw.seeding import HttpRequest, HttpResponse
 from tests.content.mongo_support import (
@@ -62,12 +63,15 @@ def running_application(
     maximum_documents_per_import: int | None = None,
     local_mirrors: bool = False,
     restartable: DmwSettings | None = None,
+    dmw_library: Path | None = None,
 ) -> Iterator[TestClient]:
     """A server of its own: a fresh database and repositories in `directory`. Item IDs are
     unique on a server, so a seed exported from one server loads again into another.
     `local_mirrors`: sources may follow a local upstream, as test fixtures do.
     `restartable`: the server's settings (`mongo_test_settings(directory)`), for a test that
-    starts it again on them; that test gives the database back."""
+    starts it again on them; that test gives the database back. `dmw_library`: the library
+    seed the server installs into its own project at its start, as every launcher's does
+    (`build_application`); none by default."""
     settings = restartable or mongo_test_settings(directory)
     if local_mirrors:
         content = settings.content
@@ -83,8 +87,12 @@ def running_application(
                 )
             }
         )
+    if dmw_library is not None:
+        server = settings.server.model_copy(update={"dmw_library_seed_directory": dmw_library})
+        settings = settings.model_copy(update={"server": server})
+    application = create_app(settings) if dmw_library is None else build_application(settings)
     try:
-        with TestClient(create_app(settings)) as test_client:
+        with TestClient(application) as test_client:
             created = test_client.post(
                 "/api/accounts/first-administrator",
                 json={
