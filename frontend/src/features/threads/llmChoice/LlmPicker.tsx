@@ -1,12 +1,8 @@
-import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { ListedConnector } from "../../../api/connectorsApi";
-import { listRouteOptions } from "../../../api/threads/routeOptions";
-import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import LoadStatus from "../../../ui/feedback/LoadStatus";
 import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
@@ -14,7 +10,7 @@ import { changePreferences, useUserPreferences } from "../../profile/preferences
 import RefreshFactsButton from "../hosting/RefreshFactsButton";
 import type { TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
-import { choosesRoute, isStarred, llmOptionsOf, matchesSearch, toggledStar, withEffort, type LlmOption } from "./llmOptions";
+import { choosesRoute, isStarred, llmOptionsOf, matchesSearch, toggledStar, withEffort, type ConnectorOptions, type LlmOption } from "./llmOptions";
 
 export interface LlmChoice {
   readonly connectorId: string;
@@ -22,11 +18,12 @@ export interface LlmChoice {
 }
 
 interface LlmPickerProps {
-  threadId: string;
-  /** The PCs whose LLMs it lists. */
-  connectors: readonly ListedConnector[];
-  /** Whose requirements the LLMs are matched with: an agent step's, or `null` for the Thread's turns. */
-  stepKey: string | null;
+  /** The PCs whose LLMs it lists, with the server's route options: its owner's (`useLlmChoices`). */
+  choices: readonly ConnectorOptions[];
+  /** Reads the PCs' reports and the route options again, keeping these on screen. */
+  onRefresh: () => void;
+  /** The Thread's reply tools are only the defaults, which come off a route without tools. */
+  withoutReplyTools?: boolean;
   value: LlmChoice | null;
   onChoose: (choice: LlmChoice) => void;
   /** Below the list, such as a step's way back to the Thread's default. */
@@ -42,14 +39,8 @@ type Tab = "starred" | "all";
  * efforts show when it offers them. Lists come from each PC's latest report: "seen" and Refresh
  * read them again. Never a list in code.
  */
-export default function LlmPicker({ threadId, connectors, stepKey, value, onChoose, footer }: LlmPickerProps) {
+export default function LlmPicker({ choices, onRefresh, withoutReplyTools = false, value, onChoose, footer }: LlmPickerProps) {
   const { t, i18n } = useTranslation();
-  const ids = connectors.map((connector) => connector.connectorId).join(",");
-  const load = useCallback(
-    (signal: AbortSignal) => Promise.all(ids.split(",").filter((id) => id !== "").map((id) => listRouteOptions(threadId, id, signal, stepKey))),
-    [threadId, ids, stepKey],
-  );
-  const { state, refresh, reload } = useLoad(load);
   const { preferences } = useUserPreferences();
   const stars = preferences.starredLlms;
   // Until the person picks a tab: Starred once their stars are read, if they have any.
@@ -59,12 +50,7 @@ export default function LlmPicker({ threadId, connectors, stepKey, value, onChoo
   const [active, setActive] = useState(0);
   const listId = useId();
 
-  const listings = state.status === "loaded" ? state.value : null;
-  const options = useMemo(
-    () => llmOptionsOf(connectors.map((connector, index) => ({ connector, options: listings?.[index]?.options ?? null }))),
-    [connectors, listings],
-  );
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.llm.loading")} onRetry={reload} />;
+  const options = useMemo(() => llmOptionsOf(choices, withoutReplyTools), [choices, withoutReplyTools]);
 
   const shown = options.filter((option) => (tab === "all" || isStarred(stars, option.star)) && matchesSearch(option, search));
   const chosen = options.find((option) => choosesRoute(option, value?.route ?? null, value?.connectorId ?? null));
@@ -76,8 +62,7 @@ export default function LlmPicker({ threadId, connectors, stepKey, value, onChoo
   };
   const blockedReason = (option: LlmOption): string | null =>
     option.unavailableBecause !== null ? t(`threads.hosting.unavailable.${option.unavailableBecause}`) : option.fit.kind === "lacks" ? gapsText(t, option.fit.gaps) : null;
-  const chosenConnector = connectors.find((connector) => connector.connectorId === (value?.connectorId ?? connectors[0]?.connectorId));
-  const listing = listings?.[connectors.findIndex((connector) => connector === chosenConnector)];
+  const shownPc = choices.find((choice) => choice.connector.connectorId === (value?.connectorId ?? choices[0]?.connector.connectorId));
 
   return (
     <div className="space-y-2">
@@ -152,14 +137,14 @@ export default function LlmPicker({ threadId, connectors, stepKey, value, onChoo
           })}
         </div>
       ) : null}
-      {chosenConnector !== undefined && listing !== undefined ? (
+      {shownPc === undefined ? null : (
         <div className="flex flex-wrap items-center gap-2">
-          {listing.reportReceivedAt === null ? null : (
-            <span className={FORM_HELP_TEXT_CLASS}>{t("threads.llm.seen", { time: formatTimeAgo(listing.reportReceivedAt, i18n.language) })}</span>
+          {shownPc.listing.reportReceivedAt === null ? null : (
+            <span className={FORM_HELP_TEXT_CLASS}>{t("threads.llm.seen", { time: formatTimeAgo(shownPc.listing.reportReceivedAt, i18n.language) })}</span>
           )}
-          <RefreshFactsButton connectorId={chosenConnector.connectorId} route={value?.route ?? null} reportReceivedAt={listing.reportReceivedAt} onReload={refresh} />
+          <RefreshFactsButton connectorId={shownPc.connector.connectorId} route={value?.route ?? null} reportReceivedAt={shownPc.listing.reportReceivedAt} onReload={onRefresh} />
         </div>
-      ) : null}
+      )}
       {footer}
     </div>
   );

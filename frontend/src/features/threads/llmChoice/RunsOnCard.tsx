@@ -1,12 +1,9 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { processTerm } from "../../../api/content/processTerms";
 import { lineageOf } from "../../../api/content/typeLineage";
-import { listConnectors } from "../../../api/connectorsApi";
-import { listRouteOptions } from "../../../api/threads/routeOptions";
 import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
@@ -18,6 +15,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import LlmPicker from "./LlmPicker";
 import { llmLabel, offeredOn, withoutEffort } from "./llmOptions";
 import { settingsWithStepRoute } from "./stepRoutes";
+import { useLlmChoices } from "./useLlmChoices";
 
 /**
  * "Runs with" on an agent step (F106, Design C): the step's execution slot, generated from
@@ -35,16 +33,14 @@ export default function RunsOnCard({ plan }: { plan: ThreadStepPlan }) {
 function RunsOn({ stepKey, route, own, picks }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean }) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost } = useThreadContext();
-  const connectorId = overview.attachedConnector;
-  const load = useCallback(
-    (signal: AbortSignal) => Promise.all([listConnectors(signal), connectorId === null ? Promise.resolve(null) : listRouteOptions(threadId, connectorId, signal, stepKey)]),
-    [threadId, connectorId, stepKey],
-  );
-  const { state } = useLoad(load);
+  // Only the host's own PC answers route options for them.
+  const connectorId = viewerIsHost ? overview.attachedConnector : null;
+  const { state, refresh } = useLlmChoices(threadId, connectorId === null ? [] : [connectorId], stepKey);
   const { state: saving, submit } = useSubmission();
   const [picking, setPicking] = useState(false);
-  const connector = state.status === "loaded" ? state.value[0].find((candidate) => candidate.connectorId === connectorId) : undefined;
-  const options = state.status === "loaded" ? (state.value[1]?.options ?? null) : null;
+  const loaded = state.status === "loaded" ? state.value : [];
+  const connector = loaded[0]?.connector;
+  const options = loaded[0]?.listing.options ?? null;
   const offered = route === null || state.status !== "loaded" || offeredOn(route, connector);
   const fit = route === null ? null : routeFitOf(options, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
@@ -78,9 +74,8 @@ function RunsOn({ stepKey, route, own, picks }: { stepKey: string; route: TurnRo
       {open ? (
         <div className="app-card space-y-2 p-3">
           <LlmPicker
-            threadId={threadId}
-            connectors={[connector]}
-            stepKey={stepKey}
+            choices={loaded}
+            onRefresh={refresh}
             value={route === null ? null : { connectorId: connector.connectorId, route }}
             onChoose={(choice) => { choose(choice.route); }}
             footer={

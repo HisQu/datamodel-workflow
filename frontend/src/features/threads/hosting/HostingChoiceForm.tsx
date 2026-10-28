@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
-import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -16,6 +15,7 @@ import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import LlmPicker from "../llmChoice/LlmPicker";
 import { offeredOn, withoutEffort } from "../llmChoice/llmOptions";
+import { useLlmChoices } from "../llmChoice/useLlmChoices";
 import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -104,16 +104,18 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
 }
 
 /** The LLM, in the one LLM picker (F106), and the profile on one connector; starts over when it changes. */
-function RouteFields({ threadId, connector, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
+function RouteFields({ threadId, connector: listed, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
+  // The PC's report and the route options, read together with the picker's and renewed with its Refresh.
+  const { state: optionsState, refresh, reload } = useLlmChoices(threadId, [listed.connectorId], null);
+  const loaded = optionsState.status === "loaded" ? optionsState.value[0] : undefined;
+  const connector = loaded?.connector ?? listed;
   const choices = routeChoicesOf(connector);
-  const loadOptions = useCallback((signal: AbortSignal) => listRouteOptions(threadId, connector.connectorId, signal), [threadId, connector.connectorId]);
-  const { state: optionsState } = useLoad(loadOptions);
-  const options = optionsState.status === "loaded" ? optionsState.value.options : null;
-  const workspaceFileSteps = optionsState.status === "loaded" ? optionsState.value.workspaceFileSteps : [];
+  const options = loaded?.listing.options ?? null;
+  const workspaceFileSteps = loaded?.listing.workspaceFileSteps ?? [];
   // The server suggests the profile (Q-81), as it decides the automatic host's (BA12-02);
   // until it has, or if it can't, nothing is chosen for the host.
-  const suggestedProfile = optionsState.status === "loaded" ? optionsState.value.suggestedPermissionProfile : null;
+  const suggestedProfile = loaded?.listing.suggestedPermissionProfile ?? null;
   // The Thread's route where this PC offers it; else the first usable agent's default or API key's first LLM.
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
   const [route, setRoute] = useState<TurnRoute | null>(() =>
@@ -134,7 +136,11 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
 
   return (
     <>
-      <LlmPicker threadId={threadId} connectors={[connector]} stepKey={null} value={route === null ? null : { connectorId: connector.connectorId, route }} onChoose={(choice) => { setRoute(choice.route); }} />
+      {optionsState.status === "loaded" ? (
+        <LlmPicker choices={optionsState.value} onRefresh={refresh} withoutReplyTools={onlyDefaultTools} value={route === null ? null : { connectorId: connector.connectorId, route }} onChoose={(choice) => { setRoute(choice.route); }} />
+      ) : (
+        <LoadStatus state={optionsState} loadingLabel={t("threads.llm.loading")} onRetry={reload} />
+      )}
       <Field label={t("threads.hosting.profile")}>
         {(control) => (
           <select {...control} className={FORM_SELECT_CLASS} value={profile ?? ""} onChange={(event) => { setProfile(event.target.value); }}>

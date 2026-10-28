@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
-import type { RouteOption } from "../../../api/threads/routeOptions";
+import type { RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
 import { isStarred, llmOptionsOf, matchesSearch, offeredOn, toggledStar, withEffort, withoutEffort } from "./llmOptions";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 
@@ -31,6 +31,10 @@ function pc(connectorId: string, label: string): ListedConnector {
   } as unknown as ListedConnector;
 }
 
+function listing(options: readonly RouteOption[] = []): RouteOptionListing {
+  return { reportReceivedAt: null, overridesUsed: [], options, workspaceFileSteps: [], suggestedPermissionProfile: "standard" };
+}
+
 const SMALL_SHORT: RouteOption = {
   route: { kind: "agent", agent_id: "codex", model_id: "fictional-small" },
   available: true,
@@ -44,7 +48,7 @@ const SMALL_SHORT: RouteOption = {
 describe("what the LLM picker offers (F106, Design C)", () => {
   // Spec: discover-provider-facts; T3 Code's picker groups by provider instance.
   it("lists every discovered LLM under its PC and route, the agent's default named first", () => {
-    const options = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), options: null }]);
+    const options = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing() }]);
 
     expect(options.map((option) => [option.group, option.modelName ?? `default:${String(option.defaultModelName)}`])).toEqual([
       ["Anna's PC › Codex (codex)", "default:Fictional Large"],
@@ -56,7 +60,7 @@ describe("what the LLM picker offers (F106, Design C)", () => {
 
   // Spec: requirements pattern B (F102): the server's verdict, never the browser's.
   it("takes whether an LLM falls short from the server's step options, and the server's blocked key", () => {
-    const options = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), options: [SMALL_SHORT] }]);
+    const options = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing([SMALL_SHORT]) }]);
     const small = options.find((option) => option.route.model_id === "fictional-small");
     const api = options.find((option) => option.route.kind === "api_key");
 
@@ -64,20 +68,30 @@ describe("what the LLM picker offers (F106, Design C)", () => {
     expect(api?.unavailableBecause).toBe("blocked");
   });
 
+  // Spec: MEM-3 with Q-63: the default memory tools come off a route without tools, so the
+  // hosting form accepts it; the picker offers what the form accepts.
+  it("doesn't grey out an LLM whose only gap is the default reply tools, when those come off", () => {
+    const noTools: RouteOption = { ...SMALL_SHORT, fits: [{ stepKey: null, requirements: [], gaps: [{ capability: "tools", known: "no" }] }] };
+    const small = (withoutReplyTools: boolean) => llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing([noTools]) }], withoutReplyTools).find((option) => option.route.model_id === "fictional-small");
+
+    expect(small(false)?.fit.kind).toBe("lacks");
+    expect(small(true)?.fit.kind).toBe("fits");
+  });
+
   // Spec: F106 question 4: a star follows the LLM on its route (agent or provider), not the PC.
   it("stars an LLM on its route, so the same agent's LLM is starred on every PC", () => {
-    const [onA, onB] = [pc("pc-a", "Anna's PC"), pc("pc-b", "Office PC")].map((connector) => llmOptionsOf([{ connector, options: null }]).find((option) => option.route.model_id === "fictional-large"));
+    const [onA, onB] = [pc("pc-a", "Anna's PC"), pc("pc-b", "Office PC")].map((connector) => llmOptionsOf([{ connector, listing: listing() }]).find((option) => option.route.model_id === "fictional-large"));
     const stars = toggledStar([], onA?.star ?? { routeKind: "agent", route: "", modelId: "" });
 
     expect(onA?.star).toEqual({ routeKind: "agent", route: "codex", modelId: "fictional-large" });
     expect(isStarred(stars, onB?.star ?? null)).toBe(true);
     expect(toggledStar(stars, { routeKind: "agent", route: "codex", modelId: "fictional-large" })).toEqual([]);
-    const api = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), options: null }]).find((option) => option.route.kind === "api_key");
+    const api = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing() }]).find((option) => option.route.kind === "api_key");
     expect(api?.star).toEqual({ routeKind: "api_key", route: "api.example.invalid", modelId: "fictional-api" });
   });
 
   it("finds an LLM by any word of its name, route or PC", () => {
-    const [large] = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), options: null }]).filter((option) => option.modelName === "Fictional Large");
+    const [large] = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing() }]).filter((option) => option.modelName === "Fictional Large");
 
     expect(large !== undefined && matchesSearch(large, "anna large")).toBe(true);
     expect(large !== undefined && matchesSearch(large, "small")).toBe(false);

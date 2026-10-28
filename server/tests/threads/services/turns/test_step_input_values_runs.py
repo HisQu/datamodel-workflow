@@ -219,7 +219,8 @@ async def test_a_value_the_start_gives_a_step_reaches_it_when_it_runs(world: Wor
 
     loaded, _ = await _started(world, {"comment.note": NOTE})
     thread_id = loaded.thread.thread_id
-    (plan,) = await world.threads.reads.step_plans(thread_id)
+    (planned,) = await world.threads.reads.step_plans(thread_id)
+    plan = planned.plan
     (note,) = plan.inputs
     assert (note.source, note.value) == (ValueSource.RUN_VALUE, NOTE)
     assert plan.ready
@@ -227,7 +228,7 @@ async def test_a_value_the_start_gives_a_step_reaches_it_when_it_runs(world: Wor
     (drafted,) = await world.threads.reads.step_plans(
         thread_id, step_key="comment", values={"note": "A changed fictional note."}
     )
-    assert drafted.inputs[0].value == "A changed fictional note."
+    assert drafted.plan.inputs[0].value == "A changed fictional note."
 
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)

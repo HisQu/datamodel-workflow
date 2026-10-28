@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort } from "../../../api/connectorStatus";
-import type { RouteOption } from "../../../api/threads/routeOptions";
+import type { RouteOptionListing } from "../../../api/threads/routeOptions";
 import type { StarredLlm } from "../../../api/userPreferencesApi";
 import { routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
 
@@ -32,14 +32,18 @@ export interface LlmOption {
   readonly efforts: readonly OfferedEffort[];
 }
 
-/** One PC's routes, and the server's route options for them: `null` before its answer. */
+/** One PC's latest report, and the server's route options for its routes, read together (`useLlmChoices`). */
 export interface ConnectorOptions {
   readonly connector: ListedConnector;
-  readonly options: readonly RouteOption[] | null;
+  readonly listing: RouteOptionListing;
 }
 
-export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption[] {
-  return connectors.flatMap(({ connector, options }) =>
+/**
+ * `withoutReplyTools`: the Thread's reply tools are only the defaults, which come off a route
+ * without tools, so reply turns don't need them there (as `routeFitOf` says).
+ */
+export function llmOptionsOf(connectors: readonly ConnectorOptions[], withoutReplyTools = false): LlmOption[] {
+  return connectors.flatMap(({ connector, listing }) =>
     routeChoicesOf(connector).flatMap((choice) => {
       const group = `${connector.device.label} › ${choice.title}`;
       const agent = choice.kind === "agent" ? connector.status.agents.find((candidate) => candidate.agentId === choice.id) : undefined;
@@ -53,7 +57,7 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption
         defaultModelName: modelId === null ? modelNameOf(choice, agent?.defaultModelId ?? null) : null,
         star: modelId === null ? null : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
         unavailableBecause: choice.unavailableBecause,
-        fit: routeFitOf(options, route),
+        fit: routeFitOf(listing.options, route, withoutReplyTools),
         efforts: agent?.reasoningEfforts ?? [],
       });
       const models = choice.models.map((model) =>

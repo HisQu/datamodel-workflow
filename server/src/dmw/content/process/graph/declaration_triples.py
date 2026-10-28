@@ -20,6 +20,11 @@ only `dmwp:hasSlot`, and a Workflow's export loop the export's type, key and dat
 binding input is a `wfdesc:hasInput` but not a `dmwp:hasSlot`: that is a slot's, whose
 required ones a Workflow must wire (PG-3, VR-4).
 
+An agent step's execution slot (`runs_with`, F106) is no input: the step
+`dmwp:requiresCapability` each requirement, a `dmwp:CapabilityRequirement` with its
+capability key (`schema:propertyID`) and the value it must equal (`schema:value`) or its least
+value (`schema:minValue`). Which route it runs with is the Thread's, never the version's.
+
 A tool, item or built-in, gives its interface the same way (`tool_statements`): each input
 with the types of its stored short names, each parameter's contract, each output.
 
@@ -31,6 +36,7 @@ written with the content version (`process_graph.py`).
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 from dmw.content.process.datatypes.base_types import parameter_base
 from dmw.content.process.datatypes.type_refs import TypeRef
@@ -39,6 +45,7 @@ from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import (
@@ -71,6 +78,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+    from dmw.content.process.declarations.step_declarations import RunsWith
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.process.steps import StepDefinition
@@ -118,6 +126,23 @@ def declaration_statements(
             parameter, output.name, output.produces, identified=not outputs_are_exports
         )
         yield parameter, SCHEMA["position"], integer_literal(position)
+
+
+def runs_with_statements(subject: Iri, runs_with: RunsWith | None) -> Iterator[Statement]:
+    """What the agent step `subject` needs of the LLM it runs with; nothing for other steps."""
+    for requirement in () if runs_with is None else runs_with.requirements:
+        node = subject.child("requirements", quote(requirement.capability, safe=""))
+        yield subject, DMWP.term("requiresCapability"), node
+        yield node, RDF_TYPE, DMWP.term("CapabilityRequirement")
+        yield node, SCHEMA["propertyID"], Literal(requirement.capability)
+        if isinstance(requirement, AtLeastRequirement):
+            yield node, SCHEMA["minValue"], integer_literal(requirement.at_least)
+        elif isinstance(requirement.equals, bool):
+            yield node, SCHEMA["value"], boolean_literal(requirement.equals)
+        elif isinstance(requirement.equals, int):
+            yield node, SCHEMA["value"], integer_literal(requirement.equals)
+        else:
+            yield node, SCHEMA["value"], Literal(requirement.equals)
 
 
 def tool_statements(
