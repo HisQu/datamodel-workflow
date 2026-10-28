@@ -1354,3 +1354,10 @@ releases stay the only way changes reach installations; this amends ADR-0037 D7 
 On Terra's role (29 Oct, night), after Terra ran in-app review flows on the round-B stack:
 
 > And reminder: Terra not for review overall, only with VERY clear isntructions for COmputeruse only to test in app workflows working as intended, and with the instruction to be design critical and question it, even if it questions it ofc, you have the last say and can reasonable explain how thigns work and that existing design patterns are grounded in spec or industry standard
+
+Right after, on which models test and which models build, and on the orchestrator's own queue:
+
+> testing and using the tool are two different things:
+> testing can be done with terra and luna
+> If you use the tool yourself to develop more DMW stuff use Claude Opus 5.5 or Sonnet 5.5 depending on the difficulty
+> you own queue is filling up, you might want to take them all together so you can sort it yourself and see where the bottleneck is, maybe route another orchestrator, as long as you think you have smaller parallelizable tasks you can let the suborchestrator orchestrate
