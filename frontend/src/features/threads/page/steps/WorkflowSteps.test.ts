@@ -117,5 +117,12 @@ it("runs a step a run skipped again, as a done one (PC-4)", async () => {
 it("runs a step a run skipped from its row, also while a person step waits (Sol S4)", async () => {
   await show({ assess: "skipped", review: "in_progress", merge: "not_due" }, { stepKey: "review", position: 2, state: "waitingForYou" });
   await click(button("threads.current.run")[0]);
-  expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess");
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess", {});
+});
+
+it("runs a skipped step with the values typed in its row (Sol N1)", async () => {
+  typed.values = { note: "Fictional note" };
+  await show({ assess: "skipped", review: "in_progress" }, { stepKey: "review", position: 2, state: "waitingForYou" });
+  await click(button("threads.current.run")[0]);
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess", { note: "Fictional note" });
 });
