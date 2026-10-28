@@ -4,18 +4,20 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ProviderCards from "../providers/ProviderCards";
-import SetUpMyPcButton from "../setup/SetUpMyPcButton";
+import ConnectSteps from "../setup/ConnectSteps";
 import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
 import { pcConnectorsOf } from "../setup/setupProgress";
 import ConnectorPcLine from "./ConnectorPcLine";
+import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 import HelpArticleLink from "../../help/HelpArticleLink";
 
 /**
- * `/profile/connectors` (F46, F49, F78): status first. With no PC yet, only "Set up my PC";
- * otherwise each PC on one line, with its details on request, then one card per provider with
- * its action, and "Connect another PC" last. What a connector does is the help article ("?").
+ * `/profile/connectors` (F46, F49, F78, F86): whether this PC is connected comes first. With no
+ * PC yet, the steps that connect it; otherwise this PC on one line, or each PC when there are
+ * several, with details on request, then one card per provider with its action, and "Connect
+ * another PC" last. What a connector does is the help article ("?").
  */
 export default function ConnectorsPage() {
   const { t } = useTranslation();
@@ -41,14 +43,18 @@ function ConnectorsOverview({ connectors, onRevoked }: { connectors: readonly Li
   return (
     <>
       {pcs.length > 0 ? null : (
-        <section className="app-card space-y-3 p-4" aria-labelledby="connector-status">
-          <h2 id="connector-status" className="app-title text-base font-semibold">{t("connectors.list.noPc")}</h2>
-          <SetUpMyPcButton />
+        <section className="app-card space-y-4 p-4" aria-label={t("connectors.list.noPc")}>
+          <EmptyState>{t("connectors.list.noPc")}</EmptyState>
+          <ConnectSteps />
         </section>
       )}
       {active.length === 0 ? null : (
+        // One PC is this PC (F78); a list only when there really are several (F86). A server
+        // host a key-use grant paired is not a PC, so it never reads as this one.
         <section className="space-y-2" aria-labelledby="connector-pcs">
-          <h2 id="connector-pcs" className="app-label text-sm">{t("connectors.list.pcsTitle", { count: active.length })}</h2>
+          <h2 id="connector-pcs" className="app-label text-sm">
+            {t(active.length === 1 && pcs.length === 1 ? "connectors.list.thisPc" : "connectors.list.yourPcs")}
+          </h2>
           <ul className="space-y-2">
             {active.map((connector) => <ConnectorPcLine key={connector.connectorId} connector={connector} onRevoked={onRevoked} />)}
           </ul>

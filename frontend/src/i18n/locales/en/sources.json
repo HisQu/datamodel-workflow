@@ -28,6 +28,7 @@
   "corpus": {
     "allHidden": "All corpora are hidden. Tick one to list its documents.",
     "latest": "Latest version",
+    "latestLabelled": "Latest version {{version}}",
     "shown": "Corpora in the list"
   },
   "document": {

@@ -1,4 +1,8 @@
 {
+  "appOutdated": {
+    "message": "Laden Sie die Seite neu, um mit der neuen Version weiterzuarbeiten.",
+    "title": "DMW wurde aktualisiert"
+  },
   "featureUnavailable": {
     "message": "Das kommt mit Meilenstein {{milestone}}.",
     "title": "Noch nicht verfügbar",
@@ -300,6 +304,7 @@
     }
   },
   "referenceLabel": "Referenz {{requestId}}",
+  "reload": "Neu laden",
   "reportThis": "Dieses Problem melden",
   "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
   "retry": "Erneut versuchen",

@@ -5,6 +5,8 @@
     "preferences": "Personal preferences",
     "profile": "Profile and account"
   },
+  "back": "Back",
+  "backKey": "Back (Esc)",
   "closeSidebar": "Close sidebar",
   "column": {"hide": "Hide {{column}}", "show": "Show {{column}}"},
   "openSidebar": "Open sidebar",

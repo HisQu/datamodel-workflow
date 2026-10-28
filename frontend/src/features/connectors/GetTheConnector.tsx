@@ -18,23 +18,21 @@ const APP_LINK_WAIT_MILLISECONDS = 2_000;
 
 /**
  * Getting the connector without a console (F47, O-5): the installer for this browser's system
- * from this server's release channel, then "Connect this PC", which the installed app answers.
- * The SHA-256 is shown beside it (trust on first use, CI-9), and the one warning an unsigned
- * build meets on that system. Without a release, the administrator is the way (D-03).
+ * from this server's release channel (`threads.connector_hub.release_folder`, its links on the
+ * server's public address). The SHA-256 is shown beside it (trust on first use, CI-9), and the
+ * one warning an unsigned build meets on that system. Without a release, the administrator is
+ * the way (D-03).
  */
 export default function GetTheConnector() {
   const { t } = useTranslation();
   const loadDownloads = useCallback((signal: AbortSignal) => readConnectorDownloads(signal), []);
-  const loadAddress = useCallback((signal: AbortSignal) => readConnectorServerAddress(signal), []);
   const downloads = useLoad(loadDownloads).state;
-  const address = useLoad(loadAddress).state;
   if (downloads.status !== "loaded") return null;
   const { version } = downloads.value;
   const offered = downloads.value.downloads;
   const system = browserSystem(navigator.userAgent);
   const chosen = downloadFor(offered, system);
   const others = offered.filter((download) => download !== chosen);
-  const origin = address.status === "loaded" ? address.value : null;
 
   if (version === null || offered.length === 0) {
     return <p className="app-text-muted text-sm">{t("connectors.download.none")}</p>;
@@ -63,11 +61,6 @@ export default function GetTheConnector() {
           ))}
         </p>
       )}
-      {origin === null ? null : (
-        <div className="space-y-1">
-          <ConnectThisPc origin={origin} />
-        </div>
-      )}
     </div>
   );
 }
@@ -76,9 +69,15 @@ export default function GetTheConnector() {
  * Before pairing, no connection to the PC exists to ask through (F85), so "Connect this PC"
  * tries the app's link. Whether an app answered can't be known; a page that keeps the focus
  * for two seconds only adds the other ways, as Zoom, Slack and Teams do. It never claims the
- * app is there.
+ * app is there. Without a server address to pair with, there is nothing to offer.
  */
-function ConnectThisPc({ origin }: { origin: string }) {
+export function ConnectThisPc() {
+  const loadAddress = useCallback((signal: AbortSignal) => readConnectorServerAddress(signal), []);
+  const address = useLoad(loadAddress).state;
+  return address.status === "loaded" && address.value !== null ? <ConnectThisPcButton origin={address.value} /> : null;
+}
+
+function ConnectThisPcButton({ origin }: { origin: string }) {
   const { t } = useTranslation();
   const [nothingOpened, setNothingOpened] = useState(false);
   const waiting = useRef<number | null>(null);

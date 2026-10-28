@@ -4,10 +4,9 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ConnectorExplanation from "../ConnectorExplanation";
-import GetTheConnector from "../GetTheConnector";
 import CommandLine from "../CommandLine";
-import PairCommand from "../PairCommand";
 import ProviderCards from "../providers/ProviderCards";
+import ConnectSteps from "./ConnectSteps";
 import { pcConnectorsOf } from "./setupProgress";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 
@@ -45,17 +44,7 @@ export function PairStep({ waiting }: { waiting: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-4">
-      <section className="space-y-2">
-        <h3 className="app-title text-sm font-semibold">{t("connectors.setup.get.title")}</h3>
-        <GetTheConnector />
-      </section>
-      <section className="space-y-2">
-        <h3 className="app-title text-sm font-semibold">{t("connectors.setup.pair.title")}</h3>
-        <p className="app-text text-sm">{t("connectors.setup.pair.body")}</p>
-        <ButtonLink to={appPaths.connectorPairing()} size="xs">{t("connectors.list.enterCode")}</ButtonLink>
-        <p className="app-help-text text-xs">{t("connectors.setup.orCommand")}</p>
-        <PairCommand />
-      </section>
+      <ConnectSteps />
       {waiting ? <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p> : null}
     </div>
   );

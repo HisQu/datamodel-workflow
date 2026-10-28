@@ -21,6 +21,7 @@ import OpenDocumentForm from "./OpenDocumentForm";
 import { useDocumentList } from "./useDocumentList";
 import { useDocumentNavigation } from "./useDocumentNavigation";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { labelOf, useVersionLabels } from "../../versions/labels/useVersionLabels";
 
 const NO_CORPORA: readonly CorpusSummary[] = [];
 
@@ -93,6 +94,25 @@ export default function SourcesSidebar() {
   );
 }
 
+/**
+ * The corpus's latest version by its label, "Latest version 1.2.0" (F77, F92; ADR-0033: a corpus
+ * labels itself), never by its ID. Until the label is read, or without one, "Latest version"
+ * alone. The exact reference is for citing, behind the copy button.
+ */
+function LatestCorpusVersion({ corpus }: { corpus: CorpusSummary }) {
+  const { t } = useTranslation();
+  const projectId = useProjects().selectedProjectId ?? "";
+  const reference = formatCollectionVersionRef(corpus.latestVersion);
+  const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: projectId === "" ? [] : [reference] });
+  const label = labelOf(labels, reference);
+  return (
+    <p className="app-text-muted flex items-center gap-1 px-1 text-xs">
+      {label === null ? t("sources.corpus.latest") : t("sources.corpus.latestLabelled", { version: label.version })}
+      <CopyReference value={reference} />
+    </p>
+  );
+}
+
 /** The document this pane shows, from its address. */
 function useSelectedDocumentId(): string | null {
   const documentMatch = useMatch(ROUTE_PATTERNS.sourceDocument);
@@ -133,10 +153,7 @@ function CorpusDocuments({ corpus, navigationSlot, onHoldsOpenDocument }: Corpus
     <section className="space-y-4" aria-label={corpus.name} onClickCapture={() => { selectCorpus(corpus.corpusId); }}>
       <div className="space-y-1">
         <p className="app-title px-1 text-sm font-semibold">{corpus.name}</p>
-        <p className="app-text-muted flex items-center gap-1 px-1 text-xs">
-          {t("sources.corpus.latest")}
-          <CopyReference value={formatCollectionVersionRef(corpus.latestVersion)} />
-        </p>
+        <LatestCorpusVersion corpus={corpus} />
       </div>
       <RenderInSlot slot={navigationSlot}>
         <DocumentNavigationControls navigation={navigation} enabled={listAvailable && list.totalDocumentCount > 0} />

@@ -45,9 +45,10 @@ import ThreadPreparationPage from "../features/threads/prepare/ThreadPreparation
 import WorkflowPage from "../features/workflows/page/WorkflowPage";
 import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
 import AppShell from "../shell/AppShell";
+import { asDetour } from "../shell/detour/detourRoutes";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
-import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
+import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import PaneRedirect from "./PaneRedirect";
@@ -106,7 +107,7 @@ export const APP_ROUTES: RouteObject[] = [
                   // The regests prototype moved to Documents, as a project's presentation of a document (P-07).
                   { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
                   { path: ROUTE_PATTERNS.formerReleases, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
-                  { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: asDetour(helpHandle("ontology")) },
                 ],
               },
               // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
@@ -126,12 +127,13 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
               // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
               { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
-              { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: helpHandle("reviews") },
+              { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
               { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
-              { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
               { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
               {
                 element: <ProfileLayout />,
+                handle: asDetour({}),
                 children: [
                   { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
                   { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
@@ -140,6 +142,7 @@ export const APP_ROUTES: RouteObject[] = [
               },
               {
                 element: <AdministrationLayout />,
+                handle: asDetour({}),
                 children: [
                   { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
@@ -148,9 +151,9 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
                 ],
               },
-              { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },
-              { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: helpHandle("profile") },
-              { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: helpHandle("connectors") },
+              { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: asDetour(helpHandle("connectors")) },
+              { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile"), appPaths.profile()) },
+              { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: asDetour(helpHandle("connectors")) },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

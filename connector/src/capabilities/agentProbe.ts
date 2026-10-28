@@ -111,6 +111,9 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
       const deadline = options.initializeTimeoutMilliseconds;
       const session = await withTimeout(connection.newSession({ cwd: folder, mcpServers: [] }), deadline, () => new Error("session/new timed out"));
       await withTimeout(connection.closeSession(session.sessionId), deadline, () => new Error("session/close timed out")).catch(() => undefined);
+      // An open session doesn't prove a login: an agent may open it signed out and refuse only
+      // the turn. Where the agent reports its login itself, its answer decides (F86).
+      if ((await connection.reportsNoLogin(deadline)) === true) return { kind: "not_logged_in" };
       return { kind: "observed", configOptions: session.configOptions ?? [] };
     } catch (error) {
       if (isAuthenticationRequired(error)) return { kind: "not_logged_in" };

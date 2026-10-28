@@ -34,9 +34,8 @@ export default function ProviderCards({ connectors }: { connectors: readonly Lis
 
 function ProviderCardItem({ card }: { card: ProviderCard }) {
   const { t } = useTranslation();
-  const severalPcs = card.pcs.length > 1;
   // The state says what is missing; only a provider that fails needs the connector's own words.
-  const problem = card.state === "not_working" ? card.pcs.find((pc) => pc.problem !== null)?.problem ?? null : null;
+  const problem = card.pcs.find((pc) => pc.state === "not_working" && pc.problem !== null)?.problem ?? null;
   return (
     <li className="app-card flex flex-col gap-2 p-3" aria-label={card.name}>
       <div className="flex items-start justify-between gap-2">
@@ -49,12 +48,16 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
               .join(" · ")}
           </p>
         </div>
-        <Chip tone={STATE_TONES[card.state]} className="shrink-0">{t(`connectors.providers.states.${card.state}`)}</Chip>
+        {card.state === null ? null : <StateChip state={card.state} />}
       </div>
-      {severalPcs ? (
-        <ul className="app-text-muted space-y-0.5 text-xs">
+      {/* Its PCs differ (F86): each says its own state; no badge speaks for all of them. */}
+      {card.state === null ? (
+        <ul className="space-y-1 text-xs" aria-label={t("connectors.providers.perPc")}>
           {card.pcs.map((pc) => (
-            <li key={pc.connectorId}>{t("connectors.providers.onPc", { pc: pc.pcLabel, state: t(`connectors.providers.states.${pc.state}`) })}</li>
+            <li key={pc.connectorId} className="flex items-center justify-between gap-2">
+              <span className="app-text min-w-0 truncate">{pc.pcLabel}</span>
+              <StateChip state={pc.state} />
+            </li>
           ))}
         </ul>
       ) : null}
@@ -62,6 +65,11 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
       <ConnectAction card={card} />
     </li>
   );
+}
+
+function StateChip({ state }: { state: ProviderState }) {
+  const { t } = useTranslation();
+  return <Chip tone={STATE_TONES[state]} className="shrink-0">{t(`connectors.providers.states.${state}`)}</Chip>;
 }
 
 /**

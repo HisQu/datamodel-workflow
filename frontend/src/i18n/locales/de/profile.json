@@ -17,7 +17,6 @@
   },
   "connections": {
     "callback": {
-      "back": "Zurück zu Ihrem Profil",
       "denied": "Nichts wurde verbunden: Die Freigabe wurde abgebrochen oder kam nicht vollständig zurück.",
       "title": "Verbinden",
       "working": "Die Verbindung wird abgeschlossen …"

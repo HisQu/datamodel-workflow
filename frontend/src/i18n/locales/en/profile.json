@@ -17,7 +17,6 @@
   },
   "connections": {
     "callback": {
-      "back": "Back to your profile",
       "denied": "Nothing was connected: the authorization was cancelled or did not come back complete.",
       "title": "Connecting",
       "working": "Finishing the connection…"

@@ -28,6 +28,7 @@
   "corpus": {
     "allHidden": "Alle Korpora sind ausgeblendet. Haken Sie eines an, um seine Dokumente aufzulisten.",
     "latest": "Neueste Version",
+    "latestLabelled": "Neueste Version {{version}}",
     "shown": "Korpora in der Liste"
   },
   "document": {

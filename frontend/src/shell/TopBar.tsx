@@ -1,6 +1,7 @@
 import { ArrowsRightLeftIcon, ViewColumnsIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
+import NewerBuildNotice from "../serverStatus/NewerBuildNotice";
 import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
 import AccountMenu from "./AccountMenu";
@@ -46,6 +47,7 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
         ) : null}
       </div>
       <div className="flex min-w-max flex-1 basis-0 items-center justify-end">
+        <NewerBuildNotice className="mr-1" />
         <ConnectionIndicator className="mr-1" />
         <HelpMenu className="mr-1" />
         <AccountMenu className="mr-3" />

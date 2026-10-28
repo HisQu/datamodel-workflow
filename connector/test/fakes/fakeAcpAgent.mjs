@@ -152,12 +152,18 @@ agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.initialize, (context) => {
     remember("initialize", context.params);
     remember("environmentNames", Object.keys(process.env).sort());
+    // `auth_status_none` and `auth_status_signed_in`: like Claude's adapter, the agent announces
+    // the `authStatus` extension, opens sessions either way, and pushes its login after
+    // `initialize`, from a check of its own that nothing waits for.
+    const authStatus = scenario === "auth_status_none" ? { kind: "none", label: "Not logged in" } : scenario === "auth_status_signed_in" ? { kind: "subscription", label: "Fake plan" } : null;
+    if (authStatus !== null) setTimeout(() => { void context.client.notify("_auth/status_update", { authStatus }); }, 100);
     return {
       protocolVersion: PROTOCOL_VERSION,
       agentInfo: { name: "fake-agent", title: "Fake agent", version: "0.0.1" },
       agentCapabilities: {
         promptCapabilities: { image: false, audio: false, embeddedContext: true },
         mcpCapabilities: { http: scenario !== "stdio_mcp", sse: false },
+        ...(authStatus === null ? {} : { _meta: { authStatus: {} } }),
       },
       authMethods: authMethodsFor(context.params.clientCapabilities),
     };

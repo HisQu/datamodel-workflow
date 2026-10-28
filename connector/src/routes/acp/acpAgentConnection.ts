@@ -29,6 +29,43 @@ export interface SessionHandlers {
 const clientInformation = { name: "dmw-connector", title: "DMW connector" } as const;
 
 /**
+ * The `authStatus` extension: an agent that announces it in `initialize`
+ * (`agentCapabilities._meta.authStatus`) pushes which login it uses on this notification, and
+ * `kind: "none"` when it knows it has none. Claude's adapter opens sessions while signed out
+ * and refuses only the turn, so this is its one answer before a turn.
+ */
+const AUTH_STATUS_UPDATE = "_auth/status_update";
+
+function authStatusKindOf(params: unknown): string | null {
+  const status = typeof params === "object" && params !== null ? (params as Record<string, unknown>)["authStatus"] : null;
+  const kind = typeof status === "object" && status !== null ? (status as Record<string, unknown>)["kind"] : null;
+  return typeof kind === "string" ? kind : null;
+}
+
+/** The agent's latest login report, and who waits for the first one. */
+class AuthStatusReports {
+  kind: string | null = null;
+  private readonly waiting = new Set<() => void>();
+
+  receive(kind: string | null): void {
+    if (kind === null) return;
+    this.kind = kind;
+    for (const wake of this.waiting) wake();
+    this.waiting.clear();
+  }
+
+  /** Resolves once a report arrived, or after `milliseconds` without one. */
+  async first(milliseconds: number): Promise<void> {
+    if (this.kind !== null) return;
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => { this.waiting.delete(wake); resolve(); }, milliseconds);
+      const wake = () => { clearTimeout(timer); resolve(); };
+      this.waiting.add(wake);
+    });
+  }
+}
+
+/**
  * One adapter process and its ACP connection (one per session, so crashes stay contained,
  * CN-5). The connector offers no client file system and no terminal: the agent only gets
  * what it does itself, subject to the permission answers.
@@ -48,6 +85,7 @@ export class AcpAgentConnection {
      * attached or not (R3-3). The session's own, for its whole life.
      */
     private readonly configBySession: Map<string, readonly SessionConfigOption[]>,
+    private readonly authStatus: AuthStatusReports,
   ) {
     void waitForExit(child).then(() => {
       this.exitedFlag = true;
@@ -73,6 +111,7 @@ export class AcpAgentConnection {
     });
     const handlersBySession = new Map<string, SessionHandlers>();
     const configBySession = new Map<string, readonly SessionConfigOption[]>();
+    const authStatus = new AuthStatusReports();
     const stream = ndJsonStream(
       Writable.toWeb(child.stdin) as WritableStream<Uint8Array>,
       Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
@@ -89,6 +128,7 @@ export class AcpAgentConnection {
         if (handlers === undefined) return { outcome: { outcome: "cancelled" } };
         return handlers.onPermissionRequest(context.params, context.signal);
       })
+      .onNotification(AUTH_STATUS_UPDATE, authStatusKindOf, (context) => { authStatus.receive(context.params); })
       .connect(stream);
     try {
       const initializeResponse = await withTimeout(
@@ -107,7 +147,7 @@ export class AcpAgentConnection {
         initializeTimeoutMilliseconds,
         () => new Error("The agent did not answer initialize in time."),
       );
-      return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession, configBySession);
+      return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession, configBySession, authStatus);
     } catch (error) {
       connection.close(error);
       await killProcessTree(child);
@@ -126,6 +166,18 @@ export class AcpAgentConnection {
   get supportsSessionClose(): boolean {
     return this.initializeResponse.agentCapabilities?.sessionCapabilities?.close !== undefined &&
       this.initializeResponse.agentCapabilities.sessionCapabilities.close !== null;
+  }
+
+  /**
+   * Whether the agent says it has no login, in its own `authStatus` report: `true` for
+   * `kind: "none"`, `false` for any login it names, `null` when it announced no such report
+   * or sent none within `milliseconds` (then nothing is claimed either way).
+   */
+  async reportsNoLogin(milliseconds: number): Promise<boolean | null> {
+    const announced = this.initializeResponse.agentCapabilities?._meta?.["authStatus"];
+    if (announced === undefined || announced === null) return null;
+    await this.authStatus.first(milliseconds);
+    return this.authStatus.kind === null ? null : this.authStatus.kind === "none";
   }
 
   async newSession(request: NewSessionRequest): Promise<NewSessionResponse> {

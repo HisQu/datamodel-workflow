@@ -11,6 +11,7 @@ import ProjectProvider from "../projects/ProjectProvider";
 import ResizableSplitPane from "../ui/layout/ResizableSplitPane";
 import { classNames } from "../ui/styles/classNames";
 import { sidebarSectionOfPath } from "./appSections";
+import DetourBack from "./detour/DetourBack";
 import Sidebar from "./Sidebar";
 import { useSidebarOpen } from "./sidebarLayout";
 import TopBar from "./TopBar";
@@ -154,6 +155,8 @@ function PaneLayout({ inSidePane, sidebarAllowed, onActivate }: PaneLayoutProps)
       {section === null || !sidebarAllowed ? null : <Sidebar open={sidebarOpen} section={section} onOpenChange={setSidebarOpen} />}
       <main className="app-main min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
         <PaneSidebarContext.Provider value={paneSidebar}>
+          {/* One back control for every detour page, in the frame rather than per page (F87, F80). */}
+          <DetourBack />
           <Outlet />
         </PaneSidebarContext.Provider>
       </main>
