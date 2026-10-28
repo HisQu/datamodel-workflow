@@ -1,0 +1,8 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000047",
+  "payload": {"section": "agents"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:05:00.000Z",
+  "type": "page.open"
+}

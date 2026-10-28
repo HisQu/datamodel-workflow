@@ -1022,6 +1022,10 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   `pages/1`) come from the server.
 - The browser is the system's default, or the one the `BROWSER` variable names, as Vite and
   xdg-open read it (a `.js` script runs with the connector's Node.js).
+- The `agents` section holds each agent's sign-in and, for Claude Code and Codex, the choice
+  of the bundled program or the person's own install, with its download (C-3, C-5). So
+  **Set up on ‹PC›** and **Sign in on ‹PC›** finish an agent's setup from the web app while
+  the PC is online; there is no separate setup section, so the choice keeps one place.
 - Opening the page approves nothing: tool approval stays on the page itself (D38).
 - Before pairing there is no connection to ask through, so **Connect this PC** beside a
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
