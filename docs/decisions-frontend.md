@@ -2336,6 +2336,44 @@ yet leaves the fix to the user, who has to know about a hard reload. Web apps co
 own build with the server's and offer "A new version is available, reload" instead of failing. How DMW
 does it is the orchestrator's design. Anyone using DMW across an update meets this, not only the demo.
 
+## F90 · Tabs and docking like VS Code, instead of two panes
+
+**His question (28 Oct, afternoon).** How much work would it be to replace the split view with "a full tab
+based internal design where you can jsut drag and drop tabs like in vs code and have multiple open of each
+kind at the same time as you wish and combine them in split views of any sort", and is there a component
+"easy to integrate and also jump off of again"?
+[His words](sources/johannes-intent-2026-10-27-frontend.md#tabs-and-docking-like-vs-code-instead-of-the-split-view-f90)
+**What exists (WA-10, accepted 27 Oct, F34).**
+- One workspace owner, `frontend/src/shell/workspace/` (about 1,000 lines with tests), places every page.
+  Features call only its public module: `open(route, { placement })`, `split.open/close/swap`,
+  `usePaneQuery()` (`docs/components/web-app.md:353`).
+- Two panes: the main pane is the address, the second is `?split=`, a same-origin frame. The frame exists
+  for "one router per page, window-wide keys, overlays" (WA-2).
+**The good news:** the seam is in place. A docking layout replaces the owner's inside and widens its API
+(`placement: "new tab" | "to the side"`); the 64 routes stay as they are.
+**Where the work is (counted at `5ee96f25`):**
+- **One router per panel.** 58 files read the address through React Router. Many panels at once mean
+  either a frame per panel (it works today, but each frame loads the whole app: memory per tab, against
+  `native-low-memory`; not measured) or a router per panel in one page, where window-wide keys (5 files),
+  dialogs and draft guards must be scoped to their panel.
+- **The address.** A URL can't hold an arbitrary layout. Leading apps save the layout per user and keep
+  links pointing to one thing, which opens as a tab.
+- **Decisions that change:** WA-10's two panes, F22's L/R section marks, F42's "Open in split view?"
+  question, narrow screens, and the top bar's sections becoming "open a tab of this kind".
+**Components (from the companion's knowledge as of mid-2026; licences, maintenance and React 19 support to
+be verified before choosing):**
+- **dockview:** MIT, no dependencies, React bindings. VS Code-style tab groups, drag and drop, splits,
+  floating and pop-out groups, and the layout saved and restored as JSON. The closest to his ask.
+- **FlexLayout** (`flexlayout-react`): MIT, mature. Tab sets, drag and drop, splits, borders, pop-outs,
+  a JSON model.
+- **rc-dock** (Apache-2.0) and **Golden Layout 2** (MIT, slower upkeep): the same idea, less React-native.
+- **allotment** (VS Code's split view) and **react-mosaic** (tiling) do splits without full tab docking.
+**Easy to leave again.** Keep the library behind the workspace owner, as WA-10 already requires, and keep
+DMW's own layout model (panels as app routes, in a tree), translated to the library's JSON in one private
+adapter. Swapping libraries then means rewriting that adapter only. No feature imports the library.
+**Status:** a question with evidence; how and whether to do it is the orchestrator's design, and replacing
+WA-10's two panes needs Johannes's go.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

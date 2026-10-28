@@ -1382,6 +1382,12 @@ On F87 (the profile pages have no back link):
 > Consistant navigation on that part goes a long way here, and we might have some consistant space to put it on the top left of the page?
 > What do you suggest based on idustry leading design ways of other apps
 
+## Tabs and docking like VS Code instead of the split view (F90)
+
+With a screenshot of the top bar (Documents, Threads, Workflows, Data model and the split-view button):
+
+> how much work would it be to replace this current split view design with a full tab based internal design where you can jsut drag and drop tabs like in vs code and have multiple open of each kind at the same time as you wish and combine them in split views of any sort? is there a component taht could do that for us that is easy to integrate and also jump off of again?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
