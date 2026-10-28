@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent
-from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
+from dmw.content.public.project import (
+    ExpectedViolation,
+    FewShotExampleContent,
+    OntologyModuleContent,
+)
 from dmw.kernel.refs import VersionRef
 from tests.threads.frozen_scopes.test_source_inputs import selector
 from tests.threads.process_support import Proposal
@@ -44,6 +48,37 @@ async def test_examples_using_a_retired_term_drop_out(processes_world: World) ->
     await proposal.add(OntologyModuleContent(kind="ontology_module", name="Terms", turtle=MODEL))
     await proposal.add(_example("Lantern", "Lantern"))
     await proposal.add(_example("Torch", "Torch"))
+    version = await proposal.merge()
+    bindings = world.bindings.model_copy(update={"content_version": str(version)})
+
+    items = await world.threads.source_inputs.freeze(
+        selector({"items": {"kind": "few_shot_example", "filter": {"tags": ["fictional"]}}}),
+        bindings,
+    )
+    page = await world.threads.source_inputs.page(items, offset=0, limit=10)
+    texts = await world.threads.source_inputs.texts(items, tuple(u.unit for u in page.units))
+    assert [unit.text for unit in texts.units] == ["A fictional lantern."]
+
+
+async def test_test_data_that_must_fail_is_never_a_candidate(processes_world: World) -> None:
+    # Spec: X-05: test data that must fail is wrong on purpose, so no step learns from it;
+    # test data that must conform still teaches.
+    world = processes_world
+    proposal = Proposal(world)
+    await proposal.add(OntologyModuleContent(kind="ontology_module", name="Terms", turtle=MODEL))
+    conforming = _example("Lantern", "Lantern").model_copy(update={"expected_violations": ()})
+    await proposal.add(conforming)
+    await proposal.add(
+        _example("Broken lantern", "Lantern").model_copy(
+            update={
+                "expected_violations": (
+                    ExpectedViolation(
+                        focus="<urn:fictional:thing>", rule="sh:MinCountConstraintComponent"
+                    ),
+                )
+            }
+        )
+    )
     version = await proposal.merge()
     bindings = world.bindings.model_copy(update={"content_version": str(version)})
 

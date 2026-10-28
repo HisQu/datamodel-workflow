@@ -180,17 +180,19 @@ def _term_card(term: OntologyTerm, level: int) -> str:
 
 
 def competency_question_levels(
-    questions: Sequence[CompetencyQuestionContent], *, include_sparql: bool
+    questions: Sequence[tuple[str, CompetencyQuestionContent]], *, include_sparql: bool
 ) -> tuple[str, ...]:
-    """Level 0 as asked; 1 without SPARQL; 2 only the first questions."""
+    """Each question with its reference; level 0 as asked, with SPARQL its query and what it
+    must give; 1 without them; 2 only the first questions."""
 
-    def render(selected: Sequence[CompetencyQuestionContent], *, sparql: bool) -> str:
+    def render(selected: Sequence[tuple[str, CompetencyQuestionContent]], *, sparql: bool) -> str:
         lines: list[str] = []
-        for index, question in enumerate(selected, start=1):
+        for index, (reference, question) in enumerate(selected, start=1):
             tags = f" (tags: {', '.join(question.tags)})" if question.tags else ""
-            lines.append(f"{index}. {question.question}{tags}")
+            lines.append(f"{index}. {question.question} [{reference}]{tags}")
             if sparql and question.sparql:
                 lines.append(f"   SPARQL: {question.sparql}")
+                lines.append(f"   Expected: {_expected_text(question)}")
         return "\n".join(lines)
 
     return (
@@ -198,6 +200,17 @@ def competency_question_levels(
         render(questions, sparql=False),
         render(questions[:QUESTIONS_KEPT_AT_LAST_LEVEL], sparql=False),
     )
+
+
+def _expected_text(question: CompetencyQuestionContent) -> str:
+    """What the question's check compares, on one line; without it the question is not
+    checked (H-01)."""
+    if question.expected_result is None:
+        return "nothing yet, so the question is not checked"
+    expected = question.expected_result.model_dump_json()
+    if question.test_data is None:
+        return expected
+    return f"{expected} on test data {question.test_data}"
 
 
 def text_unit(reference: str, text: str) -> JsonValue:

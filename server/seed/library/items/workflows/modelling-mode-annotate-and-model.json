@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from one entry: annotate and review it, find term candidates, similar examples and its ontology slice, plan if asked, propose the change, check it, assess if asked.",
+  "description": "Develop the data model from the selected entries: annotate and review them, find candidates, examples and their slice, plan if asked, propose a change for the open questions, check it.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
@@ -18,7 +18,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@bf25b4981849da354b2a034e3959f3ea2ac8edb7"
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@159bbf27050a46e774c80293502b14208c34903d"
     },
     {
       "input_bindings": {
@@ -69,7 +69,7 @@
       "key": "plan",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@37d01144430ab21ca657f43c46ac6b4ecd9bb729"
+      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@8966bb3640592759c17ab9939e5192b3aa6f0e80"
     },
     {
       "input_bindings": {
@@ -84,7 +84,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@361e8450e5e9522508b8ecabc990e06dab4b3a8a"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@90a9f7902a64f0a7dfef9bf079779ec99290dfc5"
     },
     {
       "input_bindings": {

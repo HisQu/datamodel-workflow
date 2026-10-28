@@ -1,7 +1,10 @@
 {
   "derived_from": null,
-  "description": "Turn what the expert wants the model to answer into competency questions, decide which to keep, and run the checks on them.",
-  "exports": {},
+  "description": "Turn what the expert wants answered, and the entries reviewed where the Thread was forked, into questions with expected answers and test data; check; curators review and merge.",
+  "exports": {
+    "merged": {"from_step": "merge", "part": "merged"},
+    "questions": {"from_step": "draft", "part": "result"}
+  },
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bcd4532639",
   "name": "Draft competency questions",
@@ -15,21 +18,13 @@
     },
     {
       "input_bindings": {
+        "evidence": {"from_step": "@fork_point", "part": "result"},
         "request": {"from_step": "describe", "part": "comment"}
       },
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@b85b4fba027134a1e23253ef64d17422ead453b9"
-    },
-    {
-      "input_bindings": {
-        "change_set": {"from_step": "draft", "part": "result"}
-      },
-      "key": "decide",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b0f1c030ac@ae8b807de9745207f6a8a33cc2b5222487ed2dd1"
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@dc7f06b431df768ea506605f6c11c8c2a58c11a2"
     },
     {
       "input_bindings": {
@@ -39,6 +34,24 @@
       "role": "main",
       "start": "automatic",
       "step": "01a15806-d722-75c5-a78e-28b99d10f224@7edc4d34c2f107e232cc3f5097681d76aa4fb2bb"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "draft", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@cdf2f0e67c6f40645e95062372702ed39fa17fe1"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@d8366454e797a7022830f8d66701a7f85cf7d2c3"
     }
   ],
   "structure": {"kind": "sequence"}

@@ -80,10 +80,19 @@
       "source": "selector"
     },
     "plan": {"input": "plan", "source": "input"},
+    "questions": {
+      "selector": {
+        "include_sparql": true,
+        "kind": "competency_questions",
+        "tags": ["model-gap"],
+        "version": 1
+      },
+      "source": "selector"
+    },
     "review_comment": {"input": "review_comment", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@0c602484c8ad72c334b67ffa48fb278d7ef3ab47",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@6f8b0ac86179d2fda3e06253e1f76cfedef3b77a",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

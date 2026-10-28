@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
@@ -317,6 +317,12 @@ class QuestionCard(McpToolSchema):
     tags: list[str]
     sparql: str | None
     example_answer: str | None
+    expected_result: JsonValue
+    """What the query must give for the question to pass; null: it is not checked (H-01)."""
+    inference: str
+    graph: str
+    test_data: str | None
+    """The test data, by item ID, the question is asked over; null: the model's examples."""
 
 
 class QuestionsOutput(McpToolSchema):
@@ -373,6 +379,14 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
                         tags=list(question.tags),
                         sparql=question.sparql if arguments.include_sparql else None,
                         example_answer=question.example_answer,
+                        expected_result=(
+                            question.expected_result.model_dump(mode="json")
+                            if question.expected_result is not None
+                            else None
+                        ),
+                        inference=question.inference.value,
+                        graph=question.graph.value,
+                        test_data=question.test_data,
                     )
                 )
             offset += len(page.items)

@@ -8,6 +8,7 @@
     {"item_id": "01a15f71-83d3-7424-aef1-ababa09ee2cc", "kind": "workflow"},
     {"item_id": "01a17ce3-fdc6-79e5-9ae0-177063041370", "kind": "tool"},
     {"item_id": "01a17ce3-fdc6-7780-9127-71635816de2f", "kind": "step"},
-    {"item_id": "01a17ce3-fdc6-7bf9-b147-62bde778d45c", "kind": "workflow"}
+    {"item_id": "01a17ce3-fdc6-7bf9-b147-62bde778d45c", "kind": "workflow"},
+    {"item_id": "01a15806-d722-75c5-a78e-28b0f1c030ac", "kind": "step"}
   ]
 }
