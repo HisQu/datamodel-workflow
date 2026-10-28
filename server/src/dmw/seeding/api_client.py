@@ -29,6 +29,7 @@ JSON_MEDIA_TYPE: Final = "application/json"
 JSON_LINES_MEDIA_TYPE: Final = "application/x-ndjson"
 _HTTP_NOT_FOUND: Final = 404
 _HTTP_SUCCESS: Final = range(200, 300)
+_CREATED: Final = 201
 DMW_LIBRARY_WAIT_SECONDS: Final = 900.0
 """How long a seed waits for the server to install the DMW library at its start: about
 three minutes on a PC, longer on a busy one."""
@@ -344,12 +345,26 @@ class DmwApiClient:
         client_key: str | None = None,
     ) -> ChangeSetHead:
         """With `client_key`, a retried proposal returns the same change set, which keeps
-        the key with its initial head."""
+        the key with its initial head. Edits that change nothing are refused here."""
+        proposed = self.propose_unless_unchanged(project_id, title, edits, client_key=client_key)
+        if proposed is None:
+            message = f"The change set {title!r} would change nothing."
+            raise SeedingFailedError(message)
+        return proposed
+
+    def propose_unless_unchanged(
+        self, project_id: str, title: str, edits: Sequence[JsonValue], *, client_key: str | None
+    ) -> ChangeSetHead | None:
+        """The proposed change set; `None` when every edit would store what the project
+        holds, so the server opened none (`nothing_to_change`)."""
         body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"
-        return self._call("POST", path, ChangeSetHead, json_body=body)
+        request = self._request("POST", path, json_body=body)
+        response = _successful("POST", path, self.transport.send(request))
+        # 200 instead of 201: `nothing_to_change`, and no change set opened.
+        return _read(ChangeSetHead, response) if response.status == _CREATED else None
 
     def commit_item_edits(
         self,

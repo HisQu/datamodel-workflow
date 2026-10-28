@@ -38,13 +38,22 @@ const readChangeSetId = (body: unknown): string =>
 /** One edit of a commit: create, replace, patch or remove an item (D-8 to D-10). */
 export type ItemEdit = ApiSchema<"ItemEditBody">;
 
-/** Open a change set with the edits as its first commit; returns its ID. */
-export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[]): Promise<string> {
+/** What a proposal did: opened a change set, or found that every edit would store what the
+ * latest version holds, so none opened. */
+export type ProposalOutcome = { readonly kind: "proposed"; readonly changeSetId: string } | { readonly kind: "nothingToChange" };
+
+const readProposalOutcome = (body: unknown): ProposalOutcome =>
+  readObject(body, "proposal")["outcome"] === ("nothing_to_change" satisfies ApiSchema<"NothingToChangeBody">["outcome"])
+    ? { kind: "nothingToChange" }
+    : { kind: "proposed", changeSetId: readChangeSetId(body) };
+
+/** Open a change set with the edits as its first commit, unless they change nothing. */
+export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[]): Promise<ProposalOutcome> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
     body: jsonBody({ title, description: "", edits: [...edits] } satisfies ApiSchema<"ChangeSetProposalBody">),
-    decodeResponse: readChangeSetId,
+    decodeResponse: readProposalOutcome,
   });
 }
 
@@ -58,8 +67,8 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
   });
 }
 
-/** Open a change set with the patches; returns its ID. */
-export function proposeChangeSet(projectId: string, title: string, patches: readonly RdfPatch[]): Promise<string> {
+/** Open a change set with the patches, unless they change nothing. */
+export function proposeChangeSet(projectId: string, title: string, patches: readonly RdfPatch[]): Promise<ProposalOutcome> {
   return proposeItemEdits(projectId, title, patches.map(patchBody));
 }
 

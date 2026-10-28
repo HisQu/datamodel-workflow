@@ -2455,7 +2455,7 @@
             "type": "string"
           },
           "edits": {
-            "description": "Item edits of the first commit; may be empty.",
+            "description": "Item edits of the first commit; edits that change nothing open no change set.",
             "items": {"$ref": "#/components/schemas/ItemEditBody"},
             "title": "Edits",
             "type": "array"
@@ -10100,6 +10100,26 @@
         },
         "required": ["asked", "note"],
         "title": "NewReviewRequestBody",
+        "type": "object"
+      },
+      "NothingToChangeBody": {
+        "additionalProperties": false,
+        "description": "A proposal whose every edit would store what the version holds: no change set\nopened, and none waits for a review.",
+        "properties": {
+          "outcome": {
+            "const": "nothing_to_change",
+            "default": "nothing_to_change",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "version": {
+            "description": "The model version the edits were planned on.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["version"],
+        "title": "NothingToChangeBody",
         "type": "object"
       },
       "NumberParameter": {
@@ -32056,6 +32076,7 @@
         "tags": ["change sets"]
       },
       "post": {
+        "description": "Edits that would store what the latest model version holds open no change set: the answer is then 200 with `nothing_to_change`.",
         "operationId": "propose_change_set_api_projects__project_id__content_change_sets_post",
         "parameters": [
           {
@@ -32074,10 +32095,24 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/NothingToChangeBody"}
+              }
+            },
+            "description": "Nothing to change."
+          },
           "201": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/ChangeSetViewBody"}
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/ChangeSetViewBody"},
+                    {"$ref": "#/components/schemas/NothingToChangeBody"}
+                  ],
+                  "title": "Response Propose Change Set Api Projects  Project Id  Content Change Sets Post"
+                }
               }
             },
             "description": "Successful Response"

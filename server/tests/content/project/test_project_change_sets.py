@@ -13,6 +13,7 @@ from dmw.content.public.project import (
     CompetencyQuestionContent,
     CreateItem,
     ListedTripleDiff,
+    NothingToChange,
     OntologyModuleContent,
     ProjectItemKind,
     RdfItemVersion,
@@ -126,6 +127,44 @@ async def test_reformatted_module_commits_nothing_and_runs_no_new_check(
 
     assert after.diff.head == view.diff.head
     assert after.check_run == view.check_run
+
+
+async def test_a_proposal_that_changes_nothing_opens_no_change_set(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    # The same graph written differently is stored as the same canonical file: nothing to
+    # change, so no change set waits for a review with nothing in it. A real change opens one.
+    view = await _proposed(content_module)
+    await content_module.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=CURATOR, reason="Fits."
+    )
+    core = _item(view, "Fictional core").item_id
+    latest = await content_module.project_content.latest_version(view.project_id)
+    opened = set(content_records.change_sets.records)
+
+    unchanged = await content_module.project_change_sets.propose(
+        project_id=view.project_id,
+        title="Reformat the fictional core",
+        edits=[ReplaceItem(core, _module("Fictional core", CORE_TURTLE_REFORMATTED))],
+        actor=PROPOSER,
+        admit_pins=admit_any_pins,
+    )
+
+    assert unchanged == NothingToChange(version=latest)
+    assert set(content_records.change_sets.records) == opened
+    changed = await content_module.project_change_sets.propose(
+        project_id=view.project_id,
+        title="Name the fictional persons",
+        edits=[
+            ReplaceItem(
+                core, _module("Fictional core", CORE_TURTLE + "ex:name a owl:DatatypeProperty .\n")
+            )
+        ],
+        actor=PROPOSER,
+        admit_pins=admit_any_pins,
+    )
+    assert not isinstance(changed, NothingToChange)
+    assert changed.record.change_set_id not in opened
 
 
 async def test_real_change_is_committed_checked_and_shown_precisely(

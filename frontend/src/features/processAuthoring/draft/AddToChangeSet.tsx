@@ -39,6 +39,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
   const step = useContext(ChangeSetStepContext);
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
   const [added, setAdded] = useState<string | null>(null);
+  const [unchanged, setUnchanged] = useState(false);
   const submission = useSubmission();
   const sending = submission.state.status === "submitting";
   // A new change set keeps following the draft's name until the user types a title.
@@ -50,7 +51,13 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
     return new Promise((resolve) => {
       submission.submit(async () => {
         try {
-          const changeSetId = await commitToChangeSet(projectId, shownChoice, commits());
+          const outcome = await commitToChangeSet(projectId, shownChoice, commits());
+          setUnchanged(outcome.kind === "nothingToChange");
+          if (outcome.kind === "nothingToChange") {
+            resolve(true);
+            return;
+          }
+          const { changeSetId } = outcome;
           setAdded(changeSetId);
           setChoice({ kind: "existing", changeSetId });
           await onAdded(changeSetId);
@@ -80,7 +87,8 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
       {notice}
       {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
-      {added !== null && submission.state.status === "succeeded" ? (
+      {unchanged && submission.state.status === "succeeded" ? <StatusMessage tone="info">{t("authoring.changeSet.nothingToChange")}</StatusMessage> : null}
+      {added !== null && !unchanged && submission.state.status === "succeeded" ? (
         <StatusMessage tone="success" title={t("authoring.changeSet.added")}>
           {step === null ? <Link to={appPaths.review(added)} className="app-link underline">{t("authoring.changeSet.openReview")}</Link> : <p>{t("authoring.changeSet.reviewedHere")}</p>}
         </StatusMessage>

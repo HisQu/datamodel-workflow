@@ -172,3 +172,13 @@ class ChangeSetView:
     diff: ChangeSetDiff
     check_run: CheckRun | None
     """The latest run on `diff.head`; `None` if the head has not been checked."""
+
+
+@dataclass(frozen=True, slots=True)
+class NothingToChange:
+    """A proposal whose every edit would store what `version` already holds: no change set
+    opens, so none waits for a review with nothing in it. The planned result decides, not
+    the text proposed: an RDF item is stored in canonical form."""
+
+    version: CollectionVersionRef
+    """The model version the edits were planned on."""

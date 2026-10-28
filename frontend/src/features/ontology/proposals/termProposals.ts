@@ -3,6 +3,7 @@ import {
   itemReferenceAt,
   proposeChangeSet,
   readChangeSetHead,
+  type ProposalOutcome,
   type RdfPatch,
 } from "../../../api/content/changeSetsApi";
 import type { TermDetails } from "../../../api/content/ontologyApi";
@@ -11,9 +12,10 @@ import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
 import { patchOfTermEdit, targetModuleOf, type TermEdit } from "./termPatches";
 
 /**
- * Propose `edit` as a triple patch of the module it belongs in; returns the change set's
- * ID, for its review. A new change set takes the patch on the module version shown; an
- * existing one on the module version at its head, so earlier edits there stay.
+ * Propose `edit` as a triple patch of the module it belongs in; the outcome names the change
+ * set, for its review, or says the model already states it. A new change set takes the
+ * patch on the module version shown; an existing one on the module version at its head, so
+ * earlier edits there stay.
  */
 export async function proposeTermEdit(
   projectId: string,
@@ -21,7 +23,7 @@ export async function proposeTermEdit(
   edit: TermEdit,
   choice: ChangeSetChoice,
   ownModules: ReadonlySet<string>,
-): Promise<string> {
+): Promise<ProposalOutcome> {
   const target = targetModuleOf(details, edit, ownModules);
   if (target === null) {
     throw new Error("Only an inherited module holds this statement; the project can't change it.");
@@ -43,5 +45,5 @@ export async function proposeTermEdit(
   // A module the change set removed is not found at its head; the server then says why.
   const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shownModule.version;
   await commitPatches(choice.changeSetId, head, [patch(basedOn)]);
-  return choice.changeSetId;
+  return { kind: "proposed", changeSetId: choice.changeSetId };
 }

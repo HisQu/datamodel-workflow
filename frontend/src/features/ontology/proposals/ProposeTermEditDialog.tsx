@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TermDetails } from "../../../api/content/ontologyApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
@@ -39,13 +40,16 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
   });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: t(`ontologyViewer.proposals.titles.${request.kind}`, { name: termName }) });
   const submission = useSubmission();
+  const [unchanged, setUnchanged] = useState(false);
   const { edit, problem, subclassIri } = readDraft(request, draft, details.term.iri, new Set(knownIris));
   const patch = problem === null ? patchOfTermEdit(details.term.iri, edit) : null;
   const languageFixed = replaced !== null;
 
   const submit = () => {
     submission.submit(async () => {
-      onProposed(await proposeTermEdit(projectId, details, edit, choice, ownModules));
+      const outcome = await proposeTermEdit(projectId, details, edit, choice, ownModules);
+      setUnchanged(outcome.kind === "nothingToChange");
+      if (outcome.kind === "proposed") onProposed(outcome.changeSetId);
     });
   };
 
@@ -133,6 +137,7 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
           </div>
         ) : null}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
+        {unchanged && submission.state.status === "succeeded" ? <StatusMessage tone="info">{t("ontologyViewer.proposals.nothingToChange")}</StatusMessage> : null}
       </div>
     </ModalShell>
   );

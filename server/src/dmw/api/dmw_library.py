@@ -351,7 +351,8 @@ async def _offer_the_latest(
     if edit is None:
         return
     latest = await content.project_content.latest_version(library)
-    await content.project_change_sets.propose_change_set(
+    # A pin that changes nothing proposes nothing: no offer then.
+    await content.project_change_sets.propose(
         project_id=project_id,
         title=OFFER_TITLE,
         edits=[edit],

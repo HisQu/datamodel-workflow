@@ -2453,7 +2453,10 @@ export interface paths {
         /** The project's change sets, newest first */
         get: operations["list_change_sets_api_projects__project_id__content_change_sets_get"];
         put?: never;
-        /** Propose a change set with item edits; it is checked at once */
+        /**
+         * Propose a change set with item edits; it is checked at once
+         * @description Edits that would store what the latest model version holds open no change set: the answer is then 200 with `nothing_to_change`.
+         */
         post: operations["propose_change_set_api_projects__project_id__content_change_sets_post"];
         delete?: never;
         options?: never;
@@ -5748,7 +5751,7 @@ export interface components {
             description: string;
             /**
              * Edits
-             * @description Item edits of the first commit; may be empty.
+             * @description Item edits of the first commit; edits that change nothing open no change set.
              */
             edits: components["schemas"]["ItemEditBody"][];
             /** Title */
@@ -10536,6 +10539,24 @@ export interface components {
              * @description Unit keys of the head to look at; empty for the whole change set.
              */
             unit_keys?: string[];
+        };
+        /**
+         * NothingToChangeBody
+         * @description A proposal whose every edit would store what the version holds: no change set
+         *     opened, and none waits for a review.
+         */
+        NothingToChangeBody: {
+            /**
+             * Outcome
+             * @default nothing_to_change
+             * @constant
+             */
+            outcome: "nothing_to_change";
+            /**
+             * Version
+             * @description The model version the edits were planned on.
+             */
+            version: string;
         };
         /** NumberParameter */
         NumberParameter: {
@@ -28555,13 +28576,22 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Nothing to change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NothingToChangeBody"];
+                };
+            };
             /** @description Successful Response */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChangeSetViewBody"];
+                    "application/json": components["schemas"]["ChangeSetViewBody"] | components["schemas"]["NothingToChangeBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

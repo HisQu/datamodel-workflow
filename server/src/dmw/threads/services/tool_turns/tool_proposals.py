@@ -37,7 +37,6 @@ from dmw.content.public.process import (
     ArtifactMediaType,
     CorpusImportValue,
     CorpusProposalTarget,
-    FloatingItemSelector,
     ItemValue,
     ValueKind,
 )
@@ -45,7 +44,7 @@ from dmw.content.public.project import (
     ITEM_NAME_MAXIMUM_LENGTH,
     CreateItem,
     ItemContent,
-    ProjectItemKind,
+    NothingToChange,
     ReplaceItem,
     fitted_name,
 )
@@ -64,7 +63,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import ProposalTarget, ProposeOutput
     from dmw.content.public.project import ItemEdit
     from dmw.content.public.services import PinAdmission
-    from dmw.kernel.ids import CollectionId, ItemId, ProjectId, TurnId, UserId
+    from dmw.kernel.ids import CollectionId, ProjectId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.tool_turn_entries import (
         ToolInputFile,
@@ -139,10 +138,8 @@ class ToolProposals:
             edit: ItemEdit = CreateItem(content=content, item_id=None)
         else:
             item_id = await self._content.process_items.proposal_target(run.project_id, target.item)
-            if await self._unchanged(run.project_id, item_id, target.kind, content):
-                return None
             edit = ReplaceItem(item_id=item_id, content=content, based_on=None)
-        view = await self._content.project_change_sets.propose_change_set(
+        view = await self._content.project_change_sets.propose(
             project_id=run.project_id,
             title=propose.title,
             edits=(edit,),
@@ -151,6 +148,8 @@ class ToolProposals:
             client_key=_proposal_key(run, propose),
             admit_pins=self._admission(run),
         )
+        if isinstance(view, NothingToChange):
+            return None
         return ChangeSetResult(
             output_kind="change_set",
             change_set_id=str(view.record.change_set_id),
@@ -244,22 +243,6 @@ class ToolProposals:
             old=None if old is None else str(old),
             new=str(version.commit),
         )
-
-    async def _unchanged(
-        self, project_id: ProjectId, item_id: ItemId, kind: ProjectItemKind, content: ItemContent
-    ) -> bool:
-        process_items = self._content.process_items
-        proposed = await process_items.reference_for(project_id, item_id, content)
-        latest = await self._content.project_content.latest_version(project_id)
-        try:
-            current = await process_items.resolve_item(
-                latest, FloatingItemSelector(item=str(item_id)), kind
-            )
-        except DmwError as error:
-            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
-                return False
-            raise
-        return current == proposed
 
 
 def _import_title(

@@ -208,10 +208,23 @@ def _seed_layer(
         if change_set.title == title
     ]
     planned = _layer_edits(api, project_id, layer)
-    if planned.edits:
-        proposed = api.propose_change_set(project_id, title, planned.edits)
-        _require_stored_as_written(proposed, planned.written, seed_name)
-        merged.append(merge_loader_change_set(api, proposed.change_set.change_set_id, reason))
+    # An RDF item is compared as written, but stored canonically: edits the server finds
+    # change nothing open no change set, and the layer is unchanged.
+    proposed = (
+        api.propose_unless_unchanged(project_id, title, planned.edits, client_key=None)
+        if planned.edits
+        else None
+    )
+    if proposed is None:
+        return LayerReport(
+            name=layer.name,
+            items_added=0,
+            items_replaced=0,
+            items_present=len(layer.items),
+            merged_change_set_ids=tuple(merged),
+        )
+    _require_stored_as_written(proposed, planned.written, seed_name)
+    merged.append(merge_loader_change_set(api, proposed.change_set.change_set_id, reason))
     return LayerReport(
         name=layer.name,
         items_added=planned.added,

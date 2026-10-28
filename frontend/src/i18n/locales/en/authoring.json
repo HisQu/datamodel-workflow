@@ -170,6 +170,7 @@
     "added": "Added to the change set.",
     "adding": "Adding…",
     "hint": "Nothing is written to the project until curators merge the change set.",
+    "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
     "openReview": "Open its review",
     "reviewedHere": "Sent to review in this Thread: the next step decides it.",
     "title": "Add to change set"

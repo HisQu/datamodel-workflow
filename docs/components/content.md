@@ -1321,3 +1321,29 @@ free Thread could not start.
 - **Finding a seed's project.** `find_project_of_item` names the project whose content an
   item was committed to (D-3), by which the installation finds the library a person loaded
   before ADR-0037.
+
+## As built: a proposal that changes nothing opens no change set (batch 15, 2026-10-28)
+
+Built as an owner-approved exception during the batch-15 integration (the orchestrator, 28 Oct):
+module B owns the canonical form, so it decides what an edit changes.
+
+- `ProjectChangeSetService.propose` plans every edit's stored result first. An edit whose
+  result is the stored blob is no change (it already was, in `item_edits._write`). If none
+  remains, no change set opens and the answer is `NothingToChange`, naming the version the
+  edits were planned on. If `main` moved after the change set opened and the plan on its new
+  base changes nothing, it is scrapped ("Nothing to change."), so none stays open empty.
+- `propose_change_set` stays for callers whose edits always change something, such as a
+  created item, and refuses `INVALID_VALUE` otherwise.
+- `POST /projects/{p}/content/change-sets` answers 201 with the change set, or 200 with
+  `{"outcome": "nothing_to_change", "version": ...}`.
+- Callers: the seeding loader's layers (`propose_unless_unchanged`: an RDF item is compared
+  as written but stored canonically, so a reload of the shipped library over its own state
+  proposes nothing); the MCP tool `propose_change_set` (`outcome`); the web app's "Add to
+  change set" and term proposals (a notice); the library-update offer (no offer); the
+  ontology upgrade's system change (logged, nothing to merge). Tool-run proposals rely on it
+  instead of their own unchanged check, which went.
+- Not covered: an empty change set an earlier start already left open is still retried by
+  the loader and stays refused; a curator scraps it once in Reviews. The companion app's
+  model proposals refuse "nothing to change", because their admission states require a
+  change set.
+

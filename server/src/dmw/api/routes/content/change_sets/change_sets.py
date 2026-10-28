@@ -12,7 +12,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 from http import HTTPStatus
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from dmw.accounts import Action
 from dmw.api.problem_responses import problem_response_documentation
@@ -22,6 +22,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     ChangeSetProposalBody,
     ChangeSetViewBody,
     CheckRunBody,
+    NothingToChangeBody,
     TransitionBody,
     VersionChecksBody,
 )
@@ -32,6 +33,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.content.public.project import NothingToChange
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -55,15 +57,22 @@ change_sets_router = APIRouter(tags=["change sets"])
 @change_sets_router.post(
     "/projects/{project_id}/content/change-sets",
     summary="Propose a change set with item edits; it is checked at once",
+    description=(
+        "Edits that would store what the latest model version holds open no change set: "
+        "the answer is then 200 with `nothing_to_change`."
+    ),
     status_code=HTTPStatus.CREATED,
-    responses=CHANGE_SET_WRITE_RESPONSES,
+    responses={
+        **CHANGE_SET_WRITE_RESPONSES,
+        HTTPStatus.OK: {"model": NothingToChangeBody, "description": "Nothing to change."},
+    },
 )
 async def propose_change_set(
-    project_id: str, body: ChangeSetProposalBody, caller: Caller
-) -> ChangeSetViewBody:
+    project_id: str, body: ChangeSetProposalBody, caller: Caller, response: Response
+) -> ChangeSetViewBody | NothingToChangeBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
-    view = await caller.content.project_change_sets.propose_change_set(
+    proposed = await caller.content.project_change_sets.propose(
         project_id=project,
         title=body.title,
         description=body.description,
@@ -72,7 +81,10 @@ async def propose_change_set(
         actor=caller.principal.user_id,
         admit_pins=caller.pin_admission(project),
     )
-    return ChangeSetViewBody.of(view)
+    if isinstance(proposed, NothingToChange):
+        response.status_code = HTTPStatus.OK
+        return NothingToChangeBody.of(proposed)
+    return ChangeSetViewBody.of(proposed)
 
 
 @change_sets_router.get(

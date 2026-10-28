@@ -13,14 +13,17 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView
-from dmw.content.process.skills import parse_skill
+from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, NothingToChange
 from dmw.content.project.item_diffs import diff_items
-from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
     touched_items,
+)
+from dmw.content.services.change_sets.change_set_reads import (
+    authors_until,
+    diff_base,
+    executable_skills_between,
 )
 from dmw.content.services.change_sets.check_runs import (
     ChangeScope,
@@ -38,12 +41,12 @@ from dmw.content.services.change_sets.proposal_retries import (
 from dmw.content.services.change_sets.question_imports import propose_question_import
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import ProjectLibraryService
-from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from datetime import date
 
     from dmw.content.conflicts.conflict_checker import ConflictChecker
@@ -60,11 +63,9 @@ if TYPE_CHECKING:
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+    from dmw.kernel.refs import GitObjectId
 
 _EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
-_MAXIMUM_AUTHOR_COMMITS: Final = 100_000
-"""Commits walked to find a change set's authors; more is refused, never guessed."""
 
 
 @final
@@ -108,7 +109,7 @@ class ProjectChangeSetService:
             export_date=export_date,
         )
 
-    async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
+    async def propose(  # noqa: PLR0913 - one proposal, by keyword
         self,
         *,
         project_id: ProjectId,
@@ -119,11 +120,12 @@ class ProjectChangeSetService:
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
         admit_pins: PinAdmission,
-    ) -> ChangeSetView:
+    ) -> ChangeSetView | NothingToChange:
         """Open a change set on the latest model version with `edits`, and check it.
 
         The edits are planned (so validated) before the change set opens, so invalid edits
-        leave nothing behind. If `main` moved in between, they are planned again on the
+        leave nothing behind, and edits that would store what the version holds open none:
+        `NothingToChange`. If `main` moved in between, they are planned again on the
         change set's base. `admit_pins` is asked on each base they are planned on (JD-2)."""
         collection = await self._project_content.open_project_content(project_id, actor)
         if client_key is not None:
@@ -137,6 +139,8 @@ class ProjectChangeSetService:
                 return await self._resume_proposal(existing, edits, actor, admit_pins)
         main_head = await self._project_content.latest_version(project_id)
         plan = await self._planned(collection.collection_id, main_head.commit, edits, admit_pins)
+        if not plan.changes:
+            return NothingToChange(version=main_head)
         if client_key is not None:
             record = await reserve_proposal(
                 self._context,
@@ -160,9 +164,43 @@ class ProjectChangeSetService:
             plan = await self._planned(
                 collection.collection_id, record.base_commit, edits, admit_pins
             )
-        if await self._commit_plan(record, record.base_commit, plan, actor) is not None:
-            await self.run_checks(record.change_set_id)
+        if await self._commit_plan(record, record.base_commit, plan, actor) is None:
+            # `main` took the same change meanwhile: no change set stays open with nothing.
+            await self._change_sets.scrap_change_set(
+                record.change_set_id, actor=actor, reason="Nothing to change."
+            )
+            return NothingToChange(
+                version=CollectionVersionRef(record.collection_id, record.base_commit)
+            )
+        await self.run_checks(record.change_set_id)
         return await self.change_set_view(record.change_set_id)
+
+    async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
+        self,
+        *,
+        project_id: ProjectId,
+        title: str,
+        edits: Sequence[ItemEdit],
+        actor: UserId,
+        description: str = "",
+        origin: ChangeSetOrigin | None = None,
+        client_key: str | None = None,
+        admit_pins: PinAdmission,
+    ) -> ChangeSetView:
+        """`propose` for edits that always change something; `INVALID_VALUE` if not."""
+        proposed = await self.propose(
+            project_id=project_id,
+            title=title,
+            edits=edits,
+            actor=actor,
+            description=description,
+            origin=origin,
+            client_key=client_key,
+            admit_pins=admit_pins,
+        )
+        if isinstance(proposed, NothingToChange):
+            raise DmwError(ErrorCode.INVALID_VALUE, "These edits change nothing.")
+        return proposed
 
     async def _resume_proposal(
         self,
@@ -241,7 +279,7 @@ class ProjectChangeSetService:
 
         def read_change() -> ChangeScope:
             store = self._context.open_store(collection.collection_id)
-            base = self._diff_base(store, record, head)
+            base = diff_base(store, record, head, self._context.main_branch)
             return ChangeScope(
                 project_id=collection.project_id,
                 base=base,
@@ -305,7 +343,7 @@ class ProjectChangeSetService:
     ) -> ConflictCheckRun:
         def read_base_and_touched() -> tuple[GitObjectId, tuple[ItemLocation, ...]]:
             store = self._context.open_store(collection.collection_id)
-            base = self._diff_base(store, record, head)
+            base = diff_base(store, record, head, self._context.main_branch)
             return base, touched_items(store, base, head)
 
         base, touched = await in_worker_thread(read_base_and_touched)
@@ -332,7 +370,7 @@ class ProjectChangeSetService:
         def compute_diff() -> ChangeSetDiff:
             store = self._context.open_store(collection.collection_id)
             head = displayed_head_of(store, record)
-            base = self._diff_base(store, record, head)
+            base = diff_base(store, record, head, self._context.main_branch)
             return ChangeSetDiff(
                 base=base,
                 head=head,
@@ -364,81 +402,55 @@ class ProjectChangeSetService:
 
     async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
         """The head the change set shows and the base it is compared with."""
-        record, collection = await self.project_change_set(change_set_id)
-
-        def read() -> ComparedVersions:
-            store = self._context.open_store(collection.collection_id)
-            head = displayed_head_of(store, record)
-            return ComparedVersions(
-                collection_id=collection.collection_id,
-                base=self._diff_base(store, record, head),
-                head=head,
-            )
-
-        return await in_worker_thread(read)
+        return await self._read_diff(
+            change_set_id,
+            lambda _, record, base, head: ComparedVersions(
+                collection_id=record.collection_id, base=base, head=head
+            ),
+        )
 
     async def touched_items(self, change_set_id: ChangeSetId) -> tuple[ItemLocation, ...]:
         """The items the change set changes, for checking who may review it."""
-        record, collection = await self.project_change_set(change_set_id)
-
-        def read_touched() -> tuple[ItemLocation, ...]:
-            store = self._context.open_store(collection.collection_id)
-            head = displayed_head_of(store, record)
-            return touched_items(store, self._diff_base(store, record, head), head)
-
-        return await in_worker_thread(read_touched)
+        return await self._read_diff(
+            change_set_id, lambda store, _, base, head: touched_items(store, base, head)
+        )
 
     async def executable_skills(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
         """Skills with any non-Markdown bundle, at either side of the reviewed diff.
 
         Checking the base too covers removal of script files and deletion of a skill.
         """
-        record, collection = await self.project_change_set(change_set_id)
-
-        def read_skills() -> frozenset[ItemLocation]:
-            store = self._context.open_store(collection.collection_id)
-            head = displayed_head_of(store, record)
-            base = self._diff_base(store, record, head)
-            executable: set[ItemLocation] = set()
-            for change in store.changed_files(base, head):
-                item = item_location_of_path(change.path)
-                if item is None or item.kind is not ProjectItemKind.SKILL:
-                    continue
-                for revision in (base, head):
-                    stored = store.read_file(revision, change.path)
-                    if stored is not None:
-                        skill = parse_skill(required_blob(store, stored.blob)).content
-                        if any(
-                            not file.path.lower().endswith((".md", ".markdown"))
-                            for file in skill.files
-                        ):
-                            executable.add(item)
-            return frozenset(executable)
-
-        return await in_worker_thread(read_skills)
+        return await self._read_diff(
+            change_set_id, lambda store, _, base, head: executable_skills_between(store, base, head)
+        )
 
     async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
         """Who opened the change set or committed to it: whoever wrote what it proposes
-        (reviews.md R-2, four eyes). A history too long to walk is refused, not guessed."""
+        (reviews.md R-2, four eyes; `authors_until`)."""
+        return await self._read_diff(
+            change_set_id,
+            lambda store, record, base, head: authors_until(
+                store, record, head, {base, record.base_commit}
+            ),
+        )
+
+    async def _read_diff[T](
+        self,
+        change_set_id: ChangeSetId,
+        read: Callable[[VersionStore, ChangeSetRecord, GitObjectId, GitObjectId], T],
+    ) -> T:
+        """`read(store, record, base, head)` over the diff the change set shows, in a worker
+        thread."""
         record, collection = await self.project_change_set(change_set_id)
 
-        def read_authors() -> frozenset[UserId]:
+        def read_in_store() -> T:
             store = self._context.open_store(collection.collection_id)
             head = displayed_head_of(store, record)
-            stops = {self._diff_base(store, record, head), record.base_commit}
-            authors = {record.opened_by}
-            for commit in store.first_parent_history(head, _MAXIMUM_AUTHOR_COMMITS):
-                if commit.commit in stops:
-                    return frozenset(authors)
-                if commit.author is not None:
-                    authors.add(commit.author)
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                "The change set has too many commits to tell who wrote it.",
-                details={"change_set_id": str(change_set_id), "limit": _MAXIMUM_AUTHOR_COMMITS},
+            return read(
+                store, record, diff_base(store, record, head, self._context.main_branch), head
             )
 
-        return await in_worker_thread(read_authors)
+        return await in_worker_thread(read_in_store)
 
     async def project_change_set(
         self, change_set_id: ChangeSetId
@@ -486,15 +498,3 @@ class ProjectChangeSetService:
             changes=plan.changes,
             description=CommitDescription(message=plan.message, author=actor),
         )
-
-    def _diff_base(
-        self, store: VersionStore, record: ChangeSetRecord, head: GitObjectId
-    ) -> GitObjectId:
-        """The merge base with the target: with `main` while unmerged, with the merge
-        commit's first parent once merged."""
-        if record.merge is not None:
-            merge_commit = store.commit_summary(record.merge.merge_commit)
-            target = merge_commit.parents[0] if merge_commit is not None else record.base_commit
-        else:
-            target = store.read_reference(self._context.main_branch) or record.base_commit
-        return store.merge_base(target, head) or record.base_commit

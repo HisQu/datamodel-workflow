@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.project_items import NothingToChange
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of, touched_items
@@ -311,7 +312,7 @@ class ProcessOntologyUpgrade:
         self, project_id: ProjectId, found: ProjectPreflight, system: _System
     ) -> None:
         admission = await system.admission(project_id)
-        view = await self._project_change_sets.propose_change_set(
+        view = await self._project_change_sets.propose(
             project_id=project_id,
             title=SYSTEM_CHANGE_TITLE,
             edits=found.edits,
@@ -320,6 +321,13 @@ class ProcessOntologyUpgrade:
             client_key=f"{_CLIENT_KEY}:{found.version.commit}",
             admit_pins=admission,
         )
+        if isinstance(view, NothingToChange):
+            # The move writes what the version already holds: nothing to merge.
+            _logger.warning(
+                "The move to the DMW process ontology 1.0.0 changes nothing in this project",
+                extra=log_fields(project=str(project_id), version=str(view.version)),
+            )
+            return
         change_set_id = view.record.change_set_id
         touched = await self._project_change_sets.touched_items(change_set_id)
         standing = await system.standing(project_id, touched)

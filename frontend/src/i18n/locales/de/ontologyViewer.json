@@ -108,6 +108,7 @@
     "newChangeSet": "Neuer Änderungssatz",
     "newIri": "IRI der neuen Klasse",
     "noOpenChangeSets": "Sie haben in diesem Projekt keinen offenen Änderungssatz.",
+    "nothingToChange": "Nichts zu ändern: Das Datenmodell sagt das schon, darum wurde kein Änderungssatz geöffnet.",
     "openReview": "Prüfung öffnen",
     "othersChangeSets": "Others' change sets (as curator)",
     "ownChangeSets": "My change sets",

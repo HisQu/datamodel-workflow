@@ -1,4 +1,4 @@
-import { commitItemEdits, proposeItemEdits, readChangeSetHead, type ItemEdit } from "../../api/content/changeSetsApi";
+import { commitItemEdits, proposeItemEdits, readChangeSetHead, type ItemEdit, type ProposalOutcome } from "../../api/content/changeSetsApi";
 
 /** Where a proposal goes: a new change set, or one the user already has open. */
 export type ChangeSetChoice =
@@ -14,15 +14,18 @@ export type ChangeSetChoice =
 export type CommitBuilder = (head: string | null) => Promise<readonly ItemEdit[]>;
 
 /**
- * Commit each builder's edits in order into the chosen change set; returns its ID. A
- * builder that returns no edits makes no commit. A new change set opens with the first
- * builder's edits, even none.
+ * Commit each builder's edits in order into the chosen change set. A builder that returns no
+ * edits makes no commit. A new change set opens with the first builder's edits that change
+ * something; until then each builder builds on `main`. If none does, none opens: nothing to
+ * change.
  */
-export async function commitToChangeSet(projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[]): Promise<string> {
+export async function commitToChangeSet(projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[]): Promise<ProposalOutcome> {
   let changeSetId: string | null = choice.kind === "existing" ? choice.changeSetId : null;
   for (const build of builders) {
     if (changeSetId === null && choice.kind === "new") {
-      changeSetId = await proposeItemEdits(projectId, choice.title, await build(null));
+      const edits = await build(null);
+      const proposed = edits.length === 0 ? null : await proposeItemEdits(projectId, choice.title, edits);
+      changeSetId = proposed?.kind === "proposed" ? proposed.changeSetId : null;
       continue;
     }
     if (changeSetId === null) {
@@ -34,8 +37,5 @@ export async function commitToChangeSet(projectId: string, choice: ChangeSetChoi
       await commitItemEdits(changeSetId, head, edits);
     }
   }
-  if (changeSetId === null) {
-    throw new Error("Nothing was committed.");
-  }
-  return changeSetId;
+  return changeSetId === null ? { kind: "nothingToChange" } : { kind: "proposed", changeSetId };
 }

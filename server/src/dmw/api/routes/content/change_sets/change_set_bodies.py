@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,7 +18,7 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff
+    from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff, NothingToChange
     from dmw.content.public.services import VersionChecks
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.checks import CheckReport, CheckResult
@@ -41,7 +41,9 @@ class ChangeSetProposalBody(_Body):
     description: str = Field(
         default="", max_length=20_000, description="What the change set is for; Markdown."
     )
-    edits: list[ItemEditBody] = Field(description="Item edits of the first commit; may be empty.")
+    edits: list[ItemEditBody] = Field(
+        description="Item edits of the first commit; edits that change nothing open no change set."
+    )
 
 
 class ChangeSetCommitBody(_Body):
@@ -357,3 +359,15 @@ class ChangeSetViewBody(_Body):
             items=[ItemDiffBody.of(item) for item in view.diff.items],
             checks=CheckRunBody.of(view.check_run) if view.check_run is not None else None,
         )
+
+
+class NothingToChangeBody(_Body):
+    """A proposal whose every edit would store what the version holds: no change set
+    opened, and none waits for a review."""
+
+    outcome: Literal["nothing_to_change"] = "nothing_to_change"
+    version: str = Field(description="The model version the edits were planned on.")
+
+    @classmethod
+    def of(cls, unchanged: NothingToChange) -> Self:
+        return cls(version=str(unchanged.version))

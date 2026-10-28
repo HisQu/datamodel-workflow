@@ -4,7 +4,7 @@ steps (W-6)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -19,7 +19,7 @@ from dmw.api.routes.content.project_content.project_bodies import (
     RemoveItemBody,
     ReplaceItemBody,
 )
-from dmw.content.public.project import ListedTripleDiff
+from dmw.content.public.project import ListedTripleDiff, NothingToChange
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -56,8 +56,11 @@ class ProposedItem(McpToolSchema):
 
 
 class ProposeOutput(McpToolSchema):
-    change_set_id: str
-    head: str
+    outcome: Literal["proposed", "nothing_to_change"]
+    """`nothing_to_change`: every edit would store what the latest version holds, so no
+    change set was proposed and nothing waits for a review."""
+    change_set_id: str | None
+    head: str | None
     items: list[ProposedItem]
     checks: CheckRunBody | None
 
@@ -74,7 +77,9 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
     name: ClassVar[str] = "propose_change_set"
     description: ClassVar[str] = (
         "Propose item edits as a change set (or add a commit to one this Thread opened). "
-        "Each edit names the version it was based on; a newer version fails the call."
+        "Each edit names the version it was based on; a newer version fails the call. "
+        "Edits that would store what the latest version holds propose nothing: "
+        "`outcome` is then `nothing_to_change`."
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -120,7 +125,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                     "Add commits only to a change set this Thread opened, naming its head.",
                     details={"change_set_id": arguments.change_set_id},
                 )
-            view = await change_sets.commit_item_edits(
+            view: ChangeSetView | NothingToChange = await change_sets.commit_item_edits(
                 ChangeSetId.parse(arguments.change_set_id),
                 expected_head=GitObjectId.parse(arguments.expected_head),
                 edits=edits,
@@ -128,7 +133,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 admit_pins=admit_pins,
             )
         else:
-            view = await change_sets.propose_change_set(
+            view = await change_sets.propose(
                 project_id=project_id,
                 title=arguments.title,
                 description=arguments.description,
@@ -137,8 +142,12 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 actor=actor,
                 admit_pins=admit_pins,
             )
-        output = _proposed(view)
-        if context.active.request.expected_output.kind.value == "change_set":
+        output = _nothing_to_change() if isinstance(view, NothingToChange) else _proposed(view)
+        if (
+            output.change_set_id is not None
+            and output.head is not None
+            and context.active.request.expected_output.kind.value == "change_set"
+        ):
             await context.threads.tool_support.record_change_set(
                 context.active, output.change_set_id, output.head
             )
@@ -160,6 +169,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 ],
             },
             result_summary={
+                "outcome": output.outcome,
                 "change_set_id": output.change_set_id,
                 "head": output.head,
                 "items": len(output.items),
@@ -194,10 +204,17 @@ def _proposed(view: ChangeSetView) -> ProposeOutput:
         for diff in view.diff.items
     ]
     return ProposeOutput(
+        outcome="proposed",
         change_set_id=str(view.record.change_set_id),
         head=str(view.diff.head),
         items=items,
         checks=CheckRunBody.of(view.check_run) if view.check_run is not None else None,
+    )
+
+
+def _nothing_to_change() -> ProposeOutput:
+    return ProposeOutput(
+        outcome="nothing_to_change", change_set_id=None, head=None, items=[], checks=None
     )
 
 

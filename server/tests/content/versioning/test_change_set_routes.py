@@ -316,29 +316,15 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
     ]
 
 
-def test_change_set_without_changes_cannot_be_merged_but_can_be_scrapped(
-    client: TestClient,
-) -> None:
+def test_a_proposal_without_changes_opens_no_change_set(client: TestClient) -> None:
     project_id, administrator, _, _ = _project_with_reader(client)
-    view = client.post(
-        f"/api/projects/{project_id}/content/change-sets",
-        json={"title": "Nothing yet", "edits": []},
-        headers=administrator,
-    ).json()
-    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
+    path = f"/api/projects/{project_id}/content/change-sets"
 
-    merge = {"reviewed_head": view["head"], "reason": "Empty."}
-    _assert_problem(
-        client.post(f"{change_set}/merge", json=merge, headers=administrator), 422, "invalid_value"
-    )
-    scrapped = client.post(
-        f"{change_set}/decisions",
-        json={"kind": "scrap", "reviewed_head": view["head"], "comment": "Empty."},
-        headers=administrator,
-    )
+    answered = client.post(path, json={"title": "Nothing yet", "edits": []}, headers=administrator)
 
-    assert view["checks"] is None
-    assert scrapped.json()["review"]["change_set"]["state"] == "scrapped"
+    assert answered.status_code == 200, answered.text
+    assert answered.json()["outcome"] == "nothing_to_change"
+    assert client.get(path, headers=administrator).json() == []
 
 
 def test_proposal_client_key_returns_the_same_persisted_change_set(client: TestClient) -> None:

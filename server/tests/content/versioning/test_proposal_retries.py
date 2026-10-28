@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.process import PromptContent
-from dmw.content.public.project import CreateItem
+from dmw.content.public.project import CreateItem, NothingToChange
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.support import admit_any_pins
 
@@ -188,21 +189,23 @@ async def test_a_resumed_proposal_keys_its_own_commit_not_a_later_one(
     assert keyed.head == own.diff.head
 
 
-async def test_empty_proposals_and_calls_without_a_key_keep_their_semantics(
-    content_module: ContentModule,
+async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(
+    content_module: ContentModule, content_records: InMemoryContentRecords
 ) -> None:
+    # An empty change set never opens, so no key is reserved for one either: nothing waits
+    # for a review with nothing in it.
     changes = content_module.project_change_sets
     project, actor = ProjectId.generate(), UserId.generate()
     propose = partial(
-        changes.propose_change_set,
-        project_id=project,
-        actor=actor,
-        title="Empty",
-        admit_pins=admit_any_pins,
+        changes.propose, project_id=project, actor=actor, title="Empty", admit_pins=admit_any_pins
     )
-    first = await propose(edits=[], client_key="empty")
-    assert first.record.proposal_ready
-    assert await propose(edits=[], client_key="empty") == first
-    unkeyed = await propose(edits=[])
-    another = await propose(edits=[])
-    assert unkeyed.record.change_set_id != another.record.change_set_id
+
+    for key in ("empty", "empty", None):
+        assert isinstance(await propose(edits=[], client_key=key), NothingToChange)
+
+    assert content_records.change_sets.records == {}
+    with pytest.raises(DmwError) as refused:
+        await changes.propose_change_set(
+            project_id=project, actor=actor, title="Empty", edits=[], admit_pins=admit_any_pins
+        )
+    assert refused.value.code is ErrorCode.INVALID_VALUE
