@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RouteOption } from "../../../api/threads/routeOptions";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { ListedConnector } from "../../../api/connectorsApi";
-import { hasOnlyDefaultReplyTools, MAXIMUM_FALLBACK_ROUTES, movedFallback, replyLacksTools, routeChoicesOf, routeFitOf, settingsWithChoice, withFallback, type TurnRoute } from "./routeChoices";
+import { MAXIMUM_FALLBACK_ROUTES, movedFallback, routeChoicesOf, routeFitOf, settingsWithChoice, withFallback, type TurnRoute } from "./routeChoices";
 
 const KNOWN: RouteOption = {
   route: { kind: "agent", agent_id: "fake", model_id: "fake-model-a" },
@@ -14,7 +14,7 @@ const KNOWN: RouteOption = {
     { stepKey: null, requirements: [], gaps: [] },
     { stepKey: "annotate", requirements: [], gaps: [] },
   ],
-  runsEveryTurn: true,
+  runsEveryTurn: true, dropsDefaultReplyTools: false,
 };
 
 const UNLISTED: RouteOption = {
@@ -34,7 +34,7 @@ const UNLISTED: RouteOption = {
       ],
     },
   ],
-  runsEveryTurn: false,
+  runsEveryTurn: false, dropsDefaultReplyTools: false,
 };
 
 describe("how a route fits the Thread's turns (Q-63)", () => {
@@ -65,7 +65,7 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
     const unknownOnly: RouteOption = {
       ...UNLISTED,
       fits: [{ stepKey: "annotate", requirements: [estimated], gaps: [{ capability: "context_tokens", known: "unknown" }] }],
-      runsEveryTurn: true,
+      runsEveryTurn: true, dropsDefaultReplyTools: false,
     };
     expect(routeFitOf([unknownOnly], unknownOnly.route)).toEqual({
       kind: "uncertain",
@@ -115,41 +115,27 @@ describe("an API route Go live… cannot use", () => {
   });
 });
 
+// Spec: Sol round 3 R3: whether the default memory tools come off a route is the server's answer
+// (route options, `dropsDefaultReplyTools`); the browser keeps no copy of the rule.
 describe("the memory tools a new Thread's replies start with", () => {
   const textOnly: RouteOption = {
     ...KNOWN,
     route: { kind: "api_key", route_id: "kisski", model_id: "text-only" },
-    fits: [{ stepKey: null, requirements: [], gaps: [{ capability: "tools", known: "no" }] }],
-    runsEveryTurn: false,
+    fits: [{ stepKey: null, requirements: [], gaps: [] }],
+    runsEveryTurn: true,
+    dropsDefaultReplyTools: true,
   };
-  const stepGap: RouteOption = { ...textOnly, fits: [{ stepKey: "annotate", requirements: [], gaps: [{ capability: "tools", known: "no" }] }] };
   const claude: TurnRoute = { kind: "agent", agent_id: "claude-code", model_id: null };
   const settings = (dmw: string[]) => ({ route: null, permission_profile: "dmw_tools_only", fallback_routes: [], reply_tools: { dmw, skill_servers: [], agent_skills: [] } }) as unknown as ThreadSettings;
   const choice = { connectorId: "c", route: textOnly.route, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: true } as const;
 
-  it("recognises only the defaults, never an empty or a widened list", () => {
-    expect(hasOnlyDefaultReplyTools(["search_memories", "read_memories"])).toBe(true);
-    expect(hasOnlyDefaultReplyTools(["read_memories"])).toBe(true);
-    expect(hasOnlyDefaultReplyTools([])).toBe(false);
-    expect(hasOnlyDefaultReplyTools(["read_memories", "save_memory"])).toBe(false);
+  it("takes the server's fits as they are: where the defaults come off, the replies fit without them", () => {
+    expect(routeFitOf([textOnly], textOnly.route)).toEqual({ kind: "fits" });
   });
 
-  it("lets a route without tools fit once the defaults come off, but only for reply turns", () => {
-    expect(routeFitOf([textOnly], textOnly.route)).toMatchObject({ kind: "lacks" });
-    expect(routeFitOf([textOnly], textOnly.route, true)).toEqual({ kind: "fits" });
-    expect(routeFitOf([stepGap], stepGap.route, true)).toMatchObject({ kind: "lacks", gaps: [{ stepKey: "annotate", capability: "tools" }] });
-    expect(replyLacksTools(textOnly)).toBe(true);
-    expect(replyLacksTools(stepGap)).toBe(false);
-    expect(replyLacksTools(KNOWN)).toBe(false);
-  });
-
-  it("removes the defaults from the reply tools when the host picks a route without tools", () => {
+  it("removes the defaults from the reply tools exactly where the server says they come off", () => {
     expect(settingsWithChoice(settings(["search_memories", "read_memories"]), choice)).toMatchObject({ route: textOnly.route, reply_tools: { dmw: [] } });
-  });
-
-  it("keeps the defaults for a route with tools, and never touches tools the host chose", () => {
     const keeps = { ...choice, route: claude, dropsDefaultReplyTools: false };
     expect(settingsWithChoice(settings(["search_memories", "read_memories"]), keeps)).toMatchObject({ reply_tools: { dmw: ["search_memories", "read_memories"] } });
-    expect(settingsWithChoice(settings(["read_memories", "save_memory"]), choice)).toMatchObject({ reply_tools: { dmw: ["read_memories", "save_memory"] } });
   });
 });

@@ -3,7 +3,7 @@ import type { RouteOption } from "../../api/threads/routeOptions";
 import { batchRouteChoices, suggestedBatchRoute } from "./batchRoutes";
 
 function option(route: RouteOption["route"], available = true, runsEveryTurn = true): RouteOption {
-  return { route, available, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn };
+  return { route, available, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn, dropsDefaultReplyTools: false };
 }
 
 const codex = { kind: "agent", agent_id: "codex", model_id: null } as const;

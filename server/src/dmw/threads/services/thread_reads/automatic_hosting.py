@@ -24,26 +24,26 @@ from dmw.threads.protocol.turns import AgentRoute
 from dmw.threads.services.thread_reads.route_options import suggested_profile
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
 
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.domain.settings import ThreadSettings
+    from dmw.threads.persistence.last_hosts import LastHost
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_reads.route_options import (
         RouteOption,
         RouteOptionListing,
         RouteOptions,
-        TurnFit,
     )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AutomaticHost:
     connector_id: ConnectorId
-    route: TurnRoute
+    route: TurnRoute | None
+    """`None`: no agent step is left to run, so it goes live with no route."""
     settings: ThreadSettings
     """The Thread's settings with this choice."""
     changes_settings: bool
@@ -124,8 +124,6 @@ class AutomaticHosting:
         actor: UserId,
         connectors: Sequence[ConnectorId],
     ) -> AutomaticHost | None:
-        tools = settings.reply_tools.dmw
-        only_defaults = bool(tools) and set(tools) <= set(self._context.policy.default_reply_tools)
         last = await self._context.storage.last_hosts.find(actor)
         # The route options name routes without a reasoning effort.
         kept = (
@@ -137,15 +135,18 @@ class AutomaticHosting:
         )
         remembered: _Candidate | None = None
         ready: list[_Candidate] = []
+        listings: dict[ConnectorId, RouteOptionListing] = {}
         for connector_id in connectors:
             listing = await listing_of(connector_id)
+            listings[connector_id] = listing
             models_per_api_route = Counter(
                 option.route.route_id
                 for option in listing.options
                 if option.route.kind == "api_key"
             )
+            # Whether a route fits, the default reply tools included, is the route options'.
             for option in listing.options:
-                if not _runs_every_turn(option, only_default_reply_tools=only_defaults):
+                if not option.runs_every_turn:
                     continue
                 candidate = _Candidate(connector_id, option, listing)
                 if kept is not None:
@@ -166,27 +167,58 @@ class AutomaticHosting:
                     else models_per_api_route[option.route.route_id] == 1
                 ):
                     ready.append(candidate)
-        if remembered is None and len(ready) != 1:
+        if remembered is not None or len(ready) == 1:
+            chosen = remembered if remembered is not None else ready[0]
+            profile = (
+                last.permission_profile
+                if remembered is not None and last is not None
+                else settings.permission_profile
+            )
+            return self._host(settings, profile, chosen.connector_id, chosen.listing, chosen.option)
+        return self._without_route(settings, last, listings)
+
+    def _without_route(
+        self,
+        settings: ThreadSettings,
+        last: LastHost | None,
+        listings: Mapping[ConnectorId, RouteOptionListing],
+    ) -> AutomaticHost | None:
+        """No agent step left to run, so no route needed: the remembered connector, else the
+        only one, with no route. `None` when an agent step needs a route or the person
+        chooses among several connectors."""
+        if settings.route is not None or any(listing.needs_route for listing in listings.values()):
             return None
-        chosen = remembered if remembered is not None else ready[0]
-        route = settings.route if settings.route is not None else chosen.option.route
-        profile = (
-            last.permission_profile
-            if remembered is not None and last is not None
-            else settings.permission_profile
+        connector_id = (
+            last.connector_id
+            if last is not None and last.connector_id in listings
+            else next(iter(listings))
+            if len(listings) == 1
+            else None
         )
-        drops_tools = only_defaults and any(
-            _reply_tools_gap(fit, evaluation) and not evaluation.met
-            for fit in chosen.option.fits
-            for evaluation in fit.evaluations
+        if connector_id is None:
+            return None
+        return self._host(
+            settings, settings.permission_profile, connector_id, listings[connector_id], None
         )
+
+    def _host(
+        self,
+        settings: ThreadSettings,
+        profile: str,
+        connector_id: ConnectorId,
+        listing: RouteOptionListing,
+        option: RouteOption | None,
+    ) -> AutomaticHost:
+        """The choice of `connector_id` with `option`'s route, or the Thread's own route
+        and none when `option` is `None`: the profile its steps need and the default reply
+        tools off a route without tools."""
+        route = settings.route if settings.route is not None or option is None else option.route
+        drops_tools = option is not None and option.drops_default_reply_tools
         with_choice = settings.model_copy(
             update={
                 "route": route,
                 "permission_profile": suggested_profile(
-                    chosen.listing.permission_profiles,
-                    profile,
-                    chosen.listing.workspace_file_steps,
+                    listing.permission_profiles, profile, listing.workspace_file_steps
                 ),
                 "fallback_routes": tuple(
                     fallback for fallback in settings.fallback_routes if fallback != route
@@ -199,22 +231,8 @@ class AutomaticHosting:
             }
         )
         return AutomaticHost(
-            connector_id=chosen.connector_id,
+            connector_id=connector_id,
             route=route,
             settings=with_choice,
             changes_settings=with_choice != settings,
         )
-
-
-def _runs_every_turn(option: RouteOption, *, only_default_reply_tools: bool) -> bool:
-    """Available, and no turn lacks a capability it requires. With only the default memory
-    tools, a route without tools still runs the replies: the tools come off."""
-    return option.capabilities.available and not any(
-        evaluation.blocks and not (only_default_reply_tools and _reply_tools_gap(fit, evaluation))
-        for fit in option.fits
-        for evaluation in fit.evaluations
-    )
-
-
-def _reply_tools_gap(fit: TurnFit, evaluation: RequirementEvaluation) -> bool:
-    return fit.step_key is None and evaluation.capability == "tools"

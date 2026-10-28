@@ -5271,7 +5271,7 @@ export interface components {
             /** Connector Id */
             connector_id: string;
             /** Route */
-            route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             settings: components["schemas"]["ThreadSettings"] | null;
         };
         /** AvatarBody */
@@ -13280,6 +13280,8 @@ export interface components {
             available: boolean;
             /** Capabilities */
             capabilities: components["schemas"]["ResolvedCapabilityBody"][];
+            /** Drops Default Reply Tools */
+            drops_default_reply_tools: boolean;
             /** Fits */
             fits: components["schemas"]["TurnFitBody"][];
             /** Route */
@@ -13293,6 +13295,8 @@ export interface components {
         };
         /** RouteOptionsBody */
         RouteOptionsBody: {
+            /** Needs Route */
+            needs_route: boolean;
             /** Options */
             options: components["schemas"]["RouteOptionBody"][];
             /** Overrides Used */

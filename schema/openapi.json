@@ -1337,16 +1337,21 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "route": {
-            "discriminator": {
-              "mapping": {
-                "agent": "#/components/schemas/AgentRoute",
-                "api_key": "#/components/schemas/ApiKeyRoute"
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "agent": "#/components/schemas/AgentRoute",
+                    "api_key": "#/components/schemas/ApiKeyRoute"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {"$ref": "#/components/schemas/AgentRoute"},
+                  {"$ref": "#/components/schemas/ApiKeyRoute"}
+                ]
               },
-              "propertyName": "kind"
-            },
-            "oneOf": [
-              {"$ref": "#/components/schemas/AgentRoute"},
-              {"$ref": "#/components/schemas/ApiKeyRoute"}
+              {"type": "null"}
             ],
             "title": "Route"
           },
@@ -14269,6 +14274,7 @@
             "title": "Capabilities",
             "type": "array"
           },
+          "drops_default_reply_tools": {"title": "Drops Default Reply Tools", "type": "boolean"},
           "fits": {
             "items": {"$ref": "#/components/schemas/TurnFitBody"},
             "title": "Fits",
@@ -14311,7 +14317,8 @@
           "route_identity",
           "capabilities",
           "fits",
-          "runs_every_turn"
+          "runs_every_turn",
+          "drops_default_reply_tools"
         ],
         "title": "RouteOptionBody",
         "type": "object"
@@ -14319,6 +14326,7 @@
       "RouteOptionsBody": {
         "additionalProperties": false,
         "properties": {
+          "needs_route": {"title": "Needs Route", "type": "boolean"},
           "options": {
             "items": {"$ref": "#/components/schemas/RouteOptionBody"},
             "title": "Options",
@@ -14351,7 +14359,8 @@
           "overrides_used",
           "options",
           "workspace_file_steps",
-          "suggested_permission_profile"
+          "suggested_permission_profile",
+          "needs_route"
         ],
         "title": "RouteOptionsBody",
         "type": "object"

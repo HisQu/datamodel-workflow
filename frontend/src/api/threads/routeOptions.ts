@@ -92,6 +92,8 @@ export interface RouteOption {
   readonly capabilities: readonly ResolvedCapability[];
   readonly fits: readonly TurnFit[];
   readonly runsEveryTurn: boolean;
+  /** The route has no tools and the reply tools are only the defaults: they come off it, and `fits` match the replies without them (the server decides). */
+  readonly dropsDefaultReplyTools: boolean;
 }
 
 export interface RouteOptionListing {
@@ -103,6 +105,8 @@ export interface RouteOptionListing {
   readonly workspaceFileSteps: readonly string[];
   /** The permission profile to preselect on this connector, as the server suggests it (Q-81). */
   readonly suggestedPermissionProfile: string;
+  /** An agent step is left to run: without one the Thread goes live with no route, its tool and person steps running without an LLM. */
+  readonly needsRoute: boolean;
 }
 
 /** As the Thread's default route; with `stepKey`, as that agent step's own route, matched with its requirements alone (F106). */
@@ -150,6 +154,7 @@ function decodeListing(body: unknown): RouteOptionListing {
     options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
     workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
     suggestedPermissionProfile: readString(listing, "suggested_permission_profile"),
+    needsRoute: listing["needs_route"] === undefined ? true : readBoolean(listing, "needs_route"),
   };
 }
 
@@ -172,6 +177,7 @@ function decodeRouteOption(option: JsonObject): RouteOption {
       };
     }),
     runsEveryTurn: readBoolean(option, "runs_every_turn"),
+    dropsDefaultReplyTools: option["drops_default_reply_tools"] === undefined ? false : readBoolean(option, "drops_default_reply_tools"),
   };
 }
 

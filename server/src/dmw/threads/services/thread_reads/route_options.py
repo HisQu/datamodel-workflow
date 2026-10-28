@@ -8,6 +8,12 @@ agent step of its Workflow without a route of its own. Asked for one agent step,
 options are matched with that step's requirements alone: its own route's choices (F106).
 Before a Thread exists, a start asks the same of the Workflow it would start (`for_start`), so
 its LLMs are chosen before the first agent step can run (TR-A2-04).
+
+This is the one place that decides whether a route fits (F106, Sol round 3 R3): when the
+Thread's reply tools are only the defaults (`ThreadsPolicy.default_reply_tools`), a route
+without tools still runs the replies, without those tools (memory.md MEM-3), and its fits say
+so; and a Thread with no agent step left to run needs no route at all (`needs_route`): its tool
+and person steps run without an LLM. The web app and automatic hosting read these answers.
 Every capability keeps its source, so the web app can show where each fact came from. A
 gap is a requirement not met: one known to fall short blocks the route, an unknown one is
 shown as a warning (D17).
@@ -16,10 +22,11 @@ shown as a warning (D17).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.capabilities.resolution import offered_routes
+from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.preparation.turn_policy import reply_requirements
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 
@@ -39,6 +46,10 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.capabilities import ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
+
+
+_FINISHED: Final = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
+"""An agent step in these states runs no more turns, so needs no route."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +73,10 @@ class RouteOption:
     route: TurnRoute
     capabilities: RouteCapabilities
     fits: tuple[TurnFit, ...]
+    """Each turn's fit as it would run on this route: with the default reply tools taken off
+    where they come off (`drops_default_reply_tools`)."""
+    drops_default_reply_tools: bool = False
+    """The route has no tools and the reply tools are only the defaults: they come off it."""
 
     @property
     def runs_every_turn(self) -> bool:
@@ -82,6 +97,9 @@ class RouteOptionListing:
     """The permission profiles the connector offers, as its latest report has them."""
     suggested_permission_profile: str = ""
     """The profile to run the Thread with on this connector (`suggested_profile`)."""
+    needs_route: bool = True
+    """An agent step is left to run (or, for a start, the Workflow has one): without one the
+    Thread goes live and runs its tool and person steps with no route."""
 
 
 @final
@@ -107,6 +125,7 @@ class RouteOptions:
         """The routes `actor`'s connector offers, as the Thread's default route, or as
         `step_key`'s own route when given. Empty before the connector's first report."""
         loaded = await self._context.runner.load(thread_id)
+        progress = loaded.view.step_progress
         return await self._listing(
             connector_id,
             actor,
@@ -114,6 +133,12 @@ class RouteOptions:
             content_version=loaded.view.bindings.content_version,
             settings=loaded.view.settings,
             step_key=step_key,
+            agent_steps=frozenset(
+                step.key
+                for step in (loaded.outline.steps if loaded.outline is not None else ())
+                if step.requirements is not None
+                and (step.key not in progress or progress[step.key].state not in _FINISHED)
+            ),
         )
 
     async def for_start(  # noqa: PLR0913 - one start's facts, by keyword
@@ -137,6 +162,11 @@ class RouteOptions:
             content_version=content_version,
             settings=settings,
             step_key=step_key,
+            agent_steps=frozenset(
+                step.key
+                for step in (outline.steps if outline is not None else ())
+                if step.requirements is not None
+            ),
         )
 
     async def _listing(  # noqa: PLR0913 - what a listing is matched with, by keyword
@@ -148,7 +178,9 @@ class RouteOptions:
         content_version: str,
         settings: ThreadSettings,
         step_key: str | None,
+        agent_steps: frozenset[str],
     ) -> RouteOptionListing:
+        """`agent_steps`: the agent steps left to run; none: no route is needed."""
         stored = await self._context.storage.reports.find(connector_id)
         if stored is not None and stored.user_id != actor.value:
             raise DmwError(
@@ -170,6 +202,7 @@ class RouteOptions:
                 overrides_used=overrides.project_items,
                 workspace_file_steps=workspace_file_steps,
                 suggested_permission_profile=current_profile,
+                needs_route=bool(agent_steps),
             )
         report = stored.capability_report()
         profiles = tuple(report.permission_profiles)
@@ -178,18 +211,37 @@ class RouteOptions:
             if step_key is None
             else _step_route_requirements(outline, step_key)
         )
+        tools = settings.reply_tools.dmw
+        only_default_tools = bool(tools) and set(tools) <= set(
+            self._context.policy.default_reply_tools
+        )
+        without_tools = reply_requirements(settings.reply_tools.model_copy(update={"dmw": []}))
         options: list[RouteOption] = []
         for route in offered_routes(report):
             checks = [
-                (step_key, self._checker.check(route, report, overrides, required))
-                for step_key, required in requirements
+                (turn, self._checker.check(route, report, overrides, required))
+                for turn, required in requirements
             ]
-            capabilities = checks[0][1].capabilities
+            # The default reply tools come off a route without tools: replies are matched
+            # without them there, and the option says they come off.
+            drops = only_default_tools and any(
+                turn is None and evaluation.capability == "tools" and not evaluation.met
+                for turn, check in checks
+                for evaluation in check.evaluations
+            )
+            if drops:
+                checks = [
+                    (turn, self._checker.check(route, report, overrides, without_tools))
+                    if turn is None
+                    else (turn, check)
+                    for turn, check in checks
+                ]
             options.append(
                 RouteOption(
                     route=route,
-                    capabilities=capabilities,
-                    fits=tuple(TurnFit(step_key, check.evaluations) for step_key, check in checks),
+                    capabilities=checks[0][1].capabilities,
+                    fits=tuple(TurnFit(turn, check.evaluations) for turn, check in checks),
+                    drops_default_reply_tools=drops,
                 )
             )
         return RouteOptionListing(
@@ -201,6 +253,7 @@ class RouteOptions:
             suggested_permission_profile=suggested_profile(
                 profiles, current_profile, workspace_file_steps
             ),
+            needs_route=bool(agent_steps),
         )
 
 

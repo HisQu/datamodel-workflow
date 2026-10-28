@@ -156,6 +156,73 @@ def accept_turn(session: WebSocketTestSession, start: dict[str, JsonValue]) -> N
     receive_until(session, "heartbeat.ack")
 
 
+def publish_workflow(
+    client: TestClient,
+    headers: dict[str, str],
+    project_id: str,
+    *,
+    annotation_destination: str = "knowledge_data",
+    model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
+) -> tuple[str, str]:
+    """Publish a one-step annotation Workflow in the project: its reference and the content
+    version holding it."""
+    view = _ok(
+        client.post(
+            f"/api/projects/{project_id}/content/change-sets",
+            json={
+                "title": "Add the fictional annotation Workflow",
+                "edits": [
+                    {"operation": "create", "content": ANNOTATION_PROMPT.model_dump(mode="json")},
+                    {"operation": "create", "content": LABELS.model_dump(mode="json")},
+                    *(
+                        {"operation": "create", "content": item.model_dump(mode="json")}
+                        for item in model or ()
+                    ),
+                ],
+            },
+            headers=headers,
+        ),
+        201,
+    )
+    change_set = view["change_set"]
+    assert isinstance(change_set, dict)
+    change_set_id = str(change_set["change_set_id"])
+    step = (
+        annotation_step(
+            _new(view, "prompt"),
+            _new(view, "label_list").split("@")[0],
+            required=False,
+            destination=annotation_destination,
+        )
+        if model is None
+        else instance_data_step(_new(view, "prompt"), _new(view, "label_list").split("@")[0])
+    )
+    view = _ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/commits",
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": step.model_dump(mode="json")}],
+            },
+            headers=headers,
+        )
+    )
+    workflow = one_step_workflow(_new(view, "step"), start="automatic")
+    view = _ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/commits",
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": workflow.model_dump(mode="json")}],
+            },
+            headers=headers,
+        )
+    )
+    content = _ok(client.get(f"/api/projects/{project_id}/content", headers=headers))
+    content_version = f"{content['collection_id']}@{view['head']}"
+    return _new(view, "workflow"), content_version
+
+
 def build_api_world(
     client: TestClient,
     *,
@@ -224,60 +291,13 @@ def build_api_world(
     assert isinstance(documents, list)
     assert isinstance(documents[0], dict)
     document = str(documents[0]["reference"])
-    view = _ok(
-        client.post(
-            f"/api/projects/{project_id}/content/change-sets",
-            json={
-                "title": "Add the fictional annotation Workflow",
-                "edits": [
-                    {"operation": "create", "content": ANNOTATION_PROMPT.model_dump(mode="json")},
-                    {"operation": "create", "content": LABELS.model_dump(mode="json")},
-                    *(
-                        {"operation": "create", "content": item.model_dump(mode="json")}
-                        for item in model or ()
-                    ),
-                ],
-            },
-            headers=headers,
-        ),
-        201,
+    workflow_ref, content_version = publish_workflow(
+        client,
+        headers,
+        project_id,
+        annotation_destination=annotation_destination,
+        model=model,
     )
-    change_set = view["change_set"]
-    assert isinstance(change_set, dict)
-    change_set_id = str(change_set["change_set_id"])
-    step = (
-        annotation_step(
-            _new(view, "prompt"),
-            _new(view, "label_list").split("@")[0],
-            required=False,
-            destination=annotation_destination,
-        )
-        if model is None
-        else instance_data_step(_new(view, "prompt"), _new(view, "label_list").split("@")[0])
-    )
-    view = _ok(
-        client.post(
-            f"/api/content/change-sets/{change_set_id}/commits",
-            json={
-                "expected_head": view["head"],
-                "edits": [{"operation": "create", "content": step.model_dump(mode="json")}],
-            },
-            headers=headers,
-        )
-    )
-    workflow = one_step_workflow(_new(view, "step"), start="automatic")
-    view = _ok(
-        client.post(
-            f"/api/content/change-sets/{change_set_id}/commits",
-            json={
-                "expected_head": view["head"],
-                "edits": [{"operation": "create", "content": workflow.model_dump(mode="json")}],
-            },
-            headers=headers,
-        )
-    )
-    content = _ok(client.get(f"/api/projects/{project_id}/content", headers=headers))
-    content_version = f"{content['collection_id']}@{view['head']}"
 
     private_key = Ed25519PrivateKey.generate()
     public_key = private_key.public_key().public_bytes_raw()
@@ -304,7 +324,7 @@ def build_api_world(
             f"/api/projects/{project_id}/threads",
             json={
                 "title": "Annotate the fictional entry",
-                "workflow": _new(view, "workflow"),
+                "workflow": workflow_ref,
                 "bindings": {
                     "content_version": content_version,
                     "corpus_version": corpus_version,

@@ -32,7 +32,8 @@ function threadPath(threadId: string, rest: string): `/${string}` {
  */
 export interface AutomaticHost {
   readonly connectorId: string;
-  readonly route: AgentRoute | ApiKeyRoute;
+  /** `null`: no agent step is left to run, so the Thread goes live with no route. */
+  readonly route: AgentRoute | ApiKeyRoute | null;
   readonly settings: ThreadSettings | null;
 }
 
@@ -60,7 +61,7 @@ function decodeAutomaticHost(body: unknown): AutomaticHost | null {
   const host = readObject(body, "automatic host");
   return {
     connectorId: readString(host, "connector_id"),
-    route: decodeRoute(readObject(host["route"], "route")),
+    route: host["route"] === null ? null : decodeRoute(readObject(host["route"], "route")),
     settings: host["settings"] === null ? null : readThreadSettings(host["settings"]),
   };
 }
