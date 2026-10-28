@@ -34,27 +34,29 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import project_bindings_of
-from dmw.content.process.definition_references import repinned, structured_references
+from dmw.content.process.definition_references import repinned
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
 from dmw.content.project.item_files import display_name, read_item_file
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.process.project_libraries import read_bindings
+from dmw.content.upgrades.process_ontology_1.currentness import (
+    exact_pins,
+    needs_next_version,
+    pinned_version,
+    reaches_old_terms,
+)
 from dmw.content.upgrades.process_ontology_1.rewrites import (
     Judgement,
     TermUse,
-    has_leftover_inference,
     rewrite_item,
 )
 from dmw.content.upgrades.process_ontology_1.term_map import LITERAL_TYPES
-from dmw.content.upgrades.undeclared_process_terms import undeclared_process_terms
-from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf_vocabularies import RDFS
-from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
@@ -66,7 +68,7 @@ if TYPE_CHECKING:
     )
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId, ProjectId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 _SUBCLASS_OF: Final = RDFS["subClassOf"].value
 _LIBRARY_HELD: Final = (
@@ -153,96 +155,6 @@ class ProjectPreflight:
     moves: Mapping[str, str] = field(default_factory=dict)
     """Each exact version the system change replaces → its next version, the libraries'
     included: what an open change set's pins move to."""
-
-
-def is_current(
-    store: VersionStore,
-    commit: GitObjectId,
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-    others: Sequence[VersionStore] = (),
-) -> bool:
-    """Whether a content version names only terms the running ontology declares, and no
-    process item says `inference: none`, in its items and in every version they pin,
-    looked up in `store` and `others` (`reaches_old_terms`). `known` holds each answer by
-    blob, which no commit changes, so only files new since an earlier answer are read."""
-    stores = (store, *others)
-    return not any(
-        reaches_old_terms(stored.file.blob, stores, codec, known)
-        for stored in _files(store, commit)
-    )
-
-
-def reaches_old_terms(
-    blob: GitObjectId,
-    stores: Sequence[VersionStore],
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-) -> bool:
-    """Whether an item version needs a next version, or a version it pins does, however far
-    down: what a run of it reads (AR-01's reachable references). A version none of `stores`
-    holds, or that does not read as an item, counts as current; `known` caches by blob,
-    only answers that do not rest on such a version, since a wider set of stores may hold
-    it."""
-    return _reaches(blob, stores, codec, known) is True
-
-
-def _reaches(
-    blob: GitObjectId,
-    stores: Sequence[VersionStore],
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-) -> bool | None:
-    """`reaches_old_terms`, with `None` where the answer rests on a version `stores` lack."""
-    cached = known.get(blob)
-    if cached is not None:
-        return cached
-    content = next((found for found in (s.read_blob(blob) for s in stores) if found), None)
-    answer = None if content is None else _answer(content, stores, codec, known)
-    if answer is not None:
-        known[blob] = answer
-    return answer
-
-
-def _answer(
-    content: bytes,
-    stores: Sequence[VersionStore],
-    codec: ItemFileCodec,
-    known: MutableMapping[GitObjectId, bool],
-) -> bool | None:
-    try:
-        if needs_next_version(content, codec):
-            return True
-        pins = _pins_of(read_item_file(content).content)
-    except DmwError:
-        return False
-    unknown = False
-    for pin in pins:
-        below = _reaches(_version_of(pin), stores, codec, known)
-        if below is True:
-            return True
-        unknown = unknown or below is None
-    return None if unknown else False
-
-
-def _pins_of(item: AnyItemContent) -> list[str]:
-    """The exact versions the item depends on (`structured_references`); a library pin of
-    a bindings artifact is a collection version, which the library closure follows."""
-    if isinstance(item, OntologyModuleContent | ShapesContent):
-        return []
-    fields = item.model_dump(mode="json", by_alias=True)
-    return sorted({pin for _path, pin in structured_references(fields, {})})
-
-
-def _version_of(pin: str) -> GitObjectId:
-    return GitObjectId(pin.rsplit("@", 1)[1])
-
-
-def needs_next_version(content: bytes, codec: ItemFileCodec) -> bool:
-    """Whether an item file names a term outside 1.0.0 or keeps a leftover `inference`."""
-    return bool(undeclared_process_terms(content, codec)) or has_leftover_inference(
-        read_item_file(content).content
-    )
 
 
 @dataclass(slots=True)
@@ -506,10 +418,10 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
             or isinstance(item.final, OntologyModuleContent | ShapesContent)
         ):
             continue
-        for pin in _pins_of(item.final):
+        for pin in exact_pins(item.final):
             if pin in pins.values():
                 continue
-            blob = _version_of(pin)
+            blob = pinned_version(pin)
             pinned_item = pin.split("@", 1)[0]
             target = next(
                 (other for other in items.values() if str(other.location.item_id) == pinned_item),

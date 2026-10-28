@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.content.upgrades.process_ontology_1.preflight import reaches_old_terms
+from dmw.content.upgrades.process_ontology_1.currentness import reaches_old_terms
 from dmw.kernel.refs import GitObjectId
 from tests.content.upgrades.release_2 import STEP_FILE, STEP_ID, file_bytes, workflow_file
 from tests.seed.seed_files import item_file_codec

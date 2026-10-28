@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import read_item_file
-from dmw.content.upgrades.process_ontology_1.preflight import needs_next_version
+from dmw.content.upgrades.process_ontology_1.currentness import needs_next_version
 from dmw.content.upgrades.process_ontology_1.rewrites import TermUse, rewrite_item
 from dmw.content.upgrades.undeclared_process_terms import undeclared_process_terms
 from dmw.kernel.errors import DmwError

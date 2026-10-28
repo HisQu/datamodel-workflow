@@ -52,23 +52,14 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of, touched_items
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import model_closure
-from dmw.content.services.process.project_libraries import library_closure
-from dmw.content.upgrades.process_ontology_1.preflight import (
-    PinnedLibrary,
-    ProjectPreflight,
-    UpgradeState,
-    is_current,
-    preflight_project,
-    reached_through,
-)
-from dmw.kernel.bounded_cache import BoundedCache
+from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight, UpgradeState
+from dmw.content.upgrades.process_ontology_1.preflight_reads import PreflightReads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+    from collections.abc import Awaitable, Callable, Iterable, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.project.item_kinds import ItemLocation
@@ -79,7 +70,6 @@ if TYPE_CHECKING:
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.reviews import ReviewService
-    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.events import ChangeSetOutcomeRecorded
     from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -93,8 +83,6 @@ CHANGE_NOTE: Final = (
 )
 _CLIENT_KEY: Final = "process-ontology-1.0.0"
 _HOLD_RULE: Final = "process_ontology_upgrade"
-_CACHED_PREFLIGHTS: Final = 256
-_KNOWN_BLOBS: Final = 100_000
 _SHOWN_ITEMS: Final = 20
 
 type AdmissionOf = Callable[[ProjectId], Awaitable[PinAdmission]]
@@ -129,11 +117,10 @@ class ProcessOntologyUpgrade:
     __slots__ = (
         "_change_sets",
         "_context",
-        "_known",
         "_libraries",
-        "_preflights",
         "_project_change_sets",
         "_project_content",
+        "_reads",
         "_reviews",
         "_running",
         "_system",
@@ -159,17 +146,15 @@ class ProcessOntologyUpgrade:
         self._system: _System | None = None
         self._running: set[ProjectId] = set()
         self._system_changes = 0
-        self._known: dict[GitObjectId, bool] = {}
-        """Whether each item file, by blob, needs a next version (`is_current`)."""
-        self._preflights: BoundedCache[tuple[str, ...], ProjectPreflight] = BoundedCache(
-            _CACHED_PREFLIGHTS
-        )
+        self._reads = PreflightReads(context, project_content=project_content, libraries=libraries)
 
     async def preflight(self, project_id: ProjectId) -> ProjectPreflight | None:
         """The project's preflight at its latest content; `None` before it has content."""
         if await self._project_content.find_project_content(project_id) is None:
             return None
-        return await self._preflight_at(await self._project_content.latest_version(project_id))
+        return await self._reads.preflight_at(
+            await self._project_content.latest_version(project_id)
+        )
 
     async def upgrade_installation(
         self,
@@ -277,13 +262,13 @@ class ProcessOntologyUpgrade:
             return
         store = self._context.open_store(record.collection_id)
         base = CollectionVersionRef(record.collection_id, record.base_commit)
-        if held is None and await in_worker_thread(partial(self._is_current, store, base)):
+        if held is None and await in_worker_thread(partial(self._reads.is_current, store, base)):
             return
         touched, head = await in_worker_thread(partial(self._touched, record))
         if held is None:
             # Opened on an earlier basis, and the system change could not move it: its own
             # items decide, so it merges once its curators have changed them.
-            own = await self._preflight_at(
+            own = await self._reads.preflight_at(
                 CollectionVersionRef(record.collection_id, head), only=touched
             )
             if own.named_items:
@@ -296,7 +281,7 @@ class ProcessOntologyUpgrade:
             return
         if touched <= held.named_items:
             return
-        at_head = await self._preflight_at(CollectionVersionRef(record.collection_id, head))
+        at_head = await self._reads.preflight_at(CollectionVersionRef(record.collection_id, head))
         if at_head.state is not UpgradeState.CURRENT:
             raise _held_error(held, "A change set that edits only these items merges.")
 
@@ -317,18 +302,9 @@ class ProcessOntologyUpgrade:
         if await self._project_content.find_project_content(project_id) is None:
             return None
         latest = await self._project_content.latest_version(project_id)
-        closure = (latest, *(pin.version for pin in await self._libraries.library_versions(latest)))
-
-        def all_current() -> bool:
-            stores = [self._context.open_store(version.collection_id) for version in closure]
-            return all(
-                self._is_current(store, version, stores)
-                for store, version in zip(stores, closure, strict=True)
-            )
-
-        if await in_worker_thread(all_current):
+        if await self._reads.closure_is_current(latest):
             return None
-        found = await self._preflight_at(latest)
+        found = await self._reads.preflight_at(latest)
         return None if found.state is UpgradeState.CURRENT else found
 
     async def _system_change(
@@ -371,7 +347,7 @@ class ProcessOntologyUpgrade:
                     continue
                 version = CollectionVersionRef(record.collection_id, head)
                 touched, _ = await in_worker_thread(partial(self._touched, record))
-                moved = await self._preflight_at(version, only=touched, moved=found.moves)
+                moved = await self._reads.preflight_at(version, only=touched, moved=found.moves)
                 # One that needs judgement stays as it is; `require_mergeable` holds it.
                 if moved.state is UpgradeState.UPGRADABLE:
                     await self._project_change_sets.commit_item_edits(
@@ -382,89 +358,6 @@ class ProcessOntologyUpgrade:
                         client_key=f"{_CLIENT_KEY}:{head}",
                         admit_pins=admission,
                     )
-
-    async def _preflight_at(
-        self,
-        version: CollectionVersionRef,
-        *,
-        only: frozenset[ItemId] | None = None,
-        moved: Mapping[str, str] | None = None,
-    ) -> ProjectPreflight:
-        bindings = await self._libraries.bindings(version)
-        pinned = {} if bindings is None else dict(bindings.bindings.library_versions)
-        latest = {
-            library: await self._project_content.latest_version(library) for library in pinned
-        }
-        # Content versions never change: a preflight is one of its inputs' versions.
-        key = (
-            str(version),
-            *sorted(str(latest_version) for latest_version in latest.values()),
-            *sorted(str(item) for item in only or ()),
-            *sorted(f"{old}>{new}" for old, new in (moved or {}).items()),
-        )
-
-        def read() -> ProjectPreflight:
-            closure = library_closure(self._context, version)
-            closures_of = {
-                library: library_closure(self._context, pin) for library, pin in pinned.items()
-            }
-            store = self._context.open_store(version.collection_id)
-            opened = {version.collection_id: store}
-
-            def open_store(at: CollectionVersionRef) -> VersionStore:
-                if at.collection_id not in opened:
-                    opened[at.collection_id] = self._context.open_store(at.collection_id)
-                return opened[at.collection_id]
-
-            def all_current(
-                versions: Iterable[CollectionVersionRef], closure_of: Sequence[CollectionVersionRef]
-            ) -> bool:
-                """Each of `versions` current, what it pins read across `closure_of`."""
-                others = [open_store(at) for at in closure_of]
-                return all(self._is_current(open_store(at), at, others) for at in versions)
-
-            members = [member.version for member in closure]
-            through = reached_through(pinned, closure, closures_of)
-            libraries: list[PinnedLibrary] = []
-            for library, pin in pinned.items():
-                newest = (
-                    latest[library],
-                    *(m.version for m in library_closure(self._context, latest[library])),
-                )
-                libraries.append(
-                    PinnedLibrary(
-                        project_id=library,
-                        pinned=pin,
-                        latest=latest[library],
-                        store=open_store(pin),
-                        pinned_is_current=all_current((pin, *through[library]), members),
-                        latest_is_current=all_current(newest, newest),
-                    )
-                )
-            return preflight_project(
-                store,
-                version,
-                self._context.item_files,
-                libraries=libraries,
-                closure_stores=[open_store(at) for at in members],
-                closure_modules=lambda: tuple(
-                    model_closure(self._context, version, store).modules()
-                ),
-                only=only,
-                moved=moved,
-            )
-
-        return await in_worker_thread(partial(self._preflights.get_or_build, key, read))
-
-    def _is_current(
-        self,
-        store: VersionStore,
-        version: CollectionVersionRef,
-        others: Sequence[VersionStore] = (),
-    ) -> bool:
-        if len(self._known) > _KNOWN_BLOBS:
-            self._known.clear()
-        return is_current(store, version.commit, self._context.item_files, self._known, others)
 
     def _touched(self, record: ChangeSetRecord) -> tuple[frozenset[ItemId], GitObjectId]:
         """The items the change set changes against `main`, and its head."""
