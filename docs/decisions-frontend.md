@@ -2080,6 +2080,23 @@ Profile › My memories goes; the person's policy stays an option card (F81). Th
 amendment; ownership moves are ADR-level, so Johannes accepts that part.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-as-project-data-beside-skills-and-tools-f83)
 
+## F84 · Before the next demo: the orchestrator's end-to-end design pass
+
+**His direction (28 Oct).** The F81-style details wait for the next demo. At that demo he wants to
+review the Workflows working mode and use the tools himself. He wants to see:
+- that annotations work and show in Documents;
+- that the regest viewer works in DMW's design;
+- that competency questions are created along the Workflow;
+- that the whole research workflow and data model flow work.
+
+Before he sees it, the orchestrator makes one end-to-end pass over the next demo's design, "like a
+mockup pass". The pass checks that everything connects, works and makes sense, and assesses the
+design critically against the target workflow. The orchestrator brings the problems to him with
+proposals, so they are fixed before his review.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#wait-for-the-next-demo-an-end-to-end-design-pass-first-f84)
+
+**Passed on.** Yes, 28 Oct, with F78 to F83 and the principles P-A to P-G.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

@@ -1308,3 +1308,9 @@ On "\"My memories\" in your profile. These are the notes agents keep about you a
 On "The mockup is a rough sketch in neutral colours, not the app's real theme, to show the layout.":
 
 > Didn'T ask for a mockup, the deciding decisions are made by the orchestrator, you are just reviewing with me and noting down my intent to colelct it all together and make sure that lessons learned and principles derived overall also go in so that we have the bigger pciture when sending the decisions off to the orchestrator, remember?
+
+## Wait for the next demo; an end-to-end design pass first (F84)
+
+On "Personal preferences (F81). You already asked for compact option cards like Language and Theme on 28 Oct (F71), and that went to the orchestrator. This page shows it hasn't been built yet. My proposal:":
+
+> I think we shoudl wait for the next demo then, i want to review next time the workflows working mode too, want to actually use the tools and try thigns out myself, see if the annotations are properly working and viewed i nthe Documents,and that the regest viewer works with our DMW design, that we have also Competency questions created along the workflow way and so on, that the whole research workflow and datamodel flow works, for that i would like you to ask the orchestrator to make one pass on  the next demo design end to end itself, like a mockup pass to see if everything is properly conencting and working out, and makign sense, being critically assessing the design functionings for the target workflow, and also bring up problems with me with proposals so we can get that done before i see the next demo myself
