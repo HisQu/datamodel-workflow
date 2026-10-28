@@ -22,6 +22,8 @@ RUN groupadd --system --gid 10001 dmw \
     && useradd --system --uid 10001 --gid dmw --no-create-home --shell /usr/sbin/nologin dmw \
     && mkdir -p /app/data && chown dmw:dmw /app/data
 COPY --from=build /app/.venv /app/.venv
+# The DMW library every start installs (ADR-0037 D1), at server.dmw_library_seed_directory.
+COPY seed/library /app/seed/library
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
