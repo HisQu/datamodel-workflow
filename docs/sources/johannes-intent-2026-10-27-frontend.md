@@ -1080,3 +1080,9 @@ On "One question: do you accept F73 as proposed: the vocabulary as the DMW proje
 written into it from each release and inherited by every project? I recommend yes.":
 
 > I assumed that already accepted now ;)
+
+## Reasoning, SHACL and CQs on the vocabulary itself; fix it thoroughly (V12)
+
+On "The defect. Our step definitions and tools use P-Plan's input and output properties. P-Plan reserves those properties for the workflow step … every step definition and every tool would wrongly count as a workflow step.":
+
+> Ye we can use Reaasoning, SHACL and CQs exemplarary also for this Ontology, can you set that up and fix the thigns thoroughly through the ontology deisng engineering expert agent, so that we can get this even more sound and ready to publish

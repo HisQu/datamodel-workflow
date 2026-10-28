@@ -2089,4 +2089,12 @@ and the R7/R8/R9 syntheses beside it.
   are implemented and thought through, instead of one monolith, and whether Patrick's last v1 dev
   branch, his own branch commits and v1's solutions were looked at. An Opus helper reviews them and
   the v2 design (`.local/vocab-review/modularity.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+- **V12, the vocabulary checked like a project, and fixed thoroughly (decided, 28 Oct).** Reasoning,
+  SHACL and competency questions run on the vocabulary itself, exemplarily, and the expert fixes it
+  thoroughly so it is sound and ready to publish. [His words](sources/johannes-intent-2026-10-27-frontend.md#reasoning-shacl-and-cqs-on-the-vocabulary-itself-fix-it-thoroughly-v12)
+  **Interpretation:** "fix the thigns thoroughly" accepts the review's recommendations VR-1 to VR-7,
+  VR-9 and VR-10. VR-8 stays open on the creator and whether Daniel is a contributor. An Opus
+  helper builds `dmw-process` 3.0.0 as a draft outside the repository (`.local/vocab-review/v3/`),
+  with its own reasoning (OWL 2 RL), SHACL, CQs, a fictional instance graph, HTML docs and a
+  migration list; the orchestrator integrates it and makes the checks a permanent gate.
 
