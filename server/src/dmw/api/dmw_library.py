@@ -5,7 +5,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
 
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
-  library loaded into it through the API, moves every project to the DMW process ontology
+  library loaded into it through the API, starts it at the end of its first load (so it
+  reads 1.0.0, MA-C7), moves every project to the DMW process ontology
   this release ships (`upgrade_every_project`, V21; the installation's standing to merge
   each system change is `installation_standing`, which the project's rules may withhold),
   then reconciles every project
