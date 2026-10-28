@@ -316,6 +316,25 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | NFR-15 | Few components | Fewer, less fragmented components. | See the overview's three programs and four modules. | [S19] |
 | NFR-17 | Reuse of HisQu's own components (agreed 2026-10-20) | HisQu's own working components are reused as pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, MongoDBAPI, the Ontology-Development tools (`rg_ontology_processor`) and haiu where still used. Each keeps its own repository and owner; DMW improves it by pull requests there. A rebuild or port inside DMW needs a written trade-off (benefits, concerns, downsides) that Johannes has decided. Carries v1's non-goal V1-NG4, "Rewriting GTA, Embedding or MongoDBAPI". | Every such component is a pinned dependency (commit or release) with a carry-over row; no DMW code duplicates its function without a decided trade-off on record. | [S27], [S28]; [V1-NG4](carry-over/v1-requirements-digest.md); ADR-0020 |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), NFR-17** (28 Oct, spec
+> consistency SC-10). Records the reuse rule of 26 Oct (AGENTS.md `reuse-components`), the
+> processor scripts' move ("The ontology processor scripts will probably better live in the DMW",
+> [verbatim](sources/johannes-intent-2026-10-26.md#rg-base-ontology-daniels-regest-viewer-the-upstream-hook-and-the-processor-scripts-27-oct-after-midnight))
+> and CO-13 (haiu, "In the DMW with attribution to haiu and Martin"). The row above keeps its text
+> until he accepts. New row: "Reuse of HisQu's own components (agreed 2026-10-20, revised
+> 2026-10-26) | Large, maintained HisQu components with a use of their own elsewhere are reused as
+> pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, and MongoDBAPI.
+> Each keeps its own repository and owner; DMW improves it by pull requests there. Small code only
+> DMW needs moves into the DMW module that owns its job, with attribution, and its copies
+> elsewhere go by a pull request there. Moving, porting or rebuilding either kind needs a written
+> trade-off (benefits, concerns, downsides) that Johannes has decided. Decided moves: the
+> Ontology-Development processor scripts (27 Oct; the upstream removal PR follows once they are
+> incorporated and understood) and haiu's lexical selectors, schema closure and gold set,
+> re-implemented with attribution (CO-13, 27 Oct). Carries v1's non-goal V1-NG4. | Every large
+> component is a pinned dependency with a carry-over row; every moved piece has a carry-over row
+> naming Johannes's decision and its attribution; no DMW code duplicates a pinned component's
+> function without a decided trade-off."
+
 ## 8. Constraints
 
 | ID | Constraint | Reason | Source |
