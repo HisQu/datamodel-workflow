@@ -365,9 +365,9 @@ check-python-size:
 check-one-owner:
     python scripts/check_one_owner.py
 
-# Fail if DMW's process model and its ontology drift apart: a process concept in code with no dmwp: term, or a term with no meaning in code (Johannes, 28 Oct; V22; today's gaps in the test's baseline beside it).
+# Fail if DMW's process model and its ontology drift apart: a process concept in code with no dmwp: term, a term with no meaning in code (Johannes, 28 Oct; V22; today's gaps in the test's baseline beside it), or code or a seed naming a dmwp: term the vocabulary doesn't declare (V15). File reads only, no database.
 check-process-model:
-    uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py
+    uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py tests/content/process/graph/test_process_vocabulary.py::test_no_code_or_seed_names_a_term_the_vocabulary_does_not_declare
 
 # Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
 check-json-layout *options:
