@@ -110,7 +110,7 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
             });
           }}
         >
-          {t("threads.header.runOn", { place: `${pcOf(host.connectorId)} · ${llmLabel(host.route, connectors.find((connector) => connector.connectorId === host.connectorId), t)}` })}
+          {t("threads.header.runOn", { place: host.route === null ? pcOf(host.connectorId) : `${pcOf(host.connectorId)} · ${llmLabel(host.route, connectors.find((connector) => connector.connectorId === host.connectorId), t)}` })}
         </AppButton>
       )}
       <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t(host === null ? "threads.header.chooseWhere" : "threads.header.change")}</AppButton>

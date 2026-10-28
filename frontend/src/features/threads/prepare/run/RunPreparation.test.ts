@@ -49,8 +49,12 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
-/** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step. */
+/** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step and answers whether the start needs one. */
 const agentStep = vi.hoisted(() => ({ runsWith: false }));
+vi.mock("../../../../api/threads/routeOptions", async (original) => ({
+  ...await original(),
+  listStartRouteOptions: vi.fn(() => Promise.resolve({ reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "fictional-profile", needsRoute: agentStep.runsWith })),
+}));
 const starred = vi.hoisted(() => new Set<string>());
 const stars = vi.hoisted(() => ({ status: "loaded", saving: false }));
 vi.mock("../../../profile/preferences/userPreferences", async () => {

@@ -13,7 +13,6 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from dmw.api.application import create_app
-from dmw.kernel.ids import ItemId
 from tests.api.threads_setup import (
     ENTRY,
     SERVER_ORIGIN,
@@ -22,6 +21,7 @@ from tests.api.threads_setup import (
     build_api_world,
     connected_connector,
     message,
+    publish_workflow,
     receive_until,
 )
 from tests.content.mongo_support import (
@@ -170,8 +170,10 @@ def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) ->
 def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
     api_world: ApiWorld,
 ) -> None:
-    """Spec: F106, TR-A2-04 with security review M-3 (Sol S2): a start's route options read
-    what the start names only when it is the project's own, as a start checks it."""
+    """Spec: F106, TR-A2-04 with security review M-3 (Sol S2): a start's route options and
+    automatic host read what the start names only when it is the project's own, as a start
+    checks it. The second project's Workflow and content version are real and readable to the
+    same person, so only that check refuses them."""
     world = api_world
     bindings = world.thread_body["bindings"]
     assert isinstance(bindings, dict)
@@ -180,29 +182,44 @@ def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
         "content_version": bindings["content_version"],
         "connector_id": world.connector_id,
     }
+    other_project = world.client.post(
+        "/api/projects", json={"name": "Another fictional project"}, headers=world.headers
+    )
+    assert other_project.status_code == 201, other_project.text
+    other_workflow, other_content = publish_workflow(
+        world.client, world.headers, str(other_project.json()["id"])
+    )
+    other = {**own, "workflow": other_workflow, "content_version": other_content}
     path = f"/api/projects/{world.project_id}/route-options"
-    elsewhere = f"{ItemId.generate()}@{'b' * 40}"
 
     allowed = world.client.post(path, headers=world.headers, json=own)
+    foreign_pair = world.client.post(path, headers=world.headers, json=other)
     foreign_content = world.client.post(
-        path, headers=world.headers, json={**own, "content_version": elsewhere}
-    )
-    foreign_workflow = world.client.post(
-        path, headers=world.headers, json={**own, "workflow": elsewhere}
+        path, headers=world.headers, json={**own, "content_version": other_content}
     )
 
     assert allowed.status_code == 200, allowed.text
+    assert foreign_pair.status_code >= 400, foreign_pair.text
+    # Asked with no PC, it answers only whether the start needs an LLM (Sol R3 S9).
+    no_pc = world.client.post(
+        path,
+        headers=world.headers,
+        json={"workflow": own["workflow"], "content_version": own["content_version"]},
+    )
+    assert no_pc.status_code == 200, no_pc.text
+    assert (no_pc.json()["options"], no_pc.json()["needs_route"]) == ([], True)
     assert foreign_content.status_code >= 400, foreign_content.text
-    assert foreign_workflow.status_code == 404, foreign_workflow.text
     # The start's first LLM, automatic hosting's choice, reads under the same checks (Sol R1).
-    question = {"workflow": own["workflow"], "content_version": own["content_version"]}
     host_path = f"/api/projects/{world.project_id}/automatic-host"
+    question = {"workflow": own["workflow"], "content_version": own["content_version"]}
     own_host = world.client.post(host_path, headers=world.headers, json=question)
     foreign_host = world.client.post(
-        host_path, headers=world.headers, json={**question, "workflow": elsewhere}
+        host_path,
+        headers=world.headers,
+        json={"workflow": other_workflow, "content_version": other_content},
     )
     assert own_host.status_code == 200, own_host.text
-    assert foreign_host.status_code == 404, foreign_host.text
+    assert foreign_host.status_code >= 400, foreign_host.text
 
 
 def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorld) -> None:

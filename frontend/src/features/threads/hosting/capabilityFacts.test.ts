@@ -24,7 +24,7 @@ const OPTION: RouteOption = {
       gaps: [],
     },
   ],
-  runsEveryTurn: false,
+  runsEveryTurn: false, dropsDefaultReplyTools: false,
 };
 
 describe("capabilities a team could assert for a route (CAP-4)", () => {
