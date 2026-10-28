@@ -218,6 +218,9 @@ own (ADR-0031 D5, built provisionally, awaiting acceptance):
   before it). It is read from the tool call's record (`result_summary.state`), so it needs
   no new entry. A
   personal memory's card has no title (MEM-4). A failed save stays a collapsed tool call.
+- **One place decides a pending memory** (OW-07). While a memory waits in the review step of
+  its own Thread, that step is where it is worded, confirmed or discarded. Its card in a
+  Thread's memories and in "My memories" shows it read-only, with the link to its Thread.
 - **Never into the user's own store.** The turn note tells the agent to save DMW memories
   only with `save_memory`; the connector keeps harness memory writing off
   ([AP-4](agent-profiles.md#ap-4--what-the-personal-layer-may-not-do)).

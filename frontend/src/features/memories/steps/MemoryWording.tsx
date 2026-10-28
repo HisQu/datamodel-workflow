@@ -15,9 +15,10 @@ const MAXIMUM_NOTE = 1000;
  * A memory's title and note, edited in place where it is used: its Thread, the Thread it was
  * kept from, or a person's own list (ADR-0031 D5: "memory edits are possible through
  * accessing them from the respective thread or workflow views"). Only whoever may change it
- * sees Edit; an edit keeps its state (MEM-5).
+ * sees Edit; an edit keeps its state (MEM-5). `readOnly`: another place owns the wording now,
+ * such as the memory's review step (OW-07).
  */
-export default function MemoryWording({ projectId, memory, onChanged }: { projectId: string; memory: Memory; onChanged: () => void }) {
+export default function MemoryWording({ projectId, memory, onChanged, readOnly = false }: { projectId: string; memory: Memory; onChanged: () => void; readOnly?: boolean }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(memory.title);
@@ -30,7 +31,7 @@ export default function MemoryWording({ projectId, memory, onChanged }: { projec
       <div className="space-y-1">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="app-title text-sm font-semibold">{memory.title}</span>
-          {memory.mayChange ? (
+          {memory.mayChange && !readOnly ? (
             <AppButton variant="ghost" size="xs" onClick={() => { setTitle(memory.title); setNote(memory.note ?? ""); setEditing(true); }}>{t("memories.wording.edit")}</AppButton>
           ) : null}
         </div>

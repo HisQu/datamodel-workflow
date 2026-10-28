@@ -6,13 +6,14 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import { memoryActions, passagePreview } from "./memoryActions";
+import { memoryActions, passagePreview, reviewedInItsThread } from "./memoryActions";
 import { notifyMemoriesChanged } from "./memoryEvents";
 import MemoryWording from "./steps/MemoryWording";
 
 /**
  * One memory: its wording (editable where the reader may), who kept it, its passages, its own
- * Thread, and what the reader may do. In a Thread's memories and in "My memories".
+ * Thread, and what the reader may do. In a Thread's memories and in "My memories". While its
+ * own Thread's review step waits, that step decides: the card only shows it (OW-07).
  */
 export default function MemoryRow({ projectId, memory, onChanged }: { projectId: string; memory: Memory; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
@@ -32,11 +33,12 @@ export default function MemoryRow({ projectId, memory, onChanged }: { projectId:
       notifyMemoriesChanged();
     });
   };
+  const underReview = reviewedInItsThread(memory);
   const lastUsed = memory.lastUsedAt === null ? t("memories.neverUsed") : t("memories.lastUsed", { at: formatDateTime(memory.lastUsedAt, i18n.language) });
 
   return (
     <li className="app-card space-y-2 p-3">
-      <MemoryWording projectId={projectId} memory={memory} onChanged={onChanged} />
+      <MemoryWording projectId={projectId} memory={memory} onChanged={onChanged} readOnly={underReview} />
       <p className="app-text-muted text-xs">
         {t(`memories.scope.${memory.scope}`)} · {t(`memories.state.${memory.state}`)} · {t(`memories.origin.${memory.origin}`)} · {lastUsed} · {t("memories.uses", { count: memory.useCount })}
         {memory.keptIn === null ? null : (
@@ -57,18 +59,20 @@ export default function MemoryRow({ projectId, memory, onChanged }: { projectId:
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
-        {memoryActions(memory).map((action) => (
-          <AppButton key={action} size="sm" variant={action === "confirm" ? "primary" : "secondary"} disabled={busy} onClick={() => { act(action); }}>
-            {t(`memories.action.${action}`)}
-          </AppButton>
-        ))}
-        {memory.mayChange ? (
-          <AppButton size="sm" variant="ghost" disabled={busy} onClick={remove}>
-            {t("memories.action.delete")}
-          </AppButton>
-        ) : null}
-      </div>
+      {underReview ? null : (
+        <div className="flex flex-wrap gap-2">
+          {memoryActions(memory).map((action) => (
+            <AppButton key={action} size="sm" variant={action === "confirm" ? "primary" : "secondary"} disabled={busy} onClick={() => { act(action); }}>
+              {t(`memories.action.${action}`)}
+            </AppButton>
+          ))}
+          {memory.mayChange ? (
+            <AppButton size="sm" variant="ghost" disabled={busy} onClick={remove}>
+              {t("memories.action.delete")}
+            </AppButton>
+          ) : null}
+        </div>
+      )}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
     </li>
   );
