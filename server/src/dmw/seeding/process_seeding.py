@@ -22,13 +22,14 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.item_replacement import bindings_keeping_pins, replaces, written_reference
 from dmw.seeding.library_pins import ProjectPins
 from dmw.seeding.loader_change_sets import (
     change_set_title,
     merge_loader_change_set,
     pin_title,
 )
-from dmw.seeding.process_seed import ExistingItemPolicy, read_process_seed
+from dmw.seeding.process_seed import read_process_seed
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
 if TYPE_CHECKING:
@@ -230,9 +231,9 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
             edits.append(_edit(item, "create"))
             written.append(item)
             added += 1
-        elif _replaces(api, layer.existing_items, reference, item):
+        elif replaces(api, layer.existing_items, reference, item):
             based_on = reference.split("@", 1)[1]
-            bindings = _bindings_keeping_pins(api, reference, item)
+            bindings = bindings_keeping_pins(api, reference, item)
             if bindings is None:
                 edits.append(_edit(item, "replace", based_on=based_on))
                 written.append(item)
@@ -318,10 +319,6 @@ def _document_chunks(documents_json_lines: bytes) -> Iterator[bytes]:
         yield b"".join(lines)
 
 
-def _written_reference(item: SeedItem) -> str:
-    return f"{item.file.item_id}@{item.blob}"
-
-
 def _edit(
     item: SeedItem,
     operation: str,
@@ -351,7 +348,7 @@ def _require_stored_as_written(
     changed = [
         item.path.name
         for item in items
-        if item.stored_as_written and stored.get(str(item.file.item_id)) != _written_reference(item)
+        if item.stored_as_written and stored.get(str(item.file.item_id)) != written_reference(item)
     ]
     if changed:
         message = (
@@ -360,47 +357,6 @@ def _require_stored_as_written(
             f"{proposed.change_set.change_set_id} in Reviews."
         )
         raise SeedingFailedError(message)
-
-
-def _replaces(
-    api: DmwApiClient, policy: ExistingItemPolicy, reference: str, item: SeedItem
-) -> bool:
-    """Whether the layer replaces the project's version `reference` of the item."""
-    if policy is ExistingItemPolicy.KEEP or reference == _written_reference(item):
-        return False
-    if item.stored_as_written:
-        return True
-    return (
-        policy is ExistingItemPolicy.REPLACE_CHANGED
-        and read_item_file(api.item_file(reference)).content != item.file.content
-    )
-
-
-@dataclass(frozen=True, slots=True)
-class _KeptPins:
-    stored: ArtifactContent
-    wanted: ArtifactContent
-    """The seed's bindings with the library pins `stored` holds."""
-
-
-def _bindings_keeping_pins(api: DmwApiClient, reference: str, item: SeedItem) -> _KeptPins | None:
-    """For the seed's bindings artifact, the project's and the seed's with the project's
-    library pins: the loader writes the pins (`ProjectPins`, `pin_libraries`), never the
-    seed file, and no project drops its pin of the DMW library (ADR-0037 D2). The seed's
-    roles and Workflows replace the project's, such as the fewer roles a history replay
-    bound. `None` for any other item."""
-    seeded = item.file.content
-    if not isinstance(seeded, ArtifactContent) or seeded.schema_name != BINDINGS_SCHEMA:
-        return None
-    stored = read_item_file(api.item_file(reference)).content
-    if not isinstance(stored, ArtifactContent):
-        return None
-    keep = ProjectBindings.model_validate(stored.content).libraries
-    pinned = ProjectBindings.model_validate(seeded.content).model_copy(update={"libraries": keep})
-    return _KeptPins(
-        stored=stored,
-        wanted=seeded.model_copy(update={"content": pinned.model_dump(mode="json")}),
-    )
 
 
 def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
