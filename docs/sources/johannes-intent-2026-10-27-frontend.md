@@ -1359,6 +1359,10 @@ On Profile › Connectors (batch 15): the Claude Agent card shows "Ready" with "
 
 > it says Claude is connected and what is this laptop and Desk PC thing why are they there
 
+On the companion's answer (two demo connectors on this one machine, standing in for two PCs; his own PC not paired; F78 asked for one line for this PC and a list only when there really are several):
+
+> I don't get that part, the context where i use this plattform i am at a PC the connector is running on that exact PC and i am working from that PC so why i have even multiple PCs connected? Or is that like not the local setting and instead some persistant account setting or sth? Then sure
+
 ## Menu navigation, the regest list, and "could not be read" (F87 to F89)
 
 > > menunavigation feels a bit off

@@ -2247,6 +2247,17 @@ answer: "That is great!"
   two computers he doesn't own.
 - A summary badge that hides a PC where the agent can't run is P-B again: the page claims more than is true.
 - The F78, F79 and F85 fixes that were accepted are not in this build, or not visible here.
+**His question, and the answer from the code and the spec (28 Oct, afternoon).** He asked why he has several
+PCs at all, since he works at the PC the connector runs on, "Or is that like not the local setting and
+instead some persistant account setting or sth? Then sure".
+- It is an account setting: the server keeps every PC paired to the account, online or not.
+- A Thread runs on a named PC ("Runs on: Desk PC"), and the server routes its "on PC" actions there
+  (commit `e1b9a03b`). MVP 3 plans for one person with two PCs on one workspace (`docs/mvp3/scope.md:267`;
+  `docs/mvp3/build-plan.md:132`: two connector folders stand for two PCs of the same user).
+- The page doesn't know which paired PC the browser is on, so it can't say "This PC".
+**What follows for the design (his "Then sure").** The list is legitimate as account data, but the page should
+answer his real question first: is the PC I'm at connected, and can its agents run? The other PCs are
+secondary, as F78 already asked.
 
 ## F87 · No way back from the profile pages
 
@@ -2288,7 +2299,7 @@ expects. The app and the server may be out of step." It happens:
 - on **New Thread** in the Threads view;
 - when opening a Thread that is already live.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
-**Companion's check (28 Oct, about 16:10 Berlin), headless as the fictional Cora, on the same demo**
+**Companion's check (28 Oct, about 16:00 Berlin), headless as the fictional Cora, on the same demo**
 (worktree `5ee96f25`, clean): all three paths worked. New Thread and Open here showed the Prepare page
 with its Workflows. "Render the regests" opened with its entries, and every API call answered 200. Script:
 `.local/ux-review/ui-consistency/scripts/why-unreadable.mjs`.
