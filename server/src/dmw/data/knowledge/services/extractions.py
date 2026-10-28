@@ -163,11 +163,17 @@ class Extractions:
         A merge follows proposed bases to the accepted head, then closes newer
         proposals and included bases with conditional decisions (K-9b). With the key of
         the Thread answer that decides it, an answer repeated after a stop finds its
-        decision instead of deciding again (ADR-0026 slice 3a).
+        decision instead of deciding again (ADR-0026 slice 3a), and closes what that
+        acceptance left open before it returns: the acceptance is the commit point, its
+        closures follow it.
         """
         record = await self.view(source)
-        if answer_key is not None and record.decision_of_answer(answer_key) is not None:
-            return DecidedExtraction(record)
+        recorded = None if answer_key is None else record.decision_of_answer(answer_key)
+        if recorded is not None:
+            acceptance = record.acceptance
+            if acceptance is None or acceptance.decision_id != recorded.decision_id:
+                return DecidedExtraction(record)
+            return await self._close_lineage(record, acceptance)
         lineage_records = await self.lineage(source)
         lineage = lineage_of(record.facts)
         if kind is CurationDecisionKind.ACCEPT and lineage is not None:
@@ -201,29 +207,47 @@ class Extractions:
                 details={"field": "comment"},
             ) from error
         decided = await self._context.records.extractions.decide(record, decision)
+        if kind is not CurationDecisionKind.ACCEPT:
+            return DecidedExtraction(decided)
+        return await self._close_lineage(decided, decision, lineage_records)
+
+    async def _close_lineage(
+        self,
+        accepted: ExtractionRecord,
+        acceptance: CurationDecision,
+        lineage_records: Sequence[ExtractionRecord] | None = None,
+    ) -> DecidedExtraction:
+        """Close the proposals the acceptance supersedes (K-9b) that are still open, each
+        with a conditional decision at the acceptance's time and by its curator. Read
+        again (`lineage_records` None), the lineage holds only what a stopped first call
+        left open."""
+        source = str(accepted.facts.key)
+        if lineage_of(accepted.facts) is None:
+            return DecidedExtraction(accepted)
+        if lineage_records is None:
+            lineage_records = await self.lineage(accepted.facts.key)
         superseded: list[str] = []
         skipped: list[str] = []
-        if kind is CurationDecisionKind.ACCEPT and lineage is not None:
-            for proposal in proposals_to_supersede(record, lineage_records):
-                target = str(proposal.record.facts.key)
-                closing = CurationDecision(
-                    decision_id=str(CurationDecisionId.generate()),
-                    extraction=target,
-                    kind=CurationDecisionKind.SUPERSEDE,
-                    curator=str(curator),
-                    comment=proposal.reason,
-                    at=decision.at,
-                    superseded_by=str(source),
-                )
-                try:
-                    await self._context.records.extractions.decide(proposal.record, closing)
-                except DmwError as error:
-                    if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
-                        raise
-                    skipped.append(target)
-                else:
-                    superseded.append(target)
-        return DecidedExtraction(decided, tuple(superseded), tuple(skipped))
+        for proposal in proposals_to_supersede(accepted, lineage_records):
+            target = str(proposal.record.facts.key)
+            closing = CurationDecision(
+                decision_id=str(CurationDecisionId.generate()),
+                extraction=target,
+                kind=CurationDecisionKind.SUPERSEDE,
+                curator=acceptance.curator,
+                comment=proposal.reason,
+                at=acceptance.at,
+                superseded_by=source,
+            )
+            try:
+                await self._context.records.extractions.decide(proposal.record, closing)
+            except DmwError as error:
+                if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
+                    raise
+                skipped.append(target)
+            else:
+                superseded.append(target)
+        return DecidedExtraction(accepted, tuple(superseded), tuple(skipped))
 
     async def claim_acceptance(
         self, source: ResultReference, *, thread_id: ThreadId, step_key: str

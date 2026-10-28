@@ -12,6 +12,7 @@ import pytest_asyncio
 from dmw.data import (
     CarriedAnchor,
     CarriedForwardGeneration,
+    CurationDecision,
     CurationDecisionKind,
     CurationState,
     DatasetId,
@@ -25,6 +26,7 @@ from dmw.data import (
     evidence_spans,
     open_data_module,
 )
+from dmw.data.knowledge.persistence.extractions_mongo import MongoExtractionRecords
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -40,7 +42,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.data import KnowledgeData
+    from dmw.data import ExtractionRecord, KnowledgeData
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -170,6 +172,70 @@ async def test_proposed_base_chain_is_included(knowledge: KnowledgeData) -> None
     with pytest.raises(DmwError) as stale:
         await _accept(knowledge, sibling)
     assert stale.value.code is ErrorCode.CORRECTION_BASE_STALE
+
+
+@pytest.mark.parametrize("stopped_at", [0, 1], ids=["before-superseding", "partway"])
+async def test_an_answer_repeated_after_a_stop_completes_its_closures(
+    knowledge: KnowledgeData, monkeypatch: pytest.MonkeyPatch, stopped_at: int
+) -> None:
+    # Spec: ADR-0026 slice 3a and K-9b: an acceptance answer repeated after a stop finds its
+    # decision and only then reports success, once the proposals it closes are closed.
+    first = _first()
+    await knowledge.extractions.record(first)
+    await _accept(knowledge, first)
+    base = _correction(11, first, "Base", minutes=1)
+    candidate = _correction(15, base, "Candidate", minutes=2)
+    newer = _correction(19, first, "Newer", minutes=3)
+    for facts in (base, candidate, newer):
+        await knowledge.extractions.record(facts)
+    answer = "thread:human-input:accept"
+    closings = 0
+    decide = MongoExtractionRecords.decide
+    stop = "The fictional server stopped."
+
+    async def stopping(
+        records: MongoExtractionRecords, record: ExtractionRecord, decision: CurationDecision
+    ) -> ExtractionRecord:
+        nonlocal closings
+        if decision.kind is CurationDecisionKind.SUPERSEDE:
+            closings += 1
+            if closings == stopped_at + 1:
+                raise ConnectionError(stop)
+        return await decide(records, record, decision)
+
+    monkeypatch.setattr(MongoExtractionRecords, "decide", stopping)
+    with pytest.raises(ConnectionError):
+        await knowledge.extractions.decide(
+            candidate.source,
+            kind=CurationDecisionKind.ACCEPT,
+            comment="",
+            curator=CURATOR,
+            answer_key=answer,
+        )
+    monkeypatch.undo()
+    stopped = (await knowledge.extractions.view(candidate.source)).acceptance
+    assert stopped is not None
+
+    for _ in range(2):
+        repeated = await knowledge.extractions.decide(
+            candidate.source,
+            kind=CurationDecisionKind.ACCEPT,
+            comment="",
+            curator=UserId.generate(),
+            answer_key=answer,
+        )
+
+        assert repeated.record.state is CurationState.ACCEPTED
+        assert repeated.record.decisions == (stopped,)
+        for closed, reason in (
+            (base, f"Included in {candidate.source}, which was merged"),
+            (newer, f"An earlier proposal, {candidate.source}, was merged instead"),
+        ):
+            record = await knowledge.extractions.view(closed.source)
+            assert record.state is CurationState.SUPERSEDED
+            (closing,) = record.decisions
+            assert (closing.superseded_by, closing.comment) == (str(candidate.source), reason)
+            assert (closing.curator, closing.at) == (stopped.curator, stopped.at)
 
 
 async def test_no_head_means_never_stale(knowledge: KnowledgeData) -> None:
