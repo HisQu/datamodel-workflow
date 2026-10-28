@@ -55,21 +55,21 @@ class Hosting:
         context: ServiceContext,
         starts: ThreadStarts,
         automatic_settings: Callable[
-            [ThreadId, ConnectorId, UserId, ThreadSettings], Awaitable[ThreadSettings | None]
+            [ThreadId, ConnectorId, UserId], Awaitable[ThreadSettings | None]
         ],
     ) -> None:
         self._context = context
         self._starts = starts
         self._automatic_settings = automatic_settings
-        """The route options' `automatic_settings`, handed in by the module (a sibling layer)."""
+        """`AutomaticHosting.settings_on`, handed in by the module (a sibling layer)."""
 
     async def attach(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> LoadedThread:
         """Make the Thread live on one of the host's online connectors. A Thread without a
-        route takes the connector's only ready one first, as the host's own settings change
-        (F55), so its replies and agent steps can run; with a choice to make, the host
-        makes it."""
+        route takes the automatic choice on that connector first (`AutomaticHosting`), as the
+        host's own settings change (F55), so its replies and agent steps can run; with a
+        choice to make, the host makes it."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector == str(
@@ -85,9 +85,7 @@ class Hosting:
             )
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
         if loaded.view.settings.route is None:
-            settings = await self._automatic_settings(
-                thread_id, connector_id, actor, loaded.view.settings
-            )
+            settings = await self._automatic_settings(thread_id, connector_id, actor)
             if settings is not None:
                 await self.change_settings(
                     thread_id,

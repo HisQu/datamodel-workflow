@@ -23,9 +23,7 @@ ORIGIN: Final = "http://127.0.0.1:5173"
 
 
 def _local_setup() -> ModuleType:
-    # As when the justfile runs it: its sibling modules (local_mongo) import from scripts/.
-    if str(SCRIPT.parent) not in sys.path:
-        sys.path.insert(0, str(SCRIPT.parent))
+    # Its sibling modules (local_mongo) import from scripts/, which conftest.py puts on the path.
     spec = importlib.util.spec_from_file_location("local_setup", SCRIPT)
     assert spec is not None
     assert spec.loader is not None

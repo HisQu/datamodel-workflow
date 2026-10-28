@@ -1,0 +1,63 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
+import i18n from "../../../i18n";
+import HostingChoiceForm from "./HostingChoiceForm";
+import type { HostingChoice } from "./routeChoices";
+
+vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
+vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn() }));
+vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+  vi.clearAllMocks();
+});
+
+const pcB = {
+  connectorId: "pc-b",
+  state: "active",
+  device: { label: "Fictional PC B" },
+  status: {
+    online: true,
+    agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [] }],
+    apiRoutes: [],
+    permissionProfiles: [{ name: "reviewed-b", itemToolsWorkspace: "read" }],
+  },
+} as unknown as ListedConnector;
+
+const listing: RouteOptionListing = { reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b" };
+
+// Spec: Q-81 with BA12-02 (Sol round 1, S2): the profile the form sets for the host is the server's suggestion for this PC, or one the host picks; never the Thread's own unchecked.
+it("submits no profile before the server suggests one, then the suggested one", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  let answer: (value: RouteOptionListing) => void = () => undefined;
+  vi.mocked(listRouteOptions).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  const submitted: HostingChoice[] = [];
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "custom-a", connectorId: null, replyTools: [], hostPaysServerKeys: false };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  const goLive = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Go live");
+
+  expect(goLive()?.disabled).toBe(true);
+
+  await act(async () => { answer(listing); await Promise.resolve(); });
+  await act(async () => { goLive()?.click(); await Promise.resolve(); });
+  expect(submitted.map((choice) => choice.permissionProfile)).toEqual(["reviewed-b"]);
+});

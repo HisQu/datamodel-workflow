@@ -28,7 +28,6 @@ SAMPLE_RUN_ID: Final = "dmw-gate-0000abcd"
 
 @pytest.fixture
 def gate(request: pytest.FixtureRequest) -> ModuleType:
-    sys.path.insert(0, str(SCRIPT.parent))
     return importlib.import_module(f"gate_runner.{request.param}")
 
 

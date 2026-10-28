@@ -10,23 +10,25 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
+from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import (
     AgentRoute,
     CapabilityReport,
     CapabilitySource,
     RequirementOutcome,
 )
+from dmw.threads.persistence.last_hosts import LastHost
 from tests.content.mongo_support import mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
 from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
+    from datetime import datetime
     from pathlib import Path
 
     from dmw.kernel.config import DmwSettings
-    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread, StoredHostOffer
     from tests.threads.support import World
 
@@ -64,6 +66,75 @@ async def _open_to(world: World, user: UserId) -> list[str]:
 async def _open_in(world: World, thread_id: ThreadId) -> list[str]:
     offers = await world.threads.offers.open_offers_of_thread(thread_id, world.host)
     return [str(offer.offer_id) for offer in offers]
+
+
+@pytest.mark.asyncio
+async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_next(
+    world: World,
+) -> None:
+    """BA12-02: going live makes the connector, route and profile the person's last host,
+    kept on the server, not in a browser; the next Thread's automatic host is that one."""
+    first = await _start(world)
+    async with connected(world):
+        await world.threads.hosting.attach(first.thread.thread_id, world.connector_id, world.host)
+        last = await world.threads.storage.last_hosts.find(world.host)
+        second = await world.threads.starts.start(
+            project_id=world.project_id,
+            title="The next fictional Thread",
+            workflow=None,
+            bindings=world.bindings,
+            settings=world.settings().model_copy(update={"route": None}),
+            actor=world.host,
+            client_key="next",
+        )
+        host = await world.threads.automatic_hosting.for_actor(second.thread.thread_id, world.host)
+    assert last == LastHost(
+        connector_id=world.connector_id,
+        route=AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
+        permission_profile=world.settings().permission_profile,
+    )
+    assert host is not None
+    assert (host.connector_id, host.settings.route) == (world.connector_id, last.route)
+    assert await world.threads.storage.last_hosts.find(UserId.generate()) is None
+
+
+@pytest.mark.asyncio
+async def test_the_later_entry_stays_the_last_host_whichever_observation_lands_last(
+    world: World,
+) -> None:
+    """Sol round 1, S3, and BA14-01: the record of the later entry stays, in either order of
+    arrival. The clock gives milliseconds, so two entries may share one: then the later entry
+    of a Thread wins (a hand-off, then the taker's settings), two Threads tie the same way
+    every time, and an earlier entry noticed late never overwrites a later one."""
+    route = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None)
+    old = LastHost(connector_id=world.connector_id, route=route, permission_profile="old-host")
+    new = LastHost(connector_id=ConnectorId.generate(), route=route, permission_profile="new")
+    last_hosts = world.threads.storage.last_hosts
+    now = world.clock.now()
+    thread, first, second = ThreadId.generate(), ThreadId.generate(), ThreadId.generate()
+
+    def at_entry(thread_id: ThreadId, number: int) -> ThreadEntryRef:
+        return ThreadEntryRef(thread_id=thread_id, entry_number=number)
+
+    async def last_after(*observations: tuple[LastHost, datetime, ThreadEntryRef]) -> LastHost:
+        person = UserId.generate()
+        for last, at, entry in observations:
+            await last_hosts.save(person, last, at=at, entry=entry)
+        found = await last_hosts.find(person)
+        assert found is not None
+        return found
+
+    handed, set_by_taker = (old, now, at_entry(thread, 4)), (new, now, at_entry(thread, 5))
+    assert await last_after(handed, set_by_taker) == new, "same millisecond, in order"
+    assert await last_after(set_by_taker, handed) == new, "same millisecond, reordered"
+    in_first = (old, now, at_entry(first, 9))
+    in_second = (new, now, at_entry(second, 2))
+    tie = await last_after(in_first, in_second)
+    assert await last_after(in_second, in_first) == tie, "two Threads tie the same way"
+    later = (new, now + timedelta(seconds=1), at_entry(first, 1))
+    late_but_earlier = (old, now, at_entry(second, 99))
+    assert await last_after(later, late_but_earlier) == new, "a late, earlier entry"
+    assert await last_after(late_but_earlier, later) == new
 
 
 def _key(offer: StoredHostOffer) -> HostOfferId:

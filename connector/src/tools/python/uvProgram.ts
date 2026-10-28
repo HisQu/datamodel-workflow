@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { parse as parseToml } from "smol-toml";
 
+import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
 import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
 import type { UvCommand } from "./pythonEnvironments.js";
@@ -72,6 +73,11 @@ export class UvProgram implements UvCommand {
    */
   static async find(input: { readonly configured: string; readonly pinned: PinnedDownload | null; readonly downloads: PinnedDownloads }): Promise<UvProgram> {
     return new UvProgram(input.configured, await versionOf(input.configured), input.pinned, input.downloads);
+  }
+
+  /** The connector's one uv (BA12-04): the configured `[tool_runtimes.python] uv`, else the pinned release, for GTA and Python tools alike. */
+  static ofConnector(python: PythonRuntimeConfiguration, dataDirectory: string, downloads: PinnedDownloads): Promise<UvProgram> {
+    return UvProgram.find({ configured: python.uv, pinned: pinnedUvOf(dataDirectory), downloads });
   }
 
   /** What tool runs report as their runtime before an environment exists; `null` when this PC can get no uv. */

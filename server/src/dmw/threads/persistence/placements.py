@@ -112,6 +112,17 @@ class PlacementRepository:
         )
         return [StoredPlacement.from_document(document).placement() for document in found]
 
+    async def of_threads(
+        self, user_id: UserId, thread_ids: Sequence[ThreadId]
+    ) -> list[ThreadPlacement]:
+        """The person's placements of these Threads; one they never placed has none."""
+        found = await self._collection.find_many(
+            {"user_id": user_id.value, "thread_id": {"$in": [tid.value for tid in thread_ids]}},
+            sort=(),
+            limit=None,
+        )
+        return [StoredPlacement.from_document(document).placement() for document in found]
+
     async def save(
         self, user_id: UserId, project_id: ProjectId, placement: ThreadPlacement
     ) -> None:

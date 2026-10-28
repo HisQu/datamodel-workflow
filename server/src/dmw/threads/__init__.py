@@ -200,6 +200,7 @@ from dmw.threads.services.thread_actions.imports import (
 )
 from dmw.threads.services.thread_actions.memory_answers import KeepMemoryAnswer, PassageAnswer
 from dmw.threads.services.thread_actions.offers import OpenHostOffer
+from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
 from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
     SearchHit,
@@ -229,6 +230,7 @@ __all__ = [
     "ApiKind",
     "AuthenticatedConnectorIdentity",
     "AutoSettlePolicy",
+    "AutomaticHost",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",

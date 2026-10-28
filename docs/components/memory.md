@@ -483,7 +483,7 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
 - Web: `frontend/src/features/memories/` (catalogue, `MemoriesPage`, `MyMemoriesPage`,
   `keep/` for the selection and dialog, `MemorySavedBody` for the Thread card).
 - New Threads' reply tools: `ThreadsPolicy.default_reply_tools`, set from
-  `[threads.memories] enabled` in `threads/module.py`.
+  `[threads.memories] enabled` in `threads/module/composition.py`.
 - Cleanup built-in tools: see MEM-6.
 
 ## As built: ADR-0031 D5 (2026-10-27, provisional)

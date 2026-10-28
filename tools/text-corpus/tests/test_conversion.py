@@ -10,7 +10,12 @@ import docx
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen.canvas import Canvas
 
-from dmw_text_corpus.conversion import MAXIMUM_DOCUMENT_CHARACTERS, convert, input_segmentation
+from dmw_text_corpus.conversion import (
+    MAXIMUM_DOCUMENT_CHARACTERS,
+    convert,
+    input_segmentation,
+    source_files,
+)
 from dmw_text_corpus.convert import main
 from dmw_text_corpus.findings import FindingCode
 from dmw_text_corpus.reading import read_file
@@ -105,6 +110,22 @@ def test_a_folder_converts_into_an_import_the_server_accepts(tmp_path: Path) -> 
     report = findings.report("Test")
     assert "5 of 5 files made 5 documents" in report
     assert "| paragraph |" in report
+
+
+def test_progress_counts_the_files_done_of_all_from_none_to_every_one(tmp_path: Path) -> None:
+    """F67, BA12-03: the caller hears how far the conversion is, file by file, skipped and
+    unreadable files included, so a progress bar reaches its end."""
+    folder = _folder(tmp_path)
+    heard: list[tuple[int, int]] = []
+    convert(
+        folder,
+        rules_from_value(default_rules_value()),
+        tmp_path / "documents.jsonl",
+        progress=lambda done, total: heard.append((done, total)),
+    )
+    total = len(source_files(folder))
+    assert total > 1
+    assert heard == [(done, total) for done in range(total + 1)]
 
 
 def test_the_same_folder_gives_the_same_bytes(tmp_path: Path) -> None:
