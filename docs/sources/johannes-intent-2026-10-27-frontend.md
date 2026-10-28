@@ -1376,3 +1376,7 @@ On the companion's answer (two demo connectors on this one machine, standing in 
 With a screenshot of Threads › Prepare › Start work in RG, showing "The server's answer could not be read. The server answered (HTTP 200), but not in the form this app expects. The app and the server may be out of step.":
 
 > this happens after starting the thread for a doc and hitting the "open here" menu. open in split view seems to work. this happens also when i click on "new thread" in the thread view. loading already live threads also does not work
+
+On the companion's two checks (Ctrl+Shift+R, and which account):
+
+> Ctrl shift r worked and with thecora account

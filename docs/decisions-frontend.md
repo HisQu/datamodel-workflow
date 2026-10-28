@@ -2310,6 +2310,13 @@ message itself says app and server "may be out of step", which points to a stale
 - One unreadable answer blanks the whole page, with no hint which call failed. A historian can't act
   on it, and a report can't name the call.
 - The main working path, starting or opening a Thread, has to work in the demo.
+**Cause found (28 Oct, afternoon).** A hard reload fixed it, as Cora: "Ctrl shift r worked and with
+thecora account". His tab ran an older build of the app against the new server: the demo moved to
+`5ee96f25` at 13:17 Berlin and the tab didn't reload.
+**What it shows.** The app already suspects the cause ("The app and the server may be out of step"),
+yet leaves the fix to the user, who has to know about a hard reload. Web apps commonly compare their
+own build with the server's and offer "A new version is available, reload" instead of failing. How DMW
+does it is the orchestrator's design. Anyone using DMW across an update meets this, not only the demo.
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
