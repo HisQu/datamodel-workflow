@@ -6,7 +6,6 @@ import asyncio
 from contextlib import asynccontextmanager, contextmanager, suppress
 from typing import TYPE_CHECKING, Final, final
 
-import bson
 from pymongo import AsyncMongoClient, IndexModel, ReturnDocument, pool_shared
 from pymongo.errors import (
     BulkWriteError,
@@ -96,14 +95,6 @@ class MongoDatabaseConnection:
 
     def document_collection(self, name: str) -> MongoDocumentCollection:
         return MongoDocumentCollection(self._database[name])
-
-    def stored_size(self, document: Document) -> int:
-        return stored_size(document)
-
-
-def stored_size(document: Document) -> int:
-    """The bytes `document` takes in MongoDB: its BSON encoding."""
-    return len(bson.encode(document))
 
 
 @final

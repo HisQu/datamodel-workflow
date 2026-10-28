@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from pydantic import SecretStr
 
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.secret_vault import SealedSecret
 
 
 @final
@@ -218,3 +219,33 @@ class RepositoryLease:
     remote: str
     """The only Git address the credential is given for."""
     access: RepositoryAccess
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SealedTokens:
+    """A connection's tokens, sealed by the server's vault; never in plain text."""
+
+    access_token: SealedSecret
+    access_expires_at: datetime | None
+    refresh_token: SealedSecret | None
+    refresh_expires_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class StoredConnection:
+    """A connection as recorded, with its sealed tokens; `None` once revoked and withdrawn."""
+
+    connection: ExternalConnection
+    tokens: SealedTokens | None
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectAttempt:
+    """A started "Connect", known by the SHA-256 of its one-time `state`."""
+
+    digest: str
+    actor: UserId
+    provider_kind: str
+    code_verifier: SealedSecret
+    return_to: str
+    expires_at: datetime

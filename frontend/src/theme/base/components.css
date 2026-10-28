@@ -289,7 +289,7 @@
 
 /* On the coloured top bar a mid-tone avatar has no edge, so it is ringed in the bar's
    text colour, which contrasts with the bar and with every avatar's ground. */
-.app-topbar-action .app-avatar {
+.app-topbar-avatar .app-avatar {
   box-shadow: 0 0 0 1.5px var(--app-text-inverse);
 }
 

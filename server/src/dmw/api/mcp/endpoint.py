@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import time
-from collections import deque
 from datetime import UTC, datetime
 from http import HTTPStatus
 from importlib.metadata import version
@@ -47,27 +46,6 @@ METHOD_NOT_FOUND: Final = -32601
 INVALID_PARAMS: Final = -32602
 INTERNAL_JSON_RPC_ERROR: Final = -32603
 PROTOCOL_VERSION_HEADER: Final = "mcp-protocol-version"
-_WINDOW_SECONDS: Final = 60.0
-
-
-class _RateWindows:
-    """Calls per minute per token, in memory (`calls_per_minute_per_token`)."""
-
-    def __init__(self) -> None:
-        self._calls: dict[str, deque[float]] = {}
-
-    def allow(self, token_id: str, limit: int) -> bool:
-        now = time.monotonic()
-        window = self._calls.setdefault(token_id, deque())
-        while window and now - window[0] > _WINDOW_SECONDS:
-            window.popleft()
-        if len(window) >= limit:
-            return False
-        window.append(now)
-        return True
-
-
-_RATES: Final = _RateWindows()
 
 
 def mcp_router(path: str) -> APIRouter:
@@ -312,10 +290,7 @@ async def _admit(
     resources: ApplicationResources, grant: ScopedTokenGrant, tool: McpTool, active: ActiveTurn
 ) -> None:
     """The turn may call the tool, within its limits, with the host's rights."""
-    await resources.threads.tool_support.check_tool(active, tool.name)
-    settings = resources.threads.settings.mcp_endpoint
-    if not _RATES.allow(str(grant.token_id), settings.calls_per_minute_per_token):
-        raise DmwError(ErrorCode.RATE_LIMITED, "Too many tool calls in the last minute.")
+    await resources.threads.tool_support.check_tool(active, tool.name, str(grant.token_id))
     if tool.action is not None:
         await resources.accounts.access.require(
             grant.principal, tool.action, ProjectResource(grant.project_id)

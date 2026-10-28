@@ -34,7 +34,7 @@ koppeln es einmal mit Ihrem Konto.
 
 ## Datenmodell {#data-model}
 
-Das Modell des Projekts von seiner Welt: Klassen, Eigenschaften, Shapes und Kompetenzfragen,
+Wie das Projekt seine Welt beschreibt: Klassen, Eigenschaften, Shapes und Kompetenzfragen,
 in Modulen abgelegt. Auch Ontologie genannt.
 
 ## Dokument {#document}
@@ -90,7 +90,7 @@ Ein Korpus, sein Datenmodell und die Workflows, die ein Team darauf anwendet.
 ## Provenienz {#provenance}
 
 Der Nachweis, woher ein Ergebnis stammt: welche Dokumentversion, welcher Schritt, welche
-Workflow-Version und welches Modell, und wer es geprüft hat. DMW hält ihn fest; der Agent
+Workflow-Version und welches LLM, und wer es geprüft hat. DMW hält ihn fest; der Agent
 schreibt ihn nie.
 
 ## Prüfungen {#checks}

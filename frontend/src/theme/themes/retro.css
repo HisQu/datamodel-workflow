@@ -175,7 +175,7 @@
 [data-theme="retro"] .app-status,
 [data-theme="retro"] .app-tooltip,
 [data-theme="retro"] .app-dropdown-panel,
-[data-theme="retro"] .app-locale-theme-control {
+[data-theme="retro"] .app-option-card {
   border-radius: 2px;
   border-width: 2px;
   box-shadow:

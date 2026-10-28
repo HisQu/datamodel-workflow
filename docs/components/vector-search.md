@@ -39,15 +39,15 @@ Since the revision of 2026-10-20 the `embedding` package is used, not just cited
 | v1 | What it did | Kept as |
 |---|---|---|
 | `legacy/deps/Embedding/src/embedding/resolve_abbreviations.py` | built `eindeutigeAbk.json` from `RGAbkVerz.xls` and `Dioc-Abkuerzungen.txt`, longest abbreviation first, dropped ambiguous (`?`) solutions, replaced whole words case-insensitively, re-inserted full stops | V-3: the package's table and function, called by a tool |
-| `legacy/deps/Embedding/src/embedding/lemma_embedding.py` | SentenceTransformer per sub-entry (header + sub-entry), FAISS store named `<model>_<resolved>` | V-4: the same model, through the package's `LocalSentenceTransformer` |
+| `legacy/deps/Embedding/src/embedding/lemma_embedding.py` | SentenceTransformer per sub-entry (header + sub-entry), FAISS store named `<model>_<resolved>` | V-4: the same embedding model, through the package's `LocalSentenceTransformer` |
 | `legacy/pipelines/NER/src/ner/scripts/example_retrieval.py` | mean of a regest's sub-entry vectors; a mini index of only the annotated examples; top N, skipping the query itself | V-6, V-7 |
-| `legacy/deps/Embedding-query-index/src/embedding/{index_builder,index_provenance,document_index}.py` | whole-document vectors, a manifest with model ID, checkpoint version, preprocessing identity, dimension and per-vector source mapping with text hashes; eligibility by exact text hash; ties by score then ID; atomic writes | V-5, V-6: the package's index, used as is |
+| `legacy/deps/Embedding-query-index/src/embedding/{index_builder,index_provenance,document_index}.py` | whole-document vectors, a manifest with embedding model ID, checkpoint version, preprocessing identity, dimension and per-vector source mapping with text hashes; eligibility by exact text hash; ties by score then ID; atomic writes | V-5, V-6: the package's index, used as is |
 | `legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_merge_review.py` | candidate matches between generated and existing ontology terms with a composite (Jaro–Winkler) similarity | V-8 |
 
 ## Decisions
 
 **Corrected 2026-10-21 (C2/D4).** Johannes chose v1's embedding flow and the same
-model/package (Q-80 (a), (f)); he did not choose raw text plus BM25/RRF. The latter was
+embedding model/package (Q-80 (a), (f)); he did not choose raw text plus BM25/RRF. The latter was
 an agent's adoption of a research proposal, being reverted through
 [library change sets](../demo/rg/v1-parity.md#corrective-library-plan-corrected-2026-10-21).
 The dated as-built notes below retain that history. The current few-shot contract is
@@ -161,7 +161,7 @@ reviewed and versioned. The work itself is done by HisQu's own package, not rewr
 - **The connector** supplies only what every tool gets: read units, the run folder,
   derived data by digest and the PC cache. It has no embedding endpoint and no search code.
 
-| Tool | Package function | Inputs → outputs | Model use |
+| Tool | Package function | Inputs → outputs | Embedding model use |
 |---|---|---|---|
 | `expand_abbreviations` | `embedding.resolve_abbreviations.resolve_text_with_abbreviations` | `text_units` → `text_units` with source maps (V-3) | none |
 | `embed_units` | `embedding.index_builder.build_index` with `embedding.local_encoder.LocalSentenceTransformer` | `text_units`, parameters (batch size) → `derived` document index (V-5) | embedding, local |
@@ -266,12 +266,12 @@ commit (V-2):
 
 <a id="v-4--embedding-runs-through-the-connectors-routes"></a>
 
-### V-4 · Embedding runs locally with v1's model, through the package
+### V-4 · Embedding runs locally with v1's embedding model, through the package
 
 *Revised 2026-10-20, awaiting Johannes.* Replaces API or Ollama embeddings through a
 connector endpoint.
 
-- **Model:** the same as v1, `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (768 dimensions,
+- **Embedding model:** the same as v1, `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (768 dimensions,
   L2-normalised), as `lemma_embedding.py` used it. It runs on the host's CPU through the
   package's `LocalSentenceTransformer`, which loads a local checkpoint only
   (`local_files_only`, no remote code, never downloads). The checkpoint is provisioned
@@ -280,26 +280,26 @@ connector endpoint.
 - `embed_units` declares `model_use = "embedding"`, but needs no route and no key: no
   embedding call leaves the PC, and nothing is paid. If a Workflow ever wants API
   embeddings, they go through the GTA component (ADR-0020), not a connector endpoint.
-- **Tool-code source:** the exact model ID is declared in
+- **Tool-code source:** the exact embedding model ID is declared in
   [`embed-units.py`](../../server/seed/library/items/tools/embed-units.py), line 24.
-  The legacy store filename below is a historical name, not the model ID.
-- **Model identity** = the package's `model_id` and `model_version` (the checkpoint's
+  The legacy store filename below is a historical name, not the embedding model ID.
+- **Embedding model identity** = the package's `model_id` and `model_version` (the checkpoint's
   exact revision) plus the dimension. The identity is fixed by the checkpoint, so a
   rebuilt index has the same vectors.
-- **Existing vectors carry over.** Same model and same preprocessing (abbreviations
+- **Existing vectors carry over.** Same embedding model and same preprocessing (abbreviations
   expanded with the same table) give v1's vectors for the same text. v1's stores built by
   `lemma_embedding.py` (FAISS, per sub-entry, named `all-mpnet-base-v2_resolved`) stay
   readable through the package's legacy entry points. The package's new document index
   (V-5) refuses older index files and asks for a rebuild from exact sources, by design
   (package README, "Neutral whole-document indexes"); that rebuild is one CPU pass.
-- **Per-unit cache** on the PC: key = SHA-256 of (model identity, preprocessing identity,
+- **Per-unit cache** on the PC: key = SHA-256 of (embedding model identity, preprocessing identity,
   unit text hash). A new corpus version re-embeds only changed units (the spirit of
   FR-CORPUS-3); a second Thread on the same PC embeds nothing. `build_index` encodes every
   document it is given, so incremental building is a pull request to the package.
 
 **As built (component).**
 
-- **Model provisioning:** `embedding model fetch --model-cache <folder>` (or
+- **Embedding model provisioning:** `embedding model fetch --model-cache <folder>` (or
   `embedding.local_encoder.fetch_model`) downloads `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` once at install
   time, about 420 MB. The fetched commit was `e8c3b32edf5434bc2275fc9bab85f82640a19130`.
   At run time `resolve_cached_model(folder, model_id, revision)` finds the checkpoint
@@ -311,7 +311,7 @@ connector endpoint.
   the index revision. This is the per-unit cache within one index; a cache shared across
   indexes is still DMW's.
 - **Carrying over v1 vectors** ([#31](https://github.com/HisQu/Embedding/pull/31)):
-  `migrate_index` reads schema-1 index files (reused on matching model and text hash) and
+  `migrate_index` reads schema-1 index files (reused on matching embedding model and text hash) and
   v1 FAISS stores (the caller maps units to FAISS IDs). It re-embeds a sample of 16 and
   reuses stored vectors only if every sample has a cosine of at least 0.999; otherwise it
   re-embeds everything. v1's lemma stores hold one vector per sub-entry, so they carry
@@ -325,7 +325,7 @@ connector endpoint.
 *Revised 2026-10-20, awaiting Johannes.* Replaces DMW's own `dmw-vector-set/1` format.
 
 - **Manifest and bytes:** the package's schema-2 document index
-  (`embedding.document_index.write_index`): one canonical JSON file with model ID, model
+  (`embedding.document_index.write_index`): one canonical JSON file with embedding model ID, embedding model
   version, preprocessing version, dimension, the text hash per vector and an explicit
   mapping from each vector to its document key, revision and source spans. It is written
   atomically. Its `index_revision`, a digest of the exact contents, is the index
@@ -351,7 +351,7 @@ connector endpoint.
 |---|---|---|---|
 | Abbreviation table | project content (Git), imported from the package | item version; source = package commit | from the package, by its `abk_finden` |
 | Expanded text | PC cache | digest of tool, table and unit versions | yes |
-| Unit vectors | PC cache | model identity, preprocessing, text hash | yes, on the PC's CPU |
+| Unit vectors | PC cache | embedding model identity, preprocessing, text hash | yes, on the PC's CPU |
 | Index | PC cache; revision in the log | the package's `index_revision` | yes |
 | Query result | Thread log (`item_refs`) | the entry | not needed: it is the record |
 
@@ -368,9 +368,9 @@ connector endpoint.
   manifest, is refused.
 - **Query** ([#29](https://github.com/HisQu/Embedding/pull/29)): besides `similar` from
   an indexed document, `similar_to_vector` and `similar_to_text` rank against a new
-  text's vector. The text is embedded with the index's model, checked by model ID and
+  text's vector. The text is embedded with the index's embedding model, checked by embedding model ID and
   commit, so `embed_units` no longer needs to index the subject with the candidates.
-  `eligible=None` means every indexed document. The CLI query reads the model commit and
+  `eligible=None` means every indexed document. The CLI query reads the embedding model commit and
   abbreviation table from the manifest. Each hit carries document key, score, document
   ID, revision and text hash, with the index identity alongside.
 - **Bounds:** `SearchBounds(max_results=100, max_candidates=10_000)` are defaults that
@@ -413,13 +413,13 @@ flowchart LR
   (`legacy/pipelines/NER/src/ner/scripts/data_loading.py`) is replaced by exact versions
   (Q-43: examples are bound to the ontology version).
 - **Retired terms** (Q-OS-5 d; accepted by Johannes, 2026-10-27): an example whose output
-  uses a term the bound model marks `owl:deprecated true` is not a candidate, on both paths
+  uses a term the bound data model marks `owl:deprecated true` is not a candidate, on both paths
   that list examples (the frozen source scope, `threads/frozen_scopes/resolution.py`, and
   the tagged `few_shot_examples@1` source), through `ontology.retired_terms_in`.
 - **Cut-off for old examples** (Q-OS-5 a–c; accepted by Johannes, 2026-10-27; built):
   v1 had a per-run minimum example version (`min_example_version`,
   `legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_contracts.py`). In v2 an
-  example counts as renewed at the model version where it last changed; the cut-off is named
+  example counts as renewed at the data model version where it last changed; the cut-off is named
   by a version label (ADR-0033) and is a project setting, by default none. **Design
   (approved 2026-10-27):** the cut-off names one
   labelled version of one of the project's ontology modules (for example "RG core 2.0.0"),
@@ -445,7 +445,7 @@ flowchart LR
   Return at most 3, or fewer if eligibility leaves fewer. Never backfill with the subject.
 - Update/reuse the package index in the connector's persistent derived work folder where
   supported; immutable published revisions identify query inputs. A missing index or an
-  incompatible model/preprocessing identity can rebuild it; an unchanged query does not.
+  incompatible embedding model/preprocessing identity can rebuild it; an unchanged query does not.
   Item tools adapt package interfaces; any missing aggregation or eligibility support is
   an explicit package/engine follow-up, not a silent replacement ranker.
 
@@ -471,23 +471,23 @@ written as seed files. This section is the framework they build on. The drafts i
 - **V-2, the package.** `HisQu/Embedding` branch `dev`, commit
   `7144980daa9232c85c7efe5f08cb27fd3ee4aed4`, version 0.5.0. New since the pin above:
   [#33](https://github.com/HisQu/Embedding/pull/33) a FAISS backend,
-  [#34](https://github.com/HisQu/Embedding/pull/34) the default model and `index migrate`,
+  [#34](https://github.com/HisQu/Embedding/pull/34) the default embedding model and `index migrate`,
   [#36](https://github.com/HisQu/Embedding/pull/36) version 0.5.0. Tool environments install
   without Git credentials and from binary wheels only (security review H-2), so a tool
   pins `embedding[encode,faiss]==0.5.0` (with every other dependency `==` and
   `exclude-newer`) and the PC gets the wheel from the connector's `find_links` folder,
   built by `just tool-wheels`.
-- **V-4, the model.** The package's default is now
-  `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, the model of v1's
+- **V-4, the embedding model.** The package's default is now
+  `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, the embedding model of v1's
   production index `paraphrase-multilingual-mpnet_resolved` (768 dimensions); fetched
-  commit `4328cf26390c98c5e3c738b4460a05b95f4911f5`, about 1.1 GB. A model evaluation runs
-  in parallel and may recommend another. The model is never code: a project binds it in a
-  settings artifact (model ID, revision, index name, expansion on or off and the table),
+  commit `4328cf26390c98c5e3c738b4460a05b95f4911f5`, about 1.1 GB. An embedding model evaluation runs
+  in parallel and may recommend another. The embedding model is never code: a project binds it in a
+  settings artifact (embedding model ID, revision, index name, expansion on or off and the table),
   so a curator changes it by change set. `just embedding-model-fetch [model] [revision]`
-  puts it into the connector's model folder once; the run itself has no network.
+  puts it into the connector's embedding model folder once; the run itself has no network.
   `--device auto` builds on a GPU when there is one.
 - **V-5, indexes.** `embedding index build|update|query --backend faiss` writes the same
-  manifest as the JSON index (model ID and revision, preprocessing with the table digest,
+  manifest as the JSON index (embedding model ID and revision, preprocessing with the table digest,
   per document key, revision, text hash and spans, `index_revision`) beside `<stem>.faiss`,
   `<stem>.vectors.npy` and `<stem>.mapping.json`, whose digest is the revision and covers the
   vector bytes. Default `Flat` (exact, cosine on normalised vectors), any FAISS factory
@@ -496,10 +496,10 @@ written as seed files. This section is the framework they build on. The drafts i
   into either backend, reusing vectors only after a verified sample (v1's production store
   is 223,540 sub-entry vectors). The connector keeps derived data on the PC
   (`derived-data/entries/<digest>/`, read and write for every tool run; `work/<name>/` for a
-  tool's state between runs) and model files (`models/`, read only), named in
+  tool's state between runs) and embedding model files (`models/`, read only), named in
   `request.json` and reached through the SDKs' `derived_data(digest)`,
   `derived_work_folder(name)` and `model_folder()`
-  ([connector.md](connector.md#as-built-derived-data-and-models-on-the-pc)). The cache has
+  ([connector.md](connector.md#as-built-derived-data-and-embedding-models-on-the-pc)). The cache has
   no size bound yet (W2-2). **A server-side shared index is planned for the full app**
   (Q-83); in the MVP each PC builds its own from the recorded inputs.
 - **V-6, results.** `item_refs` entries may carry `refers_to` (`document`, `segment`, `item`,
@@ -512,7 +512,7 @@ written as seed files. This section is the framework they build on. The drafts i
   each version. That is how a few-shot or similarity Workflow made for one corpus becomes
   a seed for others.
 - **The core stays generic.** `just check-core-boundary` (part of `just check`) fails if the
-  server, connector or web app name FAISS, sentence-transformers, rapidfuzz, a model or the
+  server, connector or web app name FAISS, sentence-transformers, rapidfuzz, an embedding model or the
   abbreviation table, or import the package (`scripts/core_boundary.toml`).
 
 ## As built: local embedding tools and `few_shot_examples@1` (2026-10-20)
@@ -527,19 +527,19 @@ the build remains historical evidence, not accepted retrieval behaviour. Local e
 tools may run; API embeddings still require GTA (ADR-0020). Built provisionally, awaiting
 acceptance of V-4 and V-7.
 
-- **V-4, the gate.** An embedding tool names its model in its header's `[model]` table
+- **V-4, the gate.** An embedding tool names its embedding model in its header's `[model]` table
   (`location = "local"`, `id`, `revision`, `dimension`). Turn preparation and the
-  connector's admission let it run: no model endpoint, no key, no route,
-  `provider_contact: none`. The model identity is in the run
+  connector's admission let it run: no inference endpoint, no key, no route,
+  `provider_contact: none`. The embedding model identity is in the run
   (`tool_turn_requested.run.model`), in the run digest (the memo key) and in the run's
   runtime identity, which the server checks against the request
   ([processes.md, As built: local embedding tools](processes.md#as-built-local-embedding-tools-2026-10-20)).
-  The connector admits the run only when that exact checkpoint is in its model folder
+  The connector admits the run only when that exact checkpoint is in its embedding model folder
   (`models--<owner>--<name>/snapshots/<revision>`, as `just embedding-model-fetch` writes
   it); otherwise `tool_runtime_unavailable` names the fetch command. The tool reads the
-  identity with the SDK's `model()` and loads that checkpoint from `model_folder()`. *Deviation from "As built: the framework" above:* the model is fixed by
+  identity with the SDK's `model()` and loads that checkpoint from `model_folder()`. *Deviation from "As built: the framework" above:* the embedding model is fixed by
   the reviewed tool version, not bound through a settings artifact, so the server knows it
-  before the run and the PC owner's consent covers it. A project changes its model by a
+  before the run and the PC owner's consent covers it. A project changes its embedding model by a
   new tool version. Binding it through a typed settings artifact is a follow-up.
 - **V-7, the selector** `few_shot_examples@1`
   (`server/src/dmw/threads/preparation/few_shot_examples.py`):

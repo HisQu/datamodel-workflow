@@ -278,7 +278,7 @@
       "conflict": "unknown: overrides disagree",
       "disagrees": "also {{value}} from",
       "no": "no",
-      "none": "Nothing yet: neither the agent nor the provider has said what this model can do.",
+      "none": "Nothing yet: neither the agent nor the provider has said what this LLM can do.",
       "openOverride": "override",
       "outsideVocabulary": "Reported by the provider; not in DMW's capability vocabulary, so no step can require it yet.",
       "probeHint": "Or test it on your PC (one small request the provider may bill):",
@@ -294,8 +294,8 @@
         "probed": "Probed",
         "reported": "Reported"
       },
-      "title_one": "What DMW knows about this model ({{count}} fact)",
-      "title_other": "What DMW knows about this model ({{count}} facts)",
+      "title_one": "What DMW knows about this LLM ({{count}} fact)",
+      "title_other": "What DMW knows about this LLM ({{count}} facts)",
       "value": "Value",
       "yes": "yes"
     },
@@ -315,9 +315,9 @@
     },
     "fit": {
       "defaultToolsDropped": "This route has no tools, so replies in this Thread start without the memory tools.",
-      "fits": "This model has what every turn of this Thread requires.",
+      "fits": "This LLM has what every turn of this Thread requires.",
       "hint": "this agent reported about {{value}}; DMW can't confirm it",
-      "lacksTitle": "This model cannot run every turn of this Thread",
+      "lacksTitle": "This LLM cannot run every turn of this Thread",
       "no": "lacks {{capability}}",
       "notChecked": "DMW could not check the LLMs now; it checks each step when it runs.",
       "replyTurns": "Replies",
@@ -770,7 +770,7 @@
     "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",
     "connector": "Connector",
     "covers": "Hands over {{entries}}.",
-    "defaultModel": "the agent's default model",
+    "defaultModel": "the agent's default LLM",
     "details": "Details",
     "inputDigest": "Input digest",
     "inputPurposes": {

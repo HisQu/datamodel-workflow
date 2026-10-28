@@ -62,8 +62,8 @@
       "itemName": "Kontextgröße von {{model}}",
       "needsNumber": "Geben Sie eine ganze Zahl von Tokens über 0 ein.",
       "note": "Wo Sie es gelesen haben",
-      "notePlaceholder": "Zum Beispiel: die Modellseite des Anbieters",
-      "question": "DMW weiß nicht, wie viele Tokens dieses Modell aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Modellseite des Anbieters, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
+      "notePlaceholder": "Zum Beispiel: die Seite des Anbieters zu diesem LLM",
+      "question": "DMW weiß nicht, wie viele Tokens dieses LLM aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Seite des Anbieters zu diesem LLM, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
       "reviewNotice": "Kommt als Eintrag für Fähigkeitsüberschreibungen in einen Änderungssatz. Die Kuration prüft ihn wie jeden Eintrag.",
       "title": "Kontextgröße von {{model}} ist unbekannt",
       "tokens": "Kontextgröße (Tokens)"
@@ -117,17 +117,18 @@
     "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben"
   },
   "providers": {
-    "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf dem PC:",
+    "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf {{pcs}}:",
     "connect": "Auf diesem PC einrichten",
     "kinds": {"agent": "Agent", "api_key": "API-Schlüssel"},
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
+    "neededOn": "Nötig auf {{pcs}}. Die Schaltfläche öffnet den Connector dieses PCs; für einen anderen PC öffnen Sie DMW dort.",
     "none": "Noch kein PC hat seine Agenten gemeldet. Richten Sie Ihren PC ein, dann erscheinen sie hier.",
     "onPc": "{{pc}}: {{state}}",
     "orInstall": "Die Seite auf dem PC sagt, wie Sie ihn installieren.",
     "orTerminal": "Oder in einem Terminal auf dem PC:",
     "signIn": "Auf diesem PC anmelden",
-    "startConnector": "Starten Sie den Connector auf diesem PC.",
+    "startConnector": "Starten Sie den Connector auf dem betreffenden PC.",
     "states": {
       "needs_key": "Schlüssel nötig",
       "needs_sign_in": "Anmeldung nötig",
@@ -175,7 +176,7 @@
       "needOne": "Sie brauchen mindestens einen Agenten oder API-Schlüssel, der bereit ist."
     },
     "button": {
-      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-Modelle nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
+      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
       "label": "Ihren PC verbinden",
       "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
     },

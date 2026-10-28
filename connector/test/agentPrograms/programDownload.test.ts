@@ -54,6 +54,15 @@ describe("downloading the bundled program, once the PC owner confirms (plan CI-5
     expect(fs.readdirSync(path.join(dataDirectory, "agent-programs"))).toEqual([]);
   });
 
+  it("fails for a folder whose program has gone, without downloading, so a chosen program is not fetched again and again", async () => {
+    const dataDirectory = temporaryDirectory("bundled-program-gone");
+    const bundled = bundledAt(dataDirectory, fictionalPackage());
+    fs.mkdirSync(bundled.folder, { recursive: true });
+    const registry = serving(fictionalPackage());
+    await expect(downloadBundledProgram(bundled, { signal: new AbortController().signal, fetch: registry, tar, onProgress: () => undefined })).rejects.toThrow(/without its program/);
+    expect(registry).not.toHaveBeenCalled();
+  });
+
   it("downloads only when started, tells its state, and may start again after a failure", async () => {
     const dataDirectory = temporaryDirectory("bundled-downloads");
     const bytes = fictionalPackage();

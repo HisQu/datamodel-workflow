@@ -1,4 +1,5 @@
-"""A sealed secret as an app record stores it: base64 of the nonce and the ciphertext."""
+"""A sealed secret as an app record stores it: base64 of the nonce and the ciphertext.
+Only persistence adapters use it; records and services carry `SealedSecret`."""
 
 from __future__ import annotations
 

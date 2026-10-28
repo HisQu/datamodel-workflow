@@ -12,6 +12,9 @@ import { readPermittedActions, type PermittedAction } from "./permittedActions";
 export interface ProjectSummary {
   readonly projectId: string;
   readonly name: string;
+  /** The installation's own project "DMW": the read-only core every project inherits as its
+   * DMW basis (ADR-0037 D5, F62). */
+  readonly installationOwned: boolean;
 }
 
 export interface ProjectOverview {
@@ -56,7 +59,7 @@ export function createProject(name: string): Promise<ProjectSummary> {
 }
 
 function decodeProject(project: JsonObject): ProjectSummary {
-  return { projectId: readString(project, "id"), name: readString(project, "name") };
+  return { projectId: readString(project, "id"), name: readString(project, "name"), installationOwned: readBoolean(project, "installation_owned") };
 }
 
 export type ProjectRole = ApiSchema<"ProjectRole">;

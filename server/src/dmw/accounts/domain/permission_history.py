@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
+    from dmw.accounts.domain.users import AccountState
     from dmw.accounts.domain.values import ItemKindName
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
@@ -87,6 +88,21 @@ class PermissionEvent:
     at: datetime
     reconstructed: bool
     """Rebuilt from a membership or assignment that existed before the history did."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AccountStateChange:
+    """An installation permission transition: an account moved into `state`. Recorded in
+    the same append-only history as the projects' events."""
+
+    id: PermissionEventId
+    """A UUIDv7: changes sort in the order they were recorded."""
+    user_id: UserId
+    actor: UserId
+    at: datetime
+    previous_state: AccountState | None
+    """None when the account was made."""
+    state: AccountState
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

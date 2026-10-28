@@ -81,22 +81,15 @@ class Target:
 TARGETS: Final = {
     # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
     # est_min: 7.3 min measured (dmw-gate-this-pc-db301be9-e680, 26 Oct 2026, a fresh host-cache
-    # snapshot), plus a third for a host shared with other work. ram_gb: 10.1 GB peak rise measured
-    # (dmw-gate-this-pc-adc801d4-d281, 27 Oct 2026, MongoDB 9.0.4, 8 workers; 179 samples every
-    # 2 s), plus this PC's 4 GB eviction floor, plus 1.9 GB margin (about a fifth of the peak) for
-    # spikes between samples: 16; plus 1 GiB for mongot, which joined the default stack with the
-    # search package (P6: 0.6 GiB measured in the gate's stack, capped at 1 GiB): 17; plus 1 GiB
-    # for mongod's own 3 GiB limit, since its in-memory oplog as mongot's replica set pushed it past
-    # 2 GiB (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026; 6.8 GB peak rise until then): 18.
-    # Lowered to 15 on 27 Oct 2026: the fleet admits a job only when its ask is at most the
-    # available memory minus 6.3 GB (a 10% headroom), so 18 never started on this PC with 21.4 GB
-    # available (dmw-gate-this-pc-301cd314-262a). The measured peak rise is 12.3 GB with mongod at
-    # 3 GiB (dmw-gate-this-pc-bd66aece-891d), plus 2 GB for mongod's 5 GiB limit: about 14.3.
+    # snapshot), plus a third for a host shared with other work. ram_gb: 8.4 and 8.0 GB peak rise
+    # in two full gates with mongot and mongod in the stack (dmw-gate-this-pc-36698b18-acad,
+    # dmw-gate-this-pc-44f404b7-f0c2, 27 Oct 2026), plus this PC's 4 GB eviction floor, plus about
+    # a fifth of the peak for spikes between samples: 14.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=15,
+        ram_gb=14,
         est_min=10,
         linux=sys.platform != "win32",
     ),

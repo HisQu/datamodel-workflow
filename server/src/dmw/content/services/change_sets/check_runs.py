@@ -24,6 +24,7 @@ from dmw.content.project.check_requests import (
     check_request_for,
     checks_for,
     process_check_request,
+    process_report,
 )
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -118,9 +119,11 @@ async def run_checks_at(
     model_request, process_request, pins = await in_worker_thread(build_requests)
     scope = _model_scope(version, None if change is None else change.base, pins)
     report = await context.check_results.run(context.check_engine, model_request, scope=scope)
-    process_report = (
-        await context.check_results.run(
-            context.check_engine, process_request, scope=(*scope, "process")
+    process = (
+        process_report(
+            await context.check_results.run(
+                context.check_engine, process_request, scope=(*scope, "process")
+            )
         )
         if process_request is not None
         else None
@@ -131,7 +134,7 @@ async def run_checks_at(
         version=version,
         ran_at=context.now(),
         report=report,
-        process_report=process_report,
+        process_report=process,
     )
     await context.records.check_runs.insert(run)
     return run

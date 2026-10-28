@@ -390,9 +390,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               onComment={() => {
                 openDiscussion(false);
               }}
-              onNext={() => {
-                select(nextUnresolved(rows, row.key, 1));
-              }}
               onFocusItem={(itemId) => {
                 const target = rows.find((entry) => entry.key === `item:${itemId}` || entry.key === `affected:${itemId}` || entry.unit.items.some((item) => item.itemId === itemId));
                 select(target?.key ?? null);

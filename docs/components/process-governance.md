@@ -121,6 +121,9 @@ restrictions on instance data live in SHACL, not in OWL axioms (VR-7).
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
 | `dmwp:LifecycleState` with `Draft`, `Active`, `Deprecated`, `Retired`, `Withdrawn` | an item's state (PG-6) | `schema:DefinedTerm` |
 
+Memory is a distinct type; its storage and lifecycle stay those of
+[memory.md](memory.md) (module C).
+
 Each term's label and definition, in English and German, are the file's (V23, below); this
 table does not repeat them.
 
@@ -204,7 +207,10 @@ release 1.0.0 (`owl:versionIRI …/process/1.0.0`, `owl:versionInfo "1.0.0"`), u
 write the same bytes into the DMW project as its ontology module, so the DMW project's Data
 model page shows it and its own checks run there
 ([F73](../decisions-frontend.md#f73--the-dmw-project-is-realized-its-own-data-model-the-process-vocabulary),
-VR-10, V16); that is a later package, not built here.
+VR-10, V16); that is a later package, not built here. The target is
+[ADR-0029 Amendment 1](../adr/0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly)
+(F73, M-3, M-4; **built provisionally, awaiting acceptance**, not built yet): a project
+may pin a compatible replacement, recognised by the DMW process ontology's IRI.
 
 **Releases (V21, V14).** 1.0.0 is the first release: no prior version, no deprecated terms,
 aliases or equivalences (V15). After it, changes come in small semantic-version steps: a
@@ -331,13 +337,15 @@ a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`
 **Wiring.** Shapes and competency-question items gain `graph: "model" | "process"`,
 omitted when `model`, so existing files keep their bytes and pins. When a change set
 touches a process item, a process shapes item or a process question, module B builds a
-**second check request**: the process ontology as model, the process graph at the head and
-the change context as data, every shapes and question item with `graph: process` from the
-project and its pinned libraries, and no consistency checks. Its report joins the same
-check run as a second section, so ontology shapes never see process triples and the other
-way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check; a
-failed process check is an open finding that needs the merging curator's acknowledgement
-(R-3, Q-40). Inconsistency stays the only thing that blocks a merge.
+**second check request**: the process graph at the head and the process ontology as model, the
+change context as data, every shapes and question item with `graph: process` from the
+project and its pinned libraries, and the consistency checks, which run first on the
+closure (F72, decided 28 Oct; the pipeline in [checks.md](checks.md)). Its report joins the
+same check run as a second section, so ontology shapes never see process triples and the
+other way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check;
+a failed process check, an inconsistent process graph included, is an open finding that
+needs the merging curator's acknowledgement (R-3, Q-40). The data model's inconsistency
+stays the only thing that blocks a merge.
 
 **Reasoning (built here).** The graph states each node's most specific class only (PG-1),
 so the library's process shapes items, "DMW process shapes" and "DMW process ontology
@@ -575,9 +583,8 @@ Proposal:
 
 **Roles.** Curators per item kind (module A, Q-29) and per module: a library has its own
 curators, a project its own. Four eyes for executable items (R-2) holds in libraries and
-on library bumps. A change that only touches a tool's header text (description, name,
-lifecycle) while its code body is unchanged could skip the second reviewer; proposal for
-later.
+on library bumps. Header-only changes use ADR-0028's classifier; no independent exemption
+is defined here.
 
 **Curation rules like CODEOWNERS.** GitHub's model
 (<https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners>):
@@ -585,8 +592,9 @@ patterns map to owners, the last match wins, owners are requested automatically,
 rules are read from the target branch. DMW proposal: a `dmw-curation-rules/1` artifact in
 the project mapping patterns (kind, name glob, "in the closure of Workflow W", module) to
 curators. It is read at `main`, never at the change set's head, so a change set cannot
-choose its own reviewers. Module A evaluates it with item facts the API hands over. Waits
-for Q-29.
+choose its own reviewers. Module A evaluates it with item facts the API hands over. Q-29's
+additive curator semantics are decided; the pattern-artifact proposal itself remains
+unaccepted.
 
 **Review load.**
 
@@ -658,9 +666,9 @@ no copied items.
 
 ## Open points
 
-Q-29 (curator semantics; curation rules wait for it), Q-77 (namespace), Q-82 (tool
-tests), Q-99 (does retiring stop running Threads at once). Q-98 (who may read and pin a
-library) is decided as JD-2.
+Q-29, Q-77 and Q-99 are decided, and Q-98 (who may read and pin a library) is decided as
+JD-2. Q-82 (tool tests) remains open. Curation-rule artifact design is a separate
+proposal.
 
 ## Proposed changes to other specs
 
@@ -743,9 +751,8 @@ assignments only.
 **Checks (PG-3, PG-4, GW-3).** Shapes items carry `# graph: process` and questions
 `"graph": "process"`; both are omitted for the model, so existing files keep their bytes.
 A change set touching a process item, a shapes item or a question gets the second request
-when the project holds process checks: model = the process ontology, data = the process
-graph and the change context, no consistency checks (`content/project/check_requests.py`;
-since 1.0.0 the process shapes reason first, PG-3). The check
+when the project holds process checks: model = the process ontology, data = the process graph and
+the change context, the consistency checks first (`content/project/check_requests.py`). The check
 run stores it as `process_report` (MongoDB: nested, absent on older runs); the API shows it
 as `checks.process`, a check step's `check_report` value as `process_results`. Open findings
 count both reports; only the model's inconsistency blocks a merge.
@@ -852,7 +859,13 @@ with `bindsRole` and `bindsItem`; PS-6 no longer reports bindings as orphans.
 
 **Libraries (PG-5, GW-7).** `content/services/project_libraries.py`: the pinned closure of
 a content version (libraries may pin libraries, nearest pin wins, depth 8), cached per
-content version beside the process graph cache.
+content version beside the process graph cache. Nearest-pin precedence applies to ordinary
+library item lookup, not ontology import resolution. Ontology cycles and conflicting
+versions are explicit consistency errors under M6-4 (accepted 28 October,
+[decisions-frontend.md](../decisions-frontend.md)): surface the bug and its conflicting
+pins; do not choose an ontology by nearest-pin precedence. Library item lookup remains a
+separate policy. This is the accepted target; whether ontology import resolution already
+behaves so is not claimed here.
 
 | Where | As built |
 |---|---|

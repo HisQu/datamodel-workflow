@@ -114,3 +114,14 @@ were accepted on the condition that they stay as listed, so two guards come with
 - **Review trigger.** After MVP 2, count the DMW changes that also needed a GTA change
   (contract or behaviour). If that becomes routine rather than occasional, the boundary
   is in the wrong place; revisit this ADR with the numbers.
+
+## Amendment 1 (28 Oct): the server's API-key route
+
+- Status: **built provisionally, awaiting acceptance** (the orchestrator, under Johannes's
+  overnight delegation of 28 Oct). Records his revision of FR-CONN-3 on 21 Oct
+  ([verbatim](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim))
+  and the proposed requirement amendments under FR-CONN-3 and C-3.
+- Besides the connector's GTA sidecar, the server runs the pinned GTA (`gta serve --stdio`) for
+  administrator-held API keys under [ADR-0023](0023-server-side-api-key-routes.md) (proposed;
+  its lean slice built provisionally). Subscriptions and users' own keys stay on the connector.
+  This amends "every model call goes through the connector's GTA sidecar" for that one route.

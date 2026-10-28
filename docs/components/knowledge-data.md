@@ -66,9 +66,20 @@ extraction result. Not owned: the Thread log (module C), item and document versi
   existing result. The key is the entry's `ThreadEntryRef` in the Thread that owns it, so
   a fork's review of a parent's output links to the parent's result.
 
-This is Q-43 option (b) for now: results live in D and are accepted by a D decision. If
-Johannes picks (a) or (c), acceptance moves to an `annotation_set` item in module B and D
-keeps the recorded facts and graphs unchanged (Q-43, Q-75).
+The two kinds of annotation Q-43 expects are built apart, each with one review:
+- **Content annotations** (what a document contains) go to project content. An annotation
+  step whose output goes to content proposes a `dmw-annotation-set/1` artifact as a change
+  set in module B, reviewed and merged there. D doesn't record them, and neither does a
+  human review of them (`threads/knowledge_recording/facts.py`, `goes_to_content` and
+  `reviews_content_annotations`).
+- **Extraction results** (provenance annotations and instance data that map to the data
+  model) are recorded here in D. Provenance annotation results are accepted by a curator
+  of their label list. Instance-data results require `review_change` on the project's
+  `knowledge_data` curation scope ([K-9a](#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118)).
+  Content annotation artifacts use B's ordinary change-set review. These are the required
+  authorities; confirm runtime enforcement separately before claiming it as built.
+
+So no annotation is reviewed twice (Q-43, Q-75).
 
 ### K-2 · How a Thread output reaches module D
 
@@ -504,7 +515,7 @@ A release is a dataset version (K-5); only the place and the steps change.
   `builtin:release_dataset@1` (checks, then freezes) and `builtin:export_release@1`
   (ResearchSpace, if asked). Both run as the person who confirmed, after module A answers
   `make_release` again; a refused release fails its step with the check report. The
-  release, with its **file download** (N-Quads, TriG), is on the Releases tab.
+  release, with its **file download** (N-Quads, TriG), is on the Releases page.
 - **Server.** `POST /projects/{p}/releases` takes the metadata, the members, the model
   version (`model_version`, a commit on the project content's `main`; empty: the newest)
   and `expected_latest_version` (0 for the first release). It checks the members first; a
@@ -923,7 +934,7 @@ hold many checks. Three settings bound it, each with one owner in module D's con
 |---|---|---|
 | `data.checks.maximum_checks_per_run` | 1000 | the checks one engine run may hold (checks.md) |
 | `data.knowledge.maximum_check_report_text_bytes` | 256 KiB | every listed text together: summaries, findings, reasons, as the JSON they become (U+0001 takes six bytes) |
-| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report as MongoDB stores it (`DatabaseConnection.stored_size`, the BSON size) |
+| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report, counted by BSON's length rules as MongoDB stores it (`report_size`, D's own measure, so another store cuts no report differently) |
 
 In this order (`release_report_budget.py`, `ReleaseChecks.of`):
 
@@ -938,7 +949,7 @@ In this order (`release_report_budget.py`, `ReleaseChecks.of`):
    triple over that is left out, and its finding says "[N involved triples left out …]".
    Then the shapes findings, the consistency findings and the members' reasons fill the
    rest, until the next does not fit; `shortened` says so.
-5. **The whole** is measured as stored; text space is taken back until it fits.
+5. **The whole** is measured by `report_size`; text space is taken back until it fits.
 
 Every refusal is one compact `cannot_run` result of kind `run`, which names what was requested
 and what was omitted (`too_many_checks` from the engine, `report_too_large` from the report),

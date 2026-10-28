@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeMemory, type Memory } from "../../api/threads/memoriesApi";
-import { memoryActions, passagePreview } from "./memoryActions";
+import { deferredToItsThread, memoryActions, passagePreview } from "./memoryActions";
 
 const fictional: Memory = {
   memoryId: "01a15d66-5dbb-777c-925f-79bdd2ffe997",
@@ -19,6 +19,15 @@ const fictional: Memory = {
   keptIn: null,
   attachedTo: null,
 };
+
+describe("a reference card's proposed memory (OW-07)", () => {
+  it("is left to its own Thread; one without a Thread is decided on the card", () => {
+    const thread = "01a15d66-5e00-7000-8000-000000000001";
+    expect(deferredToItsThread({ ...fictional, state: "proposed", keptIn: thread })).toBe(true);
+    expect(deferredToItsThread({ ...fictional, state: "proposed", keptIn: null })).toBe(false);
+    expect(deferredToItsThread({ ...fictional, state: "active", keptIn: thread })).toBe(false);
+  });
+});
 
 describe("memoryActions", () => {
   it("offers what the state allows and the caller may do", () => {

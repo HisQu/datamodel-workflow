@@ -28,15 +28,15 @@ NFR-4, NFR-13, NFR-16 for its part.
   required capabilities. Their *meaning at run time* (resolution, rendering, compaction)
   is module C's ([threads.md T-4](threads.md#t-4--turns-and-frozen-input)).
 
-Not owned: which tools exist (the MCP endpoint, through the step catalogue port), how a
-model's capabilities are known (module C's connector hub), review decisions (M5).
+Not owned: which tools exist (the MCP endpoint, through the step catalogue port), how an
+LLM's capabilities are known (module C's connector hub), review decisions (M5).
 
 ## Decisions
 
 ### W-1 · Four new item kinds in the project content repository
 
 They join the kinds of content D-8 in the same repository, so one commit is one combined
-version of model *and* process (D-11), and one change set can carry an ontology change
+version of data model *and* process (D-11), and one change set can carry an ontology change
 with the label list and step that belong to it (FR-VERSION-4).
 
 ```
@@ -112,7 +112,7 @@ OPA-like work are configurations, W-8). An agent step:
 | `output` | `OutputContract` | what the step produces (W-6) |
 | `session` | `SessionPolicy` | `{"mode": "thread"}` continues the Thread's agent session; `{"mode": "isolated"}` runs in a fresh session that sees only this step's input |
 | `context_compaction` | `CompactionMethod` | how the rendered input is fitted to its budget (W-9) |
-| `required_capabilities` | `RequiredCapabilities` | what a model must be able to do (W-10) |
+| `required_capabilities` | `RequiredCapabilities` | what an LLM must be able to do (W-10) |
 | `limits` | `StepLimits` or `null` | `timeout_seconds`, `maximum_tool_rounds`; `null` uses `[threads]` defaults |
 
 `isolated` is what batch extraction wants: the input is exactly the rendered prompt, so
@@ -140,8 +140,8 @@ versions stay.
 |---|---|---|---|
 | `subject_text` | the Thread's subject document or segment, at its exact version | `scope`: `document` or `{segment_type}`; `render`: `plain` or `numbered_segments` | the text; `numbered_segments` prefixes each leaf segment with its segment path (`[subentry.2] …`), so the agent can cite segments |
 | `label_list` | one label list | `label_list`: `ItemSelector`; `include_guidelines`, `include_examples`: `all`, `matching_subject` or `none` | one block per label: key, name, description, guidelines, examples |
-| `ontology_terms` | terms of the model version | `term_kinds` (`class`, `object_property`, `datatype_property`, `annotation_property`, `individual`), `modules`: list of `ItemSelector` (empty: all), `filter`: `all` or `labels_matching_subject`, `render`: `term_cards` or `turtle` | one card per term (IRI, labels, definition, parents, domain and range), or a Turtle slice |
-| `competency_questions` | competency questions of the model version | `tags` (empty: all), `include_sparql` | a numbered list |
+| `ontology_terms` | terms of the data model version | `term_kinds` (`class`, `object_property`, `datatype_property`, `annotation_property`, `individual`), `modules`: list of `ItemSelector` (empty: all), `filter`: `all` or `labels_matching_subject`, `render`: `term_cards` or `turtle` | one card per term (IRI, labels, definition, parents, domain and range), or a Turtle slice |
+| `competency_questions` | competency questions of the data model version | `tags` (empty: all), `include_sparql` | a numbered list |
 
 `ItemSelector` names a content item in one of two explicit ways:
 
@@ -239,7 +239,7 @@ leaves the step `failed` with reason `output_missing`; nothing reruns by itself.
 
 **Annotations** are stored as `{document: VersionRef, label_list: VersionRef, annotations:
 [{segment: SegmentRef, start, end, quote, label, note}]}`. The agent sends a quote and an
-occurrence number, never offsets: models count characters badly. The server finds the
+occurrence number, never offsets: LLMs count characters badly. The server finds the
 span and stores half-open code-point offsets into the document text, like segments
 (content D-4). Turning accepted annotations into curated, versioned data is review
 (M5) and open in Q-43.
@@ -439,10 +439,10 @@ the method is part of the step and recorded per turn.
 
 `RequiredCapabilities`: `text`, `reasoning`, `tools`, `skills`, `image_input` (booleans)
 and `minimum_context_tokens` (integer or `null`). This is Johannes's first sort (Q-25):
-no non-reasoning model for reasoning, no non-text model for text, no model without MCP
+no non-reasoning LLM for reasoning, no non-text LLM for text, no LLM without MCP
 or skills for steps that use them. Validation on save rejects contradictions instead of
 filling them in silently: DMW tools listed, or a structured output declared, without
-`tools: true`; `agent_skills` listed without `skills: true`. Matching against models is
+`tools: true`; `agent_skills` listed without `skills: true`. Matching against LLMs is
 module C's ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)).
 
 ### W-11 · Human steps
@@ -502,22 +502,22 @@ supersedes that switch; the library correction is [planned separately](../demo/r
   terms and a consolidated change set with the supporting ABox examples. Experts resolve
   duplicate or conflicting suggestions in review before merge. Competency questions are
   developed by the separate `draft_competency_questions` Workflow against the resulting
-  model and expert intent. There is no current STRICT plan version.
+  data model and expert intent. There is no current STRICT plan version.
 - **Extraction** (`extract_instance_data`): derive a separate Workflow from the vetted
-  build-out version when the model is ready. Reuse exact shared step, sub-Workflow,
+  build-out version when the data model is ready. Reuse exact shared step, sub-Workflow,
   skill and prompt versions where their behaviour is the same. Replace term planning and
   proposal with one or more instance-modelling steps. The new Workflow records
   `derived_from` to that exact build-out version (P-16); this is provenance, not dynamic
   inheritance. Updating the parent never changes an existing extraction version.
-  **Readiness remains open:** per-run selection of a pinned model and vetted Workflow,
+  **Readiness remains open:** per-run selection of a pinned data model and vetted Workflow,
   with no project-wide "complete" flag, remains proposed, awaiting Johannes's answer.
-- Extraction permits **no new classes, properties, shapes or other model terms**.
-  It creates individuals and ABox assertions using the pinned model. Gaps are reported
+- Extraction permits **no new classes, properties, shapes or other data model terms**.
+  It creates individuals and ABox assertions using the pinned data model. Gaps are reported
   for a later build-out run, never filled with a nearest term or a new TBox declaration.
   The step contract is `instance_data` and the submission tool is `submit_instance_data`
-  ([M3-4](../mvp3/build-plan.md#lane-x--ontology-base-extraction-and-release)). Model
+  ([M3-4](../mvp3/build-plan.md#lane-x--ontology-base-extraction-and-release)). Data model
   edits and `propose_change_set` are absent from extraction agent permissions. Validation
-  rejects model declarations and predicates/types outside the bound model; quotes and
+  rejects data model declarations and predicates/types outside the bound data model; quotes and
   shapes are checked before recording. This replaces STRICT's old prompt rule.
 
 ```mermaid
@@ -595,19 +595,19 @@ supersedes the earlier assumption that every execution group contains only whole
   vita wait for these outputs; independent units can run concurrently. Future result
   refs do not exist at planning: resolve the declared slots to exact completed output
   refs and bounded reference material at unit preparation, then freeze them in the turn.
-  Pass existing individual IRIs and assertion/evidence refs explicitly. Prior model output
+  Pass existing individual IRIs and assertion/evidence refs explicitly. Prior LLM output
   is reference context, never a new source quotation or permission to add terms. A result
   that exceeds its context allowance needs explicit plan revision, not silent omission.
-- **Shared cached prefix:** render pinned model context, conventions, guidelines and
+- **Shared cached prefix:** render pinned data model context, conventions, guidelines and
   vetted accepted examples first, then entry texts and changing step inputs. Freeze the
   example set for each prefix group; per-entry retrieval, if requested, forms another
   prefix group. Cache rendering by exact input/renderer digests. Keep prefix bytes
   identical across compatible calls for provider caching; record cache hits/tokens where
-  the route reports them, otherwise unknown. A model, convention or example change makes
+  the route reports them, otherwise unknown. A data model, convention or example change makes
   a different prefix. Record the requested/actual LLM identity too; cache reuse is only
-  across compatible model routes and tool definitions. Isolated sessions share the
+  across compatible LLM routes and tool definitions. Isolated sessions share the
   prefix, not conversation state (W-3).
-- **Resume per unit:** persist the reviewed plan digest, Workflow/model bindings,
+- **Resume per unit:** persist the reviewed plan digest, Workflow/data model bindings,
   per-unit resolved context/prefix digests and per-step output/turn IDs. Use
   `(run, plan digest, unit, step, attempt)` with the existing connector journal. Reuse
   completed calls, submissions and assembly outputs, including after a stop before the
@@ -618,7 +618,7 @@ supersedes the earlier assumption that every execution group contains only whole
 - **Modular output:** `submit_instance_data` records M3-4 instance data and evidence
   with exact source references for every statement, including when one call contains
   several vitae or a part. Each unit has an immutable ABox batch item (P-17) referring
-  to its results and the pinned model, separately reviewable in the
+  to its results and the pinned data model, separately reviewable in the
   [ABox view](abox-view.md#what-daniels-issue-asks-for), following Daniel's #115: readable
   statements, source passages, comments and questions; Turtle on request.
 - **Assemble the vita** (`assemble_vita_abox`): a tool unions each part's final checked
@@ -630,7 +630,7 @@ supersedes the earlier assumption that every execution group contains only whole
   that differently named individuals are identical (Q-118). Incompatible assertions go
   to checks/review, not last-writer wins. Record the assembly digest and all part refs.
   Until all required parts succeed the vita stays partial; its complete ABox is a separate
-  reviewable result/item, checked against the pinned model, without a TBox change.
+  reviewable result/item, checked against the pinned data model, without a TBox change.
   Only an explicitly reviewed promotion makes it a referenceable few-shot example.
 - **Anchors:** head copies and expanded unit text keep source maps to the original
   document version and segment paths, never offsets into concatenated prompts. Resolve
@@ -644,7 +644,7 @@ supersedes the earlier assumption that every execution group contains only whole
   complete-vita outputs separately; find derivation links in the library.
 
 The as-built batch runner below remains historical evidence: it schedules one subject per
-child Thread and groups annotation proposals. That is not multi-vitae model calls or
+child Thread and groups annotation proposals. That is not multi-vitae LLM calls or
 independently reviewable ABox batches. These are explicit follow-ups, not seed-only fixes.
 
 ## Provided interface
@@ -791,7 +791,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
 
   Planning and controls need `propose_change`, and only the starter controls a batch.
 - **Web app.** A Thread's host starts a batch from that Thread (**Run on many
-  documents**). The batch takes the vetted Thread's Workflow version, model version,
+  documents**). The batch takes the vetted Thread's Workflow version, data model version,
   corpus version, route, profile and connector (UC-8: vet on a few documents, then run
   them all). In the dialog the host:
   - picks the documents: the whole corpus, a list of keys, or a metadata value;
@@ -836,7 +836,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   - 9 min wall time, including 3 min offline; 56 s per scene.
   - Four change sets (6, 6, 4 and 2 items).
 
-  A first run on the agent's default model failed every item with `capability_mismatch`
+  A first run on the agent's default LLM failed every item with `capability_mismatch`
   within seconds and made no call. That is why the failure breaker exists.
 - **Left for scale.**
   - The concurrency limit holds per server process; several processes need a lease.
@@ -852,7 +852,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
 
 ## As built: the Workflow view shows the whole process (P-14; 2026-10-20)
 
-The Workflow page and a Thread's graph draw the same model (`workflowGraph`), read by the
+The Workflow page and a Thread's graph draw the same graph model (`workflowGraph`), read by the
 same loader, so the page shows everything the Thread shows.
 
 - **Inputs.** Each step's selectors are read with what they name: `{"item"}`, `{"version"}`
@@ -916,17 +916,19 @@ also saved in the cloud database for the user". This replaces the edges and card
   its frame instead, whose header carries Edit… and Ask the agent. Opening a card keeps the
   zoom and moves the graph only enough to keep it in view; if the whole graph was in view
   and no longer is, it zooms out just enough, never below 80 %.
-- **Density.** A user setting kept with the account ([accounts.md](accounts.md), As built:
-  each user's view settings): compact (kind and name), standard (and the key fact) and
-  detailed (and what the step does; every input starts expanded). The graph's toolbar and
-  Profile change the same value.
+- **Density.** Compact (kind and name), standard (and the key fact) and detailed (and what the
+  step does; every input starts expanded). It belongs to the view (F76): the graph's toolbar
+  sets it for the Workflow page it sits on, in the address (`?density=`), and the user's
+  setting kept with the account ([accounts.md](accounts.md), As built: each user's view
+  settings) is the default for a view not yet set. As GitHub Projects and Linear keep display
+  options per view.
 - **Edges meet their ports.** An edge's path comes from the same anchors the card draws its
   ports at (`edgeRoutes.ts`), not from where React Flow measured its handles. React Flow
   measures a handle once and divides by its own zoom only, so in a page its host scales
   (CSS zoom 1.25, as a preview at Windows 125 % may do) edges started about 23 px off their
   cards at 60 % of their height, the pattern in Johannes's screenshot. Hidden-tab loads
   were not the cause here: emulated, they attached before and after. `edgeRoutes.test.ts`
-  checks the model; `just check-graph-ports <workflow> [project]` checks a running app in
+  checks the routing; `just check-graph-ports <workflow> [project]` checks a running app in
   a browser, loaded directly, while hidden, in a 1.25-scaled host and with a card open
   (in the editor: a step selected), and fails if an edge end lies more than 2 px from its
   port, or if an edge runs out of the canvas along an axis where every card is in view.
@@ -935,7 +937,7 @@ also saved in the cloud database for the user". This replaces the edges and card
   closed; with it open, the last step is off the canvas and the graph pans.
 - **One canvas, one card** (component audit G10; Johannes's D16). The read view and the
   editor draw the same `WorkflowCanvas`, `ProcessCard` and ports (`NodePorts`), from the
-  same model and edge routes; the editor's own card, canvas and edge mapping are gone. The
+  same graph model and edge routes; the editor's own card, canvas and edge mapping are gone. The
   editor passes an explicit adapter (`CanvasEditing`): a part dragged onto an input slot
   binds it, a main step dragged along the row moves, a palette item dropped above the
   pipeline is an input step and below it a pipeline step; its cards show the selected
@@ -962,23 +964,23 @@ context** beside the Graph/List tabs turns on a map of that, read-only.
 
 - **Where.** The graph stays as it is; a panel beside the canvas lists every numbered step
   in run order. Each step card gets one context line: an agent step's known tokens and
-  tool count, a tool step's model use and timeout. The panel has a legend.
+  tool count, a tool step's embedding model use and timeout. The panel has a legend.
 - **Per step.** *Reads* and *writes*, each with its resource, access mode, the placeholder
   or input it comes through, its limits, and its size where known. For agent steps: known
   tokens, the prompt's sections with the placeholders each holds and their own text in
   tokens, compaction (budget, and which placeholder is reduced first), session mode,
   required context window, step limits, and the MCP tools offered for reading on demand.
-  For tool steps: tool, sandbox runtime, model use (none or local embedding) and limits
+  For tool steps: tool, sandbox runtime, embedding model use (none or local embedding) and limits
   (timeout, memory, output; the step's own limits override the tool's).
-- **Resources.** Corpus, workspace files, reference vocabularies, model (ontology modules,
+- **Resources.** Corpus, workspace files, reference vocabularies, data model (ontology modules,
   competency questions), examples, label list, artifact, earlier step, Thread history,
   skills, process items, change sets, step output.
 - **Access modes.** `whole` (rendered in full), `selection` (a selector within its limit,
   such as `few_shot_examples` at most 3), `search` (an MCP tool called on demand; only its
   results enter the context), `step_input` (an earlier step's output), `session` (earlier
   turns kept by a `thread` session), `file` (a tool reads a workspace file itself; nothing
-  enters a model's context). Chips colour them: whole warns, search and file are calm.
-- **Sources, no new model.** Everything comes from what the server already serves: each
+  enters an LLM's context). Chips colour them: whole warns, search and file are calm.
+- **Sources, no new server data.** Everything comes from what the server already serves: each
   step's definition, its prompt, its tool item's manifest (`GET /content/items/…`), the
   step catalogue, and the project's item listing (counts). Two additions: the catalogue's
   DMW tools now say which resource each reads or writes (`resource`, `writes`; one source
@@ -1019,7 +1021,7 @@ flowchart LR
 | CTX-6 | 7, 8, 10 | The taxonomy itself never enters a context: only the matcher reads it, as a workspace file. But no agent step offers `search_reference_vocabularies`, so an agent cannot check a candidate beyond what the matcher listed. | Offer `search_reference_vocabularies` and `read_reference_concept` to Plan and Propose, and name them in the `ontology-lookup` skill. |
 
 Well handled already: the taxonomy (file, never in context), few-shot examples (at most
-3, reduced first), the model (term cards on demand through `read_term_cards`,
+3, reduced first), the data model (term cards on demand through `read_term_cards`,
 `read_ontology_slice` and `find_term_usage`), and the step budgets (`fit_to_budget` at
 60,000 tokens).
 
@@ -1039,7 +1041,7 @@ from a fictional project. It binds `corpus_description`, `annotation_guideline`,
 A fake connector returns the preparation tool's identity expansion, then submits instance
 data through MCP. Human confirmation records a second proposed extraction. Its
 `entity_root`, triples and evidence keep the first result's individual IRIs (Q-118).
-The extraction turn cannot call `propose_change_set` and refuses a model-term declaration.
+The extraction turn cannot call `propose_change_set` and refuses a data model term declaration.
 The assistant stays due until requested; this test does not run that assistant.
 
 **Defect: PCQ-5 checks unused library Workflows** (resolved 2026-10-21, provisional: bindings may name the library Workflows a project runs, `workflows`, written as `dmwp:bindsWorkflow` (named `runsWorkflow` before `dmw-process` 3.0.0); PCQ-5 checks only those and the project's own Workflows; the test below now merges cleanly). The library question
@@ -1061,24 +1063,24 @@ modelling Workflows just to run extraction.
 
 - **Built.** The output contract `instance_data` and the MCP tool `submit_instance_data` (M3-4);
   the library items "Extract instance data from an entry" (prompt), "Extract instance data from
-  the entry" (agent step: terms of the pinned model by `ontology_terms@3` filtered by the subject,
-  `read_term_cards`, `search_ontology_terms`, the submission tool; no model-editing tool, so the
-  step cannot change the model), "Review the instance data" (human `review_output`) and the
+  the entry" (agent step: terms of the pinned data model by `ontology_terms@3` filtered by the subject,
+  `read_term_cards`, `search_ontology_terms`, the submission tool; no data model-editing tool, so the
+  step cannot change the data model), "Review the instance data" (human `review_output`) and the
   Workflow "Extraction: extract instance data", which records `derived_from` the build-out
   Workflow "Modelling mode: annotate and model" at the exact version in the library and reuses
   its "Prepare the entry" sub-Workflow and the process assistant. It runs one entry per Thread
-  (the single-entry case of W-8). `types` is left out: the library has no project model class
+  (the single-entry case of W-8). `types` is left out: the library has no project data model class
   to type it with.
 - **Built and wired.** `builtin:plan_batches@1` reads frozen document `text_units`
   from `source_scope@1` on the server. It estimates segment tokens with
   `chars_div_4@1` and calls the unchanged pure `plan_batches` function. Its `plan`
   output is an `item` artifact of schema `dmw-batch-plan/1`, with source references,
-  context heads, scope digest, model/Workflow references, parameters and plan digest.
+  context heads, scope digest, data model/Workflow references, parameters and plan digest.
   Artifact validation checks regest coverage and earlier-unit dependencies.
   `builtin:assemble_vita_abox@1` calls the unchanged pure assembler. Its `assembly`
   output is a `dmw-abox-batch/1` item manifest, with required units, ordered output
   references, completeness, statement membership and assembled digest. It copies no
-  graph and makes no model call. The plan and assembled digests are `sha256-jcs:`
+  graph and makes no LLM call. The plan and assembled digests are `sha256-jcs:`
   (content D-4); the plan digest covers the plan without its head roles. The scope digest
   is the frozen source scope's (`sha256:` of its listing). Both tools are library independent.
 - **Current adapter limits.** Planner inputs select whole document versions; each needs
@@ -1088,7 +1090,7 @@ modelling Workflows just to run extraction.
   currently support scalar values only. Assembly takes `outputs` as `item_refs`:
   each `ref` is a same-Thread entry and its `label` is the plan unit ID (`score` is
   ignored). Only the completed turn's final checked `instance_data` output for the
-  requested vita and pinned model is accepted. Missing units keep it partial;
+  requested vita and pinned data model is accepted. Missing units keep it partial;
   unplannable vitae cannot be assembled. A reviewed artifact can use the existing
   human review and artifact change-set paths; dedicated plan review/freezing is pending.
 - **Not built (engine work).** The unit executor that runs a frozen plan with dependency
@@ -1097,7 +1099,7 @@ modelling Workflows just to run extraction.
   submission (a call still reads one document version); per-unit ABox manifests and
   the ABox view. Grouped plan units therefore await that executor/submission contract.
   The shared cached prefix is only as good as the existing render order
-  (model terms and guideline come before the entry text in the prompt).
+  (data model terms and guideline come before the entry text in the prompt).
 
 ## As built: inputs bound to the fork point (W-11, M3-7; 2026-10-21)
 
@@ -1191,7 +1193,7 @@ still open.
 or a plan source: a merged artifact version (including retained older merged versions),
 or a confirmed `review_output` entry of the same project. It stores the validated plan,
 reference and digest. Items retain ordered unit definitions, vita parts, dependencies
-and context heads. Child Threads bind the plan model and ordered head/regest selection.
+and context heads. Child Threads bind the plan and ordered head/regest selection.
 The scheduler waits for completed predecessors and fails blocked dependents with
 `predecessor_failed` after independent work finishes. Earlier outputs resolve from the
 child's folded path, including a human review's result. `context_outputs` omits empty

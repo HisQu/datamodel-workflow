@@ -1,18 +1,24 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { listProjects, readProject, type ProjectOverview } from "../api/projectsApi";
+import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
+import { useSession } from "../session/sessionContext";
+import { sessionPermits } from "../session/sessionMachine";
 import { useLoad } from "../shared/loading/useLoad";
 import { readStoredString, writeStoredString } from "../shared/storage/storedString";
 import { ProjectContext, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
 
 const noProject = (): Promise<null> => Promise.resolve(null);
 
-/** Loads the visible projects and the chosen one; remembers the choice in the browser. */
+/** Loads the visible projects and the chosen one; remembers the choice in the browser. Only
+ * administrators can choose the DMW core (F62): for anyone else it is never chosen, remembered
+ * or opened from its settings' address. */
 export default function ProjectProvider({ children }: { children: ReactNode }) {
   const { state: projects, reload: reloadProjects } = useLoad(listProjects);
   const [storedProjectId, setStoredProjectId] = useState(() => readStoredString(SELECTED_PROJECT_STORAGE_KEY));
+  const administrator = sessionPermits(useSession().session, "manage_installation");
+  const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
 
-  // A remembered project the user cannot see any more counts as no choice.
-  const visibleProjects = projects.status === "loaded" ? projects.value : null;
+  // A remembered project the user cannot see or choose any more counts as no choice.
+  const visibleProjects = projects.status === "loaded" ? projects.value.filter(mayChoose) : null;
   const selectedProjectId =
     visibleProjects === null
       ? null
@@ -41,8 +47,8 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         selectedProject = selectedProjectState;
       }
     }
-    return { projects, selectedProjectId, selectedProject, selectProject, reloadProjects, refreshSelectedProject };
-  }, [projects, selectedProjectId, selectedProjectState, selectProject, reloadProjects, refreshSelectedProject]);
+    return { projects, selectedProjectId, selectedProject, selectProject, mayChoose, reloadProjects, refreshSelectedProject };
+  }, [projects, selectedProjectId, selectedProjectState, selectProject, mayChoose, reloadProjects, refreshSelectedProject]);
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }

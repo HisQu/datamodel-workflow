@@ -90,7 +90,7 @@ function ExtractionHeader({ extraction }: { extraction: Extraction }) {
   const { t, i18n } = useTranslation();
   return (
     <header className="space-y-1">
-      <Link to={appPaths.instances()} className="app-link text-sm">← {t("ontologyViewer.tabs.instances")}</Link>
+      <Link to={appPaths.instances()} className="app-link text-sm">← {t("ontologyViewer.pages.instances")}</Link>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="app-title text-xl font-bold">{t("data.extraction.title")}</h2>
         <CurationStateBadge state={extraction.state} />

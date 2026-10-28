@@ -14,7 +14,7 @@ from dmw.accounts.domain.users import RESETTABLE_STATES
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import Password, PasswordPolicy, SecretToken
     from dmw.accounts.domain.values import EmailAddress
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import PasswordHasher
     from dmw.accounts.services.connector_pairing import ConnectorPairingService
     from dmw.accounts.services.email_links import EmailTokenIssuer
@@ -39,7 +39,7 @@ class PasswordResetService:
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
         *,
-        users: UserRepository,
+        users: UserRecords,
         hasher: PasswordHasher,
         policy: PasswordPolicy,
         issuer: EmailTokenIssuer,

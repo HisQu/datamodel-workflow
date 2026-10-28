@@ -35,6 +35,11 @@ item, by agent or by hand.
 Threads that already run keep the versions they started with. New Threads and forks use the
 new version.
 
+A new step runs only once a Workflow places it, in the graph's Edit mode; that change can go
+into the same change set. A Workflow or step that pins a version of an item keeps it until it
+pins the new one; one that floats reads the new version once it is merged. An artifact's
+curators review it like any other item.
+
 ## Write competency questions {#competency-questions}
 
 A competency question says what the finished data must answer, with a query that tests it.

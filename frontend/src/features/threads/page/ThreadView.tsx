@@ -6,6 +6,7 @@ import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import ThreadMemories from "../../memories/ThreadMemories";
 import { agentMemorySave } from "../../memories/agentSave";
+import { memoryUnderReview } from "../../memories/memoryUnderReview";
 import { useMemberNames } from "../data/useMemberNames";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
@@ -142,7 +143,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
         {followsWorkflow ? <CurrentStep focus={focus} progress={facts.workflowProgress} runner={runner} /> : null}
-        <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} />
+        <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, facts.openHumanStepEntry, facts.state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer

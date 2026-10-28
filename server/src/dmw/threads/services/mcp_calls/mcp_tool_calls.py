@@ -5,7 +5,8 @@
   its acceptance, as a `turn.finished` would be: the connector starts the agent as it
   sends `turn.accepted`, which the hub may store after the agent's first call arrives.
   The tool must be one of the turn's DMW tools (`tool_not_allowed`); the turn must have
-  made fewer calls than allowed (`tool_call_limit_exceeded`).
+  made fewer calls than allowed (`tool_call_limit_exceeded`), and its token fewer than
+  allowed in the last minute (`rate_limited`).
 - Every call becomes one `tool_call` entry with what its recording rule keeps.
 - A valid structured submission becomes a `step_output` entry. Annotations are checked
   all or nothing and anchored by quote and occurrence to half-open code-point offsets;
@@ -16,12 +17,14 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import AgentStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.sliding_windows import SlidingWindows
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import (
@@ -85,13 +88,26 @@ class ToolCallRecord:
 
 @final
 class ToolSupport:
-    __slots__ = ("_context", "_maximum_annotations", "_maximum_calls")
+    __slots__ = (
+        "_calls_per_minute",
+        "_context",
+        "_maximum_annotations",
+        "_maximum_calls",
+        "_token_calls",
+    )
 
     def __init__(
-        self, context: ServiceContext, *, maximum_calls_per_turn: int, maximum_annotations: int
+        self,
+        context: ServiceContext,
+        *,
+        maximum_calls_per_turn: int,
+        calls_per_minute_per_token: int,
+        maximum_annotations: int,
     ) -> None:
         self._context = context
         self._maximum_calls = maximum_calls_per_turn
+        self._calls_per_minute = calls_per_minute_per_token
+        self._token_calls = SlidingWindows(timedelta(minutes=1))
         self._maximum_annotations = maximum_annotations
 
     async def active_turn(self, thread_id: ThreadId, session_key: AgentSessionKey) -> ActiveTurn:
@@ -133,7 +149,7 @@ class ToolSupport:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request entry is missing.")
         return ActiveTurn(turn=turn, request=payload)
 
-    async def check_tool(self, active: ActiveTurn, tool: str) -> None:
+    async def check_tool(self, active: ActiveTurn, tool: str, token_id: str) -> None:
         if tool not in active.request.tools.dmw:
             raise DmwError(
                 ErrorCode.TOOL_NOT_ALLOWED,
@@ -149,6 +165,10 @@ class ToolSupport:
                 "This turn has made as many tool calls as it may.",
                 details={"setting": "threads.mcp_endpoint.maximum_tool_calls_per_turn"},
             )
+        now = self._context.now()
+        if self._token_calls.recent(token_id, now) >= self._calls_per_minute:
+            raise DmwError(ErrorCode.RATE_LIMITED, "Too many tool calls in the last minute.")
+        self._token_calls.count(token_id, now)
 
     async def session_tools(self, thread_id: ThreadId, session_key: AgentSessionKey) -> list[str]:
         """For `tools/list`: an isolated session's step tools; otherwise every tool the

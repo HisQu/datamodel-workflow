@@ -37,14 +37,13 @@ from dmw.accounts.services.shared_lookups import ResourceKindName, lost_transiti
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
     from dmw.accounts.domain.connectors import DeviceDescription
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, SignatureVerifier
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
@@ -99,7 +98,7 @@ class ConnectorPairingService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         signatures: SignatureVerifier,
         clock: Clock,
         policy: ConnectorPolicy,
@@ -134,12 +133,11 @@ class ConnectorPairingService:
         )
         for _ in range(_USER_CODE_ATTEMPTS):
             user_code = UserCode.generate()
-            outcome = await self._storage.device_authorizations.insert(
+            if await self._storage.device_authorizations.insert(
                 authorization,
                 device_code_digest=device_code.digest(),
                 user_code_digest=user_code.digest(),
-            )
-            if outcome is InsertOutcome.INSERTED:
+            ):
                 return StartedDeviceAuthorization(
                     authorization=authorization,
                     device_code=device_code,
@@ -303,7 +301,7 @@ class ConnectorPairingService:
             revoked_at=None,
             revoked_by=None,
         )
-        if await self._storage.connector_devices.insert(connector) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.connector_devices.insert(connector):
             stored = await self._storage.connector_devices.find_by_id(connector.id)
             if stored is not None:
                 return stored

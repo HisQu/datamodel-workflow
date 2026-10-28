@@ -58,7 +58,6 @@
     "labelsFrom": "Labels from",
     "mediaType": "Media type",
     "name": "Name",
-    "newNotice": "Curators of artifacts review it. After merge it is version 1; steps that name it read it as of each Thread's content version.",
     "newTitle": "New artifact",
     "noLabelList": "no label list",
     "otherSchema": "other (raw JSON)…",
@@ -146,7 +145,7 @@
     "editPageTitle": "Edit capability overrides: {{name}}",
     "editTitle": "Edit capability overrides: {{name}}",
     "entries": "Assertions",
-    "entriesHint": "Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default model only with *.",
+    "entriesHint": "Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default LLM only with *.",
     "hostMatch": "API host (glob)",
     "intro": "What your team asserts about LLMs: capabilities their providers do not report, or judgements such as \"not good enough for reasoning steps here\". Overrides come first when DMW matches a step to an LLM, and every Thread records the override version it relied on.",
     "key": "Capability",
@@ -447,7 +446,6 @@
       },
       "useDefault": "tool default"
     },
-    "placeNotice": "A step alone does not run. Place it in a Workflow (the graph's Edit mode) to use it; that Workflow change can go into the same change set.",
     "required": "required",
     "requirements": {
       "add": "Add requirement",

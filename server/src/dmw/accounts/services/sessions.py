@@ -32,8 +32,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.sessions import SessionTransport
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import EmailAddress
-    from dmw.accounts.persistence.sessions import SessionRepository
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import SessionRecords, UserRecords
     from dmw.accounts.ports import Clock, IdentityProvider, PasswordHasher
     from dmw.accounts.services.login_throttle import LoginThrottle
     from dmw.accounts.services.request_throttle import ClientAddress
@@ -113,7 +112,7 @@ class PasswordIdentityProvider:
 
     __slots__ = ("_decoy_hash", "_hasher", "_users")
 
-    def __init__(self, users: UserRepository, hasher: PasswordHasher) -> None:
+    def __init__(self, users: UserRecords, hasher: PasswordHasher) -> None:
         self._users = users
         self._hasher = hasher
         self._decoy_hash: PasswordHash | None = None
@@ -163,8 +162,8 @@ class SessionService:
     def __init__(  # noqa: PLR0913 - the service's collaborators, by keyword
         self,
         *,
-        sessions: SessionRepository,
-        users: UserRepository,
+        sessions: SessionRecords,
+        users: UserRecords,
         password_provider: IdentityProvider[PasswordCredentials],
         login_throttle: LoginThrottle,
         clock: Clock,

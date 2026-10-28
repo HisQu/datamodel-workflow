@@ -1,4 +1,4 @@
-import { Cog6ToothIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import { Cog6ToothIcon, LockClosedIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -14,20 +14,21 @@ import { useProjects } from "../projectContext";
 /**
  * The project menu in the top bar (web-app.md WA-5), as Linear's and Vercel's: the current
  * project with its settings, the other projects with a gear each, then "All projects…" and
- * "New project…". No flyout submenus.
+ * "New project…". No flyout submenus. The DMW core shows, with a lock, to administrators
+ * only (F62).
  */
 export default function ProjectMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { session } = useSession();
-  const { projects, selectedProjectId, selectProject } = useProjects();
+  const { projects, selectedProjectId, selectProject, mayChoose } = useProjects();
   const [creating, setCreating] = useState(false);
 
   if (projects.status !== "loaded") {
     return null;
   }
   const current = projects.value.find((project) => project.projectId === selectedProjectId) ?? null;
-  const others = projects.value.filter((project) => project.projectId !== selectedProjectId);
+  const others = projects.value.filter((project) => project.projectId !== selectedProjectId && mayChoose(project));
   const settingsOf = (projectId: string) => () => { void navigate(appPaths.projectSettings(projectId)); };
   const gear = <Cog6ToothIcon className="h-4 w-4" />;
 
@@ -47,6 +48,7 @@ export default function ProjectMenu({ className }: { className?: string }) {
       items: others.map((project) => ({
         id: `project-${project.projectId}`,
         label: project.name,
+        icon: project.installationOwned ? <LockClosedIcon className="h-4 w-4" aria-label={t("projects.basis.core")} /> : undefined,
         action: { kind: "select", onSelect: () => { selectProject(project.projectId); } },
         rowAction: {
           id: `settings-${project.projectId}`,

@@ -11,8 +11,9 @@ in user settings and memory edits are possible through accessing them from the r
 thread or workflow views" ([verbatim](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning)).
 "User settings" reads as the person's own profile settings (DMW Grilling, recorded in
 [decisions-frontend.md](../decisions-frontend.md) in commit 17bddb1b). MEM-1, MEM-2, MEM-5
-and MEM-7 say what changed; the server part is **built provisionally, awaiting
-acceptance** (*As built: ADR-0031 D5*).
+and MEM-7 say what changed. The server part was first built provisionally; Johannes
+accepted ADR-0031 on 27 October. The separately proposed permission defaults (MEM-2) and
+implementation conformance are not accepted merely by that status (*As built: ADR-0031 D5*).
 
 Q-20 is revised ([status line](../open-questions.md#q-20--what-becomes-a-memory),
 [verbatim](../sources/johannes-intent-2026-10-21.md#verbatim)): Thread history stays the
@@ -32,20 +33,13 @@ read, track their use, and retire the ones nobody uses.
 
 FR-THREAD-8 (agents find and quote earlier Threads), FR-THREAD-9 (tools that condense
 context), NFR-6 (no secrets), the privacy rules in [AGENTS.md](../../AGENTS.md#privacy-and-diagnostic-access-carried-from-v1).
-Proposed new requirement (text for Johannes, not edited into
-[requirements.md](../requirements.md)):
-
-> **FR-THREAD-10 (should).** People and agents can keep memories: a note with the Thread
-> passages it rests on, or a verbatim passage alone. Whether an agent's memory is kept at
-> once or waits for a person is a project setting. Memories have an owner-visible
-> catalogue, can be cleaned up at any time, and a cleanup process retires memories not
-> used for a long time. *Acceptance:* an agent in a new Thread reads a memory's note and
-> exact passages without searching Threads; a memory unused past the configured period is
-> retired by the cleanup.
+Proposed new requirement **FR-THREAD-10 (should)**: its text is the proposed row in
+[requirements.md §6.5](../requirements.md#65-threads-thread) (28 Oct, provisional, awaiting
+Johannes's acceptance), so one text stands.
 
 ## State of the art (researched 2026-10-21)
 
-Primary sources, all accessed 2026-10-21. "Agent, in turn" means the model writes through a
+Primary sources, all accessed 2026-10-21. "Agent, in turn" means the LLM writes through a
 tool while it works; "background" means a separate pass over finished sessions.
 
 | Product | Who writes | When | Review | Scope | How it is read | Size and staleness | User controls |
@@ -149,7 +143,7 @@ Memory {
 ### MEM-2 · Who creates a memory: people and agents, in Workflows (ADR-0031 D5)
 
 Memories are made and reviewed by two library Workflows, each run a small Thread of its
-own (ADR-0031 D5, built provisionally, awaiting acceptance):
+own (ADR-0031 D5, accepted 27 October; first built provisionally):
 
 | Workflow (`purpose`) | Steps | Runs when |
 |---|---|---|
@@ -218,6 +212,12 @@ own (ADR-0031 D5, built provisionally, awaiting acceptance):
   before it). It is read from the tool call's record (`result_summary.state`), so it needs
   no new entry. A
   personal memory's card has no title (MEM-4). A failed save stays a collapsed tool call.
+- **One place decides a pending memory** (OW-07). While a memory's review step waits in its
+  own Thread, open and not closed, that step is where it is worded, confirmed or discarded;
+  the Thread's own "kept here" card shows it read-only. Every other card ("kept from here",
+  "My memories") shows a proposed memory with a Thread read-only, with the link to that
+  Thread. When no step waits there (a closed Thread), the Thread's own card decides, as the
+  server's `decide` does directly then (`memory_threads.py`).
 - **Never into the user's own store.** The turn note tells the agent to save DMW memories
   only with `save_memory`; the connector keeps harness memory writing off
   ([AP-4](agent-profiles.md#ap-4--what-the-personal-layer-may-not-do)).
@@ -264,13 +264,13 @@ sequenceDiagram
 
 ### MEM-4 · MCP tools
 
-Added to [mcp-endpoint.md's list](mcp-endpoint.md#tools) (text for that spec's owner):
+Listed in [mcp-endpoint.md's tools](mcp-endpoint.md#tools).
 
 | Tool | Input | Output | Action |
 |---|---|---|---|
 | `search_memories` | `query`, `limit` (≤ 20) | `hits: [{memory_id, title, note snippet, scope, last_used_at}]` | `read_project` |
 | `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, scope, sources: [{entry, thread_title, text}]}]` | `read_project` |
-| `save_memory` | `title`, `note` (optional), `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | `comment` |
+| `save_memory` | `title`, `note` (optional), `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | project: `keep_project_memory`; personal: `read_project`, owner scope; see MEM-2 (provisional permission defaults) |
 
 - A turn sees project memories and the memories personal to its host; never another
   person's personal memories.
@@ -304,8 +304,10 @@ stateDiagram-v2
 - **Edit** (ADR-0031 D5): a new title or note, for whoever may change the memory (MEM-2),
   from its Thread or the Workflow view that uses it; the state stays. A retired or
   discarded memory is not edited (`illegal_state_transition`).
-- **Delete** removes the record at once from any state, for the owner or a project
-  administrator. Thread entries are untouched; a turn that used the memory still names it.
+- **Delete** removes the record at once from any state, for whoever may change the memory
+  (MEM-2): a personal memory only for its owner; a project memory for its owner or the roles
+  of `memory_edit_roles`. Project administration grants no access to another person's
+  personal memory. Thread entries are untouched; a turn that used the memory still names it.
 
 ### MEM-6 · Cleanup is a Workflow
 
@@ -509,13 +511,12 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
 
 ## Proposed changes to other specs
 
-- [overview.md](../overview.md) row "Thread history as memory": "Thread history is the main
-  memory. People and agents can keep memories, notes with the passages they rest on
-  (memory.md); unused ones are cleaned up."
 - [threads.md](threads.md): `Owns` gains `threads_memories` and `threads_memory_policies`;
   T-4's turn note gains the memory index; T-13 names the three memory tools.
-- [mcp-endpoint.md](mcp-endpoint.md#tools): the three tools of MEM-4.
 - [workflows.md](workflows.md): scheduled starts (MEM-B7).
+
+The overview row and mcp-endpoint.md's three MEM-4 tools were applied on 28 October
+(spec consistency review SC-19, SC-20).
 
 ## Open points
 

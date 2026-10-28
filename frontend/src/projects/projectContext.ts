@@ -18,6 +18,8 @@ export interface ProjectContextValue {
   /** The chosen project and what the user may do in it; `null` while none is chosen. */
   readonly selectedProject: LoadState<ProjectOverview> | null;
   readonly selectProject: (projectId: string) => void;
+  /** Whether a visible project can be the chosen one: the DMW core only for administrators (F62). */
+  readonly mayChoose: (project: ProjectSummary) => boolean;
   readonly reloadProjects: () => void;
   /** Reads the chosen project's permitted actions again, keeping the current ones meanwhile,
    * after a change to roles, groups or rules. */

@@ -31,14 +31,13 @@ from dmw.accounts.services.shared_lookups import (
     existing_user,
     not_found,
 )
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.groups import GroupName
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.projects import ProjectRole
     from dmw.accounts.domain.users import User
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -74,7 +73,7 @@ class GroupService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
@@ -113,7 +112,7 @@ class GroupService:
         if project_id is not None:
             await existing_project(self._storage.projects, project_id)
         await self._check_parent(group)
-        if await self._storage.groups.insert(group) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.groups.insert(group):
             raise _name_taken()
         return group
 
@@ -167,7 +166,7 @@ class GroupService:
             added_by=principal.user_id,
             added_at=self._clock.now(),
         )
-        if await self._storage.group_members.insert(member) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.group_members.insert(member):
             raise already_exists(
                 ResourceKindName.GROUP_MEMBER, "This person is in the group already."
             )
@@ -240,7 +239,7 @@ class GroupService:
             granted_by=principal.user_id,
             granted_at=self._clock.now(),
         )
-        if await self._storage.group_grants.insert(grant) is InsertOutcome.INSERTED:
+        if await self._storage.group_grants.insert(grant):
             change = PermissionChange.GROUP_ROLE_GRANTED
         elif await self._storage.group_grants.change_role(project_id, group_id, role):
             change = PermissionChange.GROUP_ROLE_CHANGED

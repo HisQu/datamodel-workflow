@@ -93,13 +93,14 @@ Option B, and:
   version is chosen or cited.
 - A library's items are labelled in the library's own project. A pinning project shows the
   library's labels.
-- Proposed requirement row **FR-VERSION-14**: "Every item, corpus and Workflow shows a semantic
-  version proposed by DMW and confirmed by the person merging; each label names exactly one
-  version, forever." Acceptance: "A merged prompt rewording shows 1.1.0 in the start list, with
-  its change line; the label resolves to the same blob after squash and backup."
-- **Built provisionally, awaiting acceptance:** D3's function, the label index, D4's two buttons
-  and the display, tonight. Until he accepts, labels are kept only in the derived index, and no
-  trailer or labelling commit is written, so nothing permanent enters a project's history.
+- Proposed requirement row **FR-VERSION-14**: its text is the proposed row in
+  [requirements.md §6.3](../requirements.md#63-versions-and-review-version) (28 Oct, provisional,
+  awaiting Johannes's acceptance), widened to D1's corrected scope: every item, every corpus and
+  the project's content as a whole.
+- **First built provisionally:** D3's function, the label index, D4's two buttons and the
+  display. The provisional implementation described here kept labels only in the derived
+  index and wrote no trailer or labelling commit, so nothing permanent entered a project's
+  history. Johannes accepted this ADR on 27 October.
 
 ## As built, provisionally (27 Oct, night, package P5)
 
@@ -109,8 +110,9 @@ Option B, and:
   it changed. A merge commit already names its change set (`DMW-Change-Set`); that change set's
   merge decision holds what the person merging confirmed, in the existing `ReleaseNote` (change
   line, the bump of the content as a whole, and now a bump per modified item). Without one,
-  DMW's proposal stands. Dropping the index and reading again gives the same labels. Once this
-  ADR is accepted, the same fold reads the confirmations from trailers instead.
+  DMW's proposal stands. Dropping the index and reading again gives the same labels. The
+  accepted target reads confirmations from durable trailers. This implementation record does
+  not establish that the trailer migration is complete.
 - **One owner for the reasons.** `change_reasons` reads both versions of an item once;
   ADR-0028-D2's `change_class` (accepted, not built before) and D3's `version_bump` both judge
   those reasons, so the merge rules and the labels cannot disagree. Steps are judged by the

@@ -7,20 +7,19 @@ import ExtractionList from "./ExtractionList";
 import { INSTANCE_STATE_FILTERS, instanceStateOfSearch } from "./instanceStates";
 
 /**
- * The Data model page's Instances tab (F11): the project's extraction results, which come
+ * The Data model's Instances page, opened from its header (F77): the project's extraction results, which come
  * from Thread outputs and wait for a curator, by curation state, proposed first. Accepted
  * results are released with "Release…" in the page's header (K-12, F2); the first release
  * creates the release series.
  */
-export default function InstancesTab() {
+export default function InstancesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { search } = useLocation();
   const { projectId } = useDataModel();
   const state = instanceStateOfSearch(search);
   return (
-    <section className="mx-auto max-w-5xl space-y-3" aria-labelledby="extractions">
-      <h3 id="extractions" className="app-title text-base font-semibold">{t("data.index.extractions")}</h3>
+    <section className="mx-auto w-full max-w-5xl space-y-3" aria-label={t("data.index.extractions")}>
       <p className="app-text-muted text-sm">{t("data.index.intro")}</p>
       <SegmentedControl
         label={t("data.index.extractions")}

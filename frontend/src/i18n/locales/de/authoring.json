@@ -58,7 +58,6 @@
     "labelsFrom": "Labels aus",
     "mediaType": "Medientyp",
     "name": "Name",
-    "newNotice": "Kuratorinnen und Kuratoren von Artefakten prüfen es. Nach der Übernahme ist es Version 1; Schritte, die es nennen, lesen es zur Inhaltsversion des jeweiligen Threads.",
     "newTitle": "Neues Artefakt",
     "noLabelList": "keiner Label-Liste",
     "otherSchema": "anderes (rohes JSON)…",
@@ -146,7 +145,7 @@
     "editPageTitle": "Capability-Overrides bearbeiten: {{name}}",
     "editTitle": "Capability-Overrides bearbeiten: {{name}}",
     "entries": "Festlegungen",
-    "entriesHint": "Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und LLMs über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *.",
+    "entriesHint": "Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und LLMs über die ID; * trifft alles, das Standard-LLM eines Agenten nur mit *.",
     "hostMatch": "API-Host (Glob)",
     "intro": "Was Ihr Team über LLMs festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein LLM zuordnet, und jeder Thread hält die Version der Overrides fest, auf die er sich stützte.",
     "key": "Fähigkeit",
@@ -447,7 +446,6 @@
       },
       "useDefault": "Standard des Werkzeugs"
     },
-    "placeNotice": "Ein Schritt allein läuft nicht. Setzen Sie ihn in einen Workflow (Bearbeiten im Graphen); diese Workflow-Änderung kann in denselben Änderungssatz.",
     "required": "erforderlich",
     "requirements": {
       "add": "Anforderung hinzufügen",

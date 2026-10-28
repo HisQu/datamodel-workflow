@@ -11,8 +11,9 @@ import { bundledProgramOf, bundledProgramPath, managedProgramsFolder, type Bundl
 /**
  * Which program an agent runs (Johannes, 27 Oct, "We should give the option for choice"):
  * `bundled`, the version its carried adapter was released with; or `own`, the person's
- * install. Claude Code and Codex default to bundled; OpenCode and configured commands are
- * always the person's own.
+ * install. Claude Code and Codex run the bundled one until the PC owner chooses, at the
+ * connector's setup (`programSetup`) or on the PC's page; OpenCode and configured commands
+ * are always the person's own.
  */
 export type ProgramChoice = "bundled" | "own";
 
@@ -44,7 +45,7 @@ export interface BundledOffer {
   readonly version: string;
   /** Whether it is on this PC. */
   readonly present: boolean;
-  /** A packaged connector downloads it once the PC owner confirms; a run from source has it with its packages. */
+  /** A packaged connector downloads it once the PC owner chose it; a run from source has it with its packages. */
   readonly downloadable: boolean;
 }
 
@@ -77,6 +78,21 @@ export function programChoiceOf(agent: Pick<AgentConfiguration, "program">, prog
   return program.bundledPackage === null || agent.program === "own" ? "own" : "bundled";
 }
 
+/**
+ * Whether the connector fetches the agent's bundled program by itself: the PC owner chose it,
+ * left ticked at the connector's setup or picked on the PC's page (Johannes, 27 Oct: download
+ * it with the connector, as an opt-out), and this packaged connector doesn't have it yet. One
+ * nobody chose waits for Download on the page.
+ */
+export function downloadsByItself(agent: Pick<AgentConfiguration, "program">, check: AgentProgramCheck | null): boolean {
+  return agent.program === "bundled" && check?.choice === "bundled" && check.bundled?.downloadable === true && !check.bundled.present;
+}
+
+/** The bundled program as the page and the setup offer it: its version, whether it is here, and whether this connector downloads it. */
+export function bundledOfferOf(pinned: BundledProgram, dataDirectory: string): BundledOffer {
+  return { version: pinned.version, present: bundledProgramPath(pinned) !== null, downloadable: isInside(pinned.folder, managedProgramsFolder(dataDirectory)) };
+}
+
 /** The bundled program for the agent, or `null` when its choice is `own` or this system has none. */
 export function bundledProgramFor(agent: AgentConfiguration, dataDirectory: string): BundledProgram | null {
   const program = agentProgramOf(agent);
@@ -101,7 +117,7 @@ export function agentProgramPath(agent: AgentConfiguration, dataDirectory: strin
  * The person's own install: the path the owner set in the agent's `env`, else the command
  * found on the `PATH` an agent gets (or `environment`'s, in tests).
  */
-function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv): string | null {
+export function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv): string | null {
   const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
   return configured ?? findExecutable(program.command, environment ?? childEnvironment({ kind: "agent", alsoPassed: [] }), process.platform);
 }
@@ -144,7 +160,7 @@ export async function checkAgentProgram(agent: AgentConfiguration, dataDirectory
   if (program === null) return null;
   const choice = programChoiceOf(agent, program);
   const pinned = program.bundledPackage === null ? null : bundledProgramOf(program, dataDirectory);
-  const bundled = pinned === null ? null : { version: pinned.version, present: bundledProgramPath(pinned) !== null, downloadable: isInside(pinned.folder, managedProgramsFolder(dataDirectory)) };
+  const bundled = pinned === null ? null : bundledOfferOf(pinned, dataDirectory);
   const installedPath = program.bundledPackage === null ? null : installedProgramPath(agent, program, environment);
   const installed = installedPath === null ? null : { path: installedPath, version: await readVersion(installedPath) };
   const programPath = agentProgramPath(agent, dataDirectory, environment);

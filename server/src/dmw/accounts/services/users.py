@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.users import User
     from dmw.accounts.email.outbox import EmailOutbox
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.email_links import WebAppLinks
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -46,7 +46,7 @@ class UserAdministrationService:
     def __init__(  # noqa: PLR0913 - collaborators injected by keyword
         self,
         *,
-        users: UserRepository,
+        users: UserRecords,
         sessions: SessionService,
         access: AccessControl,
         outbox: EmailOutbox,

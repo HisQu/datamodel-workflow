@@ -12,7 +12,8 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
-import { resolveModelVersion, versionName } from "../modelVersions";
+import { shortReference } from "../../../shared/references/shortReferences";
+import { resolveModelVersion } from "../modelVersions";
 import { useDataModel } from "../page/dataModelContext";
 import RegestFrame from "./RegestFrame";
 import { REGEST_PAGE_OUTPUT, regestWorkflowOf } from "./regestWorkflow";
@@ -24,14 +25,15 @@ interface RegestsAtVersion {
 }
 
 /**
- * The Regests tab, a prototype (F11 option A; Johannes, 27 Oct: "The regest tab may use
+ * The regests, a prototype kept at its address until the regest viewer moves to Documents
+ * (F64, F75); no longer a tab (F77). (F11 option A; Johannes, 27 Oct: "The regest tab may use
  * daniels script however we like"): the newest page Daniel's pinned regest viewer rendered
  * at the chosen model version, framed sandboxed. "Render…" opens the Thread view in
  * preparation for the Workflow that renders it. Its ideas move into DMW's own ABox view (U7).
  */
-export default function RegestsTab() {
+export default function RegestsPage() {
   const { t } = useTranslation();
-  const { projectId, versions, reloadVersions, chosenVersion } = useDataModel();
+  const { projectId, versions, reloadVersions, chosenVersion, versionName } = useDataModel();
   if (versions.status !== "loaded") {
     return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reloadVersions} />;
   }
@@ -44,7 +46,7 @@ export default function RegestsTab() {
       </StatusMessage>
     );
   }
-  const name = resolved.listed === undefined ? resolved.commit : versionName(resolved.listed.message);
+  const name = resolved.listed === undefined ? shortReference("gitObject", resolved.commit) : versionName(resolved.listed);
   // Every model version is a commit of the one project content collection.
   const reference = resolved.listed?.reference ?? `${latest.reference.slice(0, latest.reference.indexOf("@"))}@${resolved.commit}`;
   return <VersionRegests key={reference} projectId={projectId} commit={resolved.commit} reference={reference} name={name} />;

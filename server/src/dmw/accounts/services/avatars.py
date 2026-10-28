@@ -10,7 +10,7 @@ from dmw.accounts.domain.avatars import avatar_picture
 if TYPE_CHECKING:
     from dmw.accounts.domain.avatars import AvatarPicture
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.persistence.avatars import AvatarRepository
+    from dmw.accounts.persistence.ports.identity import AvatarRecords
     from dmw.accounts.ports import Clock
     from dmw.kernel.ids import UserId
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 class AvatarService:
     __slots__ = ("_avatars", "_clock")
 
-    def __init__(self, *, avatars: AvatarRepository, clock: Clock) -> None:
+    def __init__(self, *, avatars: AvatarRecords, clock: Clock) -> None:
         self._avatars = avatars
         self._clock = clock
 

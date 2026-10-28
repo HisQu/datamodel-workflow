@@ -1,23 +1,30 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet, useLocation, useParams } from "react-router";
+import { Link, Outlet, useLocation, useParams } from "react-router";
+import type { ContentVersion } from "../../api/content/workflowsApi";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
+import ButtonLink from "../../ui/buttons/ButtonLink";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import PageNav from "../../ui/navigation/PageNav";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
 import { RELEASE_ACTION } from "../knowledgeData/releases/releasePermission";
+import { labelOf, useVersionLabels } from "../versions/labels/useVersionLabels";
+import { modelVersionName } from "../versions/labels/versionChoiceText";
 import { listModelVersions } from "./modelVersions";
 import type { DataModelContext } from "./page/dataModelContext";
-import { DATA_MODEL_TABS, dataModelTabOfPath, dataModelTabPath, namesOneResource, tabShowsModelVersion } from "./page/dataModelTabs";
+import { dataModelPageOfPath, dataModelPagePath, namesOneResource, pageShowsModelVersion, type DataModelPage } from "./page/dataModelPages";
 import ModelVersionPicker from "./page/ModelVersionPicker";
 
+/** The pages the header opens, beside "Release…" (F77): the terms' checks, then the results
+ * made against the model and their releases. */
+const LINKED_PAGES = ["checks", "instances", "releases"] as const satisfies readonly DataModelPage[];
+
 /**
- * The Data model page (F19; the code keeps the name "ontology"): the model and the data made
- * against it, as tabs under the title, GitHub's and WebProtégé's way (F11, the proposal's
- * candidate A, our interpretation for Johannes's review). The version picker in the header
- * applies to Model and Checks; "Release…" at the top right releases accepted results
- * against a model version (knowledge-data.md K-12, F2).
+ * The Data model page (F19; the code keeps the name "ontology"), with one navigation level as
+ * v1's (F77): the header names the page and the model version once, by its release number,
+ * and opens the version's checks, the extraction results and the releases; "Release…"
+ * releases accepted results (knowledge-data.md K-12, F2). Below it, the terms, with their
+ * kinds as the one row, or the page the header opened, with the way back in its title.
  */
 export default function OntologyPage() {
   const { t } = useTranslation();
@@ -25,7 +32,7 @@ export default function OntologyPage() {
   const projectId = projects.selectedProjectId;
   const { pathname } = useLocation();
   return (
-    <div className="flex-1 space-y-4 p-4">
+    <div className="flex flex-col gap-4 py-4 lg:h-full">
       {projectId === null ? (
         <>
           <h2 className="app-title text-xl font-semibold">{t("ontologyViewer.title")}</h2>
@@ -45,32 +52,46 @@ export default function OntologyPage() {
 }
 
 function ProjectDataModel({ projectId, canRelease }: { projectId: string; canRelease: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { ontologyVersion } = useParams();
   const load = useCallback((signal: AbortSignal) => listModelVersions(projectId, signal), [projectId]);
   const { state: versions, reload: reloadVersions } = useLoad(load);
-  const tab = dataModelTabOfPath(pathname);
+  const labels = useVersionLabels(projectId, {
+    itemVersions: [],
+    collectionVersions: versions.status === "loaded" ? versions.value.map((version) => version.reference) : [],
+  });
+  const page = dataModelPageOfPath(pathname);
   const chosenVersion = ontologyVersion ?? null;
-  const context: DataModelContext = { projectId, versions, reloadVersions, chosenVersion };
+  const versionName = (version: ContentVersion) => modelVersionName(labelOf(labels, version.reference), version, i18n.resolvedLanguage);
+  const context: DataModelContext = { projectId, versions, reloadVersions, chosenVersion, versionName };
+  const termsPath = dataModelPagePath("terms", pageShowsModelVersion(page) ? chosenVersion : null);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="app-title flex-1 text-xl font-semibold">{t("ontologyViewer.title")}</h2>
-        {tabShowsModelVersion(tab) && versions.status === "loaded" ? (
-          <ModelVersionPicker tab={tab} versions={versions.value} chosenVersion={chosenVersion} />
+      <header className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <h2 className="app-title text-xl font-semibold">
+          {page === "terms" ? (
+            t("ontologyViewer.title")
+          ) : (
+            <>
+              <Link to={termsPath} className="app-link">{t("ontologyViewer.title")}</Link>
+              <span className="app-text-muted" aria-hidden="true"> › </span>
+              {t(`ontologyViewer.pages.${page}`)}
+            </>
+          )}
+        </h2>
+        {pageShowsModelVersion(page) && versions.status === "loaded" ? (
+          <ModelVersionPicker page={page} versions={versions.value} labels={labels} chosenVersion={chosenVersion} />
         ) : null}
-        <ReleaseButton projectId={projectId} canRelease={canRelease} />
-      </div>
-      <PageNav
-        label={t("ontologyViewer.tabs.label")}
-        pages={DATA_MODEL_TABS.map((candidate) => ({
-          path: dataModelTabPath(candidate, tabShowsModelVersion(candidate) ? chosenVersion : null),
-          label: t(`ontologyViewer.tabs.${candidate}`),
-          // The latest model is the page's own address, which every other tab lies below.
-          end: candidate === "model" && chosenVersion === null,
-        }))}
-      />
+        <nav className="ml-auto flex flex-wrap items-center gap-2" aria-label={t("ontologyViewer.pages.label")}>
+          {LINKED_PAGES.filter((linked) => linked !== page).map((linked) => (
+            <ButtonLink key={linked} to={dataModelPagePath(linked, chosenVersion)}>
+              {t(`ontologyViewer.pages.${linked}`)}
+            </ButtonLink>
+          ))}
+          <ReleaseButton projectId={projectId} canRelease={canRelease} />
+        </nav>
+      </header>
       <Outlet context={context} />
     </>
   );

@@ -31,6 +31,7 @@ from dmw.accounts.domain.invitations import (
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import Membership
 from dmw.accounts.domain.users import AccountRole, AccountState, User
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -40,7 +41,6 @@ from dmw.accounts.services.shared_lookups import (
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import DisplayName, EmailAddress
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -89,7 +89,7 @@ class InvitationService:
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         hasher: PasswordHasher,
         policy: PasswordPolicy,
@@ -135,8 +135,7 @@ class InvitationService:
             finished_at=None,
             accepted_user_id=None,
         )
-        outcome = await self._storage.invitations.insert(invitation, token.digest())
-        if outcome is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.invitations.insert(invitation, token.digest()):
             raise already_exists(
                 ResourceKindName.INVITATION,
                 "A pending invitation for this email exists. Revoke it to invite again.",
@@ -222,7 +221,7 @@ class InvitationService:
             outcome = await self._storage.users.insert(
                 user, password_hash, first_administrator=False
             )
-            if outcome is InsertOutcome.DUPLICATE_KEY:
+            if outcome is not AccountInsert.INSERTED:
                 raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
         await self._registration.account_registered(user)
         if invitation.membership is None:

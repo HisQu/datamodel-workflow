@@ -268,9 +268,9 @@ apps (RGC-1). It must not make the user start from nothing.
 | Running | `online`, `report_received_at` | free | polling |
 | Agent installed and signed in | report status from ACP `initialize` (CN-4) | free | at connector start, and on **Check again** |
 | Codex profile | report `profile` per agent (G-3) | free | same |
-| API key accepted | GTA's model listing and `routes.status` (as `keys set` does) | free | same |
-| **Check again** | new `POST /connectors/{id}/capability-refresh` sends `capabilities.refresh`. The connector runs `initialize` again and opens one probe session **without a prompt** (CN-4). | no model call. It starts the agent's process once. | only on click |
-| **Try it** | one test turn with fixed, fictional text (below) | one short model request, on the route the user picks. For an agent it counts against their plan; for a key it costs a few tokens. | only on click; the button says which route it uses |
+| API key accepted | GTA's LLM listing and `routes.status` (as `keys set` does) | free | same |
+| **Check again** | new `POST /connectors/{id}/capability-refresh` sends `capabilities.refresh`. The connector runs `initialize` again and opens one probe session **without a prompt** (CN-4). | no LLM call. It starts the agent's process once. | only on click |
+| **Try it** | one test turn with fixed, fictional text (below) | one short LLM request, on the route the user picks. For an agent it counts against their plan; for a key it costs a few tokens. | only on click; the button says which route it uses |
 
 **The test turn's text** is fixed and contains nothing personal:
 
@@ -577,7 +577,7 @@ None. v1 Connect is evidence that source installs were the stopgap there too.
 
 **Built provisionally, awaiting acceptance** (2026-10-27, package P9). F32 decided that the
 guide is offered at the first sign-in, that the connector's entry points glow while it is being
-installed, and that cloud models without a connector need an administrator's permission
+installed, and that cloud LLMs without a connector need an administrator's permission
 ([decisions-frontend.md F32](../decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).
 The rest of C-A1 is still a proposal; only what F32 needs is built.
 
@@ -624,7 +624,7 @@ The rest of C-A1 is still a proposal; only what F32 needs is built.
 **Left out:** the test turn (step 7, OB-Q5), the connector `setup` command (OB-Q3), the
 downloads route and OB-3 (OB-Q1), G-3's profile warning, and the banner (shell, proposed to P1).
 
-**Cloud models without a connector (F32's third bullet), verified on the server.** Without a PC
+**Cloud LLMs without a connector (F32's third bullet), verified on the server.** Without a PC
 connector, only key-use-granted server routes can run:
 
 - A non-PC host exists only through `issue_grant`, behind `Action.MANAGE_SERVER_KEYS`
@@ -636,7 +636,7 @@ connector, only key-use-granted server routes can run:
   grant, the host's grant where both the key and the Thread allow it, or the pool an
   administrator opened; otherwise `no_payer` (`threads/server_keys/grants.py`,
   `payer_candidates`, `admit_turn`).
-- No other server code calls a model provider: GTA is used only in `threads/server_keys/`.
+- No other server code calls an LLM provider: GTA is used only in `threads/server_keys/`.
 
-Where nothing of the person's is connected, the button says that cloud models need an
+Where nothing of the person's is connected, the button says that cloud LLMs need an
 administrator's permission and points to asking one.

@@ -25,7 +25,7 @@ The top bar holds the project menu and four sections:
 | Documents | Bring in and read the corpus. |
 | Threads | Work with the agent and colleagues; see what waits for you. |
 | Workflows | Read and change the steps your team works by. |
-| Data model | Browse the model, its checks, the extracted data and releases. |
+| Data model | Browse its terms, checks, extracted data and releases. |
 
 At the right are **?** for help and your avatar for the account menu.
 

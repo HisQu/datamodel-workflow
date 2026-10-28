@@ -127,7 +127,8 @@ in plain TypeScript with tests, next to the existing `reviewPageState.ts`.
 does with "Technische Details" (issue #115). It stays off by default.
 
 The action bar at the bottom of every unit: **OK** (`o`), **Needs change** (`x`, asks
-for a note), **Comment** (`c`), **Next unresolved** (`n`).
+for a note), **Comment** (`c`). **Next unresolved** (`n`) is in the sticky decision bar only,
+one control for the review's selection (OW-10).
 
 ### CU-4 · Label lists in review
 
@@ -190,7 +191,7 @@ already exists at the diff base. Record `content_term_candidates`:
 
 | Source | When | How |
 |---|---|---|
-| Built-in lexical matcher | every head, with the conflict check | normalised labels, alternative labels and local names in all languages, Jaro–Winkler as v1, plus a structural bonus for a shared parent, domain or range. Only terms of the same kind are compared. Server-side, pure, no model. |
+| Built-in lexical matcher | every head, with the conflict check | normalised labels, alternative labels and local names in all languages, Jaro–Winkler as v1, plus a structural bonus for a shared parent, domain or range. Only terms of the same kind are compared. Server-side, pure, no LLM. |
 | The `match_equivalent_terms` sub-workflow | in the Thread, before proposing (Q-80 (j), V-8) | its `item_refs` with scores become proposals through the MCP tool `propose_term_candidates`; embeddings stay on the PC (C-3) |
 | The agent | any turn with the tool | the same tool, with a `rationale` |
 | A person | in review: "May duplicate…" on a term, then pick the target from term search | `source: person` |
@@ -490,7 +491,7 @@ lists exist, CU-9, the CU-10 inbox, and v1's remaining merge choices (Johannes, 
 "the merging is very important to be complete"). The rules that decide who may answer a
 request or decide in bulk are provisional too.
 
-- **Server:** `dmw.content.candidates` (the model and its state machine; the pure lexical
+- **Server:** `dmw.content.candidates` (the domain types and their state machine; the pure lexical
   matcher `lexical.py`; `statements.py`; `comparison.py` for the side-by-side view;
   `resolution.py` with `term_resolution_edits`, `require_compatible` and
   `term_rename_edits`); `dmw.content.reviews.units` (unit keys and digests from the whole

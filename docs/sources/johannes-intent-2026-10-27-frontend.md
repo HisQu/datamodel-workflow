@@ -887,3 +887,461 @@ On the More menu:
 On "So the corrected answer to question 1 is the opposite of my recommendation: every input and output definition is a formal parameter (bioschemas:FormalParameter, under P-Plan's Variable), and the filling stays separate. Where the name "Port" comes from: … For historians, "input" and "output" are clearest.":
 
 > Can you fix that in the udnerlying vocab and make sure the rest of the code still works, i would like that we have not too much split brain and the sources of truth themselves are used more as references rather than hardcoded all over the DMWs codebase
+
+## Names, reasoning first, memories, the DMW basis, chat with the agent only (V4 to V8, F63 to F72)
+
+On "rename `runs` to `usesStep`":
+
+> usesStep
+>
+> Do you have more proposals here?
+>
+> whats the difference to
+> StepUse
+>
+> what would be the better name, and take the better name you propose here, also go over all the other names as well, and just review our vocabulary where we can make it more in lign with the industry standard ontologies and reuse existing vocab where adequate first
+> evaluate that from an ontology-engineering Experts perspective
+
+On "`ModelRoute` … label "model execution route", name stays":
+
+> What is a model execution route, what type of model. Model is often too ambigue
+
+On the process checks (the graph checked against SHACL shapes PS-1 to PS-12 and competency
+questions; a violation shows up as a finding at merge):
+
+> i would also ask for running the reasoning first before shacl and CQs so its done on the OWL-DL 2 deductive hull (or what ever OWL dialect and complexity set was correctly configured for those toolings, where the user can configure it)
+
+On "What it doesn't cover … Memories: only reserved.":
+
+> What about the memories?
+>
+> Can we fix and extend the vocabulary now to be compelte for all thigns we have in the DMW that need it? Please propose it properly for me
+
+On the RG library ("Proposal (F63): RG's own items move into the RG project. A library project
+exists only for things several projects share, and the DMW core stays a library."):
+
+> Correct and the inheritance should be somehow set up by default on the first setup, and marked also in the projects overview page, and it should be possible to migrate to a new udpated DMW basis with a newer version seemlessly by swapping that out or adding another basis like DMW V2 yourself if you want and ofc you ll probably add more project specific stuff inside the project
+
+On "The Thread went live on "Clickpath pc1" … But no agent was chosen.":
+
+> Yes sothe created modal inside the thread view itself, failed to preent all inputs, which seems like there is some bug in the consistancy on how those modals are generated from the steps specification
+
+On "How long: nothing shows it … The step should show at least elapsed time and progress.":
+
+> I agree it show some sort of the progress and elapsed time, as we assume we have document based corpora we can measure the percentage of documents and check that every second or so to update the progress bar
+
+On "Close: makes the Thread read-only … → merge into settling.":
+
+> That's not something that should be there no? I would assume the thread gets settled that's what its for, we don't duplicate functionality here, decide for sth and we already agreed we take T3 as the reference for the behavior, which also means we need a configurable auto settle time in the user options.
+>
+> User options should all be presented in very short easy and intuitive to see option cards, just like the language and theme are inside that submenu
+
+On "Go offline: unplugs your PC from this Thread … → remove.":
+
+> Also stupidi'd say why would we have that as an option, thats not owned by a thread no?
+>
+> Can you check generally the ui and ux for weird ownership options on pages with a sol subagent?
+
+On "Agent answers every message … → remove, it's a duplicate.":
+
+> Remove this option entirely, and the message to People option on the bottom, i also don't get that, we don't chat with people here, we have specific workflows for how to curate and review, tht is never by sending chat messages. That's not what a chat window is for, its for communicating with the agent and using the tools we have to do the work we want to do.
+
+On "F63: RG's own Workflows and tools move into the RG project; library projects only for shared
+things. Yes.":
+
+> Yes!
+
+On "F65: keep "Data model". Each section becomes a clearly bounded button in the bar … Yes.":
+
+> Yes but like clearly bounded while keeping the cosistant design and not making these to regular buttons
+
+On "F69: remove "Go offline" and "Agent answers every message"; merge "Close" into settling. Yes.":
+
+> yes
+>
+> what else is still open?
+
+## Viewing the vocabulary, "LLM route", memories, @ and people in Threads (V4, V7, F70)
+
+On "My first idea for clearer names: StepDefinition, WorkflowStep and usesDefinition. … The review
+checks all names against the standards first":
+
+> Can you add a short description for each of these to the vocabulary? Can i just view the turtle file please of the vocabulary and ontology for this whole workflow please?
+> -> i want to inspect that its sound to the standards of what the FCO and stuff from daniel already set
+
+On "LLM route":
+
+> Yes thats better, we need o check if any other ambigues models came back and make some sort of added note to our own DMW lord command setup if possible that model needs to be non ambiguasly distingished for LLM or Datamodel or other models that may be used
+
+On "Memories. The vocabulary has only a reserved, empty Memory class today. In the app, memories
+are kept and reviewed by Workflows (F23), and "memory" is a data kind.":
+
+> Do we still have them? Are they build on skills? How are the vocabulary terms here set up, and do the follow industry standards?
+
+On "The run export picture (V6): a Thread is one overall activity that follows its plan, made of
+many step executions. You haven't confirmed that yet.":
+
+> What kinda of picture is that and what export?
+
+On "@":
+
+> used for agent oor people seems weird i would have assumed that we had @ as a shortcut for documents artifacts and tools and memories, if memories aren ot just one of the other kinds already (are memories not just some kind of skill?
+
+On "Do people still appear in a Thread at all? For example, as the person who confirmed a review
+step, with their avatar, but without free chat. I'd recommend exactly that.":
+
+> Yes we can do that, i am just unsure if that is done by @ pinging them
+>
+> What would be industry standard here?
+> And more importantly, consistant with the rest of the system design we have with the DMW
+
+On "May I send them now?" (F62 to F72):
+
+> When we finished with the vocabulary review
+
+## The Regests tab, and the DMW project's own data model (F64, F73)
+
+With a screenshot of the Data model page's tabs (Model, Instances, Checks, Regests (prototype)
+circled, Releases):
+
+> WTF is that, the regests viewer sits in the documents page by showing things added to the regests if there are added thigns, just like the old annotation stuff worked for the old v1, why is this here
+
+With a screenshot of the DMW project's Data model page ("This version has no ontology module."
+twice, Structured / Turtle):
+
+> i also would like to know, how i can view the turtle file of the actual datamodel for the DMW why is it missing in the DMW project
+
+With a screenshot of the companion's links to `dmw-process.ttl`, `upstream-fco.ttl` and
+`upstream-fco-extraction.ttl`:
+
+> i don't liek that i want to know why i can't see it properly where it belongs, i would assume its the output of the DMW s own project no?
+
+On "Labels and descriptions: of 94 terms, only 27 have a label and 53 a description. Several central terms have none: Port, StepUse and Step have no label. Daniel instead gives every term a formal definition and a usage example, in German and English.":
+
+> Thats bad and we should make sure that is fixed as well, fletch it out properly. And make sure the DMW as a project of the DMW actually gets realized, i don'T see any ontology currently inside the DMW project (no ontology is there) so its basically null and void. Somethign is clearly off here for how it was indeded vs how it is now presented and working with the plattform, where is the diconnect
+
+## Memories, the run export, @, the vocabulary's home, modules, the regest viewer, the ownership findings (V6, V7, F70, F73 to F76)
+
+On "Are they skills? No. A skill says how to do something … A memory records what was found":
+
+> Yes that's good i understand now!
+
+On "In the vocabulary: today only an empty reserved class, Memory. … The usual approach is a small
+class of our own, with its origin recorded in PROV … The review proposes exactly that.":
+
+> Then we should make that!
+
+On "The run export picture … The picture decides which standard terms that record uses.":
+
+> Makes sense so whats the decision then
+
+On "Shall I record that as decided for F70? I recommend yes.":
+
+> Yes
+
+On "The vocabulary file sits only inside the server's code. The server reads it from there, and
+nothing ever writes it into the DMW project.":
+
+> Thats bad we failed then to have it properly set up, referenced and linked together!
+> -> thats the point of how we can #update' on our updated project ontology the tool live, with its update button, it makes much more sense that way!
+
+On "Inherited and extended: every project gets it with the DMW basis (F63), and extends it in its
+own extension module (ADR-0029). RG would extend it the same way.":
+
+> I would allow a project setting to replace it with its own version if they want to separate stuff out
+> -> still i want to understand how we are working for modularity in design, to make ontology modules rather than one monolith we need multiple ontology files being created and managed with multiple namespaces, how is that implemented and thought through so far?
+> -> did you look at Patricks last dmw dev branch and his own branch commits and the solutions from v1, we should have at least that and think it all the way through to our new design so it works out properly
+
+On ""the regest viewer with the ontology view"":
+
+> Ok bad ambage wording on my part. What i meant is, inherit Daniels newest version (he updated it again probably) from his retest viewer and wire it so that the links that resolve to the ontology references can open the ontology besides it if split view is open or just open the ontology view in the same view if split view is not open with the offering first to open it in the split view
+> -> and i would like some small choice config in the user preferences settings if you never want the warning and always open in split view or never (so three option slider, either warning individual (default) or always yes or always no basically
+
+On the ownership findings (wrong PC, personal settings on work pages, two controls for the same
+decision, a promise not kept, the same input asked several times, explanations about the system):
+
+> Does it tho was that tested like live? You can make another note in the LordsCommand, that Terra can be used for very quick computer use tasks, and given guidance to release computer use after its done using the Computer, and it can try real app workflows from a very specific prompt what to try
+
+On "Personal settings on work pages: the density switch (Compact / Standard / Detailed) on a
+Workflow's graph silently changes your account-wide setting.":
+
+> Ok whats the best solution though as i assume it might make sense to just have that be the setting sitting owned by the workshop page, and have a default setting in the Preferences for the user?  I mean it kidna makes sense...
+> (you dont want to set it individually on each card no?)
+> What is industry design here?
+
+On "Two controls for the same decision: "Retry step" … "Accept" for a hand-over shown twice;
+"Edit / Confirm / Discard" for a memory":
+
+> Fix these please and also this
+>
+> All 12 come with a fix: remove, move or merge. They're consistent with your decisions so far, so I'd add them to the batch as F74.
+
+On "One question: do you accept F73 as proposed: the vocabulary as the DMW project's own data model,
+written into it from each release and inherited by every project? I recommend yes.":
+
+> I assumed that already accepted now ;)
+
+## Reasoning, SHACL and CQs on the vocabulary itself; fix it thoroughly (V12)
+
+On "The defect. Our step definitions and tools use P-Plan's input and output properties. P-Plan reserves those properties for the workflow step … every step definition and every tool would wrongly count as a workflow step.":
+
+> Ye we can use Reaasoning, SHACL and CQs exemplarary also for this Ontology, can you set that up and fix the thigns thoroughly through the ontology deisng engineering expert agent, so that we can get this even more sound and ready to publish
+
+## Release metadata, and the upgrade now and in full (VR-8, V13)
+
+On "VR-8: Release 3.0.0, CC BY 4.0, publisher hisqu.de, in FCO's style, with a generated HTML page: your input":
+
+> Sure i thougth we had PR and such thigns already set up you can check in with the main orchestrator on that it should have records of past agreeances on those points
+
+On "Risk, as the review names it: a project still on an older DMW basis sees an older vocabulary than the server writes. The deprecation links from VR-9 and a notice on the page cover that.":
+
+> Thats why the upgrade needs to be done now and in full, not later else it becomes even worse!
+
+## The Data model page (F77), relayed by the orchestrator (28 Oct, about 01:30 Berlin)
+
+Said to the orchestrator, with the DMW project selected; relayed verbatim to the companion as the
+owner of F-items. The bracketed notes are the orchestrator's.
+
+> This view the Datamodel view seems to also have deteriorated, i see many things that are redundant liek why i have these up here at all: [the tabs Model / Instances / Checks / Regests (prototype) / Releases]
+> and i think we had a pretty good view for this in the v1 already, i am unsure though waht Values and Individuals inthe model means, what would we expect to see there, and how do these subviews work?
+> And why does the page not scale and whats that;: why is there a redundant heading on the left card with a huge left indent? [the "Individuals" row]
+> And what does that mean here? ["Latest · Seed library: retire the items it no longer ships · Oct 27, 2026, 9:51 PM"]
+
+## The vocabulary's creator (VR-8)
+
+On "Who should be the creator of dmw-process? 1. You, with your ORCID … 2. The same creator as FCO and RGO … 3. The HisQu project":
+
+> Thats entirely me
+>
+> Daniel can be a contributor later no need to bother him now
+> FCO and RGO is Daniels it is published by him as we know already from his messages that we relayed with the DMW orchestrator
+
+## F77 accepted; namespaces, the M-points, his ORCID (F77, M-1 to M-5, VR-8)
+
+On "F77: the Data model page as in v1, with one navigation level and the "Model" tab gone, so "Terms" where a label is still needed. Plus release numbers instead of commit messages, and a tree that fills the page with its details beside it.":
+
+> I already sent feedback to the orchestrator there check the screenshots and record that
+> label is still needed. Plus release numbers instead of commit messages, and a tree that fills the page with its details beside it.
+>
+> Yes just like the old one i guess
+
+On "a namespace per project;":
+
+> A project, like you see with the basis of what we got from daniel set up might have multiple namespaces too, how to handle that?
+
+On "limits on what a replacement vocabulary may change; checks against the project's pinned vocabulary; standards like PROV-O pinned as modules.":
+
+> Elaborate these
+>
+> (and these are only 4 poitns what are M-1 to M-5 again)
+
+On "Your ORCID for the creator entry.":
+
+> Can you send off a SOL agent it can find Johannes Mitschunas ORCID Id (thats mine) via websearch
+
+## The M-points decided (M-1 to M-5)
+
+On M-1 ("A project setting, "term namespace", proposed automatically when the project is created and fixed at its first release. For RG: either register rgx: officially or move it under …/hisqu/rg/"):
+
+> That makes sense we need that type of namespace
+
+On M-2 ("Per project, that is per owner. Its modules share it, as Daniel's four RGO files do."):
+
+> Yes and as we know, we will also develop datamodels themselves on top as well that have multiple namespaces how is that handled (and multipel files basically as they are one file per module type of philosophy)
+
+On M-3 ("Labels, definitions and rules, yes. It must not drop any term the software writes, and must not add any new dmwp: terms; those belong in the project's extension."):
+
+> yes agree, no inconsistancies either, shacl shapes need to not be hitting problems and CQs need to be added and verifyable i guess?
+
+On M-4 ("The one the project has pinned, its basis or its replacement, plus a check that it contains every term the current software writes. If it doesn't, the message is "update your DMW basis"."):
+
+> yes
+
+On M-5 ("Yes: PROV-O and P-Plan in the DMW project, Web Annotation and HiCO in RG, so the reasoning sees their rules."):
+
+> Yes we use the web import hooks we also had in v1 for that? Or how is the plan
+
+## Developing Daniel's ontologies further with DMW (M-6)
+
+On "Daniel's namespaces (fco:, fcx:, rgo:) belong to Daniel, because he releases FCO, FCX and RGO separately. In RG they are pinned modules, and RG never writes new terms into them.":
+
+> Ok but if he wants to also develop them further with the DMW how woudl that work then, if they are basis i nthe DMW process for Datamodlelling?
+
+## The web pin and his ORCID confirmed (M-5, VR-8)
+
+On "The web pin for standards, as described? I recommend yes." and "Your ORCID: is https://orcid.org/0009-0004-3579-1399 yours?":
+
+> Yes
+
+## The published vocabulary is the output of DMW's own process (V14)
+
+On "The vocabulary as a web page, the way it would be published: docs/index.html. The Turtle file is dmw-process.ttl. Once the orchestrator builds F73, you'll see it in the app, in the DMW project's Data model page.":
+
+> Not as 'a' webpage, it should be the output of the DMW process itself no?
+
+## "(veraltet)" in the labels; an Astra critique (V15)
+
+On the 3.0.0 draft's label `"yes or no (deprecated)"@en , "Ja oder nein (veraltet)"@de` on `dmwp:Boolean`:
+
+> Ja oder nein (veraltet)yes or no (deprecated)
+>
+> What is that lol
+>
+> why we have veraltet or deprecated in the label ,can't we emove them entirely i am anot sure, like whats that about, can you get anotehr review agent on the job of critiquing this in the context of the actual software, in this case it might be good to have an astra reviewer actually
+
+## Konclude, DMW's reasoner, and checks run through DMW itself (V16, V17)
+
+On "a real OWL 2 DL check with Konclude, which runs natively, no Java;":
+
+> Why we need konklude here, what is the reasoner we have in our DMW?
+> And didnt OWL-RS proof that Konklude can sometimes have wrong outputs, and was that fixed somewhere, like what is the relation here, i know knonklude is fast but was it choice because of it? Whats the thigns at play here
+
+On "The checks are applied to the vocabulary itself: reasoning in OWL 2 RL; a real OWL 2 DL check with Konclude …; 19 SHACL shapes …; 14 competency questions …; a small invented example: one Workflow, one Thread run, one memory.":
+
+> I am unsure abt this list because idon'T see the workflow in the DMW itself that ran, which i would have expected if you actualyl used the DMW to set this up
+
+## No deprecated terms: replace everything in DMW now (V15)
+
+On "Why the expert kept them: you agreed to VR-9 ("keep every old name, deprecated") as part of "fix it thoroughly". That's the normal rule for vocabularies that are already published. Others may use the old names, so they must never vanish.":
+
+> We don'T have it published i said fix it deep and thoroughly, and make it the proper fix now and replace thigns in the DMW itself so we don'T have split brain symptoms but they reference properly, so that we don'T have these issue,s we are still early this isn'T out yet and it shoudl jsut work to do that now
+
+## "Is this not an ontology?" (V18)
+
+On "The DMW project has no vocabulary module so far (F73).":
+
+> What do you mean, is this not an ontology?!
+
+## Verification tooling is fundamental (V18, V19)
+
+On "dmw-process is a real OWL ontology … my sentence meant: the ontology exists, but only as a file inside the server's code … Proposal (V18): we call it the "DMW process ontology" everywhere … Agreed?":
+
+> yes thats the problem then!
+>
+> And the DMW Should absolutely have the tooling for these verification steps, else you can ask that for buildign out as well from the orchestrator, thats fundamental tooling for an ontology development tool, as well as the Competency Question generation and validation paths
+
+## Ontology generation from competency questions, for the demo (V20)
+
+> i believe even inthe original design specs we had ontology generation with Competency questions generated from the historians/experts intent and data that is being worked on in the threads. That was target and shoudl be built out for the demo!
+
+## The Astra critique answered: versions, coverage, labels, reasoner, release, Daniel's ontologies (V21 to V25, V17, V14, M-6)
+
+On "Each frozen version also carries a fingerprint (a digest), which proves it hasn't changed. Since there are no old terms left after the upgrade, that history has to be rewritten to the new terms. Its fingerprint then changes too.":
+
+> i mean is that not automatic? Where would that carry, don't we have the versioning system for that already?
+>
+> We should just make sure the next version is the version 1.0.0 and updates don't go major version right away so we can do small incremental upgrades now that our basis is solid now. We can then ofc do the versioning system for the update, maybe i don't g et the proposal correctly?
+> What problem is it solving?
+
+On "What the data model shows: export the start controls, choice lists and type alternatives you can already set. Drop the three terms reserved for features that don't exist yet (Cookbook, "uses cookbook", "mentions IRI").":
+
+> What is a cookbook?!
+> Like i would expect the DMW ontology and vocabulary to cover all the things that we discussed about how the system itself works and define the datatypes etc of the fundamentals so that all the dmw inherent workflows and steps that come with it and tools etc are grounded in it and can be based on that vocabulary and work also formalized on it, like the thread view where it has input fields generated in it for a step relies on the ontology itself right.
+>
+> Things like  these just need to work!
+
+On "Plain labels: for example "input source" instead of "Binding", "validation rules" instead of "ShapesGraph", "has workflow input" instead of "hasSlot". The labels would come from the data model itself, not from separate copies in the app's text.":
+
+> Yes the labels need to relate to what we actualyl have in the DMW and still we need to use terms that are industry and ontological standards and align along that rather than making things up from scratch. Did we take research into account for what exists out there for process vocabulary and ontology?
+
+On "Konclude: at most an optional second opinion, never part of DMW. DMW's own reasoner stays `reasonable`.":
+
+> I mean which one is better here for which reasons, is what i asked that would be best discussed, we coudl still swap it, but i would say we don't bother we can just use reasonable for now and later move the whole backbone over to nrese which needs to be kept in mind so our modules and functional code stays flexible to have features and modules swapped when necessary for any industry standard or upcoming toolage
+
+On "Releasing the ontology: who may start a release of the DMW process ontology in the read-only DMW project. I recommend installation administrators.":
+
+> Sure but i would expect for now nobody, because its just me who rleases that, we can release that if we have a proper way for it that comes later, or i can discuss iwth the orchestrator with some recommendations from her
+
+On "Daniel's ontologies: whether Daniel later gets his own project for FCO and RGO. I recommend yes.":
+
+> Sure? I mean if they are their own, i thought we had them all in the RG but maybe if that doesnÄT make sense we shoudl make projects in the DMW for them and make sure the inheritence and dependencies are internally clear for the DMW, what woudl be industry standard here, what is the defining way to do this, let the orchestrator come up with proposals if that is somethign we need
+
+Then:
+
+> The problem offragmenting these all over the projects woudl be, that we can'T all adjsut the thigns on the right ownership level within one project, i would expect that we find changes to multiple ontology modules throughout some runs that we must do, and therefore the multi module files and ontologies basically need to live in one project
+
+On "Daniel's ontologies … The orchestrator will propose how the inheritance and dependencies stay clear inside DMW.":
+
+> I ll ask daniel on it tmr
+>
+> ok should we colelct a few more frontend findigns for the orchestrator to work on?
+
+## The Connectors page, the profile area and UI split brain (F78 to F80)
+
+With three screenshots (Profile › Connectors; its tabs Account, Connectors, My memories; the avatar menu with Profile and account, Personal preferences, Connectors, Administration, Sign out):
+
+> can you explai nthis view?
+> explai nthe choices for what texts are put where and what is explained properly and what isn't
+>
+> like waht even is clickpath stuff what does the YouRPCs mean, i am sitting at my PC why do i need the your PCs thign there, it also doesnt show the PC name it shows other weird metadata and there is [the tabs Account, Connectors, My memories]  those menu, what is memories for here, why does it live here, i don'T get that
+> [the avatar menu] these don'T appear here, i don't get why we have that top bar and its also incnsistant in design to other pages, why are pages seemingly set up all individualyl instead of unified in their design, we need  to make sure we not have repeated all over the place components, that is the split brain problem we REALLY need to work on also in the UI
+
+## Preferences and the Account page: dead displays and too much space (F81, F82)
+
+With two screenshots (Personal preferences; Profile › Account, with arrows at Name and Email and the Connections section circled):
+
+> here another symtom: We have weirdly good compact cards, focus is easy, for langauge and theme, but all the other thigns are completly all over the place with how much information is displayed isntead of given from hover over or some intuitive way, pelase design this in the industry standard way to have nice small elements for the choices that are easy to grasp out of the gate and less sloppy
+>
+> [the Account page]  here i would expect actionable items not just dead displays
+> And these things are all on SO MUCH SPACE its just not easy to graps and organized, some sorting and organizing in the code would help to find these thigns and also organizing the frontend, like organization goes a long way to make sure we stay functional and modular
+
+## F78 and F79 accepted; the Connectors page's order
+
+> F78 and F79 accepted
+
+On ""Your PC runs the agents of your Threads, with your own accounts." This is fine. It says why the page exists: the AI agents run on your computer under your own Claude or Codex subscription, not on the server.":
+
+> But the placement like it feels completely all over the palce...
+
+On "\"Set up my PC\" and the text under it are wrong for a historian. They tell you to build the connector with `npm` commands and to run a command in a terminal. That's developer text, and you ruled out anything needing a console (F47).":
+
+> I didnt role out everythign with console i said for historians, the console being the backup, don'T twist my words!
+
+## Memories as project data, beside skills and tools (F83)
+
+On "\"My memories\" in your profile. These are the notes agents keep about you across all your projects, plus your rule for whether agents may save them. They're under your profile because they belong to you, not to a project.":
+
+> Ok fair enough but we create them with our Threads no? With specific workflows for them right? I would have expected them as part of the data for the project i am working on even if they are personal maybe they probably would live under skills and tools and so on and shoudl be shareable
+
+## The companion's role: intent, not design
+
+On "The mockup is a rough sketch in neutral colours, not the app's real theme, to show the layout.":
+
+> Didn'T ask for a mockup, the deciding decisions are made by the orchestrator, you are just reviewing with me and noting down my intent to colelct it all together and make sure that lessons learned and principles derived overall also go in so that we have the bigger pciture when sending the decisions off to the orchestrator, remember?
+
+## Wait for the next demo; an end-to-end design pass first (F84)
+
+On "Personal preferences (F81). You already asked for compact option cards like Language and Theme on 28 Oct (F71), and that went to the orchestrator. This page shows it hasn't been built yet. My proposal:":
+
+> I think we shoudl wait for the next demo then, i want to review next time the workflows working mode too, want to actually use the tools and try thigns out myself, see if the annotations are properly working and viewed i nthe Documents,and that the regest viewer works with our DMW design, that we have also Competency questions created along the workflow way and so on, that the whole research workflow and datamodel flow works, for that i would like you to ask the orchestrator to make one pass on  the next demo design end to end itself, like a mockup pass to see if everything is properly conencting and working out, and makign sense, being critically assessing the design functionings for the target workflow, and also bring up problems with me with proposals so we can get that done before i see the next demo myself
+
+## "Set up on this PC" does nothing (F85)
+
+With a screenshot of the claude-code card (Not installed; Clickpath pc2 and pc1: Not installed; **Set up on this PC**; "The PC's own page says how to install it."):
+
+> one more note before you send it all off clickign the set up claude code button still doesnt work so there is some incomplete like fundamental flaw in the design we have for that
+
+Asked before that:
+
+> Audits of stuff are done with SOL agents right?
+> and Computer Use stuff with Terra right?
+>
+> (hope you are not going outside boudns of the Lords Commands)
+
+## Page width (F80)
+
+> what about the page width?
+
+On the widths of today and the audit's options (a) one centred reading width, (b) left-aligned at one width, (c) centred with lists wider than forms:
+
+> ok we should have some unified way here
+
+## Width follows the content; UI components sorted by meaning (F80)
+
+On the orchestrator's choice (option c: centred, reading width for forms and settings, wide for lists, graphs and the Data model full width):
+
+> with pages that ahve more elements can take more width, for exampel threads might have different views that take more space, theys donÄ'T need to be so narrow, but it needs to be categorized and organized, all of the UI Components and such and made a bit more cleanly, sorted also by semantics and made sure that files are not too long so that we overall have more maintainable and more pleasant to work with code, and less of it really when thigns can get unified and compacted to consolidated components also making styling and so on easier
+
+On "Two widths, every page centred. Forms and settings use a narrower reading width (about 770 px). Lists use a wider one (about 1020 px). Graphs and the Data model use the full window.":
+
+> Feels too narrow

@@ -41,7 +41,6 @@ export default function FocusPane({
   noteRequests,
   onMark,
   onComment,
-  onNext,
   onFocusItem,
   onEditDone,
   onChanged,
@@ -65,7 +64,6 @@ export default function FocusPane({
   noteRequests: number;
   onMark: (verdict: MarkVerdict | "cleared", note: string) => void;
   onComment: () => void;
-  onNext: () => void;
   onFocusItem: (itemId: string) => void;
   onEditDone: () => void;
   onChanged: () => void;
@@ -152,9 +150,6 @@ export default function FocusPane({
           )}
           <AppButton size="sm" variant="ghost" aria-keyshortcuts="c" onClick={onComment}>
             {t("reviews.curation.comment")}
-          </AppButton>
-          <AppButton size="sm" variant="ghost" className="ml-auto" aria-keyshortcuts="n" onClick={onNext}>
-            {t("reviews.curation.nextUnresolved")}
           </AppButton>
         </div>
         {note !== null ? (

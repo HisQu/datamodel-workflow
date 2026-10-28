@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import ItemKindName
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
@@ -79,7 +79,7 @@ class ProjectSettingsService:
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         history: PermissionHistoryService,
         installed: InstalledSettings,
@@ -198,13 +198,8 @@ class ProjectSettingsService:
     async def in_force_everywhere(self) -> dict[ProjectId, ProjectSettings]:
         """Every project's rules now, for an installation-wide reader such as ResearchSpace's
         composition (knowledge-data.md K-13)."""
-        installation = await self._installed.current()
         return {
-            project.id: self._rules_in_force.from_records(
-                project.id,
-                await self._storage.permission_events.settings_records(project.id),
-                installation,
-            )
+            project.id: await self._rules_in_force.of(project.id)
             for project in await self._storage.projects.list_by_ids(None)
         }
 

@@ -216,6 +216,17 @@ Option A.
 | R8 | Authoring, editing, review and effects stay Thread steps | C (log); B and D (state); A (permissions) | ADR-0026, ADR-0031, D12 |
 | R9 | Native RDF and a cached subclass index; LinkML optional at authoring time | B | `TypeModel`, cached per pinned closure |
 
+## Amendment 1 (28 Oct): types resolve against the pinned vocabulary
+
+- Status: **built provisionally, awaiting acceptance**. Follows
+  [ADR-0029 Amendment 1](0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly).
+- Types resolve against the vocabulary the project pins: its DMW basis or a compatible
+  replacement. A replacement keeps every class and property the software writes (`dmwp:Parameter`,
+  `dmwp:valueType`, `schema:valueRequired`, the runtime bases; 1.0.0 names, V15), so D1's fit rule and D6's shapes hold
+  unchanged. Project classes still extend through the project's extension module. The Context
+  bullet "projects and libraries extend it with reviewed ontology modules that only add" is true
+  of extensions; replacements follow ADR-0029 Amendment 1.
+
 ## Revision, 28 Oct: data, types and values (V2, V15)
 
 **Built provisionally, awaiting acceptance.** Johannes agreed V2 on 27 Oct and decided V15 on

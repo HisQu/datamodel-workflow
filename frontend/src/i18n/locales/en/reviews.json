@@ -517,7 +517,6 @@
       "merged": "Findings below are as they were at the merge.",
       "scrapped": "A contributor can reopen it."
     },
-    "nextOpen": "Next open item",
     "nothingBlocking": "No conflicts and no failing checks",
     "openItems_one": "{{count}} item to look at",
     "openItems_other": "{{count}} items to look at"

@@ -27,6 +27,7 @@ from dmw.kernel.checks import (
     CompetencyQuestionCheck,
     InferenceMode,
     RdfGraphSource,
+    ReasoningProfile,
     ShapesCheck,
 )
 from dmw.kernel.config import ShaclEngineName
@@ -100,7 +101,10 @@ def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
 
 async def _checks(data: tuple[RdfGraphSource, ...], *, questions: bool) -> dict[str, CheckStatus]:
     engine = EmbeddedCheckEngine(
-        CHECK_LIMITS, shacl_engine=ShaclEngineName.PYSHACL_OXIGRAPH, maximum_concurrent_runs=1
+        CHECK_LIMITS,
+        shacl_engine=ShaclEngineName.PYSHACL_OXIGRAPH,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     engine.start()
     try:

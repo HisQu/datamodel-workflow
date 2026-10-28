@@ -8,8 +8,9 @@ import { useAuthoringOptions } from "../../processAuthoring/draft/authoringOptio
 import type { LoadedProcess } from "../data/processCatalogue";
 import WorkflowEditor from "./WorkflowEditor";
 
-/** Reads what edit mode starts from: the Workflow's own definition, and the forms' options. */
-export default function WorkflowEditMode({ projectId, reference, process, onClose }: { projectId: string; reference: string; process: LoadedProcess; onClose: () => void }) {
+/** Reads what edit mode starts from: the Workflow's own definition, and the forms' options.
+ * `onClose` leaves edit mode; an embedding without one, such as a person step, has no Close. */
+export default function WorkflowEditMode({ projectId, reference, process, onClose }: { projectId: string; reference: string; process: LoadedProcess; onClose?: () => void }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readAuthoredItem(reference, signal), [reference]);
   const item = useLoad(load);
