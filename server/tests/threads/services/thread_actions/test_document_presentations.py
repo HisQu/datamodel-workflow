@@ -26,8 +26,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.persistence.presentations_due import PresentationDue, PresentationDueRepository
-from dmw.threads.services.thread_actions.document_presentations import DocumentPresentations
 from dmw.threads.services.thread_actions.thread_control import Hosting
+from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.data.knowledge import fictional_facts as fictional
@@ -43,13 +43,15 @@ from tests.threads.source_update_support import advance, source
 from tests.threads.support import World, build_world, threads_settings_toml
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Mapping
     from pathlib import Path
+
+    from pydantic import JsonValue
 
     from dmw.data import ResultKey
     from dmw.kernel.ids import ConnectorId, ProjectId, UserId
+    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
-    from dmw.threads.services.thread_actions.document_presentations import Presentation
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -366,31 +368,37 @@ async def _waiting_acceptance(world: World, tmp_path: Path) -> tuple[AcceptanceS
 def _runs_fail(monkeypatch: pytest.MonkeyPatch, failing: set[str]) -> None:
     """The runs of the documents in `failing` cannot start (a source read failing, say) until
     the test empties it."""
-    run = DocumentPresentations._run  # noqa: SLF001 - the start a source read precedes
+    start = ThreadStarts.start
 
-    async def failing_run(
-        self: DocumentPresentations,
-        project_id: ProjectId,
-        presentation: Presentation,
-        corpus_version: str,
-        subject: str,
+    async def failing_start(
+        self: ThreadStarts,
         *,
+        project_id: ProjectId,
+        title: str,
+        workflow: VersionRef | None,
+        bindings: ThreadBindings,
+        settings: ThreadSettings | None,
         actor: UserId,
-        client_key: str,
-    ) -> ThreadId:
-        if subject in failing:
+        client_key: str | None,
+        continuing_job: bool = False,
+        input_values: Mapping[str, JsonValue] | None = None,
+    ) -> LoadedThread:
+        if bindings.subject in failing:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A fictional source read failed.")
-        return await run(
+        return await start(
             self,
-            project_id,
-            presentation,
-            corpus_version,
-            subject,
+            project_id=project_id,
+            title=title,
+            workflow=workflow,
+            bindings=bindings,
+            settings=settings,
             actor=actor,
             client_key=client_key,
+            continuing_job=continuing_job,
+            input_values=input_values,
         )
 
-    monkeypatch.setattr(DocumentPresentations, "_run", failing_run)
+    monkeypatch.setattr(ThreadStarts, "start", failing_start)
 
 
 async def _runs(world: World, documents: set[str]) -> dict[str, list[str]]:
