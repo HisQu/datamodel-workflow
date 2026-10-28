@@ -6,6 +6,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
+import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
 import { pinnedUvOf, UvProgram } from "../../src/tools/python/uvProgram.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
@@ -55,7 +56,7 @@ describe("uv on demand (plan CI-4.6)", () => {
     const dataDirectory = temporaryDirectory("uv-on-demand");
     const bytes = fictionalRelease();
     const fetchRelease = serving(bytes);
-    const uv = await UvProgram.find({ configured: missingUv, pinned: pinnedUvOf(dataDirectory, versionsPinning(bytes)), logger: silentLogger, fetch: fetchRelease, tar });
+    const uv = await UvProgram.find({ configured: missingUv, pinned: pinnedUvOf(dataDirectory, versionsPinning(bytes)), downloads: new PinnedDownloads({ logger: silentLogger, fetch: fetchRelease, tar }) });
     expect(uv.runtimeVersion).toBe("uv 0.0.1");
     expect(uv.readiness()).toMatchObject({ kind: "not_downloaded", version: "uv 0.0.1" });
     const program = await uv.ensure(new AbortController().signal);
@@ -71,14 +72,14 @@ describe("uv on demand (plan CI-4.6)", () => {
     const dataDirectory = temporaryDirectory("uv-mismatch");
     const bytes = fictionalRelease();
     const pinned = pinnedUvOf(dataDirectory, versionsPinning(bytes, "0".repeat(64)));
-    const uv = await UvProgram.find({ configured: missingUv, pinned, logger: silentLogger, fetch: serving(bytes), tar });
+    const uv = await UvProgram.find({ configured: missingUv, pinned, downloads: new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar }) });
     await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/does not match its pinned digest/);
     expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
     expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
   });
 
   it("offers no Python where the PC has no uv and none is pinned for it", async () => {
-    const uv = await UvProgram.find({ configured: missingUv, pinned: null, logger: silentLogger });
+    const uv = await UvProgram.find({ configured: missingUv, pinned: null, downloads: new PinnedDownloads({ logger: silentLogger }) });
     expect(uv.runtimeVersion).toBeNull();
     expect(uv.readiness()).toEqual({ kind: "unavailable" });
     expect(uv.download()).toBe(false);

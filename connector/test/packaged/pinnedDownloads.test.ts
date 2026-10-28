@@ -84,16 +84,32 @@ describe("downloading a pinned program (plan CI-5)", () => {
     const bytes = fictionalPackage();
     const pinned = pinnedDownloadOf(bundledAt(dataDirectory, bytes));
     const failing = new PinnedDownloads({ logger: silentLogger, fetch: vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))), tar });
-    expect(failing.status("claude-code").state).toBe("idle");
-    expect(failing.start("claude-code", pinned, () => undefined)).toBe(true);
-    expect(failing.start("claude-code", pinned, () => undefined)).toBe(false);
-    await failing.ended("claude-code");
-    expect(failing.status("claude-code")).toMatchObject({ state: "failed", problem: "the download answered 503" });
+    expect(failing.status(pinned).state).toBe("idle");
+    expect(failing.start(pinned, () => undefined)).toBe(true);
+    await failing.ended(pinned);
+    expect(failing.status(pinned)).toMatchObject({ state: "failed", problem: "the download answered 503" });
 
     const downloads = new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar });
-    const finished = new Promise<void>((resolve) => { expect(downloads.start("claude-code", pinned, resolve)).toBe(true); });
+    const finished = new Promise<void>((resolve) => { expect(downloads.start(pinned, resolve)).toBe(true); });
     await finished;
-    expect(downloads.status("claude-code").state).toBe("idle");
+    expect(downloads.status(pinned).state).toBe("idle");
     expect(pinnedProgramPath(pinned)).not.toBeNull();
+  });
+
+  it("installs a destination once while it runs, whoever asks for it (batch-10 audit BA10-04)", async () => {
+    const dataDirectory = temporaryDirectory("bundled-alias");
+    const bytes = fictionalPackage();
+    const registry = serving(bytes);
+    const downloads = new PinnedDownloads({ logger: silentLogger, fetch: registry, tar });
+    // Two agents of one adapter resolve to the same package folder, each with its own lookup.
+    const first = pinnedDownloadOf(bundledAt(dataDirectory, bytes));
+    const second = pinnedDownloadOf(bundledAt(dataDirectory, bytes));
+    expect(downloads.start(first, () => undefined)).toBe(true);
+    expect(downloads.start(second, () => undefined)).toBe(false);
+    expect(downloads.status(second).state).toBe("downloading");
+    await downloads.ended(second);
+    expect(registry).toHaveBeenCalledTimes(1);
+    expect(downloads.status(second).state).toBe("idle");
+    expect(pinnedProgramPath(second)).not.toBeNull();
   });
 });

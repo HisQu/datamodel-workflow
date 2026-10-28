@@ -139,6 +139,10 @@ function systemTar(): string {
   return process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
 }
 
+function destinationOf(download: PinnedDownload): string {
+  return path.resolve(download.folder);
+}
+
 /** The first file named `name` in `folder` or below, breadth first, at most `depth` folders down. */
 export function findFile(folder: string, name: string, depth: number): string | null {
   let level = [folder];
@@ -162,9 +166,10 @@ export function findFile(folder: string, name: string, depth: number): string | 
 }
 
 /**
- * The running connector's pinned downloads, one per key (an agent, or `uv`) at a time, and
- * their sizes for the page. Nothing downloads but what the running connector starts: for the
- * PC owner's choice, or for a tool that needs it (`start`).
+ * The running connector's pinned downloads: one installation per destination folder, so the
+ * agents that share a program (aliases of one adapter) see one download and its state
+ * (batch-10 audit BA10-04), and their sizes for the page. Nothing downloads but what the
+ * running connector starts: for the PC owner's choice, or for a tool that needs it (`start`).
  */
 export class PinnedDownloads {
   private readonly downloads = new Map<string, { status: DownloadStatus; readonly cancel: AbortController; ended: Promise<void> }>();
@@ -173,13 +178,13 @@ export class PinnedDownloads {
 
   constructor(private readonly options: { readonly logger: Logger; readonly fetch?: typeof fetch; readonly tar?: string }) {}
 
-  status(key: string): DownloadStatus {
-    return this.downloads.get(key)?.status ?? idle;
+  status(download: PinnedDownload): DownloadStatus {
+    return this.downloads.get(destinationOf(download))?.status ?? idle;
   }
 
-  /** Settles once the key's current download ended, whichever way; at once when none runs. */
-  ended(key: string): Promise<void> {
-    return this.downloads.get(key)?.ended ?? Promise.resolve();
+  /** Settles once the destination's current download ended, whichever way; at once when none runs. */
+  ended(download: PinnedDownload): Promise<void> {
+    return this.downloads.get(destinationOf(download))?.ended ?? Promise.resolve();
   }
 
   /** The archive's size once its host told it; asks once, in the background. */
@@ -193,14 +198,18 @@ export class PinnedDownloads {
     return this.sizes.get(download.url) ?? null;
   }
 
-  /** Starts the download; whether it started. `finished` runs once the program is in place. */
-  start(key: string, download: PinnedDownload, finished: () => void): boolean {
-    const current = this.downloads.get(key);
+  /**
+   * Starts installing the download into its folder; whether it started. One already running
+   * for that folder is not started twice. `finished` runs once the program is in place.
+   */
+  start(download: PinnedDownload, finished: () => void): boolean {
+    const destination = destinationOf(download);
+    const current = this.downloads.get(destination);
     if (this.stopping || !downloadStates.canTransition(current?.status.state ?? "idle", "downloading")) return false;
     const running = { status: { ...idle, state: downloadStates.assertTransition(current?.status.state ?? "idle", "downloading"), totalBytes: this.sizes.get(download.url) ?? null }, cancel: new AbortController(), ended: Promise.resolve() };
-    this.downloads.set(key, running);
+    this.downloads.set(destination, running);
     const { logger } = this.options;
-    const fields = { key, name: download.name, version: download.version };
+    const fields = { name: download.name, version: download.version };
     logger.log("info", "pinned_download_started", fields);
     running.ended = downloadPinned(download, {
       signal: running.cancel.signal,

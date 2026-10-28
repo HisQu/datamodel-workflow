@@ -4,13 +4,9 @@ import path from "node:path";
 
 import { parse as parseToml } from "smol-toml";
 
-import type { Logger } from "../../logging/logger.js";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
-import { PinnedDownloads, pinnedProgramPath, type PinnedDownload } from "../../packaged/pinnedDownloads.js";
+import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
 import type { UvCommand } from "./pythonEnvironments.js";
-
-/** The key of uv's download among the connector's pinned downloads. */
-const downloadKey = "uv";
 
 /** Where the uv the connector downloaded lives, below its data folder. */
 export function toolProgramsFolder(dataDirectory: string): string {
@@ -70,16 +66,12 @@ export class UvProgram implements UvCommand {
     private readonly downloads: PinnedDownloads,
   ) {}
 
-  /** Looks for the configured uv once; a PC that has none gets the pinned one on demand. */
-  static async find(input: {
-    readonly configured: string;
-    readonly pinned: PinnedDownload | null;
-    readonly logger: Logger;
-    readonly fetch?: typeof fetch;
-    readonly tar?: string;
-  }): Promise<UvProgram> {
-    const downloads = new PinnedDownloads({ logger: input.logger, ...(input.fetch === undefined ? {} : { fetch: input.fetch }), ...(input.tar === undefined ? {} : { tar: input.tar }) });
-    return new UvProgram(input.configured, await versionOf(input.configured), input.pinned, downloads);
+  /**
+   * Looks for the configured uv once; a PC that has none gets the pinned one on demand,
+   * through the running connector's one owner of pinned downloads.
+   */
+  static async find(input: { readonly configured: string; readonly pinned: PinnedDownload | null; readonly downloads: PinnedDownloads }): Promise<UvProgram> {
+    return new UvProgram(input.configured, await versionOf(input.configured), input.pinned, input.downloads);
   }
 
   /** What tool runs report as their runtime before an environment exists; `null` when this PC can get no uv. */
@@ -93,7 +85,7 @@ export class UvProgram implements UvCommand {
     const pinned = this.pinned;
     if (pinned === null) return { kind: "unavailable" };
     if (pinnedProgramPath(pinned) !== null) return { kind: "ready", version: `uv ${pinned.version}` };
-    const status = this.downloads.status(downloadKey);
+    const status = this.downloads.status(pinned);
     const version = `uv ${pinned.version}`;
     switch (status.state) {
       case "downloading":
@@ -109,7 +101,7 @@ export class UvProgram implements UvCommand {
   download(): boolean {
     const pinned = this.pinned;
     if (this.ownVersion !== null || pinned === null || pinnedProgramPath(pinned) !== null) return false;
-    return this.downloads.start(downloadKey, pinned, () => undefined);
+    return this.downloads.start(pinned, () => undefined);
   }
 
   /** The uv to run: the person's own, or the pinned one, downloaded first if it isn't here. */
@@ -120,15 +112,10 @@ export class UvProgram implements UvCommand {
     const present = pinnedProgramPath(pinned);
     if (present !== null) return present;
     this.download();
-    await untilAborted(this.downloads.ended(downloadKey), signal);
+    await untilAborted(this.downloads.ended(pinned), signal);
     const downloaded = pinnedProgramPath(pinned);
-    if (downloaded === null) throw new Error(`uv ${pinned.version} could not be downloaded: ${this.downloads.status(downloadKey).problem ?? "unknown"}`);
+    if (downloaded === null) throw new Error(`uv ${pinned.version} could not be downloaded: ${this.downloads.status(pinned).problem ?? "unknown"}`);
     return downloaded;
-  }
-
-  /** Cancels a download still running; the connector stops. */
-  stop(): Promise<void> {
-    return this.downloads.stop();
   }
 }
 

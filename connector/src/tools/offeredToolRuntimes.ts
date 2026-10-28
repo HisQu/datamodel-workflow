@@ -3,6 +3,7 @@ import path from "node:path";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import { carriedWheels } from "../packaged/bundledFiles.js";
+import type { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { NodeToolRuntime } from "./node/nodeToolRuntime.js";
 import { pythonEnvironmentsOf } from "./python/pythonEnvironments.js";
 import { PythonToolRuntime } from "./python/pythonToolRuntime.js";
@@ -16,7 +17,7 @@ export function toolEnvironmentsDirectory(dataDirectory: string): string {
 
 export interface OfferedToolRuntimes {
   readonly runtimes: readonly ToolRuntime[];
-  /** Python tools' uv, for the PC's page and the connector's stop; `null` when they are turned off. */
+  /** Python tools' uv, for the PC's page; `null` when they are turned off. */
   readonly uv: UvProgram | null;
 }
 
@@ -27,11 +28,11 @@ export interface OfferedToolRuntimes {
  * connector's tools install its carried first-party wheels. A PC with neither uv offers no
  * Python; its turns are refused with `tool_runtime_unavailable`.
  */
-export async function offeredToolRuntimes(configuration: ConnectorConfiguration, dataDirectory: string, logger: Logger): Promise<OfferedToolRuntimes> {
+export async function offeredToolRuntimes(configuration: ConnectorConfiguration, dataDirectory: string, logger: Logger, downloads: PinnedDownloads): Promise<OfferedToolRuntimes> {
   const node = new NodeToolRuntime();
   const python = configuration.tool_runtimes.python;
   if (!python.enabled) return { runtimes: [node], uv: null };
-  const uv = await UvProgram.find({ configured: python.uv, pinned: pinnedUvOf(dataDirectory), logger: logger.child({ component: "uv" }) });
+  const uv = await UvProgram.find({ configured: python.uv, pinned: pinnedUvOf(dataDirectory), downloads });
   const environments = pythonEnvironmentsOf(python, toolEnvironmentsDirectory(dataDirectory), logger.child({ component: "python_environments" }), "tools", { uv, carriedWheels: carriedWheels() });
   const runtime = PythonToolRuntime.offer(uv, environments);
   if (runtime === null) {
