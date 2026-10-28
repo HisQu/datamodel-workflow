@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import AttachedListing, DocumentVersion, Segment, SegmentVersion
     from dmw.content.public.services import CorpusOverview, LatestDocumentVersion
     from dmw.content.public.versioning import CollectionVersion, CorpusImportResult
+    from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import SegmentStep
 
 
@@ -196,17 +197,22 @@ class SegmentBody(_Body):
 class DocumentBody(_Body):
     reference: str
     item_id: str
+    corpus_id: str = Field(
+        description="The corpus that holds the document: a start on it binds a version of this "
+        "corpus (BA16-07)."
+    )
     key: str
     metadata: dict[str, str]
     text: str
     segments: SegmentBody
 
     @classmethod
-    def of(cls, document_version: DocumentVersion) -> Self:
+    def of(cls, document_version: DocumentVersion, corpus_id: CollectionId) -> Self:
         document = document_version.document
         return cls(
             reference=str(document_version.reference),
             item_id=str(document.item_id),
+            corpus_id=str(corpus_id),
             key=document.key,
             metadata=dict(document.metadata),
             text=document.text,
