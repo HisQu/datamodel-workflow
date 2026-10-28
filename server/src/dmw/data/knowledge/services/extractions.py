@@ -305,13 +305,11 @@ class Extractions:
         """Every result of the project still attached to its documents, of both kinds: the
         accepted head of each lineage (an accepted revision a correction replaced is not),
         and every proposal. Unlimited: the attached-data filters count them all."""
-        records = self._context.records.extractions
-        accepted = await records.list_of_project(
-            project_id, state=CurationState.ACCEPTED, limit=None
-        )
-        proposed = await records.list_of_project(
-            project_id, state=CurationState.PROPOSED, limit=None
-        )
+        listed = self._context.records.extractions.list_of_project
+        accepted, proposed = [
+            await listed(project_id, state=state, limit=None)
+            for state in (CurationState.ACCEPTED, CurationState.PROPOSED)
+        ]
         return [*accepted_heads(accepted), *proposed]
 
     async def of_document(
