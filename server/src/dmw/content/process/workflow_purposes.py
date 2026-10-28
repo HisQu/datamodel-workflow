@@ -1,0 +1,31 @@
+"""The jobs a shipped Workflow does for the web app's entry points (ADR-0031 D3), each a
+class under `dmwp:Workflow` (`item_classes.WORKFLOW_PURPOSE_CLASSES`). Its own module, so the
+graph's class mapping reads it without importing the Workflow format."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class WorkflowPurpose(StrEnum):
+    """The job a shipped Workflow does, so the web app finds it without knowing its name or
+    ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
+    Workflows explicitly; built provisionally, awaiting acceptance)."""
+
+    EDIT_ITEM = "edit_item"
+    """"Edit an item": a person edits one item version; its review tail decides (D2)."""
+    KEEP_MEMORY = "keep_memory"
+    """"Keep a memory": a person keeps passages as a memory; the policy decides a review
+    (D5)."""
+    REVIEW_MEMORIES = "review_memories"
+    """"Review memories": a person confirms or discards a proposed memory (D5)."""
+    DRAFT_QUESTIONS = "draft_questions"
+    """"Draft competency questions": a Thread forked at reviewed annotations drafts questions
+    from those entries (D-05; built provisionally, awaiting acceptance)."""
+    ACCEPT_RESULTS = "accept_results"
+    """"Accept the knowledge data": curators accept or reject one result that no Workflow's
+    own acceptance step decides (ADR-0026 slice 3a, D3)."""
+    PRESENT_DOCUMENTS = "present_documents"
+    """A project's presentation of its documents with what was added to them, as the page
+    its `page` output renders; Documents shows the newest (F84 K-07). The project owns
+    it; Documents owns the slot."""

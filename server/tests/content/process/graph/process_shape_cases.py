@@ -52,12 +52,13 @@ _blobs = iter(range(1, 10_000))
 def _questions() -> tuple[CompetencyQuestionCheck, ...]:
     checks = []
     for path in sorted((LIBRARY / "competency-questions").glob("*.json")):
+        question_id = "-".join(path.stem.split("-")[:2])
         question = parse_competency_question(path.read_bytes()).content
         assert question.sparql is not None
         checks.append(
             CompetencyQuestionCheck(
-                check_id=path.stem[:5],
-                title=path.stem[:5],
+                check_id=question_id,
+                title=question_id,
                 query=question.sparql,
                 expected=(
                     question.expected_result.to_expected_answer()

@@ -1,0 +1,216 @@
+"""An item as a more specific kind of another (processes.md P-19, Johannes 28 Oct: "like a
+more specific kind of like a subclass … if subclass of is enough here then its fine"):
+`kind_of` in every item format, the definition rule, the graph's statements (each item the
+class of its versions, `rdfs:subClassOf` its general item), the contract a kind keeps
+(PS-14) and the kinds the OWL 2 RL closure finds (PCQ-10). Fictional content and the seed
+library's own Workflows."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.process.definition_files import kind_of_field
+from dmw.content.process.definition_rules import (
+    DefinitionContext,
+    ResolvedItem,
+    definition_problems,
+)
+from dmw.content.process.graph.item_triples import version_class
+from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.workflow_purposes import WorkflowPurpose
+from dmw.content.process.workflows import WorkflowContent
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
+from tests.content.fictional_definitions import LABELS, REVIEW_STEP, annotation_step
+from tests.content.process.graph.process_shape_cases import (
+    IRIS,
+    RDF_TYPE,
+    findings_of,
+    graph_of,
+    library_versions,
+    new_version,
+    report_on,
+    result_of,
+    seed_versions,
+)
+from tests.content.process.graph.test_lifecycle_formats import (
+    JSON_ARTIFACT,
+    PROMPT,
+    SKILL,
+    TEXT_ARTIFACT,
+    _round_trip,
+)
+
+if TYPE_CHECKING:
+    from dmw.content.domain.project_items import ProcessItemVersion
+    from dmw.content.process.definition_files import ProcessContent
+    from dmw.kernel.config import DmwSettings
+
+GENERAL: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("7" * 40))
+SUBCLASS_OF: Final = "<http://www.w3.org/2000/01/rdf-schema#subClassOf>"
+OWL_CLASS: Final = "<http://www.w3.org/2002/07/owl#Class>"
+
+
+def _kind_of(content: ProcessContent, general: VersionRef | str) -> ProcessContent:
+    if hasattr(content, "definition"):
+        definition = content.definition.model_copy(update={"kind_of": str(general)})
+        return content.model_copy(update={"definition": definition})
+    return content.model_copy(update={"kind_of": str(general)})
+
+
+def _seed(kind: ProjectItemKind) -> ProcessContent:
+    return next(version.content for version in seed_versions() if version.kind is kind)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        PROMPT,
+        TEXT_ARTIFACT,
+        JSON_ARTIFACT,
+        SKILL,
+        LABELS,
+        REVIEW_STEP,
+        _seed(ProjectItemKind.TOOL),
+        _seed(ProjectItemKind.WORKFLOW),
+    ],
+    ids=[
+        "prompt",
+        "text artifact",
+        "json artifact",
+        "skill",
+        "label list",
+        "step",
+        "tool",
+        "workflow",
+    ],
+)
+def test_kind_of_is_stored_and_read_back_in_every_format(content: ProcessContent) -> None:
+    specific = _kind_of(content, GENERAL)
+    stored, read = _round_trip(specific)
+    assert read == specific
+    assert kind_of_field(read) == str(GENERAL)
+    assert str(GENERAL).encode() in stored
+    assert b"kind_of" not in _round_trip(content)[0], "unset, the file keeps its bytes"
+
+
+def _problems(content: ProcessContent, item_id: ItemId, *known: ProcessItemVersion) -> list[str]:
+    items = {
+        version.reference: ResolvedItem(kind=version.kind, definition=version.content)
+        for version in known
+    }
+    context = DefinitionContext(
+        resolve=items.get,
+        item_exists=lambda _kind, _item_id: False,
+        catalogue=ThreadsStepCatalogue(),
+        maximum_workflow_depth=3,
+    )
+    return [
+        problem.message
+        for problem in definition_problems(content, "content", context, item_id=item_id)
+        if problem.path.endswith(".kind_of")
+    ]
+
+
+def test_the_general_item_is_another_item_of_the_same_kind_that_does_not_lead_back() -> None:
+    general = new_version(PROMPT)
+    own = ItemId.generate()
+    assert _problems(_kind_of(PROMPT, general.reference), own, general) == []
+    assert _problems(_kind_of(PROMPT, f"{own}@{'5' * 40}"), own) == [
+        "An item is not a more specific kind of itself."
+    ]
+    labels = new_version(LABELS)
+    assert _problems(_kind_of(PROMPT, labels.reference), own, labels) == [
+        "The reference names a label_list, not a prompt."
+    ]
+    above = new_version(_kind_of(PROMPT, f"{own}@{'6' * 40}"))
+    middle = new_version(_kind_of(PROMPT, above.reference))
+    assert _problems(_kind_of(PROMPT, middle.reference), own, middle, above) == [
+        "The general item is, through its own general items, a kind of this item."
+    ]
+
+
+def test_a_step_is_a_kind_of_a_step_of_its_own_step_kind() -> None:
+    agent = new_version(annotation_step(f"{ItemId.generate()}@{'1' * 40}", str(ItemId.generate())))
+    assert _problems(_kind_of(REVIEW_STEP, agent.reference), ItemId.generate(), agent) == [
+        "The general step is a dmwp:AgentStepDefinition; a kind of it is one too, not a "
+        "dmwp:HumanStepDefinition."
+    ]
+
+
+def test_each_item_is_the_class_of_its_versions_and_a_subclass_of_its_general_item() -> None:
+    general = new_version(PROMPT)
+    specific = new_version(_kind_of(PROMPT, general.reference))
+    triples = {
+        line.removesuffix(" .") for line in graph_of([general, specific]).decode().splitlines()
+    }
+    general_item = f"<{IRIS.item(general.reference.item_id).value}>"
+    specific_item = f"<{IRIS.item(specific.reference.item_id).value}>"
+    specific_version = f"<{IRIS.item_version(specific.reference).value}>"
+    assert f"{specific_item} {SUBCLASS_OF} {general_item}" in triples
+    assert f"{specific_version} {RDF_TYPE} {specific_item}" in triples
+    assert f"{general_item} {RDF_TYPE} {OWL_CLASS}" in triples
+    assert not any(line.startswith(f"{general_item} {SUBCLASS_OF}") for line in triples)
+
+
+def test_a_workflow_of_a_purpose_is_typed_with_its_purpose_class() -> None:
+    workflow = _seed(ProjectItemKind.WORKFLOW)
+    assert isinstance(workflow, WorkflowContent)
+    edit = workflow.model_copy(update={"purpose": WorkflowPurpose.EDIT_ITEM})
+    assert version_class(edit) == DMWP.term("EditItemWorkflow")
+    assert version_class(workflow.model_copy(update={"purpose": None})) == DMWP.term("Workflow")
+
+
+def _exporting_workflow() -> ProcessItemVersion:
+    return next(
+        version
+        for version in library_versions()
+        if isinstance(version.content, WorkflowContent) and version.content.exports
+    )
+
+
+@pytest.mark.asyncio
+async def test_ps14_a_kind_keeps_the_general_items_outputs(settings: DmwSettings) -> None:
+    general = _exporting_workflow()
+    assert isinstance(general.content, WorkflowContent)
+    keeping = new_version(_kind_of(general.content, general.reference))
+    dropped = min(general.content.exports)
+    narrower = new_version(
+        _kind_of(
+            general.content.model_copy(
+                update={
+                    "exports": {
+                        name: export
+                        for name, export in general.content.exports.items()
+                        if name != dropped
+                    }
+                }
+            ),
+            general.reference,
+        )
+    )
+    library = library_versions()
+    report = await report_on(settings, graph_of([*library, keeping, narrower]), [narrower])
+    assert findings_of(report, "PS-14", keeping) == []
+    assert findings_of(report, "PS-14", narrower) == ["violation"]
+    messages = [
+        finding.message
+        for finding in result_of(report, "shapes").findings
+        if finding.message.startswith("PS-14:")
+    ]
+    assert any(dropped in message for message in messages)
+
+
+@pytest.mark.asyncio
+async def test_pcq10_finds_every_kind_of_an_item_through_the_closure(
+    settings: DmwSettings,
+) -> None:
+    general = new_version(PROMPT)
+    specific = new_version(_kind_of(PROMPT, general.reference))
+    narrowest = new_version(_kind_of(PROMPT, specific.reference))
+    report = await report_on(settings, graph_of([general, specific, narrowest]))
+    assert result_of(report, "pcq-10").solution_count == 3, "and narrowest under general"

@@ -217,6 +217,7 @@ from dmw.content.process.value_kinds import (
     WorkspaceFileValue,
     value_problems,
 )
+from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import (
     FORK_POINT_STEP,
     InputBinding,
@@ -225,7 +226,6 @@ from dmw.content.process.workflows import (
     StepUse,
     SubWorkflowUse,
     WorkflowContent,
-    WorkflowPurpose,
     WorkflowRole,
     WorkflowStep,
 )

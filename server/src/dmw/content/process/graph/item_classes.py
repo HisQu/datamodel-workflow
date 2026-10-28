@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final, Literal
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
+from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -57,6 +58,17 @@ STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
     "tool": DMWP.term("ToolStepDefinition"),
 }
 """The class of each step definition's `kind`: the class a step version is."""
+
+WORKFLOW_PURPOSE_CLASSES: Final[Mapping[WorkflowPurpose, Iri]] = {
+    WorkflowPurpose.EDIT_ITEM: DMWP.term("EditItemWorkflow"),
+    WorkflowPurpose.KEEP_MEMORY: DMWP.term("KeepMemoryWorkflow"),
+    WorkflowPurpose.REVIEW_MEMORIES: DMWP.term("ReviewMemoriesWorkflow"),
+    WorkflowPurpose.DRAFT_QUESTIONS: DMWP.term("DraftQuestionsWorkflow"),
+    WorkflowPurpose.ACCEPT_RESULTS: DMWP.term("AcceptResultsWorkflow"),
+    WorkflowPurpose.PRESENT_DOCUMENTS: DMWP.term("PresentDocumentsWorkflow"),
+}
+"""The class of each Workflow `purpose`: the class a Workflow version of that job is, under
+`dmwp:Workflow`."""
 
 PROPOSAL_CLASSES: Final[Mapping[ProjectItemKind | Literal["corpus"], Iri]] = {
     **{kind: KIND_CLASSES[kind] for kind in ProjectItemKind},

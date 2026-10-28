@@ -111,11 +111,6 @@ reason = "Unprojected: how a corpus import a tool proposes is applied (dmwp:Corp
 # ---------------------------------------------------------------- Workflows and artifacts
 
 [[concept]]
-name = "dmw.content.process.workflows.WorkflowPurpose"
-values = ["accept_results", "draft_questions", "edit_item", "keep_memory", "present_documents", "review_memories"]
-reason = "Unprojected. SEAM(types-ontology): each purpose becomes a class under dmwp:Workflow (ADR-0032 D1, awaiting acceptance)."
-
-[[concept]]
 name = "dmw.content.process.artifacts.ArtifactMediaType"
 values = ["application/json", "text/markdown"]
 reason = "Unprojected. IANA media types: a mapping would state dcterms:format with the standard's IRI, not new dmwp: terms."

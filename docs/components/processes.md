@@ -652,6 +652,41 @@ format version; `dmw-workflow/2` and `dmw-step/2` stay the formats.
   process check cannot follow a project class to its `dmwp:` parent; the type rule above
   is checked when the item is saved and by `validate_definition`.
 
+### P-19 · An item is a more specific kind of another
+
+Johannes, 28 Oct, evening ([verbatim](../sources/johannes-intent-2026-10-26.md)): "not only
+for workflows but for any type of item … like a more specific kind of like a subclass …
+if subclass of is enough here then its fine". Recorded in
+[ADR-0038](../adr/0038-items-are-kinds-of-items.md); built provisionally, awaiting acceptance.
+
+| Field | On | Value | Rule |
+|---|---|---|---|
+| `kind_of` | every process item: a Workflow, a step's `definition`, a prompt, tool, skill, artifact or label list (a header line in Markdown items and tools) | the exact version (`<item>@<blob>`) of the more general item, or left out | the general item is another item of the same kind (a step of the same step kind), in the project or a library it pins; its own chain of general items does not lead back |
+
+- **Process graph:** each item is also the class of its versions (OWL 2 punning): every
+  version is `rdf:type` its item, and the item is `owl:Class`. `kind_of` makes the item
+  `rdfs:subClassOf` the general item. On the OWL 2 RL closure, `?v a <G>` finds the
+  versions of G and of every kind of it, directly or through others. That is the query
+  form DMW's classes and P-18's `types` already use.
+- **Level:** the item. Each version's file carries `kind_of`, as it carries `lifecycle`,
+  and a content version holds one version per item, so the graph states it once. A new
+  version may change it, through review.
+- **Contract:** a kind keeps the general item's required inputs and its outputs, by key
+  (PS-14), so it can stand where the general item is asked for. An input may become
+  optional. A later version of the general item that breaks a kind is a finding on the
+  change set that touches it.
+- **Libraries:** a project may make a library item more specific; the pin resolves through
+  its pinned libraries (PG-5).
+- **Not derivation, not composition:** `derived_from` (P-16) says what a version was copied
+  from (`prov:wasDerivedFrom`, version to version). `kind_of` says what an item is a kind
+  of (`rdfs:subClassOf`, item to item). One item may carry both. A workflow step's
+  `usesDefinition` places a definition in a Workflow; `kind_of` places and runs nothing.
+- **Workflow purposes:** each `purpose` (ADR-0031 D3) is a class under `dmwp:Workflow`
+  (`dmwp:EditItemWorkflow` …), and a Workflow of one is typed with it.
+- **Queries:** PCQ-10 lists every item with the items it is a kind of.
+- **Not yet:** the fit rule (ADR-0032 D7) reads a version's kind class and P-18 `types`, not
+  its item's general items; an input typed by an item is not offered.
+
 ## Provided interface
 
 **Module B** (`dmw.content.process`): item kinds `tool`, `skill`, `artifact` and
