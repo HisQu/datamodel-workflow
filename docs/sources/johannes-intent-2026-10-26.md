@@ -1094,3 +1094,35 @@ On the split, the licence and the history:
 > i am only asking for that if it makes sense i don't want to contradict 006 but the connector seems like it kidna needs to be public, we can stil lfold it in alter again if its all done and dusted and released right?
 
 > We only do the public for the connector now and we can do MIT or Apache 2.0 your chocie, jsut one of them ,i trust you on it
+
+## Review of the overnight decisions (28 Oct, morning)
+
+On the orchestrator's list of overnight decisions (record: `Harness/notes/2026-10-28-dmw-morning-acceptance.md`), read top
+to bottom up to MA-B14.
+
+On MA-C1, the installation merging its own ontology-upgrade change in a team project without a second curator:
+
+> Yes accepted as default and configurable in permissions
+
+On MA-C4, a server host running another participant's agent turn and charging the sender:
+
+> Unsure whats meant here, runs on a server itself can only go through api keys, accounts that are logged in from users run from their PCs through connector
+> -> only users that were added in the project settings to a group of people who are allowed to use paid server tokens with the servers API keys can use the Server
+>
+> (Will need to set up some API keys when we first launch the server, i ll probably just supply one OpenAI and one Anthropic API Key, and the admins need to be aware of the keys budget limits, would be nice if thats retrievable so that it can be shown in the admin console)
+
+On MA-B1, the tool-approval default (ask only before risky actions):
+
+> That should be user setting as well and be simply same as the permission levels for claude code and codex and propagate from these settings to the providers, the simpler the better we don't wanna maintain a bunch of custom code long term for this
+
+On MA-B3, no private-repository import in this demo:
+
+> Was there a blocker? What's the hold up here
+
+On MA-B10, RG 3 and RG 5 waiting on "check" and the OM-CS-3 proposal kept open:
+
+> What is up with that?
+
+On the rest up to MA-B14:
+
+> Up till here all approved besides the questions all good
