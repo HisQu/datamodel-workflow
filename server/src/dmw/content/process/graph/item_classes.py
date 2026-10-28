@@ -5,8 +5,9 @@ derives the rest with OWL 2 RL (VR-7)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -57,6 +58,19 @@ STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
     "talk": DMWP.term("TalkStepDefinition"),
 }
 """The class of each step definition's `kind`: the class a step version is."""
+
+PROPOSAL_CLASSES: Final[Mapping[ProjectItemKind | Literal["corpus"], Iri]] = {
+    **{kind: KIND_CLASSES[kind] for kind in ProjectItemKind},
+    "corpus": DMWP.term("CorpusImport"),
+}
+"""The class a tool step proposes, by its target's `kind`: an item of that kind, or an import
+into the Thread's corpus."""
+
+MODULE_CLASSES: Final[Mapping[ModuleKind, Iri]] = {
+    ModuleKind.PROJECT: DMWP.term("Project"),
+    ModuleKind.LIBRARY: DMWP.term("Library"),
+}
+"""The class of a project's module, as its bindings say (PG-5)."""
 
 LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
     LifecycleState.DRAFT: DMWP.term("Draft"),

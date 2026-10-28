@@ -36,6 +36,7 @@ from dmw.content.process.graph.declaration_triples import (
 from dmw.content.process.graph.item_classes import (
     KIND_CLASSES,
     LIFECYCLE_STATES,
+    PROPOSAL_CLASSES,
     STEP_KIND_CLASSES,
 )
 from dmw.content.process.graph.vocabulary import DMWP
@@ -57,11 +58,7 @@ from dmw.content.process.steps import (
     StepContent,
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
-from dmw.content.process.tool_steps import (
-    BuiltinToolRef,
-    CorpusProposalTarget,
-    ToolStepDefinition,
-)
+from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import (
@@ -372,15 +369,9 @@ def _tool_step(
     else:
         _pin(triples, subject, "usesTool", definition.tool, iris)
     _bindings(triples, subject, definition.inputs, iris)
-    if definition.propose is not None:
-        target = definition.propose.target
-        proposed = (
-            DMWP.term("CorpusImport")
-            if isinstance(target, CorpusProposalTarget)
-            else KIND_CLASSES[target.kind]
-        )
-        triples.add(subject, DMWP.term("proposes"), proposed)
-        triples.add(subject, DMWP.term("proposesOutput"), Literal(definition.propose.output))
+    if (propose := definition.propose) is not None:
+        triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
+        triples.add(subject, DMWP.term("proposesOutput"), Literal(propose.output))
 
 
 def _outputs(
