@@ -4,7 +4,7 @@ interfaces). Module C never imports module A; the composition root adapts A to t
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime  # noqa: TC003 - used in a runtime dataclass annotation
+from datetime import datetime, timedelta  # noqa: TC003 - used in runtime dataclass annotations
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
@@ -80,6 +80,22 @@ class ChangeSetCuration(Protocol):
     ) -> CuratorStanding:
         """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class AutoSettlePolicy:
+    """One person whose inactive Threads settle themselves in their own list (F69)."""
+
+    user_id: UserId
+    inactive_for: timedelta
+    project_ids: tuple[ProjectId, ...]
+    """The projects whose Threads they list."""
+
+
+class AutoSettlePolicies(Protocol):
+    """Module A's answer to who chose auto-settle, after how long, and in which projects."""
+
+    async def auto_settling(self) -> Sequence[AutoSettlePolicy]: ...
 
 
 class PersonStepAudience(Protocol):

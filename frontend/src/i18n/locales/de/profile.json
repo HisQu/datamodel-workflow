@@ -85,6 +85,14 @@
     "saved": "In diesem Browser gespeichert, wie Sprache und Design."
   },
   "threadView": {
+    "autoSettle": "Inaktive Threads archivieren nach",
+    "autoSettleChoices": {
+      "off": "Nie",
+      "one_day": "1 Tag",
+      "one_month": "1 Monat",
+      "one_week": "1 Woche",
+      "three_days": "3 Tagen"
+    },
     "condensed": "Kompakt",
     "condensedDescription": "Die Aufrufe jedes Turns sind in einer aufklappbaren Zeile zusammengefasst.",
     "detailed": "Ausführlich",

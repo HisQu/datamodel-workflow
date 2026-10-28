@@ -1147,6 +1147,12 @@
         "title": "AuthorizationBody",
         "type": "object"
       },
+      "AutoSettleAfter": {
+        "description": "After how long without activity a Thread settles itself in the person's own list (F69,\nT3 Code's \"Auto-settle inactive threads\"). Fixed choices, so no half-typed number ever\napplies (T3 Code issue 24041).",
+        "enum": ["off", "one_day", "three_days", "one_week", "one_month"],
+        "title": "AutoSettleAfter",
+        "type": "string"
+      },
       "AvatarBody": {
         "additionalProperties": false,
         "properties": {
@@ -18443,6 +18449,10 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
+          "auto_settle_after": {
+            "$ref": "#/components/schemas/AutoSettleAfter",
+            "description": "After how long without activity a Thread settles itself in your list."
+          },
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
@@ -18455,7 +18465,8 @@
           "workflow_graph_density",
           "personal_memory_policy",
           "workflow_graph_layout",
-          "open_help_in_new_tab"
+          "open_help_in_new_tab",
+          "auto_settle_after"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -18464,6 +18475,12 @@
         "additionalProperties": false,
         "description": "The settings to change; a setting left out stays as it is.",
         "properties": {
+          "auto_settle_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AutoSettleAfter"},
+              {"type": "null"}
+            ]
+          },
           "open_help_in_new_tab": {
             "anyOf": [
               {"type": "boolean"},

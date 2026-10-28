@@ -85,6 +85,14 @@
     "saved": "Kept in this browser, like the language and the theme."
   },
   "threadView": {
+    "autoSettle": "Settle inactive Threads after",
+    "autoSettleChoices": {
+      "off": "Never",
+      "one_day": "1 day",
+      "one_month": "1 month",
+      "one_week": "1 week",
+      "three_days": "3 days"
+    },
     "condensed": "Condensed",
     "condensedDescription": "Each turn’s calls fold into one line you can open.",
     "detailed": "Detailed",

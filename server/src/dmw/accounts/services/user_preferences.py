@@ -6,8 +6,13 @@ from typing import TYPE_CHECKING, final
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.domain.preferences import UserPreferences, UserPreferencesChange
+    from dmw.accounts.domain.preferences import (
+        AutoSettleAfter,
+        UserPreferences,
+        UserPreferencesChange,
+    )
     from dmw.accounts.persistence.users import UserRepository
+    from dmw.kernel.ids import UserId
 
 
 @final
@@ -22,6 +27,11 @@ class UserPreferencesService:
 
     async def change(self, principal: Principal, change: UserPreferencesChange) -> UserPreferences:
         return _found(await self._users.change_preferences(principal.user_id, change))
+
+    async def auto_settling(self) -> list[tuple[UserId, AutoSettleAfter]]:
+        """Who has their inactive Threads settle themselves, and after how long (F69): for
+        module C's sweep, which settles only in each person's own list."""
+        return await self._users.auto_settling()
 
 
 def _found(preferences: UserPreferences | None) -> UserPreferences:

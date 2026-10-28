@@ -1,12 +1,19 @@
 import { useTranslation } from "react-i18next";
+import { AUTO_SETTLE_CHOICES } from "../../api/userPreferencesApi";
+import ErrorNotice from "../../errors/ErrorNotice";
 import { setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from "../threads/preferences/toolCallDisplay";
 import FieldGroup from "../../ui/forms/FieldGroup";
 import OptionLabel from "../../ui/forms/OptionLabel";
+import { changePreferences, useUserPreferences } from "./preferences/userPreferences";
 
-/** Browser-local Thread display preference, alongside the account (web-app.md WA-4). */
+/**
+ * Thread settings: the browser-local tool-call display (web-app.md WA-4), and the account's
+ * auto-settle time (F69, T3 Code's "Auto-settle inactive threads"), fixed choices only.
+ */
 export default function ThreadViewPreferences() {
   const { t } = useTranslation();
   const display = useToolCallDisplay();
+  const { preferences, saving, status, error } = useUserPreferences();
   return (
     <section className="mt-6 space-y-3">
       <h2 className="app-title text-base font-semibold">{t("profile.threadView.title")}</h2>
@@ -18,6 +25,15 @@ export default function ThreadViewPreferences() {
           </OptionLabel>
         ))}
       </FieldGroup>
+      <FieldGroup legend={t("profile.threadView.autoSettle")} className="flex flex-wrap gap-x-4 gap-y-1" disabled={saving || status === "loading"}>
+        {AUTO_SETTLE_CHOICES.map((choice) => (
+          <OptionLabel key={choice}>
+            <input type="radio" name="autoSettleAfter" value={choice} checked={preferences.autoSettleAfter === choice} onChange={() => { void changePreferences({ autoSettleAfter: choice }); }} />
+            <span className="app-text">{t(`profile.threadView.autoSettleChoices.${choice}`)}</span>
+          </OptionLabel>
+        ))}
+      </FieldGroup>
+      {error === null ? null : <ErrorNotice error={error} compact={true} />}
     </section>
   );
 }

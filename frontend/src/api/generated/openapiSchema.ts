@@ -4870,6 +4870,14 @@ export interface components {
              */
             authorization_url: string;
         };
+        /**
+         * AutoSettleAfter
+         * @description After how long without activity a Thread settles itself in the person's own list (F69,
+         *     T3 Code's "Auto-settle inactive threads"). Fixed choices, so no half-typed number ever
+         *     applies (T3 Code issue 24041).
+         * @enum {string}
+         */
+        AutoSettleAfter: "off" | "one_day" | "three_days" | "one_week" | "one_month";
         /** AvatarBody */
         AvatarBody: {
             /** Version */
@@ -15334,6 +15342,8 @@ export interface components {
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {
+            /** @description After how long without activity a Thread settles itself in your list. */
+            auto_settle_after: components["schemas"]["AutoSettleAfter"];
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
@@ -15346,6 +15356,7 @@ export interface components {
          * @description The settings to change; a setting left out stays as it is.
          */
         UserPreferencesChangeBody: {
+            auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;

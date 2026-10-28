@@ -134,6 +134,7 @@ from dmw.threads.persistence.threads import ThreadRecord
 from dmw.threads.persistence.turns import TurnRecord
 from dmw.threads.ports import (
     AuthenticatedConnectorIdentity,
+    AutoSettlePolicy,
     ChangeSetCuration,
     ConnectorIdentity,
     CuratorStanding,
@@ -224,6 +225,7 @@ __all__ = [
     "ApiKeyRoute",
     "ApiKind",
     "AuthenticatedConnectorIdentity",
+    "AutoSettlePolicy",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",
