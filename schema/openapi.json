@@ -3578,7 +3578,7 @@
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
           "hosted_by_server": {
-            "description": "The 'DMW server' host a key-use grant paired (ADR-0023, PR-1), not a PC. Its turns run only on server keys an administrator granted.",
+            "description": "A person's 'DMW server' host (ADR-0023, PR-1), not a PC: paired once a project's settings let them use the server's keys; its turns run only on those keys.",
             "title": "Hosted By Server",
             "type": "boolean"
           },
@@ -6494,218 +6494,6 @@
         "title": "GivenType",
         "type": "object"
       },
-      "GrantBody": {
-        "additionalProperties": false,
-        "properties": {
-          "budget_calls": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Budget Calls"
-          },
-          "budget_tokens": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Budget Tokens"
-          },
-          "connector_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The user's 'DMW server'; `null` for the pool.",
-            "title": "Connector Id"
-          },
-          "expires_at": {
-            "anyOf": [
-              {"format": "date-time", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Expires At"
-          },
-          "grant_id": {"title": "Grant Id", "type": "string"},
-          "issued_at": {"format": "date-time", "title": "Issued At", "type": "string"},
-          "kind": {"$ref": "#/components/schemas/GrantKind"},
-          "online": {
-            "description": "Whether the user's 'DMW server' host is connected.",
-            "title": "Online",
-            "type": "boolean"
-          },
-          "routes": {
-            "anyOf": [
-              {
-                "items": {"type": "string"},
-                "type": "array"
-              },
-              {"type": "null"}
-            ],
-            "title": "Routes"
-          },
-          "state": {"$ref": "#/components/schemas/GrantState"},
-          "usage": {"$ref": "#/components/schemas/GrantUsageBody"},
-          "user_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "`null` for the pool.",
-            "title": "User Id"
-          },
-          "user_name": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "User Name"
-          }
-        },
-        "required": [
-          "grant_id",
-          "user_id",
-          "user_name",
-          "kind",
-          "state",
-          "routes",
-          "budget_calls",
-          "budget_tokens",
-          "expires_at",
-          "usage",
-          "connector_id",
-          "online",
-          "issued_at"
-        ],
-        "title": "GrantBody",
-        "type": "object"
-      },
-      "GrantEvent": {
-        "enum": ["suspend", "resume", "revoke"],
-        "title": "GrantEvent",
-        "type": "string"
-      },
-      "GrantKind": {
-        "enum": ["standard", "trial", "pool"],
-        "title": "GrantKind",
-        "type": "string"
-      },
-      "GrantRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "budget_calls": {
-            "anyOf": [
-              {"minimum": 1, "type": "integer"},
-              {"type": "null"}
-            ],
-            "description": "Provider calls per month (in total for a trial); `null`: no limit.",
-            "title": "Budget Calls"
-          },
-          "budget_tokens": {
-            "anyOf": [
-              {"minimum": 1, "type": "integer"},
-              {"type": "null"}
-            ],
-            "description": "Tokens per month (in total for a trial); `null`: no limit.",
-            "title": "Budget Tokens"
-          },
-          "expires_at": {
-            "anyOf": [
-              {"format": "date-time", "type": "string"},
-              {"type": "null"}
-            ],
-            "description": "Required for trials; set by default.",
-            "title": "Expires At"
-          },
-          "kind": {"$ref": "#/components/schemas/GrantKind"},
-          "routes": {
-            "anyOf": [
-              {
-                "items": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string"},
-                "type": "array"
-              },
-              {"type": "null"}
-            ],
-            "description": "`null`: every route.",
-            "title": "Routes"
-          },
-          "user_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "`null` exactly for the pool.",
-            "title": "User Id"
-          }
-        },
-        "required": ["routes", "budget_calls", "budget_tokens", "expires_at", "user_id", "kind"],
-        "title": "GrantRequestBody",
-        "type": "object"
-      },
-      "GrantState": {
-        "enum": ["active", "suspended", "revoked"],
-        "title": "GrantState",
-        "type": "string"
-      },
-      "GrantTermsBody": {
-        "additionalProperties": false,
-        "properties": {
-          "budget_calls": {
-            "anyOf": [
-              {"minimum": 1, "type": "integer"},
-              {"type": "null"}
-            ],
-            "description": "Provider calls per month (in total for a trial); `null`: no limit.",
-            "title": "Budget Calls"
-          },
-          "budget_tokens": {
-            "anyOf": [
-              {"minimum": 1, "type": "integer"},
-              {"type": "null"}
-            ],
-            "description": "Tokens per month (in total for a trial); `null`: no limit.",
-            "title": "Budget Tokens"
-          },
-          "expires_at": {
-            "anyOf": [
-              {"format": "date-time", "type": "string"},
-              {"type": "null"}
-            ],
-            "description": "Required for trials; set by default.",
-            "title": "Expires At"
-          },
-          "routes": {
-            "anyOf": [
-              {
-                "items": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string"},
-                "type": "array"
-              },
-              {"type": "null"}
-            ],
-            "description": "`null`: every route.",
-            "title": "Routes"
-          }
-        },
-        "required": ["routes", "budget_calls", "budget_tokens", "expires_at"],
-        "title": "GrantTermsBody",
-        "type": "object"
-      },
-      "GrantUsageBody": {
-        "additionalProperties": false,
-        "properties": {
-          "period": {
-            "description": "`YYYY-MM`, or `total` for a trial.",
-            "title": "Period",
-            "type": "string"
-          },
-          "reserved_calls": {"title": "Reserved Calls", "type": "integer"},
-          "used_calls": {"title": "Used Calls", "type": "integer"},
-          "used_tokens": {"title": "Used Tokens", "type": "integer"}
-        },
-        "required": ["period", "used_calls", "used_tokens", "reserved_calls"],
-        "title": "GrantUsageBody",
-        "type": "object"
-      },
       "GraphReceipt": {
         "additionalProperties": false,
         "description": "What the target received of one graph, so the backward direction can tell later\nwhich graphs changed there (K-8).",
@@ -9023,10 +8811,60 @@
         "title": "KeptInputChange",
         "type": "object"
       },
+      "KeyBudgetBody": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_calls": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Provider calls per calendar month (UTC); `null`: no limit.",
+            "title": "Budget Calls"
+          },
+          "budget_tokens": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Tokens per calendar month; `null`: no limit.",
+            "title": "Budget Tokens"
+          }
+        },
+        "required": ["budget_calls", "budget_tokens"],
+        "title": "KeyBudgetBody",
+        "type": "object"
+      },
       "KeyState": {
         "enum": ["active", "revoked"],
         "title": "KeyState",
         "type": "string"
+      },
+      "KeyUsageBody": {
+        "additionalProperties": false,
+        "description": "DMW's own count of the key's use this month, as its turns reported it.",
+        "properties": {
+          "period": {
+            "description": "`YYYY-MM`; empty before the key's first turn.",
+            "title": "Period",
+            "type": "string"
+          },
+          "reserved_calls": {
+            "description": "Held by turns running now.",
+            "title": "Reserved Calls",
+            "type": "integer"
+          },
+          "unknown_calls": {
+            "description": "Of the used calls, those charged at a turn's reservation because the provider reported none (Q-50).",
+            "title": "Unknown Calls",
+            "type": "integer"
+          },
+          "used_calls": {"title": "Used Calls", "type": "integer"},
+          "used_tokens": {"title": "Used Tokens", "type": "integer"}
+        },
+        "required": ["period", "used_calls", "used_tokens", "reserved_calls", "unknown_calls"],
+        "title": "KeyUsageBody",
+        "type": "object"
       },
       "KeyedCommitBody": {
         "additionalProperties": false,
@@ -9241,6 +9079,11 @@
       "LifecycleState": {
         "enum": ["draft", "active", "deprecated", "retired", "withdrawn"],
         "title": "LifecycleState",
+        "type": "string"
+      },
+      "LimitSource": {
+        "enum": ["provider", "stated"],
+        "title": "LimitSource",
         "type": "string"
       },
       "LineageBody": {
@@ -10510,12 +10353,6 @@
           "item_withdrawn"
         ],
         "title": "PauseReason",
-        "type": "string"
-      },
-      "PayerKind": {
-        "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).",
-        "enum": ["own", "host", "pool"],
-        "title": "PayerKind",
         "type": "string"
       },
       "PendingProposalBody": {
@@ -12265,6 +12102,89 @@
         "title": "ProviderRouteStatus",
         "type": "object"
       },
+      "ProviderSpendBody": {
+        "additionalProperties": false,
+        "description": "One provider's own spend this month, read with an administrator's admin key:\nmonitoring only; DMW decides nothing by it (PR-10).",
+        "properties": {
+          "limit_problem": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Limit Problem"
+          },
+          "limit_source": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/LimitSource"},
+              {"type": "null"}
+            ],
+            "description": "`provider`: read from the provider; `stated`: as set at the provider, typed into DMW's configuration."
+          },
+          "limit_usd": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The monthly spend limit, if one is known.",
+            "title": "Limit Usd"
+          },
+          "month": {"description": "`YYYY-MM`, UTC.", "title": "Month", "type": "string"},
+          "provider": {"$ref": "#/components/schemas/SpendProvider"},
+          "read_at": {"format": "date-time", "title": "Read At", "type": "string"},
+          "scope": {
+            "description": "`organization`, or the OpenAI project read.",
+            "title": "Scope",
+            "type": "string"
+          },
+          "spend_problem": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Spend Problem"
+          },
+          "spent_usd": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "`null`: not read; see `spend_problem`.",
+            "title": "Spent Usd"
+          }
+        },
+        "required": [
+          "provider",
+          "scope",
+          "month",
+          "spent_usd",
+          "spend_problem",
+          "limit_usd",
+          "limit_source",
+          "limit_problem",
+          "read_at"
+        ],
+        "title": "ProviderSpendBody",
+        "type": "object"
+      },
+      "ProviderSpendOverviewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "description": "The providers whose admin key is set up; the others are not read.",
+            "items": {"$ref": "#/components/schemas/SpendProvider"},
+            "title": "Configured",
+            "type": "array"
+          },
+          "providers": {
+            "items": {"$ref": "#/components/schemas/ProviderSpendBody"},
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": ["configured", "providers"],
+        "title": "ProviderSpendOverviewBody",
+        "type": "object"
+      },
       "ProviderStatusBody": {
         "additionalProperties": false,
         "properties": {
@@ -14001,7 +13921,6 @@
             "title": "Fits",
             "type": "array"
           },
-          "host_pays_allowed": {"title": "Host Pays Allowed", "type": "boolean"},
           "route": {
             "discriminator": {
               "mapping": {
@@ -14039,8 +13958,7 @@
           "route_identity",
           "capabilities",
           "fits",
-          "runs_every_turn",
-          "host_pays_allowed"
+          "runs_every_turn"
         ],
         "title": "RouteOptionBody",
         "type": "object"
@@ -14706,6 +14624,30 @@
         "title": "SequenceStructure",
         "type": "object"
       },
+      "ServerHostBody": {
+        "additionalProperties": false,
+        "description": "A person's \"DMW server\": a connector of theirs that runs their turns on the keys.",
+        "properties": {
+          "connector_id": {"title": "Connector Id", "type": "string"},
+          "online": {
+            "description": "Connected now: some project lets the person use the keys, and server keys are on.",
+            "title": "Online",
+            "type": "boolean"
+          },
+          "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
+          "user_id": {"title": "User Id", "type": "string"},
+          "user_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": ["user_id", "user_name", "connector_id", "online", "paired_at"],
+        "title": "ServerHostBody",
+        "type": "object"
+      },
       "ServerKeyBody": {
         "additionalProperties": false,
         "properties": {
@@ -14718,12 +14660,25 @@
             ],
             "title": "Base Url"
           },
+          "budget_calls": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Budget Calls"
+          },
+          "budget_tokens": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Budget Tokens"
+          },
           "hint": {
             "description": "The key's last four characters, to find it at the provider.",
             "title": "Hint",
             "type": "string"
           },
-          "host_pays_allowed": {"title": "Host Pays Allowed", "type": "boolean"},
           "key_id": {"title": "Key Id", "type": "string"},
           "models": {
             "items": {"type": "string"},
@@ -14739,32 +14694,23 @@
           },
           "route_id": {"title": "Route Id", "type": "string"},
           "state": {"$ref": "#/components/schemas/KeyState"},
-          "trial_allowed": {"title": "Trial Allowed", "type": "boolean"}
+          "usage": {"$ref": "#/components/schemas/KeyUsageBody"}
         },
         "required": [
           "key_id",
           "route_id",
           "api",
           "base_url",
-          "trial_allowed",
-          "host_pays_allowed",
           "models",
           "hint",
           "state",
+          "budget_calls",
+          "budget_tokens",
+          "usage",
           "added_at",
           "revoked_at"
         ],
         "title": "ServerKeyBody",
-        "type": "object"
-      },
-      "ServerKeyFlagsBody": {
-        "additionalProperties": false,
-        "properties": {
-          "host_pays_allowed": {"title": "Host Pays Allowed", "type": "boolean"},
-          "trial_allowed": {"title": "Trial Allowed", "type": "boolean"}
-        },
-        "required": ["trial_allowed", "host_pays_allowed"],
-        "title": "ServerKeyFlagsBody",
         "type": "object"
       },
       "ServerKeyRequestBody": {
@@ -14788,25 +14734,30 @@
             "description": "Only for `openai_compatible`.",
             "title": "Base Url"
           },
-          "host_pays_allowed": {
-            "default": false,
-            "description": "The provider's terms let one user's key use pay for another's turns, so a Thread may let its host pay for its participants. Off unless you have checked.",
-            "title": "Host Pays Allowed",
-            "type": "boolean"
+          "budget_calls": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Provider calls per calendar month (UTC); `null`: no limit.",
+            "title": "Budget Calls"
+          },
+          "budget_tokens": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Tokens per calendar month; `null`: no limit.",
+            "title": "Budget Tokens"
           },
           "route_id": {
             "description": "The route's name, as hosts pick it.",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
             "title": "Route Id",
             "type": "string"
-          },
-          "trial_allowed": {
-            "description": "Trial grants may use this key. Never for KISSKI.",
-            "title": "Trial Allowed",
-            "type": "boolean"
           }
         },
-        "required": ["route_id", "api", "trial_allowed", "api_key"],
+        "required": ["budget_calls", "budget_tokens", "route_id", "api", "api_key"],
         "title": "ServerKeyRequestBody",
         "type": "object"
       },
@@ -14814,9 +14765,9 @@
         "additionalProperties": false,
         "properties": {
           "available": {"title": "Available", "type": "boolean"},
-          "grants": {
-            "items": {"$ref": "#/components/schemas/GrantBody"},
-            "title": "Grants",
+          "hosts": {
+            "items": {"$ref": "#/components/schemas/ServerHostBody"},
+            "title": "Hosts",
             "type": "array"
           },
           "keys": {
@@ -14833,7 +14784,7 @@
             "title": "Off Reason"
           }
         },
-        "required": ["available", "off_reason", "keys", "grants"],
+        "required": ["available", "off_reason", "keys", "hosts"],
         "title": "ServerKeysOverviewBody",
         "type": "object"
       },
@@ -15269,6 +15220,11 @@
         "required": ["query"],
         "title": "SparqlRequestBody",
         "type": "object"
+      },
+      "SpendProvider": {
+        "enum": ["openai", "anthropic"],
+        "title": "SpendProvider",
+        "type": "string"
       },
       "SplitRule": {
         "additionalProperties": false,
@@ -16940,12 +16896,6 @@
             "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$",
             "title": "History Preamble",
             "type": "string"
-          },
-          "host_pays_server_keys": {
-            "default": false,
-            "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).",
-            "title": "Host Pays Server Keys",
-            "type": "boolean"
           },
           "permission_profile": {
             "description": "A profile name on the host's PC (connector.md CN-8).",
@@ -18826,26 +18776,22 @@
         "type": "object"
       },
       "UsagePayer": {
+        "description": "Whose use of a server key a turn counts as: the sender pays (ADR-0023, MA-C4).",
         "properties": {
-          "grant_id": {
+          "key_id": {
+            "description": "The server key whose budget it counts on.",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "title": "Grant Id",
+            "title": "Key Id",
             "type": "string"
           },
-          "kind": {"$ref": "#/components/schemas/PayerKind"},
           "user_id": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-                "type": "string"
-              },
-              {"type": "null"}
-            ],
-            "description": "The user whose grant paid; `null` for the pool.",
-            "title": "User Id"
+            "description": "The user who caused the turn, a member of a group the project names for the keys.",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "title": "User Id",
+            "type": "string"
           }
         },
-        "required": ["kind", "user_id", "grant_id"],
+        "required": ["user_id", "key_id"],
         "title": "UsagePayer",
         "type": "object"
       },
@@ -18913,7 +18859,7 @@
               {"$ref": "#/components/schemas/UsagePayer"},
               {"type": "null"}
             ],
-            "description": "Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."
+            "description": "Server keys: whose use it counts as, on which key. Absent on a connector, where the\nPC's owner pays."
           },
           "provider": {
             "anyOf": [
@@ -39689,309 +39635,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Server keys and grants, with usage",
-        "tags": ["server keys"]
-      }
-    },
-    "/api/server-keys/grants": {
-      "post": {
-        "operationId": "issue_grant_api_server_keys_grants_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/GrantRequestBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/GrantBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: no such key, grant or user."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists` or `illegal_state_transition`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`provider_authentication_failed` or `provider_request_failed`: the key was not stored."
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`dependency_unavailable`: server keys are off."
-          }
-        },
-        "summary": "Grant a user key use and pair their 'DMW server'; or open the pool",
-        "tags": ["server keys"]
-      }
-    },
-    "/api/server-keys/grants/{grant_id}": {
-      "put": {
-        "operationId": "change_grant_api_server_keys_grants__grant_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "grant_id",
-            "required": true,
-            "schema": {"format": "uuid", "title": "Grant Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/GrantTermsBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/GrantBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: no such key, grant or user."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists` or `illegal_state_transition`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`provider_authentication_failed` or `provider_request_failed`: the key was not stored."
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`dependency_unavailable`: server keys are off."
-          }
-        },
-        "summary": "Change a grant's routes, budget and expiry",
-        "tags": ["server keys"]
-      }
-    },
-    "/api/server-keys/grants/{grant_id}/{event}": {
-      "post": {
-        "operationId": "move_grant_api_server_keys_grants__grant_id___event__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "grant_id",
-            "required": true,
-            "schema": {"format": "uuid", "title": "Grant Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "event",
-            "required": true,
-            "schema": {"$ref": "#/components/schemas/GrantEvent"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/GrantBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: no such key, grant or user."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_already_exists` or `illegal_state_transition`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`provider_authentication_failed` or `provider_request_failed`: the key was not stored."
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`dependency_unavailable`: server keys are off."
-          }
-        },
-        "summary": "Suspend, resume or revoke a grant; revoking also revokes the user's server host",
+        "summary": "Server keys with their budgets and DMW's count of their use, and the server hosts",
         "tags": ["server keys"]
       }
     },
@@ -40040,7 +39684,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_not_found`: no such key, grant or user."
+            "description": "`resource_not_found`: no such key."
           },
           "409": {
             "content": {
@@ -40091,9 +39735,9 @@
         "tags": ["server keys"]
       }
     },
-    "/api/server-keys/keys/{key_id}": {
+    "/api/server-keys/keys/{key_id}/budget": {
       "put": {
-        "operationId": "change_server_key_api_server_keys_keys__key_id__put",
+        "operationId": "change_server_key_budget_api_server_keys_keys__key_id__budget_put",
         "parameters": [
           {
             "in": "path",
@@ -40105,7 +39749,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {"$ref": "#/components/schemas/ServerKeyFlagsBody"}
+              "schema": {"$ref": "#/components/schemas/KeyBudgetBody"}
             }
           },
           "required": true
@@ -40144,7 +39788,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_not_found`: no such key, grant or user."
+            "description": "`resource_not_found`: no such key."
           },
           "409": {
             "content": {
@@ -40191,7 +39835,7 @@
             "description": "`dependency_unavailable`: server keys are off."
           }
         },
-        "summary": "Whether trials may use a key, and whether a Thread's host may pay for others on it",
+        "summary": "A key's calls and tokens per month",
         "tags": ["server keys"]
       }
     },
@@ -40240,7 +39884,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`resource_not_found`: no such key, grant or user."
+            "description": "`resource_not_found`: no such key."
           },
           "409": {
             "content": {
@@ -40288,6 +39932,51 @@
           }
         },
         "summary": "Revoke a key: its ciphertext is deleted. Revoke it at the provider too.",
+        "tags": ["server keys"]
+      }
+    },
+    "/api/server-keys/provider-spend": {
+      "get": {
+        "description": "Monitoring only (PR-10): a provider without an admin key file is not read; a reading\nthat fails says why and is never shown as zero.",
+        "operationId": "read_provider_spend_api_server_keys_provider_spend_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProviderSpendOverviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The providers' own spend this month, read with the configured admin keys",
         "tags": ["server keys"]
       }
     },

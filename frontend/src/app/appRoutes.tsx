@@ -142,7 +142,7 @@ export const APP_ROUTES: RouteObject[] = [
                 element: <AdministrationLayout />,
                 children: [
                   { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
-                  { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
                   { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },

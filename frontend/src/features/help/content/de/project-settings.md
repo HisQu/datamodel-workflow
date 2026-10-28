@@ -33,7 +33,12 @@ Die Regeln sagen:
 - mit welcher Rolle neue Mitglieder beitreten;
 - wer die eigene Änderung übernehmen darf, je Art der Änderung und Rolle;
 - ob persönliche Skills in geteilten Threads genutzt werden dürfen;
-- ob das Projekt in ResearchSpace veröffentlicht.
+- ob das Projekt in ResearchSpace veröffentlicht;
+- welche Gruppen hier die API-Schlüssel des Servers nutzen dürfen
+  ([Serverschlüssel](/help/server-keys));
+- ob DMW seine eigenen Systemänderungen hier übernimmt, etwa die Umstellung auf eine neue
+  Version seiner Prozessontologie. Aus: Die Änderung wartet auf die Kuratierenden des
+  Projekts, und im Projekt startet kein Thread, bis sie sie übernommen haben.
 
 Jede Regel zeigt, wer sie zuletzt geändert hat, wann und warum. **Bearbeiten…** macht sie
 bearbeitbar; Speichern braucht eine Begründung.

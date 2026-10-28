@@ -17,10 +17,9 @@ Mitglieder zählen dann auch als Mitglieder der äußeren Gruppe.
 
 ## Serverschlüssel {#server-keys}
 
-API-Schlüssel, die der Server für Menschen ohne Connector nutzt. Der Server prüft einen
-Schlüssel beim Anbieter, bevor er ihn speichert; Schlüssel werden verschlüsselt und nie wieder
-angezeigt. Nur die Personen, denen Sie es erlauben, dürfen sie nutzen, innerhalb ihres Budgets.
-Einen Schlüssel hier zu widerrufen widerruft ihn nicht beim Anbieter.
+API-Schlüssel, die der Server für Menschen ohne Connector nutzt, jeder mit einem
+Monatsbudget, und was die Anbieter als ausgegeben zählen. Wer sie nutzen darf, steht in den
+Einstellungen jedes Projekts. Wie man es einrichtet: [Serverschlüssel](/help/server-keys).
 
 ## Installation {#installation}
 

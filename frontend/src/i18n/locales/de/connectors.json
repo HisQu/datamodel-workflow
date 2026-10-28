@@ -180,7 +180,7 @@
       "needOne": "Sie brauchen mindestens einen Agenten oder API-Schlüssel, der bereit ist."
     },
     "button": {
-      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
+      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur für die Gruppen, die ein Projekt in seinen Einstellungen nennt. Bitten Sie die Projektadministration, Sie aufzunehmen, oder verbinden Sie Ihren PC.",
       "label": "Ihren PC verbinden",
       "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
     },

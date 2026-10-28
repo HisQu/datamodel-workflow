@@ -149,12 +149,6 @@ export type RouteId = string;
  */
 export type HistoryPreamble = string;
 /**
- * On server keys whose provider allows it, the host's key-use grant pays for other
- * participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
- * each participant pays for their own turns (Johannes, 2026-10-21).
- */
-export type HostPaysServerKeys = boolean;
-/**
  * A profile name on the host's PC (connector.md CN-8).
  */
 export type PermissionProfile = string;
@@ -594,15 +588,14 @@ export type Currency = string;
 export type InputTokens = number | null;
 export type ModelId3 = string | null;
 export type OutputTokens = number | null;
-export type GrantId = string;
 /**
- * Whose key-use grant paid for a turn on a server key (ADR-0023).
+ * The server key whose budget it counts on.
  */
-export type PayerKind = "own" | "host" | "pool";
+export type KeyId = string;
 /**
- * The user whose grant paid; `null` for the pool.
+ * The user who caused the turn, a member of a group the project names for the keys.
  */
-export type UserId1 = string | null;
+export type UserId1 = string;
 export type Provider = string | null;
 export type ReasoningTokens = number | null;
 export type RouteKind = "agent" | "api_key";
@@ -1002,7 +995,6 @@ export interface ThreadSettings {
   agent_setup?: AgentSetupKind;
   fallback_routes?: FallbackRoutes;
   history_preamble: HistoryPreamble;
-  host_pays_server_keys?: HostPaysServerKeys;
   permission_profile: PermissionProfile;
   reply_item_kinds: ReplyItemKinds;
   reply_tools: TurnTools;
@@ -1536,7 +1528,8 @@ export interface UsageRecord {
   model_id: ModelId3;
   output_tokens: OutputTokens;
   /**
-   * Server keys: whose grant paid. Absent on a connector, where the PC's owner pays.
+   * Server keys: whose use it counts as, on which key. Absent on a connector, where the
+   * PC's owner pays.
    */
   payer?: UsagePayer | null;
   provider: Provider;
@@ -1548,9 +1541,11 @@ export interface UsageCost {
   amount: Amount;
   currency: Currency;
 }
+/**
+ * Whose use of a server key a turn counts as: the sender pays (ADR-0023, MA-C4).
+ */
 export interface UsagePayer {
-  grant_id: GrantId;
-  kind: PayerKind;
+  key_id: KeyId;
   user_id: UserId1;
 }
 export interface UsageTotals {

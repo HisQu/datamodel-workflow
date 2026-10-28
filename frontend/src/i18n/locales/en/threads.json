@@ -296,12 +296,6 @@
       "unknown": "{{capability}} unknown",
       "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. The turns run anyway, and DMW learns it from what the agent or provider reports in them. If your team knows it, assert it in a capability override."
     },
-    "hostPays": {
-      "help": "Off: each participant pays for their own turns, from their own key grant or the shared pool. On: when neither covers another participant's turn, your key grant pays for it.",
-      "label": "Pay for other participants' turns on this key",
-      "terms": "Providers' terms may not allow paying for someone else's use. An administrator has marked this key as allowing it. The turns count against your budget, and you answer for them.",
-      "termsTitle": "Check the provider's terms first"
-    },
     "loadingConnectors": "Loading your connectors…",
     "model": "LLM",
     "noAgents": "This connector reports no agents.",

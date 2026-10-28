@@ -7,7 +7,7 @@ export const HELP_GROUPS = [
   { id: "documents", pages: ["documents", "import"] },
   { id: "work", pages: ["threads", "reviews", "memories", "workflows", "batches"] },
   { id: "dataModel", pages: ["data-model", "data"] },
-  { id: "settings", pages: ["profile", "github", "project-settings", "administration"] },
+  { id: "settings", pages: ["profile", "github", "project-settings", "administration", "server-keys"] },
   { id: "reference", pages: ["glossary"] },
 ] as const;
 

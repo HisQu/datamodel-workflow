@@ -9,10 +9,9 @@ annotations at runtime.
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query
 
 from dmw.accounts import Action, ProjectResource
-from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.threads.bodies import (
     AcceptForkOfferBody,
@@ -214,7 +213,7 @@ async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBod
     responses=THREAD_RESPONSES,
 )
 async def list_route_options(
-    thread_id: str, connector_id: Annotated[str, Query()], caller: Caller, request: Request
+    thread_id: str, connector_id: Annotated[str, Query()], caller: Caller
 ) -> RouteOptionsBody:
     """For choosing the Thread's default route before it goes live (Q-63): every
     capability with the source of its value, and per turn how each requirement was decided
@@ -224,9 +223,7 @@ async def list_route_options(
     listing = await caller.threads.route_options.for_thread(
         thread.thread_id, connector, caller.principal.user_id
     )
-    server_keys = application_resources(request).server_keys
-    host_pays = await server_keys.host_pays_routes(connector) if server_keys else frozenset()
-    return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary, host_pays)
+    return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
 
 
 @hosting_router.get(

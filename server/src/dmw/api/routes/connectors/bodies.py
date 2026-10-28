@@ -158,8 +158,8 @@ class ConnectorListItemBody(ConnectorBody):
     status: ConnectorStatusBody
     hosted_by_server: bool = Field(
         description=(
-            "The 'DMW server' host a key-use grant paired (ADR-0023, PR-1), not a PC. "
-            "Its turns run only on server keys an administrator granted."
+            "A person's 'DMW server' host (ADR-0023, PR-1), not a PC: paired once a project's "
+            "settings let them use the server's keys; its turns run only on those keys."
         )
     )
 

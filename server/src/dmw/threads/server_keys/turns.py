@@ -6,22 +6,22 @@ tools under the turn's Thread-scoped token. Its text and tool calls stream as pr
 its new messages extend the agent session's history, which lives here in memory as it
 does on a connector (sessions are caches, T-5).
 
-The user who caused the turn pays (`payer_candidates`): their own grant, the host's where
-the key and the Thread allow it, or the pool; the first with budget left is charged what
-GTA reported, unknown token counts at the configured estimate, never 0; a turn that may
-have reached the provider but reported nothing stays charged at its reservation, as
-unknown (Q-50). Every usage record names the payer.
+The user who caused the turn pays (MA-C4): the turn runs only if module A says they may use
+the server's keys in the Thread's project, and it counts on the key's own budget, charged
+what GTA reported, unknown token counts at the configured estimate, never 0; a turn that
+may have reached the provider but reported nothing stays charged at its reservation, as
+unknown (Q-50). Every usage record names the payer and the key.
 """
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
-import uuid
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import UserId
 from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.protocol.codec import problem_about_message, turn_input_digest
 from dmw.threads.protocol.turns import (
@@ -32,15 +32,7 @@ from dmw.threads.protocol.turns import (
     TurnOutcome,
     UsagePayer,
 )
-from dmw.threads.server_keys.grants import (
-    GrantTerms,
-    Refusal,
-    Reservation,
-    TurnParties,
-    budget_period,
-    payer_candidates,
-    settled_usage,
-)
+from dmw.threads.server_keys.budgets import Refusal, Reservation, budget_period, settled_usage
 from dmw.threads.server_keys.gta_client import GtaCallError
 from dmw.threads.server_keys.model import server_key_associated_data
 from dmw.threads.server_keys.report import GTA_PROVIDERS, route_host
@@ -55,11 +47,12 @@ if TYPE_CHECKING:
     from dmw.kernel.secret_vault import KeyVault
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.server_keys.gta_client import GtaGateway
-    from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
-    from dmw.threads.server_keys.ports import GrantRecords, ServerKeyRecords
+    from dmw.threads.server_keys.model import ServerKey
+    from dmw.threads.server_keys.parties import TurnParties
+    from dmw.threads.server_keys.ports import ServerKeyRecords, ServerKeyUsers
 
 _ADMISSION_READS: Final = 2
-"""A grant changed while a turn was admitted: its terms are read and checked once more."""
+"""A key changed while a turn was admitted: it is read and checked once more."""
 
 STOP_REASONS: Final = {
     "end_turn": StopReason.END_TURN,
@@ -95,12 +88,12 @@ class TurnPolicy:
 class ServerTurnRunner:
     __slots__ = (
         "_gateway",
-        "_grants",
         "_keys",
         "_now",
         "_parties",
         "_policy",
         "_sessions",
+        "_users",
         "_vault",
     )
 
@@ -110,7 +103,7 @@ class ServerTurnRunner:
         gateway: GtaGateway,
         vault: KeyVault,
         keys: ServerKeyRecords,
-        grants: GrantRecords,
+        users: ServerKeyUsers,
         parties: Callable[[TurnStart], Awaitable[TurnParties]],
         policy: TurnPolicy,
         now: Callable[[], datetime],
@@ -118,7 +111,7 @@ class ServerTurnRunner:
         self._gateway = gateway
         self._vault = vault
         self._keys = keys
-        self._grants = grants
+        self._users = users
         self._parties = parties
         self._policy = policy
         self._now = now
@@ -167,9 +160,7 @@ class ServerTurnRunner:
                 reserved_calls=reserved,
                 unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
             )
-            await self._grants.settle(
-                uuid.UUID(payer.grant_id), reserved_calls=reserved, settlement=settlement
-            )
+            await self._keys.settle(key.key_id, reserved_calls=reserved, settlement=settlement)
         await channel.send(
             "turn.finished",
             execution.finished(key.route_id, message_id, started_at, self._now()).model_dump(
@@ -178,55 +169,35 @@ class ServerTurnRunner:
         )
 
     async def _admit(self, turn: TurnStart) -> tuple[ServerKey, UsagePayer] | Refusal | DmwError:
-        """The key the turn runs on and who pays, with the calls reserved on the paying
-        grant; or why the turn may not start."""
+        """The key the turn runs on and who pays, with the calls reserved on the key; or why
+        the turn may not start."""
         if turn_input_digest(turn.input) != turn.input_digest:
             return DmwError(ErrorCode.TURN_INPUT_DIGEST_MISMATCH, "The turn's input changed.")
         if not isinstance(turn.route, ApiKeyRoute):
             return DmwError(ErrorCode.AGENT_UNAVAILABLE, "The DMW server runs no agents.")
-        key = await self._keys.active_by_route(turn.route.route_id)
-        if key is None:
-            return Refusal.KEY_REVOKED
-        payer = await self._reserved_payer(
-            key, await self._parties(turn), turn.limits.maximum_tool_rounds + 1
+        parties = await self._parties(turn)
+        if not await self._users.may_use(UserId.parse(parties.causer), parties.project_id):
+            return Refusal.NOT_A_KEY_USER
+        reserved = await self._reserved_key(
+            turn.route.route_id, turn.limits.maximum_tool_rounds + 1
         )
-        return payer if isinstance(payer, Refusal) else (key, payer)
+        if isinstance(reserved, Refusal):
+            return reserved
+        return reserved, UsagePayer(user_id=parties.causer, key_id=str(reserved.key_id))
 
-    async def _reserved_payer(
-        self, key: ServerKey, parties: TurnParties, calls: int
-    ) -> UsagePayer | Refusal:
-        """Who pays, with `calls` reserved on their grant. A grant that changed after it was
-        read is read and checked again, once."""
+    async def _reserved_key(self, route_id: str, calls: int) -> ServerKey | Refusal:
+        """The route's active key, with `calls` reserved on it. A key that changed after it
+        was read is read and checked again, once."""
         for _ in range(_ADMISSION_READS):
-            now = self._now()
-            candidates = payer_candidates(
-                parties,
-                key.terms(),
-                now,
-                own=await self._grant_of(parties.causer),
-                host=await self._grant_of(parties.host),
-                pool=_with_terms(await self._grants.open_pool()),
-            )
-            if isinstance(candidates, Refusal):
-                return candidates
-            changed = False
-            for kind, grant in candidates:
-                reservation = await self._grants.reserve(
-                    grant, budget_period(grant.kind, now), calls
-                )
-                if reservation is Reservation.RESERVED:
-                    return UsagePayer(
-                        kind=kind,
-                        user_id=str(grant.user_id) if grant.user_id is not None else None,
-                        grant_id=str(grant.grant_id),
-                    )
-                changed = changed or reservation is Reservation.GRANT_CHANGED
-            if not changed:
+            key = await self._keys.active_by_route(route_id)
+            if key is None:
+                return Refusal.KEY_REVOKED
+            reservation = await self._keys.reserve(key, budget_period(self._now()), calls)
+            if reservation is Reservation.RESERVED:
+                return key
+            if reservation is Reservation.OVER_BUDGET:
                 return Refusal.BUDGET_EXHAUSTED
-        return Refusal.GRANT_CHANGED
-
-    async def _grant_of(self, user_id: str) -> tuple[ServerKeyGrant, GrantTerms] | None:
-        return _with_terms(await self._grants.open_of_user(uuid.UUID(user_id)))
+        return Refusal.KEY_CHANGED
 
     async def _execute(self, turn: TurnStart, key: ServerKey, run: _Execution) -> None:
         session = self._session_of(turn, key.route_id)
@@ -309,31 +280,27 @@ class ServerTurnRunner:
         return session
 
 
-def _with_terms(grant: ServerKeyGrant | None) -> tuple[ServerKeyGrant, GrantTerms] | None:
-    return (grant, grant.terms()) if grant is not None else None
-
-
 def _problem(refusal: Refusal | DmwError, message_id: str) -> dict[str, JsonValue]:
     if isinstance(refusal, DmwError):
         error = refusal
     elif refusal is Refusal.BUDGET_EXHAUSTED:
         error = DmwError(
             ErrorCode.RATE_LIMITED,
-            "Your budget for the DMW server's keys is used up for now.",
+            "This server key's budget is used up for this month.",
             details={"reason": "server_budget_exhausted"},
         )
-    elif refusal is Refusal.GRANT_CHANGED:
+    elif refusal is Refusal.KEY_CHANGED:
         error = DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
-            "Your key-use grant changed while this turn started; start it again.",
-            details={"reason": "server_grant_changed"},
+            "The DMW server's key changed while this turn started; start it again.",
+            details={"reason": "server_key_changed"},
         )
-    elif refusal is Refusal.NO_PAYER:
+    elif refusal is Refusal.NOT_A_KEY_USER:
         error = DmwError(
             ErrorCode.PERMISSION_DENIED,
-            "Nobody may pay for this turn on the DMW server's key: whoever caused it has no "
-            "key-use grant for it, no pool covers it, and the host does not pay for others "
-            "here. An administrator can grant key use; or use your own connector.",
+            "Only members of the groups this project names in its settings run on the DMW "
+            "server's keys. Ask a project administrator to add you, or run on your own "
+            "connector.",
             details={"reason": refusal.value},
         )
     else:

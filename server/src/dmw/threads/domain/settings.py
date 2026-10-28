@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 MAXIMUM_STEP_ROUTES: Final = 100
 MAXIMUM_FALLBACK_ROUTES: Final = 8
 PREAMBLE_METHOD_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"
+_RETIRED_SETTINGS: Final = frozenset({"answering_policy", "host_pays_server_keys"})
 
 
 class ThreadBindings(ThreadsModel):
@@ -145,21 +146,18 @@ class ThreadSettings(ThreadsModel):
     """A `prompt` version that starts every fresh agent session, or none."""
     history_preamble: Annotated[str, StringConstraints(pattern=PREAMBLE_METHOD_PATTERN)]
     """How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`."""
-    host_pays_server_keys: bool = False
-    """On server keys whose provider allows it, the host's key-use grant pays for other
-    participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
-    each participant pays for their own turns (Johannes, 2026-10-21)."""
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not
     the host's own setup (agent-profiles.md AP-6, "DMW only"). Batch items always do."""
 
     @model_validator(mode="before")
     @classmethod
-    def _without_answering_policy(cls, data: object) -> object:
-        """Settings recorded before F70 (28 Oct 2026) name an answering policy; every
-        message is a request to the agent now (FR-THREAD-7, T-6), so it is read away."""
-        if isinstance(data, dict) and "answering_policy" in data:
-            return {key: value for key, value in data.items() if key != "answering_policy"}
+    def _without_retired_settings(cls, data: object) -> object:
+        """Settings recorded before 28 Oct 2026 may name an answering policy (every message
+        is a request to the agent now: F70, FR-THREAD-7, T-6) or let the host pay for others
+        on server keys (the sender pays now: MA-C4); both are read away."""
+        if isinstance(data, dict) and _RETIRED_SETTINGS & data.keys():
+            return {key: value for key, value in data.items() if key not in _RETIRED_SETTINGS}
         return data
 
     def route_for(self, step_key: str | None) -> TurnRoute | None:

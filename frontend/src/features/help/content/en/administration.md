@@ -16,10 +16,9 @@ too.
 
 ## Server keys {#server-keys}
 
-API keys the server uses for people without a connector. The server checks a key with the
-provider before storing it; keys are encrypted and never shown again. Only the people you
-grant may use them, within their budget. Revoking a key here does not revoke it at the
-provider.
+API keys the server uses for people without a connector, each with a monthly budget, and
+what the providers count as spent. Who may use them is set in each project's settings. How
+to set it up: [Server keys](/help/server-keys).
 
 ## Installation {#installation}
 

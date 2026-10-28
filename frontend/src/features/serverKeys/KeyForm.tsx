@@ -4,13 +4,13 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
-import { API_KINDS, addServerKey, type ApiKind } from "./serverKeysApi";
+import BudgetFields from "./BudgetFields";
+import { API_KINDS, addServerKey, budgetOf, type ApiKind } from "./serverKeysApi";
 import Field from "../../ui/forms/Field";
-import OptionLabel from "../../ui/forms/OptionLabel";
 
 /**
- * Add a server key. The key field is write-only: the form clears it once sent, and the
- * server stores it only if the provider lists models with it.
+ * Add a server key with its monthly budget. The key field is write-only: the form clears it
+ * once sent, and the server stores it only if the provider lists models with it.
  */
 export default function KeyForm({ onAdded }: { onAdded: () => void }) {
   const { t } = useTranslation();
@@ -18,8 +18,7 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
   const [routeId, setRouteId] = useState("");
   const [api, setApi] = useState<ApiKind>("openai");
   const [baseUrl, setBaseUrl] = useState("");
-  const [trialAllowed, setTrialAllowed] = useState(false);
-  const [hostPaysAllowed, setHostPaysAllowed] = useState(false);
+  const [budget, setBudget] = useState({ calls: "", tokens: "" });
   const [apiKey, setApiKey] = useState("");
   const compatible = api === "openai_compatible";
 
@@ -32,8 +31,9 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
         const sent = apiKey;
         setApiKey("");
         submit(async () => {
-          await addServerKey({ routeId, api, baseUrl: compatible ? baseUrl : null, trialAllowed, hostPaysAllowed, apiKey: sent });
+          await addServerKey({ routeId, api, baseUrl: compatible ? baseUrl : null, ...budgetOf(budget), apiKey: sent });
           setRouteId("");
+          setBudget({ calls: "", tokens: "" });
           onAdded();
         });
       }}
@@ -68,15 +68,7 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
           <input {...control} className={FORM_CONTROL_CLASS} type="password" required minLength={8} autoComplete="new-password" value={apiKey} onChange={(event) => { setApiKey(event.target.value); }} />
         )}
       </Field>
-      <OptionLabel>
-        <input type="checkbox" checked={trialAllowed} onChange={(event) => { setTrialAllowed(event.target.checked); }} />
-        {t("serverKeys.allowTrials")}
-      </OptionLabel>
-      <OptionLabel>
-        <input type="checkbox" checked={hostPaysAllowed} onChange={(event) => { setHostPaysAllowed(event.target.checked); }} />
-        {t("serverKeys.allowHostPays")}
-      </OptionLabel>
-      {hostPaysAllowed ? <p className={FORM_HELP_TEXT_CLASS}>{t("serverKeys.hostPaysHelp")}</p> : null}
+      <BudgetFields value={budget} onChange={setBudget} />
       <p className={FORM_HELP_TEXT_CLASS}>{t("serverKeys.keyHelp")}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting"}>

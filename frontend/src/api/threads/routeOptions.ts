@@ -92,8 +92,6 @@ export interface RouteOption {
   readonly capabilities: readonly ResolvedCapability[];
   readonly fits: readonly TurnFit[];
   readonly runsEveryTurn: boolean;
-  /** A server route whose key lets a Thread's host pay for other participants' turns (ADR-0023). */
-  readonly hostPaysAllowed: boolean;
 }
 
 export interface RouteOptionListing {
@@ -144,7 +142,6 @@ function decodeRouteOption(option: JsonObject): RouteOption {
       };
     }),
     runsEveryTurn: readBoolean(option, "runs_every_turn"),
-    hostPaysAllowed: readBoolean(option, "host_pays_allowed"),
   };
 }
 

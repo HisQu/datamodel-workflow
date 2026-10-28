@@ -5,8 +5,8 @@ import { routeChoicesOf } from "../../threads/hosting/routeChoices";
  * How far the guided connector setup got (onboarding.md OB-1, OB-2), derived from facts the
  * server already reports and never stored: the server address, the person's PC connectors, their
  * presence and their latest capability reports. One function, so the guide, the connect button
- * and the glow never disagree. A "DMW server" host a key-use grant paired is not a PC and never
- * counts (ADR-0023, PR-1).
+ * and the glow never disagree. A person's "DMW server" host is not a PC and never counts
+ * (ADR-0023, PR-1).
  *
  * A route is usable by the rule the route picker uses (`routeChoicesOf`), so the guide calls a PC
  * ready exactly when the picker would offer one of its routes.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.threads.server_keys.records import MongoGrantRecords, MongoServerKeyRecords
+from dmw.threads.server_keys.records import MongoServerHostRecords, MongoServerKeyRecords
 from dmw.threads.server_keys.service import ServerKeys
 
 if TYPE_CHECKING:
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.kernel.secret_vault import VaultOpening
     from dmw.threads.module import ThreadsModule
-    from dmw.threads.server_keys.ports import ServerHostAccounts
+    from dmw.threads.server_keys.ports import ServerHostAccounts, ServerKeyUsers
 
 
 def build_server_keys(  # noqa: PLR0913 - every collaborator by keyword
@@ -25,6 +25,7 @@ def build_server_keys(  # noqa: PLR0913 - every collaborator by keyword
     vault: VaultOpening,
     threads: ThreadsModule,
     accounts: ServerHostAccounts,
+    users: ServerKeyUsers,
     server_version: str,
     now: Callable[[], datetime],
 ) -> ServerKeys:
@@ -32,11 +33,12 @@ def build_server_keys(  # noqa: PLR0913 - every collaborator by keyword
     may run on them (R2). No I/O."""
     keys = ServerKeys(
         MongoServerKeyRecords(connection),
-        MongoGrantRecords(connection),
+        MongoServerHostRecords(connection),
         settings,
         vault=vault,
         threads=threads,
         accounts=accounts,
+        users=users,
         server_version=server_version,
         now=now,
     )

@@ -1,5 +1,5 @@
-"""Server keys' ports: the records of keys and grants, and what server hosts need of module
-A, both filled in by the composition root (§4.3)."""
+"""Server keys' ports: the records of keys and server hosts, and what server hosts need of
+module A, all filled in by the composition root (§4.3)."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ if TYPE_CHECKING:
     import uuid
     from datetime import datetime
 
-    from dmw.kernel.ids import ConnectorId, UserId
-    from dmw.threads.server_keys.grants import Budget, GrantEvent, Reservation, Settlement
-    from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
+    from dmw.kernel.ids import ConnectorId, ProjectId, UserId
+    from dmw.threads.server_keys.budgets import Budget, Reservation, Settlement
+    from dmw.threads.server_keys.model import ServerHostRecord, ServerKey
 
 
 class ServerKeyRecords(Protocol):
@@ -31,10 +31,9 @@ class ServerKeyRecords(Protocol):
         """Newest first."""
         ...
 
-    async def change_flags(
-        self, key: ServerKey, *, trial_allowed: bool, host_pays_allowed: bool
-    ) -> bool:
-        """False if the key is not active now."""
+    async def change_budget(self, key: ServerKey, budget: Budget) -> ServerKey | None:
+        """The new budget on the revision read, if the key is still active; `None` if it
+        changed since."""
         ...
 
     async def revoke(self, key: ServerKey, now: datetime) -> bool:
@@ -42,64 +41,45 @@ class ServerKeyRecords(Protocol):
         it was read in; false otherwise."""
         ...
 
-
-class GrantRecords(Protocol):
-    """Grants of server keys: one open grant per user, which the store itself keeps."""
-
-    async def ensure_indexes(self) -> None: ...
-
-    async def insert(self, grant: ServerKeyGrant) -> bool:
-        """True if written; false if its ID is taken, or the user has an open grant."""
-        ...
-
-    async def find(self, grant_id: uuid.UUID) -> ServerKeyGrant | None: ...
-
-    async def open_of_user(self, user_id: uuid.UUID) -> ServerKeyGrant | None:
-        """The user's grant that is not revoked, if any."""
-        ...
-
-    async def open_pool(self) -> ServerKeyGrant | None: ...
-
-    async def of_connector(self, connector_id: uuid.UUID) -> ServerKeyGrant | None: ...
-
-    async def list_all(self) -> list[ServerKeyGrant]:
-        """Newest first."""
-        ...
-
-    async def list_open(self) -> list[ServerKeyGrant]:
-        """Grants not revoked, oldest first."""
-        ...
-
-    async def transition(
-        self, grant: ServerKeyGrant, event: GrantEvent, now: datetime
-    ) -> ServerKeyGrant | None:
-        """Move along the grant machine on the revision read; `None` if it changed since."""
-        ...
-
-    async def change_terms(
-        self,
-        grant: ServerKeyGrant,
-        *,
-        routes: list[str] | None,
-        budget: Budget,
-        expires_at: datetime | None,
-        now: datetime,
-    ) -> ServerKeyGrant | None:
-        """New terms on the revision read; `None` if it changed since."""
-        ...
-
-    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
-        """Reserve `calls` within the budget, in one conditional update; a later period
-        starts its counters first, and a period never moves back. Only on the revision read,
-        whose terms the caller checked: `GRANT_CHANGED` once the grant changed or counts a
-        later period than `period`, whatever its budget. Of two turns wanting the last
-        calls, one gets them, the other `OVER_BUDGET`."""
+    async def reserve(self, key: ServerKey, period: str, calls: int) -> Reservation:
+        """Reserve `calls` within the key's budget, in one conditional update; a later period
+        starts its counters first, and a period never moves back. Only on the revision read:
+        `KEY_CHANGED` once the key changed or counts a later period than `period`, whatever
+        its budget. Of two turns wanting the last calls, one gets them, the other
+        `OVER_BUDGET`."""
         ...
 
     async def settle(
-        self, grant_id: uuid.UUID, *, reserved_calls: int, settlement: Settlement
+        self, key_id: uuid.UUID, *, reserved_calls: int, settlement: Settlement
     ) -> None:
         """Release a turn's reservation and count what it is charged."""
+        ...
+
+
+class ServerHostRecords(Protocol):
+    """Server hosts: at most one per person, which the store itself keeps."""
+
+    async def ensure_indexes(self) -> None: ...
+
+    async def insert(self, host: ServerHostRecord) -> bool:
+        """True if written; false if the person has a server host already."""
+        ...
+
+    async def of_connector(self, connector_id: uuid.UUID) -> ServerHostRecord | None: ...
+
+    async def list_all(self) -> list[ServerHostRecord]:
+        """Oldest first."""
+        ...
+
+
+class ServerKeyUsers(Protocol):
+    """Who may run agent turns on the server's keys: module A's answer from the projects'
+    rule `server_key_groups` (MA-C4)."""
+
+    async def may_use(self, user_id: UserId, project_id: ProjectId) -> bool: ...
+
+    async def everyone(self) -> frozenset[UserId]:
+        """Everyone who may use the keys in at least one project: who gets a server host."""
         ...
 
 
@@ -109,11 +89,6 @@ class ServerHostAccounts(Protocol):
     ) -> ConnectorId:
         """Pair a connector device for `user_id` with this Ed25519 public key (base64url),
         as if the user had approved its pairing. Raises `DmwError` as pairing does."""
-        ...
-
-    async def revoke_server_host(self, connector_id: ConnectorId, *, revoked_by: UserId) -> None:
-        """Revoke the server host's connector for the account administrator `revoked_by`;
-        the hub then closes its connection."""
         ...
 
     def authentication_message(self, connector_id: ConnectorId, nonce: str) -> bytes:

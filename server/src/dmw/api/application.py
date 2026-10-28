@@ -233,13 +233,15 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )
-            # Server hosts run turns on administrator-held keys (ADR-0023, provisional).
+            # Server hosts run turns on administrator-held keys for the people each
+            # project's rule names (ADR-0023, MA-C4; provisional).
             server_keys = build_server_keys(
                 connection,
                 settings.threads.server_keys,
                 vault=vault,
                 threads=threads,
                 accounts=AccountsServerHostAccounts(accounts),
+                users=accounts.server_key_users,
                 server_version=version(DISTRIBUTION_NAME),
                 now=clock.now,
             )

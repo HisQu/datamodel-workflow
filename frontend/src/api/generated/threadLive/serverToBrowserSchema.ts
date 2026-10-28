@@ -1008,12 +1008,6 @@ export const serverToBrowserSchema: object = {
       "title": "OutputKind",
       "type": "string"
     },
-    "PayerKind": {
-      "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).",
-      "enum": ["own", "host", "pool"],
-      "title": "PayerKind",
-      "type": "string"
-    },
     "PersonalInstructionFile": {
       "properties": {
         "bytes": {"minimum": 0, "title": "Bytes", "type": "integer"},
@@ -1826,12 +1820,6 @@ export const serverToBrowserSchema: object = {
           "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$",
           "title": "History Preamble",
           "type": "string"
-        },
-        "host_pays_server_keys": {
-          "default": false,
-          "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).",
-          "title": "Host Pays Server Keys",
-          "type": "boolean"
         },
         "permission_profile": {
           "description": "A profile name on the host's PC (connector.md CN-8).",
@@ -3081,26 +3069,22 @@ export const serverToBrowserSchema: object = {
       "type": "object"
     },
     "UsagePayer": {
+      "description": "Whose use of a server key a turn counts as: the sender pays (ADR-0023, MA-C4).",
       "properties": {
-        "grant_id": {
+        "key_id": {
+          "description": "The server key whose budget it counts on.",
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Grant Id",
+          "title": "Key Id",
           "type": "string"
         },
-        "kind": {"$ref": "#/$defs/PayerKind"},
         "user_id": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {"type": "null"}
-          ],
-          "description": "The user whose grant paid; `null` for the pool.",
-          "title": "User Id"
+          "description": "The user who caused the turn, a member of a group the project names for the keys.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "User Id",
+          "type": "string"
         }
       },
-      "required": ["kind", "user_id", "grant_id"],
+      "required": ["user_id", "key_id"],
       "title": "UsagePayer",
       "type": "object"
     },
@@ -3170,7 +3154,7 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."
+          "description": "Server keys: whose use it counts as, on which key. Absent on a connector, where the\nPC's owner pays."
         },
         "provider": {
           "anyOf": [

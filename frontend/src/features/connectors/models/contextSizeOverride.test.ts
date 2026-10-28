@@ -11,7 +11,6 @@ function option(capabilities: readonly ResolvedCapability[], extra: Partial<Rout
     capabilities,
     fits: [],
     runsEveryTurn: true,
-    hostPaysAllowed: false,
     ...extra,
   };
 }

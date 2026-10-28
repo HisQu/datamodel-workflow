@@ -50,7 +50,7 @@ export interface Connector {
 /** A connector as the list shows it: with its presence and latest capability report. */
 export interface ListedConnector extends Connector {
   readonly status: ConnectorStatus;
-  /** The "DMW server" host a key-use grant paired (ADR-0023, PR-1), not a PC: it runs only granted server keys. */
+  /** A person's "DMW server" host (ADR-0023, PR-1), not a PC: it runs only on the server's keys, for the people a project names. */
   readonly hostedByServer: boolean;
 }
 

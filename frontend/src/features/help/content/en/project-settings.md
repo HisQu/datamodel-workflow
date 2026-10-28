@@ -31,7 +31,11 @@ The rules say:
 - which role new members join with;
 - who may merge their own change, per kind of change and role;
 - whether personal skills may be used in shared Threads;
-- whether the project publishes to ResearchSpace.
+- whether the project publishes to ResearchSpace;
+- which groups may use the server's API keys here ([Server keys](/help/server-keys));
+- whether DMW merges its own system changes here, such as the move to a new release of its
+  process ontology. Off, the change waits for the project's curators, and no Thread starts
+  in the project until they merge it.
 
 Each rule shows who changed it last, when and why. **Edit…** makes them editable; saving
 needs a reason.
