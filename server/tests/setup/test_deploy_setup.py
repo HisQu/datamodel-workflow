@@ -118,6 +118,20 @@ def test_check_refuses_a_shell_variable_that_would_override_the_checked_address(
     assert _check(tmp_path) == 1
 
 
+def test_check_refuses_an_inherited_folder_other_than_the_checked_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checked, other = tmp_path / "a", tmp_path / "b"
+    assert _configure(checked, "--behind-proxy", WEB_ADDRESS) == 0
+    assert _configure(other, "--behind-proxy", WEB_ADDRESS) == 0
+    monkeypatch.setenv("DEPLOY_DIRECTORY", str(checked / "." / "server" / ".."))
+    assert _check(checked) == 0
+
+    # Compose would mount the other installation's secrets.
+    monkeypatch.setenv("DEPLOY_DIRECTORY", str(other))
+    assert _check(checked) == 1
+
+
 def test_the_front_is_one_choice(tmp_path: Path) -> None:
     assert _configure(tmp_path) == 2
     assert _configure(tmp_path, "admin@example.org", "--behind-proxy", WEB_ADDRESS) == 2

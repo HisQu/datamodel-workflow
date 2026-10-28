@@ -220,12 +220,15 @@ def _host_problems(installation: Installation) -> list[str]:  # noqa: PLR0912 - 
     ):
         problems.append(f"DEPLOY_WEB_ADDRESS: {problem}")
     # Compose prefers the shell's variables to deploy.env's, so a checked value must be the one
-    # it uses. DEPLOY_DIRECTORY names the folder, as the comparison below checks.
+    # it uses. DEPLOY_DIRECTORY is a path: any spelling of the checked folder will do.
     problems += [
         f"the environment's {name} overrides deploy.env's; unset it"
         for name, value in variables.items()
         if name != "DEPLOY_DIRECTORY" and os.environ.get(name, value) != value
     ]
+    inherited_directory = os.environ.get("DEPLOY_DIRECTORY")
+    if inherited_directory and Path(inherited_directory).resolve() != installation.directory:
+        problems.append("the environment's DEPLOY_DIRECTORY names another folder; unset it")
     if Path(variables["DEPLOY_DIRECTORY"]).resolve() != installation.directory.resolve():
         problems.append("deploy.env's DEPLOY_DIRECTORY names another folder")
     origin = installation.origin()
