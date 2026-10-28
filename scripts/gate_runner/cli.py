@@ -25,6 +25,7 @@ from .common import (
     OUTCOME_REPORT,
     ROOT,
     TRACKED_FILES,
+    VISIBLE_IDS_RECIPE,
     GateError,
     capture,
     run,
@@ -266,6 +267,10 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             if skipped:
                 message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
                 raise GateError(message)
+            if not arguments.tests:
+                # After the server tests' stack is gone: it starts a MongoDB of its own.
+                with phases.phase(VISIBLE_IDS_RECIPE) as phase:
+                    run([tool("just"), VISIBLE_IDS_RECIPE], checkout, phase=phase)
         finally:
             remove_tree(temporary)
 
@@ -382,6 +387,11 @@ def plan(  # noqa: PLR0913
         "if the MongoDB stack dies or Docker kills a container for memory"
     )
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
+    if not arguments.tests:
+        steps.append(
+            f"then just {VISIBLE_IDS_RECIPE}: the main pages headless on a fictional world, its "
+            "own disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline"
+        )
     steps.extend(f"exclude {name}: {reason}" for name, reason in exclusions.items())
     labels = ", ".join(f"{key}={value}" for key, value in gate_run.labels.items())
     steps.append(f"label every container, volume and network with {labels}")
