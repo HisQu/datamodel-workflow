@@ -185,7 +185,7 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
     assert (factoid, RDF.type, fco.Factoid) in graph
     assert graph.value(factoid, fco.hasSource) == regest_node
     positions = sorted(
-        (int(graph.value(s, OA.start)), int(graph.value(s, OA.end)))
+        (int(str(graph.value(s, OA.start))), int(str(graph.value(s, OA.end))))
         for target in graph.objects(factoid, OA.hasTarget)
         for s in graph.objects(target, OA.hasSelector)
         if graph.value(s, OA.start) is not None
