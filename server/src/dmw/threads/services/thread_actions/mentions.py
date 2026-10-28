@@ -9,13 +9,13 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-from dmw.threads.domain.entries import EntryMention, ToolMention
+from dmw.threads.domain.message_entries import EntryMention, ToolMention
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.kernel.ids import ProjectId
-    from dmw.threads.domain.entries import Mention
+    from dmw.threads.domain.message_entries import Mention
     from dmw.threads.services.dependencies import ServiceContext
 
 

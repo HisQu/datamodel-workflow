@@ -14,13 +14,9 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.answering import own_messages
-from dmw.threads.domain.entries import (
-    HumanInputPayload,
-    HumanStepRequestedPayload,
-    MessagePayload,
-    user_author,
-)
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
 from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.protocol.turns import (
@@ -64,7 +60,8 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.domain.entries import Mention, ThreadEntry
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.message_entries import Mention
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.preparation.turn_builder import TurnPlan

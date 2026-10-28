@@ -59,9 +59,7 @@ from dmw.threads.domain.capability_basis import (
 from dmw.threads.domain.entries import (
     ChangeSetReviewAnswer,
     CorrectionBase,
-    EntryMention,
     KeptInputChange,
-    Mention,
     MergeAcknowledgementAnswer,
     OutcomeNoticePayload,
     ReleaseAnswer,
@@ -74,6 +72,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.message_entries import EntryMention, Mention
 from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
     PERSON_PLACEMENT_EVENTS,

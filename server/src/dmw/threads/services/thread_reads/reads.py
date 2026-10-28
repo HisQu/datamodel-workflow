@@ -13,7 +13,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.answering import waiting_for_sender
-from dmw.threads.domain.entries import MessagePayload, UserAuthor
+from dmw.threads.domain.entries import UserAuthor
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolCallPayload,

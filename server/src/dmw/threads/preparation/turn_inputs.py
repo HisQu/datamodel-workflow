@@ -23,7 +23,8 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepInput, MessagePayload
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepInput
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
     OutputKind,

@@ -8,7 +8,8 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.kernel.events import EventBus
-from dmw.threads.domain.entries import MessagePayload, user_author
+from dmw.threads.domain.entries import user_author
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.live.messages import ServerToBrowserMessage

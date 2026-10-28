@@ -38,11 +38,8 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.project import fitted_name
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.domain.entries import (
-    HumanInputPayload,
-    HumanStepRequestedPayload,
-    MessagePayload,
-)
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     TurnFinishedPayload,

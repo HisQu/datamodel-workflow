@@ -14,10 +14,6 @@ from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBo
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
-    ForkBody,
-    ForkPointBody,
-    ForkPreviewBody,
-    ForkRequestBody,
     HumanInputBody,
     PostMessageBody,
     RequestTurnBody,
@@ -32,6 +28,12 @@ from dmw.api.routes.threads.dependencies import (
     THREAD_RESPONSES,
     THREAD_WRITE_RESPONSES,
     Caller,
+)
+from dmw.api.routes.threads.fork_bodies import (
+    ForkBody,
+    ForkPointBody,
+    ForkPreviewBody,
+    ForkRequestBody,
 )
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId

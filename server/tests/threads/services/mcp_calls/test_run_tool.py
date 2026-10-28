@@ -22,7 +22,7 @@ from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from dmw.threads.domain.entries import ToolMention
+from dmw.threads.domain.message_entries import ToolMention
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,

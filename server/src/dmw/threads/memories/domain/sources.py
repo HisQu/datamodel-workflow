@@ -6,7 +6,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
+from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 
 if TYPE_CHECKING:

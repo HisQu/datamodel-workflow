@@ -18,7 +18,6 @@ from dmw.threads.domain.entries import (
     HostingChangedPayload,
     HumanInputPayload,
     HumanStepRequestedPayload,
-    MessagePayload,
     OutcomeNoticePayload,
     ProblemPayload,
     SettingsChangedPayload,
@@ -34,6 +33,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadEvent,
     ThreadState,
 )
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.path_progress import WorkflowProgress
 from dmw.threads.domain.path_rules import (
     FoldHeader,

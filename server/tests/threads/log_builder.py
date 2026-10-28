@@ -36,7 +36,6 @@ from dmw.threads.domain.entries import (
     HumanStepInput,
     HumanStepRequestedPayload,
     KeptInputChange,
-    MessagePayload,
     ProblemConcern,
     ProblemPayload,
     RetainedStep,
@@ -47,6 +46,7 @@ from dmw.threads.domain.entries import (
     WorkflowEventPayload,
     user_author,
 )
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import (
     ChangeSetResult,

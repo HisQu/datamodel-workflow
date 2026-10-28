@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.api.routes.threads.bodies import ForkPreviewBody, ThreadBody
+from dmw.api.routes.threads.bodies import ThreadBody
+from dmw.api.routes.threads.fork_bodies import ForkPreviewBody
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ForkRequest
 from dmw.threads.domain.entries import ForkOriginPayload, KeptInputChange

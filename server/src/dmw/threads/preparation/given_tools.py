@@ -21,7 +21,7 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
-from dmw.threads.domain.entries import MessagePayload, ToolMention
+from dmw.threads.domain.message_entries import MessagePayload, ToolMention
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

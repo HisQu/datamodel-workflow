@@ -11,7 +11,8 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.threads.domain.entries import MessagePayload, user_author
+from dmw.threads.domain.entries import user_author
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
 

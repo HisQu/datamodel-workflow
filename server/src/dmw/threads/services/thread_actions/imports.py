@@ -33,12 +33,12 @@ from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
-    MessagePayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
     WorkflowEventPayload,
 )
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.recording_mapping import (
     VERSION_REFERENCE,
