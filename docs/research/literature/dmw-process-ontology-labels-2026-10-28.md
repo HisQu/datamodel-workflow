@@ -49,7 +49,13 @@ takes a PAV or SKOS term.
 
 ## The table
 
-`std` = the label is the standard's own term; `plain` = a plain DMW label.
+`std` = the label is the standard's own term; `adapted` = DMW wording built on a standard's
+term, which the standard does not issue as a label; `plain` = a plain DMW label. German
+labels are translations: none of the cited standards issues German labels (Sol review
+round 1). For `Workflow`, `WorkflowStep` and `versionOf`, the cited PURLs could not be
+fetched; term and meaning were verified in the CWL specification, the wfdesc OWL source
+(<https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl>) and the DCMI terms page
+(<https://www.dublincore.org/specifications/dublin-core/dcmi-terms/#http://purl.org/dc/terms/isVersionOf>).
 
 ### Annotation properties of the file
 
@@ -57,7 +63,7 @@ takes a PAV or SKOS term.
 |---|---|---|---|---|
 | `abstract` | none found | not written by the exporter | vom Exporter nicht geschrieben | plain |
 | `reservedFor` | none found | reserved for | vorgesehen für | plain |
-| `literalType` | RDF "datatype" ([Datatypes](https://www.w3.org/TR/rdf11-concepts/#section-Datatypes)) | literal datatype | Literal-Datentyp | std, **changed** from "literal value type" |
+| `literalType` | RDF "datatype" ([Datatypes](https://www.w3.org/TR/rdf11-concepts/#section-Datatypes)) | literal datatype | Literal-Datentyp | adapted (RDF defines "datatype", not this annotation), **changed** from "literal value type" |
 | `valueType` | none found; not `schema:additionalType` (scope note) | value type | Werttyp | plain |
 
 ### Items, versions and their kinds
@@ -92,7 +98,7 @@ takes a PAV or SKOS term.
 | Term | Standard source | Label en | Label de | |
 |---|---|---|---|---|
 | `Role` | parent [prov:Role](https://www.w3.org/TR/prov-o/#Role), which names any role | project data role | Projektdatenrolle | plain (V3) |
-| `Binding` | CWL `source` on a step input ([WorkflowStepInput](https://www.commonwl.org/v1.2/Workflow.html#WorkflowStepInput)) | input source | Eingabequelle | std (V23), **changed** from "input binding" |
+| `Binding` | CWL `source` on a step input ([WorkflowStepInput](https://www.commonwl.org/v1.2/Workflow.html#WorkflowStepInput)) | input source | Eingabequelle | adapted from CWL's `source` (Johannes's V23 decision), **changed** from "input binding" |
 | `Parameter` | [wfdesc:Parameter](http://purl.org/wf4ever/wfdesc#Parameter), [Bioschemas FormalParameter](https://bioschemas.org/types/FormalParameter), [p-plan:Variable](http://purl.org/net/p-plan#Variable) | input or output | Eingabe oder Ausgabe | plain (V1); see conflict 1 |
 | `TypeAlternative` | none found | type alternative | Typalternative | plain |
 | `StartMode` | none found | start mode | Startart | plain |
@@ -161,7 +167,7 @@ takes a PAV or SKOS term.
 | `usesTool` | none found | uses tool | verwendet Werkzeug | plain |
 | `usesSkill` | none found | uses skill | verwendet Skill | plain |
 | `usesBuiltInTool` | none found | uses built-in tool | verwendet eingebautes Werkzeug | plain |
-| `binds` | CWL `source` (as for `Binding`) | has input source | hat Eingabequelle | std, **changed** from "binds" |
+| `binds` | CWL `source` (as for `Binding`) | has input source | hat Eingabequelle | adapted from CWL's `source`, **changed** from "binds" |
 | `bindsItem` | none found | selects item | wählt Element | plain, **changed** from "binds item" (R7/R8 proposal, mapping table) |
 | `bindsRole` | none found | selects project data role | wählt Projektdatenrolle | plain, **changed** from "binds role" (R7/R8 proposal) |
 | `bindsWorkflow` | none found | binds library Workflow | bindet Bibliotheks-Workflow | plain |
