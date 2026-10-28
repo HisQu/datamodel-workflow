@@ -254,8 +254,14 @@ first two on to agents:
 
 - `SSL_CERT_FILE`: a bundle of the public roots **and** the CA, never the CA alone, which
   would replace the roots and cut agents off from their providers ("invalid peer certificate:
-  UnknownIssuer"). On Windows: `cat "C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt"
-  caddy-root.crt > bundle.pem`. Codex and Python (the seed loaders) read it.
+  UnknownIssuer"). Codex and Python (the seed loaders) read it. In PowerShell:
+
+  ```powershell
+  Get-Content "C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt", "caddy-root.crt" |
+      Set-Content -Encoding ascii bundle.pem
+  ```
+
+  In a POSIX shell: `cat <public roots> caddy-root.crt > bundle.pem`.
 - `NODE_EXTRA_CA_CERTS`: the CA alone; Node adds it to its roots (the connector, Claude Code).
 - `GIT_SSL_CAINFO`: the bundle, for workspace sync and the seed loaders' pushes.
 
