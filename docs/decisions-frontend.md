@@ -2050,6 +2050,15 @@ example, a Thread with its views is a wide or full-width category. The orchestra
 option c.
 On the two widths (reading about 770 px, wide about 1020 px) he said "Feels too narrow". So the
 orchestrator's widths are to be widened, not only the categories.
+**The orchestrator's revised proposal (28 Oct, for his review with the F84 pass).** Width follows
+the content, in three categories chosen by what a page shows, never page by page:
+- form (settings, profile, account): about 1150 px;
+- list (the indexes of projects, sources, Workflows and Threads): about 1280 px;
+- workspace (a Thread with its views, the Workflow graph, Documents with the split, the Data model):
+  full width.
+
+Running text keeps a comfortable line length inside the frame. It is still one frame and one
+check. P-H is in the UI consistency package's scope.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#width-follows-the-content-ui-components-sorted-by-meaning-f80)
 
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
