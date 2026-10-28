@@ -5,6 +5,8 @@
     "preferences": "Persönliche Einstellungen",
     "profile": "Profil und Konto"
   },
+  "back": "Zurück",
+  "backKey": "Zurück (Esc)",
   "closeSidebar": "Seitenleiste schließen",
   "column": {"hide": "{{column}} ausblenden", "show": "{{column}} einblenden"},
   "openSidebar": "Seitenleiste öffnen",
