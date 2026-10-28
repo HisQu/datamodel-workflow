@@ -1314,3 +1314,16 @@ On "The mockup is a rough sketch in neutral colours, not the app's real theme, t
 On "Personal preferences (F81). You already asked for compact option cards like Language and Theme on 28 Oct (F71), and that went to the orchestrator. This page shows it hasn't been built yet. My proposal:":
 
 > I think we shoudl wait for the next demo then, i want to review next time the workflows working mode too, want to actually use the tools and try thigns out myself, see if the annotations are properly working and viewed i nthe Documents,and that the regest viewer works with our DMW design, that we have also Competency questions created along the workflow way and so on, that the whole research workflow and datamodel flow works, for that i would like you to ask the orchestrator to make one pass on  the next demo design end to end itself, like a mockup pass to see if everything is properly conencting and working out, and makign sense, being critically assessing the design functionings for the target workflow, and also bring up problems with me with proposals so we can get that done before i see the next demo myself
+
+## "Set up on this PC" does nothing (F85)
+
+With a screenshot of the claude-code card (Not installed; Clickpath pc2 and pc1: Not installed; **Set up on this PC**; "The PC's own page says how to install it."):
+
+> one more note before you send it all off clickign the set up claude code button still doesnt work so there is some incomplete like fundamental flaw in the design we have for that
+
+Asked before that:
+
+> Audits of stuff are done with SOL agents right?
+> and Computer Use stuff with Terra right?
+>
+> (hope you are not going outside boudns of the Lords Commands)

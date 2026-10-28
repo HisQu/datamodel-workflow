@@ -2097,6 +2097,32 @@ proposals, so they are fixed before his review.
 
 **Passed on.** Yes, 28 Oct, with F78 to F83 and the principles P-A to P-G.
 
+## F85 · "Set up on this PC" does nothing: a fundamental flaw in the connect design
+
+**His finding (28 Oct).** Clicking **Set up on this PC** on the Claude Code card still doesn't work:
+"there is some incomplete like fundamental flaw in the design we have for that".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#set-up-on-this-pc-does-nothing-f85)
+**What the code does.**
+- The button is a link to `dmw-connector://agents`
+  (`frontend/src/features/connectors/providers/ProviderCards.tsx:86`,
+  `connectorLinks.ts:8`).
+- Only the DMW Connector tray app answers that link. It registers the scheme through Tauri's deep
+  link (`connector/packaging/tray/src-tauri/tauri.conf.json:26`).
+- The code says it plainly: "Without the app installed, the browser does nothing with them."
+- The demo's connectors run from the command line, paired by `scripts/demo/pc.mjs`, so no tray app
+  is installed and the link goes nowhere.
+- The page can't tell whether the app exists. It shows no fallback and no message, and the server
+  offers no installer to download ("This server offers no connector download yet").
+**The principle it breaks:** P-B, an action that can't work must not look like one. A button must
+lead somewhere, or say why it can't.
+**Companion's observation, input for the orchestrator:**
+- The server already has a live connection to each connector and knows which PCs are online.
+- Common apps (Zoom, Slack, Teams) try the app link and, when nothing opens, offer the download
+  or another way.
+- How DMW should do it is the orchestrator's design.
+
+**Passed on.** Yes, 28 Oct, as an addendum to the F78 to F84 batch.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
