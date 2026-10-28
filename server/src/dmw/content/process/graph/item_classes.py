@@ -54,6 +54,7 @@ STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
     "agent": DMWP.term("AgentStepDefinition"),
     "human": DMWP.term("HumanStepDefinition"),
     "tool": DMWP.term("ToolStepDefinition"),
+    "talk": DMWP.term("TalkStepDefinition"),
 }
 """The class of each step definition's `kind`: the class a step version is."""
 

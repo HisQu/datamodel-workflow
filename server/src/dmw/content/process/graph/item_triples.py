@@ -53,8 +53,10 @@ from dmw.content.process.steps import (
     ChangeSetOutput,
     HumanStepDefinition,
     InstanceDataOutput,
+    SessionMode,
     StepContent,
 )
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import (
     BuiltinToolRef,
     CorpusProposalTarget,
@@ -112,6 +114,12 @@ STEP_ROLES: Final[Mapping[WorkflowRole, Iri]] = {
     WorkflowRole.INPUT: DMWP.term("InputStep"),
 }
 """Whether a workflow step is in the main pipeline or prepares an input (V22)."""
+
+SESSION_MODES: Final[Mapping[SessionMode, Iri]] = {
+    SessionMode.THREAD: DMWP.term("ThreadSession"),
+    SessionMode.ISOLATED: DMWP.term("IsolatedSession"),
+}
+"""Which agent session an agent step runs in (W-3); a talk resumes it (F105)."""
 
 
 class _Triples:
@@ -328,6 +336,7 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
     match definition:
         case AgentStepDefinition():
             _pin(triples, subject, "usesPrompt", definition.prompt, iris)
+            triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
             for use in definition.skills:
                 _pin(triples, subject, "usesSkill", use.skill, iris)
             for tool in definition.tools.item_tools:
@@ -346,8 +355,12 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
             if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
                 # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
                 triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+            if isinstance(response, ReviewOutputResponse) and response.talk is not None:
+                _pin(triples, subject, "offersTalk", response.talk, iris)
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
+        case TalkStepDefinition():
+            _pin(triples, subject, "usesPrompt", definition.prompt, iris)
 
 
 def _tool_step(

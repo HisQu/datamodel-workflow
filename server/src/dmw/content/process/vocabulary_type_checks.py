@@ -7,12 +7,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.process.definition_context import DefinitionProblem, pinned
-from dmw.content.process.graph.vocabulary import DMWP
-from dmw.content.process.steps import (
-    AgentStepDefinition,
-    HumanStepDefinition,
-    StepContent,
-)
+from dmw.content.process.graph.item_classes import STEP_KIND_CLASSES
+from dmw.content.process.steps import StepContent
 from dmw.content.process.vocabulary_types import STEP_CLASS, WORKFLOW_CLASS, type_problem
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -20,7 +16,6 @@ from dmw.content.project.item_kinds import ProjectItemKind
 if TYPE_CHECKING:
     from dmw.content.process.definition_context import DefinitionContext
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.steps import StepDefinition
     from dmw.kernel.ids import ItemId
 
 
@@ -33,21 +28,13 @@ def vocabulary_problems(
             problems.extend(_type_problems(content.types, path, {WORKFLOW_CLASS}, context))
             problems.extend(_derivation_problems(content, path, context, item_id))
         case StepContent(definition=definition):
-            accepted = {STEP_CLASS, DMWP.term(_kind_class(definition)).value}
+            accepted = {STEP_CLASS, STEP_KIND_CLASSES[definition.kind].value}
             problems.extend(
                 _type_problems(definition.types, f"{path}.definition", accepted, context)
             )
         case _:
             pass
     return problems
-
-
-def _kind_class(definition: StepDefinition) -> str:
-    if isinstance(definition, AgentStepDefinition):
-        return "AgentStepDefinition"
-    if isinstance(definition, HumanStepDefinition):
-        return "HumanStepDefinition"
-    return "ToolStepDefinition"
 
 
 def _type_problems(

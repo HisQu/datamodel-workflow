@@ -15,6 +15,9 @@ already says, so its bytes and version stay as they are (as with P-18):
 - **Tool parameters** (P-2): one input per parameter of the pinned tool, of its
   parameter type's base (`datatypes/base_types.py`). Its default is the step's value, else
   the tool's default; it is required only when it has neither.
+- **Talk steps** (F105): `changes`, what the review changed in the reviewed output, and
+  `request`, the person's request, both text. A talk step gives no output of its own: its
+  run is a run of the reviewed agent step.
 - **Outputs**: the step's parts (W-6), or a tool step's tool outputs and `result` when it
   proposes, each with every type it may give; a change set names the item classes it may
   hold.
@@ -61,6 +64,11 @@ from dmw.content.process.steps import (
     HumanStepDefinition,
     OutputPartName,
 )
+from dmw.content.process.talk_steps import (
+    TALK_CHANGES_PLACEHOLDER,
+    TALK_REQUEST_PLACEHOLDER,
+    TalkStepDefinition,
+)
 from dmw.content.process.tool_steps import (
     CorpusProposalTarget,
     ProposalTarget,
@@ -98,6 +106,9 @@ class InputTarget(StrEnum):
     """The tool parameter of its name (P-2)."""
     BINDING = "binding"
     """A Thread binding its selectors read: the subject, the corpus or the source version."""
+    TALK = "talk"
+    """A talk step's placeholder of its name: the review's changes or the person's request
+    (F105)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +151,8 @@ def input_target(
     when `None`."""
     if declaration.name in definition.slots():
         return InputTarget.SLOT
+    if isinstance(definition, TalkStepDefinition):
+        return InputTarget.TALK
     if isinstance(definition, ToolStepDefinition) and not takes_only_bindings(declaration, types):
         return InputTarget.PARAMETER
     return InputTarget.BINDING
@@ -185,6 +198,8 @@ _BINDINGS: Final = (
 def derived_inputs(
     definition: StepDefinition, tool: ToolInterface | None
 ) -> tuple[InputDeclaration, ...]:
+    if isinstance(definition, TalkStepDefinition):
+        return _TALK_INPUTS
     slots = definition.slots()
     parameters = {} if tool is None else dict(tool.parameters)
     taken = {*slots, *parameters}
@@ -347,6 +362,25 @@ def _free_name(name: str, taken: set[str]) -> str:
         free = None if candidate in taken else candidate
         number += 1
     return free
+
+
+_TALK_INPUTS: Final = (
+    InputDeclaration(
+        name=TALK_CHANGES_PLACEHOLDER,
+        accepts=(TypeRef.of_base(BaseType.STRING),),
+        required=True,
+        label="Changes",
+        description="What the review changed in the reviewed output.",
+    ),
+    InputDeclaration(
+        name=TALK_REQUEST_PLACEHOLDER,
+        accepts=(TypeRef.of_base(BaseType.STRING),),
+        required=True,
+        label="Request",
+        description="What the person asks the agent to do.",
+    ),
+)
+"""A talk step's inputs: the review gives the changes, the person the request (F105)."""
 
 
 def _binding(name: str, accepts: tuple[TypeRef, ...], description: str) -> InputDeclaration:

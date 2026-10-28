@@ -1,10 +1,11 @@
-"""Steps: one generic step format, `dmw-step/2`, with three kinds (W-3, W-6, W-9 to W-11,
-processes.md P-1, P-9).
+"""Steps: one generic step format, `dmw-step/2`, with four kinds (W-3, W-6, W-9 to W-11,
+processes.md P-1, P-9, F105).
 
 An agent step pins its prompt and its skills, fills each placeholder from a selector or an
 input, and declares its tools, output, session, compaction and capability requirements. A
 human step shows instructions and its inputs and asks for a response. A tool step
-(`tool_steps.py`) runs one pinned tool on frozen inputs. NER-like annotation and OPA-like
+(`tool_steps.py`) runs one pinned tool on frozen inputs. A talk step (`talk_steps.py`) frames
+a person's follow-up to the agent of a reviewed step. NER-like annotation and OPA-like
 proposal are configurations of the same format, with no step-specific code.
 
 `dmw-step/1` files are read as `/2` (`definition_files.py`): no skills, no item tools, the
@@ -56,6 +57,7 @@ from dmw.content.process.step_responses import (
     ReviewOutputResponse,
     WorkspaceFileResponse,
 )
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import ProjectTypes
@@ -354,14 +356,15 @@ class HumanStepDefinition(DefinitionModel):
 
 
 type StepDefinition = Annotated[
-    AgentStepDefinition | HumanStepDefinition | ToolStepDefinition, Field(discriminator="kind")
+    AgentStepDefinition | HumanStepDefinition | ToolStepDefinition | TalkStepDefinition,
+    Field(discriminator="kind"),
 ]
 
 
 class StepContent(DefinitionModel):
     """A step item: its definition, told apart from other item kinds by `kind: "step"`.
-    The file holds the definition's fields, whose own `kind` is `agent`, `human` or
-    `tool`."""
+    The file holds the definition's fields, whose own `kind` is `agent`, `human`, `tool`
+    or `talk`."""
 
     kind: Literal["step"]
     definition: StepDefinition

@@ -6,7 +6,7 @@ words their codes in each language and decides none of them.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Literal, Self
+from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -17,6 +17,7 @@ from dmw.content.public.process import (
     InputDeclaration,
     OutputDeclaration,
     PlannedInput,
+    StepKind,
     StepPlan,
     TypeLineage,
     TypeRef,
@@ -183,7 +184,7 @@ class AskedInputBody(PlannedInputBody):
 class StepPlanBody(Body):
     step_key: str
     name: str
-    step_kind: Literal["agent", "human", "tool"]
+    step_kind: StepKind
     ready: bool = Field(description="It can run now: it waits for no step and lacks nothing.")
     waits_for: list[str] = Field(
         description="The earlier steps that fill its pending inputs when they run, in order."

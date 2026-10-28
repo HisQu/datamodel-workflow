@@ -13,5 +13,7 @@ export function stepKindOf(node: GraphNode): StepKind | null {
       return "agent";
     case "human":
       return "person";
+    case "talk": // offered by a review step, never placed in a Workflow (F105)
+      return null;
   }
 }

@@ -13734,7 +13734,14 @@
         "properties": {
           "comment": {"$ref": "#/components/schemas/CommentRule"},
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
-          "kind": {"const": "review_output", "title": "Kind", "type": "string"}
+          "kind": {"const": "review_output", "title": "Kind", "type": "string"},
+          "talk": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Talk"
+          }
         },
         "required": ["kind", "input", "comment"],
         "title": "ReviewOutputResponse",
@@ -15483,7 +15490,7 @@
       },
       "StepContent": {
         "additionalProperties": false,
-        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent`, `human` or\n`tool`.",
+        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent`, `human`, `tool`\nor `talk`.",
         "properties": {
           "definition": {"$ref": "#/components/schemas/StepDefinition"},
           "kind": {"const": "step", "title": "Kind", "type": "string"}
@@ -15497,6 +15504,7 @@
           "mapping": {
             "agent": "#/components/schemas/AgentStepDefinition",
             "human": "#/components/schemas/HumanStepDefinition",
+            "talk": "#/components/schemas/TalkStepDefinition",
             "tool": "#/components/schemas/ToolStepDefinition"
           },
           "propertyName": "kind"
@@ -15504,8 +15512,13 @@
         "oneOf": [
           {"$ref": "#/components/schemas/AgentStepDefinition"},
           {"$ref": "#/components/schemas/HumanStepDefinition"},
-          {"$ref": "#/components/schemas/ToolStepDefinition"}
+          {"$ref": "#/components/schemas/ToolStepDefinition"},
+          {"$ref": "#/components/schemas/TalkStepDefinition"}
         ]
+      },
+      "StepKind": {
+        "enum": ["agent", "human", "tool", "talk"],
+        "type": "string"
       },
       "StepLimits": {
         "additionalProperties": false,
@@ -15556,11 +15569,7 @@
             "type": "array"
           },
           "reference": {"title": "Reference", "type": "string"},
-          "step_kind": {
-            "enum": ["agent", "human", "tool"],
-            "title": "Step Kind",
-            "type": "string"
-          }
+          "step_kind": {"$ref": "#/components/schemas/StepKind"}
         },
         "required": [
           "reference",
@@ -15622,11 +15631,7 @@
             "type": "array"
           },
           "step_key": {"title": "Step Key", "type": "string"},
-          "step_kind": {
-            "enum": ["agent", "human", "tool"],
-            "title": "Step Kind",
-            "type": "string"
-          },
+          "step_kind": {"$ref": "#/components/schemas/StepKind"},
           "waits_for": {
             "description": "The earlier steps that fill its pending inputs when they run, in order.",
             "items": {"type": "string"},
@@ -15925,6 +15930,61 @@
         },
         "required": ["text", "language"],
         "title": "TaggedTextBody",
+        "type": "object"
+      },
+      "TalkStepDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "declared_inputs": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/InputDeclaration"},
+                "maxItems": 60,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Declared Inputs"
+          },
+          "declared_outputs": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/OutputDeclaration"},
+                "maxItems": 50,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Declared Outputs"
+          },
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "kind": {"const": "talk", "title": "Kind", "type": "string"},
+          "lifecycle": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemLifecycle"},
+              {"type": "null"}
+            ]
+          },
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "prompt": {"title": "Prompt", "type": "string"},
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Types"
+          }
+        },
+        "required": ["kind", "name", "description", "prompt"],
+        "title": "TalkStepDefinition",
         "type": "object"
       },
       "TermAlignmentBody": {

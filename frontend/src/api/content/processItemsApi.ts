@@ -43,7 +43,7 @@ export type ProcessItem =
   | { readonly kind: "artifact"; readonly artifact: ArtifactSummary }
   | { readonly kind: "other"; readonly item: NamedItem };
 
-export const STEP_KINDS = enumMembers<StepKind>({ agent: true, human: true, tool: true });
+export const STEP_KINDS = enumMembers<StepKind>({ agent: true, human: true, tool: true, talk: true });
 const ROLES = enumMembers<WorkflowStepRole>({ main: true, input: true });
 const STARTS = enumMembers<WorkflowStepStart>({ automatic: true, on_request: true });
 

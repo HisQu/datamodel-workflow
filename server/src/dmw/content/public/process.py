@@ -52,6 +52,7 @@ from dmw.content.process.declarations.fitting import (
 from dmw.content.process.declarations.input_sources import (
     AskedInput,
     PlannedInput,
+    StepKind,
     StepPlan,
     StepValues,
     WiringFacts,
@@ -365,6 +366,7 @@ __all__ = [
     "StepContent",
     "StepDeclarations",
     "StepDefinition",
+    "StepKind",
     "StepLimits",
     "StepPlan",
     "StepStart",

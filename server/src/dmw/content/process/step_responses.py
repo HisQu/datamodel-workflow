@@ -13,6 +13,7 @@ from dmw.content.process.definition_values import (
     DefinitionModel,
     ItemName,
     KeyName,
+    VersionRefText,
     is_unset,
 )
 
@@ -50,6 +51,10 @@ class ReviewOutputResponse(DefinitionModel):
     kind: Literal["review_output"]
     input: KeyName
     comment: CommentRule
+    talk: Annotated[VersionRefText | None, Field(exclude_if=is_unset)] = None
+    """A talk step (`talk_steps.py`), pinned: while the review waits, the person may send
+    their changes and a request to the agent that made the reviewed output, in its own
+    session (F105). `None` offers no talk."""
 
 
 FileSuffix = Annotated[str, StringConstraints(pattern=r"^\.[a-z0-9]{1,10}$")]

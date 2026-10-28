@@ -12848,6 +12848,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review_output";
+            /** Talk */
+            talk?: string | null;
         };
         /** ReviewRequestBody */
         ReviewRequestBody: {
@@ -13899,8 +13901,8 @@ export interface components {
         /**
          * StepContent
          * @description A step item: its definition, told apart from other item kinds by `kind: "step"`.
-         *     The file holds the definition's fields, whose own `kind` is `agent`, `human` or
-         *     `tool`.
+         *     The file holds the definition's fields, whose own `kind` is `agent`, `human`, `tool`
+         *     or `talk`.
          */
         StepContent: {
             definition: components["schemas"]["StepDefinition"];
@@ -13910,7 +13912,9 @@ export interface components {
              */
             kind: "step";
         };
-        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"];
+        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"] | components["schemas"]["TalkStepDefinition"];
+        /** @enum {string} */
+        StepKind: "agent" | "human" | "tool" | "talk";
         /** StepLimits */
         StepLimits: {
             /** Maximum Tool Rounds */
@@ -13944,11 +13948,7 @@ export interface components {
             outputs: components["schemas"]["DeclaredOutputBody"][];
             /** Reference */
             reference: string;
-            /**
-             * Step Kind
-             * @enum {string}
-             */
-            step_kind: "agent" | "human" | "tool";
+            step_kind: components["schemas"]["StepKind"];
         };
         /**
          * StepOutputPayload
@@ -13996,11 +13996,7 @@ export interface components {
             reasons: components["schemas"]["DisabledReasonBody"][];
             /** Step Key */
             step_key: string;
-            /**
-             * Step Kind
-             * @enum {string}
-             */
-            step_kind: "agent" | "human" | "tool";
+            step_kind: components["schemas"]["StepKind"];
             /**
              * Waits For
              * @description The earlier steps that fill its pending inputs when they run, in order.
@@ -14180,6 +14176,26 @@ export interface components {
             language: string | null;
             /** Text */
             text: string;
+        };
+        /** TalkStepDefinition */
+        TalkStepDefinition: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Description */
+            description: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "talk";
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
+            name: components["schemas"]["ItemName"];
+            /** Prompt */
+            prompt: string;
+            /** Types */
+            types?: string[] | null;
         };
         /** TermAlignmentBody */
         TermAlignmentBody: {
