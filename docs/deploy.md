@@ -208,8 +208,24 @@ stops with exit code 2. Containers restart by themselves after a crash or a rebo
 
 ## D-11 · Dry run on a PC (28 Oct 2026)
 
-Filled in from the dry run of this setup on a Windows PC with Docker Desktop, with Caddy's
-own CA (`just deploy-configure localhost internal --https-port 18443 ...`).
+This setup ran on a Windows PC with Docker Desktop (16 CPUs, 33 GB for Docker), with Caddy's
+own CA on `https://localhost:18443`, at commit `3e5172743`:
+
+| Step | Result |
+|---|---|
+| `deploy-up` | all five containers healthy after 41 s (images cached; a first build takes minutes) |
+| `deploy-check` | passes, the server's loader inside the image included |
+| First administrator, `/setup` | created over https |
+| `seed-rg-full` | the RG library, all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
+| First search after the load | 41 s while mongot builds its index; then 0.1 s per search |
+| Connector | paired over https, `ready` over wss, project workspaces fetched over `/git/` |
+| One Codex turn in a new Thread | answered in 6 s |
+
+Memory at its highest, with RG loaded and searched: mongo 861 MB, server 760 MB, mongot
+567 MB, Caddy and web about 20 MB each; about 2.2 GB in all, well under the limits.
+
+**After loading RG, run one search** (any word, in the app's search) before people arrive, so
+nobody waits for mongot's first index build.
 
 ## D-12 · Rehearse a deploy on a PC
 
