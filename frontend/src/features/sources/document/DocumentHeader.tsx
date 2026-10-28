@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useTabTitle } from "../../../shell/workspace";
 import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -19,6 +20,7 @@ interface DocumentHeaderProps {
 /** Title and actions of a document page; shown whether or not the document has loaded. */
 export default function DocumentHeader({ reference, documentKey, segmentFocused, onStartThread }: DocumentHeaderProps) {
   const { t } = useTranslation();
+  useTabTitle(documentKey);
 
   return (
     <header className="px-4 pt-4 sm:px-0">

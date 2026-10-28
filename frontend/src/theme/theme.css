@@ -6,6 +6,7 @@
 
 @import "./base/tokens.css";
 @import "./base/layout.css";
+@import "./base/workspace-tabs.css";
 @import "./base/buttons.css";
 @import "./base/overlays.css";
 @import "./base/controls.css";

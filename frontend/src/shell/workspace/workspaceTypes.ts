@@ -1,8 +1,8 @@
 /**
- * The workspace owner's public contract (web-app.md WA-10, built provisionally, awaiting
- * acceptance). One owner places every page: features ask it to open a route, and never
- * render another app route beside their own or write layout state. The address codec, the
- * frame bridge and the width rules stay private to `shell/workspace/`.
+ * The workspace owner's public contract (web-app.md WA-10, F90; built provisionally,
+ * awaiting acceptance). One owner places every page: features ask it to open a route, and
+ * never render another app route beside their own or write layout state. The tab layout,
+ * its library and the window's history stay private to `shell/workspace/`.
  */
 
 /**
@@ -12,39 +12,31 @@
  */
 export type AppPath = string;
 
-/** The two panes: `main` is the address and shows on the left (L), `side` is the split's second pane (R). */
-export type PaneId = "main" | "side";
+/** A work tab: one page with its own address and history, in a group of tabs (F90). */
+export type TabId = string;
 
 /**
- * Where `open` puts a route: `active` replaces the pane the call comes from; `beside`
- * replaces the other pane, or, with the split closed, asks once "Open in split view?".
+ * Where `open` puts a route: `active` replaces the calling tab's page, as a link does;
+ * `newTab` opens a tab beside it in its group; `beside` opens it in the neighbouring group,
+ * creating one to the right if there is none. A route already open there is focused.
  */
-export type Placement = "active" | "beside";
+export type Placement = "active" | "newTab" | "beside";
 
 export interface OpenOptions {
   readonly placement: Placement;
 }
 
-/** The split view's commands. They never ask: `open` replaces the other pane or creates it. */
-export interface SplitCommands {
-  /** Whether a second pane is open. */
-  readonly isOpen: boolean;
-  /** Shows `route` in the pane other than the caller's, opening the split if it is closed. */
-  readonly open: (route: AppPath) => void;
-  /** Closes the second pane; the main pane stays. */
-  readonly close: () => void;
-  /** Exchanges the two panes' routes. */
-  readonly swap: () => void;
-}
-
 export interface Workspace {
-  /** The pane the calling component renders in. */
-  readonly pane: PaneId;
-  /** The pane last worked in: the one a click on a section replaces. */
-  readonly activePane: PaneId;
-  /** Opens `route`; `placement` defaults to `active`. Replacing a pane with an unsaved draft asks through the draft guard. */
+  /** The tab the calling component renders in; outside the tabs, the active one. */
+  readonly tab: TabId;
+  /** Whether the calling tab is the one worked in: only it answers window-wide keys. */
+  readonly isActive: boolean;
+  /** Opens `route`; `placement` defaults to `active`. Leaving an unsaved draft asks through its tab's draft guard. */
   readonly open: (route: AppPath, options?: OpenOptions) => void;
-  readonly split: SplitCommands;
+  /** Closes the calling tab, after its draft guard; the last tab gives way to the Threads inbox. */
+  readonly close: () => void;
+  /** Names the calling tab after its page; `null` goes back to the section's name. Pages use `useTabTitle`. */
+  readonly setTitle: (title: string | null) => void;
 }
 
 export interface PaneQueryOptions {
@@ -52,10 +44,7 @@ export interface PaneQueryOptions {
   readonly replace?: boolean;
 }
 
-/**
- * A page's own query, as `useSearchParams` gives it, without the workspace's layout. The
- * setter changes only the page's query; the owner merges it with the layout in one step.
- */
+/** A page's own query, as `useSearchParams` gives it. */
 export type PaneQuery = readonly [
   query: URLSearchParams,
   setQuery: (next: URLSearchParams | Readonly<Record<string, string>>, options?: PaneQueryOptions) => void,

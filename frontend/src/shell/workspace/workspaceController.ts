@@ -1,0 +1,411 @@
+import { createPath, NavigationType, type DataRouter, type Location, type Path } from "react-router";
+import { readThread } from "../../api/threads/threadsApi";
+import { ROUTE_PATTERNS } from "../../shared/routing/appPaths";
+import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
+import { sectionOfPath } from "../appSections";
+import { subjectRoute, translateLegacyLink } from "./legacyLinks";
+import {
+  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedTo, newestTab,
+  oneGroupShown, restoredLayout, selectTab, showBeside, tabById, tabPlace, tabShowing, tabsOf, titled,
+  type TabLayoutModel,
+} from "./tabs/tabLayout";
+import { pathnameOf } from "./workspaceAddress";
+import type { AppPath, Placement, TabId, Workspace } from "./workspaceTypes";
+import type { Action as LayoutAction, TabNode } from "flexlayout-react";
+
+/** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
+export interface WorkspaceWindow {
+  readonly router: DataRouter;
+  /** Whether `path` is a workspace page, not one of the window's own (signing in, help). */
+  readonly isWorkspacePath: (path: AppPath) => boolean;
+}
+
+/** What the window's chrome and the tabs read: the tab worked in, where it is, and what is open. */
+export interface WorkspaceSnapshot {
+  readonly activeTab: TabId;
+  readonly activeLocation: Path;
+  /** The active tab's matched routes, whose `handle` names the page's help (WA-6) and more. */
+  readonly activeMatches: readonly { readonly route: { readonly id: string }; readonly handle: unknown }[];
+  readonly openRoutes: readonly AppPath[];
+  /** The open tabs' names, which the narrow screen's tab list shows. */
+  readonly tabNames: readonly string[];
+}
+
+/** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped. */
+export type CloseGuard = (close: () => void) => void;
+
+/** The window history entry's state: which tab the entry belongs to (F87, Back across tabs). */
+interface WindowEntryState {
+  readonly dmwTab: TabId;
+}
+
+const START_PAGE: AppPath = ROUTE_PATTERNS.threads;
+const SAVE_DELAY_MS = 400;
+
+function entryTabOf(location: Location): TabId | null {
+  const state = location.state as Partial<WindowEntryState> | null;
+  return typeof state?.dmwTab === "string" ? state.dmwTab : null;
+}
+
+/** A tab router's matched routes, as `useMatches` gives them in a page. */
+function matchesOf(router: DataRouter | undefined): WorkspaceSnapshot["activeMatches"] {
+  return router?.state.matches.map(({ route }) => ({ route: { id: route.id }, handle: route.handle as unknown })) ?? [];
+}
+
+function pathParts(path: AppPath): Path {
+  const url = new URL(path, "http://app.invalid");
+  return { pathname: url.pathname, search: url.search, hash: url.hash };
+}
+
+/**
+ * The workspace owner (WA-10, F90; built provisionally, awaiting acceptance). It places every
+ * page in a tab, and is the one place where the tab layout, the tabs' own routers and the
+ * window's history meet:
+ * - each mounted tab has a memory router; what it shows is written back to its tab;
+ * - the window's address is the active tab's route, and every move inside a tab or to another
+ *   tab is one entry in the window's history, so Back returns to exactly the previous place;
+ * - the layout is saved per person in this browser, and restored on start.
+ */
+export class WorkspaceController {
+  readonly model: TabLayoutModel;
+  private readonly routers = new Map<TabId, DataRouter>();
+  private readonly guards = new Map<TabId, CloseGuard>();
+  private readonly listeners = new Set<() => void>();
+  /** The window history entry last written or followed: what the address shows. */
+  private shown: { readonly tab: TabId; readonly path: AppPath } | null = null;
+  private snapshot: WorkspaceSnapshot;
+  private narrow = false;
+  private attached = false;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The second route of an old split or `beside` link, opened beside once on start. */
+  private pendingSide: AppPath | { readonly subjectOfThread: string } | null = null;
+
+  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string) {
+    const { pathname, search, hash } = browser.router.state.location;
+    const legacy = translateLegacyLink({ pathname, search, hash });
+    const start = legacy?.main ?? createPath({ pathname, search, hash });
+    if (legacy?.kind === "pair" && legacy.side !== null) this.pendingSide = legacy.side;
+    if (legacy?.kind === "subjectOfThread") this.pendingSide = { subjectOfThread: legacy.threadId };
+
+    const restored = restoredLayout(this.readSaved());
+    this.model = restored ?? freshLayout(start);
+    if (restored !== null) {
+      // A link opens its page as a tab in the restored layout; a tab already on it is focused.
+      const open = tabShowing(this.model, start);
+      if (open !== null) {
+        this.model.doAction(selectTab(open.getId()));
+      } else {
+        const added = addTabToActiveGroup(this.model, start);
+        if (added !== null) this.model.doAction(added.action);
+      }
+    }
+    this.snapshot = this.readSnapshot();
+  }
+
+  // ---- React's side: subscribe, read, attach -------------------------------------------
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  readonly getSnapshot = (): WorkspaceSnapshot => this.snapshot;
+
+  /** Starts following the layout and the window's history; the returned function stops it. */
+  attach(): () => void {
+    this.attached = true;
+    const onModel = () => { this.layoutChanged(); };
+    this.model.addChangeListener(onModel);
+    const stopWindow = this.browser.router.subscribe((state) => {
+      if (state.historyAction === NavigationType.Pop) this.followWindow(state.location);
+    });
+    const flush = () => { this.save(); };
+    window.addEventListener("pagehide", flush);
+    const tab = activeTab(this.model);
+    if (tab !== null) this.showInWindow(tab.getId(), this.routeOf(tab), true);
+    this.openPendingSide();
+    return () => {
+      this.attached = false;
+      this.model.removeChangeListener(onModel);
+      stopWindow();
+      window.removeEventListener("pagehide", flush);
+      this.save();
+    };
+  }
+
+  /** The `Workspace` a component in tab `tab` gets. */
+  workspaceOf(tab: TabId, isActive: boolean): Workspace {
+    return {
+      tab,
+      isActive,
+      open: (route, options) => { this.open(tab, route, options?.placement ?? "active"); },
+      close: () => { this.close(tab); },
+      setTitle: (title) => { this.setTitle(tab, title); },
+    };
+  }
+
+  // ---- The tabs' side -------------------------------------------------------------------
+
+  /** A tab's router is mounted: from now on, where it goes is the tab's route. */
+  mountTab(id: TabId, router: DataRouter): () => void {
+    this.routers.set(id, router);
+    let shownKey: string | null = null;
+    const report = () => {
+      const { location, historyAction, navigation } = router.state;
+      if (navigation.state !== "idle" || location.key === shownKey) return;
+      shownKey = location.key;
+      this.tabNavigated(id, createPath(location), historyAction);
+    };
+    const stop = router.subscribe(report);
+    report();
+    return () => {
+      stop();
+      if (this.routers.get(id) === router) this.routers.delete(id);
+    };
+  }
+
+  guardTab(id: TabId, guard: CloseGuard): () => void {
+    this.guards.set(id, guard);
+    return () => { if (this.guards.get(id) === guard) this.guards.delete(id); };
+  }
+
+  setTitle(id: TabId, title: string | null): void {
+    const tab = tabById(this.model, id);
+    const action = tab === null ? null : titled(tab, title);
+    if (action !== null) this.model.doAction(action);
+  }
+
+  /** The user's actions in the layout pass here first: a tab's × asks its draft guard, which never drops a draft. */
+  readonly intercept = (action: LayoutAction): LayoutAction | undefined => {
+    const closed = closedTabOf(action);
+    if (closed === null) return action;
+    this.close(closed);
+    return undefined;
+  };
+
+  // ---- Commands -------------------------------------------------------------------------
+
+  open(from: TabId, route: AppPath, placement: Placement): void {
+    if (!this.browser.isWorkspacePath(route)) {
+      void this.browser.router.navigate(route);
+      return;
+    }
+    const tab = tabById(this.model, from) ?? activeTab(this.model);
+    if (tab === null) return;
+    switch (placement) {
+      case "active":
+        this.navigateTab(tab, route, false);
+        break;
+      case "newTab": {
+        const added = addTabNextTo(this.model, tab, route);
+        if (added !== null) this.model.doAction(added.action);
+        break;
+      }
+      case "beside": {
+        const action = showBeside(this.model, tab, route);
+        if (action !== null) this.model.doAction(action);
+        break;
+      }
+    }
+  }
+
+  /** A section in the top bar (Q3): the newest tab of that section, or a new one; `newTab` always opens one. */
+  openSection(path: AppPath, newTab: boolean): void {
+    const section = sectionOfPath(pathnameOf(path));
+    const newest = newTab ? null : newestTab(this.model, (route) => sectionOfPath(pathnameOf(route)) === section);
+    if (newest !== null) {
+      this.model.doAction(selectTab(newest.getId()));
+      return;
+    }
+    const added = addTabToActiveGroup(this.model, path);
+    if (added !== null) this.model.doAction(added.action);
+  }
+
+  /** Every open tab in layout order, with its name: the page's title, or its route. */
+  listTabs(): readonly { readonly id: TabId; readonly name: string; readonly active: boolean }[] {
+    const active = activeTab(this.model);
+    return tabsOf(this.model).map((tab) => ({ id: tab.getId(), name: tab.getName(), active: tab === active }));
+  }
+
+  selectTab(id: TabId): void {
+    this.model.doAction(selectTab(id));
+  }
+
+  /** Closes `id` once its draft guard lets it go. */
+  close(id: TabId): void {
+    // The model's own actions don't pass `intercept`: this one closes it.
+    const remove = () => { this.model.doAction(deleteTab(id)); };
+    const guard = this.guards.get(id);
+    if (guard === undefined) remove();
+    else guard(remove);
+  }
+
+  /** The chrome's links and commands act on the active tab, as a link in it does; the window's own pages leave the workspace. */
+  navigateActive(path: AppPath, replace: boolean): void {
+    if (!this.browser.isWorkspacePath(path)) {
+      void this.browser.router.navigate(path, { replace });
+      return;
+    }
+    const tab = activeTab(this.model);
+    if (tab !== null) this.navigateTab(tab, path, replace);
+  }
+
+  /** Signing out: every tab's draft guard asks in turn, then `close` runs. */
+  requestCloseAll(close: () => void): void {
+    [...this.guards.values()].reduceRight<() => void>((next, guard) => () => { guard(next); }, close)();
+  }
+
+  setNarrow(narrow: boolean): void {
+    this.narrow = narrow;
+    this.showOneGroupWhenNarrow();
+  }
+
+  // ---- Private --------------------------------------------------------------------------
+
+  private navigateTab(tab: TabNode, path: AppPath, replace: boolean): void {
+    const router = this.routers.get(tab.getId());
+    if (router !== undefined) {
+      if (createPath(router.state.location) !== path) void router.navigate(path, { replace });
+    } else if (tabPlace(tab)?.route !== path) {
+      // Not mounted yet: it mounts on this route when it shows.
+      this.model.doAction(movedTo(tab, path));
+    }
+  }
+
+  private tabNavigated(id: TabId, path: AppPath, historyAction: NavigationType): void {
+    if (!this.browser.isWorkspacePath(path)) {
+      void this.browser.router.navigate(path);
+      return;
+    }
+    const tab = tabById(this.model, id);
+    if (tab === null) return;
+    // The window first: the layout change that follows then finds the address already there.
+    if (activeTab(this.model)?.getId() === id) this.showInWindow(id, path, historyAction !== NavigationType.Push);
+    if (tabPlace(tab)?.route !== path) this.model.doAction(movedTo(tab, path));
+    this.refresh();
+  }
+
+  private layoutChanged(): void {
+    if (tabsOf(this.model).length === 0) {
+      // Closing the last tab opens the start page, the Threads inbox.
+      queueMicrotask(() => {
+        const added = addTabToActiveGroup(this.model, START_PAGE);
+        if (added !== null && tabsOf(this.model).length === 0) this.model.doAction(added.action);
+      });
+      return;
+    }
+    // Another tab became the one worked in: one entry in the window's history.
+    const tab = activeTab(this.model);
+    if (tab !== null && tab.getId() !== this.shown?.tab) this.showInWindow(tab.getId(), this.routeOf(tab), false);
+    this.showOneGroupWhenNarrow();
+    this.refresh();
+    this.scheduleSave();
+  }
+
+  /** Back and Forward: the entry names its tab; that tab shows, on the entry's route. A closed tab opens again. */
+  private followWindow(location: Location): void {
+    const path = createPath(location);
+    if (!this.browser.isWorkspacePath(path)) return;
+    const tab = tabById(this.model, entryTabOf(location));
+    if (tab !== null) {
+      this.shown = { tab: tab.getId(), path };
+      if (activeTab(this.model) !== tab) this.model.doAction(selectTab(tab.getId()));
+      this.navigateTab(tab, path, true);
+      return;
+    }
+    const added = addTabToActiveGroup(this.model, path);
+    if (added === null) return;
+    this.shown = { tab: added.id, path };
+    this.model.doAction(added.action);
+    this.writeEntry(added.id, path, true);
+  }
+
+
+  private showInWindow(id: TabId, path: AppPath, replace: boolean): void {
+    if (this.shown?.tab === id && this.shown.path === path) return;
+    this.shown = { tab: id, path };
+    this.writeEntry(id, path, replace);
+  }
+
+  private writeEntry(id: TabId, path: AppPath, replace: boolean): void {
+    const state: WindowEntryState = { dmwTab: id };
+    void this.browser.router.navigate(path, { replace, state });
+  }
+
+  private routeOf(tab: TabNode): AppPath {
+    const router = this.routers.get(tab.getId());
+    return router === undefined ? tabPlace(tab)?.route ?? START_PAGE : createPath(router.state.location);
+  }
+
+  private showOneGroupWhenNarrow(): void {
+    const action = oneGroupShown(this.model, this.narrow);
+    if (action !== null) this.model.doAction(action);
+  }
+
+  private openPendingSide(): void {
+    const side = this.pendingSide;
+    this.pendingSide = null;
+    const from = activeTab(this.model);
+    if (side === null || from === null) return;
+    if (typeof side === "string") {
+      this.open(from.getId(), side, "beside");
+      return;
+    }
+    // The old `?beside=source` link: the Thread's subject, which only the server knows.
+    readThread(side.subjectOfThread).then(
+      (thread) => {
+        const route = subjectRoute(thread.bindings.subject);
+        if (route !== null && this.attached) this.open(from.getId(), route, "beside");
+      },
+      () => undefined,
+    );
+  }
+
+  private readSnapshot(): WorkspaceSnapshot {
+    const tab = activeTab(this.model);
+    const route = tab === null ? START_PAGE : this.routeOf(tab);
+    return {
+      activeTab: tab?.getId() ?? "",
+      activeLocation: pathParts(route),
+      activeMatches: matchesOf(tab === null ? undefined : this.routers.get(tab.getId())),
+      openRoutes: tabsOf(this.model).map((open) => tabPlace(open)?.route ?? START_PAGE),
+      tabNames: tabsOf(this.model).map((open) => open.getName()),
+    };
+  }
+
+  private refresh(): void {
+    const next = this.readSnapshot();
+    const current = this.snapshot;
+    if (
+      next.activeTab === current.activeTab &&
+      createPath(next.activeLocation) === createPath(current.activeLocation) &&
+      next.activeMatches.map(({ route }) => route.id).join() === current.activeMatches.map(({ route }) => route.id).join() &&
+      next.openRoutes.join("\n") === current.openRoutes.join("\n") &&
+      next.tabNames.join("\n") === current.tabNames.join("\n")
+    ) {
+      return;
+    }
+    this.snapshot = next;
+    for (const listener of this.listeners) listener();
+  }
+
+  private readSaved(): unknown {
+    const saved = readStoredString(this.storageKey);
+    try {
+      return saved === null ? null : JSON.parse(saved);
+    } catch {
+      return null;
+    }
+  }
+
+  private scheduleSave(): void {
+    if (this.saveTimer !== null) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => { this.save(); }, SAVE_DELAY_MS);
+  }
+
+  private save(): void {
+    if (this.saveTimer !== null) clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    writeStoredString(this.storageKey, JSON.stringify(this.model.toJson()));
+  }
+}

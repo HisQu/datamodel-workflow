@@ -6,7 +6,7 @@ import { listForks } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { useWorkspace } from "../../../shell/workspace";
+import { useTabTitle, useWorkspace } from "../../../shell/workspace";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -35,6 +35,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
   const { threadId, overview, viewerIsHost } = useThreadContext();
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
+  useTabTitle(overview.title);
 
   return (
     <header className="space-y-2">

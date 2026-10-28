@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { getItemVersion } from "../../api/content/itemsApi";
 import { useProjects } from "../../projects/projectContext";
+import { useTabTitle } from "../../shell/workspace";
 import { useLoad } from "../../shared/loading/useLoad";
 import CopyReference from "../../ui/content/CopyReference";
 import DiscussionPanel from "../discussion/DiscussionPanel";
@@ -27,6 +28,7 @@ export default function ItemPage() {
   const projectId = useProjects().selectedProjectId;
   const load = useCallback((signal: AbortSignal) => getItemVersion(itemReference, signal), [itemReference]);
   const { state, reload } = useLoad(load);
+  useTabTitle(state.status === "loaded" ? state.value.name : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const item = state.value;
   return (

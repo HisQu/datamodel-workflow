@@ -10,26 +10,31 @@
   "closeSidebar": "Seitenleiste schließen",
   "column": {"hide": "{{column}} ausblenden", "show": "{{column}} einblenden"},
   "openSidebar": "Seitenleiste öffnen",
-  "pane": {
-    "left": "(linke Seite)",
-    "right": "(rechte Seite)",
-    "showLeft": "Die linke Seite zeigen",
-    "showRight": "Die rechte Seite zeigen",
-    "toggle": "Welche Seite sichtbar ist"
-  },
   "sectionsNavigation": "Bereiche",
   "sidebar": "Seitenleiste",
-  "split": {
-    "close": "Die Seite daneben schließen",
-    "frameTitle": "Seite neben der Hauptseite",
-    "open": "Eine zweite Seite neben dieser öffnen",
-    "question": {
-      "beside": "Daneben öffnen",
-      "here": "Hier öffnen",
-      "title": "In geteilter Ansicht öffnen?"
+  "tabs": {
+    "activeGroup": "Die Gruppe, in der Sie arbeiten",
+    "close": "Schließen",
+    "closeAll": "Alle schließen",
+    "closeNamed": "{{name}} schließen",
+    "closeOthers": "Andere schließen",
+    "closeRight": "Tabs rechts davon schließen",
+    "count_one": "{{count}} Tab",
+    "count_other": "{{count}} Tabs",
+    "failed": "Diese Seite ließ sich nicht anzeigen.",
+    "maximize": "Ganzes Fenster füllen",
+    "more": "Weitere Tabs",
+    "moveGroup": "Diese Gruppe verschieben",
+    "page": {
+      "batch": "Lauf",
+      "importProposal": "Importvorschlag",
+      "item": "Element",
+      "problemReport": "Problem melden",
+      "review": "Prüfung"
     },
-    "resize": "Breite der beiden Seiten ändern",
-    "swap": "Die beiden Seiten tauschen",
-    "toggle": "Seite daneben"
+    "resize": "Größe der Gruppen ändern",
+    "restore": "Zurück zu den Gruppen",
+    "retry": "Erneut versuchen",
+    "split": "Teilen"
   }
 }
