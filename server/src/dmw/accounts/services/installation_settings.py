@@ -9,25 +9,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.installation_settings import (
     InstallationSettingName,
     InstallationSettingsRecord,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource
 from dmw.accounts.domain.values import checked_reason, invalid_value
-from dmw.accounts.persistence.settings_documents import (
-    InstallationSettingsDocument,
-    InstallationSettingsEvent,
-)
-from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.persistence.permission_events import PermissionEventRepository
+    from dmw.accounts.persistence.ports.history import PermissionEventRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.kernel.ids import UserId
 
 
 @final
@@ -38,7 +33,7 @@ class InstalledSettings:
 
     def __init__(
         self,
-        events: PermissionEventRepository,
+        events: PermissionEventRecords,
         clock: Clock,
         first_start: InstallationSettings,
     ) -> None:
@@ -48,7 +43,7 @@ class InstalledSettings:
 
     async def current(self) -> InstallationSettings:
         records = await self._events.installation_settings_records(limit=1)
-        return records[-1].settings.domain() if records else self._first_start
+        return records[-1].settings if records else self._first_start
 
     async def record_first_start(self) -> None:
         """Once: the configuration file's settings become the first record."""
@@ -67,13 +62,8 @@ class InstalledSettings:
         actor: UserId | None,
     ) -> None:
         await self._events.insert_installation_settings(
-            InstallationSettingsEvent(
-                id=PermissionEventId.generate().value,
-                actor=actor.value if actor is not None else None,
-                at=self._clock.now(),
-                settings=InstallationSettingsDocument.of(settings),
-                changed=sorted(changed),
-                reason=reason,
+            InstallationSettingsRecord(
+                settings=settings, changed=changed, reason=reason, actor=actor, at=self._clock.now()
             )
         )
 
@@ -88,7 +78,7 @@ class InstallationSettingsService:
         self,
         *,
         installed: InstalledSettings,
-        events: PermissionEventRepository,
+        events: PermissionEventRecords,
         access: AccessControl,
     ) -> None:
         self._installed = installed
@@ -100,16 +90,7 @@ class InstallationSettingsService:
     ) -> list[InstallationSettingsRecord]:
         """The newest `limit` records, oldest first; the last is in force."""
         await self._access.require(principal, Action.MANAGE_INSTALLATION, InstallationResource())
-        return [
-            InstallationSettingsRecord(
-                settings=record.settings.domain(),
-                changed=record.changed_settings(),
-                reason=record.reason,
-                actor=UserId(record.actor) if record.actor is not None else None,
-                at=record.at,
-            )
-            for record in await self._events.installation_settings_records(limit=limit)
-        ]
+        return await self._events.installation_settings_records(limit=limit)
 
     async def change(
         self, principal: Principal, settings: InstallationSettings, *, reason: str

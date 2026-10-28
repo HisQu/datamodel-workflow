@@ -1,2 +1,2 @@
-"""Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and
-exports, over the kernel's `DocumentCollection` port."""
+"""Knowledge data's app records: their ports (`ports.py`) and their MongoDB adapters
+(`*_mongo.py`, assembled by `mongo.py`) over the kernel's `DocumentCollection` port."""

@@ -352,7 +352,40 @@ type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["pymongo", "bson"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo", "dmw.kernel.persistence.mongo -> bson"]
+ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
+
+[[tool.importlinter.contracts]]
+id = "storage-behind-record-ports"
+name = "Only persistence adapters and composition roots use the Mongo driver or the kernel's Mongo helpers"
+type = "forbidden"
+source_modules = ["dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.seeding"]
+forbidden_modules = ["pymongo", "bson", "dmw.kernel.persistence", "dmw.kernel.secret_vault.stored"]
+allow_indirect_imports = true
+# Adapters and composition roots stay allowed. The rest is a ratchet baseline
+# (AGENTS.md, ratchet-baselines): it only shrinks.
+ignore_imports = [
+    # Persistence adapters.
+    "dmw.**.persistence.** -> dmw.kernel.persistence.**",
+    "dmw.**.persistence.** -> dmw.kernel.secret_vault.stored",
+    "dmw.content.search.mongo_corpus_search -> dmw.kernel.persistence.**",
+    "dmw.threads.server_keys.records -> dmw.kernel.persistence.**",
+    "dmw.threads.server_keys.records -> dmw.kernel.secret_vault.stored",
+    # Composition roots: they build the adapters from the connection.
+    "dmw.accounts.services.module -> dmw.kernel.persistence.ports",
+    "dmw.content.services.module -> dmw.kernel.persistence.ports",
+    "dmw.data.module -> dmw.kernel.persistence.ports",
+    "dmw.data.knowledge.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.server_keys.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.batches -> dmw.kernel.persistence.ports",
+    "dmw.threads.memories -> dmw.kernel.persistence.ports",
+    # MONGO-03: C's log, Thread and import records return InsertOutcome; phase 1 reshapes C.
+    "dmw.threads.services.thread_actions.imports -> dmw.kernel.persistence.documents",
+    "dmw.threads.services.thread_actions.thread_starts -> dmw.kernel.persistence.documents",
+    "dmw.threads.services.thread_log.log -> dmw.kernel.persistence.documents",
+    # C's memory records return InsertOutcome; with C's other families after phase 1.
+    "dmw.threads.memories.services.memories -> dmw.kernel.persistence.documents",
+]
 
 [[tool.importlinter.contracts]]
 id = "argon2-behind-password-hasher-port"

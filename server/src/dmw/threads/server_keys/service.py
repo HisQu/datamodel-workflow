@@ -17,8 +17,6 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, generate_uuid7
-from dmw.kernel.persistence.documents import InsertOutcome
-from dmw.kernel.secret_vault import StoredSealed
 from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_keys.device_keys import DeviceKey
 from dmw.threads.server_keys.grants import (
@@ -31,10 +29,10 @@ from dmw.threads.server_keys.grants import (
 )
 from dmw.threads.server_keys.gta_client import GtaCallError, GtaRoute
 from dmw.threads.server_keys.hosts import ServerKeyHosts
-from dmw.threads.server_keys.records import (
-    StoredGrant,
-    StoredServerKey,
-    StoredUsage,
+from dmw.threads.server_keys.model import (
+    GrantUsage,
+    ServerKey,
+    ServerKeyGrant,
     device_key_associated_data,
     server_key_associated_data,
 )
@@ -47,6 +45,7 @@ if TYPE_CHECKING:
     from pydantic import SecretStr
 
     from dmw.kernel.ids import UserId
+    from dmw.kernel.secret_vault import SealedSecret
 
 SERVER_HOST_LABEL: Final = "DMW server"
 
@@ -84,7 +83,7 @@ class ServerKeys(ServerKeyHosts):
 
     # ------------------------------------------------------------ keys
 
-    async def list_keys(self) -> list[StoredServerKey]:
+    async def list_keys(self) -> list[ServerKey]:
         return await self._keys.list_all()
 
     async def host_pays_routes(self, connector_id: ConnectorId) -> frozenset[str]:
@@ -109,7 +108,7 @@ class ServerKeys(ServerKeyHosts):
         trial_allowed: bool,
         host_pays_allowed: bool,
         api_key: SecretStr,
-    ) -> StoredServerKey:
+    ) -> ServerKey:
         """Store a key once GTA's model listing with it succeeded (PR-2)."""
         vault, _ = self._require()
         if await self._keys.active_by_route(route_id) is not None:
@@ -150,7 +149,7 @@ class ServerKeys(ServerKeyHosts):
             self._candidates.pop(route_id, None)
         key_id, now = generate_uuid7(), self._now()
         models, facts = listed_models_and_facts(route_id, discovered, now)
-        stored = StoredServerKey(
+        stored = ServerKey(
             key_id=key_id,
             route_id=route_id,
             api=api.value,
@@ -161,14 +160,14 @@ class ServerKeys(ServerKeyHosts):
             facts=facts,
             hint=secret[-4:],
             key_fingerprint=fingerprint,
-            sealed=StoredSealed.of(vault.seal(secret, server_key_associated_data(str(key_id)))),
+            sealed=vault.seal(secret, server_key_associated_data(str(key_id))),
             state=KeyState.ACTIVE,
             added_by=added_by.value,
             added_at=now,
             revoked_at=None,
         )
         del secret
-        if await self._keys.insert(stored) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._keys.insert(stored):
             raise DmwError(
                 ErrorCode.RESOURCE_ALREADY_EXISTS,
                 "An active server key has this route name.",
@@ -179,7 +178,7 @@ class ServerKeys(ServerKeyHosts):
 
     async def change_key(
         self, key_id: uuid.UUID, *, trial_allowed: bool, host_pays_allowed: bool
-    ) -> StoredServerKey:
+    ) -> ServerKey:
         """Whether trials may use the key, and whether its provider lets a host pay for
         others' turns (an administrator's reading of the terms; off by default)."""
         key = await self._keys.find(key_id)
@@ -195,7 +194,7 @@ class ServerKeys(ServerKeyHosts):
             raise _not_found(kind="server_key")
         return changed
 
-    async def revoke_key(self, key_id: uuid.UUID) -> StoredServerKey:
+    async def revoke_key(self, key_id: uuid.UUID) -> ServerKey:
         key = await self._keys.find(key_id)
         if key is None:
             raise _not_found(kind="server_key")
@@ -209,7 +208,7 @@ class ServerKeys(ServerKeyHosts):
 
     # ------------------------------------------------------------ grants
 
-    async def list_grants(self) -> list[StoredGrant]:
+    async def list_grants(self) -> list[ServerKeyGrant]:
         return await self._grants.list_all()
 
     async def issue_grant(
@@ -219,7 +218,7 @@ class ServerKeys(ServerKeyHosts):
         user_id: UserId | None,
         kind: GrantKind,
         terms: GrantTermsRequest,
-    ) -> StoredGrant:
+    ) -> ServerKeyGrant:
         """Grant a user key use and pair their server host; or open the pool, which names
         no user and pairs nothing."""
         vault, _ = self._require()
@@ -231,7 +230,7 @@ class ServerKeys(ServerKeyHosts):
             )
         terms = self._with_trial_defaults(kind, terms)
         connector_id: ConnectorId | None = None
-        sealed_device: StoredSealed | None = None
+        sealed_device: SealedSecret | None = None
         public_key: str | None = None
         if user_id is not None:
             device_key = DeviceKey.generate()
@@ -241,12 +240,12 @@ class ServerKeys(ServerKeyHosts):
                 label=SERVER_HOST_LABEL,
                 version=self._version,
             )
-            sealed_device = StoredSealed.of(
-                vault.seal(device_key.private, device_key_associated_data(str(connector_id)))
+            sealed_device = vault.seal(
+                device_key.private, device_key_associated_data(str(connector_id))
             )
             public_key = device_key.public
         now = self._now()
-        grant = StoredGrant(
+        grant = ServerKeyGrant(
             grant_id=generate_uuid7(),
             user_id=user_id.value if user_id is not None else None,
             kind=kind,
@@ -258,7 +257,7 @@ class ServerKeys(ServerKeyHosts):
             connector_id=connector_id.value if connector_id is not None else None,
             device_key=sealed_device,
             device_public_key=public_key,
-            usage=StoredUsage(
+            usage=GrantUsage(
                 period=budget_period(kind, now), used_calls=0, used_tokens=0, reserved_calls=0
             ),
             issued_by=issued_by.value,
@@ -266,7 +265,7 @@ class ServerKeys(ServerKeyHosts):
             updated_at=now,
             revision=1,
         )
-        if await self._grants.insert(grant) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._grants.insert(grant):
             if connector_id is not None:
                 await self._accounts.revoke_server_host(connector_id, revoked_by=issued_by)
             raise DmwError(
@@ -277,7 +276,7 @@ class ServerKeys(ServerKeyHosts):
         await self.sync_hosts()
         return grant
 
-    async def change_grant(self, grant_id: uuid.UUID, terms: GrantTermsRequest) -> StoredGrant:
+    async def change_grant(self, grant_id: uuid.UUID, terms: GrantTermsRequest) -> ServerKeyGrant:
         grant = await self._open_grant(grant_id)
         terms = self._with_trial_defaults(grant.kind, terms)
         changed = await self._grants.change_terms(
@@ -294,7 +293,7 @@ class ServerKeys(ServerKeyHosts):
 
     async def move_grant(
         self, grant_id: uuid.UUID, event: GrantEvent, *, actor: UserId
-    ) -> StoredGrant:
+    ) -> ServerKeyGrant:
         """Suspend, resume or revoke; revoking also revokes the user's server host."""
         grant = await self._open_grant(grant_id)
         moved = await self._grants.transition(grant, event, self._now())
@@ -307,7 +306,7 @@ class ServerKeys(ServerKeyHosts):
         await self.sync_hosts()
         return moved
 
-    async def _open_grant(self, grant_id: uuid.UUID) -> StoredGrant:
+    async def _open_grant(self, grant_id: uuid.UUID) -> ServerKeyGrant:
         grant = await self._grants.find(grant_id)
         if grant is None:
             raise _not_found(kind="server_key_grant")

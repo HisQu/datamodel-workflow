@@ -33,12 +33,11 @@ from dmw.accounts.services.shared_lookups import (
     not_found,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -53,7 +52,7 @@ class MemberService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
@@ -132,7 +131,7 @@ class MemberService:
             added_by=principal.user_id,
             added_at=self._clock.now(),
         )
-        if await self._storage.memberships.insert(membership) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.memberships.insert(membership):
             raise already_exists(
                 ResourceKindName.MEMBERSHIP, "This account is a member of the project already."
             )

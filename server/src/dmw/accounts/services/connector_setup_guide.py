@@ -12,7 +12,7 @@ if TYPE_CHECKING:
         ConnectorSetupGuideEvent,
     )
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock
 
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 class ConnectorSetupGuideService:
     __slots__ = ("_clock", "_users")
 
-    def __init__(self, *, users: UserRepository, clock: Clock) -> None:
+    def __init__(self, *, users: UserRecords, clock: Clock) -> None:
         self._users = users
         self._clock = clock
 

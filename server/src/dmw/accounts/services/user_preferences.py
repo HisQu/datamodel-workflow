@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING, final
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.preferences import UserPreferences, UserPreferencesChange
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
 
 
 @final
 class UserPreferencesService:
     __slots__ = ("_users",)
 
-    def __init__(self, *, users: UserRepository) -> None:
+    def __init__(self, *, users: UserRecords) -> None:
         self._users = users
 
     async def read(self, principal: Principal) -> UserPreferences:

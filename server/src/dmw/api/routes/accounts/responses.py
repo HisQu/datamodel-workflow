@@ -6,6 +6,7 @@ past its expiry shows as `expired` even before that is stored.
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -24,6 +25,7 @@ from dmw.accounts import (
 if TYPE_CHECKING:
     from dmw.accounts import (
         AcceptedInvitation,
+        AccountStateChange,
         AccountSuggestion,
         CuratorAssignment,
         Invitation,
@@ -62,6 +64,31 @@ class UserBody(ResponseBody):
             state=user.state,
             created_at=user.created_at,
             invited=user.invited,
+        )
+
+
+class AccountPermissionEvent(ResponseBody):
+    """An installation permission transition in the same append-only history."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    id: uuid.UUID = Field(alias="_id")
+    user_id: uuid.UUID
+    actor: uuid.UUID
+    at: datetime
+    previous_state: AccountState | None
+    state: AccountState
+    change: str = "account_state_changed"
+
+    @classmethod
+    def of(cls, change: AccountStateChange) -> AccountPermissionEvent:
+        return cls(
+            id=change.id.value,
+            user_id=change.user_id.value,
+            actor=change.actor.value,
+            at=change.at,
+            previous_state=change.previous_state,
+            state=change.state,
         )
 
 

@@ -18,7 +18,7 @@
    never assumed to fail.
 
 The report is bounded (`release_report_budget`): if the member entries and the most
-checks one run may hold cannot fit its stored size, the release is refused before any check
+checks one run may hold cannot fit its size bound, the release is refused before any check
 runs; a run asking for more checks than allowed runs none (`too_many_checks`). Either way the
 report says so in one `cannot_run` result, never a pass.
 

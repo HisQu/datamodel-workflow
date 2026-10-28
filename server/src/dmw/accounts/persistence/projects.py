@@ -12,13 +12,13 @@ from dmw.accounts.domain.identifiers import MembershipId
 from dmw.accounts.domain.projects import Membership, Project, ProjectRole
 from dmw.accounts.domain.values import ProjectName
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 PROJECTS_COLLECTION_NAME: Final = "accounts_projects"
 MEMBERSHIPS_COLLECTION_NAME: Final = "accounts_memberships"
@@ -93,7 +93,7 @@ class ProjectRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, project: Project) -> InsertOutcome:
+    async def insert(self, project: Project) -> bool:
         document = _ProjectDocument(
             id=project.id.value,
             name=project.name.text,
@@ -102,7 +102,7 @@ class ProjectRepository:
             installation_owned=project.installation_owned,
             starts_with_dmw_library=project.starts_with_dmw_library,
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def find_by_id(self, project_id: ProjectId) -> Project | None:
         document = await self._collection.find_one({"_id": project_id.value})
@@ -143,8 +143,8 @@ class MembershipRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, membership: Membership) -> InsertOutcome:
-        """`DUPLICATE_KEY` if the user is a member already."""
+    async def insert(self, membership: Membership) -> bool:
+        """True if written; false if the user is a member already."""
         document = _MembershipDocument(
             id=MembershipId.generate().value,
             project_id=membership.project_id.value,
@@ -153,7 +153,7 @@ class MembershipRepository:
             added_by=membership.added_by.value,
             added_at=membership.added_at,
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def find(self, project_id: ProjectId, user_id: UserId) -> Membership | None:
         document = await self._collection.find_one(
