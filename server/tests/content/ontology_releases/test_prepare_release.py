@@ -21,6 +21,7 @@ from dmw.content.public.project import (
     OntologyModuleContent,
     ProjectItemKind,
     ReleaseRecord,
+    ReplaceItem,
     ShapesContent,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -81,11 +82,11 @@ RECORD: Final = ReleaseRecord(thread_id="fictional-thread", model_version="ficti
 
 
 async def _merged(
-    content: ContentModule, *, expected: bool
+    content: ContentModule, *, expected: bool, project: ProjectId | None = None
 ) -> tuple[CollectionVersionRef, VersionRef, VersionRef]:
     """A merged version with the module, its shapes, one question and the target; the
     module's and the target's versions in it."""
-    project = ProjectId.generate()
+    project = project or ProjectId.generate()
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
         title="A fictional ontology to release",
@@ -205,3 +206,46 @@ async def test_a_version_whose_checks_fail_is_not_released(
         await _prepare(content_module, expected=False)
 
     assert refused.value.code is ErrorCode.ONTOLOGY_RELEASE_CHECKS_FAILED
+
+
+@pytest.mark.asyncio
+async def test_a_module_version_the_checked_version_does_not_hold_is_not_released(
+    content_module: ContentModule,
+) -> None:
+    # BA16-03: a step pinned to an earlier module version, at a later content version whose
+    # gate checked a different module.
+    content = content_module
+    project = ProjectId.generate()
+    _, old_module, target = await _merged(content, expected=True, project=project)
+    newer = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="The module, changed",
+        edits=[
+            ReplaceItem(
+                item_id=old_module.item_id,
+                content=OntologyModuleContent(
+                    kind="ontology_module",
+                    name="Core",
+                    turtle=MODULE + 'ex:Prior a owl:Class ; rdfs:label "Prior"@en .\n',
+                ),
+            )
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        newer.record.change_set_id, reviewed_head=newer.diff.head, actor=AUTHOR, reason="Next."
+    )
+    latest = await content.project_content.latest_version(project)
+
+    with pytest.raises(DmwError) as refused:
+        await content.ontology_releases.prepare(
+            version=latest,
+            module=old_module,
+            target=target,
+            documentation=b"<html/>",
+            record=RECORD,
+        )
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert refused.value.details["field"] == "module"

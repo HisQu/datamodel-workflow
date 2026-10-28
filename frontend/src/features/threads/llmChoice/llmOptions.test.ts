@@ -32,7 +32,7 @@ function pc(connectorId: string, label: string): ListedConnector {
 }
 
 function listing(options: readonly RouteOption[] = []): RouteOptionListing {
-  return { reportReceivedAt: null, overridesUsed: [], options, workspaceFileSteps: [], suggestedPermissionProfile: "standard" };
+  return { reportReceivedAt: null, overridesUsed: [], options, workspaceFileSteps: [], suggestedPermissionProfile: "standard", needsRoute: true };
 }
 
 const SMALL_SHORT: RouteOption = {
@@ -42,7 +42,7 @@ const SMALL_SHORT: RouteOption = {
   routeIdentity: "codex",
   capabilities: [],
   fits: [{ stepKey: "tag", requirements: [], gaps: [{ capability: "context_tokens", known: "no" }] }],
-  runsEveryTurn: false,
+  runsEveryTurn: false, dropsDefaultReplyTools: false,
 };
 
 describe("what the LLM picker offers (F106, Design C)", () => {
@@ -66,16 +66,6 @@ describe("what the LLM picker offers (F106, Design C)", () => {
 
     expect(small?.fit).toMatchObject({ kind: "lacks", gaps: [{ capability: "context_tokens", known: "no" }] });
     expect(api?.unavailableBecause).toBe("blocked");
-  });
-
-  // Spec: MEM-3 with Q-63: the default memory tools come off a route without tools, so the
-  // hosting form accepts it; the picker offers what the form accepts.
-  it("doesn't grey out an LLM whose only gap is the default reply tools, when those come off", () => {
-    const noTools: RouteOption = { ...SMALL_SHORT, fits: [{ stepKey: null, requirements: [], gaps: [{ capability: "tools", known: "no" }] }] };
-    const small = (withoutReplyTools: boolean) => llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing([noTools]) }], withoutReplyTools).find((option) => option.route.model_id === "fictional-small");
-
-    expect(small(false)?.fit.kind).toBe("lacks");
-    expect(small(true)?.fit.kind).toBe("fits");
   });
 
   // Spec: F106 question 4: a star follows the LLM on its route (agent or provider), not the PC.

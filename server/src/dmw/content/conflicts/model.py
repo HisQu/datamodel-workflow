@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.kernel.config import ConflictRuleSettings
     from dmw.kernel.ids import ChangeSetId, ItemId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -137,3 +138,22 @@ class ConflictCheckRun:
     outcome: ConflictOutcome
     base_checked: bool
     """Whether check results of the base were there to find regressions."""
+
+
+def conflict_rules_of(settings: ConflictRuleSettings) -> ConflictRules:
+    """The rules of `[content.conflict_rules]` as the conflict check's values."""
+    return ConflictRules(
+        rules_version=settings.rules_version,
+        term_levels={
+            TermChangeKind.REMOVED: ConflictLevel(settings.term_removed),
+            TermChangeKind.RENAMED: ConflictLevel(settings.term_renamed),
+            TermChangeKind.SIGNATURE_CHANGED: ConflictLevel(settings.term_signature_changed),
+            TermChangeKind.HIERARCHY_CHANGED: ConflictLevel(settings.term_hierarchy_changed),
+            TermChangeKind.LABEL_CHANGED: ConflictLevel(settings.term_label_changed),
+            TermChangeKind.DEFINITION_CHANGED: ConflictLevel(settings.term_definition_changed),
+            TermChangeKind.OTHER_CHANGED: ConflictLevel(settings.term_other_changed),
+            TermChangeKind.ADDED: ConflictLevel(settings.term_added),
+        },
+        check_regressed=ConflictLevel(settings.check_regressed),
+        unused_term_changed=ConflictLevel(settings.unused_term_changed),
+    )
