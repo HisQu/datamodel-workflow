@@ -41,6 +41,11 @@ DEVELOPMENT_SEED: Final = SEEDS / "dmw-process-ontology"
 WORKFLOW: Final = f"{PROCESS_NAMESPACE}Workflow"
 SHAPES: Final = DEVELOPMENT_SEED / "items" / "shapes" / "ontology-development-shapes.ttl"
 DEVELOPMENT_SHAPES_ID: Final = "01a18133-0fa7-74d5-8adb-331871978a07"
+PROCESS_RELEASE: Final = released_ontology("dmw-process")
+PROCESS_MODULE: Final = f"{PROCESS_RELEASE.name} {PROCESS_RELEASE.version}"
+"""The module name the seed gives a released file (`process_seed._released_item`)."""
+TERMS_RELEASE: Final = released_ontology("dmw-terms")
+TERMS_MODULE: Final = f"{TERMS_RELEASE.name} {TERMS_RELEASE.version}"
 
 
 def test_each_shipped_ontology_is_its_release() -> None:
@@ -61,8 +66,8 @@ def test_the_development_project_loads_the_releases_as_its_drafts() -> None:
     }
 
     assert modules == {
-        "DMW process ontology 1.0.0": CheckedGraph.MODEL,
-        "DMW terms 1.0.0": CheckedGraph.MODEL,
+        PROCESS_MODULE: CheckedGraph.MODEL,
+        TERMS_MODULE: CheckedGraph.MODEL,
     }
 
 
@@ -141,21 +146,19 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(tmp_path: 
             assert {
                 (module["name"], module["graph"], module["library"] is None) for module in own
             } == {
-                ("DMW process ontology 1.0.0", "model", True),
-                ("DMW terms 1.0.0", "model", True),
-                ("DMW process ontology 1.0.0", "process", False),
-                ("DMW terms 1.0.0", "model", False),
+                (PROCESS_MODULE, "model", True),
+                (TERMS_MODULE, "model", True),
+                (PROCESS_MODULE, "process", False),
+                (TERMS_MODULE, "model", False),
             }
             core_modules = _modules(client, headers, core)
             assert {(module["name"], module["graph"]) for module in core_modules} == {
-                ("DMW process ontology 1.0.0", "process"),
-                ("DMW terms 1.0.0", "model"),
+                (PROCESS_MODULE, "process"),
+                (TERMS_MODULE, "model"),
             }
             assert all(module["library"] is None for module in core_modules)
             # Only the closure's core marks the DMW basis (Sol r1 P3).
-            assert {module["name"] for module in own if module["core"]} == {
-                "DMW process ontology 1.0.0"
-            }
+            assert {module["name"] for module in own if module["core"]} == {PROCESS_MODULE}
             assert [module["library"] is None for module in own if module["core"]] == [False]
             terms = _get(client, headers, f"/api/projects/{core}/content/ontology/terms")
             assert WORKFLOW in {term["iri"] for term in _list(terms, "terms")}
@@ -171,7 +174,7 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(tmp_path: 
                 for project in client.get("/api/projects", headers=headers).json()
             }
             assert listed[core]["basis"] is None
-            assert at(listed[development], "basis", "release") == "1.0.0"
+            assert at(listed[development], "basis", "release") == PROCESS_RELEASE.version
             assert at(listed[development], "basis", "update_change_set_id") is None
 
             # The core is for administrators (F62, A2); its items stay readable through a
@@ -181,7 +184,7 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(tmp_path: 
             refused = client.get(f"/api/projects/{core}/content/ontology/terms", headers=reader)
             assert refused.status_code == 403, refused.text
             basis = _modules(client, reader, fictional)
-            assert ("DMW process ontology 1.0.0", "process") in {
+            assert (PROCESS_MODULE, "process") in {
                 (module["name"], module["graph"]) for module in basis
             }
     finally:

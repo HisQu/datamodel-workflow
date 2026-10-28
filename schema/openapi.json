@@ -34458,7 +34458,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the ontology dmw-process 1.0.0."
+            "description": "Canonical N-Triples in the ontology dmw-process 1.1.0."
           },
           "400": {
             "content": {
