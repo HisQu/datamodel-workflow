@@ -211,6 +211,28 @@ stops with exit code 2. Containers restart by themselves after a crash or a rebo
 Filled in from the dry run of this setup on a Windows PC with Docker Desktop, with Caddy's
 own CA (`just deploy-configure localhost internal --https-port 18443 ...`).
 
+## D-12 · Rehearse a deploy on a PC
+
+Before a deploy, rehearse the commit on the PC that holds DMW's local stacks:
+
+```sh
+FLEET_OWNER=t3:<your thread> just deploy-rehearse <commit>     # --hours 2, --keep
+just deploy-rehearse-stop dmw-rehearse-<commit>
+```
+
+It submits one fleet hold job (`scripts/deploy_rehearse.py`). The fleet checks the commit out
+and starts this production stack there for `localhost` with Caddy's own CA on
+`https://localhost:18443` (ports that clash with no developer server), every container
+labelled with the job. Once all are healthy, `.local/rehearsals/<name>/ready.json` names the
+origin, Caddy's root certificate and the installation's folder (`DEPLOY_DIRECTORY` for the
+`deploy-*` recipes). It samples memory every 30 s and takes the stack down at the deadline,
+on `deploy-rehearse-stop`, or when the PC runs short of memory: with its volumes and built
+images, or with `--keep` only its containers. `result.json` then lists each container's peak.
+
+Clients of a rehearsal must trust Caddy's root certificate: browsers by flag, Node by
+`NODE_EXTRA_CA_CERTS`, Python by `SSL_CERT_FILE`, and Git by `GIT_SSL_CAINFO` (the seed loaders
+push and connectors fetch workspaces with Git). A real certificate needs none of these.
+
 ## Guide for historians
 
 **1 · Your account.** Open the address you were given (`https://…`). Choose **Create

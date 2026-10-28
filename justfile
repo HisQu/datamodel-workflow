@@ -147,6 +147,14 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
+# Rehearse a deploy of a commit on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images). .local/rehearsals/<name>/ready.json appears once it runs.
+deploy-rehearse commit="HEAD" *options:
+    {{script}} scripts/deploy_rehearse.py submit {{commit}} {{options}}
+
+# End a rehearsal early: its hold takes the stack down within half a minute.
+deploy-rehearse-stop name:
+    {{script}} scripts/deploy_rehearse.py stop {{quote(name)}}
+
 # ---------------------------------------------------------------- use it
 
 # Open the app in the browser.
