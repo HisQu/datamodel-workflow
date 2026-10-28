@@ -147,6 +147,27 @@ item_tools_workspace = "read"
 });
 
 describe("the agents' models before the first turn (CN-4)", () => {
+  // Spec: F106 Design C reports the default model and offered efforts from the same probe/session, with no invented values.
+  it("reports the probe's default model and grouped reasoning efforts, and replaces them from later sessions", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000005").agents[0]).toMatchObject({ default_model_id: null, reasoning_efforts: [] });
+    useFakeAgent("reasoning_efforts");
+    await reporter.observeUnknownModels();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({
+      default_model_id: "fake-model-a",
+      reasoning_efforts: [{ effort_id: "medium", display_name: "Medium" }, { effort_id: "high", display_name: "High" }],
+    });
+
+    const changed = vi.fn();
+    reporter.onChange(changed);
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] }]);
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({ default_model_id: "fake-model-b", reasoning_efforts: [] });
+    expect(changed).toHaveBeenCalled();
+    reporter.observeSession("fake", []);
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({ default_model_id: null, reasoning_efforts: [] });
+  });
+
   it("are observed at start with one session without a prompt, for agents whose models are not known yet", async () => {
     const { reporter } = reporterFor("", listed, {});
     await reporter.discoverAgents();
@@ -189,6 +210,21 @@ describe("the agents' models before the first turn (CN-4)", () => {
 describe("context windows of agents (D17: discovered, never a constant)", () => {
   const fakeCatalogue = fakeModelCatalogueScript.replaceAll("\\", "/");
   const catalogueToml = `model_catalogue = { command = ["${process.execPath.replaceAll("\\", "/")}", "${fakeCatalogue}"], format = "codex_models" }`;
+
+  // Spec: F106 section 7 offers catalogue models before a session lists them; the session list wins thereafter, including after refresh.
+  it("offers the catalogue before the probe, still probes for defaults, and keeps a session's list over the catalogue", async () => {
+    const { reporter } = reporterFor("", listed, {}, catalogueToml);
+    await reporter.discoverAgents();
+    const first = reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0];
+    expect(first?.models).toEqual([{ model_id: "fake-model-a", display_name: "Fake model A" }, { model_id: "fake-model-b", display_name: "Fake model B" }]);
+    expect(first?.models_observed_at).toBe(first?.model_catalogue?.read_at);
+    expect(first?.default_model_id).toBeNull();
+    await reporter.observeUnknownModels();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0]?.default_model_id).toBe("fake-model-a");
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "session-only", options: [{ value: "session-only", name: "Session only" }] }]);
+    await reporter.discoverAgents();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0]?.models).toEqual([{ model_id: "session-only", display_name: "Session only" }]);
+  });
 
   it("come from the agent's own catalogue at discovery, reported with the time it was read", async () => {
     const { reporter } = reporterFor("", listed, {}, catalogueToml);

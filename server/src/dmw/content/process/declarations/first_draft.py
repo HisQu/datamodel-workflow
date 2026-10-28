@@ -32,10 +32,10 @@ _BINDING_TYPES: Final[Mapping[str, tuple[BaseType, bool]]] = MappingProxyType(
         "segment": (BaseType.SEGMENT, False),
         "document_set": (BaseType.CORPUS_ENTRY, True),
         "corpus": (BaseType.CORPUS, False),
-        "model": (BaseType.LLM_ROUTE, False),
     }
 )
-"""The first draft's subject and route kinds: what a Thread is bound to (W-5)."""
+"""The first draft's subject kinds: what a Thread is bound to (W-5). Its `model` kind is gone:
+an LLM route is no data a step reads (F106); no seeded declaration names it."""
 _SCALAR_KINDS: Final = frozenset({"string", "integer", "number", "boolean", "enum"})
 _FIRST_DRAFT_INPUT_KEYS: Final = frozenset({"kinds", "segment_type", "item_kind"})
 _FIRST_DRAFT_OUTPUT_KEYS: Final = frozenset({"kind", "item_kinds"})

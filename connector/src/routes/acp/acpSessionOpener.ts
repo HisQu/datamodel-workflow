@@ -2,7 +2,7 @@ import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigS
 
 import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
-import type { McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
+import type { AgentReport, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
@@ -172,6 +172,16 @@ export function offeredModelsOf(options: readonly SessionConfigOption[]): Offere
   const option = modelConfigOption(options);
   if (option === undefined) return [];
   return selectOptionsOf(option).map((choice) => ({ model_id: choice.value, display_name: choice.name }));
+}
+
+/** The reasoning choices for the selected model, as the agent offers them (F106). */
+export function thoughtLevelConfigOption(options: readonly SessionConfigOption[]): (SessionConfigOption & { type: "select" }) | undefined {
+  return options.find((option): option is SessionConfigOption & { type: "select" } => option.category === "thought_level" && option.type === "select");
+}
+
+export function offeredReasoningEffortsOf(options: readonly SessionConfigOption[]): NonNullable<AgentReport["reasoning_efforts"]> {
+  const option = thoughtLevelConfigOption(options);
+  return option === undefined ? [] : selectOptionsOf(option).map((choice) => ({ effort_id: choice.value, display_name: choice.name }));
 }
 
 /** One of the agent's permission modes, as the agent names and describes it (TA-3). */

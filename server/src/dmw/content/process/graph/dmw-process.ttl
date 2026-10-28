@@ -744,17 +744,6 @@ dmwp:Corpus a owl:Class , dmwp:BaseType ;
         "ex:corpus/anna/v1.4.0 a dmwp:Corpus . Annas Briefe, 1.4.0."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:LlmRoute a owl:Class , dmwp:BaseType ;
-    rdfs:subClassOf dmwp:Data ;
-    rdfs:label "LLM route"@en , "LLM-Route"@de ;
-    obo:IAO_0000115 "Which agent harness or API route, and which LLM, an agent step runs with."@en ,
-        "Über welchen Agenten-Harness oder welche API-Route und mit welchem LLM ein Agentenschritt läuft."@de ;
-    obo:IAO_0000112 "ex:threads/t5/values/route a dmwp:LlmRoute . A coding agent on a paired PC with its default LLM."@en ,
-        "ex:threads/t5/values/route a dmwp:LlmRoute . Ein Coding-Agent auf einem gekoppelten PC mit seinem Standard-LLM."@de ;
-    skos:scopeNote "The route a step asks for. The agent that acted in a run is a prov:SoftwareAgent."@en ,
-        "Die Route, die ein Schritt verlangt. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent."@de ;
-    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
-
 dmwp:Memory a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data , oa:Annotation ;
     rdfs:label "memory"@en , "Erinnerung"@de ;
@@ -797,6 +786,90 @@ dmwp:HtmlPage a owl:Class , dmwp:BaseType ;
     obo:IAO_0000112 "ex:threads/t9/values/map a dmwp:HtmlPage . A map of all places."@en ,
         "ex:threads/t9/values/map a dmwp:HtmlPage . Eine Karte aller Orte."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- what an agent step runs with (F106)
+#
+# Who carries out a step is not data it reads. As CWL keeps the execution environment under
+# requirements, not inputs, an agent step definition states what it needs of an LLM, and a run
+# of it runs with an LLM route the Thread chose. The agent that acted is PROV's software agent
+# (prov:wasAssociatedWith). No Workflow or step definition names an LLM: which ones exist is
+# discovered on each PC.
+
+schema:PropertyValue a owl:Class ; rdfs:label "Property value (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:propertyID a owl:DatatypeProperty ; rdfs:label "property ID (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:value a owl:DatatypeProperty ; rdfs:label "value (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+
+dmwp:LlmRoute a owl:Class ;
+    rdfs:label "LLM route"@en , "LLM-Route"@de ;
+    obo:IAO_0000115 "Which agent harness or API route, and which LLM, a run of an agent step runs with."@en ,
+        "Über welchen Agenten-Harness oder welche API-Route und mit welchem LLM ein Lauf eines Agentenschritts läuft."@de ;
+    obo:IAO_0000112 "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . A coding agent on a paired PC with its default LLM."@en ,
+        "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . Ein Coding-Agent auf einem gekoppelten PC mit seinem Standard-LLM."@de ;
+    skos:scopeNote "Not data: a step never reads it as an input. The Thread's settings choose it, for each step or as the Thread's default. The agent that acted in a run is a prov:SoftwareAgent."@en ,
+        "Keine Daten: Ein Schritt liest sie nie als Eingabe. Die Einstellungen des Threads wählen sie, für jeden Schritt oder als Standard des Threads. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent."@de ;
+    rdfs:comment "F106, Design C."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:AgentRoute a owl:Class ;
+    rdfs:subClassOf dmwp:LlmRoute ;
+    rdfs:label "agent route"@en , "Agentenroute"@de ;
+    obo:IAO_0000115 "An LLM route through an agent the person is logged into on a PC, such as a coding agent, with its default LLM or a named one."@en ,
+        "Eine LLM-Route über einen Agenten, bei dem die Person auf einem PC angemeldet ist, etwa einen Coding-Agenten, mit seinem Standard-LLM oder einem benannten."@de ;
+    obo:IAO_0000112 "ex:threads/t5/routes/tag a dmwp:AgentRoute . Codex on Anna's PC."@en ,
+        "ex:threads/t5/routes/tag a dmwp:AgentRoute . Codex auf Annas PC."@de ;
+    rdfs:comment "F106; connector.md CN-5."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:ApiKeyRoute a owl:Class ;
+    rdfs:subClassOf dmwp:LlmRoute ;
+    rdfs:label "API key route"@en , "API-Schlüssel-Route"@de ;
+    obo:IAO_0000115 "An LLM route through a provider's API with a key kept on a PC or held by the server, with one named LLM."@en ,
+        "Eine LLM-Route über die API eines Anbieters mit einem Schlüssel, der auf einem PC liegt oder vom Server gehalten wird, mit einem benannten LLM."@de ;
+    obo:IAO_0000112 "ex:threads/t5/routes/check a dmwp:ApiKeyRoute . A provider's large model on the server's key."@en ,
+        "ex:threads/t5/routes/check a dmwp:ApiKeyRoute . Das große Modell eines Anbieters über den Schlüssel des Servers."@de ;
+    rdfs:comment "F106; ADR-0020, ADR-0023."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:CapabilityRequirement a owl:Class ;
+    rdfs:subClassOf schema:PropertyValue ;
+    rdfs:label "capability requirement"@en , "Fähigkeitsanforderung"@de ;
+    obo:IAO_0000115 "What an agent step needs of the LLM it runs with: a capability, named by its key in schema:propertyID, with a value it must equal (schema:value) or a least value (schema:minValue)."@en ,
+        "Was ein Agentenschritt von dem LLM braucht, mit dem er läuft: eine Fähigkeit, benannt durch ihren Schlüssel in schema:propertyID, mit einem Wert, dem sie gleichen muss (schema:value), oder einem Mindestwert (schema:minValue)."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/requirements/context_tokens schema:propertyID \"context_tokens\" ; schema:minValue 128000 . At least 128,000 tokens of context."@en ,
+        "ex:items/step-tag/v4/requirements/context_tokens schema:propertyID \"context_tokens\" ; schema:minValue 128000 . Mindestens 128.000 Token Kontext."@de ;
+    skos:scopeNote "The capability keys are configuration, discovered and extended at run time, so the ontology names the shape of a requirement, not the list of keys."@en ,
+        "Die Fähigkeitsschlüssel sind Konfiguration, zur Laufzeit ermittelt und erweitert; die Ontologie benennt daher die Form einer Anforderung, nicht die Liste der Schlüssel."@de ;
+    rdfs:comment "capabilities.md CAP-5; F106, Design C."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:requiresCapability a owl:ObjectProperty ;
+    rdfs:domain dmwp:AgentStepDefinition ;
+    rdfs:range dmwp:CapabilityRequirement ;
+    rdfs:label "requires capability"@en , "erfordert Fähigkeit"@de ;
+    obo:IAO_0000115 "Links an agent step definition to one capability the LLM it runs with must have."@en ,
+        "Verknüpft eine Agenten-Schrittdefinition mit einer Fähigkeit, die das LLM haben muss, mit dem sie läuft."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:requiresCapability ex:items/step-tag/v4/requirements/tools . The agent must be able to call tools."@en ,
+        "ex:items/step-tag/v4 dmwp:requiresCapability ex:items/step-tag/v4/requirements/tools . Der Agent muss Werkzeuge aufrufen können."@de ;
+    skos:scopeNote "CWL's requirements, for an LLM: what the step needs, never which LLM. Not a wfdesc:hasInput."@en ,
+        "CWLs requirements, für ein LLM: was der Schritt braucht, nie welches LLM. Kein wfdesc:hasInput."@de ;
+    rdfs:comment "F106, Design C."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:runsWith a owl:ObjectProperty ;
+    rdfs:range dmwp:LlmRoute ;
+    rdfs:label "runs with"@en , "läuft mit"@de ;
+    obo:IAO_0000115 "Links a run of an agent step to the LLM route it ran with."@en ,
+        "Verknüpft einen Lauf eines Agentenschritts mit der LLM-Route, mit der er lief."@de ;
+    obo:IAO_0000112 "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . The run of \"tag\" ran on the Thread's route for it."@en ,
+        "ex:threads/t5/runs/tag-1 dmwp:runsWith ex:threads/t5/routes/tag . Der Lauf von „tag“ lief auf der Route des Threads dafür."@de ;
+    skos:scopeNote "No rdfs:domain: a run is a PROV activity, which this ontology does not narrow (V6), and no workflow step or step definition names a route, so the process graph never states it. An execution slot, not a wfdesc:hasInput or prov:used."@en ,
+        "Kein rdfs:domain: Ein Lauf ist eine PROV-Aktivität, die diese Ontologie nicht einengt (V6), und kein Workflow-Schritt und keine Schrittdefinition nennt eine Route, daher sagt der Prozessgraph sie nie aus. Ein Ausführungsplatz, kein wfdesc:hasInput oder prov:used."@de ;
+    rdfs:comment "F106, Design C."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
 
 # ---------------------------------------------------------------- modules
 

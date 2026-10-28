@@ -34,6 +34,7 @@ from dmw.content.process.graph.binding_triples import (
 from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
     declaration_statements,
+    runs_with_statements,
     tool_statements,
 )
 from dmw.content.process.graph.item_classes import (
@@ -321,6 +322,8 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
     declarations = step_declarations(definition, None)
     if not isinstance(definition, ToolStepDefinition):
         for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
+            triples.add(*statement)
+        for statement in runs_with_statements(subject, declarations.runs_with):
             triples.add(*statement)
     declared_inputs = {declaration.name for declaration in declarations.inputs}
     declared_outputs = {declaration.name for declaration in declarations.outputs}

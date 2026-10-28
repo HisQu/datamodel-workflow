@@ -213,15 +213,19 @@ async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBod
     responses=THREAD_RESPONSES,
 )
 async def list_route_options(
-    thread_id: str, connector_id: Annotated[str, Query()], caller: Caller
+    thread_id: str,
+    connector_id: Annotated[str, Query()],
+    caller: Caller,
+    step_key: Annotated[str | None, Query(max_length=200)] = None,
 ) -> RouteOptionsBody:
-    """For choosing the Thread's default route before it goes live (Q-63): every
-    capability with the source of its value, and per turn how each requirement was decided
-    and what is missing or unknown (capabilities.md CAP-3)."""
+    """For choosing the Thread's default route before it goes live (Q-63), or one agent
+    step's own route with `step_key` (F106): every capability with the source of its value,
+    and per turn how each requirement was decided and what is missing or unknown
+    (capabilities.md CAP-3)."""
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     connector = ConnectorId.parse(connector_id)
     listing = await caller.threads.route_options.for_thread(
-        thread.thread_id, connector, caller.principal.user_id
+        thread.thread_id, connector, caller.principal.user_id, step_key=step_key
     )
     return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
 

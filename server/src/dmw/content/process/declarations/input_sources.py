@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType
     from dmw.content.process.declarations.model import InputDeclaration
-    from dmw.content.process.declarations.step_declarations import StepDeclarations
+    from dmw.content.process.declarations.step_declarations import RunsWith, StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
     from dmw.content.project.item_kinds import ProjectItemKind
@@ -146,6 +146,9 @@ class StepPlan:
     prompt: str | None = None
     """An agent step's prewritten prompt, as its pinned prompt version holds it, when the
     caller read it (F56: what has a value is shown)."""
+    runs_with: RunsWith | None = None
+    """An agent step's LLM route slot and what the route must meet (F106); `None` for a
+    human or tool step."""
 
     @property
     def ready(self) -> bool:
@@ -176,6 +179,8 @@ def step_plans(
             workflow_defaults=at_step(workflow_defaults, step.key),
             types=types,
         )
+        if found is not None:
+            own[step.key] = replace(own[step.key], runs_with=found.runs_with)
     return tuple(replace(plan, asked=_asked(plan, own, types)) for plan in own.values())
 
 

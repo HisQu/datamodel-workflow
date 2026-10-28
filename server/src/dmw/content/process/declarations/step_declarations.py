@@ -22,6 +22,10 @@ already says, so its bytes and version stay as they are (as with P-18):
   proposes, each with every type it may give; a change set names the item classes it may
   hold.
 
+An agent step also runs with an LLM route (`runs_with`, F106): who carries it out, never an
+input it reads. It states what it needs of the LLM (`dmwp:requiresCapability`); the Thread's
+settings choose the route.
+
 Stored short names become type references (`TypeRef.of_stored`). `input_target` says what
 an input fills. Pure.
 """
@@ -50,6 +54,7 @@ from dmw.content.process.datatypes.base_types import (
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
     SegmentTypeScope,
@@ -83,17 +88,17 @@ if TYPE_CHECKING:
 
     from dmw.content.corpus.source_scopes import SourceScope
     from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface, ToolParameter
     from dmw.content.project.item_kinds import ProjectItemKind
 
-ThreadBinding = Literal["subject", "corpus", "source_version", "model"]
+ThreadBinding = Literal["subject", "corpus", "source_version"]
 """A Thread binding a binding input takes (`binding_of`)."""
 SUBJECT_INPUT: Final = "subject"
 CORPUS_INPUT: Final = "corpus"
 SOURCE_VERSION_INPUT: Final = "source_version"
-MODEL_INPUT: Final = "model"
 _BINDING_SUFFIX: Final = "_binding"
 """Added to a binding input's name when a slot or parameter of the step has that name, with
 a number after it while that is taken too."""
@@ -113,6 +118,18 @@ class InputTarget(StrEnum):
     (F105)."""
 
 
+ROUTE_TYPE: Final = DMWP.term("LlmRoute").value
+"""What an agent step runs with: the range of `dmwp:runsWith`."""
+
+
+@dataclass(frozen=True, slots=True)
+class RunsWith:
+    """An agent step's execution slot (`dmwp:runsWith`): it runs with an LLM route of
+    `ROUTE_TYPE` that meets `requirements` (`dmwp:requiresCapability`)."""
+
+    requirements: tuple[CapabilityRequirement, ...]
+
+
 @dataclass(frozen=True, slots=True)
 class StepDeclarations:
     inputs: tuple[InputDeclaration, ...]
@@ -120,6 +137,8 @@ class StepDeclarations:
     inputs_derived: bool
     """`True` when the step stores no `declared_inputs`."""
     outputs_derived: bool
+    runs_with: RunsWith | None = None
+    """An agent step's; `None` for a human or tool step, which no LLM carries out."""
 
     def required_inputs(self) -> tuple[InputDeclaration, ...]:
         return tuple(declaration for declaration in self.inputs if declaration.required)
@@ -141,6 +160,11 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
         ),
         inputs_derived=definition.declared_inputs is None,
         outputs_derived=definition.declared_outputs is None,
+        runs_with=(
+            RunsWith(tuple(definition.requirements))
+            if isinstance(definition, AgentStepDefinition)
+            else None
+        ),
     )
 
 
@@ -162,7 +186,7 @@ def input_target(
 
 def takes_only_bindings(declaration: InputDeclaration, types: TypeModel | None = None) -> bool:
     """Whether every type the input accepts is a Thread binding (W-5): a corpus entry, a
-    corpus, a source version or a model route."""
+    corpus or a source version."""
     model = types or core_types()
     bases = [model.base_of(reference.type) for reference in declaration.accepts]
     return all(base is not None and REPRESENTATIONS[base].binding for base in bases)
@@ -180,8 +204,8 @@ def value_inputs(definition: StepDefinition) -> frozenset[str]:
 
 
 def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) -> ThreadBinding:
-    """The binding a binding input fills, by its types' bases: `corpus`, `source_version`,
-    `model`, or else `subject`."""
+    """The binding a binding input fills, by its types' bases: `corpus`, `source_version`, or
+    else `subject`."""
     model = types or core_types()
     bases = {model.base_of(reference.type) for reference in declaration.accepts}
     for base, binding in _BINDINGS:
@@ -193,7 +217,6 @@ def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) ->
 _BINDINGS: Final[tuple[tuple[BaseType, ThreadBinding], ...]] = (
     (BaseType.CORPUS, CORPUS_INPUT),
     (BaseType.SOURCE_VERSION, SOURCE_VERSION_INPUT),
-    (BaseType.LLM_ROUTE, MODEL_INPUT),
 )
 
 

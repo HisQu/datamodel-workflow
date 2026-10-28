@@ -10,7 +10,6 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
-from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
@@ -24,6 +23,7 @@ from dmw.api.routes.threads.bodies import (
     StepPlansBody,
     TalkBody,
     ThreadBody,
+    ThreadStepPlanBody,
     TurnBody,
 )
 from dmw.api.routes.threads.dependencies import (
@@ -173,12 +173,12 @@ async def read_entries(
 )
 async def read_step_plans(
     thread_id: str, body: StepPlansBody, caller: Caller
-) -> list[StepPlanBody]:
+) -> list[ThreadStepPlanBody]:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     plans = await caller.threads.reads.step_plans(
         thread.thread_id, step_key=body.step_key, values=body.input_values
     )
-    return [StepPlanBody.of(plan) for plan in plans]
+    return [ThreadStepPlanBody.of_thread(plan) for plan in plans]
 
 
 @threads_router.get(

@@ -228,7 +228,7 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         default_factory=list,
         description="Each accepted type's lineage, in the order of `accepts`.",
     )
-    binding: Literal["subject", "corpus", "source_version", "model"] | None = Field(
+    binding: Literal["subject", "corpus", "source_version"] | None = Field(
         default=None,
         description="A context input's Thread binding: what the start binds to fill it, "
         "such as `subject`, the entries it works on (F99); `null` for an input a value fills.",

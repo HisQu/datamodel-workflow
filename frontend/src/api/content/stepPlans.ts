@@ -2,7 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readTypeLineage, type TypeLineage } from "./typeLineage";
 import { readTypeRef, type DataTypeRef } from "./workflowsApi";
-import { JsonContractError, readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 
 /**
  * Module B's answer to "where does each step input's value come from" (ADR-0032 D4, D7;
@@ -84,6 +84,18 @@ export interface ExposedInput extends PlannedInput {
   readonly binding: ThreadBinding | null;
 }
 
+/** A capability an agent step needs of its LLM (CAP-5): equal to a value, or at least a number. */
+export type CapabilityRequirement = { readonly capability: string; readonly equals: boolean | number | string } | { readonly capability: string; readonly atLeast: number };
+
+/**
+ * An agent step's execution slot (`dmwp:runsWith`, F106): it runs with an LLM route of
+ * `routeType`, which must meet `requirements`. Who carries it out, not an input.
+ */
+export interface RunsWith {
+  readonly routeType: string;
+  readonly requirements: readonly CapabilityRequirement[];
+}
+
 export interface StepPlan {
   readonly stepKey: string;
   readonly name: string;
@@ -99,6 +111,8 @@ export interface StepPlan {
   readonly asked: readonly AskedInput[];
   /** An agent step's prewritten prompt, where the server read it (F56). */
   readonly prompt: string | null;
+  /** An agent step's LLM route slot; `null` for other steps. */
+  readonly runsWith: RunsWith | null;
 }
 
 /** The Workflow prepared for one start: its exposed inputs, its steps' plans and what the start asks for. */
@@ -143,6 +157,21 @@ export function readStepPlan(value: unknown): StepPlan {
     inputs: readArray(object["inputs"], "planned inputs", (item) => readPlannedInput(readObject(item, "planned input"))),
     asked: readArray(object["asked"], "asked inputs", readAskedInput),
     prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
+    runsWith: object["runs_with"] === undefined || object["runs_with"] === null ? null : readRunsWith(readObject(object["runs_with"], "runs_with")),
+  };
+}
+
+function readRunsWith(object: JsonObject): RunsWith {
+  return {
+    routeType: readString(object, "route_type"),
+    requirements: readArray(object["requirements"], "requirements", (item): CapabilityRequirement => {
+      const requirement = readObject(item, "requirement");
+      const capability = readString(requirement, "capability");
+      if (requirement["at_least"] !== undefined) return { capability, atLeast: readInteger(requirement, "at_least") };
+      const equals = requirement["equals"];
+      if (typeof equals !== "boolean" && typeof equals !== "number" && typeof equals !== "string") throw new JsonContractError("Expected a requirement to have equals or at_least.");
+      return { capability, equals };
+    }),
   };
 }
 

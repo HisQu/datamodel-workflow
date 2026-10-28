@@ -17,7 +17,7 @@ export interface RouteChoice {
   readonly title: string;
   readonly models: readonly OfferedModel[];
   /** `null` when usable; else why not, as a status to word. */
-  readonly unavailableBecause: "not_installed" | "not_logged_in" | "failed" | "no_key" | null;
+  readonly unavailableBecause: "not_installed" | "not_logged_in" | "failed" | "no_key" | "blocked" | null;
 }
 
 export type TurnRoute = AgentRoute | ApiKeyRoute;
@@ -102,7 +102,8 @@ export function routeChoicesOf(connector: ListedConnector): RouteChoice[] {
     title: `${route.routeId} (${route.baseUrlHost})`,
     models: route.models,
     // A route without its key is reported as failed too; the missing key is what to fix.
-    unavailableBecause: !route.keyPresent ? "no_key" : route.status !== "ready" ? "failed" : null,
+    // A refused key or spent credit fails every turn, as the server says (Q-93).
+    unavailableBecause: !route.keyPresent ? "no_key" : route.status !== "ready" ? "failed" : route.blocksTurns ? "blocked" : null,
   }));
   return [...agents, ...apiRoutes];
 }

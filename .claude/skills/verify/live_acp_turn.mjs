@@ -1,7 +1,9 @@
 // Live check (fictional data): one real turn per agent through the connector's ACP route,
 // against a local fictional MCP server with one tool, then a turn that resumes that turn's
 // closed session (F105, processes.md E-2) and must remember its answer without the tool.
-// Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex> [connector.toml]
+// Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex> [connector.toml] [model] [effort]
+// A model or reasoning effort runs the turns on that choice, as a Thread's route names it (F106);
+// without one, on the agent's default. The output names what the session offered.
 // A dedicated profile's login comes from DMW_CONNECTOR_DATA_DIRECTORY, else from the shared
 // checkout's connector data: a package worktree has none of its own. It is linked, never copied.
 import http from "node:http";
@@ -13,7 +15,7 @@ import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 
-const [connectorArgument, agentId, configurationFile] = process.argv.slice(2);
+const [connectorArgument, agentId, configurationFile, chosenModel, chosenEffort] = process.argv.slice(2);
 if (configurationFile !== undefined && !fs.existsSync(configurationFile)) {
   console.error(`No connector configuration at ${configurationFile}. Run \`just configure-local\` in this checkout first: it writes this local test configuration.`);
   process.exit(1);
@@ -49,6 +51,7 @@ const { TurnResultBuilder } = await import(dist("routes/turnResultBuilder.js"));
 const { turnInputDigest } = await import(dist("protocol/canonicalJson.js"));
 const { silentLogger } = await import(dist("logging/logger.js"));
 const { silentAgentObservations } = await import(dist("capabilities/agentObservations.js"));
+const { currentModelIdOf, offeredModelsOf, offeredReasoningEffortsOf } = await import(dist("routes/acp/acpSessionOpener.js"));
 const { newMessageId } = await import(dist("protocol/identifiers.js"));
 const { OsKeychainSecretStore } = await import(dist("secrets/osKeychainSecretStore.js"));
 const { agentProfileDirectory, effectiveAgentSetup } = await import(dist("routes/acp/adapterLaunch.js"));
@@ -115,6 +118,8 @@ let timer;
 let dataDirectory;
 /** The journal's part a `resume` turn reads: each session key's agent and own session ID (E-2). */
 const journaled = new Map();
+/** What the session offered, from the connector's own reading of its config options. */
+let offered = null;
 
 async function runTurn(route, payload) {
   const result = new TurnResultBuilder(payload);
@@ -165,7 +170,7 @@ try {
     skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
     registry: new AcpSessionRegistry(() => undefined),
     agentSessions: { agentSessionOf: (key) => journaled.get(key) },
-    agentObservations: silentAgentObservations,
+    agentObservations: { ...silentAgentObservations, observeSession: (_agent, options) => { offered = { default_model_id: currentModelIdOf(options), models: offeredModelsOf(options).map((model) => model.model_id), reasoning_efforts: offeredReasoningEffortsOf(options).map((effort) => effort.effort_id) }; } },
     logger: silentLogger,
   });
   const input = [
@@ -180,7 +185,7 @@ try {
     based_on_entry_number: 1,
     kind: "step",
     step_key: "annotate",
-    route: { kind: "agent", agent_id: agentId, model_id: null },
+    route: { kind: "agent", agent_id: agentId, model_id: chosenModel || null, ...(chosenEffort ? { reasoning_effort: chosenEffort } : {}) },
     permission_profile: "dmw_tools_only",
     agent_session: { mode: "isolated", key: "0192f0d0-5555-7000-8000-00000000live" },
     input,
@@ -209,7 +214,7 @@ try {
       input_digest: turnInputDigest(resumeInput),
     })
     : null;
-  console.log(JSON.stringify({ agent: agentId, first, resumed: resumed === null ? null : summary(resumed) }, null, 1));
+  console.log(JSON.stringify({ agent: agentId, route: payload.route, session_offered: offered, first, resumed: resumed === null ? null : summary(resumed) }, null, 1));
   const resumePassed = resumed !== null
     && resumed.outcome === "completed"
     && resumed.session_use === "resumed"

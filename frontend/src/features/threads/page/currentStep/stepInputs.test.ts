@@ -16,6 +16,7 @@ const base: StepPlan = {
   inputs: [missingNotes, optionalTone],
   asked: [],
   prompt: "Draft from {notes}.",
+  runsWith: null,
 };
 
 describe("stepInputs (F56)", () => {

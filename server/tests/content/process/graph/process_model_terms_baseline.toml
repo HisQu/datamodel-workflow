@@ -10,12 +10,7 @@
 [[concept]]
 name = "dmw.content.process.requirements.CapabilityKey"
 values = ["context_tokens", "image_input", "reasoning", "skills", "text", "tools"]
-reason = "Unprojected. Step requirements are keys of the configured capability vocabulary (kernel/capability_vocabulary.py, CAP-5); the ontology has no term for a requirement or a capability. Model-choice (F106) designs the terms."
-
-[[concept]]
-name = "dmw.content.process.capability_overrides.OverrideRouteKind"
-values = ["agent", "api_key"]
-reason = "Unprojected. Route kinds of a capability override; dmwp:LlmRoute is filed as a data type (dmwp:BaseType), not as a route kind. Model-choice (F106) owns the route terms."
+reason = "Literal: schema:propertyID of a dmwp:CapabilityRequirement (F106). A requirement's key is a key of the configured capability vocabulary (kernel/capability_vocabulary.py, CAP-5), which grows by configuration; these six are only the keys content's own rules name, so the ontology describes the requirement's shape, not a list of keys."
 
 # ---------------------------------------------------------------- Thread bindings and selectors
 

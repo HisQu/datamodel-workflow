@@ -70,7 +70,9 @@ from dmw.content.process.declarations.model import (
     WorkflowInputDeclaration,
 )
 from dmw.content.process.declarations.step_declarations import (
+    ROUTE_TYPE,
     InputTarget,
+    RunsWith,
     StepDeclarations,
     input_target,
     step_declarations,
@@ -247,6 +249,7 @@ __all__ = [
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
     "PROPOSED_CHANGE_SET_PART",
+    "ROUTE_TYPE",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",
     "TALK_CHANGES_PLACEHOLDER",
@@ -356,6 +359,7 @@ __all__ = [
     "ReviewMemoryResponse",
     "ReviewOutputResponse",
     "RoleItemSelector",
+    "RunsWith",
     "SegmentTypeScope",
     "Selector",
     "SelectorKind",

@@ -4,9 +4,9 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, ModelCatalogueReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
+import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
-import { offeredModelsOf, offeredPermissionModesOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
+import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
@@ -24,6 +24,7 @@ import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
 import { hostOverrideExpansions } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
+import { catalogueReport, reportedAgentModels } from "./agentModelReport.js";
 
 interface AgentState {
   probe: AgentProbeResult | null;
@@ -35,6 +36,8 @@ interface AgentState {
   observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
+  defaultModelId: string | null;
+  reasoningEfforts: NonNullable<AgentReport["reasoning_efforts"]>;
   /** The permission modes its latest session offered (TA-3), for the PC's own page. */
   permissionModes: readonly PermissionMode[];
   sessionFacts: readonly CapabilityFact[];
@@ -118,6 +121,8 @@ export class CapabilityReporter implements AgentObservations {
       observedStatus: null,
       models: kept?.models ?? [],
       modelsObservedAt: kept?.modelsObservedAt ?? null,
+      defaultModelId: kept?.defaultModelId ?? null,
+      reasoningEfforts: kept?.reasoningEfforts ?? [],
       permissionModes: kept?.permissionModes ?? [],
       sessionFacts: kept?.sessionFacts ?? [],
       catalogue,
@@ -206,15 +211,21 @@ export class CapabilityReporter implements AgentObservations {
     const state = this.agents.get(agentId);
     if (state === undefined) return;
     const models = offeredModelsOf(configOptions);
+    const defaultModelId = currentModelIdOf(configOptions);
+    const reasoningEfforts = offeredReasoningEffortsOf(configOptions);
     const sessionFacts = factsOf("agent", agentId, sessionConfigFacts(configOptions), "reported");
     const changed =
       JSON.stringify(state.models) !== JSON.stringify(models) ||
+      state.defaultModelId !== defaultModelId ||
+      JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts) ||
       JSON.stringify(state.sessionFacts.map((fact) => [fact.subject, fact.key, fact.value])) !==
         JSON.stringify(sessionFacts.map((fact) => [fact.subject, fact.key, fact.value]));
     if (models.length > 0) {
       state.models = models;
       state.modelsObservedAt = protocolTimestamp();
     }
+    state.defaultModelId = defaultModelId;
+    state.reasoningEfforts = reasoningEfforts;
     const permissionModes = offeredPermissionModesOf(configOptions);
     if (permissionModes.length > 0) state.permissionModes = permissionModes;
     state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);
@@ -326,7 +337,7 @@ export class CapabilityReporter implements AgentObservations {
     for (const [agentId, agent] of Object.entries(configuration.agents)) {
       const state = this.agents.get(agentId);
       if (agent === undefined || state === undefined) continue;
-      for (const expansion of hostOverrideExpansions(agent.capability_overrides, state.models.map((model) => model.model_id))) {
+      for (const expansion of hostOverrideExpansions(agent.capability_overrides, reportedAgentModels(state).models.map((model) => model.model_id))) {
         yield { ...expansion, route: `agent:${agentId}`, facts: factsOf("agent", agentId, expansion.facts, "override_host") };
       }
     }
@@ -422,6 +433,7 @@ export class CapabilityReporter implements AgentObservations {
 
   private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string, budget: CatalogueBudget | undefined): AgentReport {
     const state = this.agents.get(agentId);
+    const models = reportedAgentModels(state);
     const probe = state?.probe ?? null;
     const initialized = probe?.kind === "initialized" ? probe : null;
     const { status, detail } = this.agentStatus(agentId);
@@ -435,8 +447,10 @@ export class CapabilityReporter implements AgentObservations {
       acp_protocol_version: initialized?.acpProtocolVersion ?? null,
       prompt_capabilities: initialized?.promptCapabilities ?? null,
       mcp_transports: initialized?.mcpTransports ?? null,
-      models: [...(state?.models ?? [])],
-      models_observed_at: state?.modelsObservedAt ?? null,
+      models: [...models.models],
+      models_observed_at: models.observedAt,
+      default_model_id: state?.defaultModelId ?? null,
+      reasoning_efforts: state?.reasoningEfforts ?? [],
       profile_kind: profileKind,
       runtime: "acp",
       model_catalogue: catalogueReport(state?.catalogue, budget),
@@ -446,19 +460,6 @@ export class CapabilityReporter implements AgentObservations {
   private notifyChange(): void {
     for (const listener of this.changeListeners) listener();
   }
-}
-
-/** What came of the agent's catalogue, in counts only (R2-4); `null` without one. */
-function catalogueReport(catalogue: ModelCatalogueRead | undefined, budget: CatalogueBudget | undefined): ModelCatalogueReport | null {
-  if (catalogue === undefined || catalogue.kind === "none") return null;
-  if (catalogue.kind === "failed") return { state: "failed", read_at: null, facts_reported: 0, facts_invalid: 0, facts_over_budget: 0 };
-  return {
-    state: "read",
-    read_at: catalogue.readAt,
-    facts_reported: budget?.reported ?? 0,
-    facts_invalid: (budget?.invalid ?? 0) + catalogue.rejected,
-    facts_over_budget: budget?.overBudget ?? 0,
-  };
 }
 
 /**

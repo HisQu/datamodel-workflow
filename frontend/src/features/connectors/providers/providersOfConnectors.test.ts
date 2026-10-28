@@ -22,10 +22,10 @@ function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedC
 
 function agent(agentId: string, status: ReportedAgent["status"], models = 0): ReportedAgent {
   const offered = Array.from({ length: models }, (_, index) => ({ modelId: `m${String(index)}`, displayName: `M${String(index)}` }));
-  return { agentId, status, title: null, models: offered, catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0 };
+  return { agentId, status, title: null, models: offered, modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0 };
 }
 
-const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, problem: null, omittedFacts: 0 };
+const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, blocksTurns: false, problem: null, omittedFacts: 0 };
 
 describe("one card per provider on the person's PCs (F49)", () => {
   it("joins an agent across PCs, claims one state only where its PCs agree (F86), and names every PC where it needs repair (OW-05)", () => {

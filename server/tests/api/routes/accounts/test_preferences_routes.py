@@ -33,6 +33,7 @@ DEFAULTS = {
     "personal_memory_policy": "keep",
     "open_help_in_new_tab": True,
     "auto_settle_after": "off",
+    "starred_llms": [],
 }
 
 
@@ -71,6 +72,32 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         )
         assert help_in_place.json()["open_help_in_new_tab"] is False
         assert help_in_place.json()["workflow_graph_layout"] == "vertical"
+
+
+def test_starred_llms_are_kept_by_route_and_model_and_replaced_as_a_list(tmp_path: Path) -> None:
+    """Spec: F106, Design C: stars are a personal setting keyed by the LLM on its route,
+    an agent or a provider, never by PC; a star or unstar sends the whole list."""
+    codex = {"route_kind": "agent", "route": "codex", "model_id": "fictional-model"}
+    provider = {"route_kind": "api_key", "route": "api.example.invalid", "model_id": "large"}
+    with _open_client(tmp_path) as client:
+        _set_up_administrator(client)
+        token = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
+
+        starred = client.patch(
+            PATH, headers=_bearer(token), json={"starred_llms": [codex, provider]}
+        )
+        assert starred.status_code == 200, starred.text
+        assert starred.json()["starred_llms"] == [codex, provider]
+        # Another setting leaves the stars as they are.
+        kept = client.patch(PATH, headers=_bearer(token), json={"open_help_in_new_tab": False})
+        assert kept.json()["starred_llms"] == [codex, provider]
+        unstarred = client.patch(PATH, headers=_bearer(token), json={"starred_llms": [provider]})
+        assert client.get(PATH, headers=_bearer(token)).json() == unstarred.json()
+        assert unstarred.json()["starred_llms"] == [provider]
+        no_pc_key = client.patch(
+            PATH, headers=_bearer(token), json={"starred_llms": [{**codex, "connector_id": "pc"}]}
+        )
+        assert no_pc_key.status_code == 422
 
 
 def test_unknown_settings_and_values_are_refused(tmp_path: Path) -> None:

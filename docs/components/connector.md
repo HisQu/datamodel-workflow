@@ -206,10 +206,15 @@ cancel_grace_seconds = 10
   sessions").
 - **LLMs of an agent:** ACP lists LLMs only as a session `configOptions` entry with
   category `model`, without capabilities. The connector reports the LLM list it saw in
-  the most recent session of that agent, with `observed_at`. Before any session, it
-  reports none, and the server offers the LLMs its manifest knows for that agent. The
-  user can ask for a refresh, which opens one probe session with no MCP servers in an
-  empty folder.
+  the most recent session of that agent, with `models_observed_at`. Before a session
+  lists models, Codex's discovered catalogue can supply them; without either source,
+  the connector reports none. At start, the connector opens one probe session for each
+  ready agent without a session model list, with no prompt or MCP servers, in an empty
+  folder; the user can also ask for a refresh.
+  `default_model_id` names the model a new session starts with, as the most recent
+  session reported it, or is null when unknown.
+  `reasoning_efforts` lists that session's `thought_level` values and names for its
+  default model, or is empty when none are offered.
 - **API routes:** the configured `models`, or the provider's `GET /models`, and whether
   the key is present (never the key).
 - **Status:** `ready`, `not_installed`, `not_logged_in` (when the adapter reports it) or
@@ -235,6 +240,9 @@ cancel_grace_seconds = 10
 4. Select the requested LLM and the PC owner's permission mode (TA-3) with
    `session/set_config_option`, if the agent offers them. A requested LLM that is not
    offered fails the turn with `model_unavailable` before any prompt.
+   The optional `reasoning_effort` selects the agent's `thought_level` after the LLM
+   and before any prompt (absent keeps its own effort); an unoffered effort fails with
+   `model_unavailable` naming it in the problem detail.
 5. `session/prompt` with the turn's input blocks as text content blocks, in order.
 6. Map `session/update` to `turn.progress` (lossy, numbered):
 

@@ -59,6 +59,11 @@ export type AgentId = string;
 export type Name = string;
 export type Title = string | null;
 export type Version1 = string | null;
+/**
+ * The model a new session starts with, as the most recent session showed it (F106);
+ * `null` before any, or from connectors that predate it.
+ */
+export type DefaultModelId = string | null;
 export type Http = boolean;
 export type Sse = boolean;
 export type Stdio = boolean;
@@ -207,6 +212,13 @@ export type AgentProfileKind = "dedicated" | "user";
 export type Audio = boolean;
 export type EmbeddedContext = boolean;
 export type Image = boolean;
+export type DisplayName1 = string;
+export type EffortId = string;
+/**
+ * The reasoning efforts the agent offers for its default model, from the same session;
+ * empty when it offers none, or from connectors that predate it.
+ */
+export type ReasoningEfforts = OfferedEffort[];
 /**
  * How the connector runs the agent (ADR-0019's agent-runtime port).
  */
@@ -742,6 +754,7 @@ export interface AgentReport {
   adapter: AdapterInfo | null;
   agent_id: AgentId;
   agent_info: AgentInfo | null;
+  default_model_id?: DefaultModelId;
   mcp_transports: McpTransports | null;
   /**
    * `null`: the agent has no catalogue, or the connector predates it.
@@ -753,6 +766,7 @@ export interface AgentReport {
   problem: Problem | null;
   profile_kind: AgentProfileKind;
   prompt_capabilities: PromptCapabilities | null;
+  reasoning_efforts?: ReasoningEfforts;
   runtime?: AgentRuntime;
   status: AgentStatus;
 }
@@ -813,6 +827,13 @@ export interface PromptCapabilities {
   audio: Audio;
   embedded_context: EmbeddedContext;
   image: Image;
+}
+/**
+ * A reasoning effort an agent offers: a value of its ACP `thought_level` option.
+ */
+export interface OfferedEffort {
+  display_name: DisplayName1;
+  effort_id: EffortId;
 }
 /**
  * One configured API-key route. Whether the key is present, never the key.
