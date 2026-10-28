@@ -135,7 +135,7 @@ flowchart LR
   (ADR-0037 D2, F63). It may extend it in its own extension module, as V-c says; an extension only
   adds. A project setting may instead pin a replacement vocabulary of its own ("I would allow a
   project setting to replace it with its own version if they want to separate stuff out",
-  [his words](../sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)).
+  [his words](../sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)).
   A replacement:
   - may change labels, definitions and axioms of core terms;
   - keeps every term the running software writes;
