@@ -24,6 +24,7 @@ facts provenance is built from); NFR-3 to 6, NFR-13, NFR-14, NFR-16 for its part
 | Agent session | `threads_agent_sessions` | the server's view of each agent session on a connector (T-5) |
 | Host offer | `threads_host_offers` | pending hand-offs (T-9) |
 | Connector report | `threads_connector_reports` | the latest capability report per connector ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
+| Presentation due | `threads_presentations_due` | an accepted instance-data result whose documents' presentation runs are still due, by result key; written before the acceptance answer, deleted once delivered; indexed by due time for oldest-first paging ([knowledge-data.md](knowledge-data.md), BA15C-02) |
 
 Decisions only C makes: when the agent answers, what a turn's input is, which connector
 runs it, and the rules for forks and hand-offs. Not owned: connector device credentials

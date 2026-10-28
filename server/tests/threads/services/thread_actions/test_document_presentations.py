@@ -11,16 +11,26 @@ from typing import TYPE_CHECKING, Final
 import pytest
 import pytest_asyncio
 
+from dmw.content.git_host.model import MirrorIn
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.process import WorkflowPurpose
-from dmw.data import InstanceDataFacts, RecordedEvidence, RecordedStatement
+from dmw.content.public.versioning import CollectionKind
+from dmw.data import (
+    CurationDecisionKind,
+    InstanceDataFacts,
+    RecordedEvidence,
+    RecordedStatement,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.persistence.presentations_due import PresentationDue, PresentationDueRepository
+from dmw.threads.services.thread_actions.document_presentations import DocumentPresentations
 from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.data.knowledge import fictional_facts as fictional
+from tests.source_control.live_git import git, new_local_repository
 from tests.threads.hub_support import connected
 from tests.threads.knowledge_recording.test_result_acceptance import (
     _accept_workflow,
@@ -36,6 +46,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.data import ResultKey
+    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
+    from dmw.threads.services.thread_actions.document_presentations import Presentation
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -92,7 +105,7 @@ from dmw_tool_sdk import read_request, write_result
 """
 
 
-async def _presentation(world: World, path: str) -> VersionRef:
+async def _presentation(world: World, *paths: str) -> VersionRef:
     proposal = Proposal(world)
     tool = await proposal.add(parse_tool(PRESENTATION_TOOL.encode()).content)
     render = await proposal.add(
@@ -106,7 +119,7 @@ async def _presentation(world: World, path: str) -> VersionRef:
                 },
                 "viewer": {
                     "source": "selector",
-                    "selector": {"kind": "source_version", "version": 1, "paths": [path]},
+                    "selector": {"kind": "source_version", "version": 1, "paths": list(paths)},
                 },
             },
         )
@@ -268,3 +281,217 @@ async def test_an_acceptance_presents_each_of_its_documents_again(
         assert loaded.view.bindings.source_version == str(version)
         assert loaded.view.bindings.corpus_version == corpus_version
         assert loaded.thread.attached_connector == world.connector_id, "on the curator's PC"
+
+
+async def _hosted(world: World, folder: Path, files: dict[str, str]) -> None:
+    """Another hosted source of the project, with exactly `files` on its `main`."""
+    upstream = new_local_repository(folder)
+    for name, content in files.items():
+        (upstream / name).parent.mkdir(parents=True, exist_ok=True)
+        (upstream / name).write_text(content, encoding="utf-8")
+    assert git("add", "-A", cwd=upstream).returncode == 0
+    assert git("commit", "-q", "-m", "Fictional", cwd=upstream).returncode == 0
+    hosted = await world.content.hosting.create(
+        project_id=world.project_id,
+        kind=CollectionKind.SOURCE,
+        name=folder.name,
+        actor=world.host,
+    )
+    await world.content.hosting.configure_mirror(
+        hosted.collection_id, MirrorIn(str(upstream), ("main",), None)
+    )
+    await world.content.hosting.fetch_mirror(hosted.collection_id)
+
+
+async def test_a_source_holding_only_some_of_what_it_reads_is_not_bound(
+    world: World, tmp_path: Path
+) -> None:
+    """BA15C-03: every path the presentation reads must name something in the source; a
+    source with some of them is neither bound nor counted against the complete one."""
+    _upstream, complete = await source(world, tmp_path)
+    await _hosted(world, tmp_path / "partial", {"README.md": "Fictional.\n"})
+    await _presentation(world, "README.md", "rg_json/rg1.json")
+    bindings = world.bindings
+    assert bindings.subject is not None
+    presentations = world.threads.knowledge.presentations
+
+    started = await presentations.start(
+        world.project_id,
+        corpus_version=None,
+        subject=bindings.subject,
+        actor=world.host,
+        client_key="render-complete",
+    )
+
+    loaded = await world.threads.runner.load(started)
+    assert loaded.view.bindings.source_version == str(complete)
+
+
+async def test_a_source_holding_only_some_of_what_it_reads_alone_starts_nothing(
+    world: World, tmp_path: Path
+) -> None:
+    await _hosted(world, tmp_path / "partial", {"README.md": "Fictional.\n"})
+    await _presentation(world, "README.md", "rg_json/rg1.json")
+    assert world.bindings.subject is not None
+
+    with pytest.raises(DmwError) as refused:
+        await world.threads.knowledge.presentations.start(
+            world.project_id,
+            corpus_version=None,
+            subject=world.bindings.subject,
+            actor=world.host,
+            client_key="render-partial",
+        )
+
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+
+async def _waiting_acceptance(world: World, tmp_path: Path) -> tuple[AcceptanceStep, int, str, str]:
+    """A two-document result whose acceptance step waits for the World's host, a curator: the
+    step, its request entry and the two documents."""
+    await source(world, tmp_path)
+    await _presentation(world, "README.md")
+    await _accept_workflow(world)
+    corpus_version, second = await _second_document(world)
+    first = world.bindings.subject
+    assert first is not None
+    world.curation.curators.add(world.host)
+    result = await _instance_data_result(world, corpus_version, [first, second])
+    step = await world.threads.knowledge.acceptance_threads.ensure(result, world.host)
+    return step, await _waiting_request(world, step), first, second
+
+
+def _runs_fail(monkeypatch: pytest.MonkeyPatch, failing: set[str]) -> None:
+    """The runs of the documents in `failing` cannot start (a source read failing, say) until
+    the test empties it."""
+    run = DocumentPresentations._run  # noqa: SLF001 - the start a source read precedes
+
+    async def failing_run(
+        self: DocumentPresentations,
+        project_id: ProjectId,
+        presentation: Presentation,
+        corpus_version: str,
+        subject: str,
+        *,
+        actor: UserId,
+        client_key: str,
+    ) -> ThreadId:
+        if subject in failing:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A fictional source read failed.")
+        return await run(
+            self,
+            project_id,
+            presentation,
+            corpus_version,
+            subject,
+            actor=actor,
+            client_key=client_key,
+        )
+
+    monkeypatch.setattr(DocumentPresentations, "_run", failing_run)
+
+
+async def _runs(world: World, documents: set[str]) -> dict[str, list[str]]:
+    """The presentation runs of each document, by subject."""
+    runs: dict[str, list[str]] = {}
+    for thread in await world.threads.reads.list_threads(world.project_id, limit=50):
+        if thread.subject in documents and thread.title != "A fictional extraction":
+            runs.setdefault(thread.subject, []).append(thread.thread_id)
+    return runs
+
+
+async def _still_due(world: World) -> int:
+    return len(await world.threads.storage.presentations_due.page(None, 10))
+
+
+async def test_runs_that_failed_to_start_are_started_by_the_next_round(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BA15C-02: a failure before the first start loses nothing. The acceptance stands, and
+    the next maintenance round starts each document's run, once however often it runs."""
+    step, request, first, second = await _waiting_acceptance(world, tmp_path)
+    failing = {first, second}
+    _runs_fail(monkeypatch, failing)
+
+    await _answer(world, step, request, choice="accept", actor=world.host, key="accept")
+
+    assert await _runs(world, {first, second}) == {}
+    ((kind, _curator, _key),) = world.knowledge.decided.values()
+    assert kind is CurationDecisionKind.ACCEPT, "the acceptance stands"
+    assert await _still_due(world) == 1
+    failing.clear()
+    await world.threads.knowledge.presentations.sweep()
+    await world.threads.knowledge.presentations.sweep()
+
+    runs = await _runs(world, {first, second})
+    assert {subject: len(threads) for subject, threads in runs.items()} == {first: 1, second: 1}
+    assert await _still_due(world) == 0, "delivered"
+
+
+async def test_a_stop_after_the_first_of_two_runs_is_completed_at_startup(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BA15C-02: each document is delivered on its own. After a stop that left the second
+    run unstarted, startup delivers what is due: the missing run starts, the first stays the
+    one already made."""
+    step, request, first, second = await _waiting_acceptance(world, tmp_path)
+    failing = {second}
+    _runs_fail(monkeypatch, failing)
+    await _answer(world, step, request, choice="accept", actor=world.host, key="accept")
+    before = await _runs(world, {first, second})
+    assert set(before) == {first}, "the first started; the second did not"
+    failing.clear()
+
+    await world.threads.recover()
+
+    after = await _runs(world, {first, second})
+    assert after == {first: before[first], second: after[second]}
+    assert len(after[second]) == 1
+
+
+async def test_a_closed_acceptance_thread_still_gets_its_runs_after_a_restart(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BA15C-02: what is due does not depend on the answer's Thread staying open: the curator
+    closes it right after answering, the starts failed, the server restarts."""
+    step, request, first, second = await _waiting_acceptance(world, tmp_path)
+    failing = {first, second}
+    _runs_fail(monkeypatch, failing)
+    await _answer(world, step, request, choice="accept", actor=world.host, key="accept")
+    await world.threads.hosting.close(step.thread_id, world.host, actor_administers_project=False)
+    failing.clear()
+
+    await world.threads.recover()
+
+    runs = await _runs(world, {first, second})
+    assert {subject: len(threads) for subject, threads in runs.items()} == {first: 1, second: 1}
+
+
+async def test_a_stop_between_the_acceptance_and_its_due_record_is_answered_again(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BA15C-02: module D accepted, then the server stopped before the due record was written,
+    so the answer was not appended. The curator answers again: D's decision is replayed, the
+    record is written, and the runs start."""
+    step, request, first, second = await _waiting_acceptance(world, tmp_path)
+    note = PresentationDueRepository.note
+    stops: list[str] = ["the first note"]
+
+    async def stopping_note(self: PresentationDueRepository, due: PresentationDue) -> None:
+        if stops:
+            stops.pop()
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A fictional stop.")
+        await note(self, due)
+
+    monkeypatch.setattr(PresentationDueRepository, "note", stopping_note)
+    with pytest.raises(DmwError):
+        await _answer(world, step, request, choice="accept", actor=world.host, key="accept")
+    ((kind, _curator, _key),) = world.knowledge.decided.values()
+    assert kind is CurationDecisionKind.ACCEPT, "D accepted before the stop"
+    assert await _runs(world, {first, second}) == {}
+
+    await _answer(world, step, request, choice="accept", actor=world.host, key="accept")
+
+    runs = await _runs(world, {first, second})
+    assert {subject: len(threads) for subject, threads in runs.items()} == {first: 1, second: 1}
+    assert await _still_due(world) == 0
