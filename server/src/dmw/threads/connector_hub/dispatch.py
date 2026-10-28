@@ -6,27 +6,26 @@ session gets its agent session record and a new MCP token scoped to it; a `conti
 turn gets none. Re-sending keeps the turn ID and attempt; `attempt` grows only after a
 retriable rejection.
 
+A tool run an agent turn called (`called_in`) goes to that turn's connector, not to the
+Thread's current one, while that turn runs; once it has ended, the run fails unstarted.
+
 A tool turn (processes.md P-6) goes out as a `ToolTurnStart` with the tool file read from
 the content repository by its reference, only to a connector that agreed to `tool_runs/1`;
-to any other it fails at once with `tool_runtime_unavailable`. It names who wrote and who
-reviewed the tool version (`provenance`), which the connector shows its owner before the
-version first runs there (security review H-1), and, for a tool from a pinned library
-version, that version's tool files (`library`), which the owner may approve in one
-decision (connector.md TA-2). Built-in tool turns run on the server and are never sent.
+to any other it fails at once with `tool_runtime_unavailable`. It names the tool version's
+provenance and library (`tool_offers.py`). Built-in tool turns run on the server and are
+never sent.
 """
 
 from __future__ import annotations
 
-import asyncio
-from typing import TYPE_CHECKING, Final, Protocol, final
-
-from pydantic import ValidationError
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import UPLOADED_VALUE_KINDS, ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey
+from dmw.kernel.ids import AgentSessionKey, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
+from dmw.threads.connector_hub.tool_offers import ToolOffers
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -40,12 +39,9 @@ from dmw.threads.protocol.tool_turns import (
     TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
-    ToolLibrary,
-    ToolLibraryTool,
     ToolOutputDeclaration,
     ToolOutputUpload,
     ToolOutputUploadDeclaration,
-    ToolProvenance,
     ToolRunRequest,
     ToolRuntimeRoute,
     ToolTurnStart,
@@ -60,57 +56,23 @@ from dmw.threads.protocol.turns import (
 from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
     from datetime import datetime
 
     from dmw.content.public.process import ValueKind
-    from dmw.content.public.services import ItemReview
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+    from dmw.kernel.ids import ThreadId
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
+    from dmw.threads.connector_hub.tool_offers import ToolFiles
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
     from dmw.threads.services.turns.turn_results import TurnResults
 
 
-class LibraryToolFileView(Protocol):
-    @property
-    def reference(self) -> VersionRef: ...
-    @property
-    def name(self) -> str: ...
-    @property
-    def runtime(self) -> ToolRuntime: ...
-    @property
-    def text(self) -> str: ...
-
-
-class ToolLibraryView(Protocol):
-    """A pinned library version and its tool files."""
-
-    @property
-    def project_id(self) -> ProjectId: ...
-    @property
-    def version(self) -> CollectionVersionRef: ...
-    @property
-    def tools(self) -> Sequence[LibraryToolFileView]: ...
-
-
-class ToolFiles(Protocol):
-    """Module B's tool files, by reference."""
-
-    async def tool_file(self, reference: VersionRef) -> bytes: ...
-
-    async def item_review(self, reference: VersionRef) -> ItemReview | None: ...
-
-    async def tool_library(
-        self, content_version: CollectionVersionRef, reference: VersionRef
-    ) -> ToolLibraryView | None: ...
-
-
-_KEPT_LIBRARY_OFFERS: Final = 64
-"""Library offers kept per content version and tool version, the most recent first out."""
+_CALLER_RUNNING: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
+"""States of an agent turn whose `run_tool` runs still start: on its connector, in its slot."""
 
 
 @final
@@ -118,11 +80,10 @@ class TurnSender:
     __slots__ = (
         "_events",
         "_hub",
-        "_libraries",
         "_maximum_upload_bytes",
         "_not_before",
         "_now",
-        "_participants",
+        "_offers",
         "_results",
         "_storage",
         "_tokens",
@@ -151,42 +112,86 @@ class TurnSender:
         self._tokens = tokens
         self._events = events
         self._tool_files = tool_files
-        self._participants = participants
+        self._offers = ToolOffers(tool_files, participants)
         self._upload_tokens = upload_tokens
         self._upload_url = upload_url
         self._maximum_upload_bytes = maximum_upload_bytes
         self._results = results
         self._now = now
         self._not_before: dict[TurnId, datetime] = {}
-        self._libraries: dict[tuple[str, str], ToolLibrary | None] = {}
 
     def hold_back(self, turn_id: TurnId, until: datetime) -> None:
         """Do not send this turn again before `until` (the connector was busy)."""
         self._not_before[turn_id] = until
 
     async def dispatch_thread(self, thread_id: ThreadId) -> None:
+        """Send a live Thread's queued turns: each to the connector the Thread is attached
+        to, except a tool run an agent turn called, which goes to that turn's connector."""
         thread = await self._storage.threads.find(thread_id)
         if thread is None or thread.state is not ThreadState.LIVE:
             return
-        if thread.attached_connector is None:
-            return
-        connection = self._hub.connection(thread.attached_connector)
-        if connection is None:
-            return
+        attached = (
+            self._hub.connection(thread.attached_connector)
+            if thread.attached_connector is not None
+            else None
+        )
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
             if turn.runs_on_server:
                 continue
             not_before = self._not_before.get(turn.turn_id)
             if not_before is not None and self._now() < not_before:
                 continue
+            request = await self._request(turn)
+            connection = attached
+            if isinstance(request, ToolTurnRequestedPayload) and request.called_in is not None:
+                connection = await self._caller_connection(turn, request.called_in)
+            if connection is None:
+                continue
             self._not_before.pop(turn.turn_id, None)
-            await self.send(connection, turn, first=True)
+            await self._send(connection, turn, request, first=True)
+
+    async def _caller_connection(
+        self, turn: TurnRecord, called_in: str
+    ) -> ConnectorConnection | None:
+        """The connector of the agent turn that called the run, which runs it in that turn's
+        slot, whatever the Thread is attached to now; `None` while it is offline. A run whose
+        calling turn is no longer running in this Thread fails here, and goes nowhere else."""
+        caller = await self._storage.turns.find(TurnId.parse(called_in))
+        if (
+            caller is not None
+            and caller.thread_id == turn.thread_id
+            and caller.project_id == turn.project_id
+            and caller.state in _CALLER_RUNNING
+            and caller.connector_id is not None
+        ):
+            return self._hub.connection(caller.connector_id)
+        await self._results.fail(
+            turn,
+            DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "The agent turn that asked for this tool run is no longer running, so the "
+                "run does not start.",
+                details={"called_in": called_in},
+            ),
+            provider_contact=ProviderContact.NONE,
+        )
+        await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+        return None
 
     async def send(self, connection: ConnectorConnection, turn: TurnRecord, *, first: bool) -> None:
         """Send `turn.start`: the first time after moving the record to `dispatched`;
         again with the same attempt for a turn already dispatched to this connector."""
+        await self._send(connection, turn, await self._request(turn), first=first)
+
+    async def _send(
+        self,
+        connection: ConnectorConnection,
+        turn: TurnRecord,
+        request: TurnRequestedPayload | ToolTurnRequestedPayload,
+        *,
+        first: bool,
+    ) -> None:
         now = self._now()
-        request = await self._request(turn)
         if isinstance(request, ToolTurnRequestedPayload):
             await self._send_tool_turn(connection, turn, request, first=first)
             return
@@ -307,8 +312,8 @@ class TurnSender:
             run_digest=run.run_digest,
         )
         # Before the turn moves to dispatched, so nothing after the move can fail on them.
-        provenance = await self._provenance(reference)
-        library = await self._library(
+        provenance = await self._offers.provenance(reference)
+        library = await self._offers.library(
             CollectionVersionRef.parse(request.versions_used.content_version), reference
         )
         if first:
@@ -354,59 +359,6 @@ class TurnSender:
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
-
-    async def _provenance(self, reference: VersionRef) -> ToolProvenance:
-        review = await self._tool_files.item_review(reference)
-        if review is None:
-            return ToolProvenance(author=None, reviewers=[])
-        names = await self._participants.display_names({review.author, *review.reviewers})
-        return ToolProvenance(
-            author=names.get(str(review.author), str(review.author)),
-            reviewers=[names.get(str(user), str(user)) for user in review.reviewers],
-        )
-
-    async def _library(
-        self, content_version: CollectionVersionRef, reference: VersionRef
-    ) -> ToolLibrary | None:
-        """The library version the tool comes from, kept per exact content version and tool
-        version (both immutable); `None` for a project's own tool, or a library the
-        protocol cannot carry, whose tools are then asked one by one."""
-        key = (str(content_version), str(reference))
-        if key in self._libraries:
-            return self._libraries[key]
-        found = await self._tool_files.tool_library(content_version, reference)
-        library = None if found is None else await self._library_of(found)
-        if len(self._libraries) >= _KEPT_LIBRARY_OFFERS:
-            del self._libraries[next(iter(self._libraries))]
-        self._libraries[key] = library
-        return library
-
-    async def _library_of(self, found: ToolLibraryView) -> ToolLibrary | None:
-        name = await self._participants.project_name(found.project_id)
-        provenances = await asyncio.gather(
-            *(self._provenance(tool.reference) for tool in found.tools)
-        )
-        try:
-            return ToolLibrary(
-                project_id=str(found.project_id),
-                name=name or str(found.project_id),
-                version=str(found.version),
-                tools=[
-                    ToolLibraryTool(
-                        tool=ToolFile(
-                            ref=str(tool.reference),
-                            blob_id=str(tool.reference.version),
-                            name=tool.name,
-                            file_name=f"{tool.name}{tool.runtime.file_suffix}",
-                            text=tool.text,
-                        ),
-                        provenance=provenance,
-                    )
-                    for tool, provenance in zip(found.tools, provenances, strict=True)
-                ],
-            )
-        except ValidationError:
-            return None
 
     def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
         upload = UPLOADED_VALUE_KINDS.get(kind)

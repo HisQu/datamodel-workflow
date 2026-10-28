@@ -6,7 +6,7 @@
 - The run is prepared as every tool run is: a reviewed version only (`tool_not_reviewed`),
   not withdrawn, the given values checked against the tool's header. It is recorded as a
   `tool_turn_requested` entry naming the agent turn (`called_in`), so it opens no turn of
-  its own and moves no step, and runs on the Thread's connector like a tool step: the
+  its own and moves no step, and runs on the agent turn's connector like a tool step: the
   existing `turn.start`, journal, consent and result.
 - The call answers with the recorded result, waiting at most `run_tool_wait_seconds`,
   below MCP clients' default request timeout; a run still open then is `tool_timed_out`,
