@@ -221,8 +221,11 @@ at transport level. State is rebuilt from the hello:
 | `keychain.get`, `keychain.put` | (M4) | below |
 
 `ProgressEvent`: `{kind: "message_delta", message_index, text}`, `{kind: "tool_call",
-tool_call_id, title, tool_kind, status}` or `{kind: "plan", entries: [{content, priority,
-status}]}` ([connector.md CN-5](connector.md#cn-5--running-a-turn-through-acp-the-subscription-route)).
+tool_call_id, title, tool_kind, status}`, `{kind: "plan", entries: [{content, priority,
+status}]}` ([connector.md CN-5](connector.md#cn-5--running-a-turn-through-acp-the-subscription-route))
+or, from a tool turn, `{kind: "work_progress", done, total}`: the tool's own count of its work,
+such as documents converted, which its SDK writes and the connector reads about once a second
+(F67).
 
 `TurnFinished`:
 
