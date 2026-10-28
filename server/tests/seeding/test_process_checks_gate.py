@@ -59,6 +59,11 @@ def test_a_process_violation_is_an_open_finding_in_the_same_check_run(
     assert all(result["status"] != "fail" for result in checks["results"])
     process = checks["process"]
     assert process["status"] == "fail"
+    # Reasoning comes first in both reports (F72), each under IDs of its own.
+    model_ids = {result["check_id"] for result in checks["results"]}
+    process_ids = [result["check_id"] for result in process["results"]]
+    assert process_ids[:2] == ["process:consistency", "process:unsatisfiable_classes"]
+    assert model_ids.isdisjoint(process_ids)
     (shapes,) = [r for r in process["results"] if r["check_id"].startswith(SHAPES_ITEM_ID)]
     assert any(
         finding["message"].startswith("PS-1:") and finding["severity"] == "violation"

@@ -572,6 +572,9 @@ companion_apps = []
 # The SHACL engine: pyshacl_oxigraph, pyshacl_rdflib (pure Python) or rudof (Rust, with
 # pySHACL for the shapes it cannot run). Each gives the same findings (checks.md).
 shacl_engine = "pyshacl_oxigraph"
+# The OWL 2 profile checks reason in, before consistency, shapes and questions (F72):
+# owl_2_rl (reasonable). Full OWL 2 DL comes with NRESE.
+reasoning_profile = "owl_2_rl"
 # Asserted triples of model plus data one check run may load.
 maximum_input_triples = 200000
 # Triples after OWL 2 RL closure.

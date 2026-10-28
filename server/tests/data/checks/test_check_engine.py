@@ -16,12 +16,14 @@ from dmw.kernel.checks import (
     AtLeastOneSolution,
     BooleanAnswer,
     CannotRunReason,
+    CheckKind,
     CheckRequest,
     CheckStatus,
     CompetencyQuestionCheck,
     ExactSolutions,
     InferenceMode,
     RdfGraphSource,
+    ReasoningProfile,
     ShapesCheck,
 )
 from tests.data.shacl_engines import ENGINE_UNDER_TEST
@@ -68,11 +70,18 @@ async def _run(
 ) -> CheckReport:
     engine = (
         EmbeddedCheckEngine(
-            limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+            limits,
+            shacl_engine=ENGINE_UNDER_TEST.engine,
+            reasoning_profile=ReasoningProfile.OWL_2_RL,
+            maximum_concurrent_runs=1,
         )
         if clock is None
         else EmbeddedCheckEngine(
-            limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1, clock=clock
+            limits,
+            shacl_engine=ENGINE_UNDER_TEST.engine,
+            reasoning_profile=ReasoningProfile.OWL_2_RL,
+            maximum_concurrent_runs=1,
+            clock=clock,
         )
     )
     engine.start()
@@ -363,11 +372,28 @@ async def test_too_large_closure_stops_only_the_checks_that_need_inference() -> 
         consistency=True,
         limits=small_closure,
     )
-    as_written, with_inference, consistency, unsatisfiable = report.results
+    consistency, unsatisfiable, as_written, with_inference = report.results
 
     assert as_written.status is CheckStatus.PASSED
     for result in (with_inference, consistency, unsatisfiable):
         assert result.cannot_run_reason is CannotRunReason.INFERENCE_TOO_LARGE
+
+
+async def test_a_run_reasons_then_checks_consistency_then_shapes_then_questions() -> None:
+    """F72: one pipeline, whatever order the request lists its checks in."""
+    report = await _run(
+        shapes=(_shapes("shapes", CLASS_LABEL_SHAPES_TURTLE, InferenceMode.OWL_2_RL),),
+        questions=(_question(PERSONS_QUERY, None),),
+        consistency=True,
+    )
+
+    assert [result.kind for result in report.results] == [
+        CheckKind.CONSISTENCY,
+        CheckKind.UNSATISFIABLE_CLASSES,
+        CheckKind.SHAPES,
+        CheckKind.COMPETENCY_QUESTION,
+    ]
+    assert report.inferred_triple_count is not None
 
 
 async def test_checks_not_started_within_the_time_budget_cannot_run() -> None:

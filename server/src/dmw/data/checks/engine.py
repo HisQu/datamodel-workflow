@@ -8,6 +8,10 @@ A run executes on one of the engine's own threads, from start to end, because py
 memory is bounded by that many runs; the others wait their turn. Before each check the time
 budget is checked; a check that has started cannot be stopped inside the process (Q-39).
 
+A run is one pipeline (F72): the closure in the configured `ReasoningProfile` is built on
+first use (`CheckGraphs.closure`), then the consistency checks read it, then the shapes, then
+the competency questions, each on the closure or the asserted graph as it asks.
+
 Every requested check gets exactly one result, in request order. A failure inside one
 check is that check's `cannot_run` result; an unknown library error is logged and becomes
 `engine_failed`, never a pass (NFR-5).
@@ -43,7 +47,7 @@ if TYPE_CHECKING:
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_workers import NativeThreadsState
-    from dmw.kernel.checks import CheckRequest, CheckResult
+    from dmw.kernel.checks import CheckRequest, CheckResult, ReasoningProfile
     from dmw.kernel.config import ShaclEngineName
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/1"
@@ -57,25 +61,28 @@ type _PlannedCheck = tuple[str, CheckKind, Callable[[CheckGraphs], CheckResult]]
 
 @final
 class EmbeddedCheckEngine:
-    __slots__ = ("_clock", "_limits", "_threads", "_validator")
+    __slots__ = ("_clock", "_limits", "_reasoning_profile", "_threads", "_validator")
 
     def __init__(
         self,
         limits: CheckLimits,
         *,
         shacl_engine: ShaclEngineName,
+        reasoning_profile: ReasoningProfile,
         maximum_concurrent_runs: int,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._limits = limits
         self._validator = shacl_validator(shacl_engine)
+        self._reasoning_profile = reasoning_profile
         self._clock = clock
         self._threads = NativeThreads(maximum_concurrent_runs, component=CHECK_ENGINE_COMPONENT)
 
     @property
     def description(self) -> str:
-        """The engine, its SHACL engine and library versions: the report's `engine`."""
-        return engine_description(self._validator)
+        """The engine, its reasoning profile, its SHACL engine and library versions: the
+        report's `engine`."""
+        return engine_description(self._reasoning_profile, self._validator)
 
     @property
     def cache_identity(self) -> str:
@@ -149,33 +156,22 @@ class EmbeddedCheckEngine:
         )
 
 
-def engine_description(validator: ShaclValidator) -> str:
+def engine_description(profile: ReasoningProfile, validator: ShaclValidator) -> str:
     versions = (
         *library_versions(validator),
         *(f"{name} {version(name)}" for name in ("reasonable", "pyoxigraph", "rdflib")),
     )
-    return f"{ENGINE_FORMAT} (SHACL engine {validator.engine}; {', '.join(versions)})"
+    return (
+        f"{ENGINE_FORMAT} (reasoning {profile}; SHACL engine {validator.engine}; "
+        f"{', '.join(versions)})"
+    )
 
 
 def _planned_checks(
     request: CheckRequest, limits: CheckLimits, validator: ShaclValidator
 ) -> list[_PlannedCheck]:
-    planned: list[_PlannedCheck] = [
-        (
-            check.check_id,
-            CheckKind.SHAPES,
-            partial(run_shapes_check, check, limits=limits, validator=validator),
-        )
-        for check in request.shapes_checks
-    ]
-    planned.extend(
-        (
-            check.check_id,
-            CheckKind.COMPETENCY_QUESTION,
-            partial(run_competency_question_check, check, limits=limits),
-        )
-        for check in request.competency_question_checks
-    )
+    """The pipeline's order (F72): consistency on the closure, shapes, questions."""
+    planned: list[_PlannedCheck] = []
     if request.run_consistency_checks:
         planned.append(
             (
@@ -191,6 +187,22 @@ def _planned_checks(
                 partial(run_unsatisfiable_classes_check, limits=limits),
             )
         )
+    planned.extend(
+        (
+            check.check_id,
+            CheckKind.SHAPES,
+            partial(run_shapes_check, check, limits=limits, validator=validator),
+        )
+        for check in request.shapes_checks
+    )
+    planned.extend(
+        (
+            check.check_id,
+            CheckKind.COMPETENCY_QUESTION,
+            partial(run_competency_question_check, check, limits=limits),
+        )
+        for check in request.competency_question_checks
+    )
     return planned
 
 
