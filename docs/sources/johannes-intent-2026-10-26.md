@@ -1279,3 +1279,13 @@ options 2.0.0, 1.1.0 through deprecation, or 1.1.0 as it is:
 
 > ok let's make it 1.1.0 because nothing changed really
 > 1.1.0 as it is
+
+On the automatic re-render after acceptance ("Render the regests" starts by itself on every acceptance, while tonight's
+F94 regest page shows the regest in DMW's own components and no screen shows the rendered page), first his question:
+
+> I feel like this rendering is a bit weird. why can't we have an app internal version, as asked like the way that it just makes sense, what is the step here, is this a tool as data this view, what would be the way, what would be the industry standard way of includign the ideas of the viewport
+
+Then, on the recommendation (stop the automatic run and keep "Render the regests" as an on-demand export; the in-app
+view live from the data; per-project view rules as data in the project's model, designed next as PF-12):
+
+> Yes take the recommendation
