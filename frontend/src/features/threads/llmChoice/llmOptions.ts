@@ -41,11 +41,7 @@ export interface ConnectorOptions {
   readonly listing: RouteOptionListing;
 }
 
-/**
- * `withoutReplyTools`: the Thread's reply tools are only the defaults, which come off a route
- * without tools, so reply turns don't need them there (as `routeFitOf` says).
- */
-export function llmOptionsOf(connectors: readonly ConnectorOptions[], withoutReplyTools = false): LlmOption[] {
+export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption[] {
   return connectors.flatMap(({ connector, listing }) =>
     routeChoicesOf(connector).flatMap((choice) => {
       const group = `${connector.device.label} › ${choice.title}`;
@@ -60,7 +56,7 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[], withoutRep
         defaultModelName: modelId === null ? modelNameOf(choice, agent?.defaultModelId ?? null) : null,
         star: modelId === null ? null : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
         unavailableBecause: choice.unavailableBecause,
-        fit: routeFitOf(listing.options, route, withoutReplyTools),
+        fit: routeFitOf(listing.options, route),
         efforts: agent?.reasoningEfforts ?? [],
       });
       const models = choice.models.map((model) =>

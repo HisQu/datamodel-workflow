@@ -10,6 +10,7 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import { routeLabel } from "../threads/entries/routeLabels";
+import { settingsWithChoice } from "../threads/hosting/routeChoices";
 import { batchRouteChoices, suggestedBatchRoute } from "./batchRoutes";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
@@ -118,7 +119,7 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
           human_steps: humanSteps,
           change_sets: grouping === "per_item" ? { mode: "per_item" } : { mode: "chunked", items_per_change_set: parsedChunk },
         },
-        threadSettings: { ...source.threadSettings, route: routeChoice?.route ?? source.threadSettings.route },
+        threadSettings: routeChoice === undefined ? source.threadSettings : (settingsWithChoice(source.threadSettings, { connectorId: source.connectorId, route: routeChoice.route, permissionProfile: source.threadSettings.permission_profile, fallbackRoutes: source.threadSettings.fallback_routes ?? [], dropsDefaultReplyTools: routeChoice.dropsDefaultReplyTools }) ?? source.threadSettings),
         connectorId: source.connectorId,
         clientRequestId,
       });

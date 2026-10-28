@@ -110,6 +110,9 @@ class RouteOptionBody(_Body):
     runs_every_turn: bool
     """Available, and no turn lacks a capability it requires. Gaps that are only unknown
     may remain: they are warnings, not blocks (D17)."""
+    drops_default_reply_tools: bool
+    """The route has no tools and the reply tools are only the defaults: they come off it,
+    and `fits` match the replies without them."""
 
     @classmethod
     def of(cls, option: RouteOption, vocabulary: CapabilityVocabulary) -> Self:
@@ -138,6 +141,7 @@ class RouteOptionBody(_Body):
                 for fit in option.fits
             ],
             runs_every_turn=option.runs_every_turn,
+            drops_default_reply_tools=option.drops_default_reply_tools,
         )
 
 
@@ -153,6 +157,9 @@ class RouteOptionsBody(_Body):
     suggested_permission_profile: str
     """The profile to preselect: the Thread's own if this connector offers it and it serves
     those steps, else the first that does (the server's `suggested_profile`)."""
+    needs_route: bool
+    """An agent step is left to run: without one the Thread goes live with no route, and its
+    tool and person steps run without an LLM."""
 
     @classmethod
     def of(cls, listing: RouteOptionListing, vocabulary: CapabilityVocabulary) -> Self:
@@ -161,6 +168,7 @@ class RouteOptionsBody(_Body):
             overrides_used=list(listing.overrides_used),
             workspace_file_steps=list(listing.workspace_file_steps),
             suggested_permission_profile=listing.suggested_permission_profile,
+            needs_route=listing.needs_route,
             options=[RouteOptionBody.of(option, vocabulary) for option in listing.options],
         )
 
@@ -171,7 +179,8 @@ class AutomaticHostBody(_Body):
     that choice; `settings` is left out when the choice changes none."""
 
     connector_id: str
-    route: TurnRoute
+    route: TurnRoute | None
+    """`null`: no agent step is left to run, so the Thread goes live with no route."""
     settings: ThreadSettings | None
 
     @classmethod

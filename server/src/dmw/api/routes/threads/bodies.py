@@ -149,7 +149,11 @@ class StartQuestionBody(_Body):
 class StartRouteOptionsBody(StartQuestionBody):
     """The route options of a start not made yet, and the LLM routes chosen so far."""
 
-    connector_id: str
+    connector_id: str | None = Field(
+        default=None,
+        description="The PC whose routes are listed; none: no routes, only whether the start "
+        "needs an LLM at all (`needs_route`).",
+    )
     step_key: str | None = Field(
         default=None, description="An agent step's own route, matched with its requirements alone."
     )

@@ -18,6 +18,7 @@ from dmw.threads import (
     CapabilitySource,
     RequirementOutcome,
 )
+from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.persistence.last_hosts import LastHost
 from tests.content.mongo_support import mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
@@ -398,3 +399,52 @@ async def test_route_options_name_what_each_turn_lacks_and_warn_on_unknown(
     with pytest.raises(DmwError) as no_agent_step:
         await options.for_thread(thread_id, world.connector_id, world.host, step_key="nothing")
     assert no_agent_step.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+
+@pytest.mark.asyncio
+async def test_route_options_say_where_the_default_memory_tools_come_off(world: World) -> None:
+    """Spec: MEM-3 with Q-63 and Sol round 3 R3: route options are the one place that decides
+    whether a route fits. Reply tools that are only the default memory tools come off a route
+    without tools, and its replies fit without them; other reply tools stay a gap."""
+    report = capability_report()
+    facts = report["facts"]
+    assert isinstance(facts, list)
+    report["facts"] = [
+        {**fact, "value": False} if isinstance(fact, dict) and fact["key"] == "tools" else fact
+        for fact in facts
+    ]
+    await world.threads.storage.reports.store(
+        world.connector_id, world.host, CapabilityReport.model_validate(report), world.clock.now()
+    )
+    loaded = await _start(world)
+    view = (await world.threads.runner.load(loaded.thread.thread_id)).view
+    assert view.workflow is not None
+    workflow = VersionRef.parse(view.workflow)
+
+    async def replies(dmw: list[str]) -> list[tuple[bool, frozenset[str]]]:
+        settings = view.settings.model_copy(
+            update={"reply_tools": view.settings.reply_tools.model_copy(update={"dmw": dmw})}
+        )
+        listing = await world.threads.route_options.for_start(
+            workflow=workflow,
+            content_version=view.bindings.content_version,
+            settings=settings,
+            connector_id=world.connector_id,
+            actor=world.host,
+        )
+        assert listing.needs_route, "the annotation step is an agent step"
+        return [
+            (
+                option.drops_default_reply_tools,
+                frozenset(
+                    gap.capability
+                    for fit in option.fits
+                    if fit.step_key is None
+                    for gap in fit.gaps
+                ),
+            )
+            for option in listing.options
+        ]
+
+    assert set(await replies(list(MEMORY_REPLY_TOOLS))) == {(True, frozenset())}
+    assert set(await replies(["read_source_text"])) == {(False, frozenset({"tools"}))}

@@ -99,7 +99,7 @@ class RouteCapabilities:
 def route_capabilities(
     route: TurnRoute, report: CapabilityReport, rules: Sequence[OverrideRule]
 ) -> RouteCapabilities:
-    unavailable = _unavailability(route, report)
+    unavailable = route_unavailability(route, report)
     if unavailable is not None:
         return RouteCapabilities(
             available=False, unavailable_reason=unavailable, route_identity=None, capabilities={}
@@ -194,7 +194,8 @@ def offered_routes(report: CapabilityReport) -> list[TurnRoute]:
     return routes
 
 
-def _unavailability(route: TurnRoute, report: CapabilityReport) -> str | None:  # noqa: PLR0911 - each observed fact can rule a route out
+def route_unavailability(route: TurnRoute, report: CapabilityReport) -> str | None:  # noqa: PLR0911 - each observed fact can rule a route out
+    """Why `report`'s connector can't run `route` now; `None` when it can."""
     match route:
         case AgentRoute():
             agent = next((a for a in report.agents if a.agent_id == route.agent_id), None)
