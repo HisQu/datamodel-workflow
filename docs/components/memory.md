@@ -45,7 +45,7 @@ Proposed new requirement (text for Johannes, not edited into
 
 ## State of the art (researched 2026-10-21)
 
-Primary sources, all accessed 2026-10-21. "Agent, in turn" means the model writes through a
+Primary sources, all accessed 2026-10-21. "Agent, in turn" means the LLM writes through a
 tool while it works; "background" means a separate pass over finished sessions.
 
 | Product | Who writes | When | Review | Scope | How it is read | Size and staleness | User controls |

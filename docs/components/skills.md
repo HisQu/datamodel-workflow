@@ -11,7 +11,7 @@ Johannes's direction ([distillation][J-dist], [skills][J-skills], [modularity][J
 follow what industry leaders do; skills are shareable and personal; the cookbook is a
 versioned item; agents handle export; reflection runs only on request and follows an
 intent an agent enacts; crafting a skill is easy, and so is switching one off; skills may
-be model-specific, because "they can fix model behavior ticks more than anything else and
+be LLM-specific, because "they can fix model behavior ticks more than anything else and
 might be trained out with the next gen anyways"; and the design scales for at least five
 years by being modular and replaceable.
 
@@ -24,15 +24,15 @@ document says so too.
 
 Let people keep skills in personal, project, team and public scopes; group them in
 versioned cookbooks that Threads and Workflows pin; switch skills off and scope them to
-models; improve them on request through an agent and a review; evaluate them at the
+LLMs; improve them on request through an agent and a review; evaluate them at the
 effort the claim needs; move them in and out of DMW; and record what each agent was
 offered and read.
 
 ## Satisfies
 
 FR-WF-1, FR-WF-2, FR-WF-4 (no corset: every skill can be switched off), FR-THREAD-9,
-FR-CONN-6, FR-VERSION-1, 3, 4, FR-DATA-3; NFR-4, NFR-7, NFR-13 (nothing about models or
-harnesses in code), NFR-16. ADR-0017 (capability facts), ADR-0020 (model calls through
+FR-CONN-6, FR-VERSION-1, 3, 4, FR-DATA-3; NFR-4, NFR-7, NFR-13 (nothing about LLMs or
+harnesses in code), NFR-16. ADR-0017 (capability facts), ADR-0020 (LLM calls through
 GTA, so evaluation turns are ordinary turns).
 
 ## Concepts
@@ -44,10 +44,10 @@ GTA, so evaluation turns are ordinary turns).
 | **Personal project** | An ordinary project whose only member is its owner. Holds that user's skills and personal cookbook (SK-1). |
 | **Library project** | An ordinary project whose content other projects copy from: the team scope (SK-1). |
 | **Cookbook** | A `cookbook` item: a versioned list of skill versions with their state and default use (SK-2). |
-| **Effective skill set** | The skills one turn may use, after collisions, model fit and switches. One pure function computes it (SK-5). |
+| **Effective skill set** | The skills one turn may use, after collisions, LLM fit and switches. One pure function computes it (SK-5). |
 | **Omission** | A recorded switch that removes a skill from turns, per user, Thread or step (SK-4). |
 | **Reflection** | A requested Workflow in which an agent turns an intent and chosen evidence into a proposed change set (SK-6). |
-| **Skill evaluation** | A recorded comparison of a skill version against a baseline on stated cases and models, tier `lightweight` or `research` (SK-7). |
+| **Skill evaluation** | A recorded comparison of a skill version against a baseline on stated cases and LLMs, tier `lightweight` or `research` (SK-7). |
 
 ```mermaid
 flowchart LR
@@ -149,34 +149,34 @@ cookbooks/<shard>/<item id>.json      dmw-cookbook/1
 - **Rollback:** a change set writing an earlier version's content as a new commit; history
   is never rewritten (D-5). A running Thread pins the earlier cookbook version.
 
-### SK-3 · Model-specific skills: `applies_to`, evidence, revalidation, reversible retirement
+### SK-3 · LLM-specific skills: `applies_to`, evidence, revalidation, reversible retirement
 
 The Agent Skills format has no target-model or expiry field (LIT-060). Claude Code's
-`model` field chooses the turn's model; it does not prove the skill works with it
-(LIT-061). The evidence on model change is contested: prompt transfer is model-sensitive
-(LIT-680) and some prompting gains shrink on newer models (LIT-702), but other results
+`model` field chooses the turn's LLM; it does not prove the skill works with it
+(LIT-061). The evidence on LLM change is contested: prompt transfer is LLM-sensitive
+(LIT-680) and some prompting gains shrink on newer LLMs (LIT-702), but other results
 port well or even improve (LIT-684, LIT-694). No measured skill half-life exists
 (LIT-650). So DMW records fit and evidence, rechecks on change, and never expires a skill
-by age or by a newer model alone (IMP-175).
+by age or by a newer LLM alone (IMP-175).
 
 - **`applies_to`** is an optional header line of the skill and an optional field of a
   cookbook entry. It is a list; the skill applies if any element matches:
-  - `{route_kind, model_match}`: globs over route kind and model ID, CAP-4's shape. A
-    model family is a glob such as `claude-opus-*`. DMW ships no family table.
+  - `{route_kind, model_match}`: globs over route kind and LLM ID, CAP-4's shape. A
+    LLM family is a glob such as `claude-opus-*`. DMW ships no family table.
   - `{capability, equals}` or `{capability, at_least}`: CAP-5's shape over resolved
     capability facts (ADR-0017).
   - The cookbook's list narrows the skill's own (both must match). Absent means all
-    models. Unknown counts as no match, as in CAP-3; the host may assert a match for the
+    LLMs. Unknown counts as no match, as in CAP-3; the host may assert a match for the
     Thread, recorded like `capability_assertions`.
 - **Not applicable:** an offered skill that does not apply is omitted with reason
   `not_applicable`. A requested one stops the turn with a `problem`
   (`skill_not_applicable`), and the step stays due, as with `capability_mismatch` (T-4).
 - **Last-tested evidence** is not part of the skill's bytes, so testing never creates a
   new skill version. It is the latest `skill_evaluation` (SK-7) for that skill version and
-  model, found by query over the logs.
-- **Revalidation:** when a turn's model has no evaluation for a skill version in its set,
+  LLM, found by query over the logs.
+- **Revalidation:** when a turn's LLM has no evaluation for a skill version in its set,
   the skill shows "not tested with <model>" in the route picker, the Thread and the skill
-  page. One click runs the skill's evaluation set on that model. It never runs by itself:
+  page. One click runs the skill's evaluation set on that LLM. It never runs by itself:
   evaluations cost money, and Johannes asked for on-request processes.
 - **Retirement** is reversible, through a cookbook change set:
 
@@ -190,7 +190,7 @@ stateDiagram-v2
 ```
 
   Narrowing `applies_to` in a new skill version is the other route: the skill stays for
-  the models it still helps. Neither deletes anything; old Threads keep their versions.
+  the LLMs it still helps. Neither deletes anything; old Threads keep their versions.
 
 ### SK-4 · Switching skills off, and crafting one, take one action each
 
@@ -242,7 +242,7 @@ capabilities).
 3. Two skills with one `name` and different versions: no turn; a `problem`
    (`skill_name_collision`) names both. No precedence rule is guessed: hosts differ
    (LIT-651, LIT-061), so the host omits one.
-4. Remove skills that do not apply to the model (SK-3).
+4. Remove skills that do not apply to the LLM (SK-3).
 5. Remove switched-off skills (SK-4), keeping each reason and its source.
 
 `available` is what the session's folder holds (the union for its turns); `offered` is
@@ -284,7 +284,7 @@ sequenceDiagram
 - **Intent first.** The human step records what should be learned and for which scope.
   The agent may suggest more evidence; the requester confirms it.
 - **Routing lessons:** an enforceable rule becomes a check, shape or tool proposal; a
-  procedure becomes a skill diff; a model tic becomes a skill with `applies_to`. This
+  procedure becomes a skill diff; an LLM tic becomes a skill with `applies_to`. This
   follows the pstack pattern; it is practice, not a measured result. pstack's several
   reviewer lenses may be added as steps: perspectives, not independent measurements.
 - **Evidence is DMW data only:** Thread entries and items. Agent-local histories on the
@@ -298,7 +298,7 @@ sequenceDiagram
   permission to distribute. Evaluation fixtures are fictional or sanitised.
 
 **Provenance (IMP-180).** Each link is a recorded fact; module D builds PROV-O from them
-(ADR-0013, T-14), never from model text. The change set's origin is the proposing turn
+(ADR-0013, T-14), never from LLM text. The change set's origin is the proposing turn
 (as R-8); the step output names the evidence refs; an evaluation names the exact head it
 ran on, and a later commit outdates it, as with approvals (R-1).
 
@@ -329,7 +329,7 @@ with people in studied settings yet show position, verbosity and self-preference
   expectations as assertions or a scorer tool. A skill may name its set in a header line
   `evaluation: artifact <ItemSelector>`.
 - **Results** are a value kind `skill_evaluation` in a `step_output`: candidate and
-  baseline versions, model and route, set version, tier, per case whether the skill was
+  baseline versions, LLM and route, set version, tier, per case whether the skill was
   read (from SK-8's records) and the outcome with trace refs, plus usage (T-12). Proposing
   one as an artifact is optional, for sharing.
 - **Not a merge gate.** Reviewers see evaluations at the current head and decide. The
@@ -342,8 +342,8 @@ with people in studied settings yet show position, verbosity and self-preference
 | Cases | a few intended and near-miss requests, a few tasks | acquisition, selection and untouched test splits; test cases not readable in reflection turns (enforced by the turn allowance, not by the schema) |
 | Comparison | with/without, or old/new | frozen candidate against no-skill, prior or human-authored, and raw-experience baselines |
 | Repetition | none required | solver runs repeated; whole reflection runs repeated when learning variance is part of the claim; each uncertainty labelled by its source |
-| Scoring | assertions, traces, side-by-side human look | deterministic tool scorers or people first; LLM judges order-randomised, from another model, and not called independent |
-| Report | the `skill_evaluation` value | a report artifact: artifact and model versions, splits, budget, effect with uncertainty, per-case losses, failed and negative results (LIT-707) |
+| Scoring | assertions, traces, side-by-side human look | deterministic tool scorers or people first; LLM judges order-randomised, from another LLM, and not called independent |
+| Report | the `skill_evaluation` value | a report artifact: artifact and LLM versions, splits, budget, effect with uncertainty, per-case losses, failed and negative results (LIT-707) |
 
 Both tiers are Workflows (seed items), so the methods are versioned data and can change
 without code. Which reflection representation beats raw experience for DMW's tasks is
@@ -423,7 +423,7 @@ base" ([J-mod]); the architecture must keep up with LLM progress for at least fi
 | skill and cookbook items, `VersionRef` pins | the Agent Skills format and its fields | `skill_rendering@n` is a versioned pure method; old turns keep their recorded version |
 | change sets, reviews, curators | harness folders and reload behaviour | folder per agent is configuration (P-10); new skill sets start new sessions (SK-2) |
 | Thread log entries and provenance facts | delivery routes (MCP extensions, plugins) | routes are chosen from capability facts; a new route is one adapter, no new state |
-| omission and retirement records | models and their tics | `applies_to` over globs and capability facts; evaluations, not dates |
+| omission and retirement records | LLMs and their tics | `applies_to` over globs and capability facts; evaluations, not dates |
 | the effective-set function's contract | evaluation and reflection methods | they are Workflows, versioned data |
 | | export and import targets | agents place packages; DMW only renders and lists them |
 
@@ -431,7 +431,7 @@ base" ([J-mod]); the architecture must keep up with LLM progress for at least fi
 `dmw.content.process.skills` (formats, `flatten_cookbook`, `cookbook_diff`,
 `effective_skill_set`, `export_manifest`). Module C only records, the connector only
 delivers rendered folders, the MCP endpoint only exposes reads, and none interprets a
-model or harness name. Replacing the component replaces that package and its renderer
+LLM or harness name. Replacing the component replaces that package and its renderer
 version; items, logs and reviews stay.
 
 ## Invariants
@@ -510,7 +510,7 @@ project, not hardcoded rules.
 1. **S-1 · Cookbook and records:** the `cookbook` kind, `flatten_cookbook`,
    `cookbook_diff`, `effective_skill_set`, Workflow and Thread pins, SK-8's records.
 2. **S-2 · Switches:** Thread and step omissions and the web toggles.
-3. **S-3 · Model fit:** `applies_to`, `not_applicable`, `skill_evaluation`, the
+3. **S-3 · LLM fit:** `applies_to`, `not_applicable`, `skill_evaluation`, the
    lightweight evaluation Workflow, the "not tested with" badge, retirement.
 4. **S-4 · Scopes:** personal projects (after J-1), copy-with-`derived_from`, update
    available; per-user omissions in the personal cookbook.

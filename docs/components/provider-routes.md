@@ -8,7 +8,7 @@ Language: Python
 
 ## Responsibility
 
-Let approved users run model turns from the browser. The turns use API keys that an
+Let approved users run LLM turns from the browser. The turns use API keys that an
 account administrator set up on the server, within budgets. Keys stay unreadable
 everywhere except inside GTA's memory.
 
@@ -33,7 +33,7 @@ lean slice makes the server one more host on the same path.
 
 | Record | Collection | Content |
 |---|---|---|
-| Server key | `threads_server_keys` | route ID, API kind, `base_url`, `trial_allowed`, `host_pays_allowed`, models listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
+| Server key | `threads_server_keys` | route ID, API kind, `base_url`, `trial_allowed`, `host_pays_allowed`, LLMs listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
 | Key-use grant | `threads_server_key_grants` | user (none for the pool), kind (`standard`, `trial`, `pool`), routes (list or all), budget, expiry, state, the server host's connector ID and sealed device key, usage counters for the current period, issued by, times, revision |
 
 Not owned: the turn state machine and the Thread log (threads T-1 to T-11), hosting and
@@ -53,7 +53,7 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   grant revokes its connector through module A, so the hub closes the connection and
   attached Threads become saved, as for any revoked connector.
 - **Report.** `api_routes` lists the active server keys the grant covers (for a trial,
-  only `trial_allowed` keys), with the models GTA listed when the key was added. One
+  only `trial_allowed` keys), with the LLMs GTA listed when the key was added. One
   profile, `server_dmw_tools`: no workspace; read, write, execute and fetch denied. No
   agents. Features: none, so tool turns fail with `tool_runtime_unavailable` (ADR-0015).
 - **Turns.** On `turn.start` the host checks the input digest, admits and reserves
@@ -83,9 +83,9 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   KEK ID is the first 16 hex digits of its SHA-256. A file, not an environment variable,
   because environment variables show up in process listings and `docker inspect`. The
   configuration check reports "present" or "missing", never a value.
-- **Adding a key** (account administrator): the server asks GTA to list the route's models
+- **Adding a key** (account administrator): the server asks GTA to list the route's LLMs
   with the key (`capabilities.discover`, free). It stores the key only if that succeeds.
-  The response carries the route, the models and the hint, never the key.
+  The response carries the route, the LLMs and the hint, never the key.
 - **Revoking a key** deletes its ciphertext at once. The admin page reminds the
   administrator to revoke it at the provider too.
 - **Backups.** MongoDB backups hold ciphertext only. The KEK is backed up on its own. A
@@ -96,8 +96,8 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 | Place | How it is kept out |
 |---|---|
 | Server log, GTA's stderr | Keys are `SecretStr` from the request body to the vault. GTA writes no logs; its stderr is discarded. Problems carry GTA's `gta_code`, never provider text. |
-| Thread entries, exports | Results carry the route ID, model and usage only, and pass the existing secret screening (T-16). |
-| API responses, browser | No response model has a key field. |
+| Thread entries, exports | Results carry the route ID, LLM and usage only, and pass the existing secret screening (T-16). |
+| API responses, browser | No response body has a key field. |
 | Agent context, MCP traffic | The key goes to GTA in `credentials` of each call. GTA's MCP requests carry only the Thread-scoped DMW token. |
 | Connector protocol | The server host's frames carry route IDs, never keys. |
 
@@ -166,8 +166,8 @@ app asks no administrator endpoint. Choosing another route turns the setting off
 `completion.tool_loop` (GTA contract 1.2.0) takes a route, a completion request with the
 messages so far, credentials, an MCP server (`url`, bearer `token`), the allowed tool names
 and `maximum_tool_rounds`. GTA lists the MCP server's tools, keeps the allowed ones sorted
-by name, calls the model, runs every requested call against the MCP server, and repeats
-until the model answers without tool calls or the round limit is reached. It streams
+by name, calls the LLM, runs every requested call against the MCP server, and repeats
+until the LLM answers without tool calls or the round limit is reached. It streams
 `completion.event` notifications, adding `tool_call` events. The result is the new
 messages, the stop reason and the usage of every round. On a provider failure the error
 data carries the usage of the rounds that ran.
@@ -182,7 +182,7 @@ moves onto `completion.tool_loop` (a follow-up), which then leaves one loop.
 |---|---|
 | Free chat in a Thread hosted on "DMW server" | Use their own subscription (Claude Code, Codex, Gemini CLI) |
 | Workflow agent steps with DMW's MCP tools and skills through MCP | Run item-tool steps (ADR-0015) |
-| Built-in checks, reviews, curation, everything without a model | Give an agent a local folder or workspace |
+| Built-in checks, reviews, curation, everything without an LLM | Give an agent a local folder or workspace |
 | See their remaining budget in the connector list | See or export any server key |
 
 ## PR-9 · Provider terms
@@ -247,11 +247,11 @@ For Johannes to accept. Not yet applied to [requirements.md](../requirements.md)
 
 | ID | Text | Acceptance |
 |---|---|---|
-| FR-CONN-3 (replaces) | Provider traffic leaves from the user's PC through their connector, or from the DMW server through a server key. A server key is an API key that an account administrator set up, for users an administrator approved. The server never uses a subscription or consumer login and never runs an agent program. | With the connector offline, a user without a key-use grant causes no model call. A granted user's turn runs on "DMW server" and records the route and usage. |
+| FR-CONN-3 (replaces) | Provider traffic leaves from the user's PC through their connector, or from the DMW server through a server key. A server key is an API key that an account administrator set up, for users an administrator approved. The server never uses a subscription or consumer login and never runs an agent program. | With the connector offline, a user without a key-use grant causes no LLM call. A granted user's turn runs on "DMW server" and records the route and usage. |
 | FR-CONN-4 (amends) | Users' own keys stay on the PC by default, optionally in the end-to-end encrypted account keychain. Server keys are separate: encrypted at rest under a key held outside the database, readable only inside the server's provider layer. | The server can read no user's key. A database dump alone yields no readable server key. |
 | FR-CONN-8 (new) | Account administrators grant key use per user, optionally per route, with a budget and an expiry. A trial grant gives a small budget for a short time on keys marked for trials. | A user without an active grant is refused before any provider contact. An expired or used-up trial is refused. |
 | FR-CONN-9 (new) | Budgets per grant, in calls and tokens. Usage is reserved before a turn and settled after. At a limit no call starts. | Two concurrent turns cannot overspend the last budget. Unknown usage is never counted as 0. |
-| C-3 (replaces) | Model calls go from users' PCs with their own subscriptions and keys, or from the DMW server with administrator-held API keys only, for approved users within budgets. | Reason: the providers' terms (AR-1), and DMW must work from the browser at demo stage and for first use. |
+| C-3 (replaces) | LLM calls go from users' PCs with their own subscriptions and keys, or from the DMW server with administrator-held API keys only, for approved users within budgets. | Reason: the providers' terms (AR-1), and DMW must work from the browser at demo stage and for first use. |
 | NFR-6 (amends acceptance) | No leaked keys. | No user key is readable on the server. Server keys are readable only with the key-encryption key kept outside the database. No key appears in logs, Threads, exports, API responses or MCP traffic. |
 
 Architecture §1's driver "Model calls only from users' PCs" and §2's context diagram need
@@ -280,9 +280,9 @@ Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
   gta_requirement`) pin that commit; `test_server_host_pin.py` fails when they differ.
   The server runs it through `uv tool run --from <pin>` unless `gta_command` overrides it;
   the first start installs it (`start_timeout_seconds`, 300). A JSON-RPC error on
-  `tools/call` (arguments that do not match) reaches the model as a tool error, so it can
+  `tools/call` (arguments that do not match) reaches the LLM as a tool error, so it can
   correct itself; the connector's own loop still fails the turn on such an error.
-- **Capabilities:** listings give no context window for OpenAI-compatible models, so a
+- **Capabilities:** listings give no context window for OpenAI-compatible LLMs, so a
   step that requires `context_tokens` needs an installation override for the provider's
   host, as connector API routes do (CAP-1).
 - **Who pays:** as PR-6. The pool is a grant of kind `pool` with no user and no server
@@ -292,7 +292,7 @@ Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
   (the threads feature's settings form).
 - **Measured** on Windows 11, Python 3.13, GTA from `feat/tool-loop` with the OpenAI,
   Anthropic and Google SDKs installed: start plus `initialize` 1.5 s; 74 MB working set
-  (57 MB private) idle; 86 MB (64 MB private) after a model listing and one tool loop on
+  (57 MB private) idle; 86 MB (64 MB private) after an LLM listing and one tool loop on
   the OpenAI-compatible path. The Anthropic and Gemini paths load their SDKs on first
   use and were not measured. GTA stops after `idle_stop_seconds` without a call.
 - **Web app:** `frontend/src/features/serverKeys/` (page, forms, API, tests,

@@ -98,7 +98,7 @@ key).
 4. Start a Thread from `annotate_and_model` on one fictional document. The connector runs
    `expand_abbreviations` (tool turn, inline input, output in the log); the agent
    annotates with the guideline and tagged examples; a participant confirms the
-   annotations; the agent proposes a model change, calling `read_term_cards`,
+   annotations; the agent proposes a data model change, calling `read_term_cards`,
    `find_term_usage` and `search_ontology_terms` as the `ontology-lookup` skill says; the
    `check` step shows SHACL and consistency results, including one shape violation the
    fictional proposal triggers on purpose.
