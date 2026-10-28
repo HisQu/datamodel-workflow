@@ -1,6 +1,6 @@
 import readline from "node:readline";
 
-import type { PageSection } from "../approvalPage/runningApprovalPage.js";
+import type { PageSection } from "../protocol/messages.js";
 import type { RuntimeControls, TrayLink } from "../runtime/connectorRuntime.js";
 import type { ConnectorStatus } from "../runtime/runtimeStatus.js";
 

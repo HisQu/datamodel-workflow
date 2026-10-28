@@ -33,15 +33,31 @@ export function readPageAddress(serverDirectory: string): ApprovalPageAddress | 
   }
 }
 
+/** What decides how a link opens: the browser `BROWSER` names, and whether a display server runs. */
+export interface BrowserSurroundings {
+  readonly browser: string | undefined;
+  readonly display: boolean;
+}
+
+function browserSurroundings(): BrowserSurroundings {
+  return { browser: process.env["BROWSER"], display: Boolean(process.env["DISPLAY"] || process.env["WAYLAND_DISPLAY"]) };
+}
+
 /**
- * Opens a URL in the owner's default browser, without a shell parsing it. Failure is
- * quiet: the link is printed as well.
+ * Opens a URL in the owner's browser, without a shell parsing it: the one `BROWSER` names, as
+ * Vite and xdg-open read it (a `.js` script runs with this Node.js), else the system's default.
+ * `false` when the PC has no desktop to open it on; a failure after that is quiet, because the
+ * link is printed as well.
  */
-export function openInBrowser(url: string): void {
-  const [command, args] =
-    process.platform === "win32" ? ["rundll32.exe", ["url.dll,FileProtocolHandler", url]]
-    : process.platform === "darwin" ? ["open", [url]]
+export function openInBrowser(url: string, surroundings: BrowserSurroundings = browserSurroundings(), platform: NodeJS.Platform = process.platform): boolean {
+  const chosen = surroundings.browser;
+  const [command, args]: [string, string[]] =
+    chosen !== undefined && chosen !== "" ? (/\.[cm]?js$/i.test(chosen) ? [process.execPath, [chosen, url]] : [chosen, [url]])
+    : platform === "win32" ? ["rundll32.exe", ["url.dll,FileProtocolHandler", url]]
+    : platform === "darwin" ? ["open", [url]]
     : ["xdg-open", [url]];
+  // Without a display server, xdg-open has nowhere to open a browser (a server or SSH session).
+  if (command === "xdg-open" && !surroundings.display) return false;
   try {
     const child = spawn(command, args, { detached: true, stdio: "ignore", windowsHide: true });
     child.on("error", () => undefined);
@@ -49,4 +65,5 @@ export function openInBrowser(url: string): void {
   } catch {
     // The link is printed in the connector's window.
   }
+  return true;
 }

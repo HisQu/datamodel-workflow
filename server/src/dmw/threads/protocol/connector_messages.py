@@ -13,6 +13,7 @@ from pydantic import Field
 
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.protocol.page_messages import PageOpened
 from dmw.threads.protocol.tool_turns import TurnFinishedPayload
 from dmw.threads.protocol.turns import (
     ProgressEvent,
@@ -184,6 +185,13 @@ class AgentSessionClosedMessage(ProtocolMessage):
     payload: AgentSessionClosed
 
 
+class PageOpenedMessage(ProtocolMessage):
+    """Feature `pages/1`: the answer to `page.open`, `in_reply_to` its message ID."""
+
+    type: Literal["page.opened"]
+    payload: PageOpened
+
+
 class HeartbeatMessage(ProtocolMessage):
     """Lossy: never repeated."""
 
@@ -202,6 +210,7 @@ ConnectorToServerMessage = Annotated[
     | TurnFinishedMessage
     | TurnCancelAckMessage
     | AgentSessionClosedMessage
+    | PageOpenedMessage
     | HeartbeatMessage
     | ErrorMessage,
     Field(discriminator="type"),

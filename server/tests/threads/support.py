@@ -243,7 +243,9 @@ class FakeConnectorSocket:
             self.inbound.put_nowait(SocketClosed())
         self._new_message.set()
 
-    def push(self, message_type: str, payload: Mapping[str, object]) -> str:
+    def push(
+        self, message_type: str, payload: Mapping[str, object], in_reply_to: str | None = None
+    ) -> str:
         message_id = str(generate_uuid7())
         self._handled.clear()
         self.inbound.put_nowait(
@@ -254,7 +256,7 @@ class FakeConnectorSocket:
                         "message_id": message_id,
                         "type": message_type,
                         "sent_at": "2026-10-19T12:00:00.000Z",
-                        "in_reply_to": None,
+                        "in_reply_to": in_reply_to,
                         "payload": payload,
                     }
                 )

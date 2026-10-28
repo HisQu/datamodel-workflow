@@ -30,6 +30,8 @@ from dmw.api.routes.connectors.bodies import (
     CapabilitiesRefreshRequestBody,
     ConnectorBody,
     ConnectorListItemBody,
+    ConnectorPageOpenBody,
+    ConnectorPageOpenRequestBody,
     ConnectorServerAddressBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
@@ -206,6 +208,32 @@ async def refresh_connector_capabilities(
     hub = application_resources(request).threads.connector_hub
     if not await hub.push_capabilities_refresh(connector.id, body.agent_id):
         raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
+
+
+@connectors_router.post(
+    "/{connector_id}/page/open",
+    summary="Ask your connected connector to open its own page on its PC",
+    description=(
+        "The connector opens its page in its PC's browser at `section`, signed in with a "
+        "one-time link it makes itself, and answers what came of it (F85). The server never "
+        "sees the link. Opening the page approves nothing."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+    },
+)
+async def open_connector_page(
+    connector_id: str,
+    body: ConnectorPageOpenRequestBody,
+    request: Request,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> ConnectorPageOpenBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    return ConnectorPageOpenBody(outcome=await hub.open_page(connector.id, body.section))
 
 
 @connectors_router.delete(

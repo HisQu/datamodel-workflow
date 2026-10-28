@@ -847,11 +847,11 @@ user: an agent is connected on its card, never by editing `connector.toml`.
 - **The web app** shows one card per agent and API route across the person's PCs, with its
   best state as a summary. The repair belongs to each PC that needs it (OW-05): the card names
   every online PC where it needs a sign-in, a set-up or a key, also when another PC has it
-  ready, and offers **Sign in on this PC** or **Set up on this PC**, which opens the DMW
-  Connector app on the PC the browser runs on (`dmw-connector://agents`), with the command as
-  the alternative on each PC. The web app cannot tell which PC the browser is on (TA-4's
-  **Approve on this PC** has the same limit), so the text says to open DMW on another PC. Agents turned off are not in the capability report, so the web shows no card
-  for them; the PC's own page lists them, and turns them on.
+  ready, and offers **Sign in on ‹PC›** or **Set up on ‹PC›** for each of them. The server
+  asks that PC's connector to open its own page there (`page.open`, TA-5), so the browser
+  never has to know which PC it runs on; the connector's answer shows on the card, and the
+  command is the backup. Agents turned off are not in the capability report, so the web shows
+  no card for them; the PC's own page lists them, and turns them on.
 
 ## As built: consent to each tool version
 
@@ -996,6 +996,30 @@ The capability report carries the page's address (`approval_page.url`, a
 `tool_consent_required`, the web app offers **Approve on this PC**, which opens that
 address when the viewer's connector reports one. The browser then shows the locked page
 or the signed-in one; the server never takes part. **Retry step** stays separate.
+
+### TA-5 · Opening the page from the web app, through the server (F85, 28 Oct)
+
+Once a PC is paired and online, every "on ‹PC›" action in the web app (**Sign in on ‹PC›**,
+**Set up on ‹PC›**, **Open the approvals on ‹PC›**) is a request through the hub to that
+named PC, not a `dmw-connector://` link only an installed tray answers. The web app calls
+`POST /connectors/{id}/page/open` with a `section` (`agents`, `approvals`); the hub sends
+`page.open` to that connector (feature `pages/1`) and waits up to ten seconds for
+`page.opened`.
+
+- The connector opens its page in its PC's browser with a fresh one-time sign-in link that
+  only it makes, at most every few seconds; the server never sees the link.
+- It answers `opened`, `too_soon`, `browser_never` (`open_browser = "never"`), `no_display`
+  (no desktop, such as a server or SSH session) or `no_page`. A link that did not open is
+  printed in the connector's window. The web app shows the answer beside the button, with
+  the command where nothing opened; `no_answer` and `update_needed` (a connector without
+  `pages/1`) come from the server.
+- The browser is the system's default, or the one the `BROWSER` variable names, as Vite and
+  xdg-open read it (a `.js` script runs with the connector's Node.js).
+- Opening the page approves nothing: tool approval stays on the page itself (D38).
+- Before pairing there is no connection to ask through, so **Connect this PC** beside a
+  download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
+  seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";
+  it never claims the app is there.
 
 ### As built: who may open the page (2026-10-26, app audit)
 

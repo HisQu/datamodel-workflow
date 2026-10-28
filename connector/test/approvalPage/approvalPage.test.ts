@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentControl, AgentPageEntry } from "../../src/approvalPage/agentControl.js";
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
-import { writePageAddress } from "../../src/approvalPage/pageAddress.js";
+import { openInBrowser, writePageAddress } from "../../src/approvalPage/pageAddress.js";
 import { startApprovalPage } from "../../src/approvalPage/runningApprovalPage.js";
 import { openPage } from "../../src/cli/commands/toolsCommand.js";
 import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
@@ -244,7 +244,7 @@ describe("opening the owner's browser (open_browser)", () => {
     const lines: string[] = [];
     const openedLinks: string[] = [];
     const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
-    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => openedLinks.push(link));
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => { openedLinks.push(link); return true; });
     try {
       const response = await fetch(new URL("/api/sign-in-link", running.url ?? ""), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
       expect(response.status).toBe(202);
@@ -254,6 +254,36 @@ describe("opening the owner's browser (open_browser)", () => {
     } finally {
       await running.stop();
     }
+  });
+});
+
+describe("opening the page when the person asks for it (tray, web app through the server: F85)", () => {
+  it.each([
+    ["on_request", true, "opened", 1],
+    ["on_request", false, "no_display", 0],
+    ["never", true, "browser_never", 0],
+  ] as const)("with %s and a browser that can open: %s, it answers %s; a link that did not open is printed", async (openBrowser, canOpen, outcome, opened) => {
+    const folder = temporaryDirectory("approval-page-asked");
+    const lines: string[] = [];
+    const openedLinks: string[] = [];
+    const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => {
+      if (canOpen) openedLinks.push(link);
+      return canOpen;
+    });
+    try {
+      expect(running.openSignedIn("agents")).toBe(outcome);
+      expect(openedLinks).toHaveLength(opened);
+      const signInLink = /#unlock=[A-Za-z0-9_-]{43}&section=agents$/;
+      expect([...openedLinks, ...lines].some((line) => signInLink.test(line))).toBe(true);
+      expect(running.openSignedIn("agents")).toBe("too_soon");
+    } finally {
+      await running.stop();
+    }
+  });
+
+  it("can't open a browser on a PC without a desktop", () => {
+    expect(openInBrowser("http://127.0.0.1:1/", { browser: undefined, display: false }, "linux")).toBe(false);
   });
 });
 
@@ -287,7 +317,7 @@ describe("what the owner is told about a requested sign-in link", () => {
   ] as const)("with %s, tools page and the refusal page say what happens", async (openBrowser, toolsPageLine, refusalLine) => {
     const folder = temporaryDirectory("approval-page-words");
     const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
-    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, () => undefined, () => undefined);
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, () => undefined, () => true);
     const printed: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
     try {

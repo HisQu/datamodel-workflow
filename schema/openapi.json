@@ -3578,6 +3578,35 @@
         "title": "ConnectorListItemBody",
         "type": "object"
       },
+      "ConnectorPageOpenBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector to open its page on its PC (F85).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PageOpening"},
+              {"$ref": "#/components/schemas/PageOpenUnanswered"}
+            ],
+            "description": "The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorPageOpenBody",
+        "type": "object"
+      },
+      "ConnectorPageOpenRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "section": {
+            "$ref": "#/components/schemas/PageSection",
+            "description": "Where the connector's page opens."
+          }
+        },
+        "required": ["section"],
+        "title": "ConnectorPageOpenRequestBody",
+        "type": "object"
+      },
       "ConnectorServerAddressBody": {
         "additionalProperties": false,
         "description": "The address connectors pair with and connect to (Q-65).",
@@ -10154,6 +10183,23 @@
       "PackageFormat": {
         "enum": ["nquads", "trig"],
         "title": "PackageFormat",
+        "type": "string"
+      },
+      "PageOpenUnanswered": {
+        "description": "Why a connected connector gave no `page.opened` (F85).",
+        "enum": ["no_answer", "update_needed"],
+        "title": "PageOpenUnanswered",
+        "type": "string"
+      },
+      "PageOpening": {
+        "description": "What came of a `page.open`, as the connector reports it.",
+        "enum": ["opened", "too_soon", "browser_never", "no_display", "no_page"],
+        "title": "PageOpening",
+        "type": "string"
+      },
+      "PageSection": {
+        "enum": ["agents", "approvals"],
+        "title": "PageSection",
         "type": "string"
       },
       "PasswordResetConfirmationBody": {
@@ -23965,6 +24011,93 @@
           }
         },
         "summary": "Ask your connected connector to read its models and their facts again",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/page/open": {
+      "post": {
+        "description": "The connector opens its page in its PC's browser at `section`, signed in with a one-time link it makes itself, and answers what came of it (F85). The server never sees the link. Opening the page approves nothing.",
+        "operationId": "open_connector_page_api_connectors__connector_id__page_open_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectorPageOpenRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorPageOpenBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector to open its own page on its PC",
         "tags": ["connectors"]
       }
     },

@@ -35,6 +35,7 @@ from dmw.threads.capabilities.resolution import (
     RouteCapabilities,
 )
 from dmw.threads.connector_hub.connection import ConnectorConnection
+from dmw.threads.connector_hub.hub import PageOpenUnanswered
 from dmw.threads.connector_hub.release_channel import (
     ReleaseChannel,
     is_release_version,
@@ -147,6 +148,7 @@ from dmw.threads.ports import (
 )
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.protocol.capabilities import CapabilityReport
+from dmw.threads.protocol.page_messages import PageOpening, PageSection
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
 from dmw.threads.protocol.turns import (
     AgentRoute,
@@ -295,6 +297,9 @@ __all__ = [
     "OpenHostOffer",
     "OriginKind",
     "OutcomeNoticePayload",
+    "PageOpenUnanswered",
+    "PageOpening",
+    "PageSection",
     "ParticipantDirectory",
     "PassageAnswer",
     "PauseReason",

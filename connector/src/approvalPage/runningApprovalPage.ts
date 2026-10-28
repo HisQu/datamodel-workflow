@@ -1,5 +1,6 @@
 import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
+import type { PageOpening, PageSection } from "../protocol/messages.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import type { AgentControl } from "./agentControl.js";
 import { ApprovalPageServer } from "./approvalPageServer.js";
@@ -9,12 +10,6 @@ import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddres
 /** Opening the browser unasked happens at most this often. */
 const unpromptedOpenIntervalMilliseconds = 10 * 60 * 1000;
 
-/** A part of the page a link can open at (plan CI-4.8). */
-export type PageSection = "agents" | "approvals";
-
-/** What came of a request to open the page signed in. */
-export type PageOpening = "opened" | "no_page" | "browser_never" | "too_soon";
-
 /** The approval page as `run` holds it: its address, and what to do when a tool waits. */
 export interface RunningApprovalPage {
   /** `null` when the page is turned off or could not listen. */
@@ -22,9 +17,10 @@ export interface RunningApprovalPage {
   /** A tool version waits: print a fresh sign-in link, and open it if the owner allowed that. */
   toolWaits(): void;
   /**
-   * The person asked for the page from the tray or a `dmw-connector://agents` link (plan
-   * CI-4.8): open it at `section` with a fresh one-time sign-in link, which only the
-   * connector can make. Any web page can open such a link, so it opens at most every few seconds.
+   * The person asked for the page from the tray, a `dmw-connector://agents` link (plan CI-4.8)
+   * or the web app through the server (`page.open`, F85): open it at `section` with a fresh
+   * one-time sign-in link, which only the connector can make. It opens at most every few
+   * seconds; when no browser can open, the link is printed instead.
    */
   openSignedIn(section: PageSection): PageOpening;
   stop(): Promise<void>;
@@ -45,7 +41,7 @@ export async function startApprovalPage(
   webAppOrigin: string,
   logger: Logger,
   say: (line: string) => void,
-  open: (url: string) => void = openInBrowser,
+  open: (url: string) => boolean = openInBrowser,
   agents?: AgentControl,
 ): Promise<RunningApprovalPage> {
   if (!settings.page.enabled) return noPage;
@@ -61,8 +57,7 @@ export async function startApprovalPage(
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
         // `never` means the link is only printed: no browser opens, asked or not.
         if (settings.page.open_browser === "never") return false;
-        open(link);
-        return true;
+        return open(link);
       },
     });
   } catch (error) {
@@ -83,11 +78,12 @@ export async function startApprovalPage(
       if (settings.page.open_browser === "on_request" && unprompted.tryNow()) open(link);
     },
     openSignedIn(section) {
-      // `never` means no browser opens, asked or not.
-      if (settings.page.open_browser === "never") return "browser_never";
       if (!requested.tryNow()) return "too_soon";
-      open(`${page.signInLink()}&section=${section}`);
-      return "opened";
+      const link = `${page.signInLink()}&section=${section}`;
+      // `never` means no browser opens, asked or not.
+      if (settings.page.open_browser !== "never" && open(link)) return "opened";
+      say(`Sign-in link for this PC's agents and approvals (one use, 10 minutes): ${link}`);
+      return settings.page.open_browser === "never" ? "browser_never" : "no_display";
     },
     async stop() {
       removePageAddress(serverDirectory);

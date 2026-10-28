@@ -25,7 +25,8 @@ export async function pairCommand(
     deviceKeys: context.deviceKeys,
     serverDirectory: serverDataDirectory(context.paths.dataDirectory, origin),
     connectorVersion,
-    label: flags.label ?? `${os.hostname()} connector`.slice(0, 80),
+    // A PC is named after its computer (F78); the person may rename it with --label.
+    label: flags.label ?? os.hostname().slice(0, 80),
     interaction: {
       showUserCode: (authorization, keyFingerprint) => {
         printLine(`Approve this PC in the browser where you are logged in to ${origin}.`);

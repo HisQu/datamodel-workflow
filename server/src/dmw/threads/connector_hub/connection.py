@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
+    from dmw.threads.protocol.page_messages import PageOpening
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -37,6 +38,8 @@ class ConnectorConnection:
     """Turn ID → the newest progress sequence seen; older progress is dropped."""
     cancels_unacknowledged: dict[str, datetime] = field(default_factory=dict)
     """Turn ID → when `turn.cancel` was last sent."""
+    page_openings: dict[str, asyncio.Future[PageOpening]] = field(default_factory=dict)
+    """`page.open` message ID → the web request waiting for its `page.opened`."""
     closed: bool = False
     _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
