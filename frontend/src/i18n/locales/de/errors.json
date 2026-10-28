@@ -50,7 +50,7 @@
       "title": "Connector ausgelastet"
     },
     "connector_limit_reached": {
-      "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Connectors einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut.",
+      "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Diesen PC verbinden einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut.",
       "title": "Zu viele Connectors"
     },
     "connector_lost": {
