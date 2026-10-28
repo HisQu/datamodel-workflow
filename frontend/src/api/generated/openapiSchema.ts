@@ -16528,7 +16528,10 @@ export interface components {
              * @description The project runs it: one of its own, or a library Workflow its bindings name. Pickers offer these first.
              */
             runs_in_project: boolean;
-            /** Step Count */
+            /**
+             * Step Count
+             * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
+             */
             step_count: number;
         };
         /** WorkflowPickBody */
