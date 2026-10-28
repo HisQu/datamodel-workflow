@@ -25,6 +25,10 @@ sense, and modular. Group files into subfolders by concern; a flat folder with a
 twenty files is a sign to split. Reducing, condensing and fixing code is welcome as long
 as the functionality still works and the result is cleaner.
 
+- **The ontology moves with DMW.** <!-- rule:ontology-moves-with-dmw --> (Johannes,
+  2026-10-28) A change to DMW's process model changes `dmw-process.ttl` in the same commit;
+  `just check-process-model` enforces it, with today's gaps in its baseline.
+  <!-- DMW: "Make sure the ontology model for the DMW is ALWAYS updated also with the rest of the DMW itself to stay consistant and adequate to build this upon" (docs/sources/johannes-intent-2026-10-26.md, 28 Oct evening). -->
 - **Checks start as ratchets.** <!-- rule:ratchet-baselines --> A new check lists today's
   violations in a baseline next to it, each with a reason. The baseline only shrinks.
 - **Reuse components, don't rebuild them.** <!-- rule:reuse-components --> Large, maintained
