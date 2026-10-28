@@ -1229,9 +1229,17 @@
             "items": {"$ref": "#/components/schemas/AttachedTermCountBody"},
             "title": "Terms",
             "type": "array"
+          },
+          "terms_named_at": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The model version (`<collection>@<commit>`) to name the terms by: the project's latest; null without project content.",
+            "title": "Terms Named At"
           }
         },
-        "required": ["kinds", "labels", "terms"],
+        "required": ["kinds", "labels", "terms", "terms_named_at"],
         "title": "AttachedChoicesBody",
         "type": "object"
       },

@@ -5193,6 +5193,11 @@ export interface components {
             labels: components["schemas"]["AttachedLabelCountBody"][];
             /** Terms */
             terms: components["schemas"]["AttachedTermCountBody"][];
+            /**
+             * Terms Named At
+             * @description The model version (`<collection>@<commit>`) to name the terms by: the project's latest; null without project content.
+             */
+            terms_named_at: string | null;
         };
         /** AttachedFormBody */
         AttachedFormBody: {
