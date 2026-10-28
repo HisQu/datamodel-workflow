@@ -1628,8 +1628,8 @@ dmwp:ImportMode a owl:Class ;
     rdfs:label "import mode"@en , "Importart"@de ;
     obo:IAO_0000115 "How a corpus import that a tool step proposes is applied: as the whole corpus, or as additions and updates."@en ,
         "Wie ein Korpusimport, den ein Werkzeugschritt vorschlägt, angewandt wird: als ganzes Korpus oder als Ergänzungen und Aktualisierungen."@de ;
-    obo:IAO_0000112 "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . Documents the import does not list stay."@en ,
-        "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . Dokumente, die der Import nicht nennt, bleiben."@de ;
+    obo:IAO_0000112 "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . Documents the import does not list are kept."@en ,
+        "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . Dokumente, die der Import nicht nennt, bleiben erhalten."@de ;
     skos:scopeNote "The SPARQL 1.1 Graph Store Protocol makes the same distinction for graphs, PUT replacing and POST merging, but has no RDF terms for it."@en ,
         "Das SPARQL 1.1 Graph Store Protocol unterscheidet dasselbe für Graphen, PUT ersetzt und POST führt zusammen, hat dafür aber keine RDF-Begriffe."@de ;
     rdfs:comment "content.md D-7; Q-30."@en ;
@@ -1646,8 +1646,8 @@ dmwp:ReplaceAllImport a owl:NamedIndividual , dmwp:ImportMode ;
 
 dmwp:UpsertImport a owl:NamedIndividual , dmwp:ImportMode ;
     rdfs:label "add or update"@en , "ergänzen oder aktualisieren"@de ;
-    obo:IAO_0000115 "Listed documents are added or updated; all others stay as they are."@en ,
-        "Genannte Dokumente werden ergänzt oder aktualisiert; alle anderen bleiben, wie sie sind."@de ;
+    obo:IAO_0000115 "Listed documents are added or updated; all others are kept, and cut into segments anew only when the import brings a new segmentation."@en ,
+        "Genannte Dokumente werden ergänzt oder aktualisiert; alle anderen bleiben erhalten und werden nur neu in Segmente zerlegt, wenn der Import eine neue Segmentierung mitbringt."@de ;
     obo:IAO_0000112 "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . 40 new letters join the corpus."@en ,
         "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . 40 neue Briefe kommen ins Korpus."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
