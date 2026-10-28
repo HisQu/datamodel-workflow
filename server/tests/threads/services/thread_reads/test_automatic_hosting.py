@@ -222,7 +222,8 @@ async def test_the_default_reply_tools_come_off_where_the_route_options_say() ->
 @pytest.mark.asyncio
 async def test_with_no_agent_step_left_a_thread_goes_live_on_its_pc_without_a_route() -> None:
     """Spec: the orchestrator's finding on start-route-choice: tool and person steps run
-    without an LLM; replies still need a route, so one that fits is still taken."""
+    without an LLM, so the PC is the remembered or the only one, whatever LLMs it has (Sol
+    R1 S1); replies still need a route, so one the usual rules find on that PC is kept."""
     no_agent = RouteOptionListing(
         options=(), report_received_at=None, overrides_used=(), needs_route=False
     )
@@ -246,6 +247,16 @@ async def test_with_no_agent_step_left_a_thread_goes_live_on_its_pc_without_a_ro
     assert stuck is None
     assert fits is not None
     assert fits.route == FITS
+
+    elsewhere = RouteOptionListing(
+        options=(_option(FITS),), report_received_at=None, overrides_used=(), needs_route=False
+    )
+    last = LastHost(connector_id=LAPTOP, route=TEXT_ONLY, permission_profile="locked")
+    remembered = await _hosting({OFFICE_PC: elsewhere, LAPTOP: no_agent}, last=last).for_actor(
+        THREAD, PERSON
+    )
+    assert remembered is not None
+    assert (remembered.connector_id, remembered.route) == (LAPTOP, None)
 
 
 @pytest.mark.asyncio

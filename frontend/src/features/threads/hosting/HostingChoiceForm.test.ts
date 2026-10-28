@@ -103,3 +103,23 @@ it("goes live with no route where the server says no agent step needs one", asyn
   await act(async () => { goLive?.click(); await Promise.resolve(); });
   expect(submitted.map((choice) => [choice.connectorId, choice.route])).toEqual([["pc-b", null]]);
 });
+
+// Spec: Sol R1 S2: an LLM the form preselects but that lacks what replies need doesn't block a Thread that needs no route; it goes live without one.
+it("goes live with no route rather than a lacking LLM where no agent step needs one", async () => {
+  const agent = { kind: "agent", agent_id: "fictional-agent", model_id: null } as const;
+  const lacking = { route: agent, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [{ stepKey: null, requirements: [], gaps: [{ capability: "tools", known: "no" }] }], runsEveryTurn: false, dropsDefaultReplyTools: false } as const;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, options: [lacking], needsRoute: false });
+  const submitted: HostingChoice[] = [];
+  const current = { route: agent, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const goLive = [...container.querySelectorAll("button")].find((button) => button.textContent === "Go live");
+
+  expect(goLive?.disabled).toBe(false);
+  await act(async () => { goLive?.click(); await Promise.resolve(); });
+  expect(submitted.map((choice) => [choice.connectorId, choice.route])).toEqual([["pc-b", null]]);
+});

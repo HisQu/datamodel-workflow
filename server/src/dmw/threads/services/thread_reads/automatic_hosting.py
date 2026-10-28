@@ -125,6 +125,33 @@ class AutomaticHosting:
         connectors: Sequence[ConnectorId],
     ) -> AutomaticHost | None:
         last = await self._context.storage.last_hosts.find(actor)
+        listings = {connector_id: await listing_of(connector_id) for connector_id in connectors}
+        if settings.route is not None or any(listing.needs_route for listing in listings.values()):
+            return self._with_route(settings, last, listings)
+        # No agent step left to run: the PC is the remembered or the only one, whatever LLMs
+        # it has; a route the usual rules find there still serves replies, else none.
+        connector_id = (
+            last.connector_id
+            if last is not None and last.connector_id in listings
+            else next(iter(listings))
+            if len(listings) == 1
+            else None
+        )
+        if connector_id is None:
+            return None
+        listing = listings[connector_id]
+        return self._with_route(settings, last, {connector_id: listing}) or self._host(
+            settings, settings.permission_profile, connector_id, listing, None
+        )
+
+    def _with_route(
+        self,
+        settings: ThreadSettings,
+        last: LastHost | None,
+        listings: Mapping[ConnectorId, RouteOptionListing],
+    ) -> AutomaticHost | None:
+        """The last host if its route runs every turn, else the only ready route that does;
+        `None` when the person chooses."""
         # The route options name routes without a reasoning effort.
         kept = (
             None
@@ -135,10 +162,7 @@ class AutomaticHosting:
         )
         remembered: _Candidate | None = None
         ready: list[_Candidate] = []
-        listings: dict[ConnectorId, RouteOptionListing] = {}
-        for connector_id in connectors:
-            listing = await listing_of(connector_id)
-            listings[connector_id] = listing
+        for connector_id, listing in listings.items():
             models_per_api_route = Counter(
                 option.route.route_id
                 for option in listing.options
@@ -167,39 +191,15 @@ class AutomaticHosting:
                     else models_per_api_route[option.route.route_id] == 1
                 ):
                     ready.append(candidate)
-        if remembered is not None or len(ready) == 1:
-            chosen = remembered if remembered is not None else ready[0]
-            profile = (
-                last.permission_profile
-                if remembered is not None and last is not None
-                else settings.permission_profile
-            )
-            return self._host(settings, profile, chosen.connector_id, chosen.listing, chosen.option)
-        return self._without_route(settings, last, listings)
-
-    def _without_route(
-        self,
-        settings: ThreadSettings,
-        last: LastHost | None,
-        listings: Mapping[ConnectorId, RouteOptionListing],
-    ) -> AutomaticHost | None:
-        """No agent step left to run, so no route needed: the remembered connector, else the
-        only one, with no route. `None` when an agent step needs a route or the person
-        chooses among several connectors."""
-        if settings.route is not None or any(listing.needs_route for listing in listings.values()):
+        if remembered is None and len(ready) != 1:
             return None
-        connector_id = (
-            last.connector_id
-            if last is not None and last.connector_id in listings
-            else next(iter(listings))
-            if len(listings) == 1
-            else None
+        chosen = remembered if remembered is not None else ready[0]
+        profile = (
+            last.permission_profile
+            if remembered is not None and last is not None
+            else settings.permission_profile
         )
-        if connector_id is None:
-            return None
-        return self._host(
-            settings, settings.permission_profile, connector_id, listings[connector_id], None
-        )
+        return self._host(settings, profile, chosen.connector_id, chosen.listing, chosen.option)
 
     def _host(
         self,

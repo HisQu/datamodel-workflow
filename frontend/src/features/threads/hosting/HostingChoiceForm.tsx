@@ -136,6 +136,9 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   const needsRoute = loaded?.listing.needsRoute ?? true;
   // The PC's report as last read: an LLM a Refresh no longer finds can't be chosen (F106).
   const offered = route !== null && offeredOn(route, connector);
+  // The route the choice carries: one offered that doesn't lack what the turns need. With no
+  // agent step left to run, none is needed, so the Thread goes live without one (Sol R1 S2).
+  const sentRoute = route !== null && offered && fit.kind !== "lacks" ? route : null;
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
@@ -171,9 +174,9 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
         <AppButton
           variant="primary"
           size="sm"
-          disabled={submitting || (route === null ? needsRoute : !offered || fit.kind === "lacks") || profile === null}
+          disabled={submitting || (sentRoute === null && needsRoute) || profile === null}
           onClick={() => {
-            if ((route === null ? !needsRoute : offered) && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: route === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools });
+            if ((sentRoute !== null || !needsRoute) && profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
           }}
         >
           {submitLabel}

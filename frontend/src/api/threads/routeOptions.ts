@@ -154,7 +154,7 @@ function decodeListing(body: unknown): RouteOptionListing {
     options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
     workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
     suggestedPermissionProfile: readString(listing, "suggested_permission_profile"),
-    needsRoute: listing["needs_route"] === undefined ? true : readBoolean(listing, "needs_route"),
+    needsRoute: readBoolean(listing, "needs_route"),
   };
 }
 
@@ -177,7 +177,7 @@ function decodeRouteOption(option: JsonObject): RouteOption {
       };
     }),
     runsEveryTurn: readBoolean(option, "runs_every_turn"),
-    dropsDefaultReplyTools: option["drops_default_reply_tools"] === undefined ? false : readBoolean(option, "drops_default_reply_tools"),
+    dropsDefaultReplyTools: readBoolean(option, "drops_default_reply_tools"),
   };
 }
 
