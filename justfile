@@ -237,7 +237,7 @@ check: check-leaves check-server-tests
 
 # The static checks: every check of `just check` but the server tests, the one list of them. `just gate` runs each on its snapshot (scripts/gate_runner, CHECK_RECIPE); everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-one-owner check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-python-size check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -312,6 +312,10 @@ check-python-size:
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
     python scripts/check_one_owner.py
+
+# Fail if DMW's process model and its ontology drift apart: a process concept in code with no dmwp: term, or a term with no meaning in code (Johannes, 28 Oct; V22; today's gaps in the test's baseline beside it).
+check-process-model:
+    uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py
 
 # Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
 check-json-layout *options:
