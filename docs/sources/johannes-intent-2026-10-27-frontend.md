@@ -1160,3 +1160,9 @@ On M-4 ("The one the project has pinned, its basis or its replacement, plus a ch
 On M-5 ("Yes: PROV-O and P-Plan in the DMW project, Web Annotation and HiCO in RG, so the reasoning sees their rules."):
 
 > Yes we use the web import hooks we also had in v1 for that? Or how is the plan
+
+## Developing Daniel's ontologies further with DMW (M-6)
+
+On "Daniel's namespaces (fco:, fcx:, rgo:) belong to Daniel, because he releases FCO, FCX and RGO separately. In RG they are pinned modules, and RG never writes new terms into them.":
+
+> Ok but if he wants to also develop them further with the DMW how woudl that work then, if they are basis i nthe DMW process for Datamodlelling?

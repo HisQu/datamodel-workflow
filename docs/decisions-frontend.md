@@ -2196,4 +2196,13 @@ and the R7/R8/R9 syntheses beside it.
     accepted):** a web variant of v2's pin, which today pins Git repositories by commit and SHA-256:
     fetch a standard once from its official IRI, store it as a module item with the source IRI,
     version IRI and SHA-256, and update it by a reviewed bump with the same update button.
+- **M-6, developing a shared ontology with DMW (open, 28 Oct).** He asks how Daniel would develop
+  FCO, FCX and RGO further with DMW, since they are the basis for data modelling. [His words](sources/johannes-intent-2026-10-27-frontend.md#developing-daniels-ontologies-further-with-dmw-m-6)
+  **Proposal (not yet accepted):** an ontology has one home, as OBO practice has it. When Daniel
+  develops with DMW, his ontologies get a DMW library project of their own (F63: shared by several
+  projects), owned by him, with `fco:`, `fcx:` and `rgo:` in its namespace list (M-1); he models,
+  reviews and releases there through Threads and Workflows, and the project publishes each release
+  to his GitHub repository. RG and later HisQu projects pin that project's releases instead of his
+  repository, and propose changes to it as change requests. Until he moves, his repository stays the
+  home and RG sends him suggestions.
 
