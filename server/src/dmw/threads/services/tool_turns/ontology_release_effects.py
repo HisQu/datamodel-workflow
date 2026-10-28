@@ -7,8 +7,8 @@ that they may make releases in the project (`make_release`). Module B makes the 
 files at the Thread's model version and refuses a version whose checks did not pass; the page
 is exactly the one the person confirmed, read back by its entry and digest. A dry run
 (the target's `dry_run`) gives the files and the pull request's text as the output and writes
-nothing; otherwise module A's GitHub App opens a draft pull request, which is idempotent by
-its branch, so after a stop the server runs the step again.
+nothing; otherwise module A's GitHub App opens a draft pull request, which finds the same
+release again by its content, so after a stop the server runs the step again.
 """
 
 from __future__ import annotations
