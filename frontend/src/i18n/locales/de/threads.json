@@ -652,15 +652,15 @@
   },
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",
-    "approveOnThisPc": "Auf diesem PC freigeben",
+    "approveOn": "Auf {{pc}} genehmigen",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
     "inCheckout": "Läuft der Connector aus einem DMW-Checkout mit just, im Ordner v2:",
     "inTerminal": "Oder in einem Terminal auf diesem PC:",
     "message": "Dieser Schritt wartet auf eine Freigabe. Er führt eine neue Version eines Werkzeugs auf dem PC aus, dessen Connector diesen Thread hostet, und nur die Person, der dieser PC gehört, kann sie erlauben. Sie gibt diese Version einmal an ihrem Connector frei: auf seiner Freigabeseite oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
+    "openOnPc": "Öffnen Sie DMW Connector auf {{pc}} und genehmigen Sie es dort.",
     "pageHint": "Öffnet die Freigabeseite Ihres Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
-    "retry": "Schritt wiederholen",
-    "retryByHost": "Nach der Freigabe wiederholt, wer den Thread ausführt, den Schritt.",
+    "returnToStep": "Zum fehlgeschlagenen Schritt",
     "title": "{{tool}} auf dem PC des Hosts freigeben",
     "version": "Werkzeug {{tool}}, Version {{version}}",
     "withConfig": "Wurde der Connector mit --config gestartet, geben Sie dieselbe Option an."

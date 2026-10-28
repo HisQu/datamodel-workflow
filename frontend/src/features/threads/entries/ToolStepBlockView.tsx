@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { StepOutputPayload } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
+import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
 import { EntryTools } from "./EntryFrame";
 import { entriesOfBlock, type ToolStepBlock } from "./logBlocks";
@@ -22,7 +23,7 @@ import { StepOutputBody } from "./TurnEntries";
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, retryFailedStep, viewerIsHost, overview } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, stepFailed } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -60,7 +61,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       {approval !== null ? (
         <ToolApprovalNotice
           approval={approval}
-          onRetry={retryFailedStep(turnStep.stepKey)}
+          onReturnToStep={stepFailed(turnStep.stepKey) ? showCurrentStep : null}
           hostConnectorId={viewerIsHost ? overview.attachedConnector : null}
         />
       ) : finished?.problem == null ? null : (

@@ -125,10 +125,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     openTurn,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
-    retryFailedStep: (stepKey) =>
-      state === "live" && mayWrite && openTurn === null && facts.workflowProgress[stepKey] === "failed"
-        ? () => { runner.run(stepKey); }
-        : null,
+    stepFailed: (stepKey) => facts.workflowProgress[stepKey] === "failed",
   };
 
   return (

@@ -38,11 +38,8 @@ export interface ThreadContextValue {
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
   /** The Workflow's name, once read; `null` before or without one. */
   readonly workflowName: string | null;
-  /**
-   * Run a failed step again, or `null` when the viewer can't now: the Thread isn't live, the
-   * viewer may not write, a turn is open, or the step hasn't failed (FR-WF-4).
-   */
-  readonly retryFailedStep: (stepKey: string) => (() => void) | null;
+  /** The step's last attempt failed: the current step offers to run it again (FR-WF-4, OW-08). */
+  readonly stepFailed: (stepKey: string) => boolean;
 }
 
 export const ThreadContext = createContext<ThreadContextValue | null>(null);

@@ -4,13 +4,13 @@ import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { shortReference } from "../../../shared/references/shortReferences";
 import type { ToolApproval } from "./toolApproval";
-import { useApprovalPage } from "./useApprovalPage";
+import { useApprovalTarget } from "./useApprovalPage";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
-  /** Runs the step again; `null` when the viewer can't now. */
-  onRetry: (() => void) | null;
+  /** Brings the failed step into view, which runs it again (OW-08); `null` once it isn't failed. */
+  onReturnToStep: (() => void) | null;
   /** The Thread's connector, when the viewer hosts it: its approval page is offered. */
   hostConnectorId: string | null;
 }
@@ -28,21 +28,24 @@ function Command({ text }: { text: string }) {
 
 /**
  * A step that did not run because its tool version waits for the PC owner's approval
- * (web-app.md WA-3): which version, that only the owner approves it, on that PC, how, and
- * then retry. The host may open their connector's own approval page on that PC; the app
- * cannot approve it, and does not offer to.
+ * (web-app.md WA-3): which version, that only the owner approves it, on which PC, how, and
+ * then back to the failed step, which runs it again (OW-08). The host's PC is named; the
+ * connector's own approval page is linked only when no other PC's app could answer the link
+ * (OW-06). The web app cannot approve it, and does not offer to.
  */
-export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId }: ToolApprovalNoticeProps) {
+export default function ToolApprovalNotice({ approval, onReturnToStep, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
-  const approvalPageUrl = useApprovalPage(hostConnectorId);
+  const target = useApprovalTarget(hostConnectorId);
   return (
     <div role="alert">
       <StatusMessage tone="warning" title={t("threads.toolApproval.title", { tool: approval.toolName })}>
         <p>{t("threads.toolApproval.message")}</p>
-        {approvalPageUrl === null ? null : (
+        {target === null ? null : target.link === null ? (
+          <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.openOnPc", { pc: target.pc })}</p>
+        ) : (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <ButtonLink href={approvalPageUrl} variant="primary">
-              {t("threads.toolApproval.approveOnThisPc")}
+            <ButtonLink href={target.link} variant="primary">
+              {t("threads.toolApproval.approveOn", { pc: target.pc })}
             </ButtonLink>
             <span>{t("threads.toolApproval.pageHint")}</span>
           </p>
@@ -57,11 +60,9 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
         <p className="mt-2 text-xs">{t("threads.toolApproval.inCheckout")}</p>
         <Command text={approval.approveCommand} />
         <p className="mt-3 text-xs">{t("threads.toolApproval.answer")}</p>
-        {onRetry === null ? (
-          <p className="app-text-muted mt-2 text-xs">{t("threads.toolApproval.retryByHost")}</p>
-        ) : (
-          <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={onRetry}>
-            {t("threads.toolApproval.retry")}
+        {onReturnToStep === null ? null : (
+          <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={onReturnToStep}>
+            {t("threads.toolApproval.returnToStep")}
           </AppButton>
         )}
       </StatusMessage>

@@ -638,15 +638,15 @@
   },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",
-    "approveOnThisPc": "Approve on this PC",
+    "approveOn": "Approve on {{pc}}",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",
     "inCheckout": "If that connector runs from a DMW checkout with just, in its v2 folder:",
     "inTerminal": "Or in a terminal on that PC:",
     "message": "This step waits for an approval. It runs a new version of a tool on the PC whose connector hosts this Thread, and only that PC's owner can allow it. They approve this version once, on their connector: on its approval page, or in a terminal. Nobody can approve it from the web app.",
+    "openOnPc": "Open DMW Connector on {{pc}} and approve it there.",
     "pageHint": "Opens your connector's approval page. It works in a browser on the PC where the connector runs; the page asks the connector for a sign-in link, and nothing is approved from here.",
-    "retry": "Retry step",
-    "retryByHost": "After the approval, whoever runs the Thread retries the step.",
+    "returnToStep": "Return to failed step",
     "title": "Approve {{tool}} on the host's PC",
     "version": "Tool {{tool}}, version {{version}}",
     "withConfig": "If the connector was started with --config, add the same option."
