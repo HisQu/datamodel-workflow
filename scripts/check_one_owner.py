@@ -237,6 +237,8 @@ RULES: Final = (
             "frontend/src/projects/create/NewProjectDialog.tsx",
             # Snoozing a Thread in your own list until a chosen time (F44).
             "frontend/src/features/threads/list/ThreadRowActions.tsx",
+            # Renaming a Thread: its new title only (F68).
+            "frontend/src/features/threads/hosting/RenameThreadDialog.tsx",
             # Full-size readers of a text, which start no work (WA-11).
             "frontend/src/ui/content/source/SourceView.tsx",
             "frontend/src/ui/content/source/SourceDiff.tsx",
