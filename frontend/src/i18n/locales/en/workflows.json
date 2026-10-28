@@ -338,8 +338,7 @@
   },
   "index": {
     "intro": "Choose a Workflow in the sidebar. Its view shows the steps it runs; Resources and context there shows what each step reads, with links to the prompts, label lists and artifacts.",
-    "new": "Make something new",
-    "newHint": "A step, skill, artifact or label list opens its form; a Workflow, prompt or tool is written with the agent. Each is proposed in a change set for review."
+    "new": "Make something new"
   },
   "inputCard": {
     "edit": "Edit",

@@ -338,8 +338,7 @@
   },
   "index": {
     "intro": "Wählen Sie in der Seitenleiste einen Workflow. Seine Ansicht zeigt die Schritte, die er ausführt; „Ressourcen und Kontext“ zeigt dort, was jeder Schritt liest, mit Links zu Prompts, Labellisten und Artefakten.",
-    "new": "Etwas Neues anlegen",
-    "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungssatz zur Prüfung vorgeschlagen."
+    "new": "Etwas Neues anlegen"
   },
   "inputCard": {
     "edit": "Bearbeiten",

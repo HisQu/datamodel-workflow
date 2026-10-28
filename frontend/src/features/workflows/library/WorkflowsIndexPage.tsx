@@ -34,7 +34,6 @@ export default function WorkflowsIndexPage() {
                 </AppButton>
               ))}
             </div>
-            <p className="app-help-text text-xs">{t("workflows.index.newHint")}</p>
           </section>
         </>
       )}

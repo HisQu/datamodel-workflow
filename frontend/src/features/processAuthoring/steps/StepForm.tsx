@@ -144,7 +144,8 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           commits={commits}
           blockedBy={blockedBy}
           onAdded={added}
-          notice={<p className={FORM_HELP_TEXT_CLASS}>{t(base === null ? "authoring.step.placeNotice" : "authoring.step.versionNotice")}</p>}
+          // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays.
+          notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.versionNotice")}</p>}
         />
       </div>
     </div>

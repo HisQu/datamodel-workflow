@@ -58,7 +58,6 @@
     "labelsFrom": "Labels from",
     "mediaType": "Media type",
     "name": "Name",
-    "newNotice": "Curators of artifacts review it. After merge it is version 1; steps that name it read it as of each Thread's content version.",
     "newTitle": "New artifact",
     "noLabelList": "no label list",
     "otherSchema": "other (raw JSON)…",
@@ -447,7 +446,6 @@
       },
       "useDefault": "tool default"
     },
-    "placeNotice": "A step alone does not run. Place it in a Workflow (the graph's Edit mode) to use it; that Workflow change can go into the same change set.",
     "required": "required",
     "requirements": {
       "add": "Add requirement",
