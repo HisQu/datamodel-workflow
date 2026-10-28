@@ -6,6 +6,7 @@ MongoDB; fictional facts and people only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
@@ -19,8 +20,9 @@ from dmw.content.public.process import (
 )
 from dmw.data import AcceptanceSubject, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ThreadId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
+from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
 from tests.data.knowledge import fictional_facts as fictional
 from tests.threads.process_support import Proposal, use, workflow
@@ -155,6 +157,57 @@ async def test_a_result_no_workflow_decides_is_accepted_in_the_run_a_curator_ope
     assert (kind, curator) == (CurationDecisionKind.ACCEPT, str(CURATOR)), "decided once"
     loaded = await world.threads.runner.load(step.thread_id)
     assert loaded.view.open_human_step is None, "the answer settles the step"
+
+
+async def test_a_run_in_another_project_claims_no_result_whose_key_it_was_given(
+    world: World,
+) -> None:
+    """Spec: knowing a result's key gives no right to change its project. A run of the
+    acceptance Workflow in project A, given project B's key, claims nothing; B's own review
+    still opens and decides it."""
+    await _accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    source = await _result(world)
+    other = replace(world, project_id=ProjectId.generate())
+    accept_elsewhere = await _accept_workflow(other)
+    version = await world.content.project_content.latest_version(other.project_id)
+
+    started = await world.threads.starts.start(
+        project_id=other.project_id,
+        title="Accept another project's result",
+        workflow=accept_elsewhere,
+        bindings=ThreadBindings(content_version=str(version), corpus_version=None, subject=None),
+        settings=None,
+        actor=CURATOR,
+        client_key="foreign",
+        input_values={"result": str(source)},
+    )
+
+    assert str(source) not in world.knowledge.subjects, "the foreign run claims nothing"
+    foreign = AcceptanceStep(started.thread.thread_id, "accept")
+    with pytest.raises(DmwError) as refused:
+        await _answer(
+            world,
+            foreign,
+            await _waiting_request(world, foreign),
+            choice="accept",
+            actor=CURATOR,
+            key="foreign",
+        )
+    assert refused.value.code is ErrorCode.OUTPUT_INVALID
+    assert str(source) not in world.knowledge.subjects, "nor does its answer"
+
+    step = await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
+    assert step.thread_id != foreign.thread_id, "B's own review opens in B"
+    await _answer(
+        world,
+        step,
+        await _waiting_request(world, step),
+        choice="accept",
+        actor=CURATOR,
+        key="accept",
+    )
+    assert world.knowledge.decided[str(source)][0] is CurationDecisionKind.ACCEPT
 
 
 async def test_an_acceptance_step_in_another_thread_is_read_only(world: World) -> None:
