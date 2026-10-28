@@ -1487,6 +1487,58 @@ On "The ontology slice in the Data model: not possible …":
 >
 > -> and the ability to view and edit the turtle is always there too right
 
+## Starting and running the modelling Workflow in a Thread (F97 to F105)
+
+With screenshots of Threads › Prepare › Start work, then the new Thread "Modelling mode: annotate and model".
+
+On the list of Workflows to choose from (Modelling mode, Build the annotation guideline, Extraction mode, Improve this process, Prepare the entry, Update the corpus from document records, Draft shapes, Select similar examples, …):
+
+> This big list of workflows here is a bit much like most of them have generic names, maybe they might be redundant? What are they actually doing, can we group them maybe, there needs to be some better industry standard way for ordering and organizing this page
+> -> and add some favorite option so users can fav their vfavorite workflows that they often use
+> -> and we should make sure its clear which of these are workflows that are parts of other workflows, and which of these are part of the DMW base workflows and which are specific to the Project we are working in
+
+On the chosen Workflow, highlighted in the still open list:
+
+> Selecting a workflow does not collapse the workflow selection, which is a MUST we need to make sure the users focus is guided through the app, the focus then needs to go to the inputs of their workflow!
+
+On "Works on · Add documents · Search by key or title. The first document is the subject.":
+
+> This also suggests workflows always work on docuemnts thats wrong. The input card here is also tat the wrong position, we need to only add the inptus based on the inptus the current workflow step requires with the input cards where we do the workflow itself
+
+On the preparation listing every step with its prompt, inputs and wiring:
+
+> here all the fuckign steps are listed all at once, thats also wrong, as said under the current step the other steps are, but they should also be collapsed not all fully in your face taking the focus
+> -> that only makes sense ifthe whole workflow runs through without any review steps, but you should be able to decide where to run the workflow to, so i would expect only to run one step at the time like in a jupyter notebook and maybe one button to run the whole workflow or if all inputs are safe, and no further human steps or inputs are required and all defaults are selected, then run the workflow to this step as a button becomes avalable
+
+On the Thread after Start, with "Problem · Not found · The step reads the Thread's subject, but the Thread binds none.":
+
+> i clicked start came here
+>
+> only after i clicked start i got to the actual thread which is broken?
+> What does that problem mean
+>
+> I don'T udnerstand waht that means sorry
+
+On step 1's "Which entry? · Add documents" showing "No documents found" for his search, while the Threads list shows 10300058:
+
+> the document is not found, the left side though shows me 10300058 is found so thhere is some discrepancy, is this selection field by chance not reusing the component its supposed to represent the input box for the documentsfrom the documents panel, that ownership seems to be messed up if components are not consistantly used throughout, please let the orchestrator know to search for more bad apples with sol subagents to bring to light and correct t o unify in the code, it seems the software has deteriorated and thigns ahve been dublicated all ofver the place...
+
+On the running Thread (Expand abbreviations done, Annotate running):
+
+> How to get to the workflow view of this thread, like seeing the workflow as a workflow instance that is being done with all the inputs. I for example don not know which annotation guideline was picked, i see no control for that, how would i go about that
+
+On "Human step Review the annotations" (#14) and the current step card below it, both showing the same annotations:
+
+> Another issue is blatantly obvious: Nobody seems to actually have verified the runs, i asked for t erra to be used for computer use to do exactly those tasks, getting instrructions what to try in the app, being critical and find problems with the UI/UX
+>
+> Here for example we have ap age dublication, like what is that, and why?
+> I don'T udnerstand why this is shown twice. Its good that we can check the annotations
+> -> but that we cannotsee the annotation guideline anywhere, like have it linked and reviewable in a splitview of some sort, like how would that be proper, we shoudl have som ideas about how to do that without fragmanting the Frontend more, and developing more robust UX UI Design patterns
+
+On the review step's Comment and Confirm:
+
+> Another problem i see is, that i am not sure, how would i rerun the last step to get better annotations, or give the model feedback to fix things in my annotations and keep the cached context for it, so that we are sure its all running smoothly. What is your take here
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
