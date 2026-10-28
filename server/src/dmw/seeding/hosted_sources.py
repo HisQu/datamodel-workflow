@@ -176,7 +176,8 @@ def _carried_commit(source: HostedSourceSeed, files: Path, repository: Path) -> 
     `SeedingFailedError` if a file is missing or differs from its pin."""
     _git("init", "--quiet", str(repository))
     for carried in source.files:
-        path = files.joinpath(*PurePosixPath(carried.path).parts)
+        # Absolute: Git runs in the scratch repository, and seeds are named relative to server/.
+        path = files.joinpath(*PurePosixPath(carried.path).parts).resolve()
         try:
             content = path.read_bytes()
         except OSError as error:

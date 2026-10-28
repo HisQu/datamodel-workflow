@@ -7,7 +7,8 @@ a file that differs from its pin stops the seed. A real server and real Git, fic
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING, Final
+from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -17,9 +18,6 @@ from dmw.seeding.hosted_sources import HostedSourceSeed, carried_commit_id, seed
 from dmw.seeding.urllib_transport import UrllibTransport
 from tests.content.corpus.test_corpus_lookup_routes import ADMINISTRATOR_EMAIL, PASSWORD
 from tests.source_control.live_git import commit_file, git, live_server
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -83,3 +81,14 @@ def test_a_file_that_differs_from_its_pin_stops_the_seed(tmp_path: Path) -> None
 
     with pytest.raises(SeedingFailedError, match="not the pinned"):
         carried_commit_id(source, tmp_path / "carried")
+
+
+def test_a_seed_named_by_a_relative_folder_loads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`just seed-rg` names the seed `seed/rg`, relative to `server/` (review R2-1)."""
+    source = _seed(tmp_path)
+    expected = carried_commit_id(source, tmp_path / "carried")
+    monkeypatch.chdir(tmp_path)
+
+    assert carried_commit_id(source, Path("carried")) == expected
