@@ -1958,6 +1958,17 @@ labels. No definitions. No parents. No children." for those OWL roots.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
 
 **Accepted (28 Oct):** "F78 and F79 accepted".
+**Added (28 Oct): the page's order.** On the intro sentence he said "But the placement like it
+feels completely all over the palce...". Today the order is title, sentence, Set up my PC, a
+developer paragraph, a terminal command, Enter a code, provider cards, Your PCs: setup steps,
+status and details mixed. Proposal (pending his sign-off; mockup shown in the thread):
+- **Connected:** the title with the sentence as its subtitle; one status line, "This PC: <name>,
+  connected", with Details; the provider cards with their action (Install, Sign in, Ready); then
+  "Add an API key" and "Connect another PC" as small buttons at the end.
+- **Not connected yet:** the status line "This PC is not connected", then three numbered steps:
+  Download (F47 installer), Open it (it shows a code), Enter a code.
+- Setup text appears only when it is needed. Knowing which paired PC is the one the browser runs
+  on needs a local check through the connector; with one PC it is that PC.
 
 ## F79 · The profile area: the menu and the page tabs disagree, and memories sit there unexplained
 
