@@ -1284,3 +1284,11 @@ With two screenshots (Personal preferences; Profile › Account, with arrows at 
 >
 > [the Account page]  here i would expect actionable items not just dead displays
 > And these things are all on SO MUCH SPACE its just not easy to graps and organized, some sorting and organizing in the code would help to find these thigns and also organizing the frontend, like organization goes a long way to make sure we stay functional and modular
+
+## F78 and F79 accepted; the Connectors page's order
+
+> F78 and F79 accepted
+
+On ""Your PC runs the agents of your Threads, with your own accounts." This is fine. It says why the page exists: the AI agents run on your computer under your own Claude or Codex subscription, not on the server.":
+
+> But the placement like it feels completely all over the palce...
