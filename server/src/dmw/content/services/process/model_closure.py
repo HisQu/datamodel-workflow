@@ -39,8 +39,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.graph.ontology_core import (
+    DMW_ONTOLOGIES_MENTION,
     PROCESS_ONTOLOGY_MENTION,
-    TERMS_VOCABULARY_MENTION,
     is_process_ontology,
     is_terms_vocabulary,
     missing_writer_terms,
@@ -135,12 +135,18 @@ class ModelClosure:
         """Whether one of the version's own domain modules is a version of DMW's terms
         vocabulary (`dmwt:`), developed in the project (J-15 a): then the model's checks read
         it, not the release the server ships (Sol r1)."""
-        for module in self.modules(DOMAIN_GRAPHS, ModuleReach.OWN):
-            if TERMS_VOCABULARY_MENTION in module.content and is_terms_vocabulary(
-                self._codec.rdf.parse(module.content).graph.triples
-            ):
-                return True
-        return False
+        return any(
+            DMW_ONTOLOGIES_MENTION in module.content and self._is_terms_vocabulary(module)
+            for module in self.modules(DOMAIN_GRAPHS, ModuleReach.OWN)
+        )
+
+    def _is_terms_vocabulary(self, module: OntologyModuleVersion) -> bool:
+        """By its triples, however its Turtle spells the ontology's node; cached by version."""
+
+        def read() -> bool:
+            return is_terms_vocabulary(self._codec.rdf.parse(module.content).graph.triples)
+
+        return self._readings.terms_module(module.reference, read)
 
     def view_modules(self, view: ClosureView) -> Iterator[OntologyModuleVersion]:
         """The modules of `view`, own first."""

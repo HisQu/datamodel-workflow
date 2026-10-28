@@ -7,7 +7,8 @@ finished bytes by its `CollectionVersionRef` and whatever else went into them (t
 curators, the library versions), each content version's bindings (PG-5), which every
 selector resolution and process check reads, each content version's type model, the
 data types of its pinned closure (ADR-0032 D1), and the reading of each module version that
-is a version of the DMW process ontology, which every closure that pins it needs (F73).
+is a version of the DMW process ontology, which every closure that pins it needs (F73), and
+whether each module version is a version of DMW's terms vocabulary (J-15 a).
 """
 
 from __future__ import annotations
@@ -32,7 +33,14 @@ MAXIMUM_CACHED_CORE_MODULES: Final = 8
 
 @final
 class ProcessGraphCache:
-    __slots__ = ("_bindings", "_core_modules", "_graphs", "_type_models", "_versions")
+    __slots__ = (
+        "_bindings",
+        "_core_modules",
+        "_graphs",
+        "_terms_modules",
+        "_type_models",
+        "_versions",
+    )
 
     def __init__(
         self,
@@ -54,6 +62,9 @@ class ProcessGraphCache:
         )
         self._core_modules: BoundedCache[VersionRef, object] = BoundedCache(
             MAXIMUM_CACHED_CORE_MODULES
+        )
+        self._terms_modules: BoundedCache[VersionRef, bool] = BoundedCache(
+            MAXIMUM_CACHED_ITEM_VERSIONS
         )
 
     def version_quads(
@@ -84,3 +95,7 @@ class ProcessGraphCache:
         """An ontology module version read as the DMW process ontology; item versions are
         immutable, so never stale."""
         return cast("ReadingT", self._core_modules.get_or_build(reference, build))
+
+    def terms_module(self, reference: VersionRef, build: Callable[[], bool]) -> bool:
+        """Whether a module version is a version of DMW's terms vocabulary; never stale."""
+        return self._terms_modules.get_or_build(reference, build)

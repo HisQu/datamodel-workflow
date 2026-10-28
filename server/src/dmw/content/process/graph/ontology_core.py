@@ -62,9 +62,10 @@ def is_process_ontology(triples: Collection[RdfTriple]) -> bool:
 _TERMS_DECLARATION: Final = RdfTriple(
     Iri(DMWT_NAMESPACE.removesuffix("#")), RDF_TYPE, Iri(f"{OWL_NAMESPACE}Ontology")
 )
-TERMS_VOCABULARY_MENTION: Final = f"<{DMWT_NAMESPACE.removesuffix('#')}>".encode()
-"""Text a module declaring DMW's terms vocabulary holds: its ontology node, which no prefix
-spells. A module that only uses the terms names them in their namespace."""
+DMW_ONTOLOGIES_MENTION: Final = b"w3id.org/hisqu/dmw/"
+"""Text every module declaring one of DMW's own ontologies holds, in an IRI or in a prefix
+for one, however it spells the ontology's node: a closure parses only the modules that hold
+it, and decides by their triples (Sol r2)."""
 
 
 def is_terms_vocabulary(triples: Collection[RdfTriple]) -> bool:

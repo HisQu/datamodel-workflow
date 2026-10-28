@@ -131,19 +131,30 @@ async def test_a_process_ontology_module_is_no_part_of_the_domain_models_checks(
     assert await _question_passes(content_module, module, ask, expected=False)
 
 
+TERMS_NODE: Final = "<https://w3id.org/hisqu/dmw/terms>"
+
+
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "spelling",
+    [TERMS_NODE, "dmw:terms"],
+    ids=["full-iri", "prefixed"],
+)
 async def test_a_draft_of_the_dmw_terms_is_checked_without_the_shipped_release(
-    content_module: ContentModule,
+    content_module: ContentModule, spelling: str
 ) -> None:
-    """Sol r1, J-15 a: a project developing DMW's terms vocabulary checks its draft; the
-    release the server ships would otherwise restore what the draft dropped."""
+    """Sol r1 and r2, J-15 a: a project developing DMW's terms vocabulary checks its draft,
+    however its Turtle spells the ontology's node; the release the server ships would
+    otherwise restore what the draft dropped."""
     released = released_ontology("dmw-terms").turtle.decode()
     german = 'rdfs:label "new term"@en , "neuer Begriff"@de ;'
     assert german in released
+    assert released.count(TERMS_NODE) > 1
+    turtle = "@prefix dmw: <https://w3id.org/hisqu/dmw/> .\n" + released.replace(
+        german, 'rdfs:label "new term"@en ;'
+    ).replace(TERMS_NODE, spelling)
     draft = OntologyModuleContent(
-        kind="ontology_module",
-        name="Fictional DMW terms draft",
-        turtle=released.replace(german, 'rdfs:label "new term"@en ;'),
+        kind="ontology_module", name="Fictional DMW terms draft", turtle=turtle
     )
     ask = (
         "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n"
