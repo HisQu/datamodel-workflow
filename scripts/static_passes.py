@@ -39,9 +39,14 @@ CONTEXT_PREFIXES: Final = (
     "RUFF",
     "MYPY",
     "PYTHON",
+    "DMW_",
+    "FILE_",
+    "PLAYWRIGHT",
+    "COMPANION_",
 )
-"""Environment variables the checks' tools read, which can change what a check runs
-(`PYTEST_ADDOPTS=--collect-only`, say): a pass counts only in the same values."""
+"""Environment variables the checks or their tools read, which can change what a check runs
+(`PYTEST_ADDOPTS=--collect-only`, `DMW_TEST_NUMERIC=1`, `FILE_FAIL_LINES`): a pass counts only in
+the same values. `DMW_` covers DMW's own; the rest are what the checks read today."""
 
 
 def check_context() -> str:

@@ -1,7 +1,8 @@
 # ruff: noqa: T201
-"""`just check-leaves`: each recipe `just check-except-server-tests` stands for, run once in its
-order, without stopping at a failure, so one round finds every failing check. `just verify` runs
-the same, stopping at the first failure (`--stop-at-first-failure`).
+"""`just check-leaves` (also `just check-except-server-tests`): each static check, the leaves of
+the justfile's `_static-checks`, run once in its order, without stopping at a failure, so one round
+finds every failing check. `just verify` runs the same, stopping at the first failure
+(`--stop-at-first-failure`).
 
 The gate's static checks run them (gate_runner/static_checks.py), here in the working tree
 and past failures; each one's exit code is printed when it fails and in a table at the end.
@@ -15,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Final
 
-from gate_runner.common import CHECK_RECIPE, ROOT, GateError
+from gate_runner.common import ROOT, GateError
 from gate_runner.phases import PhaseLog, PhaseStatus, Scope
 from gate_runner.static_checks import check_recipes, run_static_checks
 from static_passes import passes, record_outcomes
@@ -56,7 +57,7 @@ def run_leaves(directory: Path, *, keep_going: bool = True, reuse: bool = True) 
         record_outcomes(
             directory, start, outcomes[PhaseStatus.PASSED], outcomes[PhaseStatus.FAILED]
         )
-    print(f"\njust {CHECK_RECIPE}, leaf by leaf: {verdict}")
+    print(f"\nThe static checks, leaf by leaf: {verdict}")
     print(f"{'exit':>4}  {'seconds':>7}  recipe")
     ran = {phase.name: phase for phase in phases.phases}
     for leaf in leaves:

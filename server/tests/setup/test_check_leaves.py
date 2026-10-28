@@ -1,8 +1,8 @@
-"""`just check-leaves` runs each recipe `just check-except-server-tests` stands for once, in its
-order, past any failure, and fails if one failed, so a builder finds every failing check in one
-round; it skips a leaf that passed for the same tree. The gate runs the same recipes the same way
-but stops at the first failure, as just does, and never skips. The scripts are loaded from the
-repository's `scripts/` folder; they need `just` and git."""
+"""`just check-leaves` runs each static check, the leaves of `_static-checks`, once, in its order,
+past any failure, and fails if one failed, so a builder finds every failing check in one round; it
+skips a leaf that passed for the same tree. The gate runs the same recipes the same way but stops
+at the first failure, as just does, and never skips. The scripts are loaded from the repository's
+`scripts/` folder; they need `just` and git."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # in the middle. `exit` and `echo` mean the same in sh and PowerShell.
 JUSTFILE: Final = """set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-check-except-server-tests: check-first check-group check-last
+_static-checks: check-first check-group check-last
 
 check-group: check-broken check-first
 
@@ -148,3 +148,21 @@ def test_the_gate_stops_at_the_first_failing_leaf(checkout: Path) -> None:
         ("check-first", 0),
         ("check-broken", 3),
     ]
+
+
+# Spec: orchestrator's decision of 28 Oct: the gate never reuses a static pass; it runs every
+# leaf on its snapshot, whatever the record says.
+def test_the_gate_runs_every_leaf_whatever_the_record_says(checkout: Path) -> None:
+    static_checks: ModuleType = importlib.import_module("gate_runner.static_checks")
+    phases: ModuleType = importlib.import_module("gate_runner.phases")
+    static_passes: ModuleType = importlib.import_module("static_passes")
+    state = importlib.import_module("tree_guard").tree_state(checkout)
+    leaves = ["check-first", "check-broken", "check-last"]
+    static_passes.record_outcomes(checkout, state, leaves, [])
+    assert list(static_passes.passes(checkout, state)) == leaves
+    log = phases.PhaseLog("dmw-gate-0000abcd", "0000abc", phases.Scope.STATIC_ONLY)
+
+    with pytest.raises(static_checks.GateError, match="exit 3"):
+        static_checks.run_static_checks(checkout, log, io.StringIO())
+
+    assert [phase.name for phase in log.phases] == ["check-first", "check-broken"]

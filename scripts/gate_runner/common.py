@@ -24,7 +24,7 @@ OWNER_LABEL: Final = "dmw.owner=gate"
 RUN_LABEL: Final = "dmw.gate-run"
 STARTED_LABEL: Final = "dmw.gate-started"
 # `just check` without the server tests: the gate runs those once, against the databases.
-CHECK_RECIPE: Final = "check-except-server-tests"
+CHECK_RECIPE: Final = "_static-checks"
 # The exchange stack's limits; the MongoDB stack's are scripts/mongo_search.py's "full-suite".
 MEMORY_LIMIT: Final = "2g"
 CPU_LIMIT: Final = "2"
