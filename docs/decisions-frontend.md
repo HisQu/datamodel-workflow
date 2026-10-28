@@ -2221,6 +2221,33 @@ decides what "Set up on this PC" does; without one, the card offers "Get the con
 answer: "That is great!"
 [His words](sources/johannes-intent-2026-10-26.md#page-widths-and-the-ui-taste-questions-28-oct-night)
 
+## F86 · The new demo's Connectors page: two PCs he doesn't have, and "Ready" for an agent that isn't
+
+**At stake (28 Oct, afternoon, batch 15 demo, his screenshot).** Profile › Connectors as Cora:
+- **Your PCs** lists "Laptop" and "Desk PC", both "Windows, x64 · connector 0.1.0 · Online now". He asked
+  what they are and why they are there.
+- The **Claude Agent** card's badge says "Ready", while its lines say "Laptop: Ready" and "Desk PC:
+  Sign-in needed". He read it as "Claude is connected".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-in-the-new-demo-claude-ready-laptop-and-desk-pc-f86)
+**What the code and the demo do.**
+- Both PCs are the demo's two command-line connectors, running on this one computer. `scripts/demo/pc.mjs:7`
+  pairs `pc1` as "Desk PC" and `pc2` as "Laptop" (commit `2010af48`, "not Clickpath pc1/pc2", citing F78).
+  Neither is his own PC: the 27 Oct rebuild removed every pairing, his included (`.local/demo/README.md`),
+  so the page also offers **Set up my PC**.
+- The card's badge is the best state over all PCs: `STATE_ORDER` puts "ready" first
+  (`frontend/src/features/connectors/providers/providersOfConnectors.ts:14`). One ready PC makes the whole
+  card "Ready".
+- The demo README says "Claude Agent is not logged in on the demo PCs; Codex works", yet the Laptop reports
+  Claude ready. Which is true was not checked.
+- Apart from the names, the page is the one F78 described: the npm paragraph, the terminal command,
+  "Claude Agent" rather than the product name, "Set up on this PC" and "The PC's own page" are still there.
+**What it shows.**
+- F78's fix was read as "rename the test labels". His accepted point was that he doesn't need a PC list:
+  one line for this PC, a list only when there really are several. Fake computer names make the demo show
+  two computers he doesn't own.
+- A summary badge that hides a PC where the agent can't run is P-B again: the page claims more than is true.
+- The F78, F79 and F85 fixes that were accepted are not in this build, or not visible here.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

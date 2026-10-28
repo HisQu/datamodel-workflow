@@ -1345,3 +1345,16 @@ On the orchestrator's choice (option c: centred, reading width for forms and set
 On "Two widths, every page centred. Forms and settings use a narrower reading width (about 770 px). Lists use a wider one (about 1020 px). Graphs and the Data model use the full window.":
 
 > Feels too narrow
+
+## The next demo (batch 15, 28 Oct, afternoon): where to start
+
+> ok next demo revision ;)
+> Let's look at it and you collect my findings in an overall picture for improvements what needs to be done
+>
+> let's start here, where should i start, what do you think i shoudl review first
+
+## The Connectors page in the new demo: Claude "Ready", Laptop and Desk PC (F86)
+
+On Profile › Connectors (batch 15): the Claude Agent card shows "Ready" with "Laptop: Ready" and "Desk PC: Sign-in needed", and "Your PCs" lists "Laptop" and "Desk PC", both "Online now":
+
+> it says Claude is connected and what is this laptop and Desk PC thing why are they there
