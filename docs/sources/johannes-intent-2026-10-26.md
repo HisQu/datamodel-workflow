@@ -1204,3 +1204,22 @@ On the 21 Oct rule specifically:
 > Feels like there was some literal hard rules enforced which was never the intent and was always put for in the moment or temporary things, it should be checked for these kind of maybe old rules that might poison the context, and make sure they are seen relative to their context they were stated
 
 > Can you start the demo i wanna try it
+
+## Tonight's build, Terra reviews, F106, the DMW ontology (28 Oct, evening)
+
+On the review's backlog, after the companion's hand-off:
+
+> i believe these thigns can be all done by tonight :)
+
+On the separate early deploy build:
+
+> No need put it all in the deploy build
+> I ll test it after its done in the night
+
+On testing before he deploys:
+
+> And make sure you tested the functionality yourself using some terra subagents with computer use and proper instructions to really critique the design
+
+On the DMW process ontology:
+
+> Make sure the ontology model for the DMW is ALWAYS updated also with the rest of the DMW itself to stay consistant and adequate to build this upon
