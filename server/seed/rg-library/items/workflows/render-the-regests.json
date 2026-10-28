@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Render the accepted instance data with the model version's terms as one page by Daniel's pinned regest viewer, which Documents shows as the project's presentation of a document.",
+  "description": "Render one RG entry with what was accepted on it as its page by Daniel's pinned regest viewer, which Documents shows as the project's presentation of the document.",
   "exports": {
     "page": {"from_step": "render", "part": "page"}
   },
@@ -14,7 +14,7 @@
       "key": "render",
       "role": "main",
       "start": "automatic",
-      "step": "01a17e05-1489-7423-9af4-b66ced44ced2@724a09d49a6ca25d085c47157ac37ba24802e83b"
+      "step": "01a17e05-1489-7423-9af4-b66ced44ced2@9096a25cea86ac67e74231513f08d18206973041"
     }
   ],
   "structure": {"kind": "sequence"}

@@ -1,10 +1,28 @@
 {
-  "description": "Render the project's accepted instance data with the model version's terms as one HTML page in DMW's design, by HisQu's regest viewer staged from the project's hosted source.",
+  "description": "Render one RG entry with what was accepted on it, its text with its annotations and then its statements, as one page by HisQu's regest viewer from the project's hosted source.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {
-    "instance_data": {
-      "selector": {"kind": "accepted_instance_data", "version": 1},
+    "head": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "plain",
+        "scope": {"segment_type": "head"},
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "regests": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "plain",
+        "scope": {"segment_type": "subentry"},
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "statements": {
+      "selector": {"kind": "accepted_instance_data", "version": 2},
       "source": "selector"
     },
     "terms": {
@@ -25,6 +43,10 @@
       },
       "source": "selector"
     },
+    "text": {
+      "selector": {"kind": "subject_text", "render": "plain", "scope": "document", "version": 1},
+      "source": "selector"
+    },
     "viewer": {
       "selector": {
         "kind": "source_version",
@@ -41,5 +63,5 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@0c5283ba99f529dc17b0752755d0c19366afdb93"
+  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@91124d99aaac56a26cbb0d4ee04ec61782aadeaf"
 }

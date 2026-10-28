@@ -1,9 +1,15 @@
-"""Spec: RG's regest tool keeps DMW's one seam on Daniel's newest viewer (F84 D-07, B-2):
+"""Spec: RG's regest tool keeps DMW's seam on Daniel's newest viewer (F84 D-07, B-2):
 `term_link(self, node, content, *args, **kwargs)` calls the viewer's own, so its hover
 definition stays, and adds the click that asks the app to open the term; a term not of the
 model version is left as the viewer made it. The viewer runs only from the pinned bytes
-(D-15), and the page comes without its own brand and language switch (H-11). A fake viewer
-stands in: the real one is pinned, never copied. Fictional terms only."""
+(D-15), and the page comes without its own brand, language switch or vita choice (H-11).
+
+One page shows one entry with what was accepted on it: each statement DMW recorded (K-9) is
+put on the fragment that holds its spans, offsets counted in that fragment's text, as Daniel's
+viewer reads it: an event as a factoid, an entity as an attestation with its mention's
+wording; a statement that only says more about one adds its spans to it. Nothing else is
+claimed, and each card opens the statement it shows. Fake viewers stand in for the projection
+too: the real one is pinned, never copied. Fictional terms and text only."""
 
 from __future__ import annotations
 
@@ -14,7 +20,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from rdflib import URIRef
+from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib.namespace import DCTERMS, RDF
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -54,7 +61,7 @@ def tool() -> Iterator[types.ModuleType]:
 
 def test_a_term_keeps_the_viewers_hover_and_gains_dmws_click(tool: types.ModuleType) -> None:
     viewer = types.SimpleNamespace(Viewer=_FakeViewer)
-    shown = tool.dmw_viewer(viewer, frozenset({PERSON}))()
+    shown = tool.dmw_viewer(viewer, frozenset({PERSON}), {})()
 
     linked = shown.term_link(PERSON, "Person", cls="kind")
     other = shown.term_link(PLACE, "Place", True)  # noqa: FBT003 - the viewer passes it so
@@ -83,4 +90,120 @@ def test_the_page_brings_no_brand_or_language_switch_of_its_own(tool: types.Modu
 
     assert ".bar .brand" in page
     assert '.seg[data-key="lang"]' in page
+    assert ".bar select" in page, "one entry a page: no vita choice"
     assert "dmw-display" in page.split("<body>")[1], "the app tells it DMW's language and colours"
+
+
+OA: Final = Namespace("http://www.w3.org/ns/oa#")
+ENTRY: Final = "Odo Fabelmann\nprov. de par. eccl. Sonstwo vac. per ob. Imme"
+"""A fictional entry: its head, then one regest, as the converter cuts them."""
+STATEMENTS: Final = "http://example.invalid/id/extractions/t/7/statements/"
+ENTITIES: Final = "http://example.invalid/id/extractions/t/7/entities/"
+
+
+def _viewer() -> types.SimpleNamespace:
+    """What the projection reads of the viewer module: its namespaces and entity kinds."""
+    fco = Namespace("https://hisqu.de/fco#")
+    return types.SimpleNamespace(
+        FCO=fco,
+        RGO=Namespace("https://hisqu.de/rgo#"),
+        C4O=Namespace("http://purl.org/spar/c4o/"),
+        ENTITY_KINDS=[(fco.Person, ("Persons", "Personen"), "#b5761a"), (None, ("Other",), "")],
+    )
+
+
+def _statement(
+    graph: Graph,
+    number: int,
+    triples: list[tuple[URIRef, URIRef, URIRef]],
+    spans: list[tuple[int, int]],
+) -> URIRef:
+    """One statement as module D records it (K-9): an annotation, its targets with
+    document-relative positions and quotes, and its triples."""
+    statement = URIRef(f"{STATEMENTS}{number}")
+    graph.add((statement, RDF.type, OA.Annotation))
+    for index, (start, end) in enumerate(spans, start=1):
+        target, position, quote = (URIRef(f"{statement}/t{index}{part}") for part in ("", "p", "q"))
+        graph.add((statement, OA.hasTarget, target))
+        graph.add((target, OA.hasSelector, position))
+        graph.add((target, OA.hasSelector, quote))
+        graph.add((position, OA.start, Literal(start)))
+        graph.add((position, OA.end, Literal(end)))
+        graph.add((quote, OA.exact, Literal(ENTRY[start:end])))
+    for index, (subject, predicate, value) in enumerate(triples, start=1):
+        reified = URIRef(f"{statement}/triples/{index}")
+        graph.add((reified, DCTERMS.isPartOf, statement))
+        graph.add((reified, RDF.subject, subject))
+        graph.add((reified, RDF.predicate, predicate))
+        graph.add((reified, RDF.object, value))
+        graph.add((subject, predicate, value))
+    return statement
+
+
+def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
+    tool: types.ModuleType,
+) -> None:
+    viewer = _viewer()
+    fco, rgo = viewer.FCO, viewer.RGO
+    odo, provision = URIRef(f"{ENTITIES}odo"), URIRef(f"{ENTITIES}provision")
+    participation = URIRef(f"{ENTITIES}provision_grantee")
+    regest_start = ENTRY.index("prov.")
+    accepted = Graph()
+    named = _statement(accepted, 1, [(odo, RDF.type, fco.Person)], [(0, 3)])
+    provided = _statement(
+        accepted, 2, [(provision, RDF.type, rgo.ProvisionEvent)], [(regest_start, regest_start + 5)]
+    )
+    granted = _statement(
+        accepted,
+        3,
+        [
+            (provision, fco.hasParticipation, participation),
+            (participation, fco.participatingActor, odo),
+        ],
+        [(ENTRY.index("par. eccl."), ENTRY.index("par. eccl.") + 10)],
+    )
+    _statement(accepted, 4, [(URIRef(f"{ENTITIES}x"), RDF.type, fco.Person)], [(200, 204)])
+    cards = [
+        {"iri": str(rgo.ProvisionEvent), "parents": [str(fco.Event)]},
+        {"iri": str(fco.Person), "parents": []},
+    ]
+    graph = Graph()
+    head, regest = ENTRY.split("\n")
+    fragments = tool.fragments(
+        viewer,
+        graph,
+        {"unit": "d@1", "text": ENTRY},
+        [{"unit": "d@1#head", "text": head}],
+        [{"unit": "d@1#subentry.1", "text": regest}],
+    )
+
+    opens = tool.project(viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards))
+
+    head_node, regest_node = (fragment.node for fragment in fragments)
+    assert str(graph.value(regest_node, viewer.C4O.hasContent)) == regest
+    (factoid,) = graph.subjects(fco.assertsEvent, provision)
+    assert (factoid, RDF.type, fco.Factoid) in graph
+    assert graph.value(factoid, fco.hasSource) == regest_node
+    positions = sorted(
+        (int(graph.value(s, OA.start)), int(graph.value(s, OA.end)))
+        for target in graph.objects(factoid, OA.hasTarget)
+        for s in graph.objects(target, OA.hasSelector)
+        if graph.value(s, OA.start) is not None
+    )
+    assert positions == [(0, 5), (regest.index("par. eccl."), regest.index("par. eccl.") + 10)], (
+        "counted in the regest's text; the statement that only adds a participant adds its span"
+    )
+    (mention,) = graph.subjects(RDF.type, fco.ExplicitMention)
+    attestation = graph.value(mention, fco.refersToEntityAttestation)
+    assert graph.value(attestation, fco.attestsEntity) == odo
+    assert graph.value(attestation, fco.hasSource) == head_node
+    assert str(graph.value(mention, fco.surfaceForm)) == "Odo", "the mention's wording"
+    assert opens == {factoid: provided, odo: named}, "each card opens its statement"
+    assert granted not in opens.values()
+    assert (URIRef(f"{ENTITIES}x"), RDF.type, fco.Person) in graph, "its triples stay"
+    assert not any(
+        graph.value(m, fco.refersToEntityAttestation) is not None
+        and graph.value(graph.value(m, fco.refersToEntityAttestation), fco.attestsEntity)
+        == URIRef(f"{ENTITIES}x")
+        for m in graph.subjects(RDF.type, fco.ExplicitMention)
+    ), "a span the text does not say is not drawn"
