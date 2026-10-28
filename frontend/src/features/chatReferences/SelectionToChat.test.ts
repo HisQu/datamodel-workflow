@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import SelectionToChat from "./SelectionToChat";
 
-vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
+const SPLIT = vi.hoisted(() => ({ isOpen: true }));
+vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: SPLIT.isOpen, open: vi.fn() } }) }));
 
 const SET = { reference: "0192f0c6-8888-7000-8000-000000000001@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", name: "Annotations" };
 const SEGMENT = { reference: "0192f0c6-2222-7000-8000-000000000001@3b18e512dba79e4c8300dd08aeb37f8e728b8dad#subentry.2", name: "Subentry 2" };
@@ -60,6 +61,7 @@ beforeEach(async () => {
   await act(async () => { root.render(createElement(View)); await Promise.resolve(); });
 });
 afterEach(async () => {
+  SPLIT.isOpen = true;
   window.getSelection()?.removeAllRanges();
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
@@ -71,6 +73,18 @@ describe("selected text sent to the chat (F96)", () => {
     await select("Abbot Wido");
     await ask();
     expect(tray()).toEqual([{ ...SEGMENT, quote: "Abbot Wido" }]);
+  });
+
+  it("offers to open a Thread beside when no chat is in view, and not below a Thread's own entries", async () => {
+    SPLIT.isOpen = false;
+    await select("Abbot Wido");
+    await ask();
+    const openBeside = () => [...document.querySelectorAll("button")].some((found) => found.textContent === i18n.t("chatReferences.openChat"));
+    expect(openBeside()).toBe(true);
+    await act(async () => { root.render(createElement(SelectionToChat, { projectId: "fictional", subject: SEGMENT, chatOnPage: true, children: createElement("p", null, "Prior Hartmut") })); await Promise.resolve(); });
+    await select("Prior Hartmut");
+    await ask();
+    expect(openBeside()).toBe(false);
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {
