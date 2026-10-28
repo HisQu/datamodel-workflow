@@ -23,8 +23,7 @@ if TYPE_CHECKING:
     from dmw.data import AcceptanceSubject, ExtractionRecord
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.events import ThreadEntryAppended
-    from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
-    from dmw.threads.ports import ResultCuration
+    from dmw.threads.ports import ResultCuration, ResultDecisions
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -59,7 +58,7 @@ class ResultAcceptances:
     def __init__(
         self,
         context: ServiceContext,
-        knowledge: KnowledgeDataIntake,
+        knowledge: ResultDecisions,
         curation: ResultCuration | None,
     ) -> None:
         self._context = context

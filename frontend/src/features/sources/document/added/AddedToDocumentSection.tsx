@@ -23,7 +23,7 @@ import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStateme
 /**
  * "Added to this document" (F84 D-02, §9), the Documents lens on the data: annotations
  * first, through the one span view the Threads use, then statements, each in its state;
- * a project that presents its documents (RG: the regest viewer) shows its page instead of
+ * a project that presents its documents shows its page instead of
  * the statement rows (K-07).
  * What is accepted shows; proposals and closed results wait behind one toggle. A statement
  * opens its result's one view beside the document. Nothing is decided here: a proposal is

@@ -69,7 +69,7 @@ export const ROUTE_PATTERNS = {
   extraction: "/data-model/instances/:threadId/:entry",
   ontologyChecks: "/data-model/checks",
   ontologyChecksVersion: "/data-model/checks/:ontologyVersion",
-  /** The regests prototype's addresses: they open Documents, where RG presents a document (P-07). */
+  /** The regests prototype's addresses: they open Documents, where a project presents a document (P-07). */
   legacyRegests: "/data-model/regests/*",
   releases: "/data-model/releases",
   release: "/data-model/releases/:datasetId",

@@ -106,7 +106,7 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksPage />, handle: helpHandle("ontology") },
-                  // The regests prototype moved to Documents, as RG's presentation of a document (P-07).
+                  // The regests prototype moved to Documents, as a project's presentation of a document (P-07).
                   { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
                   { path: ROUTE_PATTERNS.releases, element: <ReleasesPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },

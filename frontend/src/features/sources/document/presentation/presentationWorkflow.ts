@@ -7,7 +7,7 @@ import { hasNoContentYet } from "../../../ontology/modelVersions";
 /**
  * How a project shows a document with what was added to it (F84 K-07, F63): the Workflow
  * whose `purpose` is `present_documents`, from the project's own items or a library it
- * pins (RG: "Render the regests", Daniel's viewer). Documents owns the slot; the project
+ * pins. Documents owns the slot; the project
  * owns the Workflow. Found by its purpose, never by an item ID, so no corpus's item is named
  * here. Its `page` output is the page Documents frames.
  */
