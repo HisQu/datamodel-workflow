@@ -108,6 +108,33 @@ def test_a_pass_is_reused_for_the_same_tree_only(
     assert [code for code, _ in table(capfd.readouterr().out)] == ["0", "3", "0"]
 
 
+# Spec: check-run-guard review round 1: a leaf that fails loses its pass, also on the same tree.
+def test_a_failed_leaf_loses_its_pass(checkout: Path) -> None:
+    static_passes: ModuleType = importlib.import_module("static_passes")
+    state = importlib.import_module("tree_guard").tree_state(checkout)
+    static_passes.record_outcomes(checkout, state, ["check-first", "check-last"], [])
+
+    static_passes.record_outcomes(checkout, state, [], ["check-first"])
+
+    assert list(static_passes.passes(checkout, state)) == ["check-last"]
+
+
+# Spec: check-run-guard review round 1: a pass counts only in the same check context: a variable
+# that steers the checks' tools (PYTEST_ADDOPTS=--collect-only, say) runs every leaf again.
+def test_a_pass_counts_only_in_the_same_check_context(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    static_passes: ModuleType = importlib.import_module("static_passes")
+    state = importlib.import_module("tree_guard").tree_state(checkout)
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--collect-only")
+    static_passes.record_outcomes(checkout, state, ["check-first"], [])
+    assert list(static_passes.passes(checkout, state)) == ["check-first"]
+
+    monkeypatch.delenv("PYTEST_ADDOPTS")
+
+    assert static_passes.passes(checkout, state) == {}
+
+
 # Spec: gate_runner/static_checks.py: the gate's static checks end at the first failure, as in just.
 def test_the_gate_stops_at_the_first_failing_leaf(checkout: Path) -> None:
     static_checks: ModuleType = importlib.import_module("gate_runner.static_checks")

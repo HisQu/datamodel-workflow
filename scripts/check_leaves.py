@@ -18,7 +18,7 @@ from typing import Final
 from gate_runner.common import CHECK_RECIPE, ROOT, GateError
 from gate_runner.phases import PhaseLog, PhaseStatus, Scope
 from gate_runner.static_checks import check_recipes, run_static_checks
-from static_passes import passes, record_passes
+from static_passes import passes, record_outcomes
 from tree_guard import tree_state
 
 RUN_ID: Final = "check-leaves"
@@ -50,8 +50,11 @@ def run_leaves(directory: Path, *, keep_going: bool = True, reuse: bool = True) 
         verdict = "passed"
     # A pass counts for the tree it ran on only; tree_guard.py fails a run whose tree moved.
     if tree_state(directory) == start:
-        record_passes(
-            directory, start, [p.name for p in phases.phases if p.status is PhaseStatus.PASSED]
+        outcomes = {
+            status: [p.name for p in phases.phases if p.status is status] for status in PhaseStatus
+        }
+        record_outcomes(
+            directory, start, outcomes[PhaseStatus.PASSED], outcomes[PhaseStatus.FAILED]
         )
     print(f"\njust {CHECK_RECIPE}, leaf by leaf: {verdict}")
     print(f"{'exit':>4}  {'seconds':>7}  recipe")
