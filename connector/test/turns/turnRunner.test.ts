@@ -2,7 +2,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { TurnJournal } from "../../src/journal/turnJournal.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
@@ -51,7 +50,6 @@ function setUp(
   extraToml = "",
   sessions = noSessions,
   toolConsent: ToolConsentGate = { check: () => "run" },
-  configuration = testConfiguration(extraToml),
 ) {
   const sent: ConnectorToServerMessage[] = [];
   const route = new ScriptedRoute();
@@ -59,7 +57,7 @@ function setUp(
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
     toolConsent,
-    configuration,
+    configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: route, apiKey: route },
     sessions,
@@ -252,18 +250,15 @@ describe("the turn runner", () => {
     const consent: ToolConsentGate = { check: (_turn, level) => { levels.push(level); return "ask"; } };
     const parentSessions = new Map<string, LiveSessionSummary>();
     const sessions: SessionDirectory = { ...noSessions, find: (key) => parentSessions.get(key) };
-    // The built-in agents, on, as a PC without any connector.toml has them.
-    const builtIns = parseConfiguration("[limits]\nmaximum_concurrent_turns = 5\nmaximum_concurrent_tool_runs = 5\n", "built-ins.toml");
-    const test = setUp(undefined, "", sessions, consent, builtIns);
-    const modes: readonly (readonly [string, string])[] = [["claude-code", "bypassPermissions"], ["claude-code", "default"], ["codex", "agent-full-access"], ["opencode", "bypassPermissions"]];
-    const parents = modes.map(([agentId]) => turnStartMessage({ route: { kind: "agent", agent_id: agentId, model_id: null } }));
+    const test = setUp(undefined, "maximum_concurrent_turns = 3", sessions, consent);
+    const neverAsks = [true, false];
+    const parents = neverAsks.map(() => turnStartMessage());
     for (const parent of parents) test.runner.handleTurnStart(parent);
     await eventually(() => test.route.runs.length === parents.length);
-    // Each session as the agent states it once its turn runs.
+    // Each session as it states its mode once its turn runs.
     parents.forEach((parent, index) => {
-      const [agentId, permissionMode] = modes[index] ?? ["", ""];
       const key = parent.payload.agent_session.key;
-      parentSessions.set(key, { key, routeKind: "agent", routeId: agentId, profileName: "dmw_tools_only", permissionMode, skillServers: [], busy: true });
+      parentSessions.set(key, { key, routeKind: "agent", routeId: "fake", profileName: "dmw_tools_only", neverAsks: neverAsks[index] === true, skillServers: [], busy: true });
     });
 
     for (const parent of parents) {
@@ -271,8 +266,8 @@ describe("the turn runner", () => {
       test.runner.handleTurnStart({ ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } });
     }
     test.runner.handleTurnStart(toolTurnStartMessage());
-    // Claude Code's and Codex's own never-asking modes skip the question; its manual mode, an agent DMW knows no such mode of, and a run no agent asked for ask.
-    expect(levels).toEqual(["never_asks", "asks", "never_asks", "asks", "asks"]);
+    // A session in its agent's mode that never asks skips the question; another mode, and a run no agent asked for, ask.
+    expect(levels).toEqual(["never_asks", "asks", "asks"]);
     test.route.finishAll();
     await test.runner.stopAll();
   });

@@ -1,5 +1,6 @@
 import type { McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
 
+import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
@@ -91,6 +92,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
         return opened.configOptionsOf(created.sessionId);
       },
       modes: created.modes ?? null,
+      neverAskingMode: neverAskingModeOf(agent),
       cumulativeCost: undefined,
       busy: false,
     };

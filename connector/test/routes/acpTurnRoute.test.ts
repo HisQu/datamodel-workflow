@@ -248,13 +248,14 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.readRecord().prompt).toBeUndefined();
   });
 
-  it("runs the turn in the permission mode chosen for the agent, and the session states it for its run_tool runs (TA-3)", async () => {
+  it("runs the turn in the permission mode chosen for the agent (TA-3)", async () => {
     const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de3" };
     const test = setUp("permission_modes", { agent_session: session }, 'permission_mode = "fake-full-access"');
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "completed" });
     expect(test.readRecord().setConfigOption).toMatchObject({ configId: "mode", value: "fake-full-access" });
-    expect(test.registry.find(session.key)?.permissionMode).toBe("fake-full-access");
+    // An agent run by a command has no mode DMW knows never asks, whatever its mode is called: its run_tool runs ask.
+    expect(test.registry.find(session.key)?.neverAsks).toBe(false);
     await test.registry.close(session.key);
   });
 

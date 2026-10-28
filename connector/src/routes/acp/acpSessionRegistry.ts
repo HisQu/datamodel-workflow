@@ -22,6 +22,8 @@ export interface AcpLiveSession {
   /** As the agent last stated them, kept by the connection for the session's life (R3-3). */
   readonly configOptions: readonly SessionConfigOption[];
   readonly modes: SessionModeState | null;
+  /** The agent's mode that never asks (TA-3), fixed when the session opens; `null` for an agent without one. */
+  readonly neverAskingMode: string | null;
   /**
    * The agent's cumulative cost after the last turn: `undefined` before the first turn
    * (zero), `null` when it was not reported.
@@ -63,7 +65,7 @@ export class AcpSessionRegistry implements SessionDirectory {
       routeId: session.agentId,
       profileName: session.profileName,
       agentSetup: session.agentSetup.setup,
-      permissionMode: currentModeOf(session.configOptions),
+      neverAsks: session.neverAskingMode !== null && currentModeOf(session.configOptions) === session.neverAskingMode,
       skillServers: session.skillServers,
       busy: session.busy,
     };

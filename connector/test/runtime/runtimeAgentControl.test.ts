@@ -63,6 +63,11 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(configuration.agents["codex"]?.permission_mode).toBe("agent-full-access");
     expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission?.chosen).toBe("agent-full-access");
     expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
+
+    // A connector run for another server wrote the same choice first: it still applies here.
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace('permission_mode = "agent-full-access"', 'permission_mode = "read-only"'), "utf8");
+    expect(control.setPermissionMode("codex", "read-only")).toBe(true);
+    expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
   });
 
   it("downloads a bundled program chosen at setup by itself, and leaves one nobody chose for Download (Johannes, 27 Oct)", async () => {

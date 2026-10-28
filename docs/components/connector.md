@@ -985,7 +985,7 @@ applied.
   asks (Claude Code `bypassPermissions`, Codex `agent-full-access`), the version runs without
   asking; in any other mode it is asked once per version, as above. A tool step no agent
   called is asked once per version. A declined version stays declined at every level.
-- **The one constant.** ACP does not say which mode never asks, so `neverAsksIn`
+- **The one constant.** ACP does not say which mode never asks, so `neverAskingModeOf`
   (`config/agentCatalogue.ts`) names it for the two carried adapters, from the vendors'
   documentation. An agent without a carried adapter never matches, so its runs ask. The
   adapters already compute each mode's kind (`full_access`) for one client; offering it to

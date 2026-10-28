@@ -1,4 +1,3 @@
-import { neverAsksIn } from "../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
 import type { ApprovalLevel, ToolConsentGate } from "../tools/consent/toolConsent.js";
@@ -185,8 +184,7 @@ export class TurnRunner {
   private approvalLevelOf(turn: ToolTurnStart): ApprovalLevel {
     const parent = this.parentAgentTurnOf(turn);
     const session = parent === null ? undefined : this.dependencies.sessions.find(parent.agent_session.key);
-    const agent = session?.routeKind === "agent" ? this.dependencies.configuration.agents[session.routeId] : undefined;
-    return agent !== undefined && neverAsksIn(agent, session?.permissionMode ?? null) ? "never_asks" : "asks";
+    return session?.neverAsks === true ? "never_asks" : "asks";
   }
 
   /**

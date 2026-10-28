@@ -103,8 +103,9 @@ export class RuntimeAgentControl implements AgentControl {
   setPermissionMode(agentId: string, mode: string): boolean {
     if (this.input.configuration.agents[agentId] === undefined || !(this.reporter?.agentPermissionModes(agentId) ?? []).some((offered) => offered.value === mode)) return false;
     try {
-      const change = new ConfigurationWriter(this.input.configurationFile).setAgentPermissionMode(agentId, mode);
-      if (change === "changed") this.apply(agentId);
+      new ConfigurationWriter(this.input.configurationFile).setAgentPermissionMode(agentId, mode);
+      // Also when the file says so already: a connector run for another server may have written it.
+      this.apply(agentId);
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;

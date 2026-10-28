@@ -48,9 +48,9 @@ export const builtInAgents: Readonly<Record<string, BuiltInAgent>> = {
  */
 const neverAskingModes: Readonly<Record<string, string>> = { [claudeAdapter]: "bypassPermissions", [codexAdapter]: "agent-full-access" };
 
-/** Whether `mode` is the agent's mode that never asks; `false` for any agent DMW doesn't carry an adapter for. */
-export function neverAsksIn(agent: Pick<AgentConfiguration, "adapter" | "command">, mode: string | null): boolean {
-  return agent.command === undefined && agent.adapter !== undefined && mode !== null && neverAskingModes[agent.adapter] === mode;
+/** The agent's mode that never asks; `null` for any agent DMW doesn't carry an adapter for. */
+export function neverAskingModeOf(agent: Pick<AgentConfiguration, "adapter" | "command">): string | null {
+  return agent.command === undefined && agent.adapter !== undefined ? (neverAskingModes[agent.adapter] ?? null) : null;
 }
 
 export function isBuiltInAgent(agentId: string): boolean {
