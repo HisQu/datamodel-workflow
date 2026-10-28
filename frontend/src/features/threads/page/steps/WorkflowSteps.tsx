@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { appPaths } from "../../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
@@ -35,7 +35,6 @@ interface WorkflowStepsProps {
 export default function WorkflowSteps({ focus, progress, runTo, runner }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
-  const workspace = useWorkspace();
   const order = Object.keys(progress);
   const { current, steps, plans } = focus;
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
@@ -80,9 +79,9 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
   return (
     <section aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
       <header className="flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" className="app-link font-semibold" title={t("threads.steps.openRun")} onClick={() => { workspace.open(appPaths.workflowRun(workflow, threadId), { placement: "beside" }); }}>
+        <WorkspaceLink route={appPaths.workflowRun(workflow, threadId)} placement="beside" className="app-link font-semibold" title={t("threads.steps.openRun")}>
           {workflowName ?? workflow}
-        </button>
+        </WorkspaceLink>
         {overview.workflowActive && !overview.workflowCompleted ? null : (
           <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
         )}

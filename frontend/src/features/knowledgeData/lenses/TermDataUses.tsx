@@ -6,7 +6,7 @@ import { CURATION_STATES } from "../../../api/knowledgeData/knowledgeDataDecoder
 import type { TermUse } from "../../../api/knowledgeData/lensDecoders";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink } from "../../../shell/workspace";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
@@ -43,13 +43,12 @@ export default function TermDataUses({ projectId, iri }: { projectId: string; ir
 
 function TermUseRow({ use }: { use: TermUse }) {
   const { t, i18n } = useTranslation();
-  const workspace = useWorkspace();
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <CurationStateBadge state={use.state} />
-      <button type="button" className="app-link" onClick={() => { workspace.open(proposalPath(use.source), { placement: "beside" }); }}>
+      <WorkspaceLink route={proposalPath(use.source)} placement="beside" className="app-link">
         {usesText([use], t)}
-      </button>
+      </WorkspaceLink>
       <DocumentVersionName reference={use.document} />
       <span className="app-text-muted text-xs">{formatTimeAgo(use.recordedAt, i18n.resolvedLanguage)}</span>
       <OpenReview source={use.source} state={use.state} review={use.review} />
