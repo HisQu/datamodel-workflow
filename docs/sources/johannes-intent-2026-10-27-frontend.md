@@ -1188,3 +1188,14 @@ On the 3.0.0 draft's label `"yes or no (deprecated)"@en , "Ja oder nein (veralte
 > What is that lol
 >
 > why we have veraltet or deprecated in the label ,can't we emove them entirely i am anot sure, like whats that about, can you get anotehr review agent on the job of critiquing this in the context of the actual software, in this case it might be good to have an astra reviewer actually
+
+## Konclude, DMW's reasoner, and checks run through DMW itself (V16, V17)
+
+On "a real OWL 2 DL check with Konclude, which runs natively, no Java;":
+
+> Why we need konklude here, what is the reasoner we have in our DMW?
+> And didnt OWL-RS proof that Konklude can sometimes have wrong outputs, and was that fixed somewhere, like what is the relation here, i know knonklude is fast but was it choice because of it? Whats the thigns at play here
+
+On "The checks are applied to the vocabulary itself: reasoning in OWL 2 RL; a real OWL 2 DL check with Konclude …; 19 SHACL shapes …; 14 competency questions …; a small invented example: one Workflow, one Thread run, one memory.":
+
+> I am unsure abt this list because idon'T see the workflow in the DMW itself that ran, which i would have expected if you actualyl used the DMW to set this up

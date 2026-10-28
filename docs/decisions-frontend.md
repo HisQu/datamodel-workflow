@@ -2227,4 +2227,22 @@ and the R7/R8/R9 syntheses beside it.
   for an Astra reviewer to critique the draft in the context of the actual software. Running:
   `.local/vocab-review/astra-critique.md`. The orchestrator's integration of 3.0.0 should wait for its
   verdict on the deprecated terms. [His words](sources/johannes-intent-2026-10-27-frontend.md#veraltet-in-the-labels-an-astra-critique-v15)
+- **V16, the vocabulary's checks run through DMW itself (decided, 28 Oct).** He expected to see the
+  Workflow in DMW that checked the vocabulary. The 3.0.0 checks ran as an agent's script
+  (`.local/vocab-review/v3/run-checks.py`) outside DMW, because the DMW project has no vocabulary
+  module yet (F73) and process checks don't reason first yet (F72). The script is a stand-in: once
+  F73, F72 and V14 are built, the vocabulary's 19 shapes and 14 competency questions become shapes
+  and question items of the DMW project, and the checks and the release run in a Thread there,
+  recorded like every run. [His words](sources/johannes-intent-2026-10-27-frontend.md#konclude-dmws-reasoner-and-checks-run-through-dmw-itself-v16-v17)
+- **V17, Konclude (open, 28 Oct).** DMW's reasoner today is `reasonable` (Rust, OWL 2 RL) plus the
+  OWL 2 RL false-head rules as SPARQL and unsatisfiable-class patterns (`docs/components/checks.md`,
+  steps 2, 5, 6); full DL is to come from NRESE (OWL-RS) behind the same contract, Konclude named only
+  as an alternative (Q-4). The expert used Konclude because the companion's brief asked for a native
+  OWL 2 DL check without Java if feasible, not for speed. OWL-RS measured on 3 Oct that Konclude
+  answers 30 W3C DL tests wrongly and leaves 100 unsupported (`OWL-RS/docs/design/owl2-dl-performance.md`,
+  table row 5); NRESE's DL engine (ADR-0009 of OWL-RS, accepted 2 Oct) is meant to replace it.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#konclude-dmws-reasoner-and-checks-run-through-dmw-itself-v16-v17)
+  **Proposal (not yet accepted):** Konclude is no part of DMW: no dependency, and its pass on the draft
+  counts only as an informal second opinion. DMW's reasoning stays `reasonable` (RL) now and NRESE for
+  DL when it's ready.
 
