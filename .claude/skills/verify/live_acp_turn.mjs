@@ -29,7 +29,7 @@ function sharedCheckout() {
   const entry = listing.split(/\r?\n\r?\n/).map((block) => block.split(/\r?\n/)).find((lines) => lines.includes(`branch ${sharedCheckoutBranch}`));
   const folder = entry?.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
   if (folder === undefined) {
-    console.error(`No checkout of ${sharedCheckoutBranch} in \`git worktree list\`, so no agent logins to use. Name the connector data folder that holds them: \`just verify "<tests>" <folder>\`.`);
+    console.error(`No checkout of ${sharedCheckoutBranch} in \`git worktree list\`, so no agent logins to use. Name the connector data folder that holds them: \`just connector_data=<folder> verify "<tests>"\`.`);
     process.exit(1);
   }
   return path.resolve(folder);
@@ -80,7 +80,7 @@ const connectorData = effectiveAgentSetup(agent) === "dmw_only"
 const connectorProfiles = connectorData === undefined ? undefined : path.join(connectorData, "agent-profiles");
 const loginFix = connectorData === undefined
   ? `log ${agentId} in with its own command`
-  : `log it in with \`just connector-login ${agentId}\` in the checkout whose connector data is ${connectorData}, or name the connector data folder that has its login: \`just verify "<tests>" <folder>\``;
+  : `log it in with \`just connector-login ${agentId}\` in the checkout whose connector data is ${connectorData}, or name the connector data folder that has its login: \`just connector_data=<folder> verify "<tests>"\``;
 if (connectorData !== undefined && !fs.existsSync(agentProfileDirectory(connectorData, agentId))) {
   console.error(`${agentId} has no dedicated login in ${connectorProfiles}: ${loginFix}.`);
   process.exit(1);

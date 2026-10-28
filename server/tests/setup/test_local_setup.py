@@ -143,7 +143,8 @@ def test_compose_mongodb_gets_generated_credentials_that_are_never_printed(
     setup: ModuleType, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Security review H-3: the compose MongoDB runs with a login. The server connects as
-    DMW's own user; the passwords stay in the git-ignored files and out of the output."""
+    DMW's own user; the passwords, and the setup token (28 Oct: an integrator had to delete a
+    log), stay in the git-ignored files and out of the output."""
     ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
 
     assert setup.configure_local("docker", ports) == 0
@@ -168,6 +169,8 @@ def test_compose_mongodb_gets_generated_credentials_that_are_never_printed(
     for secret in ("MONGO_DMW_PASSWORD", "MONGO_INITDB_ROOT_PASSWORD", "MONGOT_PASSWORD"):
         assert mongo[secret] not in output
     assert mongo["MONGO_REPLICA_SET_KEY"][:32] not in output
+    configuration = tomllib.loads(setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+    assert configuration["accounts"]["first_administrator_setup_token"] not in output
 
     assert setup.configure_local("docker", ports) == 0
     assert _environment(setup.MONGO_ENVIRONMENT_FILE) == mongo, "the volume keeps its users"

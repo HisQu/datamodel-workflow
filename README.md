@@ -182,8 +182,9 @@ just configure-local
 ```
 
 This writes `.local/dmw/`, which Git ignores: the server's settings, the connector's
-settings and a new random **setup token** for the first administrator. It prints the
-token. Running it again keeps the token. These files belong to exactly one
+settings and a new random **setup token** for the first administrator. It names the files
+it wrote and never prints a secret; `just setup-token` shows the token. Running it again
+keeps the token. These files belong to exactly one
 installation: two checkouts that share one `.local/dmw/` (through a link or a copy)
 are one installation, with one database. Give each installation its own clone.
 

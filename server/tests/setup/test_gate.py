@@ -292,13 +292,13 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     full = " | ".join(steps(only_mongo=False, tests=None))
     limited = " | ".join(steps(only_mongo=True, tests=["tests/a.py"]))
 
-    assert "just check" in full
+    assert f"just {gate.CHECK_RECIPE}" in full
     assert "dmw-gate-0000abcd-mongo" in full
     assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full
     assert "exchange stack" in full
-    assert "just check" not in limited
+    assert f"just {gate.CHECK_RECIPE}" not in limited
     assert "exchange stack as project" not in limited
     assert "disposable MongoDB" in limited
     for name, reason in gate.OPT_IN_EXCLUSIONS.items():
