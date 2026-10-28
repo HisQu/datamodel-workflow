@@ -1181,3 +1181,10 @@ On carrying the viewer file unchanged and pinned, moving it under DMW only if DM
 On copying the App ID and private key from v1's `.env` into v2's secret files, and the App settings steps:
 
 > You have my go
+
+## DMW's own Lords store (28 Oct, midday)
+
+On creating a private remote `Krarilotus/dmw-lords` for DMW's own Lords store (Lords v2 slice 1a), after the
+explanation of what it solves and implies:
+
+> What problem does it solve, which implications does it have, i would jsut say yes i guess
