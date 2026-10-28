@@ -27,6 +27,8 @@ export function useAnchoredTooltip<T = void>() {
     }
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // This Escape dismissed the tooltip; nothing else acts on it, such as a page's Back (F87).
+        event.preventDefault();
         setHovered(null);
         setFocused(null);
       }
@@ -34,11 +36,12 @@ export function useAnchoredTooltip<T = void>() {
     // Capture, so scrolling any pane moves it along, not only the window.
     window.addEventListener("scroll", follow, true);
     window.addEventListener("resize", follow);
-    window.addEventListener("keydown", closeOnEscape);
+    // Capture too, so the tooltip has Escape before window-wide keys do.
+    window.addEventListener("keydown", closeOnEscape, true);
     return () => {
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
-      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("keydown", closeOnEscape, true);
     };
   }, [open]);
 

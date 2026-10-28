@@ -46,15 +46,15 @@
     "noPc": "Dieser PC ist nicht verbunden",
     "online": "Verbunden",
     "pairedAt": "Gekoppelt",
-    "pcsTitle_one": "Dieser PC",
-    "pcsTitle_other": "Ihre PCs",
     "revoke": "Widerrufen",
     "revokeConfirm": "Connector widerrufen",
     "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
     "revokeConfirmTitle": "„{{label}}“ widerrufen",
     "revoking": "Wird widerrufen …",
     "startOn": "Starten Sie den DMW Connector auf {{pc}}.",
-    "title": "Connectors"
+    "thisPc": "Dieser PC",
+    "title": "Connectors",
+    "yourPcs": "Ihre PCs"
   },
   "models": {
     "contextSize": {

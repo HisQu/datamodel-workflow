@@ -48,9 +48,12 @@ function ConnectorsOverview({ connectors, onRevoked }: { connectors: readonly Li
         </section>
       )}
       {active.length === 0 ? null : (
-        // One PC is this PC (F78); a list only when there really are several (F86).
+        // One PC is this PC (F78); a list only when there really are several (F86). A server
+        // host a key-use grant paired is not a PC, so it never reads as this one.
         <section className="space-y-2" aria-labelledby="connector-pcs">
-          <h2 id="connector-pcs" className="app-label text-sm">{t("connectors.list.pcsTitle", { count: active.length })}</h2>
+          <h2 id="connector-pcs" className="app-label text-sm">
+            {t(active.length === 1 && pcs.length === 1 ? "connectors.list.thisPc" : "connectors.list.yourPcs")}
+          </h2>
           <ul className="space-y-2">
             {active.map((connector) => <ConnectorPcLine key={connector.connectorId} connector={connector} onRevoked={onRevoked} />)}
           </ul>

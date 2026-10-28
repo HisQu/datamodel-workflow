@@ -46,15 +46,15 @@
     "noPc": "This PC is not connected",
     "online": "Connected",
     "pairedAt": "Paired",
-    "pcsTitle_one": "This PC",
-    "pcsTitle_other": "Your PCs",
     "revoke": "Revoke",
     "revokeConfirm": "Revoke connector",
     "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
     "revokeConfirmTitle": "Revoke “{{label}}”",
     "revoking": "Revoking…",
     "startOn": "Start the DMW Connector on {{pc}}.",
-    "title": "Connectors"
+    "thisPc": "This PC",
+    "title": "Connectors",
+    "yourPcs": "Your PCs"
   },
   "models": {
     "contextSize": {
