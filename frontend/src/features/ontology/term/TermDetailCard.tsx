@@ -58,7 +58,10 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
   const [proposedIn, setProposedIn] = useState<string | null>(null);
   const { term } = details;
   const name = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
-  const proposing = canPropose && chosenProjectPermits(projects, "propose_change");
+  // A term only an inherited module declares, such as the DMW basis's, is read-only here.
+  const ownTerm = details.declaredIn.some((reference) => modules.find((candidate) => candidate.reference === reference)?.library === null);
+  const mayPropose = ownTerm && chosenProjectPermits(projects, "propose_change");
+  const proposing = canPropose && mayPropose;
   const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
   const action = (label: string, next: TermEditRequest) =>
     proposing ? (
@@ -97,7 +100,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
           </Link>
         </StatusMessage>
       ) : null}
-      {!canPropose && chosenProjectPermits(projects, "propose_change") ? (
+      {!canPropose && mayPropose ? (
         <p className="app-text-muted text-xs">{t("ontologyViewer.proposals.latestOnly")}</p>
       ) : null}
 
