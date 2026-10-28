@@ -1021,7 +1021,17 @@ same agent in that mode already acts on whatever the server's prompt says. **Dec
 (orchestrator, 28 Oct, on Johannes's "Just follow industry leading standards"): the person's
 explicit choice of such a mode governs, as in Claude Code and Codex themselves, with the
 agent's own warning shown beside it; it sets aside the 21 Oct condition "signed reviews
-before automatic approval" for those runs. What makes it safe is an operating-system sandbox (research task R6,
+before automatic approval" for those runs. That condition came in with Johannes's "Yes to all
+the recommendations / We move forward" of 21 Oct, a yes to that day's recommendations given
+to keep a run moving
+([verbatim](../sources/johannes-intent-2026-10-21.md#signed-reviews-before-automatic-approval-same-day-verbatim));
+his later words ask for the agents' own rules: "why are not tools jsut there, approved by
+default" ([26 Oct](../sources/johannes-intent-2026-10-26.md#verbatim)), "basically same ruels
+as tfor the claude code approvals"
+([26 Oct, D38](../sources/johannes-intent-2026-10-26.md#tool-and-agent-approval-and-viewing-a-tools-code-evening))
+and "Can i set tools zo autoapprove for further development please"
+([27 Oct](../sources/johannes-intent-2026-10-26.md#tool-auto-approval-for-development-and-the-demo-defects-27-oct-morning)).
+What makes it safe is an operating-system sandbox (research task R6,
 [sandboxing](../research/tasks/2026-10-21-R6-sandboxing-local-tool-execution.md)); until
 then the runtimes' limits above are defence in depth, not a boundary.
 
