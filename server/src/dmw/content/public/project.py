@@ -45,6 +45,7 @@ from dmw.content.project.edit_operations import (
 from dmw.content.project.item_contents import (
     AtLeastOneSolutionExpectedResult,
     BooleanExpectedResult,
+    CheckedGraph,
     CompetencyQuestionContent,
     FewShotExampleContent,
     ItemContent,
@@ -74,6 +75,7 @@ __all__ = [
     "ChangeSetView",
     "CheckRun",
     "CheckRunId",
+    "CheckedGraph",
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CreateItem",

@@ -2,6 +2,14 @@
   "format": "dmw-seed/2",
   "history": "history",
   "items": ["items"],
+  "released_modules": [
+    {
+      "graph": "process",
+      "item_id": "01a1812f-c444-7725-a8a7-438a45f48f07",
+      "release": "dmw-process"
+    },
+    {"item_id": "01a1812f-c444-7725-a8a7-438b197b8c67", "release": "dmw-terms"}
+  ],
   "retired": [
     {"item_id": "01a15f71-83d3-7424-aef1-aba9d04678f6", "kind": "tool"},
     {"item_id": "01a15f71-83d3-7424-aef1-abaa15105f26", "kind": "step"},

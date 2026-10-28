@@ -97,6 +97,15 @@ def seed():
         text=True,
         check=True,
     )
+    # The project that develops DMW's own ontologies (J-15 a), shown and checked in DMW.
+    subprocess.run(
+        ["just", "seed-dmw-process-ontology", CORA, "--password-stdin"],
+        cwd=ROOT,
+        env=environment,
+        input=PASSWORD + "\n",
+        text=True,
+        check=True,
+    )
 
 
 def export_recordings():

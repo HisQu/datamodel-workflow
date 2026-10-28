@@ -12,7 +12,12 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content.public.process import OntologyTermKind
-from dmw.content.public.project import ProjectItemKind, RestrictionAxiom, RestrictionConstraint
+from dmw.content.public.project import (
+    CheckedGraph,
+    ProjectItemKind,
+    RestrictionAxiom,
+    RestrictionConstraint,
+)
 
 if TYPE_CHECKING:
     from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
@@ -60,10 +65,21 @@ class TermCardBody(_Body):
         )
 
 
+class ModuleLibraryBody(_Body):
+    project_id: str
+    version: str = Field(description="The pinned library version: <collection id>@<commit>.")
+
+
 class OntologyModuleBody(_Body):
     reference: str
     item_id: str
     name: str
+    graph: CheckedGraph = Field(
+        description="What it extends: the domain model, or the DMW process ontology."
+    )
+    library: ModuleLibraryBody | None = Field(
+        description="The pinned library it comes from; null for the project's own."
+    )
 
 
 class OntologyTermListingBody(_Body):
@@ -80,6 +96,13 @@ class OntologyTermListingBody(_Body):
                     reference=str(module.reference),
                     item_id=str(module.reference.item_id),
                     name=module.name,
+                    graph=module.origin.graph,
+                    library=None
+                    if module.origin.library is None
+                    else ModuleLibraryBody(
+                        project_id=str(module.origin.library.project_id),
+                        version=str(module.origin.library.version),
+                    ),
                 )
                 for module in listing.modules
             ],

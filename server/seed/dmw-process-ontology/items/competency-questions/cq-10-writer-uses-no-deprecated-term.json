@@ -1,0 +1,18 @@
+{
+  "example_answer": "None.",
+  "expected_result": {
+    "kind": "solutions",
+    "variables": [
+      "term"
+    ],
+    "rows": []
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "none",
+  "item_id": "01a18132-adba-72cb-a536-3409142c9b10",
+  "question": "CQ-10: Which deprecated terms does the written graph use?",
+  "sparql": "PREFIX owl: <http://www.w3.org/2002/07/owl#>\nSELECT DISTINCT ?term WHERE {\n    { ?s ?term ?o } UNION { ?s a ?term } UNION { ?s ?p ?term }\n    ?term owl:deprecated true .\n    FILTER (STRSTARTS(STR(?term), \"https://w3id.org/hisqu/dmw/process#\"))\n}\n",
+  "tags": [
+    "ontology-development"
+  ]
+}

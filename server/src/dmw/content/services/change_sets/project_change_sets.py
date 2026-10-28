@@ -24,6 +24,7 @@ from dmw.content.services.change_sets.change_set_heads import (
 )
 from dmw.content.services.change_sets.check_runs import (
     ChangeScope,
+    VersionChecks,
     check_model_version,
     run_checks_at,
 )
@@ -58,7 +59,6 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.checks import CheckReport
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -258,9 +258,28 @@ class ProjectChangeSetService:
         await self._run_conflict_check(record, collection, head, run)
         return run
 
-    async def model_version_checks(self, version: CollectionVersionRef) -> CheckReport:
-        """The model's checks of a model version outside any change set (FR-MODEL-4)."""
-        return await check_model_version(self._context, version)
+    async def model_version_checks(self, version: CollectionVersionRef) -> VersionChecks:
+        """The checks of a merged version outside any change set (FR-MODEL-4): the model's
+        and its process graph's."""
+        record = await self._context.collection(
+            version.collection_id, CollectionKind.PROJECT_CONTENT
+        )
+        return await check_model_version(self._context, version, record.project_id)
+
+    async def open_keyed_change_set(
+        self, project_id: ProjectId, client_key: str
+    ) -> ChangeSetId | None:
+        """The open change set proposed in the project under `client_key`, whoever proposed
+        it, such as the installation's offer of a newer DMW library (ADR-0037 D3)."""
+        collection = await self._project_content.project_content(project_id)
+        found = await self._context.records.change_sets.find_by_client_key_any_author(
+            collection.collection_id, client_key
+        )
+        return (
+            found.change_set_id
+            if found is not None and found.state is ChangeSetState.OPEN
+            else None
+        )
 
     async def run_conflict_check(self, change_set_id: ChangeSetId) -> ConflictCheckRun:
         """The conflict check on the change set's head, with its latest check run."""

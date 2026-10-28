@@ -1,6 +1,8 @@
 """The ontology of a model version, read for the ontology browser (FR-MODEL-1): its terms,
-term search and one term's details; and the reference vocabularies the project binds, for
-the Workflow view's context map. Reading needs `read_project` in the project.
+term search and one term's details, in the pinned closure's whole view (every module the
+version sees, its own and its pinned libraries', D-08); and the reference vocabularies the
+project binds, for the Workflow view's context map. Reading needs `read_project` in the
+project.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -18,6 +20,7 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     TermSearchResultBody,
 )
 from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.services import ClosureView
 from dmw.kernel.ids import ItemId, ProjectId
 
 DEFAULT_SEARCH_RESULTS: Final = 20
@@ -32,7 +35,7 @@ ModelVersion = Annotated[
 
 @ontology_router.get(
     "/projects/{project_id}/content/ontology/terms",
-    summary="Every term of a model version's ontology modules, with the modules read",
+    summary="Every term of the ontology modules a model version sees, with the modules read",
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_ontology_terms(
@@ -49,6 +52,7 @@ async def list_ontology_terms(
         await caller.model_version(project, version),
         term_kinds=ALL_TERM_KINDS,
         modules=[ItemId.parse(item_id) for item_id in module] if module else None,
+        view=ClosureView.WHOLE,
     )
     return OntologyTermListingBody.of(listing)
 
@@ -73,6 +77,7 @@ async def search_ontology_terms(
         term_kinds=None,
         modules=None,
         limit=limit,
+        view=ClosureView.WHOLE,
     )
     return TermSearchResultBody.of(result)
 
@@ -92,7 +97,7 @@ async def read_ontology_term(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     details = await caller.content.ontology.term_details(
-        await caller.model_version(project, version), iri
+        await caller.model_version(project, version), iri, ClosureView.WHOLE
     )
     return TermDetailsBody.of(details)
 

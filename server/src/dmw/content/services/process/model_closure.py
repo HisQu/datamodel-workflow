@@ -8,7 +8,9 @@ never from the files shipped with the server:
 - the type model (`process_contracts.closure_types`) and the data types agents read
   (`type_contracts`);
 - DMW's vocabularies as agents search them (`dmw_vocabularies.py`);
-- the Data model page and the ontology reads (`ontology.read_model_graph`).
+- the ontology reads (`ontology.read_model_graph`), by a named view: agents and selectors
+  read the version's own domain model (`ClosureView.DOMAIN`), the Data model page every
+  module the version sees (`ClosureView.WHOLE`, D-08, K-12).
 
 What it holds:
 
@@ -18,16 +20,20 @@ What it holds:
 - **Graph**: each module's `graph` header, the domain model or an extension of the DMW
   process ontology (ADR-0029 V-c). A reader names the graphs it reads.
 - **Core**: the DMW process ontology the closure uses (`ontology_core.py`): the nearest
-  module that is a version of it, recognised by the ontology's IRI (M-3, F73); else the one
-  `ModelCores` chooses, the shipped file. Two modules with different versions of it are a
-  stored-content error naming both, never resolved silently (M-4 b). The core module is
-  the core only, never one of the closure's modules as well.
+  `process` module that is a version of it, recognised by the ontology's IRI (M-3, F73);
+  else the one `ModelCores` chooses, the shipped file. A `model` module that is a version
+  of it is a draft under development, the model a project checks, never the core (J-15 a,
+  built provisionally, awaiting acceptance). Two `process` modules with different versions
+  of it are a stored-content error naming both, never resolved silently (M-4 b). The core
+  module is the core only, never one of the closure's modules as well; only the whole view
+  shows it, once.
 - **Writer terms** (M-4): the core must declare every `dmwp:` term this server writes;
   `process_sources` refuses a core that does not.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
@@ -47,8 +53,10 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from dmw.content.process.graph.cache import ProcessGraphCache
     from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.project.item_files import ItemFileCodec
+    from dmw.content.rdf.canonical_graphs import CanonicalGraph
     from dmw.content.services.context import ContentContext, ModelCores
     from dmw.content.services.process.project_libraries import (
         OntologyModuleVersion,
@@ -63,6 +71,18 @@ PROCESS_GRAPHS: Final = frozenset({CheckedGraph.PROCESS})
 """The extensions of the DMW process ontology: what process checks see beside the core."""
 
 
+class ClosureView(StrEnum):
+    """Which of the closure's modules a reader sees: the closure decides, readers name a
+    view and never select graphs themselves (K-12)."""
+
+    DOMAIN = "domain"
+    """The version's own domain modules: what agents' ontology reads, selectors and term
+    alignments read."""
+    WHOLE = "whole"
+    """Every module the version sees, of every graph: its own, then each pinned library's,
+    nearest first, the core module once: what the Data model page shows (D-08, H-09)."""
+
+
 class ModuleReach(StrEnum):
     OWN = "own"
     """The content version's own modules; no library is opened."""
@@ -75,14 +95,21 @@ class ModelClosure:
     """One content version's pinned closure. Short-lived, like the `SearchedModules` it
     reads through: each library is opened once, as a read reaches it."""
 
-    __slots__ = ("_codec", "_core", "_cores", "_pinned", "_searched")
+    __slots__ = ("_codec", "_core", "_cores", "_pinned", "_readings", "_searched")
 
-    def __init__(self, searched: SearchedModules, cores: ModelCores, codec: ItemFileCodec) -> None:
+    def __init__(
+        self,
+        searched: SearchedModules,
+        cores: ModelCores,
+        codec: ItemFileCodec,
+        readings: ProcessGraphCache,
+    ) -> None:
         self._searched = searched
         self._cores = cores
         self._codec = codec
+        self._readings = readings
         self._core: OntologyCore | None = None
-        self._pinned: tuple[OntologyCore, frozenset[VersionRef]] | _Unread | None = _UNREAD
+        self._pinned: _PinnedCore | _Unread | None = _UNREAD
 
     @property
     def version(self) -> CollectionVersionRef:
@@ -92,8 +119,30 @@ class ModelClosure:
     def core(self) -> OntologyCore:
         if self._core is None:
             pinned = self._pinned_core()
-            self._core = self._cores.core(self) if pinned is None else pinned[0]
+            self._core = self._cores.core(self) if pinned is None else pinned.core
         return self._core
+
+    @property
+    def core_module(self) -> OntologyModuleVersion | None:
+        """The module that is the core; `None` where the core is the shipped file."""
+        pinned = self._pinned_core()
+        return None if pinned is None else pinned.module
+
+    def view_modules(self, view: ClosureView) -> Iterator[OntologyModuleVersion]:
+        """The modules of `view`, own first."""
+        if view is ClosureView.DOMAIN:
+            return self.modules(DOMAIN_GRAPHS, ModuleReach.OWN)
+        return self._whole()
+
+    def _whole(self) -> Iterator[OntologyModuleVersion]:
+        pinned = self._pinned_core()
+        core_shown = False
+        for module in self._searched.ontology_modules():
+            if pinned is not None and module.reference in pinned.references:
+                if core_shown:
+                    continue
+                core_shown = True  # the nearest: the core module
+            yield module
 
     def modules(
         self, graphs: frozenset[CheckedGraph] | None = None, reach: ModuleReach = ModuleReach.PINNED
@@ -101,7 +150,7 @@ class ModelClosure:
         """The modules of `graphs` (every graph for `None`) within `reach`, own first; never
         a module that is the core."""
         pinned = self._pinned_core()
-        core_modules = frozenset() if pinned is None else pinned[1]
+        core_modules = frozenset() if pinned is None else pinned.references
         found = (
             self._searched.own_ontology_modules()
             if reach is ModuleReach.OWN
@@ -133,30 +182,53 @@ class ModelClosure:
             ),
         )
 
-    def _pinned_core(self) -> tuple[OntologyCore, frozenset[VersionRef]] | None:
-        """The nearest module that is a version of the ontology, with the references of
-        every module that is the same version; `None` if none is. Two are the same version
-        only if their graphs are equal: one release label on two different graphs is two
-        versions. `STORED_CONTENT_INVALID` for two versions, or a module that does not read
-        as the ontology."""
+    def _pinned_core(self) -> _PinnedCore | None:
+        """The nearest `process` module that is a version of the ontology, with the
+        references of every module that is the same version; `None` if none is. Two are the
+        same version only if their graphs are equal: one release label on two different
+        graphs is two versions. `STORED_CONTENT_INVALID` for two versions, or a module that
+        does not read as the ontology."""
         if isinstance(self._pinned, _Unread):
             found = []
             for module in self._searched.ontology_modules():
-                if PROCESS_ONTOLOGY_MENTION not in module.content:
+                if (
+                    PROCESS_ONTOLOGY_MENTION not in module.content
+                    or module.graph is not CheckedGraph.PROCESS
+                ):
                     continue
-                graph = self._codec.rdf.parse(module.content).graph
-                if is_process_ontology(graph.triples):
-                    found.append((module, graph))
+                reading = self._reading(module)
+                if reading is not None:
+                    found.append((module, reading))
             if not found:
                 self._pinned = None
                 return None
-            (nearest, nearest_graph), *others = found
-            core = _core_of(nearest)
-            for other, other_graph in others:
+            (nearest, (nearest_graph, core)), *others = found
+            for other, (other_graph, other_core) in others:
                 if other_graph != nearest_graph:
-                    raise _two_versions((core, nearest), (_core_of(other), other))
-            self._pinned = (core, frozenset(module.reference for module, _graph in found))
+                    raise _two_versions((core, nearest), (other_core, other))
+            self._pinned = _PinnedCore(
+                core, nearest, frozenset(module.reference for module, _reading in found)
+            )
         return self._pinned
+
+    def _reading(self, module: OntologyModuleVersion) -> tuple[CanonicalGraph, OntologyCore] | None:
+        """The module's graph and its reading as the ontology; `None` if it is not one.
+        Cached by its exact version: every closure that pins the DMW library reads it."""
+
+        def read() -> tuple[CanonicalGraph, OntologyCore] | None:
+            graph = self._codec.rdf.parse(module.content).graph
+            return (graph, _core_of(module)) if is_process_ontology(graph.triples) else None
+
+        return self._readings.core_module(module.reference, read)
+
+
+@dataclass(frozen=True, slots=True)
+class _PinnedCore:
+    core: OntologyCore
+    module: OntologyModuleVersion
+    """The nearest module that is the core."""
+    references: frozenset[VersionRef]
+    """Every module of the closure that is the same version."""
 
 
 class _Unread:
@@ -213,7 +285,10 @@ def model_closure(
     """The content version's pinned closure; `store` is its repository if the caller has it
     open."""
     return ModelClosure(
-        searched_modules(context, version, store), context.model_cores, context.item_files
+        searched_modules(context, version, store),
+        context.model_cores,
+        context.item_files,
+        context.process_graphs,
     )
 
 

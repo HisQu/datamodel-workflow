@@ -1,0 +1,19 @@
+{
+  "example_answer": "None.",
+  "expected_result": {
+    "kind": "solutions",
+    "variables": [
+      "parameter",
+      "type"
+    ],
+    "rows": []
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adb9-7172-a21b-d6a4754be87e",
+  "question": "CQ-09: Which value types can't hold a value: neither a data class with exactly one most specific base type nor a listed literal type?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT DISTINCT ?parameter ?type WHERE {\n    ?parameter dmwp:valueType ?type .\n    FILTER NOT EXISTS { <https://w3id.org/hisqu/dmw/process> dmwp:literalType ?type }\n    FILTER (NOT EXISTS { ?type rdfs:subClassOf* ?base . ?base a dmwp:BaseType }\n        || EXISTS {\n            ?type rdfs:subClassOf* ?b1 . ?type rdfs:subClassOf* ?b2 .\n            ?b1 a dmwp:BaseType . ?b2 a dmwp:BaseType . FILTER (?b1 != ?b2)\n            FILTER NOT EXISTS { ?b1 rdfs:subClassOf* ?b2 }\n            FILTER NOT EXISTS { ?b2 rdfs:subClassOf* ?b1 } })\n}\n",
+  "tags": [
+    "ontology-development"
+  ]
+}

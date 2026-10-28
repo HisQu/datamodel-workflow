@@ -38,6 +38,7 @@ if TYPE_CHECKING:
         StartedSession,
         User,
     )
+    from dmw.api.dmw_library import ProjectBasis
 
 
 class ResponseBody(BaseModel):
@@ -213,6 +214,27 @@ class AcceptedInvitationBody(ResponseBody):
         )
 
 
+class ProjectBasisBody(ResponseBody):
+    library_version: str = Field(
+        description="The DMW library version the project pins: <collection id>@<commit>."
+    )
+    release: str | None = Field(
+        description="The DMW process ontology release that version holds; null for a "
+        "version older than its core module."
+    )
+    update_change_set_id: str | None = Field(
+        description="The open change set that offers the newer DMW library; null if none waits."
+    )
+
+    @classmethod
+    def of(cls, basis: ProjectBasis) -> ProjectBasisBody:
+        return cls(
+            library_version=str(basis.pinned),
+            release=basis.release,
+            update_change_set_id=None if basis.update is None else str(basis.update),
+        )
+
+
 class ProjectBody(ResponseBody):
     id: str
     name: str
@@ -222,15 +244,21 @@ class ProjectBody(ResponseBody):
         description='The installation\'s own project, "DMW", which holds the DMW library '
         "every project pins (ADR-0037)."
     )
+    basis: ProjectBasisBody | None = Field(
+        default=None,
+        description="The DMW basis the project inherits, as its pins say (F63); null for the "
+        "DMW project, a project that pins none, and outside the projects list.",
+    )
 
     @classmethod
-    def of(cls, project: Project) -> ProjectBody:
+    def of(cls, project: Project, basis: ProjectBasis | None = None) -> ProjectBody:
         return cls(
             id=str(project.id),
             name=str(project.name),
             created_by=str(project.created_by),
             created_at=project.created_at,
             installation_owned=project.installation_owned,
+            basis=None if basis is None else ProjectBasisBody.of(basis),
         )
 
 

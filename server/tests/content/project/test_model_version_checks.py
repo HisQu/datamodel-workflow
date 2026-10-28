@@ -1,5 +1,6 @@
-"""The checks of a merged model version, outside any change set (FR-MODEL-4): the Data model
-page's Checks tab. Fictional ontology and question only."""
+"""The checks of a merged model version, outside any change set (FR-MODEL-4): the status of
+the version the Data model page shows, its process graph's checks beside the model's.
+Fictional ontology and question only."""
 
 from __future__ import annotations
 
@@ -56,7 +57,8 @@ async def test_a_merged_model_version_is_checked_as_a_whole_and_named_exactly(
     )
     version = await content.project_content.latest_version(project)
 
-    report = await content.project_change_sets.model_version_checks(version)
+    checks = await content.project_change_sets.model_version_checks(version)
+    report = checks.model
 
     asked = next(
         item for item in view.diff.items if item.kind is ProjectItemKind.COMPETENCY_QUESTION
@@ -68,5 +70,12 @@ async def test_a_merged_model_version_is_checked_as_a_whole_and_named_exactly(
         asked.item_id
     ]
     assert any(result.kind is CheckKind.CONSISTENCY for result in report.results)
+    # Its process graph is checked too, consistency first (F72), under IDs of its own.
+    assert [result.check_id for result in checks.process.results][:2] == [
+        "process:consistency",
+        "process:unsatisfiable_classes",
+    ]
     # A model version never changes: a second look reads the kept report, it does not run again.
-    assert await content.project_change_sets.model_version_checks(version) is report
+    again = await content.project_change_sets.model_version_checks(version)
+    assert again.model is report
+    assert again.process.results == checks.process.results

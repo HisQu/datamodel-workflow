@@ -1,0 +1,28 @@
+{
+  "example_answer": "2: ex:items/step-tag/v4/inputs/note | xsd:string; ex:items/step-tag/v4/inputs/threshold | xsd:decimal.",
+  "expected_result": {
+    "kind": "solutions",
+    "variables": [
+      "input",
+      "type"
+    ],
+    "rows": [
+      [
+        "<https://dmw.example.org/items/step-tag/v4/inputs/note>",
+        "<http://www.w3.org/2001/XMLSchema#string>"
+      ],
+      [
+        "<https://dmw.example.org/items/step-tag/v4/inputs/threshold>",
+        "<http://www.w3.org/2001/XMLSchema#decimal>"
+      ]
+    ]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adb9-7172-a21b-d6a32ac50170",
+  "question": "CQ-08: Which inputs take plain values, and as which XML Schema datatype?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX wfdesc: <http://purl.org/wf4ever/wfdesc#>\nSELECT ?input ?type WHERE {\n    ?owner wfdesc:hasInput ?input .\n    ?input dmwp:valueType ?type .\n    <https://w3id.org/hisqu/dmw/process> dmwp:literalType ?type .\n}\n",
+  "tags": [
+    "ontology-development"
+  ]
+}

@@ -10,8 +10,9 @@
 
     <the graph in canonical Turtle>
 
-`graph` is written only for shapes of the process graph (process-governance.md PG-3), so
-files written before it keep their bytes. The header is comments, so the file is plain
+`graph` is written only for shapes of the process graph (process-governance.md PG-3) and
+modules of the DMW process ontology (ADR-0029 V-c), so files written before it keep their
+bytes. The header is comments, so the file is plain
 Turtle for any tool. Identical graphs give
 identical bytes however they were written, and writing a stored item again gives the same
 bytes. Synchronous: parsing and canonicalisation are CPU work for a worker thread.
@@ -65,7 +66,7 @@ class RdfItemHeader:
     inference: InferenceMode | None
     """Shapes only: what their checks see."""
     graph: CheckedGraph | None = None
-    """Shapes only: the graph they check; `None` is the model."""
+    """The graph shapes check, or a module extends; `None` is the model."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,11 +106,7 @@ class RdfItemCodec:
             item_id=item_id,
             name=content.name,
             inference=content.inference if isinstance(content, ShapesContent) else None,
-            graph=(
-                content.graph
-                if isinstance(content, ShapesContent) and content.graph is CheckedGraph.PROCESS
-                else None
-            ),
+            graph=CheckedGraph.PROCESS if content.graph is CheckedGraph.PROCESS else None,
         )
         text = turtle_text(graph, header_lines=_header_lines(header), prefixes=parsed.prefixes)
         return SerialisedRdfItem(content=text.encode(), triple_count=len(graph.triples))
@@ -177,7 +174,7 @@ def read_rdf_item_header(content: bytes) -> RdfItemHeader:
     expected_keys = {"item_id", "name"} | (
         {"inference"} if kind is ProjectItemKind.SHAPES else set()
     )
-    if kind is ProjectItemKind.SHAPES and "graph" in fields:
+    if kind is not None and "graph" in fields:
         expected_keys.add("graph")
     if kind is None or set(fields) != expected_keys:
         message = "A stored RDF item has no valid header."

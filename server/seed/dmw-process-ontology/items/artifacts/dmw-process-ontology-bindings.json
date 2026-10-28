@@ -1,0 +1,14 @@
+{
+  "content": {
+    "libraries": {},
+    "module": "project",
+    "roles": {}
+  },
+  "derived_from": [],
+  "description": "The project that develops DMW's own ontologies; it pins the DMW basis and binds no roles.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a18133-0fa7-74d5-8adb-33191a40d0a9",
+  "media_type": "application/json",
+  "name": "DMW process ontology bindings",
+  "schema": "dmw-bindings/1"
+}

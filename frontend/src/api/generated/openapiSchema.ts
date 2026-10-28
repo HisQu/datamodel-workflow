@@ -2301,7 +2301,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The projects the caller can see */
+        /** The projects the caller can see, each with the DMW basis it inherits */
         get: operations["list_projects_api_projects_get"];
         put?: never;
         /** Create a project with its workspace; its creator becomes its project administrator */
@@ -2621,7 +2621,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every term of a model version's ontology modules, with the modules read */
+        /** Every term of the ontology modules a model version sees, with the modules read */
         get: operations["list_ontology_terms_api_projects__project_id__content_ontology_terms_get"];
         put?: never;
         post?: never;
@@ -5782,30 +5782,6 @@ export interface components {
             inferred_triple_count: number | null;
             /** Results */
             results: components["schemas"]["CheckResult"][];
-        };
-        /**
-         * CheckReportBody
-         * @description The model's checks of one model version.
-         */
-        CheckReportBody: {
-            /** Asserted Triple Count */
-            asserted_triple_count: number;
-            /** Engine */
-            engine: string;
-            /** Inferred Triple Count */
-            inferred_triple_count: number | null;
-            /**
-             * Results
-             * @description The model's checks.
-             */
-            results: components["schemas"]["CheckResultBody"][];
-            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
-            status: components["schemas"]["CheckStatus"];
-            /**
-             * Version
-             * @description The model version checked: <collection id>@<commit>.
-             */
-            version: string;
         };
         /** CheckResult */
         CheckResult: {
@@ -10262,6 +10238,16 @@ export interface components {
          * @enum {string}
          */
         ModelUse: "none" | "embedding";
+        /** ModuleLibraryBody */
+        ModuleLibraryBody: {
+            /** Project Id */
+            project_id: string;
+            /**
+             * Version
+             * @description The pinned library version: <collection id>@<commit>.
+             */
+            version: string;
+        };
         /** ModuleSummaryBody */
         ModuleSummaryBody: {
             /** Item Id */
@@ -10350,8 +10336,12 @@ export interface components {
         };
         /** OntologyModuleBody */
         OntologyModuleBody: {
+            /** @description What it extends: the domain model, or the DMW process ontology. */
+            graph: components["schemas"]["CheckedGraph"];
             /** Item Id */
             item_id: string;
+            /** @description The pinned library it comes from; null for the project's own. */
+            library: components["schemas"]["ModuleLibraryBody"] | null;
             /** Name */
             name: string;
             /** Reference */
@@ -10359,6 +10349,11 @@ export interface components {
         };
         /** OntologyModuleContent */
         OntologyModuleContent: {
+            /**
+             * @description What the module extends: the domain model, or the DMW process ontology (`process`: a release of it, or an extension of it, ADR-0029 V-c).
+             * @default model
+             */
+            graph: components["schemas"]["CheckedGraph"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -11264,8 +11259,28 @@ export interface components {
             skill_servers: string[];
             write: components["schemas"]["AccessSetting"];
         };
+        /** ProjectBasisBody */
+        ProjectBasisBody: {
+            /**
+             * Library Version
+             * @description The DMW library version the project pins: <collection id>@<commit>.
+             */
+            library_version: string;
+            /**
+             * Release
+             * @description The DMW process ontology release that version holds; null for a version older than its core module.
+             */
+            release: string | null;
+            /**
+             * Update Change Set Id
+             * @description The open change set that offers the newer DMW library; null if none waits.
+             */
+            update_change_set_id: string | null;
+        };
         /** ProjectBody */
         ProjectBody: {
+            /** @description The DMW basis the project inherits, as its pins say (F63); null for the DMW project, a project that pins none, and outside the projects list. */
+            basis?: components["schemas"]["ProjectBasisBody"] | null;
             /**
              * Created At
              * Format: date-time
@@ -15602,6 +15617,32 @@ export interface components {
          * @enum {string}
          */
         VersionBump: "patch" | "minor" | "major";
+        /**
+         * VersionChecksBody
+         * @description The checks of one merged version: the model's, then its process graph's.
+         */
+        VersionChecksBody: {
+            /** Asserted Triple Count */
+            asserted_triple_count: number;
+            /** Engine */
+            engine: string;
+            /** Inferred Triple Count */
+            inferred_triple_count: number | null;
+            /** @description The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions. */
+            process: components["schemas"]["ProcessCheckReportBody"];
+            /**
+             * Results
+             * @description The model's checks.
+             */
+            results: components["schemas"]["CheckResultBody"][];
+            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
+            status: components["schemas"]["CheckStatus"];
+            /**
+             * Version
+             * @description The model version checked: <collection id>@<commit>.
+             */
+            version: string;
+        };
         /**
          * VersionLabelBody
          * @description One label: exactly one version, shown by name; the reference stays copyable.
@@ -24598,7 +24639,12 @@ export interface operations {
     };
     read_process_terms_api_content_process_terms_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Read the ontology a version of this project uses. */
+                project?: string | null;
+                /** @description Commit ID of that version; the latest if none. */
+                version?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -24612,6 +24658,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProcessTermsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -24632,6 +24688,25 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -28807,7 +28882,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CheckReportBody"];
+                    "application/json": components["schemas"]["VersionChecksBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

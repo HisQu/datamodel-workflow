@@ -19,6 +19,7 @@ from dmw.kernel.checks import (
 
 if TYPE_CHECKING:
     from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff
+    from dmw.content.public.services import VersionChecks
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.checks import CheckReport, CheckResult
     from dmw.kernel.ids import ProjectId
@@ -287,6 +288,22 @@ class CheckReportBody(_Body):
             asserted_triple_count=report.asserted_triple_count,
             inferred_triple_count=report.inferred_triple_count,
             results=[CheckResultBody.of(result) for result in report.results],
+        )
+
+
+class VersionChecksBody(CheckReportBody):
+    """The checks of one merged version: the model's, then its process graph's."""
+
+    process: ProcessCheckReportBody = Field(
+        description="The process graph's checks: consistency first, then the project's and "
+        "its libraries' process shapes and questions."
+    )
+
+    @classmethod
+    def of(cls, version: CollectionVersionRef, checks: VersionChecks) -> Self:
+        return cls(
+            **dict(CheckReportBody.of_report(version, checks.model)),
+            process=ProcessCheckReportBody.of(checks.process),
         )
 
 

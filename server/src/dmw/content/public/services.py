@@ -1,6 +1,7 @@
 """The use cases of project content and the views they return (public, Q-132)."""
 
 from dmw.content.services.change_sets.change_sets import ChangeSetService
+from dmw.content.services.change_sets.check_runs import VersionChecks
 from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
@@ -31,6 +32,7 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
+from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.services.process.process_contracts import (
     CompatibleProcesses,
     Preparation,
@@ -62,6 +64,7 @@ from dmw.content.services.project.item_usage import (
 )
 from dmw.content.services.project.item_usage_reads import ItemRead, ItemReader, ItemReadKind
 from dmw.content.services.project.ontology import (
+    ModuleOrigin,
     OntologyModuleSummary,
     OntologyService,
     OntologySlice,
@@ -109,6 +112,7 @@ __all__ = [
     "ChangeSetAlignments",
     "ChangeSetService",
     "CheckedInstanceData",
+    "ClosureView",
     "CollectionVersionService",
     "CompatibleProcesses",
     "CorpusChangeSetService",
@@ -140,6 +144,7 @@ __all__ = [
     "ItemVersionOrigin",
     "LatestDocumentVersion",
     "ModelCores",
+    "ModuleOrigin",
     "ModuleSummary",
     "OntologyModuleSummary",
     "OntologyService",
@@ -175,6 +180,7 @@ __all__ = [
     "TypeStatus",
     "TypeUse",
     "UnitsAndMarks",
+    "VersionChecks",
     "WorkflowListing",
     "WorkflowListingEntry",
     "review_subjects",

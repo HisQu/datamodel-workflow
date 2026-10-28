@@ -145,7 +145,12 @@ def read_item_file(content: bytes) -> ItemFile:
             graph=header.graph or CheckedGraph.MODEL,
         )
         return ItemFile(item_id=header.item_id, content=shapes)
-    module = OntologyModuleContent(kind="ontology_module", name=header.name, turtle=turtle)
+    module = OntologyModuleContent(
+        kind="ontology_module",
+        name=header.name,
+        turtle=turtle,
+        graph=header.graph or CheckedGraph.MODEL,
+    )
     return ItemFile(item_id=header.item_id, content=module)
 
 
