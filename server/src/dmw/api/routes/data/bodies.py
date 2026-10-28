@@ -24,8 +24,10 @@ from dmw.data import (
     ExtractionRecord,
     HumanGeneration,
     KnowledgeIris,
+    RecordedAnnotation,
     ReleaseChecks,
     SolutionTable,
+    TermUse,
     named_triples,
 )
 from dmw.kernel.checks import CheckStatus
@@ -106,6 +108,45 @@ class ExtractionSummaryBody(DataBody):
 
 class ExtractionListBody(DataBody):
     items: list[ExtractionSummaryBody]
+
+
+class DocumentResultBody(ExtractionSummaryBody):
+    """A result on a document, for its page: an annotation result carries its spans, so the
+    page draws them as the Thread does; an instance-data result opens on its own page."""
+
+    documents: list[str] = Field(description="A batch's document versions; empty otherwise.")
+    annotations: list[RecordedAnnotation]
+
+    @classmethod
+    def of_document(cls, record: ExtractionRecord, iris: KnowledgeIris) -> Self:
+        summary = ExtractionSummaryBody.of(record, iris)
+        return cls(
+            **summary.model_dump(),
+            documents=list(record.facts.documents),
+            annotations=list(record.facts.annotations),
+        )
+
+
+class DocumentResultListBody(DataBody):
+    items: list[DocumentResultBody] = Field(description="Newest first.")
+
+
+class TermUseBody(ExtractionSummaryBody):
+    """An instance-data result that uses a term."""
+
+    individuals: int = Field(description="Its individuals typed with the term.")
+    term_statements: int = Field(description="Its triples whose predicate is the term.")
+
+    @classmethod
+    def of_use(cls, use: TermUse, iris: KnowledgeIris) -> Self:
+        summary = ExtractionSummaryBody.of(use.record, iris)
+        return cls(
+            **summary.model_dump(), individuals=use.individuals, term_statements=use.statements
+        )
+
+
+class TermUseListBody(DataBody):
+    items: list[TermUseBody] = Field(description="Newest first.")
 
 
 class PendingProposalBody(DataBody):

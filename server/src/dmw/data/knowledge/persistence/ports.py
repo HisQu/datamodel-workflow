@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.domain.values import DatasetId
     from dmw.data.knowledge.researchspace.domain import Publication, PublicationEvent
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
 
 
 class ExtractionRecords(Protocol):
@@ -49,6 +49,12 @@ class ExtractionRecords(Protocol):
         instance_data_only: bool = False,
     ) -> list[ExtractionRecord]:
         """The project's results (in `state`, if given), newest first."""
+        ...
+
+    async def list_of_document(
+        self, project_id: ProjectId, document_id: ItemId, *, limit: int | None
+    ) -> list[ExtractionRecord]:
+        """The project's results on any version of the document, newest first."""
         ...
 
     async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:

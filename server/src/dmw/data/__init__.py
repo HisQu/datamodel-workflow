@@ -93,7 +93,11 @@ from dmw.data.knowledge.researchspace.ports import (
 )
 from dmw.data.knowledge.researchspace.service import PublishingView
 from dmw.data.knowledge.services.datasets import DatasetView, VersionRequest
-from dmw.data.knowledge.services.extractions import AcceptedInstanceData, RecordedExtraction
+from dmw.data.knowledge.services.extractions import (
+    AcceptedInstanceData,
+    RecordedExtraction,
+    TermUse,
+)
 from dmw.data.knowledge.services.releases import ReleaseView
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
@@ -176,6 +180,7 @@ __all__ = [
     "SolutionTable",
     "SourceDocument",
     "SourceSegment",
+    "TermUse",
     "TermsIri",
     "TermsOutcome",
     "ThreadIri",

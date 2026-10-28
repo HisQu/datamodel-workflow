@@ -812,6 +812,11 @@
         "title": "AnnotationSet",
         "type": "object"
       },
+      "AnnotationSetState": {
+        "enum": ["merged", "proposed"],
+        "title": "AnnotationSetState",
+        "type": "string"
+      },
       "AnnotationsOutput": {
         "additionalProperties": false,
         "description": "Annotations submitted with `submit_annotations`, checked against the label list the\nnamed placeholder resolved to.",
@@ -5029,6 +5034,53 @@
         "title": "DmwToolBody",
         "type": "object"
       },
+      "DocumentAnnotationSetBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a proposed set: its change set.",
+            "title": "Change Set Id"
+          },
+          "content": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The `dmw-annotation-set/1` content: `document`, `label_list`, `annotations`."
+          },
+          "name": {"title": "Name", "type": "string"},
+          "origin": {
+            "description": "For a proposed set: the Thread entries (`<thread>#<entry>`) it was saved from.",
+            "items": {"type": "string"},
+            "title": "Origin",
+            "type": "array"
+          },
+          "reference": {
+            "description": "The artifact version: `<item id>@<blob id>`.",
+            "title": "Reference",
+            "type": "string"
+          },
+          "state": {"$ref": "#/components/schemas/AnnotationSetState"}
+        },
+        "required": ["reference", "name", "state", "change_set_id", "origin", "content"],
+        "title": "DocumentAnnotationSetBody",
+        "type": "object"
+      },
+      "DocumentAnnotationSetListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The merged sets, then the proposed ones.",
+            "items": {"$ref": "#/components/schemas/DocumentAnnotationSetBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "DocumentAnnotationSetListBody",
+        "type": "object"
+      },
       "DocumentBody": {
         "additionalProperties": false,
         "properties": {
@@ -5075,6 +5127,79 @@
         },
         "required": ["key", "reference"],
         "title": "DocumentListingEntryBody",
+        "type": "object"
+      },
+      "DocumentResultBody": {
+        "additionalProperties": false,
+        "description": "A result on a document, for its page: an annotation result carries its spans, so the\npage draws them as the Thread does; an instance-data result opens on its own page.",
+        "properties": {
+          "annotations": {
+            "items": {"$ref": "#/components/schemas/RecordedAnnotation"},
+            "title": "Annotations",
+            "type": "array"
+          },
+          "document": {"title": "Document", "type": "string"},
+          "documents": {
+            "description": "A batch's document versions; empty otherwise.",
+            "items": {"type": "string"},
+            "title": "Documents",
+            "type": "array"
+          },
+          "generation": {
+            "enum": ["agent_turn", "human_review", "carried_forward"],
+            "title": "Generation",
+            "type": "string"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "kind": {
+            "enum": ["annotations", "instance_data"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_list": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label List"
+          },
+          "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "source": {
+            "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.",
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {"$ref": "#/components/schemas/CurationState"},
+          "statements": {"title": "Statements", "type": "integer"}
+        },
+        "required": [
+          "source",
+          "iri",
+          "state",
+          "kind",
+          "document",
+          "label_list",
+          "statements",
+          "generation",
+          "recorded_at",
+          "documents",
+          "annotations"
+        ],
+        "title": "DocumentResultBody",
+        "type": "object"
+      },
+      "DocumentResultListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "items": {"$ref": "#/components/schemas/DocumentResultBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "DocumentResultListBody",
         "type": "object"
       },
       "DocumentsScope": {
@@ -15984,6 +16109,78 @@
         },
         "required": ["kind", "item_id", "name", "reference", "via"],
         "title": "TermUsageBody",
+        "type": "object"
+      },
+      "TermUseBody": {
+        "additionalProperties": false,
+        "description": "An instance-data result that uses a term.",
+        "properties": {
+          "document": {"title": "Document", "type": "string"},
+          "generation": {
+            "enum": ["agent_turn", "human_review", "carried_forward"],
+            "title": "Generation",
+            "type": "string"
+          },
+          "individuals": {
+            "description": "Its individuals typed with the term.",
+            "title": "Individuals",
+            "type": "integer"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "kind": {
+            "enum": ["annotations", "instance_data"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_list": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label List"
+          },
+          "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "source": {
+            "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.",
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {"$ref": "#/components/schemas/CurationState"},
+          "statements": {"title": "Statements", "type": "integer"},
+          "term_statements": {
+            "description": "Its triples whose predicate is the term.",
+            "title": "Term Statements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "iri",
+          "state",
+          "kind",
+          "document",
+          "label_list",
+          "statements",
+          "generation",
+          "recorded_at",
+          "individuals",
+          "term_statements"
+        ],
+        "title": "TermUseBody",
+        "type": "object"
+      },
+      "TermUseListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "items": {"$ref": "#/components/schemas/TermUseBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "TermUseListBody",
         "type": "object"
       },
       "TermsOf": {
@@ -31844,6 +32041,90 @@
         "tags": ["process authoring"]
       }
     },
+    "/api/projects/{project_id}/content/documents/{document_id}/annotation-sets": {
+      "get": {
+        "operationId": "list_document_annotation_sets_api_projects__project_id__content_documents__document_id__annotation_sets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {"title": "Document Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DocumentAnnotationSetListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The content annotation sets on any version of one document: merged on main, then proposed in open change sets",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/items": {
       "get": {
         "operationId": "list_items_api_projects__project_id__content_items_get",
@@ -34971,6 +35252,90 @@
         "tags": ["discussions"]
       }
     },
+    "/api/projects/{project_id}/knowledge-data/documents/{document_id}/extractions": {
+      "get": {
+        "operationId": "list_document_extractions_api_projects__project_id__knowledge_data_documents__document_id__extractions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {"title": "Document Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DocumentResultListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What was recorded on any version of one document: annotations and instance data, in every state, newest first",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/projects/{project_id}/knowledge-data/extractions": {
       "get": {
         "operationId": "list_extractions_api_projects__project_id__knowledge_data_extractions_get",
@@ -35243,6 +35608,91 @@
           }
         },
         "summary": "A read-only SPARQL query over the project's knowledge data and its provenance",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/term-uses": {
+      "get": {
+        "operationId": "list_term_uses_api_projects__project_id__knowledge_data_term_uses_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "The term's IRI.",
+            "in": "query",
+            "name": "iri",
+            "required": true,
+            "schema": {"description": "The term's IRI.", "title": "Iri", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/TermUseListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The instance-data results that use a term: individuals of a class, statements with a property, in every state, newest first",
         "tags": ["knowledge data"]
       }
     },

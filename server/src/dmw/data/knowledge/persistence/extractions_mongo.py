@@ -8,6 +8,7 @@ there is never a decision without its state, nor a state without its decision.
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.data.knowledge.domain.result_keys import ResultReference
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 EXTRACTIONS_COLLECTION_NAME: Final = "data_extractions"
@@ -74,6 +75,22 @@ class MongoExtractionRecords:
                 ("recorded_at", SortDirection.DESCENDING),
             ),
         ),
+        # A document's results (`list_of_document`): an anchored prefix of a version
+        # reference is a range of either index.
+        IndexDefinition(
+            name="project_document",
+            keys=(
+                ("project_id", SortDirection.ASCENDING),
+                ("facts.document", SortDirection.ASCENDING),
+            ),
+        ),
+        IndexDefinition(
+            name="project_documents",
+            keys=(
+                ("project_id", SortDirection.ASCENDING),
+                ("facts.documents", SortDirection.ASCENDING),
+            ),
+        ),
     )
 
     def __init__(self, collection: DocumentCollection) -> None:
@@ -111,6 +128,22 @@ class MongoExtractionRecords:
             query["facts.instance_data"] = {"$ne": None}
         documents = await self._collection.find_many(
             query,
+            sort=[("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=limit,
+        )
+        return [_record(document) for document in documents]
+
+    async def list_of_document(
+        self, project_id: ProjectId, document_id: ItemId, *, limit: int | None
+    ) -> list[ExtractionRecord]:
+        """Every result on any version of the document, a batch's included, newest first.
+        A version reference starts with its item ID and `@`, so the match is a prefix."""
+        prefix = {"$regex": f"^{re.escape(str(document_id))}@"}
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "$or": [{"facts.document": prefix}, {"facts.documents": prefix}],
+            },
             sort=[("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],
             limit=limit,
         )

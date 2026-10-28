@@ -1,0 +1,146 @@
+"""Spec: module D's two lenses on the same data (F84 §9, D-02). A document lists what was
+recorded on any of its versions, a batch's results included, and nothing of another
+document. A term lists the instance-data results that use it, as a class (its typed
+individuals) or as a property (its statements), each in its own state. MongoDB and the
+store; fictional facts only."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Final
+
+import pytest
+import pytest_asyncio
+
+from dmw.data import (
+    CurationDecisionKind,
+    CurationState,
+    InstanceDataFacts,
+    RecordedEvidence,
+    RecordedStatement,
+    open_data_module,
+)
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.rdf import Iri
+from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.data.knowledge import fictional_facts as fictional
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+    from pathlib import Path
+
+    from dmw.data import ExtractionFacts, KnowledgeData
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+PROJECT: Final = ProjectId.parse(fictional.PROJECT)
+DOCUMENT_ID: Final = ItemId.parse(fictional.DOCUMENT.split("@")[0])
+LATER_VERSION: Final = f"{DOCUMENT_ID}@{'9' * 40}"
+OTHER_DOCUMENT: Final = f"{ItemId.generate()}@{'a' * 40}"
+PERSON: Final = "http://example.invalid/fictional#Person"
+NAME: Final = "http://example.invalid/fictional#name"
+RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+
+
+@pytest_asyncio.fixture
+async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
+    settings = mongo_test_settings(tmp_path)
+    try:
+        async with (
+            open_mongo_database_connection(settings.mongo) as connection,
+            open_data_module(
+                settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
+            ) as data,
+        ):
+            await data.knowledge.recover()
+            yield data.knowledge
+    finally:
+        release_test_database(settings)
+
+
+def _instance_data(entry: int, document: str, triples: tuple[str, ...]) -> ExtractionFacts:
+    return fictional.agent_facts(output_entry=entry).model_copy(
+        update={
+            "document": document,
+            "label_list": None,
+            "annotations": (),
+            "labels": (),
+            "recorded_at": fictional.AT + timedelta(minutes=entry),
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION,
+                statements=(
+                    RecordedStatement(
+                        triples=triples,
+                        evidence=(
+                            RecordedEvidence(
+                                segment=f"{document}#entry.1", start=0, end=3, quote="Ada"
+                            ),
+                        ),
+                        note="",
+                    ),
+                ),
+            ),
+        }
+    )
+
+
+async def test_a_document_lists_its_results_on_every_version_and_no_other_documents(
+    knowledge: KnowledgeData,
+) -> None:
+    annotations = fictional.agent_facts(output_entry=3)
+    later = _instance_data(5, LATER_VERSION, (f'<urn:dmw:entity:ada> <{NAME}> "Ada" .',))
+    other = _instance_data(9, OTHER_DOCUMENT, (f'<urn:dmw:entity:bo> <{NAME}> "Bo" .',))
+    batch = annotations.model_copy(
+        update={
+            "output_entry": 13,
+            "recorded_at": fictional.AT + timedelta(minutes=13),
+            "documents": tuple(sorted((fictional.DOCUMENT, OTHER_DOCUMENT))),
+        }
+    )
+    for facts in (annotations, later, other, batch):
+        await knowledge.extractions.record(facts)
+
+    listed = await knowledge.extractions.of_document(PROJECT, DOCUMENT_ID)
+
+    # Both kinds, both versions, the batch that includes it; newest first.
+    assert [record.facts.key for record in listed] == [
+        batch.key,
+        later.key,
+        annotations.key,
+    ]
+
+
+async def test_a_term_lists_the_results_that_use_it_as_a_class_or_a_property(
+    knowledge: KnowledgeData,
+) -> None:
+    typed = _instance_data(
+        5,
+        fictional.DOCUMENT,
+        (
+            f"<urn:dmw:entity:ada> <{RDF_TYPE}> <{PERSON}> .",
+            f"<urn:dmw:entity:bo> <{RDF_TYPE}> <{PERSON}> .",
+            f'<urn:dmw:entity:ada> <{NAME}> "Ada" .',
+        ),
+    )
+    named = _instance_data(9, OTHER_DOCUMENT, (f'<urn:dmw:entity:cy> <{NAME}> "Cy" .',))
+    unrelated = _instance_data(
+        11, OTHER_DOCUMENT, ('<urn:dmw:entity:cy> <http://example.invalid/fictional#age> "3" .',)
+    )
+    for facts in (typed, named, unrelated):
+        await knowledge.extractions.record(facts)
+    await knowledge.extractions.decide(
+        typed.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
+    )
+
+    as_class = await knowledge.extractions.uses_of_term(PROJECT, Iri(PERSON))
+    as_property = await knowledge.extractions.uses_of_term(PROJECT, Iri(NAME))
+
+    assert [(use.record.facts.key, use.individuals, use.statements) for use in as_class] == [
+        (typed.key, 2, 0)
+    ]
+    assert as_class[0].record.state is CurationState.ACCEPTED
+    assert [(use.record.facts.key, use.individuals, use.statements) for use in as_property] == [
+        (named.key, 0, 1),
+        (typed.key, 0, 1),
+    ]

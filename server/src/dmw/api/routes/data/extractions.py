@@ -12,6 +12,8 @@ from fastapi import APIRouter, Query
 from dmw.accounts import Action
 from dmw.api.routes.data.bodies import (
     CurationRequestBody,
+    DocumentResultBody,
+    DocumentResultListBody,
     ExtractionBody,
     ExtractionListBody,
     ExtractionSummaryBody,
@@ -19,6 +21,8 @@ from dmw.api.routes.data.bodies import (
     PendingProposalBody,
     SolutionTableBody,
     SparqlRequestBody,
+    TermUseBody,
+    TermUseListBody,
 )
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -28,7 +32,8 @@ from dmw.api.routes.data.dependencies import (
 )
 from dmw.data import CurationState, ExtractionRecord, HumanGeneration, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId
+from dmw.kernel.rdf import Iri
 
 extractions_router = APIRouter(tags=["knowledge data"])
 
@@ -48,6 +53,42 @@ async def list_extractions(
     records = await caller.knowledge.extractions.list_of_project(project, state=state)
     iris = caller.knowledge.iris
     return ExtractionListBody(items=[ExtractionSummaryBody.of(record, iris) for record in records])
+
+
+@extractions_router.get(
+    "/projects/{project_id}/knowledge-data/documents/{document_id}/extractions",
+    summary="What was recorded on any version of one document: annotations and instance "
+    "data, in every state, newest first",
+    responses=DATA_READ_RESPONSES,
+)
+async def list_document_extractions(
+    project_id: str, document_id: str, caller: Caller
+) -> DocumentResultListBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    records = await caller.knowledge.extractions.of_document(project, ItemId.parse(document_id))
+    iris = caller.knowledge.iris
+    return DocumentResultListBody(
+        items=[DocumentResultBody.of_document(record, iris) for record in records]
+    )
+
+
+@extractions_router.get(
+    "/projects/{project_id}/knowledge-data/term-uses",
+    summary="The instance-data results that use a term: individuals of a class, statements "
+    "with a property, in every state, newest first",
+    responses=DATA_READ_RESPONSES,
+)
+async def list_term_uses(
+    project_id: str,
+    caller: Caller,
+    iri: Annotated[str, Query(description="The term's IRI.")],
+) -> TermUseListBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    uses = await caller.knowledge.extractions.uses_of_term(project, Iri(iri))
+    iris = caller.knowledge.iris
+    return TermUseListBody(items=[TermUseBody.of_use(use, iris) for use in uses])
 
 
 @extractions_router.get(
