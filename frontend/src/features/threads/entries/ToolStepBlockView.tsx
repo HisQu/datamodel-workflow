@@ -10,6 +10,7 @@ import { recordedProblemError } from "./recordedProblems";
 import ToolApprovalNotice from "./ToolApprovalNotice";
 import { toolApprovalOf } from "./toolApproval";
 import ThreadEntryView from "./ThreadEntryView";
+import ToolAbout from "./ToolAbout";
 import { ToolTurnOutcome, ToolValuePreview } from "./ToolTurnEntries";
 import { StepOutputBody } from "./TurnEntries";
 
@@ -49,6 +50,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         </span>
         <EntryTools entry={latest} />
       </div>
+      <ToolAbout tool={run.tool} />
       {finished?.summary == null ? null : (
         <p className="text-sm">{i18n.resolvedLanguage?.startsWith("de") === true ? finished.summary.de : finished.summary.en}</p>
       )}

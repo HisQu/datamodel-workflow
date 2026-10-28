@@ -156,7 +156,6 @@
       "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
-    "problemConcerns": "Betrifft {{concern}}",
     "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "withWorkflow": "Workflow {{workflow}}.",
@@ -671,7 +670,6 @@
     "input": "Eingabe",
     "ok": "Erfolgreich",
     "output": "Ausgabe",
-    "read": "Gelesen: {{references}}",
     "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
   "toolCalls": {
@@ -688,17 +686,16 @@
       "failed": "{{count}} fehlgeschlagen",
       "passed": "{{count}} bestanden"
     },
+    "code": "Code",
+    "codeOf": "Code von {{tool}}",
     "running": "running…"
   },
   "toolTurn": {
-    "builtInRuntime": "Eingebaut, Server {{version}}",
     "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
     "duration": "Dauer",
-    "environmentLabel": "Umgebung",
     "inputFileLabel": "Datei im Arbeitsordner für {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
-    "modelUse": "Embedding-Modell-Nutzung",
     "more_one": "und {{count}} weiteres",
     "more_other": "und {{count}} weitere",
     "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
@@ -708,18 +705,10 @@
     "output": "Ergebnis {{part}}",
     "outputs": "Ergebnisse:",
     "parameters": "Parameter",
-    "proposes": "Schlägt vor",
-    "ranOn": "Lief auf",
-    "reportedBy": "Gemeldet von",
-    "reporters": {"connector": "Connector", "server": "Server"},
     "requested": "Werkzeugschritt {{step}} angefordert, {{route}}:",
-    "runDigest": "Lauf-Prüfsumme",
-    "runtime": "{{runtime}} {{version}}",
     "score": "Wert {{score}}",
-    "sdk": "SDK {{version}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} Dateien, {{bytes}} Bytes",
     "title": "Werkzeuglauf",
-    "tool": "Werkzeug",
     "value": "Wert anzeigen",
     "valueKinds": {
       "annotations": "Annotationen",
@@ -768,11 +757,9 @@
     "askedAgent": "Den Agenten gefragt: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
     "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",
-    "connector": "Connector",
     "covers": "Übergibt {{entries}}.",
     "defaultModel": "Standardmodell des Agenten",
     "details": "Details",
-    "inputDigest": "Prüfsumme der Eingabe",
     "inputPurposes": {
       "agent_instructions": "Anweisungen an den Agenten",
       "history_preamble": "Bisheriger Verlauf",
@@ -824,7 +811,6 @@
     "inputEntries": "Eingabe-Einträge",
     "prompt": "Prompt",
     "reduced": "gekürzt, Stufe {{level}}",
-    "serverVersion": "DMW-Server",
     "step": "Schritt",
     "subject": "Dokument",
     "workflow": "Workflow"

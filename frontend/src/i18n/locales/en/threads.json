@@ -142,7 +142,6 @@
       "send_back": "{{by}} sent the change set back."
     },
     "problem": "Problem",
-    "problemConcerns": "Concerns {{concern}}",
     "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
     "withWorkflow": "with Workflow “{{workflow}}”.",
@@ -657,7 +656,6 @@
     "input": "Input",
     "ok": "Succeeded",
     "output": "Output",
-    "read": "Read: {{references}}",
     "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
   "toolCalls": {
@@ -674,17 +672,16 @@
       "failed": "{{count}} failed",
       "passed": "{{count}} passed"
     },
+    "code": "Code",
+    "codeOf": "Code of {{tool}}",
     "running": "running…"
   },
   "toolTurn": {
-    "builtInRuntime": "Built in, server {{version}}",
     "documents_one": "{{count}} document for the Thread's corpus, uploaded",
     "documents_other": "{{count}} documents for the Thread's corpus, uploaded",
     "duration": "Duration",
-    "environmentLabel": "Environment",
     "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Recorded outputs reused",
-    "modelUse": "Embedding model use",
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "newItem": "A new {{kind}}, to be proposed for review",
@@ -694,18 +691,10 @@
     "output": "Output {{part}}",
     "outputs": "Outputs:",
     "parameters": "Parameters",
-    "proposes": "Proposes",
-    "ranOn": "Ran on",
-    "reportedBy": "Reported by",
-    "reporters": {"connector": "Connector", "server": "Server"},
     "requested": "{{step}} requested, {{route}}:",
-    "runDigest": "Run digest",
-    "runtime": "{{runtime}} {{version}}",
     "score": "score {{score}}",
-    "sdk": "SDK {{version}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} files, {{bytes}} bytes",
     "title": "Tool run",
-    "tool": "Tool",
     "value": "Show the value",
     "valueKinds": {
       "annotations": "Annotations",
@@ -754,11 +743,9 @@
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
     "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",
-    "connector": "Connector",
     "covers": "Hands over {{entries}}.",
     "defaultModel": "the agent's default model",
     "details": "Details",
-    "inputDigest": "Input digest",
     "inputPurposes": {
       "agent_instructions": "Agent instructions",
       "history_preamble": "History so far",
@@ -806,7 +793,6 @@
     "inputEntries": "Input entries",
     "prompt": "Prompt",
     "reduced": "shortened, level {{level}}",
-    "serverVersion": "DMW server",
     "step": "Step",
     "subject": "Document",
     "workflow": "Workflow"

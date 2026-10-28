@@ -5,10 +5,10 @@ import BoundVersions from "../../versions/labels/BoundVersions";
 import { useThreadContext } from "../page/threadPageContext";
 
 /**
- * The exact versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16):
- * Workflow, step, prompt, data bindings, what each placeholder read, and the server. The
- * Workflow, content and corpus versions read by their labels (ADR-0033 D1); their exact
- * references stay copyable under Details, so what is shown is what can be reproduced.
+ * The versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16): Workflow,
+ * step, prompt, data bindings and how each placeholder was filled, by their labels (ADR-0033
+ * D1); their exact references stay copyable under Details. No digests or server version
+ * (F67): the log and its export keep them.
  */
 export default function VersionsUsedList({ versions }: { versions: VersionsUsed }) {
   const { t } = useTranslation();
@@ -17,7 +17,6 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
     ["subject", versions.subject],
     ["agentInstructions", versions.agent_instructions],
     ["historyPreamble", versions.history_preamble],
-    ["serverVersion", versions.server_version],
   ];
   return (
     <div className="space-y-1 text-xs">
@@ -48,7 +47,6 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
             {placeholder.selector_kind === null
               ? placeholder.source
               : `${placeholder.selector_kind}@${String(placeholder.selector_version ?? "")}`}
-            {placeholder.references_read.length === 0 ? null : ` → ${placeholder.references_read.join(", ")}`}
             {placeholder.reduction_level > 0 ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})` : null}
           </DefinitionListItem>
         ))}
