@@ -341,9 +341,11 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
   turn is cancelled (`permission_answer_impossible`).
 - **Honest limit:** this is not an operating-system sandbox. "Prompt instructions and
   tool denial do not create a native sandbox" (T3 Code, `docs/internals/providers.md`).
-  An agent can still act within what it does without asking. The empty folder, the
-  dedicated profile and the denied permissions make the default narrow; a stronger
-  boundary (a container or a separate OS user) is open in Q-46.
+  An agent can still act within what it does without asking. The default agent setup
+  extends the user's configuration ([agent-profiles.md](agent-profiles.md)). Connector
+  permission profiles still control allowed PC actions. Neither configuration choice is
+  an operating-system sandbox; a stronger boundary (a container or a separate OS user) is
+  open in Q-46.
 - An `ask` setting, which would show the request to the host in the web app, is not in
   the MVP (Q-46).
 
@@ -355,7 +357,8 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 - `dmw-connector keys add <name>` reads the key from a hidden prompt, never from an
   argument or a file. `keys list` shows names only.
 - Without a usable OS keychain the connector stops with a clear error (fail closed, as
-  v1 Connect did). An encrypted-file fallback is open (Q-48).
+  v1 Connect did). Q-48 decides fail closed without a usable OS keychain; no
+  encrypted-file fallback is accepted.
 - A key is read at the moment of a provider request and held only for that request.
   It never goes to the server, into a turn result, a log or an agent's environment.
 

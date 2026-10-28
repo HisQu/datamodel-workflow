@@ -15,7 +15,7 @@ uses them (OB-3a).
 
 | Setting | Where | Decides | Today |
 |---|---|---|---|
-| **Agent profile** (`[agents.<name>] profile`) | connector.toml, per agent | whose configuration folder the agent starts with: instructions, skills, memory, MCP servers, plugins, hooks, login | `dedicated` (default) or `user` |
+| **Agent profile** (`[agents.<name>] profile`) | connector.toml, per agent | whose configuration folder the agent starts with: instructions, skills, memory, MCP servers, plugins, hooks, login | Accepted target: `extend` by default. The pre-revision implementation used `dedicated`; see the As built record for implementation status. |
 | **Permission profile** (`[permission_profiles.<name>]`, default `dmw_tools_only` in [builtInProfiles.ts](../../connector/src/config/builtInProfiles.ts)) | connector.toml, picked per Thread | what the connector allows on the PC: workspace, read, write, execute, fetch, extra servers | unchanged by this proposal |
 
 This document changes the first and leaves the second alone. Today `user` passes the

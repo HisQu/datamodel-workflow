@@ -129,7 +129,8 @@ flowchart LR
   directly. On an existing instance the library publishes a version without the rules;
   the process-model project creates them with new IDs and `derived_from` the old ones;
   projects take both through one bump. Old pins keep resolving.
-- **Namespace.** Q-77 is still open; extension terms need it settled.
+- **Namespace.** Q-77 settled the shared vocabulary root on 20 October; project
+  instance-data namespace policy is the separate Q-100.
 
 ## Consequences and size
 

@@ -430,8 +430,9 @@ patterns map to owners, the last match wins, owners are requested automatically,
 rules are read from the target branch. DMW proposal: a `dmw-curation-rules/1` artifact in
 the project mapping patterns (kind, name glob, "in the closure of Workflow W", module) to
 curators. It is read at `main`, never at the change set's head, so a change set cannot
-choose its own reviewers. Module A evaluates it with item facts the API hands over. Waits
-for Q-29.
+choose its own reviewers. Module A evaluates it with item facts the API hands over. Q-29's
+additive curator semantics are decided; the pattern-artifact proposal itself remains
+unaccepted.
 
 **Review load.**
 
@@ -502,9 +503,9 @@ no copied items.
 
 ## Open points
 
-Q-29 (curator semantics; curation rules wait for it), Q-77 (namespace), Q-82 (tool
-tests), Q-99 (does retiring stop running Threads at once). Q-98 (who may read and pin a
-library) is decided as JD-2.
+Q-29, Q-77 and Q-99 are decided, and Q-98 (who may read and pin a library) is decided as
+JD-2. Q-82 (tool tests) remains open. Curation-rule artifact design is a separate
+proposal.
 
 ## Proposed changes to other specs
 

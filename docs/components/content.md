@@ -177,8 +177,9 @@ The text is stored once. Segments are half-open spans in Unicode code points, as
   changed differently on both sides is a **conflict**. Any conflict stops the merge with
   `change_set_merge_conflict`, listing the item paths, and changes nothing. Git's
   line-level merge is never used: merging lines inside a document or a Turtle file can
-  give a result nobody wrote. Whether two changes to one RDF item may be merged triple by
-  triple is open (Q-41); the seam is the conflict branch in `versioning/item_merge.py`.
+  give a result nobody wrote. Q-41 decides automatic merging for disjoint changed terms
+  and per-term resolution otherwise; remaining implementation is tracked separately. The
+  seam is the conflict branch in `versioning/item_merge.py`.
 - Merged commits are never rewritten: DMW has no operation that moves `main` to a commit
   that does not descend from it, and archive refs are never moved or deleted.
 - **Scrap** deletes the branch and creates `refs/dmw/change-sets/<id>/scrapped`; reopen
@@ -803,8 +804,9 @@ Change-set edits take the operations `create`, `replace` (optional `based_on`),
 definitions in its `definition` field.
 
 A change set that touches no item has nothing to review: it cannot be merged
-(`invalid_value`), and contributors may scrap it. A triple-level merge waits for Q-41 (at
-the conflict branch of `item_merge.py`).
+(`invalid_value`), and contributors may scrap it. Q-41 decides automatic merging for
+disjoint changed terms and per-term resolution otherwise; remaining implementation is
+tracked separately (at the conflict branch of `item_merge.py`).
 
 ## Required interfaces (ports)
 

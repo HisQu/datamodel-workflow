@@ -381,9 +381,8 @@ refs.
 
 ## Open points
 
-Q-40 and Q-41 stay open (R-3 builds Q-40's least committal option; merges stay item-level).
-New: Q-67 (coverage when assignments change), Q-68 (per-project conflict rules), Q-69
-(a few-shot example selector), Q-70 (who resolves issues).
+Q-40, Q-41 and Q-67 to Q-70 are decided; see [open-questions.md](../open-questions.md).
+Track unbuilt parts as implementation work, not open policy.
 
 ## As built in M5
 

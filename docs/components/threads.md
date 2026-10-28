@@ -71,7 +71,8 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
   `idempotency_key_conflict` (409). T3 Code's rule is the same: "duplicate command ids
   must return the same receipt-backed result without re-running provider side effects"
   (`pingdotgg/t3code`, `docs/orchestration-v2`).
-- Entries are never updated or deleted. Redaction is open (Q-47).
+- Entries are append-only. Q-47 permits redaction that hides content and retains
+  fingerprint, actor and reason.
 
 ### T-2 · Entry kinds
 
@@ -300,7 +301,8 @@ A participant can always rerun explicitly.
 reports them, and a total: route kind, agent name and version, provider if known, LLM
 ID, input, output, cached-input and reasoning tokens, cost with currency, and `source`
 (`provider_reported` or `agent_reported`). Unknown values are `null`, never `0` (v1
-V1-K13). Sums per Thread, user and project are queries. Budgets are open (Q-50).
+V1-K13). Sums per Thread, user and project are queries. Q-50 decides token/call limits and that
+unknown usage is never zero; numeric budgets remain separately configurable.
 
 ### T-13 · Search and references (FR-THREAD-8)
 
