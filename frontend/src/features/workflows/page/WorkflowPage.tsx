@@ -6,10 +6,10 @@ import { useLiveThread } from "../../threads/live/threadLiveContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
+import { parseCollectionVersionRef, parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
-import { useProcess } from "../data/useProcess";
+import { useProcess, type ProcessScope } from "../data/useProcess";
 import WorkflowEditMode from "../edit/WorkflowEditMode";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
@@ -49,8 +49,9 @@ function WorkflowVersion({ reference }: { reference: string }) {
   const density = processDensityOf(searchParams.get(PROCESS_DENSITY_PARAMETER), densityDefault);
   const editing = searchParams.get(PROCESS_MODE_PARAMETER) === EDIT_MODE;
   const projectId = useProjects().selectedProjectId;
-  const { state, reload } = useProcess(reference);
   const run = useThreadRun(searchParams.get(WORKFLOW_THREAD_PARAMETER), reference);
+  // A Thread's run reads its project items as the Thread does, at its bound content version (F103).
+  const { state, reload } = useProcess(reference, run?.scope ?? null);
   // Edit mode is reached by its address: the edit Thread's manual way opens it (F51).
   const closeEditing = () => {
     setSearchParams(
@@ -135,6 +136,7 @@ interface ThreadRun {
   readonly threadId: string;
   readonly title: string;
   readonly progress: Readonly<Record<string, StepProgressState>>;
+  readonly scope: ProcessScope;
 }
 
 /**
@@ -148,5 +150,10 @@ function useThreadRun(threadId: string | null, reference: string): ThreadRun | n
   // Follow from the overview's last entry: only the state is needed, not the earlier entries.
   const live = useLiveThread(threadId ?? "", thread === null ? null : thread.lastEntryNumber);
   if (thread === null || thread.workflow !== reference) return null;
-  return { threadId: thread.threadId, title: thread.title, progress: live?.state?.workflow_progress ?? thread.workflowProgress };
+  return {
+    threadId: thread.threadId,
+    title: thread.title,
+    progress: live?.state?.workflow_progress ?? thread.workflowProgress,
+    scope: { projectId: thread.projectId, commit: parseCollectionVersionRef(thread.bindings.content_version)?.commit ?? null },
+  };
 }
