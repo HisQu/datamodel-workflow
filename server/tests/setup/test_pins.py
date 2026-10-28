@@ -143,7 +143,9 @@ def test_the_connector_downloads_the_pinned_uv_for_each_released_system() -> Non
         ("darwin", "arm64"),
     }
     for entry in entries:
-        assert entry["url"].startswith(f"https://github.com/astral-sh/uv/releases/download/{uv}/uv-")
+        assert entry["url"].startswith(
+            f"https://github.com/astral-sh/uv/releases/download/{uv}/uv-"
+        )
         assert entry["checksum_source"] == f"{entry['url']}.sha256"
         assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
 
