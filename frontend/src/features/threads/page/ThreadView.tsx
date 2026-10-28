@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
@@ -70,6 +70,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const stepNames = useMemo(() => (loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess)), [loadedProcess]);
   const entries = useMemo(() => live?.log.entries ?? [], [live?.log.entries]);
+  // This Thread's log: Keep as memory reads only selections made in it (BA16-01).
+  const log = useRef<HTMLDivElement>(null);
   const facts = threadStatusFacts(overview, live?.state ?? null, entries);
   const lastEntryNumber = Math.max(overview.lastEntryNumber, live === undefined ? 0 : lastNumberOf(live.log));
   const viewerIsHost = people.currentUserId === overview.host;
@@ -139,12 +141,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           lastEntryNumber={lastEntryNumber}
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
-        <div className="flex-1">
+        <div ref={log} className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
         {followsWorkflow ? <WorkflowSteps focus={focus} progress={facts.workflowProgress} runTo={facts.workflowRunTo} runner={runner} /> : null}
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, facts.openHumanStepEntry, facts.state === "closed")} />
-        <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} />
+        <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer
             facts={{

@@ -89,10 +89,7 @@ _START: Final = "      const thread = await startThread({\n"
 _WORKSPACE_WITNESSES: Final = {
     "pane-layout": (
         {"features/sources/document/DocumentAtVersion.tsx": _SPLIT_PANE},
-        {
-            "features/ontology/viewer/OntologyViewer.tsx": _SPLIT_PANE,
-            "shell/AppShell.tsx": _SPLIT_PANE.replace("../../../", "../"),
-        },
+        {"features/ontology/viewer/OntologyViewer.tsx": _SPLIT_PANE},
     ),
     "beside-state": (
         {

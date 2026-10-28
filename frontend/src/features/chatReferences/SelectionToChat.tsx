@@ -5,6 +5,7 @@ import { useWorkspace } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
 import AppButton from "../../ui/buttons/AppButton";
 import SelectionToolbar from "../../ui/overlays/SelectionToolbar";
+import { selectedRangeIn } from "../../shared/selection/selectedRange";
 import { referenceWithQuote, type ChatReference } from "./chatReference";
 import { sendToChat } from "./referenceTray";
 
@@ -118,13 +119,12 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
 
 /** The selection's text and place, if this container is the innermost subject holding all of it. */
 function selectionIn(container: HTMLElement | null, id: string): Selected | null {
-  const selection = window.getSelection();
-  if (container === null || selection === null || selection.isCollapsed || selection.rangeCount === 0) return null;
-  const range = selection.getRangeAt(0);
+  const range = selectedRangeIn(container);
+  if (range === null) return null;
   const common = range.commonAncestorContainer;
   const element = common instanceof Element ? common : common.parentElement;
   if (element?.closest(`[${SUBJECT_ATTRIBUTE}]`)?.getAttribute(SUBJECT_ATTRIBUTE) !== id) return null;
-  const text = selection.toString();
+  const text = range.toString();
   return text.trim() === "" ? null : { text, rect: range.getBoundingClientRect() };
 }
 

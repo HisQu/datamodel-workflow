@@ -1,6 +1,5 @@
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import type { MemorySourceDraft } from "../../../api/threads/memoriesApi";
-import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import type { EntryPassageRef } from "../../threads/prepare/threadIntent";
 import { MAXIMUM_PASSAGES } from "./selectionPassages";
 
@@ -15,9 +14,9 @@ import { MAXIMUM_PASSAGES } from "./selectionPassages";
 export const PASSAGES_INPUT = "passages";
 export const ORIGIN_INPUT = "origin";
 
-export function passagesInputText(threadId: string, passages: readonly EntryPassageRef[]): string {
+export function passagesInputText(passages: readonly EntryPassageRef[]): string {
   const sources: MemorySourceDraft[] = passages.map((passage) => ({
-    entry: formatThreadEntryRef({ threadId, number: passage.entryNumber }),
+    entry: passage.entry,
     quote: passage.quote,
     occurrence: passage.occurrence,
   }));

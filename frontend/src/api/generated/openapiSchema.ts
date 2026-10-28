@@ -30459,7 +30459,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Canonical N-Triples in the ontology dmw-process 1.0.0. */
+            /** @description Canonical N-Triples in the ontology dmw-process 1.1.0. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { originInputText, passagesInputText, readPassagesInput } from "./passageInput";
 
 it("reads back the passages it wrote for the keep step, as KeepMemoryBody.sources (ADR-0031 D5)", () => {
-  const text = passagesInputText("thread-1", [{ entryNumber: 4, quote: "a fictional passage", occurrence: 2 }]);
+  const text = passagesInputText([{ entry: "thread-1#4", quote: "a fictional passage", occurrence: 2 }]);
   expect(readPassagesInput(text)).toEqual([{ entry: "thread-1#4", quote: "a fictional passage", occurrence: 2 }]);
   expect(originInputText("thread-1")).toBe("thread-1");
   expect(originInputText("thread-1", "annotate")).toBe("thread-1/annotate");

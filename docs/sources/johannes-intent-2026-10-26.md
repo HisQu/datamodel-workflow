@@ -1204,3 +1204,94 @@ On the 21 Oct rule specifically:
 > Feels like there was some literal hard rules enforced which was never the intent and was always put for in the moment or temporary things, it should be checked for these kind of maybe old rules that might poison the context, and make sure they are seen relative to their context they were stated
 
 > Can you start the demo i wanna try it
+
+## Tonight's build, Terra reviews, F106, the DMW ontology (28 Oct, evening)
+
+On the review's backlog, after the companion's hand-off:
+
+> i believe these thigns can be all done by tonight :)
+
+On the separate early deploy build:
+
+> No need put it all in the deploy build
+> I ll test it after its done in the night
+
+On testing before he deploys:
+
+> And make sure you tested the functionality yourself using some terra subagents with computer use and proper instructions to really critique the design
+
+On the DMW process ontology:
+
+> Make sure the ontology model for the DMW is ALWAYS updated also with the rest of the DMW itself to stay consistant and adequate to build this upon
+
+On F106, Design C with the four recommended defaults (no LLM pinned in a Workflow; per-step choice; an unavailable
+LLM stops the step and offers the picker; stars follow the LLM on its route), and on the Terra review runs:
+
+> yes thats fine and the try outs by terra can just use in app luna or terra model so that they don't waste too much tokens on the testing
+
+On what tonight's build leads to:
+
+> As soon as we have DMW v2 first full nightly we ll be able to fully develop the DMW inside itself :)
+
+On F90, tabs and docking (the proposal recommended Design B: one window, a memory router per tab behind the
+workspace owner, FlexLayout first and dockview as fallback behind one adapter, after a one-day trial build):
+
+> For F90 i just don't want a bunch of super complex code added it would be best if we had a component we can reuse and make our own and rely on it with little to no maintainance
+
+On F90's Design B with its defaults (Q1 replace WA-10's two panes, Q2 browser-style links, Q3 focus the newest tab,
+Q4 one sidebar per window, Q5 FlexLayout first, dockview as fallback):
+
+> I think your design is already that so just get it done yes
+
+On releasing the DMW process ontology as 1.1.0 with tonight's build (option A), after the explanation of the options:
+
+> I choose A for the 1.1.0 it makes the most sense to me
+> Can we though add the publishing route too?
+> So the DMW release workflow used for it to test it i mean
+
+On publishing an ontology release with its competency questions and its reasoning results (base, full and simple
+releases as the OBO Foundry and ODK publish them; CQs, shapes and a gate report beside the ontology):
+
+> Ok we should follow industry standards here!
+> And as you explained also on all the other parts, then i give you teh go and go ahead ;)
+
+On publishing the test release as a draft pull request on `HisQu/hisqu.github.io`:
+
+> Yes and the adding, let me know what i need to do, is it enough to add the repo in the secret?
+
+On Workflows (and all item types) being more specific kinds of more general ones, after the answer that the process
+ontology has versions, composition and derivation but no specialization yet:
+
+> We shoulkd have that also covered in v1.1 and find the appropriate design based on the ontologies out there for these kinds, not only for workflows but for any type of item, we have kind of properties right, its like instatiation but not all the way, like a more specific kind of like a subclass, maybe we don'T need to invent the wheel here, just the impolications for our own software should be encoded, if subclass of is enough here then its fine
+
+On the Sol review loop, after the report that tonight's time went to interactions between packages that each Sol
+review missed because it looked at its package against an older base:
+
+> if that merging pass is difficult to begin with sol can also do the first round assuming the merge will happen and evaluate a PR for it basically then second round goes on the merged part and it can do thethird round after the fixes came in and take a look at the greater picture especially for
+> - unifying dublicated code
+> - findign problems that migth be better fixed on other abstraction elvels
+> - Make sure it takes the bigger picture into account
+> Only that way we can make code quality overall go up i believe
+
+On the process ontology's version for tonight's release, after the argument for 2.0.0 (the header's rule: "major for a
+renamed, removed or redefined term"; `dmwp:LlmRoute` loses `rdfs:subClassOf dmwp:Data` and `a dmwp:BaseType`) and the
+options 2.0.0, 1.1.0 through deprecation, or 1.1.0 as it is:
+
+> ok let's make it 1.1.0 because nothing changed really
+> 1.1.0 as it is
+
+On the automatic re-render after acceptance ("Render the regests" starts by itself on every acceptance, while tonight's
+F94 regest page shows the regest in DMW's own components and no screen shows the rendered page), first his question:
+
+> I feel like this rendering is a bit weird. why can't we have an app internal version, as asked like the way that it just makes sense, what is the step here, is this a tool as data this view, what would be the way, what would be the industry standard way of includign the ideas of the viewport
+
+Then, on the recommendation (stop the automatic run and keep "Render the regests" as an on-demand export; the in-app
+view live from the data; per-project view rules as data in the project's model, designed next as PF-12):
+
+> Yes take the recommendation
+
+On C-11, a shared helper package for the three converters (RG, annual-reports, text-corpus), option (a): one small
+package `dmw-converter-support` that all three use; (b) keep the copies under a golden byte test:
+
+> Yes we want exactly that (a)
+> please go through these in the next message and make recommendations that are guided by industry standard ways of dealing with these
