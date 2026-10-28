@@ -213,7 +213,7 @@ class ServerTurnRunner:
                         grant_id=str(grant.grant_id),
                     )
                     return key, payer
-                changed = changed or reservation is Reservation.TERMS_CHANGED
+                changed = changed or reservation is Reservation.GRANT_CHANGED
             if not changed:
                 break
         return Refusal.BUDGET_EXHAUSTED

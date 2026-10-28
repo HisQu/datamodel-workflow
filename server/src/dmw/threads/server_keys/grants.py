@@ -79,9 +79,10 @@ class Reservation(StrEnum):
 
     RESERVED = "reserved"
     OVER_BUDGET = "over_budget"
-    """The grant's budget, as read, does not allow the calls, or other turns took them."""
-    TERMS_CHANGED = "terms_changed"
-    """The grant changed since it was read: its terms must be checked again."""
+    """The grant, as it is now, does not allow the calls: other turns took them."""
+    GRANT_CHANGED = "grant_changed"
+    """The grant changed since it was read, or counts a later period than the time asked
+    for: read it and the time again, and check its terms again."""
 
 
 class Refusal(StrEnum):

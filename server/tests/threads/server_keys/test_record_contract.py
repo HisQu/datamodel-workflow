@@ -76,7 +76,9 @@ def _key(route_id: str) -> ServerKey:
     )
 
 
-def _grant(user_id: uuid.UUID, *, budget_calls: int | None, period: str = PERIOD) -> ServerKeyGrant:
+def _grant(
+    user_id: uuid.UUID, *, budget_calls: int | None, period: str = PERIOD, used_calls: int = 0
+) -> ServerKeyGrant:
     return ServerKeyGrant(
         grant_id=generate_uuid7(),
         user_id=user_id,
@@ -89,7 +91,7 @@ def _grant(user_id: uuid.UUID, *, budget_calls: int | None, period: str = PERIOD
         connector_id=None,
         device_key=None,
         device_public_key=None,
-        usage=GrantUsage(period=period, used_calls=0, used_tokens=0, reserved_calls=0),
+        usage=GrantUsage(period=period, used_calls=used_calls, used_tokens=0, reserved_calls=0),
         issued_by=generate_uuid7(),
         issued_at=NOW,
         updated_at=NOW,
@@ -150,8 +152,45 @@ async def test_a_reservation_on_terms_read_before_they_changed_reserves_nothing(
 
     reservation = await stores.grants.reserve(read, PERIOD, 2)
 
-    assert reservation is Reservation.TERMS_CHANGED
+    assert reservation is Reservation.GRANT_CHANGED
     stored = await stores.grants.find(read.grant_id)
     assert stored is not None
     assert (stored.budget_calls, stored.usage.reserved_calls) == (0, 0)
     assert await stores.grants.reserve(stored, PERIOD, 2) is Reservation.OVER_BUDGET
+
+
+async def test_a_period_never_moves_back(stores: _Stores) -> None:
+    """A turn whose time is behind the grant's period, or whose read of the grant is, finds
+    the grant changed; the counters of the later period stay."""
+    spent = _grant(generate_uuid7(), budget_calls=2, used_calls=2)
+    await stores.grants.insert(spent)
+    stale = spent.model_copy(
+        update={"usage": spent.usage.model_copy(update={"period": "2026-09", "used_calls": 0})}
+    )
+
+    from_an_earlier_time = await stores.grants.reserve(spent, "2026-09", 1)
+    from_an_earlier_read = await stores.grants.reserve(stale, "2026-09", 1)
+
+    assert from_an_earlier_time is Reservation.GRANT_CHANGED
+    assert from_an_earlier_read is Reservation.GRANT_CHANGED
+    stored = await stores.grants.find(spent.grant_id)
+    assert stored is not None
+    assert (stored.usage.period, stored.usage.used_calls, stored.usage.reserved_calls) == (
+        PERIOD,
+        2,
+        0,
+    )
+
+
+async def test_a_budget_raised_after_it_was_read_is_read_again_not_refused(
+    stores: _Stores,
+) -> None:
+    read = _grant(generate_uuid7(), budget_calls=1)
+    await stores.grants.insert(read)
+    raised = await stores.grants.change_terms(
+        read, routes=None, budget=Budget(calls=10, tokens=None), expires_at=None, now=NOW
+    )
+    assert raised is not None
+
+    assert await stores.grants.reserve(read, PERIOD, 2) is Reservation.GRANT_CHANGED
+    assert await stores.grants.reserve(raised, PERIOD, 2) is Reservation.RESERVED

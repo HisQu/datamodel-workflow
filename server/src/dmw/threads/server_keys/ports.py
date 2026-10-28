@@ -89,10 +89,11 @@ class GrantRecords(Protocol):
         ...
 
     async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
-        """Reserve `calls` within the budget, in one conditional update; a new period starts
-        its counters first. Only on the revision read, whose terms the caller checked:
-        `TERMS_CHANGED` once the grant changed, also across a new period. Of two turns
-        wanting the last calls, one gets them, the other `OVER_BUDGET`."""
+        """Reserve `calls` within the budget, in one conditional update; a later period
+        starts its counters first, and a period never moves back. Only on the revision read,
+        whose terms the caller checked: `GRANT_CHANGED` once the grant changed or counts a
+        later period than `period`, whatever its budget. Of two turns wanting the last
+        calls, one gets them, the other `OVER_BUDGET`."""
         ...
 
     async def settle(

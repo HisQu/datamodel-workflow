@@ -76,6 +76,11 @@ def _read[RecordT: (ServerKey, ServerKeyGrant)](
         ) from error
 
 
+def _unchanged(read: ServerKeyGrant, current: ServerKeyGrant, period: str) -> bool:
+    """The grant still has the revision read and counts `period`."""
+    return current.revision == read.revision and current.usage.period == period
+
+
 def _key(document: Document) -> ServerKey:
     return _read(ServerKey, "key_id", document)
 
@@ -241,9 +246,11 @@ class MongoGrantRecords:
         return _grant(found) if found is not None else None
 
     async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
-        """Reserve `calls` within the budget, in one conditional update on the revision read;
-        a new period starts its counters first."""
-        if grant.usage.period != period:
+        """Reserve `calls` within the budget, in one conditional update on the revision read.
+        A later period starts its counters first; a period only ever moves forward."""
+        if period < grant.usage.period:
+            return Reservation.GRANT_CHANGED
+        if period != grant.usage.period:
             await self._collection.update_one(
                 {"_id": grant.grant_id, "usage.period": grant.usage.period},
                 {
@@ -256,11 +263,11 @@ class MongoGrantRecords:
                 },
             )
             current = await self.find(grant.grant_id)
-            if current is None or current.revision != grant.revision:
-                return Reservation.TERMS_CHANGED
+            if current is None or not _unchanged(grant, current, period):
+                return Reservation.GRANT_CHANGED
             grant = current
         if not reservation_fits(grant.budget(), grant.usage.usage(), calls):
-            return Reservation.OVER_BUDGET
+            return await self._refused(grant, period)
         query: dict[str, object] = {
             "_id": grant.grant_id,
             "revision": grant.revision,
@@ -282,9 +289,14 @@ class MongoGrantRecords:
             query["$expr"] = {"$and": conditions}
         if await self._collection.update_one(query, {"$inc": {"usage.reserved_calls": calls}}):
             return Reservation.RESERVED
+        return await self._refused(grant, period)
+
+    async def _refused(self, grant: ServerKeyGrant, period: str) -> Reservation:
+        """Why a reservation on `grant` as read did not fit: the grant changed, or its
+        budget, unchanged, does not allow it."""
         current = await self.find(grant.grant_id)
-        if current is None or current.revision != grant.revision:
-            return Reservation.TERMS_CHANGED
+        if current is None or not _unchanged(grant, current, period):
+            return Reservation.GRANT_CHANGED
         return Reservation.OVER_BUDGET
 
     async def settle(
