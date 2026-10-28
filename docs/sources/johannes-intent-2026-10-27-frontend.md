@@ -1327,3 +1327,11 @@ Asked before that:
 > and Computer Use stuff with Terra right?
 >
 > (hope you are not going outside boudns of the Lords Commands)
+
+## Page width (F80)
+
+> what about the page width?
+
+On the widths of today and the audit's options (a) one centred reading width, (b) left-aligned at one width, (c) centred with lists wider than forms:
+
+> ok we should have some unified way here

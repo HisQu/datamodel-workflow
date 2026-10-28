@@ -2028,6 +2028,12 @@ file:line, its one owner in `ui/` and a size.
 Seven taste questions are for the orchestrator to bring to him with proposals in the F84 pass. The
 report recommends building the page frame and title first. Forwarded on 28 Oct.
 
+**Page width (28 Oct).** Shown the widths of today (about 670 to 1280 px, centred or left, Data
+model full width) and the audit's options a to c, he said "ok we should have some unified way here".
+That is his intent: one unified rule, built once in the page frame. He picked no option, so which
+rule is the orchestrator's to propose (the audit recommends c).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#page-width-f80)
+
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
 
 **At stake (28 Oct, his screenshot).** Only Language and Theme are compact cards. The other
