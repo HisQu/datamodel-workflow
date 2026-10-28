@@ -17,6 +17,7 @@ from dmw.threads import (
     CapabilitySource,
     RequirementOutcome,
 )
+from dmw.threads.persistence.last_hosts import LastHost
 from tests.content.mongo_support import mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
@@ -64,6 +65,56 @@ async def _open_to(world: World, user: UserId) -> list[str]:
 async def _open_in(world: World, thread_id: ThreadId) -> list[str]:
     offers = await world.threads.offers.open_offers_of_thread(thread_id, world.host)
     return [str(offer.offer_id) for offer in offers]
+
+
+@pytest.mark.asyncio
+async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_next(
+    world: World,
+) -> None:
+    """BA12-02: going live makes the connector, route and profile the person's last host,
+    kept on the server, not in a browser; the next Thread's automatic host is that one."""
+    first = await _start(world)
+    async with connected(world):
+        await world.threads.hosting.attach(first.thread.thread_id, world.connector_id, world.host)
+        last = await world.threads.storage.last_hosts.find(world.host)
+        second = await world.threads.starts.start(
+            project_id=world.project_id,
+            title="The next fictional Thread",
+            workflow=None,
+            bindings=world.bindings,
+            settings=world.settings().model_copy(update={"route": None}),
+            actor=world.host,
+            client_key="next",
+        )
+        host = await world.threads.automatic_hosting.for_actor(second.thread.thread_id, world.host)
+    assert last == LastHost(
+        connector_id=world.connector_id,
+        route=AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
+        permission_profile=world.settings().permission_profile,
+    )
+    assert host is not None
+    assert (host.connector_id, host.settings.route) == (world.connector_id, last.route)
+    assert await world.threads.storage.last_hosts.find(UserId.generate()) is None
+
+
+@pytest.mark.asyncio
+async def test_of_two_last_hosts_recorded_at_once_the_later_one_stays(world: World) -> None:
+    """Sol round 1, S3: the later entry's last host stays, whichever write lands last."""
+    office = LastHost(
+        connector_id=world.connector_id,
+        route=AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
+        permission_profile="locked",
+    )
+    laptop = LastHost(
+        connector_id=ConnectorId.generate(), route=office.route, permission_profile="reviewed"
+    )
+    now = world.clock.now()
+    last_hosts = world.threads.storage.last_hosts
+    await last_hosts.save(world.host, laptop, at=now)
+    await last_hosts.save(world.host, office, at=now - timedelta(seconds=1))
+    assert await last_hosts.find(world.host) == laptop
+    await last_hosts.save(world.host, office, at=now + timedelta(seconds=1))
+    assert await last_hosts.find(world.host) == office
 
 
 def _key(offer: StoredHostOffer) -> HostOfferId:

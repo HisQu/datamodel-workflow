@@ -26,14 +26,12 @@ export interface UvCommand {
   ensure(signal: AbortSignal): Promise<string>;
 }
 
-/** A uv at a fixed command, the configured one as it is. */
-export function uvAt(command: string): UvCommand {
-  return { ensure: () => Promise.resolve(command) };
-}
-
-/** Where an environment's packages may come from besides the index; the PC's settings by default. */
+/**
+ * The connector's uv, and where an environment's packages may come from besides the index;
+ * the PC's settings by default.
+ */
 export interface EnvironmentSources {
-  readonly uv?: UvCommand;
+  readonly uv: UvCommand;
   readonly findLinks?: readonly string[];
   readonly carriedWheels?: readonly CarriedWheel[];
 }
@@ -44,11 +42,11 @@ export function pythonEnvironmentsOf(
   directory: string,
   logger: Logger,
   purpose: EnvironmentPurpose,
-  sources: EnvironmentSources = {},
+  sources: EnvironmentSources,
 ): PythonEnvironments {
   return new PythonEnvironments({
     purpose,
-    uv: sources.uv ?? uvAt(python.uv),
+    uv: sources.uv,
     pythonPreference: python.python_preference,
     findLinks: (sources.findLinks ?? python.find_links).map((folder) => path.resolve(folder)),
     carriedWheels: sources.carriedWheels ?? [],

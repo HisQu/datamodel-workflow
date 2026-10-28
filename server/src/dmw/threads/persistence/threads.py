@@ -38,7 +38,7 @@ from dmw.threads.protocol.turns import TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.kernel.persistence.documents import DocumentCollection
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
@@ -141,6 +141,19 @@ class ThreadRecord:
             latest_person_written_at=stored.latest_person_written_at,
         )
 
+    @property
+    def quiet_position(self) -> QuietPosition:
+        """Where it stands in `quiet_page`'s order."""
+        return QuietPosition(last_entry_at=self.last_entry_at, thread_id=self.thread_id)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class QuietPosition:
+    """A place in `quiet_page`'s order: oldest newest entry first, then by ID."""
+
+    last_entry_at: datetime
+    thread_id: ThreadId
+
 
 @final
 class ThreadRepository:
@@ -172,6 +185,15 @@ class ThreadRepository:
                     keys=(
                         ("project_id", SortDirection.ASCENDING),
                         ("last_entry_at", SortDirection.DESCENDING),
+                    ),
+                ),
+                IndexDefinition(
+                    # Auto-settle's pages (`quiet_page`): oldest first, in a stable order.
+                    name="project_quiet",
+                    keys=(
+                        ("project_id", SortDirection.ASCENDING),
+                        ("last_entry_at", SortDirection.ASCENDING),
+                        ("_id", SortDirection.ASCENDING),
                     ),
                 ),
                 IndexDefinition(
@@ -265,14 +287,32 @@ class ThreadRepository:
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
-    async def list_quiet_of_project(
-        self, project_id: ProjectId, *, before: datetime
+    async def quiet_page(
+        self,
+        project_id: ProjectId,
+        *,
+        before: datetime,
+        after: QuietPosition | None,
+        limit: int,
     ) -> list[ThreadRecord]:
-        """The project's Threads whose newest entry is older than `before`, oldest first."""
+        """Up to `limit` of the project's idle Threads whose newest entry is older than
+        `before`, oldest first, after `after`: auto-settle's candidates (F69), read a page at
+        a time. Idle as the projection has it; the settle itself checks the folded log."""
+        query: Document = {
+            "project_id": project_id.value,
+            "last_entry_at": {"$lt": before},
+            "open_turn_id": None,
+            "open_human_step_entry": None,
+        }
+        if after is not None:
+            query["$or"] = [
+                {"last_entry_at": {"$gt": after.last_entry_at}},
+                {"last_entry_at": after.last_entry_at, "_id": {"$gt": after.thread_id.value}},
+            ]
         found = await self._collection.find_many(
-            {"project_id": project_id.value, "last_entry_at": {"$lt": before}},
-            sort=[("last_entry_at", SortDirection.ASCENDING)],
-            limit=None,
+            query,
+            sort=[("last_entry_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=limit,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 

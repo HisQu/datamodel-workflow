@@ -103,6 +103,8 @@ export interface RouteOptionListing {
   readonly options: readonly RouteOption[];
   /** Steps that ask the host for a file in their workspace (Q-81): a profile must open it to tools. */
   readonly workspaceFileSteps: readonly string[];
+  /** The permission profile to preselect on this connector, as the server suggests it (Q-81). */
+  readonly suggestedPermissionProfile: string;
 }
 
 export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal): Promise<RouteOptionListing> {
@@ -117,6 +119,7 @@ export function listRouteOptions(threadId: string, connectorId: string, signal?:
         overridesUsed: readArray(listing["overrides_used"], "overrides used", (item) => readString({ item }, "item")),
         options: readArray(listing["options"], "options", (item) => decodeRouteOption(readObject(item, "route option"))),
         workspaceFileSteps: readArray(listing["workspace_file_steps"], "workspace file steps", (item) => readString({ item }, "item")),
+        suggestedPermissionProfile: readString(listing, "suggested_permission_profile"),
       };
     },
   });

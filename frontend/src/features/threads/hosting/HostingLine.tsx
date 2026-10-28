@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors } from "../../../api/connectorsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { approveHostRequest, declineHostOffer } from "../../../api/threads/threadHostingApi";
+import { approveHostRequest, declineHostOffer, readAutomaticHost } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -12,7 +12,7 @@ import { notifyThreadListChanged } from "../data/threadListEvents";
 import { routeLabel } from "../entries/routeLabels";
 import { useThreadContext } from "../page/threadPageContext";
 import AttachConnectorDialog from "./AttachConnectorDialog";
-import { chooseAutomaticHost, readLastHost, runOnOwnConnector } from "./automaticHosting";
+import { runOnOwnConnector } from "./automaticHosting";
 import HostingRow from "./HostingRow";
 import { hostOfferDecided, openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
 import { onlineConnectors } from "./routeChoices";
@@ -42,8 +42,10 @@ const NOT_RUNNING_POLL_MILLISECONDS = 15_000;
 
 function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
-  const { state: connectors, refresh } = useLoad(load);
+  const threadId = overview.threadId;
+  // The PCs by name, and where the server would run the Thread without asking (F55, BA12-02).
+  const load = useCallback((signal: AbortSignal) => Promise.all([listConnectors(signal), readAutomaticHost(threadId, signal)]), [threadId]);
+  const { state: loaded, refresh } = useLoad(load);
   // Read again when the Thread goes live or saved, so the line names the PC it runs on now.
   const hosting = `${overview.state}:${overview.attachedConnector ?? ""}`;
   const shownFor = useRef(hosting);
@@ -66,8 +68,9 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   }, [live, refresh]);
   const [changing, setChanging] = useState(false);
   const { state: running, submit } = useSubmission();
-  if (connectors.status !== "loaded") return null;
-  const pcOf = (connectorId: string | null) => connectors.value.find((connector) => connector.connectorId === connectorId)?.device.label ?? t("threads.header.yourPc");
+  if (loaded.status !== "loaded") return null;
+  const [connectors, host] = loaded.value;
+  const pcOf = (connectorId: string | null) => connectors.find((connector) => connector.connectorId === connectorId)?.device.label ?? t("threads.header.yourPc");
   const dialog = changing ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setChanging(false); }} /> : null;
 
   if (overview.state === "live") {
@@ -80,7 +83,7 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
       </HostingRow>
     );
   }
-  if (onlineConnectors(connectors.value).length === 0) {
+  if (onlineConnectors(connectors).length === 0) {
     return (
       <HostingRow>
         <span>{t("threads.header.noConnector")}</span>
@@ -88,7 +91,6 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
       </HostingRow>
     );
   }
-  const host = chooseAutomaticHost(connectors.value, readLastHost());
   return (
     <HostingRow>
       <span>{t("threads.header.notRunning")}</span>

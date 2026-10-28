@@ -61,6 +61,9 @@ class PlacementEvent(StrEnum):
     THREAD_WOKE = "thread_woke"
     """After the snooze began, the Thread started working or asked this person for a person
     step; module C's own event."""
+    AUTO_SETTLE = "auto_settle"
+    """The person's auto-settle time passed (F69); module C's own event. Unlike their own
+    Settle, it takes only an active, unpinned placement (`may_auto_settle`)."""
 
 
 PERSON_PLACEMENT_EVENTS: Final = frozenset(
@@ -73,7 +76,8 @@ PERSON_PLACEMENT_EVENTS: Final = frozenset(
         PlacementEvent.UNPIN,
     }
 )
-"""The events a person sends; `thread_woke` comes only from the Thread's log."""
+"""The events a person sends; `thread_woke` comes only from the Thread's log, `auto_settle`
+only from the person's auto-settle."""
 
 
 PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
@@ -82,6 +86,8 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
         Transition(PlacementState.ACTIVE, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.WOKE, PlacementEvent.SETTLE, PlacementState.SETTLED),
+        # Auto-settle leaves snoozed and woken Threads where the person put them.
+        Transition(PlacementState.ACTIVE, PlacementEvent.AUTO_SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SETTLED, PlacementEvent.UNSETTLE, PlacementState.ACTIVE),
         Transition(PlacementState.ACTIVE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
@@ -172,6 +178,13 @@ def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
         )
 
 
+def may_auto_settle(placement: ThreadPlacement) -> bool:
+    """Auto-settle takes only an active, unpinned placement: pinned, snoozed, woken and settled
+    Threads keep the place the person gave them."""
+    allowed = PLACEMENT_STATE_MACHINE.allowed_events(placement.state)
+    return PlacementEvent.AUTO_SETTLE in allowed and placement.pinned_at is None
+
+
 def settles_by_inactivity(
     placement: ThreadPlacement | None,
     activity: ThreadActivity,
@@ -181,11 +194,8 @@ def settles_by_inactivity(
 ) -> bool:
     """Whether the person's auto-settle settles the Thread now (F69, T3 Code's "Auto-settle
     inactive threads"): it is in their active list, unpinned, idle, and nothing happened
-    in it, nor did they bring it back, since `cutoff`. Pinned, snoozed, woken and settled
-    Threads keep their place."""
-    if placement is not None and (
-        placement.state is not PlacementState.ACTIVE or placement.pinned_at is not None
-    ):
+    in it, nor did they bring it back, since `cutoff`."""
+    if placement is not None and not may_auto_settle(placement):
         return False
     returned_at = placement.returned_at if placement is not None else None
     last_active = last_entry_at if returned_at is None else max(last_entry_at, returned_at)
@@ -273,6 +283,12 @@ def placed(
             ErrorCode.INVALID_VALUE,
             "Snoozing needs the time to wake at; nothing else takes one.",
             details={"field": "snoozed_until", "event": event.value},
+        )
+    if event is PlacementEvent.AUTO_SETTLE and not may_auto_settle(current):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "Auto-settle takes only an active, unpinned Thread.",
+            details={"state": current.state.value, "event": event.value},
         )
     target = PLACEMENT_STATE_MACHINE.apply(current.state, event)
     pinned_at = _pinned_at(current, event, now)

@@ -1,6 +1,8 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readThreadEntry, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { readObject, readString } from "../http/jsonDecoding";
+import { readThreadEntry, readThreadSettings, type AgentRoute, type ApiKeyRoute, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { decodeRoute } from "./routeOptions";
 import { completeSettings } from "./threadsApi";
 import {
   decodeHostOffer,
@@ -22,6 +24,34 @@ function threadPath(threadId: string, rest: string): `/${string}` {
   return `/threads/${encodeURIComponent(threadId)}${rest}`;
 }
 
+
+/**
+ * Where the Thread would run for the signed-in user without asking (F55), as the server alone
+ * decides it (BA12-02): their online connector, its route, and the Thread's settings with that
+ * choice (`null` when it changes none). `null` when they choose.
+ */
+export interface AutomaticHost {
+  readonly connectorId: string;
+  readonly route: AgentRoute | ApiKeyRoute;
+  readonly settings: ThreadSettings | null;
+}
+
+export function readAutomaticHost(threadId: string, signal?: AbortSignal): Promise<AutomaticHost | null> {
+  return requestJson({
+    method: "GET",
+    path: threadPath(threadId, "/automatic-host"),
+    signal,
+    decodeResponse: (body) => {
+      if (body === null) return null;
+      const host = readObject(body, "automatic host");
+      return {
+        connectorId: readString(host, "connector_id"),
+        route: decodeRoute(readObject(host["route"], "route")),
+        settings: host["settings"] === null ? null : readThreadSettings(host["settings"]),
+      };
+    },
+  });
+}
 
 /** Make the Thread live on one of the host's online connectors. */
 export function attachConnector(threadId: string, connectorId: string): Promise<ThreadOverview> {

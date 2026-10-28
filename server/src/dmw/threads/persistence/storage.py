@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, final
 from dmw.threads.persistence.entries import EntryRepository
 from dmw.threads.persistence.html_pages import HtmlPageRepository
 from dmw.threads.persistence.imports import ImportRepository
+from dmw.threads.persistence.last_hosts import LastHostRepository
 from dmw.threads.persistence.placements import PinOrderRepository, PlacementRepository
 from dmw.threads.persistence.sessions_offers import (
     AgentSessionRepository,
@@ -29,6 +30,7 @@ class ThreadsStorage:
         "entries",
         "html_pages",
         "imports",
+        "last_hosts",
         "offers",
         "pin_orders",
         "placements",
@@ -49,6 +51,7 @@ class ThreadsStorage:
         self.html_pages = HtmlPageRepository(connection)
         self.placements = PlacementRepository(connection)
         self.pin_orders = PinOrderRepository(connection)
+        self.last_hosts = LastHostRepository(connection)
         self._ready = False
         self._ready_lock = asyncio.Lock()
 
@@ -67,4 +70,5 @@ class ThreadsStorage:
             await self.html_pages.ensure_indexes()
             await self.placements.ensure_indexes()
             await self.pin_orders.ensure_indexes()
+            await self.last_hosts.ensure_indexes()
             self._ready = True
