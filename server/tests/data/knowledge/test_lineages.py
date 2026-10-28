@@ -215,6 +215,9 @@ async def test_an_answer_repeated_after_a_stop_completes_its_closures(
     monkeypatch.undo()
     stopped = (await knowledge.extractions.view(candidate.source)).acceptance
     assert stopped is not None
+    # Recorded after the acceptance, against the result it accepted: not its to close.
+    later = _correction(23, candidate, "Later", minutes=4)
+    await knowledge.extractions.record(later)
 
     for _ in range(2):
         repeated = await knowledge.extractions.decide(
@@ -236,6 +239,8 @@ async def test_an_answer_repeated_after_a_stop_completes_its_closures(
             (closing,) = record.decisions
             assert (closing.superseded_by, closing.comment) == (str(candidate.source), reason)
             assert (closing.curator, closing.at) == (stopped.curator, stopped.at)
+        untouched = await knowledge.extractions.view(later.source)
+        assert (untouched.state, untouched.decisions) == (CurationState.PROPOSED, ())
 
 
 async def test_no_head_means_never_stale(knowledge: KnowledgeData) -> None:

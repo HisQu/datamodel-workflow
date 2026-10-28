@@ -220,12 +220,17 @@ class Extractions:
         """Close the proposals the acceptance supersedes (K-9b) that are still open, each
         with a conditional decision at the acceptance's time and by its curator. Read
         again (`lineage_records` None), the lineage holds only what a stopped first call
-        left open."""
+        left open, among the results recorded by the acceptance: one recorded since, such
+        as a correction of the accepted result, was never the acceptance's to close."""
         source = str(accepted.facts.key)
         if lineage_of(accepted.facts) is None:
             return DecidedExtraction(accepted)
         if lineage_records is None:
-            lineage_records = await self.lineage(accepted.facts.key)
+            lineage_records = [
+                record
+                for record in await self.lineage(accepted.facts.key)
+                if record.recorded_at <= acceptance.at
+            ]
         superseded: list[str] = []
         skipped: list[str] = []
         for proposal in proposals_to_supersede(accepted, lineage_records):
