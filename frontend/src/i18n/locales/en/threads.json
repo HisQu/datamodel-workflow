@@ -614,7 +614,12 @@
     "explanation": "{{host}} approves with one click. Its agent then runs on your PC and your subscription, for everyone in this Thread.",
     "title": "Take over from {{host}}?"
   },
-  "talk": {"cancel": "Cancel", "open": "Talk with the agent", "request": "What should the agent change?", "send": "Send to the agent"},
+  "talk": {
+    "cancel": "Cancel",
+    "open": "Talk with the agent",
+    "request": "What should the agent change?",
+    "send": "Send to the agent"
+  },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",
     "copyCommand": "Copy the command",
@@ -746,8 +751,17 @@
     "reply": "a reply",
     "route": "Runs on",
     "session": "Session",
-    "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated", "resume": "resumed"},
-    "talkContinuations": {"rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.", "resumed": "In the agent's own session.", "thread": "In the Thread's session."},
+    "sessionModes": {
+      "continue": "continued",
+      "fresh": "fresh",
+      "isolated": "isolated",
+      "resume": "resumed"
+    },
+    "talkContinuations": {
+      "rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.",
+      "resumed": "In the agent's own session.",
+      "thread": "In the Thread's session."
+    },
     "talked": "Talked with the agent of {{what}}",
     "tools": "Tools"
   },
