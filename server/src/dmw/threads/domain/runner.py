@@ -1,14 +1,17 @@
 """The runner's decision: a pure function over the folded path (threads.md T-7).
 
-`decide(view, outline)` says what should happen next and nothing else. The runner service
-writes the decision as a conditional append on the view's last entry number, so two
-tasks that decide at once cannot both write, and a step is never requested twice.
+`decide(view, outline, serves_participants=…)` says what should happen next and nothing
+else. The runner service writes the decision as a conditional append on the view's last
+entry number, so two tasks that decide at once cannot both write, and a step is never
+requested twice.
 
 Order: an open turn or a closed Thread means nothing. With an active Workflow, the first
 due step is considered: a human step is requested; an `automatic` agent step is requested
-with the pending messages, but only if it became due through progress in this Thread.
-Otherwise pending messages give a `reply` turn; a waiting human step or `on_request`
-step does not hold the conversation up. A candidate the log already records a problem
+with the host's own uncovered messages, but only if it became due through progress in this
+Thread. Otherwise the next sender's messages give a `reply` turn for that sender (T-6, R2:
+one sender per turn, on a route that may run it); a waiting human step or `on_request` step
+does not hold the conversation up, and neither does a participant whose messages wait until
+they hold the Thread. A candidate the log already records a problem
 for (`blocked_candidates`) is not tried again until something changes. A Thread without
 an attached connector requests no agent turn: it waits until the host attaches one. A step
 whose turn failed only because the connector no longer had its agent session, before any
@@ -26,7 +29,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import StepStart, at_step
-from dmw.threads.domain.answering import pending_messages
+from dmw.kernel.ids import UserId
+from dmw.threads.domain.answering import next_reply, own_messages
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
 from dmw.threads.protocol.turns import TurnKind
 
@@ -41,6 +45,8 @@ class RequestAgentTurn:
     step_key: str | None
     covers: tuple[UncoveredMessage, ...]
     candidate: str
+    requested_by: UserId | None = None
+    """A reply's sender, whose request it is; `None` for the runner's own step turns."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,25 +86,36 @@ def reply_candidate(last_message: int) -> str:
     return f"reply:{last_message}"
 
 
-def decide(view: PathView, outline: WorkflowOutline | None) -> Decision:
+def decide(
+    view: PathView, outline: WorkflowOutline | None, *, serves_participants: bool
+) -> Decision:
+    """`serves_participants`: the attached connector also runs other participants' turns
+    (a server host, ADR-0023); a PC's connector runs only its host's."""
     if view.state is ThreadState.CLOSED or view.open_turn is not None:
         return NOTHING
-    pending = pending_messages(view.uncovered_messages, view.settings.answering_policy)
     if outline is not None and view.workflow_active and view.workflow == str(outline.workflow):
-        workflow_decision = _workflow_decision(view, outline, pending)
+        host_messages = own_messages(view.uncovered_messages, view.host)
+        workflow_decision = _workflow_decision(view, outline, host_messages)
         if workflow_decision is not None:
             return workflow_decision
-    if pending and view.attached_connector is not None:
-        candidate = reply_candidate(pending[-1].number)
+    reply = next_reply(
+        view.uncovered_messages, host=view.host, serves_participants=serves_participants
+    )
+    if reply and view.attached_connector is not None:
+        candidate = reply_candidate(reply[-1].number)
         if candidate not in view.blocked_candidates:
             return RequestAgentTurn(
-                turn_kind=TurnKind.REPLY, step_key=None, covers=pending, candidate=candidate
+                turn_kind=TurnKind.REPLY,
+                step_key=None,
+                covers=reply,
+                candidate=candidate,
+                requested_by=UserId.parse(reply[0].author_user_id),
             )
     return NOTHING
 
 
 def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
-    view: PathView, outline: WorkflowOutline, pending: tuple[UncoveredMessage, ...]
+    view: PathView, outline: WorkflowOutline, host_messages: tuple[UncoveredMessage, ...]
 ) -> Decision | None:
     states = [view.step_progress[step.key].state for step in outline.steps]
     if not view.workflow_completed and all(
@@ -112,7 +129,10 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             candidate = f"{step_candidate(step.key)}:fresh"
             if candidate not in view.blocked_candidates:
                 return RequestAgentTurn(
-                    turn_kind=TurnKind.STEP, step_key=step.key, covers=pending, candidate=candidate
+                    turn_kind=TurnKind.STEP,
+                    step_key=step.key,
+                    covers=host_messages,
+                    candidate=candidate,
                 )
         if progress.state is not StepProgressState.DUE:
             continue
@@ -132,7 +152,10 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             return None
         if step.start is StepStart.AUTOMATIC and view.attached_connector is not None:
             return RequestAgentTurn(
-                turn_kind=TurnKind.STEP, step_key=step.key, covers=pending, candidate=candidate
+                turn_kind=TurnKind.STEP,
+                step_key=step.key,
+                covers=host_messages,
+                candidate=candidate,
             )
         return None
     return None

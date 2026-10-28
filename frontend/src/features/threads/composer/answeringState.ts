@@ -1,14 +1,16 @@
 import type { ThreadState, TurnState } from "../../../api/threads/threadDecoders";
 
 /**
- * What the composer tells the user before they send (threads.md T-6, T-8; FR-THREAD-4, 7):
- * whether they may write, and whether the agent answers now or later: every message is to
- * the agent (OW-01).
- * Pure, so the rules are tested in one place.
+ * What the composer tells the user before they send (threads.md T-6, T-8; FR-THREAD-4, 7 as
+ * amended by R2): whether they may write, and whether the agent answers now or later. Every
+ * message is to the agent (F70) and runs as its sender's turn: on the host's PC only the
+ * host's, on a server host anyone's. Pure, so the rules are tested in one place.
  */
 export interface ComposerFacts {
   readonly threadState: ThreadState;
   readonly viewerIsHost: boolean;
+  /** The attached connector also runs other participants' turns (a server host). */
+  readonly servesParticipants: boolean;
   readonly connectorAttached: boolean;
   readonly connectorOnline: boolean;
   readonly routeChosen: boolean;
@@ -23,6 +25,8 @@ export type ComposerAvailability =
 
 /** Why the agent will not answer a message at once; one it takes now needs no word. */
 export type AgentOutlook =
+  /** Another person's PC runs this Thread: the message waits until the writer takes it over and runs it on their own agent. */
+  | "runsWhenYouHost"
   /** The agent is working; the message joins its next turn (no steering, T-6). */
   | "joinsNextTurn"
   /** No live connector: the agent answers once the host's connector is back. */
@@ -56,6 +60,9 @@ export function describeComposer(facts: ComposerFacts): ComposerOutlook {
 }
 
 function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook | null {
+  if (!facts.viewerIsHost && !facts.servesParticipants) {
+    return "runsWhenYouHost";
+  }
   if (!facts.routeChosen) {
     return "needsRoute";
   }

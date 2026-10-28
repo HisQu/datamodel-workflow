@@ -12,6 +12,7 @@ from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import MessagePayload, UserAuthor
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
@@ -49,8 +50,11 @@ class ThreadOverview:
     loaded: LoadedThread
     connector_online: bool
     open_turn: TurnRecord | None
-    agent_mention: str
-    """`[threads] agent_mention`: text that addresses the agent (T-6, Q-64)."""
+    serves_participants: bool
+    """The attached connector also runs other participants' turns (a server host); a PC's
+    runs only its host's (FR-THREAD-4 as amended by R2)."""
+    waiting_for_sender: tuple[int, ...]
+    """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
 
@@ -115,6 +119,8 @@ class ThreadReads:
             if loaded.view.open_turn is not None
             else None
         )
+        view = loaded.view
+        serves_participants = await self._context.runner.route_sharing.serves_participants(view)
         return ThreadOverview(
             loaded=loaded,
             connector_online=(
@@ -122,7 +128,10 @@ class ThreadReads:
                 and self._context.presence.is_online(ConnectorId.parse(attached))
             ),
             open_turn=open_turn,
-            agent_mention=self._context.policy.agent_mention,
+            serves_participants=serves_participants,
+            waiting_for_sender=waiting_for_sender(
+                view.uncovered_messages, host=view.host, serves_participants=serves_participants
+            ),
             imported_example=await self._context.storage.imports.find(thread_id),
         )
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.answering import runs_for
 from dmw.threads.domain.lifecycles import ThreadState
 
 if TYPE_CHECKING:
@@ -55,6 +56,18 @@ def require_host(view: PathView, actor: UserId) -> None:
             ErrorCode.PERMISSION_DENIED,
             "Only the Thread's host may do this.",
             details={"resource_kind": "thread", "rule": "host_only"},
+        )
+
+
+def require_own_route(view: PathView, actor: UserId, *, serves_participants: bool) -> None:
+    """An agent turn runs on its requester's own route (FR-THREAD-4 as amended by R2;
+    Q-101): the host's connector runs another participant's turn only when it serves
+    participants (a server host)."""
+    if not runs_for(str(actor), host=view.host, serves_participants=serves_participants):
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "Your turns run on your own agent: take over the Thread to run this.",
+            details={"resource_kind": "thread", "rule": "own_route"},
         )
 
 

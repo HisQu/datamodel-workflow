@@ -380,11 +380,6 @@ description = "Reports token usage with its answers."
 
 # Threads (module C). See docs/components/threads.md.
 [threads]
-# When the agent answers in a new Thread: "addressed_or_step_due" (a message mentions the
-# agent, or a Workflow step is due) or "every_message". The host can change it per Thread.
-default_answering_policy = "addressed_or_step_due"
-# Text in a message that addresses the agent.
-agent_mention = "@agent"
 # How a fresh agent session learns the Thread so far: full_history@1 or recent_entries@1.
 default_history_preamble = "full_history@1"
 # A host's Threads stay live this long after their connector went offline.

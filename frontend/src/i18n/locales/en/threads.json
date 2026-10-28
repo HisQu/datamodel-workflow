@@ -1,8 +1,5 @@
 {
   "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
-  "answering": {
-    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
-  },
   "composer": {
     "add": "Add…",
     "addSearch": "Find an artifact or tool to insert",
@@ -17,17 +14,16 @@
     "label": "Message",
     "outlook": {
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
+      "runsWhenYouHost": "Runs on your own agent once you take over this Thread.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
-    "placeholder": "Write a message. @ suggests people, documents, artifacts, tools and memories; / suggests skills and prompts.",
+    "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
     "suggestions": {
       "kinds": {
-        "agent": "agent",
         "artifact": "artifact",
         "document": "document",
-        "member": "member",
         "memory": "memory",
         "prompt": "prompt template",
         "skill": "skill",
@@ -84,9 +80,12 @@
   "editStep": {"noItem": "This edit step names no item to edit."},
   "entry": {
     "agent": "Agent",
+    "agentOf": "{{name}}'s agent",
     "copyReference": "Copy reference {{reference}}",
     "forkHere": "Fork at entry #{{number}}",
-    "system": "DMW"
+    "system": "DMW",
+    "waitsForSender": "Waits until {{name}} takes over and runs it on their own agent.",
+    "waitsForYou": "Waits until you take over and run it on your own agent."
   },
   "events": {
     "acceptForkOffer": "Fork here",
@@ -117,7 +116,7 @@
       "send_back": "{{by}} sent the change set back."
     },
     "problem": "Problem",
-    "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
+    "settingsChanged": "settings changed: runs on {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
     "withWorkflow": "with Workflow “{{workflow}}”.",

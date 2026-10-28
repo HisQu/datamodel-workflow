@@ -86,7 +86,7 @@ export function toolFinished(number: number, turnId: string, outcome: ToolTurnFi
 
 export function message(number: number): ThreadEntry {
   return {
-    ...entry(number, { kind: "message", text: "A fictional note.", mentions: [], addresses_agent: false }),
+    ...entry(number, { kind: "message", text: "A fictional note.", mentions: [] }),
     author: { kind: "user", user_id: "0192f0c6-0000-7000-8000-0000000000b1" },
   };
 }

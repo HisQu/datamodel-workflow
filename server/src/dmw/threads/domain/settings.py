@@ -1,14 +1,13 @@
 """What a Thread works on and how it behaves: bindings and settings (threads.md T-3).
 
 Bindings name exact versions only; nothing floats at Thread level. Settings are the
-host's: the answering policy (T-6), the route (FR-CONN-2), the permission profile, the
-tools of reply turns, agent instructions and the history preamble method (T-5). Both are
-frozen at the start and change only through a `settings_changed` entry.
+host's: the route (FR-CONN-2), the permission profile, the tools of reply turns, agent
+instructions and the history preamble method (T-5). Both are frozen at the start and change
+only through a `settings_changed` entry.
 """
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import Field, StringConstraints, model_validator
@@ -34,14 +33,6 @@ if TYPE_CHECKING:
 MAXIMUM_STEP_ROUTES: Final = 100
 MAXIMUM_FALLBACK_ROUTES: Final = 8
 PREAMBLE_METHOD_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$"
-
-
-class AnsweringPolicy(StrEnum):
-    """When the agent answers (T-6)."""
-
-    ADDRESSED_OR_STEP_DUE = "addressed_or_step_due"
-    """A message mentions the agent, or a Workflow step is due."""
-    EVERY_MESSAGE = "every_message"
 
 
 class ThreadBindings(ThreadsModel):
@@ -137,7 +128,6 @@ def bound_entry(reference: str) -> tuple[VersionRef, SegmentRef | None]:
 class ThreadSettings(ThreadsModel):
     """The host's settings of one Thread."""
 
-    answering_policy: AnsweringPolicy
     route: TurnRoute | None
     """The default route; `None` until the host picks one, and then no turn can run."""
     step_routes: dict[StepKey, TurnRoute] = Field(max_length=MAXIMUM_STEP_ROUTES)
@@ -162,6 +152,15 @@ class ThreadSettings(ThreadsModel):
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not
     the host's own setup (agent-profiles.md AP-6, "DMW only"). Batch items always do."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_answering_policy(cls, data: object) -> object:
+        """Settings recorded before F70 (28 Oct 2026) name an answering policy; every
+        message is a request to the agent now (FR-THREAD-7, T-6), so it is read away."""
+        if isinstance(data, dict) and "answering_policy" in data:
+            return {key: value for key, value in data.items() if key != "answering_policy"}
+        return data
 
     def route_for(self, step_key: str | None) -> TurnRoute | None:
         if step_key is not None and step_key in self.step_routes:

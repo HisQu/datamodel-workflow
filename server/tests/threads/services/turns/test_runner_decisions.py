@@ -1,5 +1,5 @@
-"""When the agent answers and what the runner does next (threads.md T-6, T-7): pure tables
-over synthetic logs, folded by the same function the runner uses."""
+"""Whose messages the agent answers and what the runner does next (threads.md T-6, T-7):
+pure tables over synthetic logs, folded by the same function the runner uses."""
 
 from __future__ import annotations
 
@@ -9,123 +9,157 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import TurnId
-from dmw.threads import AnsweringPolicy, TurnKind
-from dmw.threads.domain.answering import (
-    UncoveredMessage,
-    addresses_agent,
-    counts_for_policy,
-)
-from dmw.threads.domain.entries import AgentMention, UserMention
+from dmw.kernel.ids import ConnectorId, HostOfferId, TurnId
+from dmw.threads import TurnKind
+from dmw.threads.domain.answering import waiting_for_sender
+from dmw.threads.domain.entries import HostChangedPayload, ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
     CompleteWorkflow,
+    Decision,
     NoDecision,
     RequestAgentTurn,
     RequestHumanStep,
     decide,
 )
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
-from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder
+from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder, settings
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
 def _view(log: LogBuilder, *, first_own: int = 1, workflow: bool = True) -> PathView:
     return fold_path(log.entries, OUTLINE if workflow else None, first_own_number=first_own)
 
 
-# ---------------------------------------------------------------- answering policy
+def _decide(
+    view: PathView, outline: WorkflowOutline | None, *, serves_participants: bool = False
+) -> Decision:
+    """On a PC's connector unless the test names a server host."""
+    return decide(view, outline, serves_participants=serves_participants)
 
 
-@pytest.mark.parametrize(
-    ("text", "mention", "expected"),
-    [
-        ("What do you think?", False, False),
-        ("@agent annotate this, please", False, True),
-        ("@AGENT annotate", False, True),
-        ("No mention, but an agent mention object", True, True),
-        ("Ask @someone else", False, False),
-    ],
-)
-def test_a_message_addresses_the_agent_by_mention_or_text(
-    text: str, *, mention: bool, expected: bool
-) -> None:
-    mentions = (
-        (AgentMention(kind="agent"),)
-        if mention
-        else (UserMention(kind="user", user_id=str(OTHER)),)
-    )
-    assert addresses_agent(text, mentions, agent_mention="@agent") is expected
+# ---------------------------------------------------------------- whose turn (R2)
 
 
-@pytest.mark.parametrize(
-    ("policy", "addressed", "counts"),
-    [
-        (AnsweringPolicy.ADDRESSED_OR_STEP_DUE, True, True),
-        (AnsweringPolicy.ADDRESSED_OR_STEP_DUE, False, False),
-        (AnsweringPolicy.EVERY_MESSAGE, True, True),
-        (AnsweringPolicy.EVERY_MESSAGE, False, True),
-    ],
-)
-def test_policy_table(policy: AnsweringPolicy, *, addressed: bool, counts: bool) -> None:
-    message = UncoveredMessage(
-        number=3, author_user_id=str(HOST), text="x", addresses_agent=addressed
-    )
-    assert counts_for_policy(message, policy) is counts
-
-
-# ---------------------------------------------------------------- free Threads
-
-
-def test_talk_between_humans_causes_no_model_call() -> None:
+def test_every_message_is_a_request_to_the_agent() -> None:
+    """F70: no mention needed, and none makes a difference."""
     log = LogBuilder().started(workflow=False).attached()
-    log.message("Shall we look at entry one?")
-    log.message("Yes, later.", by=OTHER)
+    asked = log.message("What do you think?")
 
-    assert isinstance(decide(_view(log, workflow=False), None), NoDecision)
-
-
-def test_an_addressed_message_gives_a_reply_turn_covering_it() -> None:
-    log = LogBuilder().started(workflow=False).attached()
-    log.message("Background chat.")
-    addressed = log.message("@agent please summarise", by=OTHER)
-
-    decision = decide(_view(log, workflow=False), None)
+    decision = _decide(_view(log, workflow=False), None)
 
     assert isinstance(decision, RequestAgentTurn)
     assert decision.turn_kind is TurnKind.REPLY
-    assert [message.number for message in decision.covers] == [addressed]
+    assert [message.number for message in decision.covers] == [asked]
+    assert decision.requested_by == HOST
+
+
+def test_on_a_pc_connector_a_participants_message_waits_for_them() -> None:
+    """FR-THREAD-4/7 as amended: no one's agent runs on another person's subscription."""
+    log = LogBuilder().started(workflow=False).attached()
+    theirs = log.message("Please summarise.", by=OTHER)
+
+    view = _view(log, workflow=False)
+
+    assert isinstance(_decide(view, None), NoDecision)
+    assert waiting_for_sender(
+        view.uncovered_messages, host=view.host, serves_participants=False
+    ) == (theirs,)
+
+
+def test_a_waiting_participant_does_not_hold_up_the_host() -> None:
+    log = LogBuilder().started(workflow=False).attached()
+    log.message("Theirs first.", by=OTHER)
+    own = log.message("Mine after.")
+
+    decision = _decide(_view(log, workflow=False), None)
+
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [own]
+
+
+def test_on_a_server_host_each_sender_gets_their_own_turn() -> None:
+    """Two participants' messages run as two turns, each its sender's (R2's acceptance)."""
+    log = LogBuilder().started(workflow=False).attached()
+    first = log.message("One.")
+    theirs = log.message("Two.", by=OTHER)
+    third = log.message("Three.")
+
+    decision = _decide(_view(log, workflow=False), None, serves_participants=True)
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [first, third]
+    assert decision.requested_by == HOST
+
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key=None, covers=(first, third)))
+    decision = _decide(_view(log, workflow=False), None, serves_participants=True)
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [theirs]
+    assert decision.requested_by == OTHER
+
+
+def test_after_a_hand_off_the_new_hosts_waiting_messages_run() -> None:
+    log = LogBuilder().started(workflow=False).attached()
+    theirs = log.message("Please summarise.", by=OTHER)
+    log.appended(
+        HostChangedPayload(
+            kind="host_changed",
+            from_user=str(HOST),
+            to_user=str(OTHER),
+            connector_id=str(ConnectorId.generate()),
+            offer_id=str(HostOfferId.generate()),
+        )
+    )
+
+    decision = _decide(_view(log, workflow=False), None)
+
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [theirs]
+    assert decision.requested_by == OTHER
 
 
 def test_without_an_attached_connector_the_agent_waits() -> None:
     log = LogBuilder().started(workflow=False)
-    log.message("@agent hello")
+    log.message("Hello.")
 
-    assert isinstance(decide(_view(log, workflow=False), None), NoDecision)
+    assert isinstance(_decide(_view(log, workflow=False), None), NoDecision)
 
 
-def test_every_message_policy_answers_unaddressed_messages() -> None:
+def test_a_log_from_before_f70_means_what_it_meant() -> None:
+    """Talk between people recorded before F70 stays unanswered, so going live on an old
+    Thread starts no turn nobody asked for; mentions of people and the agent, and the
+    Thread's answering policy, are read away."""
     log = LogBuilder().started(workflow=False).attached()
-    log.settings_changed(AnsweringPolicy.EVERY_MESSAGE)
-    log.message("No mention at all.")
+    for number, addressed in ((log.message("A note."), False), (log.message("Asked."), True)):
+        recorded = log.entries[number - 1].model_dump(mode="json")
+        payload = recorded["payload"] | {
+            "addresses_agent": addressed,
+            "mentions": [{"kind": "user", "user_id": str(OTHER)}, {"kind": "agent"}],
+        }
+        log.entries[number - 1] = ThreadEntry.model_validate(recorded | {"payload": payload})
+    old_settings = settings().model_dump(mode="json") | {"answering_policy": "every_message"}
 
-    assert isinstance(decide(_view(log, workflow=False), None), RequestAgentTurn)
+    decision = _decide(_view(log, workflow=False), None)
+
+    assert type(settings()).model_validate(old_settings) == settings()
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [number]
 
 
 def test_messages_wait_while_a_turn_is_open_then_go_together() -> None:
     log = LogBuilder().started(workflow=False).attached()
-    first = log.message("@agent one")
+    first = log.message("One.")
     turn = TurnId.generate()
     request = log.requested(turn, step_key=None, covers=(first,))
-    second = log.message("@agent two")
-    third = log.message("@agent three", by=OTHER)
+    second = log.message("Two.")
+    third = log.message("Three.")
 
-    assert isinstance(decide(_view(log, workflow=False), None), NoDecision)
+    assert isinstance(_decide(_view(log, workflow=False), None), NoDecision)
     log.finished(turn, request)
-    decision = decide(_view(log, workflow=False), None)
+    decision = _decide(_view(log, workflow=False), None)
 
     assert isinstance(decision, RequestAgentTurn)
     assert [message.number for message in decision.covers] == [second, third]
@@ -139,32 +173,32 @@ def test_covered_messages_come_back_only_if_nothing_was_paid(
     contact: ProviderContact, *, released: bool
 ) -> None:
     log = LogBuilder().started(workflow=False).attached()
-    asked = log.message("@agent one")
+    asked = log.message("one")
     turn = TurnId.generate()
     request = log.requested(turn, step_key=None, covers=(asked,))
     log.finished(turn, request, outcome=TurnOutcome.FAILED, contact=contact)
 
-    decision = decide(_view(log, workflow=False), None)
+    decision = _decide(_view(log, workflow=False), None)
 
     assert isinstance(decision, RequestAgentTurn) is released
 
 
 def test_a_recorded_problem_is_not_tried_again_until_something_changes() -> None:
     log = LogBuilder().started(workflow=False).attached()
-    asked = log.message("@agent one")
+    asked = log.message("one")
     log.problem(f"reply:{asked}")
 
-    assert isinstance(decide(_view(log, workflow=False), None), NoDecision)
-    log.message("@agent are you there?")
-    assert isinstance(decide(_view(log, workflow=False), None), RequestAgentTurn)
+    assert isinstance(_decide(_view(log, workflow=False), None), NoDecision)
+    log.message("are you there?")
+    assert isinstance(_decide(_view(log, workflow=False), None), RequestAgentTurn)
 
 
 def test_a_closed_thread_decides_nothing() -> None:
     log = LogBuilder().started(workflow=False).attached()
-    log.message("@agent one")
+    log.message("one")
     log.closed()
 
-    assert isinstance(decide(_view(log, workflow=False), None), NoDecision)
+    assert isinstance(_decide(_view(log, workflow=False), None), NoDecision)
 
 
 # ---------------------------------------------------------------- Workflows
@@ -172,13 +206,28 @@ def test_a_closed_thread_decides_nothing() -> None:
 
 def test_the_first_automatic_step_starts_when_the_thread_is_live() -> None:
     log = LogBuilder().started(workflow=True)
-    assert isinstance(decide(_view(log), OUTLINE), NoDecision), "no connector yet"
+    assert isinstance(_decide(_view(log), OUTLINE), NoDecision), "no connector yet"
     log.attached()
 
-    decision = decide(_view(log), OUTLINE)
+    decision = _decide(_view(log), OUTLINE)
 
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "annotate"
+
+
+def test_an_automatic_step_hands_over_the_hosts_messages_only() -> None:
+    """The step runs on the host's route, so it carries no one else's request (R2)."""
+    log = LogBuilder().started(workflow=True)
+    own = log.message("Mind the dates.")
+    log.message("And the places.", by=OTHER)
+    log.attached()
+
+    decision = _decide(_view(log), OUTLINE, serves_participants=True)
+
+    assert isinstance(decision, RequestAgentTurn)
+    assert decision.step_key == "annotate"
+    assert [message.number for message in decision.covers] == [own]
+    assert decision.requested_by is None
 
 
 def test_an_automatic_step_waits_for_the_inputs_a_person_gives() -> None:
@@ -189,11 +238,11 @@ def test_an_automatic_step_waits_for_the_inputs_a_person_gives() -> None:
 
     log = LogBuilder().started(workflow=True).attached()
     view = fold_path(log.entries, outline, first_own_number=1)
-    assert isinstance(decide(view, outline), NoDecision)
+    assert isinstance(_decide(view, outline), NoDecision)
 
     given = LogBuilder().started(workflow=True, input_values={"annotate.notes": "Fictional notes"})
     given.attached()
-    decision = decide(fold_path(given.entries, outline, first_own_number=1), outline)
+    decision = _decide(fold_path(given.entries, outline, first_own_number=1), outline)
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "annotate"
 
@@ -206,7 +255,7 @@ def test_human_steps_follow_done_steps_and_on_request_steps_wait() -> None:
 
     view = _view(log)
     assert view.step_progress["annotate"].state is StepProgressState.DONE
-    decision = decide(view, OUTLINE)
+    decision = _decide(view, OUTLINE)
     assert isinstance(decision, RequestHumanStep)
     assert decision.step_key == "review"
 
@@ -214,9 +263,9 @@ def test_human_steps_follow_done_steps_and_on_request_steps_wait() -> None:
     log.answered(asked)
     view = _view(log)
     assert view.step_progress["propose"].state is StepProgressState.DUE
-    assert isinstance(decide(view, OUTLINE), NoDecision), "on_request steps never start alone"
-    log.message("@agent what next?")
-    reply = decide(_view(log), OUTLINE)
+    assert isinstance(_decide(view, OUTLINE), NoDecision), "on_request steps never start alone"
+    log.message("what next?")
+    reply = _decide(_view(log), OUTLINE)
     assert isinstance(reply, RequestAgentTurn)
     assert reply.turn_kind is TurnKind.REPLY
 
@@ -230,7 +279,7 @@ def test_a_required_output_missing_fails_the_step_and_nothing_reruns() -> None:
     view = _view(log)
 
     assert view.step_progress["annotate"].state is StepProgressState.FAILED
-    assert isinstance(decide(view, OUTLINE), NoDecision)
+    assert isinstance(_decide(view, OUTLINE), NoDecision)
 
 
 def test_a_step_whose_agent_session_was_gone_is_requested_once_more() -> None:
@@ -245,7 +294,7 @@ def test_a_step_whose_agent_session_was_gone_is_requested_once_more() -> None:
         problem_code="agent_session_unavailable",
     )
 
-    decision = decide(_view(log), OUTLINE)
+    decision = _decide(_view(log), OUTLINE)
 
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "annotate"
@@ -256,12 +305,12 @@ def test_a_step_whose_agent_session_was_gone_is_requested_once_more() -> None:
         outcome=TurnOutcome.FAILED,
         contact=ProviderContact.POSSIBLE,
     )
-    assert isinstance(decide(_view(log), OUTLINE), NoDecision), "a possibly paid failure stays"
+    assert isinstance(_decide(_view(log), OUTLINE), NoDecision), "a possibly paid failure stays"
 
 
 def test_nothing_runs_at_a_fork() -> None:
     parent = LogBuilder().started(workflow=True)
-    parent.message("@agent not yet")
+    parent.message("not yet")
     fork = LogBuilder(entries=list(parent.entries))
     fork.thread_id = parent.thread_id
     fork.forked(f"{parent.thread_id}#2")
@@ -272,7 +321,7 @@ def test_nothing_runs_at_a_fork() -> None:
     assert view.step_progress["annotate"].state is StepProgressState.DUE
     assert not view.step_progress["annotate"].automatic_eligible
     assert view.uncovered_messages == (), "the parent's messages are not the fork's"
-    assert isinstance(decide(view, OUTLINE), NoDecision)
+    assert isinstance(_decide(view, OUTLINE), NoDecision)
 
 
 def test_skipping_every_step_completes_the_workflow() -> None:
@@ -280,7 +329,7 @@ def test_skipping_every_step_completes_the_workflow() -> None:
     for key in ("annotate", "review", "propose"):
         log.skipped(key)
 
-    assert isinstance(decide(_view(log), OUTLINE), CompleteWorkflow)
+    assert isinstance(_decide(_view(log), OUTLINE), CompleteWorkflow)
 
 
 def test_a_log_that_does_not_fit_the_machines_is_a_defect() -> None:

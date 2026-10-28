@@ -64,7 +64,6 @@ class ThreadStarts:
     def default_settings(self) -> ThreadSettings:
         policy = self._context.policy
         return ThreadSettings(
-            answering_policy=policy.default_answering_policy,
             route=None,
             step_routes={},
             permission_profile=DEFAULT_PERMISSION_PROFILE,

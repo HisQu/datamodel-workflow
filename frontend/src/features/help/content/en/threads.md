@@ -43,11 +43,14 @@ step, or **Run again**.
 What you confirm becomes a change set, a proposal that is [reviewed](/help/reviews) before
 it counts.
 
-## Talk in the Thread {#messages}
+## Work with the agent {#messages}
 
-Write in the message box at the bottom. By default the agent answers only when you address
-it: start with `@agent`. Without it, only people read your message. The switch
-**Agent answers: when addressed / every message** changes this for the Thread.
+The message box at the bottom is for the agent: every message is a request to it. Type **@**
+to insert a document, artifact, tool or one of your memories, and **/** for a skill or
+prompt. People take part through the Workflow's person steps, not in the chat.
+
+In a Thread that runs on someone else's PC, your message waits until you **Take over**; it
+then runs on your own agent.
 
 Below each answer, **Details** shows the LLM, its usage and cost where the provider
 reports them.

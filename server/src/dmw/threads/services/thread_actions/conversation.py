@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.domain.answering import addresses_agent, pending_messages
+from dmw.threads.domain.answering import own_messages
 from dmw.threads.domain.entries import (
     EntryMention,
     HumanInputPayload,
@@ -49,6 +49,7 @@ from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
     require_not_closed,
+    require_own_route,
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -110,6 +111,7 @@ class Conversation:
         client_key: str,
         actor: UserId,
     ) -> ThreadEntry:
+        """A request to the agent (F70); it runs as its sender's turn (T-6, R2)."""
         context = self._context
         policy = context.policy
         if not text.strip() or len(text) > policy.maximum_message_characters:
@@ -130,14 +132,7 @@ class Conversation:
             loaded.thread,
             EntryDraft(
                 author=user_author(actor),
-                payload=MessagePayload(
-                    kind="message",
-                    text=text,
-                    mentions=tuple(mentions),
-                    addresses_agent=addresses_agent(
-                        text, mentions, agent_mention=policy.agent_mention
-                    ),
-                ),
+                payload=MessagePayload(kind="message", text=text, mentions=tuple(mentions)),
                 idempotency_key=f"{MESSAGE_KEY_PREFIX}{client_key}",
                 search_text=text,
             ),
@@ -162,7 +157,9 @@ class Conversation:
     ) -> ThreadEntry:
         """A participant's explicit run: a reply, an on-request step, a rerun, or a step
         version ad hoc with chosen input entries (FR-WF-4). `agent_setup` `dmw_only` is
-        "Try with DMW only" (agent-profiles.md AP-6)."""
+        "Try with DMW only" (agent-profiles.md AP-6). An agent turn is the participant's
+        own: it hands over their messages only, and runs only where their route may run it
+        (R2)."""
         context = self._context
         key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
         runner = context.runner
@@ -201,9 +198,7 @@ class Conversation:
                 loaded,
                 turn_kind=turn_kind,
                 step_key=step_key,
-                covers=pending_messages(
-                    loaded.view.uncovered_messages, loaded.view.settings.answering_policy
-                ),
+                covers=own_messages(loaded.view.uncovered_messages, str(actor)),
                 requested_by=actor,
                 step=step,
                 input_entries=input_entries,
@@ -212,6 +207,12 @@ class Conversation:
             )
             draft = await runner.turn_draft(loaded, plan)
             payload = draft.payload
+            if isinstance(payload, TurnRequestedPayload):
+                require_own_route(
+                    loaded.view,
+                    actor,
+                    serves_participants=await runner.route_sharing.serves_participants(loaded.view),
+                )
             if supersedes is not None and isinstance(
                 payload, TurnRequestedPayload | ToolTurnRequestedPayload
             ):

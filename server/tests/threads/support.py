@@ -32,7 +32,6 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
     AgentRoute,
-    AnsweringPolicy,
     AuthenticatedConnectorIdentity,
     BinaryFrame,
     CloseCode,
@@ -337,7 +336,6 @@ class World:
 
     def settings(self) -> ThreadSettings:
         return ThreadSettings(
-            answering_policy=AnsweringPolicy.ADDRESSED_OR_STEP_DUE,
             route=AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
             step_routes={},
             permission_profile=PROFILE,

@@ -88,6 +88,7 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
 };
 
 const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
+  runsWhenYouHost: true,
   joinsNextTurn: true,
   waitsForHost: true,
   needsRoute: true,
@@ -95,7 +96,6 @@ const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
 
 /** Keys the Thread views build from server enums and their own states. */
 const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
-  "threads.answering.policies": ["addressed_or_step_due", "every_message"],
   "threads.composer.cannotWrite": ["closed", "savedNotHost"],
   // No agent chosen is a button or the host's name (`ChooseAgent`), not an outlook text.
   "threads.composer.outlook": Object.keys(AGENT_OUTLOOKS).filter((outlook) => outlook !== "needsRoute"),

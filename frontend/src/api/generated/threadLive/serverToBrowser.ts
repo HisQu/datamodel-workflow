@@ -85,10 +85,6 @@ export type AgentInstructions = string | null;
  */
 export type AgentSetupKind = "extend" | "dmw_only";
 /**
- * When the agent answers (T-6).
- */
-export type AnsweringPolicy = "addressed_or_step_due" | "every_message";
-/**
  * Routes a turn may fall back to, in order, when its own route has a refused key or no
  * credit left (Q-93). Empty: a turn runs on its own route or not at all.
  *
@@ -239,20 +235,17 @@ export type StepKey1 = string;
 export type Title1 = string;
 export type Workflow1 = string | null;
 /**
- * Computed at append: the agent is mentioned, or the text holds the agent mention.
+ * Recorded before F70 (28 Oct 2026) only: `False` marks talk between people, which no
+ * turn answers, so an old log means what it meant. Absent on newer messages.
  */
-export type AddressesAgent = boolean;
+export type AddressesAgent = boolean | null;
 export type Kind7 = "message";
-export type Mention = UserMention | AgentMention | EntryMention;
-export type Kind8 = "user";
-export type UserId1 = string;
-export type Kind9 = "agent";
 export type Entry = string;
-export type Kind10 = "entry";
+export type Kind8 = "entry";
 /**
  * @maxItems 50
  */
-export type Mentions = Mention[];
+export type Mentions = EntryMention[];
 /**
  * Markdown.
  */
@@ -334,7 +327,7 @@ export type InputPurpose =
 export type Text1 = string;
 export type Input1 = InputBlock[];
 export type InputDigest = string;
-export type Kind11 = "turn_requested";
+export type Kind9 = "turn_requested";
 export type MaximumToolRounds = number;
 export type TimeoutSeconds = number;
 /**
@@ -400,7 +393,7 @@ export type Step1 = string | null;
 export type Subject1 = string | null;
 export type Workflow2 = string | null;
 export type DurationMilliseconds = number;
-export type Kind12 = "tool_call";
+export type Kind10 = "tool_call";
 /**
  * `ok`, or the problem code.
  */
@@ -411,7 +404,7 @@ export type De = string;
 export type En = string;
 export type Tool = string;
 export type TurnId2 = string;
-export type Kind13 = "step_output";
+export type Kind11 = "step_output";
 export type StructuredOutput = AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput;
 export type End1 = number;
 export type Label = string;
@@ -531,7 +524,7 @@ export type AgentSetupKind2 = "extend" | "dmw_only";
 export type SetupDigest = string;
 export type ConnectorId = string | null;
 export type FinishedAt = string | null;
-export type Kind14 = "turn_finished";
+export type Kind12 = "turn_finished";
 export type Locations = string[];
 export type ToolCallStatus = "pending" | "in_progress" | "completed" | "failed";
 export type Title2 = string;
@@ -599,7 +592,7 @@ export type PayerKind = "own" | "host" | "pool";
 /**
  * The user whose grant paid; `null` for the pool.
  */
-export type UserId2 = string | null;
+export type UserId1 = string | null;
 export type Provider = string | null;
 export type ReasoningTokens = number | null;
 export type RouteKind = "agent" | "api_key";
@@ -611,7 +604,7 @@ export type InputTokens1 = number | null;
 export type OutputTokens1 = number | null;
 export type ReasoningTokens1 = number | null;
 export type BasedOnEntry1 = number;
-export type Kind15 = "tool_turn_requested";
+export type Kind13 = "tool_turn_requested";
 /**
  * The host's profile for item tools; `None` for a built-in tool.
  */
@@ -622,9 +615,9 @@ export type PermissionProfile3 = string | null;
 export type Proposes = string | null;
 export type RequestedBy1 = string | null;
 export type ToolTurnRoute = ToolRuntimeRoute | BuiltinToolRoute;
-export type Kind16 = "tool_runtime";
+export type Kind14 = "tool_runtime";
 export type ToolRuntimeKind = "node" | "python";
-export type Kind17 = "built_in";
+export type Kind15 = "built_in";
 /**
  * `sha256-jcs:` of `value` (its RFC 8785 form).
  */
@@ -690,7 +683,7 @@ export type FinishedAt1 = string | null;
 export type Path = string;
 export type Sha2563 = string;
 export type SizeBytes = number;
-export type Kind18 = "tool_turn_finished";
+export type Kind16 = "tool_turn_finished";
 export type Memoized = boolean;
 /**
  * The `step_output` entries of this run, one per output, then the proposal.
@@ -719,7 +712,7 @@ export type Slot = string;
 export type Text2 = string;
 export type Inputs2 = HumanStepInput[];
 export type Instructions = string;
-export type Kind19 = "human_step_requested";
+export type Kind17 = "human_step_requested";
 export type Step4 = string;
 export type StepKey4 = string;
 export type AnswersEntry = number;
@@ -730,7 +723,7 @@ export type Comment = string | null;
  * A memory kept at once needs no review (ADR-0031 D5, built provisionally).
  */
 export type EndsWorkflow = boolean;
-export type Kind20 = "human_input";
+export type Kind18 = "human_input";
 export type CheckRunId = string | null;
 export type ConflictCheckId = string | null;
 export type Note2 = string;
@@ -744,23 +737,23 @@ export type Note3 = string;
  * For a send-back: the step whose output was reviewed; it becomes due again, on request.
  */
 export type SendBackTo = string | null;
-export type Kind21 = "settings_changed";
+export type Kind19 = "settings_changed";
 export type PreviousEntry = number;
-export type Kind22 = "title_changed";
+export type Kind20 = "title_changed";
 export type PreviousEntry1 = number;
 export type Title4 = string;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
-export type Kind23 = "workflow_event";
+export type Kind21 = "workflow_event";
 export type StepKey5 = string | null;
 export type Workflow4 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
-export type Kind24 = "host_changed";
+export type Kind22 = "host_changed";
 export type OfferId = string;
 export type ToUser = string;
 export type HostingChange = "went_live" | "saved" | "closed" | "reopened";
 export type ConnectorId3 = string | null;
-export type Kind25 = "hosting_changed";
+export type Kind23 = "hosting_changed";
 export type HostingReason =
   | "attached"
   | "detached"
@@ -771,7 +764,7 @@ export type HostingReason =
   | "closed_by_participant"
   | "reopened_by_host";
 export type AtEntry = number;
-export type Kind26 = "fork_offered";
+export type Kind24 = "fork_offered";
 export type ToUser1 = string;
 /**
  * The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one.
@@ -779,10 +772,10 @@ export type ToUser1 = string;
 export type Candidate = string | null;
 export type StepKey6 = string | null;
 export type ThreadId = string | null;
-export type Kind27 = "problem";
+export type Kind25 = "problem";
 export type By1 = string;
 export type ChangeSetId1 = string;
-export type Kind28 = "outcome_notice";
+export type Kind26 = "outcome_notice";
 /**
  * For a merge: the change set head that was merged.
  */
@@ -817,19 +810,19 @@ export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
-export type Kind29 = "message_delta";
+export type Kind27 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
-export type Kind30 = "tool_call";
+export type Kind28 = "tool_call";
 export type Title5 = string;
 export type ToolCallId1 = string;
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries1 = PlanEntry[];
-export type Kind31 = "plan";
+export type Kind29 = "plan";
 export type Done = number;
-export type Kind32 = "work_progress";
+export type Kind30 = "work_progress";
 export type Total = number;
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 export type ProgressSequence = number;
@@ -987,7 +980,6 @@ export interface InputValues {
 export interface ThreadSettings {
   agent_instructions: AgentInstructions;
   agent_setup?: AgentSetupKind;
-  answering_policy: AnsweringPolicy;
   fallback_routes?: FallbackRoutes;
   history_preamble: HistoryPreamble;
   host_pays_server_keys?: HostPaysServerKeys;
@@ -1106,22 +1098,22 @@ export interface RetainedStep {
   state: State;
   step_key: StepKey1;
 }
+/**
+ * A request to the agent (F70; FR-THREAD-7 as amended by R2): the chat is for working
+ * with it, and people take part through the Workflow's person steps, not by mention.
+ */
 export interface MessagePayload {
-  addresses_agent: AddressesAgent;
+  addresses_agent?: AddressesAgent;
   kind: Kind7;
   mentions: Mentions;
   text: Text;
 }
-export interface UserMention {
-  kind: Kind8;
-  user_id: UserId1;
-}
-export interface AgentMention {
-  kind: Kind9;
-}
+/**
+ * An entry `<thread id>#<number>` the message refers to (T-13).
+ */
 export interface EntryMention {
   entry: Entry;
-  kind: Kind10;
+  kind: Kind8;
 }
 /**
  * The frozen turn (T-4): the connector receives exactly this input.
@@ -1138,7 +1130,7 @@ export interface TurnRequestedPayload {
   input: Input1;
   input_digest: InputDigest;
   input_values?: InputValues1;
-  kind: Kind11;
+  kind: Kind9;
   limits: TurnLimits;
   next_route?: NextRoute;
   permission_profile: PermissionProfile1;
@@ -1290,7 +1282,7 @@ export interface PlaceholderUse {
 export interface ToolCallPayload {
   arguments: Arguments;
   duration_milliseconds: DurationMilliseconds;
-  kind: Kind12;
+  kind: Kind10;
   outcome: Outcome;
   references_read: ReferencesRead1;
   result_summary: ResultSummary;
@@ -1321,7 +1313,7 @@ export interface ToolCallLine {
  * `result` for the change set it proposed.
  */
 export interface StepOutputPayload {
-  kind: Kind13;
+  kind: Kind11;
   output: StructuredOutput;
   part: Part;
   turn_id: TurnId3;
@@ -1376,7 +1368,7 @@ export interface TurnFinishedPayload {
   agent_setup?: AgentSetupRecord | null;
   connector_id: ConnectorId;
   finished_at: FinishedAt;
-  kind: Kind14;
+  kind: Kind12;
   local_tool_calls: LocalToolCalls;
   outcome: TurnOutcome;
   output_entry: OutputEntry;
@@ -1530,7 +1522,7 @@ export interface UsageCost {
 export interface UsagePayer {
   grant_id: GrantId;
   kind: PayerKind;
-  user_id: UserId2;
+  user_id: UserId1;
 }
 export interface UsageTotals {
   cache_write_input_tokens?: CacheWriteInputTokens1;
@@ -1545,7 +1537,7 @@ export interface UsageTotals {
  */
 export interface ToolTurnRequestedPayload {
   based_on_entry: BasedOnEntry1;
-  kind: Kind15;
+  kind: Kind13;
   permission_profile: PermissionProfile3;
   proposes: Proposes;
   requested_by: RequestedBy1;
@@ -1561,14 +1553,14 @@ export interface ToolTurnRequestedPayload {
  * Run an item tool in a runtime of the connector, not through an agent.
  */
 export interface ToolRuntimeRoute {
-  kind: Kind16;
+  kind: Kind14;
   runtime: ToolRuntimeKind;
 }
 /**
  * Run a built-in tool on the server, inside the module that owns the data (P-3).
  */
 export interface BuiltinToolRoute {
-  kind: Kind17;
+  kind: Kind15;
 }
 /**
  * The frozen input of a tool run: references and small values (P-6). The tool file
@@ -1662,7 +1654,7 @@ export interface ToolTurnFinishedPayload {
   connector_id: ConnectorId1;
   finished_at: FinishedAt1;
   input_files?: InputFiles;
-  kind: Kind18;
+  kind: Kind16;
   memoized: Memoized;
   outcome: TurnOutcome;
   output_entries: OutputEntries;
@@ -1714,7 +1706,7 @@ export interface ToolRuntimeUsed {
 export interface HumanStepRequestedPayload {
   inputs: Inputs2;
   instructions: Instructions;
-  kind: Kind19;
+  kind: Kind17;
   response: Response;
   step: Step4;
   step_key: StepKey4;
@@ -1743,7 +1735,7 @@ export interface HumanInputPayload {
   choice: Choice;
   comment: Comment;
   ends_workflow?: EndsWorkflow;
-  kind: Kind20;
+  kind: Kind18;
   /**
    * For `review_output`: the confirmed or edited result. For `review_change_set`: the
    * change set at the reviewed head.
@@ -1799,7 +1791,7 @@ export interface ItemBumps {
  */
 export interface SettingsChangedPayload {
   bindings: ThreadBindings;
-  kind: Kind21;
+  kind: Kind19;
   previous_entry: PreviousEntry;
   settings: ThreadSettings;
 }
@@ -1808,20 +1800,20 @@ export interface SettingsChangedPayload {
  * changed title in its timeline.
  */
 export interface TitleChangedPayload {
-  kind: Kind22;
+  kind: Kind20;
   previous_entry: PreviousEntry1;
   title: Title4;
 }
 export interface WorkflowEventPayload {
   event: WorkflowEventKind;
-  kind: Kind23;
+  kind: Kind21;
   step_key: StepKey5;
   workflow: Workflow4;
 }
 export interface HostChangedPayload {
   connector_id: ConnectorId2;
   from_user: FromUser;
-  kind: Kind24;
+  kind: Kind22;
   offer_id: OfferId;
   to_user: ToUser;
 }
@@ -1831,12 +1823,12 @@ export interface HostChangedPayload {
 export interface HostingChangedPayload {
   change: HostingChange;
   connector_id: ConnectorId3;
-  kind: Kind25;
+  kind: Kind23;
   reason: HostingReason;
 }
 export interface ForkOfferedPayload {
   at_entry: AtEntry;
-  kind: Kind26;
+  kind: Kind24;
   to_user: ToUser1;
 }
 /**
@@ -1844,7 +1836,7 @@ export interface ForkOfferedPayload {
  */
 export interface ProblemPayload {
   concerns: ProblemConcern;
-  kind: Kind27;
+  kind: Kind25;
   problem: RecordedProblem;
 }
 /**
@@ -1863,7 +1855,7 @@ export interface ProblemConcern {
 export interface OutcomeNoticePayload {
   by: By1;
   change_set_id: ChangeSetId1;
-  kind: Kind28;
+  kind: Kind26;
   merged_head?: MergedHead;
   outcome: ChangeSetEvent;
   reason: Reason;
@@ -1913,12 +1905,12 @@ export interface TurnProgressMessage {
   type: Type3;
 }
 export interface MessageDeltaEvent {
-  kind: Kind29;
+  kind: Kind27;
   message_index: MessageIndex;
   text: Text3;
 }
 export interface ToolCallEvent {
-  kind: Kind30;
+  kind: Kind28;
   status: ToolCallStatus;
   title: Title5;
   tool_call_id: ToolCallId1;
@@ -1926,7 +1918,7 @@ export interface ToolCallEvent {
 }
 export interface PlanEvent {
   entries: Entries1;
-  kind: Kind31;
+  kind: Kind29;
 }
 export interface PlanEntry {
   content: Content;
@@ -1939,7 +1931,7 @@ export interface PlanEntry {
  */
 export interface WorkProgressEvent {
   done: Done;
-  kind: Kind32;
+  kind: Kind30;
   total: Total;
 }
 /**

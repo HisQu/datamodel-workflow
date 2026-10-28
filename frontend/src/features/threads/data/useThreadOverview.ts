@@ -16,6 +16,8 @@ const OVERVIEW_CHANGING_KINDS: ReadonlySet<EntryKind> = new Set<EntryKind>([
   "tool_turn_finished",
   "human_step_requested",
   "human_input",
+  // A message may wait until its sender takes the Thread over (R2).
+  "message",
 ]);
 
 /**

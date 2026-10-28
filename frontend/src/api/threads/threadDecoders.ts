@@ -5,6 +5,7 @@ import {
   readArray,
   readBoolean,
   readInteger,
+  readIntegers,
   readNullableInteger,
   readNullableString,
   readObject,
@@ -101,8 +102,10 @@ export interface ThreadOverview {
   readonly lastEntryNumber: number;
   readonly openTurn: OpenTurn | null;
   readonly openHumanStepEntry: number | null;
-  /** Text that addresses the agent in a message, compared ignoring case (T-6, Q-64). */
-  readonly agentMention: string;
+  /** The attached connector also runs other participants' turns (a server host); a PC's runs only its host's (R2). */
+  readonly servesParticipants: boolean;
+  /** Messages, by entry number, that wait until their sender holds the Thread and runs them on their own agent (T-6, R2). */
+  readonly waitingForSender: readonly number[];
   /** Set when the Thread is a saved example run imported from a recording, not run here. */
   readonly importedExample: ImportedExample | null;
   /** Steps the Thread kept at its fork that read an item with a newer version now, until they run again. */
@@ -229,7 +232,8 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     lastEntryNumber: readInteger(thread, "last_entry_number"),
     openTurn: openTurn === null ? null : decodeOpenTurn(readObject(openTurn, "open turn")),
     openHumanStepEntry: readNullableInteger(thread, "open_human_step_entry"),
-    agentMention: readString(thread, "agent_mention"),
+    servesParticipants: readBoolean(thread, "serves_participants"),
+    waitingForSender: readIntegers(thread, "waiting_for_sender"),
     importedExample: decodeImportedExample(thread["imported_example"]),
     keptInputNotes: thread["kept_input_changes"] === undefined ? [] : readKeptInputNotes(thread["kept_input_changes"]),
   };

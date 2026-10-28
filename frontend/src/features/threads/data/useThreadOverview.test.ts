@@ -16,10 +16,15 @@ describe("when the Thread's overview is read again", () => {
     expect(overviewIsStale(OVERVIEW, renamed)).toBe(true);
   });
 
+  it("reads it again after a message, which may wait for its sender's own agent (R2)", () => {
+    const message = liveWith({ number: 5, payload: { kind: "message", text: "Fine.", mentions: [] } });
+    expect(overviewIsStale(OVERVIEW, message)).toBe(true);
+  });
+
   it("keeps it for an entry that changes nothing it says, or one it already counts", () => {
-    const message = liveWith({ number: 5, payload: { kind: "message", text: "Fine.", mentions: [], addresses_agent: true } } as unknown as Pick<ThreadEntry, "number" | "payload">);
+    const requested = liveWith({ number: 5, payload: { kind: "turn_requested" } } as unknown as Pick<ThreadEntry, "number" | "payload">);
     const counted = liveWith({ number: 4, payload: { kind: "title_changed", title: "Old", previous_entry: 3 } });
-    expect(overviewIsStale(OVERVIEW, message)).toBe(false);
+    expect(overviewIsStale(OVERVIEW, requested)).toBe(false);
     expect(overviewIsStale(OVERVIEW, counted)).toBe(false);
   });
 });

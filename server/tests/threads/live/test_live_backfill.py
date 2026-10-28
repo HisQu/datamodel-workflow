@@ -49,7 +49,6 @@ async def _history(world: World, count: int) -> LoadedThread:
                     kind="message",
                     text=f"Fictional note {index}",
                     mentions=(),
-                    addresses_agent=False,
                 ),
             ),
             expected_last=None,

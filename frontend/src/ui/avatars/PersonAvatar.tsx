@@ -4,9 +4,10 @@ import { classNames } from "../styles/classNames";
 import { useAvatarVersion } from "./avatarVersions";
 import GeneratedAvatar from "./generated/GeneratedAvatar";
 
-export type PersonAvatarSize = "sm" | "md" | "lg";
+export type PersonAvatarSize = "xs" | "sm" | "md" | "lg";
 
 const SIZE_CLASSES: Readonly<Record<PersonAvatarSize, string>> = {
+  xs: "app-avatar-xs",
   sm: "app-avatar-sm",
   md: "app-avatar-md",
   lg: "app-avatar-lg",

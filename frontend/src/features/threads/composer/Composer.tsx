@@ -11,7 +11,7 @@ import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
-import { mentionsOf, type MemberCandidate } from "./mentions";
+import { mentionsOf } from "./mentions";
 import TurnControls from "./TurnControls";
 import { useComposerSuggestions } from "./useComposerSuggestions";
 import { insertReferenceAt } from "./suggestions";
@@ -20,32 +20,31 @@ import type { ItemKind } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 
-/** What Add… finds: the library items `@` inserts by reference. */
+/** What Add… finds: library items `@` also inserts, by the same reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
   facts: ComposerFacts;
-  members: readonly MemberCandidate[];
   onFork: () => void;
 }
 
 /**
- * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
- * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`), and Add… finds an
- * artifact or tool with the library search and inserts it at the caret (F38). Every message
- * is to the agent (OW-01): the chat is for working with it. It says when the agent won't
+ * Work with the agent in the Thread (F70; FR-THREAD-3, 7 as amended): Markdown and entry
+ * references. `@` inserts context, documents, artifacts, tools and the writer's own memories;
+ * `/` inserts skills and prompts (`suggestions.ts`); Add… finds an artifact or tool with the
+ * library search and inserts it at the caret (F38). Every message is a request to the agent;
+ * people take part through the Workflow's person steps, not here. It says when the agent won't
  * answer at once, and keeps a message queued for the agent's next turn while it works (T-6).
  * Enter sends; Shift+Enter breaks.
  */
-export default function Composer({ facts, members, onFork }: ComposerProps) {
+export default function Composer({ facts, onFork }: ComposerProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const { agentMention, projectId } = overview;
+  const { projectId } = overview;
   const textArea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [caret, setCaret] = useState(0);
-  const [picked, setPicked] = useState<MemberCandidate[]>([]);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
   const { state: sending, submit } = useSubmission();
   const outlook = describeComposer(facts);
@@ -61,14 +60,9 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
     text,
     caret,
     projectId,
-    agentMention,
-    members,
-    onInsert: (inserted, suggestion) => {
+    onInsert: (inserted) => {
       setText(inserted.text);
       setCaret(inserted.caret);
-      if (suggestion.kind === "member") {
-        setPicked((current) => [...current, suggestion.member]);
-      }
       placeCaret(inserted.caret);
     },
   });
@@ -90,10 +84,9 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
     const message = text.trim();
     if (message === "" || sending.status === "submitting") return;
     submit(async () => {
-      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked), clientMessageId });
+      await postMessage(threadId, { text: message, mentions: mentionsOf(message), clientMessageId });
       setText("");
       setCaret(0);
-      setPicked([]);
       setClientMessageId(newClientKey());
     });
   };
@@ -122,7 +115,7 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
               aria-controls={suggestions.length > 0 ? suggestionListId : undefined}
               aria-activedescendant={suggestions.length > 0 ? suggestionOptionId(suggestionListId, activeIndex) : undefined}
               value={text}
-              placeholder={t("threads.composer.placeholder", { mention: agentMention })}
+              placeholder={t("threads.composer.placeholder")}
               onChange={(event) => {
                 setText(event.target.value);
                 setCaret(event.target.selectionStart);

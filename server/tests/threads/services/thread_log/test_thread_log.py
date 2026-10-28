@@ -40,7 +40,7 @@ async def _free_thread(world: World, key: str = "start-1") -> LoadedThread:
 def _message(world: World, text: str, key: str | None) -> EntryDraft:
     return EntryDraft(
         author=user_author(world.host),
-        payload=MessagePayload(kind="message", text=text, mentions=(), addresses_agent=False),
+        payload=MessagePayload(kind="message", text=text, mentions=()),
         idempotency_key=key,
         search_text=text,
     )

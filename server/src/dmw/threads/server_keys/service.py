@@ -86,11 +86,17 @@ class ServerKeys(ServerKeyHosts):
     async def list_keys(self) -> list[ServerKey]:
         return await self._keys.list_all()
 
+    async def serves_participants(self, connector_id: ConnectorId) -> bool:
+        """Whether `connector_id` is a server host: it runs any participant's turns on
+        administrator-held keys, each charged to its causer (ADR-0023; R2's declared shared
+        route). A PC's connector is not one."""
+        return self.available and await self._grants.of_connector(connector_id.value) is not None
+
     async def host_pays_routes(self, connector_id: ConnectorId) -> frozenset[str]:
         """The routes of the server host `connector_id` on which a Thread's host may pay for
         other participants: the active keys an administrator allowed it for (ADR-0023).
         Empty for any other connector."""
-        if not self.available or await self._grants.of_connector(connector_id.value) is None:
+        if not await self.serves_participants(connector_id):
             return frozenset()
         return frozenset(
             key.route_id

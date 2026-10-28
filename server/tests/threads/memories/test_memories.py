@@ -250,7 +250,7 @@ async def test_a_turn_that_may_read_memories_gets_the_index_in_its_note(
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await world.threads.conversation.append_message(
             loaded.thread.thread_id,
-            text="@agent how do we model the petitioner?",
+            text="How do we model the petitioner?",
             mentions=(),
             client_key="ask-agent",
             actor=world.host,

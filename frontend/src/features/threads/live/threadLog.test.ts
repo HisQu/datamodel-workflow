@@ -10,7 +10,7 @@ function message(number: number, text = `Fictional note ${String(number)}`): Thr
     number,
     at: "2026-10-19T12:00:00Z",
     author: { kind: "user", user_id: "0192f0c6-0000-7000-8000-0000000000b1" },
-    payload: { kind: "message", text, mentions: [], addresses_agent: false },
+    payload: { kind: "message", text, mentions: [] },
   };
 }
 

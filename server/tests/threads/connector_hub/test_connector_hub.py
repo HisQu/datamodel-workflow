@@ -11,7 +11,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
-from dmw.kernel.ids import ConnectorId, TurnId
+from dmw.kernel.ids import ConnectorId, TurnId, UserId
 from dmw.threads import (
     CloseCode,
     PageOpening,
@@ -26,7 +26,7 @@ from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
-from dmw.threads.protocol.turns import InputBlock
+from dmw.threads.protocol.turns import InputBlock, TurnKind
 from tests.support import at, each
 from tests.threads.fictional_threads import capability_report, finished_payload
 from tests.threads.hub_support import connected
@@ -169,7 +169,7 @@ async def _ask_without_workflow(
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await world.threads.conversation.append_message(
             loaded.thread.thread_id,
-            text="@agent who petitioned for the benefice in Sonstwo?",
+            text="Who petitioned for the benefice in Sonstwo?",
             mentions=(),
             client_key="reply-ask",
             actor=world.host,
@@ -199,6 +199,56 @@ async def test_a_reply_requires_the_window_its_input_fills_and_warns_when_unknow
 async def test_a_reply_whose_input_exceeds_a_known_window_is_not_started(world: World) -> None:
     _, starts = await _ask_without_workflow(world, _with_context_tokens(1))
     assert starts == [], "a known window too small blocks, as for steps"
+
+
+async def test_a_participants_request_never_runs_on_the_hosts_pc(world: World) -> None:
+    """R2 (FR-THREAD-4/7 as amended; built provisionally, awaiting acceptance): on the host's
+    PC connector a participant's message waits for their own agent and can't be run there;
+    the host's own message runs as the host's turn, covering only it."""
+    colleague = UserId.generate()
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Ask about the fictional entry",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="r2-start",
+    )
+    thread_id = loaded.thread.thread_id
+    conversation = world.threads.conversation
+    async with connected(world, report=capability_report()) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        theirs = await conversation.append_message(
+            thread_id,
+            text="Please summarise the entry.",
+            mentions=(),
+            client_key="r2-theirs",
+            actor=colleague,
+        )
+        with pytest.raises(DmwError) as refused:
+            await conversation.request_turn(
+                thread_id,
+                turn_kind=TurnKind.REPLY,
+                step_key=None,
+                step=None,
+                input_entries={},
+                client_key="r2-run",
+                actor=colleague,
+            )
+        assert refused.value.code is ErrorCode.PERMISSION_DENIED
+        assert (await world.threads.reads.overview(thread_id)).waiting_for_sender == (
+            theirs.number,
+        )
+        own = await conversation.append_message(
+            thread_id, text="Who petitioned?", mentions=(), client_key="r2-own", actor=world.host
+        )
+        await asyncio.sleep(1.0)
+    assert len(socket.of_type("turn.start")) == 1
+    entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    (requested,) = [e.payload for e in entries if isinstance(e.payload, TurnRequestedPayload)]
+    assert requested.covers == (own.number,)
+    assert requested.requested_by == str(world.host)
 
 
 async def test_a_refresh_reaches_the_connected_connector_only(world: World) -> None:

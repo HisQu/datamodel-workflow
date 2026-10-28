@@ -20,7 +20,6 @@ from dmw.threads.connector_hub.dispatch import TurnSender
 from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
-from dmw.threads.domain.settings import AnsweringPolicy
 from dmw.threads.events import (
     ThreadEntryAppended,
     ThreadListingChanged,
@@ -227,8 +226,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         screening=screening,
         presence=presence,
         policy=ThreadsPolicy(
-            agent_mention=settings.agent_mention,
-            default_answering_policy=AnsweringPolicy(settings.default_answering_policy),
             default_history_preamble=settings.default_history_preamble,
             maximum_message_characters=settings.maximum_message_characters,
             maximum_entries_per_page=settings.maximum_entries_per_page,

@@ -154,7 +154,8 @@ def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> Non
     assert at(listed, "last_entry_number") == at(thread, "last_entry_number")
     assert at(listed, "open_turn") is None
     assert at(listed, "last_turn_failed") is False
-    assert at(thread, "agent_mention") == "@agent"
+    assert at(thread, "serves_participants") is False, "a PC's connector runs its host's turns"
+    assert at(thread, "waiting_for_sender") == []
     address = _ok(world, "GET", "/api/connectors/server-address", world.headers)
     assert address == {"origin": SERVER_ORIGIN}
 

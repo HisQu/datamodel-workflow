@@ -104,7 +104,7 @@ async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
     review_step = await _pinned_review_step(content_module, project)
     log = LogBuilder()
     log.started(workflow=False)
-    message = log.message(MESSAGE, mention=True)
+    message = log.message(MESSAGE)
     turn = TurnId.generate()
     reply = log.requested(turn, step_key=None, covers=(message,))
     log.finished(turn, reply)

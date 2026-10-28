@@ -50,7 +50,7 @@ const overview = {
   state: "live",
   projectId: "fictional-project",
   bindings: { subject: "letter-1@v1", corpus_version: `corpus-1@${"c".repeat(40)}` },
-  settings: { answering_policy: "addressed_or_step_due" },
+  settings: { route: null },
   lastEntryNumber: 12,
 } as unknown as ThreadOverview;
 const context = {

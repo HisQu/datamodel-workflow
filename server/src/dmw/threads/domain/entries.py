@@ -11,7 +11,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Final, Literal
 
-from pydantic import Field, JsonValue, StringConstraints
+from pydantic import Field, JsonValue, StringConstraints, model_validator
 
 from dmw.content.public.project import CheckRunId
 from dmw.content.public.reviews import (
@@ -191,30 +191,51 @@ class ForkOriginPayload(ThreadsModel):
 # ---------------------------------------------------------------- conversation
 
 
-class UserMention(ThreadsModel):
-    kind: Literal["user"]
-    user_id: UserIdText
-
-
-class AgentMention(ThreadsModel):
-    kind: Literal["agent"]
-
-
 class EntryMention(ThreadsModel):
+    """An entry `<thread id>#<number>` the message refers to (T-13)."""
+
     kind: Literal["entry"]
     entry: ThreadEntryRefText
 
 
-type Mention = Annotated[UserMention | AgentMention | EntryMention, Field(discriminator="kind")]
+type Mention = EntryMention
+"""What a message may mention: context, never people or the agent (F70)."""
+
+_RETIRED_MENTION_KINDS: Final = frozenset({"user", "agent"})
+"""Mentions of people and of the agent, in messages recorded before F70."""
 
 
 class MessagePayload(ThreadsModel):
+    """A request to the agent (F70; FR-THREAD-7 as amended by R2): the chat is for working
+    with it, and people take part through the Workflow's person steps, not by mention."""
+
     kind: Literal["message"]
     text: Annotated[str, StringConstraints(min_length=1)]
     """Markdown."""
     mentions: tuple[Mention, ...] = Field(max_length=MAXIMUM_MENTIONS)
-    addresses_agent: bool
-    """Computed at append: the agent is mentioned, or the text holds the agent mention."""
+    addresses_agent: bool | None = Field(default=None, exclude_if=lambda value: value is None)
+    """Recorded before F70 (28 Oct 2026) only: `False` marks talk between people, which no
+    turn answers, so an old log means what it meant. Absent on newer messages."""
+
+    @property
+    def asks_the_agent(self) -> bool:
+        return self.addresses_agent is not False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _people_unmentioned(cls, data: object) -> object:
+        """Messages recorded before F70 may also mention people and the agent; those are
+        read away, and the text still shows the name."""
+        mentions = data.get("mentions") if isinstance(data, dict) else None
+        if not isinstance(data, dict) or not isinstance(mentions, list):
+            return data
+        return data | {
+            "mentions": [
+                m
+                for m in mentions
+                if not (isinstance(m, dict) and m.get("kind") in _RETIRED_MENTION_KINDS)
+            ]
+        }
 
 
 class HumanStepInput(ThreadsModel):

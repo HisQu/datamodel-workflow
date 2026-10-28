@@ -4572,14 +4572,6 @@ export interface components {
          * @enum {string}
          */
         AgentMemoryPolicy: "keep" | "confirm" | "off";
-        /** AgentMention */
-        AgentMention: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "agent";
-        };
         /**
          * AgentProfileKind
          * @description Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
@@ -4802,12 +4794,6 @@ export interface components {
             /** Required */
             required: boolean;
         };
-        /**
-         * AnsweringPolicy
-         * @description When the agent answers (T-6).
-         * @enum {string}
-         */
-        AnsweringPolicy: "addressed_or_step_due" | "every_message";
         AnyProposalTarget: components["schemas"]["ProposalTarget"] | components["schemas"]["CorpusProposalTarget"];
         /**
          * ApiKeyRoute
@@ -7460,16 +7446,6 @@ export interface components {
             last_entry_number: number;
             /** Thread Id */
             thread_id: string;
-        };
-        /** EntryMention */
-        EntryMention: {
-            /** Entry */
-            entry: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "entry";
         };
         EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["TitleChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"] | components["schemas"]["OutcomeNoticePayload"];
         /** EnumParameter */
@@ -10128,7 +10104,19 @@ export interface components {
          * @enum {string}
          */
         MemoryUse: "on" | "off";
-        Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
+        /**
+         * EntryMention
+         * @description An entry `<thread id>#<number>` the message refers to (T-13).
+         */
+        Mention: {
+            /** Entry */
+            entry: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "entry";
+        };
         /**
          * MergeAcknowledgementAnswer
          * @description What the curator asking to merge saw and accepts as open (reviews.md R-3).
@@ -10189,13 +10177,18 @@ export interface components {
          * @enum {string}
          */
         MessageLocale: "en" | "de";
-        /** MessagePayload */
+        /**
+         * MessagePayload
+         * @description A request to the agent (F70; FR-THREAD-7 as amended by R2): the chat is for working
+         *     with it, and people take part through the Workflow's person steps, not by mention.
+         */
         MessagePayload: {
             /**
              * Addresses Agent
-             * @description Computed at append: the agent is mentioned, or the text holds the agent mention.
+             * @description Recorded before F70 (28 Oct 2026) only: `False` marks talk between people, which no
+             *     turn answers, so an old log means what it meant. Absent on newer messages.
              */
-            addresses_agent: boolean;
+            addresses_agent?: boolean | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -10955,7 +10948,10 @@ export interface components {
         PostMessageBody: {
             /** Client Message Id */
             client_message_id: string;
-            /** Mentions */
+            /**
+             * Mentions
+             * @description Entries `<thread id>#<number>` the message refers to (T-13).
+             */
             mentions?: components["schemas"]["Mention"][];
             /** Text */
             text: string;
@@ -14255,8 +14251,6 @@ export interface components {
         };
         /** ThreadBody */
         ThreadBody: {
-            /** Agent Mention */
-            agent_mention: string;
             /** Attached Connector */
             attached_connector: string | null;
             bindings: components["schemas"]["ThreadBindings"];
@@ -14279,12 +14273,16 @@ export interface components {
             parent: string | null;
             /** Project Id */
             project_id: string;
+            /** Serves Participants */
+            serves_participants: boolean;
             settings: components["schemas"]["ThreadSettings"];
             state: components["schemas"]["ThreadState"];
             /** Thread Id */
             thread_id: string;
             /** Title */
             title: string;
+            /** Waiting For Sender */
+            waiting_for_sender: number[];
             /** Workflow */
             workflow: string | null;
             /** Workflow Active */
@@ -14439,7 +14437,6 @@ export interface components {
              * @default extend
              */
             agent_setup: components["schemas"]["AgentSetupKind"];
-            answering_policy: components["schemas"]["AnsweringPolicy"];
             /**
              * Fallback Routes
              * @description Routes a turn may fall back to, in order, when its own route has a refused key or no
@@ -15574,16 +15571,6 @@ export interface components {
             /** Invited */
             invited: boolean;
             state: components["schemas"]["AccountState"];
-        };
-        /** UserMention */
-        UserMention: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "user";
-            /** User Id */
-            user_id: string;
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {

@@ -1,11 +1,5 @@
 {
   "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
-  "answering": {
-    "policies": {
-      "addressed_or_step_due": "wenn angesprochen",
-      "every_message": "auf jede Nachricht"
-    }
-  },
   "composer": {
     "add": "Einfügen…",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -20,17 +14,16 @@
     "label": "Nachricht",
     "outlook": {
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
+      "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Thread übernehmen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
-    "placeholder": "Nachricht schreiben. @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
+    "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
     "suggestions": {
       "kinds": {
-        "agent": "Agent",
         "artifact": "Artefakt",
         "document": "Dokument",
-        "member": "Mitglied",
         "memory": "Erinnerung",
         "prompt": "Prompt-Vorlage",
         "skill": "Skill",
@@ -90,9 +83,12 @@
   "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
     "agent": "Agent",
+    "agentOf": "Agent von {{name}}",
     "copyReference": "Referenz {{reference}} kopieren",
     "forkHere": "Bei Eintrag #{{number}} forken",
-    "system": "DMW"
+    "system": "DMW",
+    "waitsForSender": "Wartet, bis {{name}} übernimmt und sie auf dem eigenen Agenten ausführt.",
+    "waitsForYou": "Wartet, bis Sie übernehmen und sie auf Ihrem eigenen Agenten ausführen."
   },
   "events": {
     "acceptForkOffer": "Hier forken",
@@ -128,7 +124,7 @@
       "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
-    "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",
+    "settingsChanged": "Einstellungen geändert: läuft über {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
     "withWorkflow": "Workflow {{workflow}}.",

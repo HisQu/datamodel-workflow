@@ -22,7 +22,7 @@ export default function ComposerSuggestionList({ id, suggestions, activeIndex, o
       itemKey={suggestionKey}
       renderItem={(suggestion) => (
         <span className="flex min-w-0 items-baseline gap-2" title={suggestionText(suggestion)}>
-          <span className="truncate font-medium">{shownName(suggestion)}</span>
+          <span className="truncate font-medium">{suggestion.kind === "skill" ? suggestionText(suggestion) : suggestion.name}</span>
           <span className="app-text-muted shrink-0 text-xs">{t(`threads.composer.suggestions.kinds.${suggestion.kind}`)}</span>
         </span>
       )}
@@ -30,19 +30,4 @@ export default function ComposerSuggestionList({ id, suggestions, activeIndex, o
       placement="above"
     />
   );
-}
-
-function shownName(suggestion: Suggestion): string {
-  switch (suggestion.kind) {
-    case "agent":
-    case "member":
-    case "skill":
-      return suggestionText(suggestion);
-    case "document":
-    case "artifact":
-    case "tool":
-    case "memory":
-    case "prompt":
-      return suggestion.name;
-  }
 }

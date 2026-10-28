@@ -2,7 +2,7 @@ import type { ApiSchema } from "../apiSchema";
 import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
-import { readThreadBindings, readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { readThreadBindings, readThreadEntry, type EntryMention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import {
   decodeEntriesPage,
   decodeSearchHits,
@@ -265,7 +265,7 @@ export function forkThread(threadId: string, request: ForkRequest): Promise<Thre
 
 export interface PostMessageRequest {
   readonly text: string;
-  readonly mentions: readonly Mention[];
+  readonly mentions: readonly EntryMention[];
   readonly clientMessageId: string;
 }
 
