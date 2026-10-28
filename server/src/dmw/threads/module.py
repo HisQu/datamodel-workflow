@@ -412,6 +412,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         knowledge=knowledge,
         curation=result_curation,
         starts=starts,
+        hosting=hosting,
+        presence=presence,
         events=events,
     )
     change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)

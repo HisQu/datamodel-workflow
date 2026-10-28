@@ -19,8 +19,10 @@ if TYPE_CHECKING:
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import ResultCuration
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.thread_reads.reads import ThreadReads
+    from dmw.threads.services.turns.presence import ConnectorPresence
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +43,8 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
     knowledge: KnowledgeDataIntake,
     curation: ResultCuration | None,
     starts: ThreadStarts,
+    hosting: Hosting,
+    presence: ConnectorPresence,
     events: EventBus,
 ) -> KnowledgeRecording:
     handoff = KnowledgeHandoff(context, reads, knowledge)
@@ -48,7 +52,12 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
     acceptances = ResultAcceptances(context, knowledge, curation)
     events.subscribe(ThreadEntryAppended, acceptances.on_entry_appended)
     presentations = DocumentPresentations(
-        context=context, content=content, knowledge=knowledge, starts=starts
+        context=context,
+        content=content,
+        knowledge=knowledge,
+        starts=starts,
+        hosting=hosting,
+        presence=presence,
     )
     events.subscribe(ThreadEntryAppended, presentations.on_entry_appended)
     return KnowledgeRecording(

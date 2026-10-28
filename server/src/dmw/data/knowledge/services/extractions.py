@@ -24,6 +24,7 @@ from dmw.data.knowledge.domain.lineages import (
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, carried_facts
 from dmw.data.knowledge.domain.values import CurationDecisionId
+from dmw.data.knowledge.graphs.instance_assertions import instance_data_quads
 from dmw.data.knowledge.graphs.packages import (
     ExtractionGraphs,
     PackageFormat,
@@ -342,7 +343,20 @@ class Extractions:
                 )
                 if str(document) in (head.facts.documents or (head.facts.document,))
             ]
-        quads = [quad for head in heads for quad in self._graphs(head.facts).assertion]
+        quads = [
+            quad
+            for head in heads
+            for quad in (
+                self._graphs(head.facts).assertion
+                if document is None
+                else instance_data_quads(
+                    head.facts,
+                    self._context.mapping_for(head.facts.project_id),
+                    self._context.iris,
+                    document=document,
+                )
+            )
+        ]
         return AcceptedInstanceData(
             results=tuple(str(head.facts.key) for head in heads),
             n_triples=canonical_n_triples(quads).decode(),

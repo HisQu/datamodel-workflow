@@ -1,6 +1,7 @@
 import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
+import type { ThreadSummary } from "../../../../api/threads/threadDecoders";
 import { toUiError } from "../../../../errors/uiError";
 import { hasNoContentYet } from "../../../ontology/modelVersions";
 
@@ -49,4 +50,17 @@ export async function loadPresentation(projectId: string, documentId: string, si
 
 function itemIdOf(reference: string): string {
   return reference.slice(0, reference.indexOf("@"));
+}
+
+/**
+ * When a Thread about the document last moved, by the project's live list, or `null`: a
+ * render or an acceptance there may have changed what the document shows (review S3).
+ */
+export function documentActivity(threads: readonly Pick<ThreadSummary, "subject" | "lastEntryAt">[] | null, documentId: string): string | null {
+  const about = `${documentId}@`;
+  let newest: string | null = null;
+  for (const thread of threads ?? []) {
+    if (thread.subject?.startsWith(about) === true && (newest === null || thread.lastEntryAt > newest)) newest = thread.lastEntryAt;
+  }
+  return newest;
 }

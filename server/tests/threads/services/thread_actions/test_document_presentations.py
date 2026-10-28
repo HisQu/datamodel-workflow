@@ -12,20 +12,22 @@ import pytest
 import pytest_asyncio
 
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.process import WorkflowPurpose
 from dmw.data import InstanceDataFacts, RecordedEvidence, RecordedStatement
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ThreadId, UserId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.ids import ThreadId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.data.knowledge import fictional_facts as fictional
+from tests.threads.hub_support import connected
 from tests.threads.knowledge_recording.test_result_acceptance import (
     _accept_workflow,
     _answer,
-    _thread,
     _waiting_request,
 )
-from tests.threads.process_support import Proposal, tool_step, use, workflow
+from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.source_update_support import source
 from tests.threads.support import World, build_world, threads_settings_toml
 
@@ -55,7 +57,6 @@ async def world(tmp_path: Path) -> AsyncIterator[World]:
             await built.check_engine.stop()
 
 
-CURATOR: Final = UserId.generate()
 PRESENTATION_TOOL: Final = """# /// dmw-tool
 # format = "dmw-tool/1"
 # item_id = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bc9"
@@ -171,32 +172,62 @@ async def test_no_source_holding_what_it_reads_starts_nothing(world: World, tmp_
     assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
-async def _instance_data_result(world: World) -> ResultKey:
-    """A fictional instance-data result of a run on the World's subject document."""
-    subject = world.bindings.subject
-    assert subject is not None
+async def _second_document(world: World) -> tuple[str, str]:
+    """A second fictional entry imported into the World's corpus: the new corpus version and
+    the entry's document version."""
+    corpus = CollectionVersionRef.parse(str(world.bindings.corpus_version))
+    imported = await world.content.corpora.import_documents(
+        corpus_id=corpus.collection_id,
+        request=CorpusImportRequest(
+            records=REGISTER_RECORDS[1:2], mode=ImportMode.UPSERT, segmentation=None
+        ),
+        expected_version=corpus.commit,
+        actor=world.host,
+    )
+    second = await world.content.corpora.open_document_in_version(
+        imported.version, imported.added_item_ids[0]
+    )
+    return str(imported.version), str(second.reference)
+
+
+async def _instance_data_result(
+    world: World, corpus_version: str, documents: list[str]
+) -> ResultKey:
+    """A fictional instance-data result of a run on the World's corpus, with one statement on
+    each of `documents` (a selection's result names them all)."""
+    started = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional extraction",
+        workflow=world.workflow,
+        bindings=world.bindings.model_copy(update={"corpus_version": corpus_version}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="extract",
+    )
     facts = fictional.agent_facts(output_entry=7)
     facts = facts.model_copy(
         update={
             "project_id": str(world.project_id),
-            "thread_id": await _thread(world, world.workflow),
-            "document": subject,
+            "thread_id": str(started.thread.thread_id),
+            "document": documents[0],
+            "documents": tuple(sorted(documents)),
             "label_list": None,
             "annotations": (),
             "labels": (),
             "generation": facts.generation.model_copy(update={"step_key": "annotate"}),
             "instance_data": InstanceDataFacts(
                 model=str(world.bindings.content_version),
-                statements=(
+                statements=tuple(
                     RecordedStatement(
-                        triples=('<urn:dmw:entity:odo> <http://example.invalid/name> "Odo" .',),
+                        triples=(f'<urn:dmw:entity:e{n}> <http://example.invalid/name> "E{n}" .',),
                         evidence=(
                             RecordedEvidence(
-                                segment=f"{subject}#entry.1", start=0, end=3, quote="Odo"
+                                segment=f"{document}#entry.1", start=0, end=3, quote="Odo"
                             ),
                         ),
                         note="",
-                    ),
+                    )
+                    for n, document in enumerate(documents)
                 ),
             ),
         }
@@ -205,23 +236,35 @@ async def _instance_data_result(world: World) -> ResultKey:
     return facts.key
 
 
-async def test_an_acceptance_presents_its_document_again(world: World, tmp_path: Path) -> None:
+async def test_an_acceptance_presents_each_of_its_documents_again(
+    world: World, tmp_path: Path
+) -> None:
+    """Review S1, S4: a run for each document the result names, on the curator's online
+    connector."""
     _upstream, version = await source(world, tmp_path)
     presents = await _presentation(world, "README.md")
     await _accept_workflow(world)
-    world.curation.curators.add(CURATOR)
-    result = await _instance_data_result(world)
-    step = await world.threads.knowledge.acceptance_threads.ensure(result, CURATOR)
+    corpus_version, second = await _second_document(world)
+    first = world.bindings.subject
+    assert first is not None
+    curator = world.host
+    world.curation.curators.add(curator)
+    result = await _instance_data_result(world, corpus_version, [first, second])
+    step = await world.threads.knowledge.acceptance_threads.ensure(result, curator)
     request = await _waiting_request(world, step)
 
-    await _answer(world, step, request, choice="accept", actor=CURATOR, key="accept")
+    async with connected(world, features=[TOOL_RUNS]):
+        await _answer(world, step, request, choice="accept", actor=curator, key="accept")
 
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
-    (started,) = [
-        thread
+    started = {
+        thread.subject: await world.threads.runner.load(ThreadId.parse(thread.thread_id))
         for thread in listed
-        if thread.host == str(CURATOR) and thread.subject == world.bindings.subject
-    ]
-    loaded = await world.threads.runner.load(ThreadId.parse(started.thread_id))
-    assert loaded.thread.workflow == str(presents), "the curator who accepted runs it"
-    assert loaded.view.bindings.source_version == str(version)
+        if thread.subject in {first, second} and thread.title != "A fictional extraction"
+    }
+    assert set(started) == {first, second}, "one run for each document the result names"
+    for loaded in started.values():
+        assert loaded.thread.workflow == str(presents)
+        assert loaded.view.bindings.source_version == str(version)
+        assert loaded.view.bindings.corpus_version == corpus_version
+        assert loaded.thread.attached_connector == world.connector_id, "on the curator's PC"

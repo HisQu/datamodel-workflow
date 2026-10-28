@@ -3,10 +3,11 @@ awaiting acceptance of the slice): a run of the Workflow whose `purpose` is
 `present_documents`, its libraries' included, about one document version, bound to the
 project's hosted source that holds what the Workflow reads.
 
-Documents starts one ("Render…"), and so does a curator's acceptance of instance data on a
-document, so the document's page shows what was accepted. The run is the curator's or the
-person's who asked; its tool turn runs when their PC runs it. A project without such a
-Workflow has no presentation, and an acceptance starts nothing.
+Documents starts one ("Render…"; the web app then runs it on the person's own connector, as any
+start), and so does a curator's acceptance of instance data, once for each document the result
+names, so each document's page shows what was accepted. Those runs are the curator's and run on
+their connector that is online; with none online, the run waits for them like any saved Thread.
+A project without such a Workflow has no presentation, and an acceptance starts nothing.
 """
 
 from __future__ import annotations
@@ -39,7 +40,9 @@ if TYPE_CHECKING:
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.ports import ResultDecisions
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.turns.presence import ConnectorPresence
 
 _logger: Final = logging.getLogger(__name__)
 MAIN_REFERENCE: Final = "refs/heads/main"
@@ -48,17 +51,21 @@ ACCEPT: Final = "accept"
 
 @final
 class DocumentPresentations:
-    __slots__ = ("_content", "_context", "_knowledge", "_starts")
+    __slots__ = ("_content", "_context", "_hosting", "_knowledge", "_presence", "_starts")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the parts, by keyword
         self,
         *,
         context: ServiceContext,
         content: ContentModule,
         knowledge: ResultDecisions,
         starts: ThreadStarts,
+        hosting: Hosting,
+        presence: ConnectorPresence,
     ) -> None:
         self._context = context
+        self._hosting = hosting
+        self._presence = presence
         self._content = content
         self._knowledge = knowledge
         self._starts = starts
@@ -169,22 +176,27 @@ class DocumentPresentations:
             )
 
     async def _present_accepted(self, source: ResultKey, actor: UserId) -> None:
-        """The presentation of the document an accepted instance-data result is about, in
-        the corpus version its own Thread bound."""
+        """The presentation of each document an accepted instance-data result names, in the
+        corpus version its own Thread bound, on the curator's online connector."""
         record = await self._knowledge.view(source)
-        if record.state is not CurationState.ACCEPTED or record.facts.instance_data is None:
+        facts = record.facts
+        if record.state is not CurationState.ACCEPTED or facts.instance_data is None:
             return
-        made_in = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
+        made_in = await self._context.runner.load(ThreadId.parse(facts.thread_id))
         corpus_version = made_in.view.bindings.corpus_version
         if corpus_version is None:
             return
-        await self.start(
-            ProjectId.parse(record.facts.project_id),
-            corpus_version=corpus_version,
-            subject=record.facts.document,
-            actor=actor,
-            client_key=f"present-{record.facts.key}",
-        )
+        for document in facts.documents or (facts.document,):
+            thread_id = await self.start(
+                ProjectId.parse(facts.project_id),
+                corpus_version=corpus_version,
+                subject=document,
+                actor=actor,
+                client_key=f"present-{facts.key}-{document}",
+            )
+            online = self._presence.online_of(actor)
+            if online:
+                await self._hosting.attach(thread_id, online[0].connector_id, actor)
 
     async def _hosted_source(self, project_id: ProjectId, paths: tuple[str, ...]) -> str:
         """`<source>@<main>` of the one hosted source of the project whose `main` holds every

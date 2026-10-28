@@ -8,6 +8,7 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import { useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
+import { runOnOwnConnector } from "../../../threads/hosting/automaticHosting";
 import { startPresentation } from "../../../threads/prepare/startCommands";
 import PresentationFrame from "./PresentationFrame";
 import type { Presentation } from "./presentationWorkflow";
@@ -25,8 +26,8 @@ interface DocumentPresentationProps {
  * How the project shows the document with what was added to it (F84 K-07, D-07): the newest
  * page its presentation Workflow rendered of the document, with its date and its Thread, in
  * DMW's design (H-11). Render starts a run of that Workflow about this document version,
- * bound to the hosted source it reads, and opens its Thread beside; an acceptance renders the
- * page again on its own.
+ * bound to the hosted source it reads, runs it on the person's own connector and opens its
+ * Thread beside; an acceptance renders the page again on its own.
  */
 export default function DocumentPresentation({ projectId, document, presentation, results }: DocumentPresentationProps) {
   const { t, i18n } = useTranslation();
@@ -38,6 +39,8 @@ export default function DocumentPresentation({ projectId, document, presentation
     submission.submit(async () => {
       const thread = await startPresentation(projectId, document, requestKey);
       setRequestKey(newClientKey());
+      // Runs on the person's own connector, as a start from the Thread view does (review S1).
+      await runOnOwnConnector(thread.threadId);
       workspace.open(appPaths.thread(thread.threadId), { placement: "beside" });
     });
   };
