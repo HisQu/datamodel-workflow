@@ -1,4 +1,4 @@
-# The ontologies DMW ships as released files (J-15 a, built provisionally, awaiting acceptance).
+# The ontologies DMW ships as released files, read only through released_ontologies.py (J-15 a, built provisionally, awaiting acceptance).
 #
 # Each is developed as a module of the DMW project "DMW process ontology"
 # (server/seed/dmw-process-ontology), checked there by its shapes and competency questions, and
@@ -7,16 +7,14 @@
 # release replaces the file and this entry in one commit, which Johannes authorises.
 
 [dmw-process]
-package = "dmw.content.process.graph"
-file = "dmw-process.ttl"
+file = "content/process/graph/dmw-process.ttl"
 name = "DMW process ontology"
 version = "1.0.0"
 sha256 = "1b87760bedfe48cf6b8bc718dcb8911d596f1bd6e804d2a06dd8459e136e3477"
 released_from = "The hand-built 1.0.0 (V21), the development project's first version (D-16)."
 
 [dmw-terms]
-package = "dmw.kernel"
-file = "dmw-terms.ttl"
+file = "kernel/dmw-terms.ttl"
 name = "DMW terms"
 version = "1.0.0"
 sha256 = "3d0b30706f250af8df88a656fb2d151d74a139d79474d9e9c1859f7a93164f75"

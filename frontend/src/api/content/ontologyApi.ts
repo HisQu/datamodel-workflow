@@ -71,6 +71,9 @@ export interface OntologyModule {
   readonly itemId: string;
   readonly name: string;
   readonly graph: OntologyModuleGraph;
+  /** Whether it is the version's DMW process ontology, which its process checks read: its
+   * library is the project's DMW basis. */
+  readonly core: boolean;
   /** The pinned library it comes from, such as the DMW basis; `null` for the project's own. */
   readonly library: { readonly projectId: string; readonly version: string } | null;
 }
@@ -152,6 +155,7 @@ export function listOntologyTerms(
             itemId: readString(module, "item_id"),
             name: readString(module, "name"),
             graph: readOneOf(module, "graph", MODULE_GRAPHS),
+            core: readBoolean(module, "core"),
             library:
               library === null || library === undefined
                 ? null

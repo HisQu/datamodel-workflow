@@ -80,6 +80,10 @@ class OntologyModuleBody(_Body):
     library: ModuleLibraryBody | None = Field(
         description="The pinned library it comes from; null for the project's own."
     )
+    core: bool = Field(
+        description="Whether it is the version's DMW process ontology, which its process "
+        "checks read; its library is the project's DMW basis."
+    )
 
 
 class OntologyTermListingBody(_Body):
@@ -97,6 +101,7 @@ class OntologyTermListingBody(_Body):
                     item_id=str(module.reference.item_id),
                     name=module.name,
                     graph=module.origin.graph,
+                    core=module.origin.core,
                     library=None
                     if module.origin.library is None
                     else ModuleLibraryBody(

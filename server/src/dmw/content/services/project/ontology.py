@@ -64,6 +64,9 @@ class ModuleOrigin:
     graph: CheckedGraph
     library: LibraryVersion | None
     """The pinned library it comes from; `None` for the version's own."""
+    core: bool
+    """Whether it is the closure's core, the DMW process ontology every process check reads
+    (its library is the DMW basis); a mere extension of it is not."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -442,6 +445,7 @@ def read_viewed_model(
     modules: list[ModuleGraph] = []
     origins: dict[VersionRef, ModuleOrigin] = {}
     closure = model_closure(context, content_version, store)
+    core = closure.core_module
     for module in closure.view_modules(view):
         stored = context.item_files.rdf.parse(module.content)
         modules.append(
@@ -452,5 +456,9 @@ def read_viewed_model(
                 graph=stored.graph,
             )
         )
-        origins[module.reference] = ModuleOrigin(graph=module.graph, library=module.library)
+        origins[module.reference] = ModuleOrigin(
+            graph=module.graph,
+            library=module.library,
+            core=core is not None and module.reference == core.reference,
+        )
     return ViewedModel(model=model_graph(modules), origins=origins)

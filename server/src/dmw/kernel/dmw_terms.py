@@ -9,15 +9,16 @@ project content builds the requests and knowledge data runs them.
 
 from __future__ import annotations
 
-from importlib.resources import files
 from typing import Final
 
 from dmw.kernel.rdf import Iri
+from dmw.kernel.released_ontologies import released_ontology
 
 DMWT_NAMESPACE: Final = "https://w3id.org/hisqu/dmw/terms#"
 DMW_TERMS_VOCABULARY_NAME: Final = "DMW terms vocabulary"
-DMW_TERMS_TURTLE: Final = (files("dmw.kernel") / "dmw-terms.ttl").read_bytes()
-"""The declarations of the alignment terms; every model request includes them."""
+DMW_TERMS_TURTLE: Final = released_ontology("dmw-terms").turtle
+"""The declarations of the alignment terms, as released (checked by its digest); every model
+request includes them, unless the version develops its own (check_requests.py)."""
 
 NO_REFERENCE_MATCH: Final = Iri(f"{DMWT_NAMESPACE}noReferenceMatch")
 ATTESTED_IN: Final = Iri(f"{DMWT_NAMESPACE}attestedIn")

@@ -10336,6 +10336,11 @@ export interface components {
         };
         /** OntologyModuleBody */
         OntologyModuleBody: {
+            /**
+             * Core
+             * @description Whether it is the version's DMW process ontology, which its process checks read; its library is the project's DMW basis.
+             */
+            core: boolean;
             /** @description What it extends: the domain model, or the DMW process ontology. */
             graph: components["schemas"]["CheckedGraph"];
             /** Item Id */

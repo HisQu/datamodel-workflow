@@ -7,7 +7,7 @@ its adequate" (`docs/sources/johannes-intent-2026-10-26.md`). This seed is that 
 
 | Items | What they are |
 |---|---|
-| `seed.json` `released_modules` | The DMW process ontology (`dmwp:`) and the DMW terms (`dmwt:`) as the project's own ontology modules, graph `model`: the drafts under development, checked as the project's data model. They load the released files the server ships (`server/src/dmw/content/process/graph/released-ontologies.toml`), not copies. |
+| `seed.json` `released_modules` | The DMW process ontology (`dmwp:`) and the DMW terms (`dmwt:`) as the project's own ontology modules, graph `model`: the drafts under development, checked as the project's data model. They load the released files the server ships (`server/src/dmw/kernel/released-ontologies.toml`), not copies. |
 | `items/shapes/ontology-development-shapes.ttl` | VS-01 to VS-19: labels, definitions and examples in English and German, domains and ranges, no functional properties, one base type per data class, release metadata. Run on the OWL 2 RL closure. |
 | `items/competency-questions/` | CQ-01 and CQ-04 to CQ-14 of the 1.0.0 draft, each with its expected answer. CQ-02 needs a test graph that must fail (the release-2 defect), which the check contract can't hold yet (design pass X-05); CQ-03 is VS-02's German half, so the shape keeps it. |
 | `items/few-shot-examples/` | The test data the questions run on: a fictional Workflow as DMW writes it, and a fictional Thread's run. |

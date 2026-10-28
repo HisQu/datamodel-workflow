@@ -3,9 +3,11 @@
 
 `released-ontologies.toml` beside this module names each release: its package file, name,
 version and SHA-256. The file is developed and released in the DMW project "DMW process
-ontology"; the server ships it unchanged, and a file whose digest differs from its release is
-never read as it. Seeds load a release by name: the DMW library as its core (`graph:
-process`), the development project as its draft (`graph: model`).
+ontology"; the server ships it unchanged. This is the one reader of those files: the server's
+own readers (`dmw_terms.py`, content's `vocabulary.py`) and the seeds all take their bytes
+from here, so a file whose digest differs from its release is never read as it. Seeds load a
+release by name: the DMW library as its core (`graph: process`), the development project as
+its draft (`graph: model`). The kernel holds it because the DMW terms are the kernel's.
 """
 
 from __future__ import annotations
@@ -27,8 +29,9 @@ RELEASE_RECORD: Final = "released-ontologies.toml"
 class _ReleaseEntry(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    package: str = Field(min_length=1)
     file: str = Field(min_length=1)
+    """Its path in the `dmw` package, read without importing the package that holds it, so
+    the kernel's own reader depends on no module above it."""
     name: str = Field(min_length=1)
     version: str = Field(min_length=1)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -70,7 +73,7 @@ def released_ontology(release: str) -> ReleasedOntology:
 
 
 def _read(release: str, entry: _ReleaseEntry) -> ReleasedOntology:
-    turtle = resources.files(entry.package).joinpath(entry.file).read_bytes()
+    turtle = resources.files("dmw").joinpath(*entry.file.split("/")).read_bytes()
     digest = hashlib.sha256(turtle).hexdigest()
     if digest != entry.sha256:
         raise DmwError(

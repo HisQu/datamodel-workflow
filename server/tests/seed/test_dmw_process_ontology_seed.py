@@ -15,12 +15,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.process.graph.released_ontologies import released_ontologies, released_ontology
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.public.project import CheckedGraph, OntologyModuleContent
 from dmw.data.module import build_check_engine
 from dmw.kernel.checks import CheckRequest, InferenceMode, RdfGraphSource, ShapesCheck
 from dmw.kernel.config import load_settings
+from dmw.kernel.released_ontologies import released_ontologies, released_ontology
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.test_dmw_library import _dmw_project, _installing, _log_in_headers, _wait_for
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -69,7 +69,7 @@ def test_the_development_project_loads_the_releases_as_its_drafts() -> None:
 @pytest.mark.asyncio
 async def test_the_development_shapes_find_a_missing_german_label_in_either_ontology() -> None:
     """Shapes that never fire would look like a pass (design pass X-05): each ontology loses
-    one German label, and VS-01 names both."""
+    one German label, and VS-01 names both terms as its focus, so the page marks them."""
     process = released_ontology("dmw-process").turtle.replace(
         b'rdfs:label "Workflow"@en , "Workflow"@de ;', b'rdfs:label "Workflow"@en ;'
     )
@@ -105,8 +105,8 @@ async def test_the_development_shapes_find_a_missing_german_label_in_either_onto
     (result,) = report.results
     labels = [finding for finding in result.findings if finding.message.startswith("VS-01:")]
     assert {finding.focus for finding in labels} == {
-        "<https://w3id.org/hisqu/dmw/process>",
-        "<https://w3id.org/hisqu/dmw/terms>",
+        "<https://w3id.org/hisqu/dmw/process#Workflow>",
+        "<https://w3id.org/hisqu/dmw/terms#NewTerm>",
     }
 
 
@@ -152,6 +152,11 @@ def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(tmp_path: 
                 ("DMW terms 1.0.0", "model"),
             }
             assert all(module["library"] is None for module in core_modules)
+            # Only the closure's core marks the DMW basis (Sol r1 P3).
+            assert {module["name"] for module in own if module["core"]} == {
+                "DMW process ontology 1.0.0"
+            }
+            assert [module["library"] is None for module in own if module["core"]] == [False]
             terms = _get(client, headers, f"/api/projects/{core}/content/ontology/terms")
             assert WORKFLOW in {term["iri"] for term in _list(terms, "terms")}
 

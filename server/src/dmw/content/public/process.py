@@ -92,7 +92,6 @@ from dmw.content.process.graph.dmw_vocabularies import (
     search_dmw_vocabularies,
 )
 from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
-from dmw.content.process.graph.released_ontologies import ReleasedOntology, released_ontology
 from dmw.content.process.graph.term_words import CoreTermWords, packaged_term_words, term_words
 from dmw.content.process.graph.vocabulary import (
     DMWP,
@@ -222,6 +221,7 @@ from dmw.content.process.workflows import (
     WorkflowRole,
     WorkflowStep,
 )
+from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 
 __all__ = [
     "ANNOTATION_SET_SCHEMA",

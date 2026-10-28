@@ -198,6 +198,9 @@ def _model_request(
         version.commit,
         library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
         context_graphs=model_context_graphs(context, version, base),
+        shipped_terms_vocabulary=not model_closure(
+            context, version, store
+        ).develops_terms_vocabulary,
     )
     return request, libraries
 

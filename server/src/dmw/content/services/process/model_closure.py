@@ -40,7 +40,9 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.graph.ontology_core import (
     PROCESS_ONTOLOGY_MENTION,
+    TERMS_VOCABULARY_MENTION,
     is_process_ontology,
+    is_terms_vocabulary,
     missing_writer_terms,
     pinned_core,
 )
@@ -127,6 +129,18 @@ class ModelClosure:
         """The module that is the core; `None` where the core is the shipped file."""
         pinned = self._pinned_core()
         return None if pinned is None else pinned.module
+
+    @property
+    def develops_terms_vocabulary(self) -> bool:
+        """Whether one of the version's own domain modules is a version of DMW's terms
+        vocabulary (`dmwt:`), developed in the project (J-15 a): then the model's checks read
+        it, not the release the server ships (Sol r1)."""
+        for module in self.modules(DOMAIN_GRAPHS, ModuleReach.OWN):
+            if TERMS_VOCABULARY_MENTION in module.content and is_terms_vocabulary(
+                self._codec.rdf.parse(module.content).graph.triples
+            ):
+                return True
+        return False
 
     def view_modules(self, view: ClosureView) -> Iterator[OntologyModuleVersion]:
         """The modules of `view`, own first."""

@@ -1,12 +1,14 @@
 """The check requests of a whole model version (D-11, D-13, process-governance.md PG-3).
 Synchronous.
 
-**Model.** Every ontology module and DMW's terms vocabulary are model; every few-shot
-example's output graph is data (reviews.md R-6); every shapes graph of the model is one
-shapes check, the project's and its pinned libraries' (checks.md TA-2); every competency
-question of the model with a query is one query check; the consistency checks always run.
-The context graphs (the bound reference vocabularies, the change context) come from the
-caller.
+**Model.** Every ontology module of the domain model (`graph: model`) and DMW's terms
+vocabulary are model: the release the server ships, unless the version develops its own (the
+caller says so, from its closure, J-15 a); every few-shot example's output graph is data
+(reviews.md R-6); every shapes graph of the model is one shapes check, the project's and its
+pinned libraries' (checks.md TA-2); every competency question of the model with a query is
+one query check; the consistency checks always run. The context graphs (the bound reference
+vocabularies, the change context) come from the caller. A module of the DMW process ontology
+(`graph: process`) is the process checks' model, never the domain model's.
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process ontology is model, every shapes
@@ -92,8 +94,11 @@ def check_request_for(
     *,
     library_checks: GraphChecks | None = None,
     context_graphs: tuple[ContextGraph, ...] = (),
+    shipped_terms_vocabulary: bool = True,
 ) -> CheckRequest:
-    """The model's request: the version's own checks, then its libraries' model checks."""
+    """The model's request: the version's own checks, then its libraries' model checks.
+    `shipped_terms_vocabulary` is False where the version's own modules hold a version of
+    DMW's terms vocabulary under development, so the release can't mask its draft."""
     version = _version_checks(store, commit)
     checks = _graph_checks(version, CheckedGraph.MODEL)
     if library_checks is not None:
@@ -101,7 +106,11 @@ def check_request_for(
     return CheckRequest(
         model=(
             *version.model,
-            RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),
+            *(
+                (RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),)
+                if shipped_terms_vocabulary
+                else ()
+            ),
         ),
         data=version.data,
         shapes_checks=checks.shapes_checks,
@@ -178,7 +187,8 @@ def _version_checks(store: VersionStore, commit: GitObjectId) -> _VersionChecks:
         match item_file.location.kind:
             case ProjectItemKind.ONTOLOGY_MODULE:
                 content = required_blob(store, item_file.file.blob)
-                model.append(RdfGraphSource(name=reference, turtle=content))
+                if read_rdf_item_header(content).graph is not CheckedGraph.PROCESS:
+                    model.append(RdfGraphSource(name=reference, turtle=content))
             case ProjectItemKind.SHAPES:
                 content = required_blob(store, item_file.file.blob)
                 header = read_rdf_item_header(content)

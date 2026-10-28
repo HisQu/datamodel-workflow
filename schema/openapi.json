@@ -9925,6 +9925,11 @@
       "OntologyModuleBody": {
         "additionalProperties": false,
         "properties": {
+          "core": {
+            "description": "Whether it is the version's DMW process ontology, which its process checks read; its library is the project's DMW basis.",
+            "title": "Core",
+            "type": "boolean"
+          },
           "graph": {
             "$ref": "#/components/schemas/CheckedGraph",
             "description": "What it extends: the domain model, or the DMW process ontology."
@@ -9940,7 +9945,7 @@
           "name": {"title": "Name", "type": "string"},
           "reference": {"title": "Reference", "type": "string"}
         },
-        "required": ["reference", "item_id", "name", "graph", "library"],
+        "required": ["reference", "item_id", "name", "graph", "library", "core"],
         "title": "OntologyModuleBody",
         "type": "object"
       },
