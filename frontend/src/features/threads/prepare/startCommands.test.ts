@@ -21,7 +21,7 @@ it("starts an edit Thread naming the item, and asks its first step with it, both
 });
 
 it("starts a memory's own Thread and asks its keep step with the passages and the origin (ADR-0031 D5)", async () => {
-  await startKeepMemory({ projectId: "p", title: "Keep a memory: x", workflow: "keep@1", contentVersion: "c1", originThreadId: "thread-1", passages: [{ entryNumber: 4, quote: "x", occurrence: 1 }], requestKey: "key-2" });
+  await startKeepMemory({ projectId: "p", title: "Keep a memory: x", workflow: "keep@1", contentVersion: "c1", originThreadId: "thread-1", passages: [{ entry: "thread-1#4", quote: "x", occurrence: 1 }], requestKey: "key-2" });
   expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", {
     kind: "step",
     stepKey: "edit",

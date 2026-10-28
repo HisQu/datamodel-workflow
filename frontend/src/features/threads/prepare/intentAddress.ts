@@ -98,5 +98,5 @@ function readSubject(value: unknown): ThreadSubject {
 
 function readPassage(value: unknown): EntryPassageRef {
   const passage = readObject(value, "passage");
-  return { entryNumber: readInteger(passage, "entryNumber"), quote: readString(passage, "quote"), occurrence: readInteger(passage, "occurrence") };
+  return { entry: readString(passage, "entry"), quote: readString(passage, "quote"), occurrence: readInteger(passage, "occurrence") };
 }

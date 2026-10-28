@@ -148,7 +148,7 @@ export async function startKeepMemory(start: KeepMemoryStart): Promise<ThreadOve
       kind: "step",
       stepKey: firstStep,
       clientRequestId: `${start.requestKey}-keep`,
-      inputValues: { [PASSAGES_INPUT]: passagesInputText(start.originThreadId, start.passages), [ORIGIN_INPUT]: originInputText(start.originThreadId) },
+      inputValues: { [PASSAGES_INPUT]: passagesInputText(start.passages), [ORIGIN_INPUT]: originInputText(start.originThreadId) },
     });
   }
   notifyThreadListChanged();
