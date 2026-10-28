@@ -9,8 +9,10 @@ Both directions, as a ratchet:
   concept in `_RUNTIME_CONCEPTS`, maps each of its values to a term of the ontology through
   the one mapping that owns it (`_PROJECTIONS`). Where the ontology has a class for exactly
   those values, the terms under that class are the mapping's terms, no more and no fewer.
-- Every `dmwp:` term has a meaning in code: a server or web app module that reads the
-  ontology names it, or it is the class or the super-term of a term that is named.
+- Every `dmwp:` term has a meaning in code: server or web app code names it through
+  `DMWP.term("X")`, `processTerm("X")` or the namespace, a mapping in `_PROJECTIONS` gives it
+  to a value, or it is the class or the super-term of such a term. A quoted word alone is no
+  meaning (DR-B-09).
 
 Today's gaps are in `process_model_terms_baseline.toml`, each with a reason. A listed concept
 may not gain a value, and an entry that is closed or gone must be removed, so the list only
@@ -108,11 +110,9 @@ _CODE_ROOTS: Final = ("server/src/dmw", "frontend/src")
 _CODE_SUFFIXES: Final = frozenset({".py", ".ts", ".tsx"})
 _SKIPPED_FOLDERS: Final = frozenset({"node_modules", "__pycache__", "generated", "upgrades"})
 """The generated vocabulary lists every term, and the first-start upgrade holds old names."""
-_READS_THE_ONTOLOGY: Final = re.compile(
-    r"\b(?:DMWP|PROCESS_NAMESPACE|processTerm|processVocabulary)\b"
-)
 _NAMED_TERM: Final = re.compile(
-    r"""["'`]([A-Za-z][A-Za-z0-9]*)["'`]|PROCESS_NAMESPACE\}([A-Za-z][A-Za-z0-9]*)"""
+    r"""\b(?:DMWP\.term|processTerm)\(\s*["'`]([A-Za-z][A-Za-z0-9]*)["'`]"""
+    r"""|PROCESS_NAMESPACE\}([A-Za-z][A-Za-z0-9]*)"""
 )
 
 
@@ -337,7 +337,7 @@ def test_every_term_has_a_meaning_in_code() -> None:
 
 
 def _named_in_code() -> Iterator[str]:
-    """Names quoted in the modules that read the ontology, or put after its namespace."""
+    """Names code passes to `DMWP.term` or `processTerm`, or puts after the namespace."""
     for root in _CODE_ROOTS:
         for path in sorted((REPOSITORY / root).rglob("*")):
             if (
@@ -347,6 +347,5 @@ def _named_in_code() -> Iterator[str]:
             ):
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
-            if _READS_THE_ONTOLOGY.search(text):
-                for match in _NAMED_TERM.finditer(text):
-                    yield match.group(1) or match.group(2)
+            for match in _NAMED_TERM.finditer(text):
+                yield match.group(1) or match.group(2)

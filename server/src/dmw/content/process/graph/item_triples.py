@@ -274,11 +274,11 @@ def _item_state(
 
 
 def _pin(
-    triples: VersionTriples, subject: Iri, predicate: str, text: str, iris: InstanceIris
+    triples: VersionTriples, subject: Iri, predicate: Iri, text: str, iris: InstanceIris
 ) -> None:
     reference = VersionRef.parse(text)
     target = iris.item_version(reference)
-    triples.add(subject, DMWP.term(predicate), target)
+    triples.add(subject, predicate, target)
     triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
@@ -307,7 +307,7 @@ def _workflow(
         triples.add(step_use, DMWP.term("stepRole"), STEP_ROLES[use.role])
         if isinstance(use, StepUse):
             triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
-            _pin(triples, step_use, "usesDefinition", use.step, iris)
+            _pin(triples, step_use, DMWP.term("usesDefinition"), use.step, iris)
             for slot, binding in sorted(use.input_bindings.items()):
                 sink = _parameter(triples, step_use.child("inputs", slot), slot)
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
@@ -318,7 +318,7 @@ def _workflow(
                 _data_link(triples, sink.child("link"), source, sink, binding.part)
                 triples.add(source, P_PLAN["isOutputVarOf"], producer)
         else:
-            _pin(triples, step_use, "usesDefinition", use.workflow, iris)
+            _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
         triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
@@ -377,12 +377,12 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
             _parameter(triples, parameter, name, required=slot.required)
     match definition:
         case AgentStepDefinition():
-            _pin(triples, subject, "usesPrompt", definition.prompt, iris)
+            _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
             triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
             for use in definition.skills:
-                _pin(triples, subject, "usesSkill", use.skill, iris)
+                _pin(triples, subject, DMWP.term("usesSkill"), use.skill, iris)
             for tool in definition.tools.item_tools:
-                _pin(triples, subject, "usesTool", tool, iris)
+                _pin(triples, subject, DMWP.term("usesTool"), tool, iris)
             selector_bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
@@ -391,7 +391,7 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
         case TalkStepDefinition():
-            _pin(triples, subject, "usesPrompt", definition.prompt, iris)
+            _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
 
 
 def _human_step(
@@ -413,7 +413,7 @@ def _human_step(
         # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
         triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
     if isinstance(response, ReviewOutputResponse) and response.talk is not None:
-        _pin(triples, subject, "offersTalk", response.talk, iris)
+        _pin(triples, subject, DMWP.term("offersTalk"), response.talk, iris)
 
 
 def _tool_step(
@@ -423,7 +423,7 @@ def _tool_step(
     if isinstance(reference, BuiltinToolRef):
         triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
     else:
-        _pin(triples, subject, "usesTool", definition.tool, iris)
+        _pin(triples, subject, DMWP.term("usesTool"), definition.tool, iris)
     selector_bindings(triples, subject, definition.inputs, iris)
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
@@ -469,7 +469,7 @@ def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: Ins
     for bundled in skill.files:
         match bundled:
             case BundledTool():
-                _pin(triples, subject, "usesTool", bundled.tool, iris)
+                _pin(triples, subject, DMWP.term("usesTool"), bundled.tool, iris)
             case BundledArtifact():
                 binding = subject.child("bindings", quote(bundled.path, safe=""))
                 triples.types(binding, DMWP.term("Binding"))
