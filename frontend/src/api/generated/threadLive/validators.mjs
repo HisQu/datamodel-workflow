@@ -17804,7 +17804,7 @@ function validate123(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate123.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema170 = { "enum": ["started", "skipped", "left", "resumed", "completed"], "title": "WorkflowEventKind", "type": "string" };
+var schema170 = { "enum": ["started", "skipped", "left", "resumed", "completed", "run_to"], "title": "WorkflowEventKind", "type": "string" };
 function validate126(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -17838,7 +17838,7 @@ function validate126(data, { instancePath = "", parentData, parentDataProperty, 
               validate126.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed")) {
+            if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed" || data0 === "run_to")) {
               validate126.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/enum", keyword: "enum", params: { allowedValues: schema170.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -19519,7 +19519,7 @@ function validate21(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate21.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema181 = { "additionalProperties": false, "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "host": { "title": "Host", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/OpenTurnState" }, { "type": "null" }] }, "state": { "$ref": "#/$defs/ThreadState" }, "thread_id": { "title": "Thread Id", "type": "string" }, "type": { "const": "thread_state", "title": "Type", "type": "string" }, "workflow_progress": { "additionalProperties": { "$ref": "#/$defs/StepProgressState" }, "title": "Workflow Progress", "type": "object" } }, "required": ["type", "thread_id", "state", "host", "attached_connector", "connector_online", "open_turn", "workflow_progress", "last_entry_number"], "title": "ThreadStateMessage", "type": "object" };
+var schema181 = { "additionalProperties": false, "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "host": { "title": "Host", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/OpenTurnState" }, { "type": "null" }] }, "state": { "$ref": "#/$defs/ThreadState" }, "thread_id": { "title": "Thread Id", "type": "string" }, "type": { "const": "thread_state", "title": "Type", "type": "string" }, "workflow_progress": { "additionalProperties": { "$ref": "#/$defs/StepProgressState" }, "title": "Workflow Progress", "type": "object" }, "workflow_run_to": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "The step the host runs the Workflow to (F100), until it is done or skipped.", "title": "Workflow Run To" } }, "required": ["type", "thread_id", "state", "host", "attached_connector", "connector_online", "open_turn", "workflow_progress", "last_entry_number"], "title": "ThreadStateMessage", "type": "object" };
 var schema185 = { "enum": ["saved", "live", "closed"], "title": "ThreadState", "type": "string" };
 var schema186 = { "enum": ["not_due", "due", "in_progress", "done", "failed", "skipped"], "title": "StepProgressState", "type": "string" };
 var schema183 = { "description": `What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
@@ -19977,6 +19977,61 @@ function validate138(data, { instancePath = "", parentData, parentDataProperty, 
                             var valid0 = _errs26 === errors;
                           } else {
                             var valid0 = true;
+                          }
+                          if (valid0) {
+                            if (data.workflow_run_to !== void 0) {
+                              let data10 = data.workflow_run_to;
+                              const _errs32 = errors;
+                              const _errs33 = errors;
+                              let valid6 = false;
+                              const _errs34 = errors;
+                              if (typeof data10 !== "string") {
+                                const err5 = { instancePath: instancePath + "/workflow_run_to", schemaPath: "#/properties/workflow_run_to/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err5];
+                                } else {
+                                  vErrors.push(err5);
+                                }
+                                errors++;
+                              }
+                              var _valid2 = _errs34 === errors;
+                              valid6 = valid6 || _valid2;
+                              const _errs36 = errors;
+                              if (data10 !== null) {
+                                const err6 = { instancePath: instancePath + "/workflow_run_to", schemaPath: "#/properties/workflow_run_to/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err6];
+                                } else {
+                                  vErrors.push(err6);
+                                }
+                                errors++;
+                              }
+                              var _valid2 = _errs36 === errors;
+                              valid6 = valid6 || _valid2;
+                              if (!valid6) {
+                                const err7 = { instancePath: instancePath + "/workflow_run_to", schemaPath: "#/properties/workflow_run_to/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err7];
+                                } else {
+                                  vErrors.push(err7);
+                                }
+                                errors++;
+                                validate138.errors = vErrors;
+                                return false;
+                              } else {
+                                errors = _errs33;
+                                if (vErrors !== null) {
+                                  if (_errs33) {
+                                    vErrors.length = _errs33;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
+                              }
+                              var valid0 = _errs32 === errors;
+                            } else {
+                              var valid0 = true;
+                            }
                           }
                         }
                       }

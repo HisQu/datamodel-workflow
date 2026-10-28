@@ -14597,6 +14597,8 @@ export interface components {
             workflow_progress: {
                 [key: string]: components["schemas"]["StepProgressState"];
             };
+            /** Workflow Run To */
+            workflow_run_to?: string | null;
         };
         /**
          * ThreadEntry
@@ -16098,7 +16100,7 @@ export interface components {
              * Event
              * @enum {string}
              */
-            event: "skipped" | "left" | "resumed" | "started";
+            event: "skipped" | "left" | "resumed" | "started" | "run_to";
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
             /** Step Key */
@@ -16160,7 +16162,7 @@ export interface components {
          * WorkflowEventKind
          * @enum {string}
          */
-        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed";
+        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
         /** WorkflowEventPayload */
         WorkflowEventPayload: {
             event: components["schemas"]["WorkflowEventKind"];

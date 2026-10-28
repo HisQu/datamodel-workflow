@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
@@ -237,6 +238,8 @@ class Hosting:
             case WorkflowEventKind.LEFT | WorkflowEventKind.RESUMED:
                 if view.workflow is None:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")
+            case WorkflowEventKind.RUN_TO:
+                _require_run_target(view, step_key)
             case WorkflowEventKind.STARTED:
                 if view.workflow is not None or workflow is None:
                     raise DmwError(
@@ -259,7 +262,11 @@ class Hosting:
                 payload=WorkflowEventPayload(
                     kind="workflow_event",
                     event=event,
-                    step_key=step_key if event is WorkflowEventKind.SKIPPED else None,
+                    step_key=(
+                        step_key
+                        if event in {WorkflowEventKind.SKIPPED, WorkflowEventKind.RUN_TO}
+                        else None
+                    ),
                     workflow=(
                         str(workflow) if event is WorkflowEventKind.STARTED and workflow else None
                     ),
@@ -345,3 +352,28 @@ class Hosting:
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
         await self._context.runner.advance(thread_id)
         return await self._context.runner.load(thread_id)
+
+
+_RUN_TARGET_STATES = frozenset({StepProgressState.NOT_DUE, StepProgressState.DUE})
+
+
+def _require_run_target(view: PathView, step_key: str | None) -> None:
+    """A run to a step (F100) needs an active Workflow and a step of it that has not run yet;
+    no step stops the run."""
+    if view.workflow is None or not view.workflow_active:
+        raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no active Workflow.")
+    if step_key is None:
+        return
+    progress = view.step_progress.get(step_key)
+    if progress is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The Thread's Workflow has no step with this key.",
+            details={"resource_kind": "step", "step_key": step_key},
+        )
+    if progress.state not in _RUN_TARGET_STATES:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "The Workflow runs only to a step that has not run yet.",
+            details={"state_machine": "step_progress", "step_key": step_key},
+        )

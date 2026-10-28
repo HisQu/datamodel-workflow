@@ -121,6 +121,8 @@ class FoldHeader:
     open_turn: OpenTurn | None = None
     open_human_step: OpenHumanStep | None = None
     last_turn_outcome: TurnOutcome | None = None
+    run_to: str | None = None
+    """The step the host runs the Workflow to (`run_to`), until it settles."""
 
 
 def output_value_kind(structured: StructuredOutput) -> ValueKind:

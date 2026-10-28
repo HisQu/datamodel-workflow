@@ -755,7 +755,7 @@ export type PreviousEntry = number;
 export type Kind21 = "title_changed";
 export type PreviousEntry1 = number;
 export type Title4 = string;
-export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
+export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
 export type Kind22 = "workflow_event";
 export type StepKey5 = string | null;
 export type Workflow4 = string | null;
@@ -823,6 +823,10 @@ export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
+/**
+ * The step the host runs the Workflow to (F100), until it is done or skipped.
+ */
+export type WorkflowRunTo = string | null;
 export type Kind28 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
@@ -1907,6 +1911,7 @@ export interface ThreadStateMessage {
   thread_id: ThreadId4;
   type: Type2;
   workflow_progress: WorkflowProgress;
+  workflow_run_to?: WorkflowRunTo;
 }
 export interface OpenTurnState {
   executor: TurnExecutor;

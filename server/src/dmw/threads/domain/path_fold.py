@@ -30,6 +30,7 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.human_answers import answer_outputs
 from dmw.threads.domain.lifecycles import (
     StepProgressEvent,
+    StepProgressState,
     ThreadEvent,
     ThreadState,
 )
@@ -68,6 +69,9 @@ from dmw.threads.protocol.turns import (
 if TYPE_CHECKING:
     from dmw.threads.domain.entries import KeptInputChange, ThreadEntry
     from dmw.threads.domain.path_types import WorkflowOutline
+
+
+_RUN_TO_SPENT = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
 
 
 @dataclass(slots=True)
@@ -164,7 +168,7 @@ class _Fold:
                 self.latest_outcome = payload
             case _:
                 pass
-        self.header.last_number = entry.number
+        self._entry_applied(entry.number)
 
     # ------------------------------------------------------------ per kind
 
@@ -217,6 +221,7 @@ class _Fold:
         header.bindings = payload.bindings
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
+        header.run_to = None  # a branch starts nothing by itself
         if not same_workflow:
             header.start_values = MappingProxyType({})
         if payload.retained_steps is not None:
@@ -428,6 +433,9 @@ class _Fold:
                 self.progress.settled(payload.step_key, StepProgressEvent.SKIP, own=own)
             case WorkflowEventKind.LEFT:
                 header.workflow_active = False
+                header.run_to = None
+            case WorkflowEventKind.RUN_TO:
+                header.run_to = payload.step_key
             case WorkflowEventKind.RESUMED:
                 header.workflow_active = True
             case WorkflowEventKind.COMPLETED:
@@ -436,10 +444,21 @@ class _Fold:
                 header.workflow = payload.workflow
                 header.workflow_active = True
                 header.start_values = MappingProxyType({})
+                header.run_to = None
                 self.progress.reset(payload.workflow)
                 self.progress.start(own=own)
             case _:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A workflow event lacks its step key.")
+
+    def _entry_applied(self, number: int) -> None:
+        """The entry is the last one read. A run to a step ends once that step is done or
+        skipped (F100): a later rerun of an earlier step reopens it, but doesn't start the
+        run again."""
+        header = self.header
+        header.last_number = number
+        target = self.progress.steps.get(header.run_to) if header.run_to is not None else None
+        if target is not None and target.state in _RUN_TO_SPENT:
+            header.run_to = None
 
     def _superseded(self, request_entry: int) -> None:
         """The rerun withdraws the waiting request: the step is not due until the rerun
@@ -486,4 +505,5 @@ class _Fold:
             latest_outcome=self.latest_outcome,
             sent_back_comments=MappingProxyType(dict(self.sent_back)),
             open_called_runs=MappingProxyType(dict(self.called_runs)),
+            run_to=header.run_to,
         )

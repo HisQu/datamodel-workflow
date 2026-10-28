@@ -21,6 +21,10 @@ the new turn is `fresh`.
 A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
 step, with no messages handed over. A built-in tool runs on the server and needs no
 connector; an item tool runs on the host's connector and waits for it.
+
+While the host runs the Workflow to a step (`run_to`, F100), every step up to it starts by
+itself, also one that starts on request or became due outside this Thread's progress; a
+person's step still asks its person, and a failed step still waits to be tried again.
 """
 
 from __future__ import annotations
@@ -116,6 +120,17 @@ def decide(
     return NOTHING
 
 
+def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
+    """The host runs the Workflow to `target` (F100), and `key` is at or before it."""
+    keys = outline.keys
+    return (
+        target is not None
+        and key in keys
+        and target in keys
+        and keys.index(key) <= keys.index(target)
+    )
+
+
 def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
     view: PathView, outline: WorkflowOutline, host_messages: tuple[UncoveredMessage, ...]
 ) -> Decision | None:
@@ -139,7 +154,8 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
         if progress.state is not StepProgressState.DUE:
             continue
         candidate = step_candidate(step.key)
-        if not progress.automatic_eligible or candidate in view.blocked_candidates:
+        run_to = _runs_to(outline, view.run_to, step.key)
+        if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None
         if not step.asks_person <= at_step(view.start_values, step.key).keys():
             return None  # a person gives an input first, then runs it (F33, point 8)
@@ -147,12 +163,13 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             if view.open_human_step is not None:
                 return None
             return RequestHumanStep(step_key=step.key, candidate=candidate)
+        starts = step.start is StepStart.AUTOMATIC or run_to
         if step.kind == "tool":
             connector_ready = step.runs_on_server or view.attached_connector is not None
-            if step.start is StepStart.AUTOMATIC and connector_ready:
+            if starts and connector_ready:
                 return RequestToolTurn(step_key=step.key, candidate=candidate)
             return None
-        if step.start is StepStart.AUTOMATIC and view.attached_connector is not None:
+        if starts and view.attached_connector is not None:
             return RequestAgentTurn(
                 turn_kind=TurnKind.STEP,
                 step_key=step.key,

@@ -25,6 +25,8 @@ export interface ThreadStatusFacts {
 /** The facts a Thread's page holds, with its Workflow progress per step key. */
 export interface ThreadPageFacts extends ThreadStatusFacts {
   readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
+  /** The step the host runs the Workflow to (F100); `null` when no run to a step goes on. */
+  readonly workflowRunTo: string | null;
 }
 
 /**
@@ -62,6 +64,7 @@ export function threadStatusFacts(
     lastTurnFailed: lastTurnFailed(entries),
     stepFailed: Object.values(workflowProgress).includes("failed"),
     workflowProgress,
+    workflowRunTo: liveState === null ? overview.workflowRunTo : (liveState.workflow_run_to ?? null),
   };
 }
 

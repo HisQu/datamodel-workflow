@@ -110,6 +110,8 @@ class ThreadStateMessage(LiveModel):
     open_turn: OpenTurnState | None
     workflow_progress: dict[str, StepProgressState]
     last_entry_number: int
+    workflow_run_to: str | None = None
+    """The step the host runs the Workflow to (F100), until it is done or skipped."""
 
 
 class TurnProgressMessage(LiveModel):

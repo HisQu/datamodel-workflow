@@ -172,6 +172,9 @@ class PathView:
     again since (threads.md, As built: fork continuation and reruns)."""
     latest_outcome: OutcomeNoticePayload | None = None
     """The latest outcome of a change set the Thread proposed or reviews (ADR-0026-D4)."""
+    run_to: str | None = None
+    """The step the host runs the Workflow to (F100): until it is done or skipped, the steps
+    up to it start by themselves, also those that start on request."""
     sent_back_comments: Mapping[str, UncoveredMessage] = field(
         default_factory=lambda: MappingProxyType({})
     )
