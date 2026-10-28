@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.resolution import RouteCapabilities
     from dmw.threads.capabilities.route_check import CapabilityChecker
+    from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -133,31 +134,72 @@ class RouteOptions:
             workspace_file_steps=workspace_file_steps,
         )
 
-    async def automatic_route(
-        self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
-    ) -> TurnRoute | None:
-        """`automatic_route` of the routes `actor`'s connector offers the Thread."""
-        return automatic_route(await self.for_thread(thread_id, connector_id, actor))
+    async def automatic_settings(
+        self,
+        thread_id: ThreadId,
+        connector_id: ConnectorId,
+        actor: UserId,
+        settings: ThreadSettings,
+    ) -> ThreadSettings | None:
+        """The Thread's settings with `automatic_route` of the routes `actor`'s connector
+        offers it; `None` when the host chooses."""
+        only_defaults = bool(settings.reply_tools.dmw) and set(settings.reply_tools.dmw) <= set(
+            self._context.policy.default_reply_tools
+        )
+        listing = await self.for_thread(thread_id, connector_id, actor)
+        chosen = automatic_route(listing, only_default_reply_tools=only_defaults)
+        if chosen is None:
+            return None
+        route, drops_tools = chosen
+        reply_tools = settings.reply_tools.model_copy(update={"dmw": []}) if drops_tools else None
+        return settings.model_copy(
+            update={"route": route} | ({} if reply_tools is None else {"reply_tools": reply_tools})
+        )
 
 
-def automatic_route(listing: RouteOptionListing) -> TurnRoute | None:
+def automatic_route(
+    listing: RouteOptionListing, *, only_default_reply_tools: bool
+) -> tuple[TurnRoute, bool] | None:
     """The route a Thread goes live on when its host chose none (F55): the connector's only
     ready route that runs every turn, as an agent with its own default model or an API
-    route that lists one model. With several, or none, the host chooses."""
+    route that lists one model; and whether the default memory tools come off its reply
+    turns. As the hosting form decides: when the reply tools are only the defaults, a route
+    without tools still fits, and they come off (memory.md MEM-3). With several ready
+    routes, or none, the host chooses."""
     models_per_api_route = Counter(
         option.route.route_id for option in listing.options if option.route.kind == "api_key"
     )
+
+    def reply_tools_gap(fit: TurnFit, evaluation: RequirementEvaluation) -> bool:
+        return fit.step_key is None and evaluation.capability == "tools"
+
+    def fits(option: RouteOption) -> bool:
+        return option.capabilities.available and not any(
+            evaluation.blocks
+            and not (only_default_reply_tools and reply_tools_gap(fit, evaluation))
+            for fit in option.fits
+            for evaluation in fit.evaluations
+        )
+
     ready = [
-        option.route
+        option
         for option in listing.options
-        if option.runs_every_turn
+        if fits(option)
         and (
             option.route.model_id is None
             if option.route.kind == "agent"
             else models_per_api_route[option.route.route_id] == 1
         )
     ]
-    return ready[0] if len(ready) == 1 else None
+    if len(ready) != 1:
+        return None
+    (option,) = ready
+    drops_tools = only_default_reply_tools and any(
+        reply_tools_gap(fit, evaluation) and not evaluation.met
+        for fit in option.fits
+        for evaluation in fit.evaluations
+    )
+    return option.route, drops_tools
 
 
 def _default_route_requirements(

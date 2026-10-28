@@ -41,7 +41,6 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
-    from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -49,18 +48,20 @@ if TYPE_CHECKING:
 
 @final
 class Hosting:
-    __slots__ = ("_automatic_route", "_context", "_starts")
+    __slots__ = ("_automatic_settings", "_context", "_starts")
 
     def __init__(
         self,
         context: ServiceContext,
         starts: ThreadStarts,
-        automatic_route: Callable[[ThreadId, ConnectorId, UserId], Awaitable[TurnRoute | None]],
+        automatic_settings: Callable[
+            [ThreadId, ConnectorId, UserId, ThreadSettings], Awaitable[ThreadSettings | None]
+        ],
     ) -> None:
         self._context = context
         self._starts = starts
-        self._automatic_route = automatic_route
-        """The route options' `automatic_route`, handed in by the module (a sibling layer)."""
+        self._automatic_settings = automatic_settings
+        """The route options' `automatic_settings`, handed in by the module (a sibling layer)."""
 
     async def attach(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
@@ -84,12 +85,14 @@ class Hosting:
             )
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
         if loaded.view.settings.route is None:
-            route = await self._automatic_route(thread_id, connector_id, actor)
-            if route is not None:
+            settings = await self._automatic_settings(
+                thread_id, connector_id, actor, loaded.view.settings
+            )
+            if settings is not None:
                 await self.change_settings(
                     thread_id,
                     expected_last_entry=loaded.view.last_number,
-                    settings=loaded.view.settings.model_copy(update={"route": route}),
+                    settings=settings,
                     bindings=loaded.view.bindings,
                     actor=actor,
                 )

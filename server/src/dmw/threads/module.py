@@ -326,7 +326,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     )
     starts = ThreadStarts(context)
     hosting = Hosting(
-        context, starts, (options := RouteOptions(context, capabilities)).automatic_route
+        context, starts, (options := RouteOptions(context, capabilities)).automatic_settings
     )
     hub = ConnectorHub(
         policy=HubPolicy(
