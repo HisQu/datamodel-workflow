@@ -6,6 +6,7 @@ the page it reads once on the disposable test MongoDB."""
 from __future__ import annotations
 
 import uuid
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
 from types import SimpleNamespace
@@ -33,7 +34,7 @@ from tests.content.mongo_support import mongo_test_connection, mongo_test_settin
 from tests.threads.services.thread_actions.placement_support import NOW, placement_runner
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import AsyncIterator, Sequence
     from datetime import datetime
     from pathlib import Path
 
@@ -142,12 +143,22 @@ class _SweepStorage:
         self.saved.append((user_id, placement.thread_id, placement.state))
 
 
+def _view(
+    *, open_turn: object = None, open_human_step: object = None, last_number: int = 1
+) -> SimpleNamespace:
+    """The folded log as auto-settle reads it."""
+    return SimpleNamespace(
+        open_turn=open_turn, open_human_step=open_human_step, last_number=last_number
+    )
+
+
 def _sweep(
     memory: _SweepStorage,
     people: Sequence[UserId],
     *,
     view: object = None,
     last_entry_at: datetime = OLD,
+    runner: object = None,
 ) -> ThreadPlacements:
     async def publish(event: object) -> None:
         del event
@@ -164,8 +175,8 @@ def _sweep(
             of_threads=memory.of_threads, find=memory.find, save=memory.save
         ),
     )
-    folded = view if view is not None else SimpleNamespace(open_turn=None, open_human_step=None)
-    runner = placement_runner(folded, last_entry_at=last_entry_at)
+    folded = view if view is not None else _view()
+    runner = runner if runner is not None else placement_runner(folded, last_entry_at=last_entry_at)
     context = cast(
         "ServiceContext", SimpleNamespace(storage=storage, now=lambda: NOW, runner=runner)
     )
@@ -217,8 +228,8 @@ async def test_a_change_made_after_the_page_was_read_keeps_the_thread_where_it_i
         await _sweep(memory, [person]).settle_inactive()
         assert memory.saved == [], name
 
-    turn = SimpleNamespace(open_turn=object(), open_human_step=None)
-    asked = SimpleNamespace(open_turn=None, open_human_step=object())
+    turn = _view(open_turn=object())
+    asked = _view(open_human_step=object())
     for name, view in (("working", turn), ("asks for input", asked)):
         memory = _SweepStorage(quiet=[_record(thread)])
         await _sweep(memory, [person], view=view).settle_inactive()
@@ -227,6 +238,33 @@ async def test_a_change_made_after_the_page_was_read_keeps_the_thread_where_it_i
     memory = _SweepStorage(quiet=[_record(thread)])
     await _sweep(memory, [person], last_entry_at=NOW).settle_inactive()
     assert memory.saved == [], "a new entry since the page was read"
+
+
+@pytest.mark.asyncio
+async def test_a_message_appended_while_it_settles_puts_the_thread_back() -> None:
+    """Sol round 1, S1: a person's message is appended without the Thread's lock, between the
+    settle's read of the log and its write. The log read again after the write shows it, so
+    the person's placement is put back as it was."""
+    person, thread = UserId.generate(), ThreadId.generate()
+    loads = iter((_view(last_number=1), _view(last_number=2)))
+
+    @asynccontextmanager
+    async def held(thread_id: ThreadId) -> AsyncIterator[None]:
+        del thread_id
+        yield
+
+    async def load(thread_id: ThreadId) -> object:
+        del thread_id
+        return SimpleNamespace(view=next(loads), path=(SimpleNamespace(at=OLD),))
+
+    runner = SimpleNamespace(locks=SimpleNamespace(held=held), load=load)
+    memory = _SweepStorage(quiet=[_record(thread)])
+    await _sweep(memory, [person], runner=runner).settle_inactive()
+
+    assert memory.saved == [
+        (person, thread, PlacementState.SETTLED),
+        (person, thread, PlacementState.ACTIVE),
+    ]
 
 
 @pytest.mark.asyncio

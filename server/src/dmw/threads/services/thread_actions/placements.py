@@ -199,7 +199,9 @@ class ThreadPlacements:
         """Auto-settle, decided when it writes (BA12-01): under the Thread's lock, the one the
         person's own placements are written under, from the folded log and the placement as
         they are now. A pin, snooze or return made since the page was read, or new work,
-        keeps the Thread where it is."""
+        keeps the Thread where it is. Entries are appended outside the lock (a person's
+        message), so the log is read again after the write: one appended meanwhile puts the
+        placement back (Sol round 1, S1); one appended later is activity after the settle."""
         runner = self._context.runner
         repository = self._context.storage.placements
         async with runner.locks.held(thread.thread_id):
@@ -216,6 +218,9 @@ class ThreadPlacements:
                 current, PlacementEvent.AUTO_SETTLE, now=self._context.now(), snoozed_until=None
             )
             await repository.save(user_id, thread.project_id, placement)
+            if (await runner.load(thread.thread_id)).view.last_number != loaded.view.last_number:
+                await repository.save(user_id, thread.project_id, current)
+                return
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )

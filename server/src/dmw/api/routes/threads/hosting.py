@@ -19,7 +19,6 @@ from dmw.api.routes.threads.bodies import (
     AcceptHostOfferBody,
     ApproveHostRequestBody,
     AttachBody,
-    AutomaticHostBody,
     ChangeSettingsBody,
     ForkOfferRequestBody,
     HostOfferBody,
@@ -31,7 +30,7 @@ from dmw.api.routes.threads.bodies import (
     WorkflowActionBody,
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
-from dmw.api.routes.threads.route_option_bodies import RouteOptionsBody
+from dmw.api.routes.threads.route_option_bodies import AutomaticHostBody, RouteOptionsBody
 from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, WorkflowEventKind

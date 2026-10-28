@@ -96,6 +96,25 @@ async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_ne
     assert await world.threads.storage.last_hosts.find(UserId.generate()) is None
 
 
+async def test_of_two_last_hosts_recorded_at_once_the_later_one_stays(world: World) -> None:
+    """Sol round 1, S3: the later entry's last host stays, whichever write lands last."""
+    office = LastHost(
+        connector_id=world.connector_id,
+        route=AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
+        permission_profile="locked",
+    )
+    laptop = LastHost(
+        connector_id=ConnectorId.generate(), route=office.route, permission_profile="reviewed"
+    )
+    now = world.clock.now()
+    last_hosts = world.threads.storage.last_hosts
+    await last_hosts.save(world.host, laptop, at=now)
+    await last_hosts.save(world.host, office, at=now - timedelta(seconds=1))
+    assert await last_hosts.find(world.host) == laptop
+    await last_hosts.save(world.host, office, at=now + timedelta(seconds=1))
+    assert await last_hosts.find(world.host) == office
+
+
 def _key(offer: StoredHostOffer) -> HostOfferId:
     return HostOfferId(offer.offer_id)
 

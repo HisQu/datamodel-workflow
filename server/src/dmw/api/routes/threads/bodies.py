@@ -16,7 +16,6 @@ from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
     AgentSetupKind,
-    AutomaticHost,
     ForkPreview,
     ForkRequest,
     HostOfferState,
@@ -40,7 +39,6 @@ from dmw.threads import (
     TurnExecutor,
     TurnKind,
     TurnRecord,
-    TurnRoute,
     TurnState,
     WorkflowEventKind,
 )
@@ -296,24 +294,6 @@ class HostRequestBody(_Body):
 
     connector_id: str
     settings: ThreadSettings | None = None
-
-
-class AutomaticHostBody(_Body):
-    """Where the Thread would run for you without asking (F55), as the server decides it
-    alone (BA12-02): your online connector and its route, and the Thread's settings with
-    that choice; `settings` is left out when the choice changes none."""
-
-    connector_id: str
-    route: TurnRoute
-    settings: ThreadSettings | None
-
-    @classmethod
-    def of(cls, host: AutomaticHost) -> Self:
-        return cls(
-            connector_id=str(host.connector_id),
-            route=host.route,
-            settings=host.settings if host.changes_settings else None,
-        )
 
 
 class ApproveHostRequestBody(_Body):

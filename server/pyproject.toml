@@ -375,7 +375,7 @@ ignore_imports = [
     "dmw.content.services.module -> dmw.kernel.persistence.ports",
     "dmw.data.module -> dmw.kernel.persistence.ports",
     "dmw.data.knowledge.module -> dmw.kernel.persistence.ports",
-    "dmw.threads.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.module.composition -> dmw.kernel.persistence.ports",
     "dmw.threads.server_keys.module -> dmw.kernel.persistence.ports",
     "dmw.threads.batches -> dmw.kernel.persistence.ports",
     "dmw.threads.memories -> dmw.kernel.persistence.ports",

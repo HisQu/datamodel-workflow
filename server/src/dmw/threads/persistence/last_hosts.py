@@ -2,7 +2,7 @@
 person, so the automatic host is decided on the server for every browser alike (BA12-02).
 
 Written from the Thread log (`LastHostRecorder`): the connector the Thread went live on, its
-route and its permission profile. Writes set the whole record, so the last one wins.
+route and its permission profile. A write sets the whole record, and only over an older one.
 """
 
 from __future__ import annotations
@@ -77,8 +77,10 @@ class LastHostRepository:
         )
         document = stored.to_document()
         fields = {name: value for name, value in document.items() if name != "_id"}
-        if await self._collection.update_one({"_id": user_id.value}, {"$set": fields}):
+        # Only an older record is replaced: of two entries recorded at once, the later one
+        # stays, whichever write lands last (Sol round 1, S3).
+        older = {"_id": user_id.value, "at": {"$lt": at}}
+        if await self._collection.update_one(older, {"$set": fields}):
             return
         if await self._collection.insert_one(document) is InsertOutcome.DUPLICATE_KEY:
-            # Written by another entry in between: this one is the later write.
-            await self._collection.update_one({"_id": user_id.value}, {"$set": fields})
+            await self._collection.update_one(older, {"$set": fields})

@@ -1,0 +1,132 @@
+"""`ThreadsModule`: everything other code may ask of module C, as `build_threads_module`
+(`composition.py`) wires it."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.threads.domain.lifecycles import TurnState
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
+from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.services.turns.turn_results import turn_finished_key
+
+if TYPE_CHECKING:
+    from dmw.kernel.config import ThreadsSettings
+    from dmw.threads.batches import BatchRuns
+    from dmw.threads.connector_hub.hub import ConnectorHub
+    from dmw.threads.connector_hub.maintenance import HubMaintenance
+    from dmw.threads.frozen_scopes.service import SourceInputs
+    from dmw.threads.knowledge_recording.service import KnowledgeHandoff
+    from dmw.threads.live.hub import LiveHub
+    from dmw.threads.memories import ThreadMemories
+    from dmw.threads.memories.services.memory_threads import MemoryThreads
+    from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.ports import ToolUploadTokens
+    from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+    from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
+    from dmw.threads.services.thread_actions.conversation import Conversation
+    from dmw.threads.services.thread_actions.imports import ThreadImports
+    from dmw.threads.services.thread_actions.offers import Offers
+    from dmw.threads.services.thread_actions.placements import ThreadPlacements
+    from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
+    from dmw.threads.services.thread_actions.source_updates import SourceUpdates
+    from dmw.threads.services.thread_actions.thread_control import Hosting
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHosting
+    from dmw.threads.services.thread_reads.reads import ThreadReads
+    from dmw.threads.services.thread_reads.route_options import RouteOptions
+    from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
+    from dmw.threads.services.turns.presence import ConnectorPresence
+    from dmw.threads.services.turns.runner import Runner
+    from dmw.threads.services.turns.turn_results import TurnResults
+    from dmw.threads.workflow_saving.service import WorkflowSaving
+
+_UNFINISHED_STATES: Final = (
+    TurnState.QUEUED,
+    TurnState.DISPATCHED,
+    TurnState.RUNNING,
+    TurnState.CANCELLING,
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ThreadsModule:
+    """Everything other code may ask of Threads. Call `recover` once at startup, after
+    `ensure_storage_ready`, `maintenance.sweep` every few seconds, and `shut_down` once
+    the sweeps have stopped, before the database closes."""
+
+    settings: ThreadsSettings
+    storage: ThreadsStorage
+    starts: ThreadStarts
+    conversation: Conversation
+    hosting: Hosting
+    offers: Offers
+    reads: ThreadReads
+    placements: ThreadPlacements
+    """Where each person keeps a Thread in their list: settled or snoozed (F44)."""
+    route_options: RouteOptions
+    automatic_hosting: AutomaticHosting
+    """Where a Thread runs without asking (F55): the server's one decision (BA12-02)."""
+    tool_support: ToolSupport
+    connector_hub: ConnectorHub
+    live: LiveHub
+    presence: ConnectorPresence
+    maintenance: HubMaintenance
+    runner: Runner
+    results: TurnResults
+    tool_uploads: ToolUploads
+    source_inputs: SourceInputs
+    """Large tool outputs a connector uploads (processes.md P-7)."""
+    tool_upload_tokens: ToolUploadTokens
+    workflow_saving: WorkflowSaving
+    imports: ThreadImports
+    """Recorded Threads imported as saved example runs."""
+    knowledge_handoff: KnowledgeHandoff
+    """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
+    batches: BatchRuns
+    """One Workflow over many documents, one child Thread each (FR-WF-5)."""
+    memories: ThreadMemories
+    """Notes and verbatim passages kept at hand (memory.md)."""
+    memory_threads: MemoryThreads
+    """Each memory's own small Thread, for memories kept outside one (ADR-0031 D5)."""
+    change_set_reviews: ChangeSetReviewAnswers
+    """Curators' answers to review steps, also for the review routes (ADR-0026-D6)."""
+    review_outcomes: ReviewOutcomes
+    """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
+    source_updates: SourceUpdates
+    """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
+
+    async def ensure_storage_ready(self) -> None:
+        await self.storage.ensure_ready()
+        await self.memories.storage.ensure_ready()
+
+    async def recover(self) -> None:
+        """Complete turn records whose result entry exists, finish the built-in turns whose
+        lease ran out (the rest once it runs out, at a later sweep), then let the runner
+        decide for every open Thread: a step due before a stop is requested once (T-11)."""
+        storage = self.storage
+        await storage.ensure_ready()
+        for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
+            stored = await storage.entries.find_by_key(
+                turn.thread_id, turn_finished_key(turn.turn_id)
+            )
+            payload = stored.entry().payload if stored is not None else None
+            if stored is not None and isinstance(
+                payload, TurnFinishedPayload | ToolTurnFinishedPayload
+            ):
+                await self.results.finish_record(turn, payload.outcome, stored.number)
+        await self.runner.take_over_server_turns()
+        await self.review_outcomes.sweep()
+        for thread in await storage.threads.list_not_closed():
+            await self.review_outcomes.reconcile(thread.thread_id)
+            await self.runner.advance(thread.thread_id)
+        await self.batches.scheduler.sweep()
+
+    async def shut_down(self) -> None:
+        """Close the connector connections, then let the built-in turns being taken over and
+        the work batch rounds left in the background finish, so that none of it meets a
+        closed database."""
+        await self.connector_hub.shut_down()
+        await self.runner.recoveries.wait()
+        await self.batches.background.wait()

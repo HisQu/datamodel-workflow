@@ -1,4 +1,5 @@
-"""Response bodies of `GET /threads/{t}/route-options` (Q-63; capabilities.md CAP-3).
+"""Response bodies of `GET /threads/{t}/route-options` (Q-63; capabilities.md CAP-3) and of
+`GET /threads/{t}/automatic-host` (F55, BA12-02).
 
 Each route carries every capability DMW knows of it with the source of the value, what
 later sources say where they disagree, and per turn of the default route how each
@@ -14,6 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from dmw.threads import (
     ApiKeyRoute,
+    AutomaticHost,
     CapabilityClaim,
     CapabilitySource,
     RequirementBasis,
@@ -21,6 +23,7 @@ from dmw.threads import (
     ResolvedCapability,
     RouteOption,
     RouteOptionListing,
+    ThreadSettings,
     TurnRoute,
 )
 
@@ -175,4 +178,22 @@ class RouteOptionsBody(_Body):
                 RouteOptionBody.of(option, vocabulary, host_pays_routes)
                 for option in listing.options
             ],
+        )
+
+
+class AutomaticHostBody(_Body):
+    """Where the Thread would run for you without asking (F55), as the server decides it
+    alone (BA12-02): your online connector and its route, and the Thread's settings with
+    that choice; `settings` is left out when the choice changes none."""
+
+    connector_id: str
+    route: TurnRoute
+    settings: ThreadSettings | None
+
+    @classmethod
+    def of(cls, host: AutomaticHost) -> Self:
+        return cls(
+            connector_id=str(host.connector_id),
+            route=host.route,
+            settings=host.settings if host.changes_settings else None,
         )

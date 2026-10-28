@@ -112,8 +112,9 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const { state: optionsState, refresh: reloadOptions } = useLoad(loadOptions);
   const options = optionsState.status === "loaded" ? optionsState.value.options : null;
   const workspaceFileSteps = optionsState.status === "loaded" ? optionsState.value.workspaceFileSteps : [];
-  // The server suggests the profile (Q-81), as it decides the automatic host's (BA12-02).
-  const suggestedProfile = optionsState.status === "loaded" ? optionsState.value.suggestedPermissionProfile : current.permissionProfile;
+  // The server suggests the profile (Q-81), as it decides the automatic host's (BA12-02);
+  // until it has, or if it can't, nothing is chosen for the host.
+  const suggestedProfile = optionsState.status === "loaded" ? optionsState.value.suggestedPermissionProfile : null;
   const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
   const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
@@ -172,8 +173,9 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       )}
       <Field label={t("threads.hosting.profile")}>
         {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={profile} onChange={(event) => { setProfile(event.target.value); }}>
-            {(profiles.length === 0 ? [profile] : profiles.map((candidate) => candidate.name)).map((name) => (
+          <select {...control} className={FORM_SELECT_CLASS} value={profile ?? ""} onChange={(event) => { setProfile(event.target.value); }}>
+            {profile === null ? <option value="" /> : null}
+            {(profiles.length === 0 && profile !== null ? [profile] : profiles.map((candidate) => candidate.name)).map((name) => (
               <option key={name} value={name}>{name}</option>
             ))}
           </select>
@@ -198,9 +200,9 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
         <AppButton
           variant="primary"
           size="sm"
-          disabled={submitting || route === null || fit.kind === "lacks"}
+          disabled={submitting || route === null || profile === null || fit.kind === "lacks"}
           onClick={() => {
-            if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools, hostPaysServerKeys: hostPaysAllowed && hostPays });
+            if (route !== null && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools, hostPaysServerKeys: hostPaysAllowed && hostPays });
           }}
         >
           {submitLabel}
