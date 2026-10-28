@@ -70,13 +70,15 @@ export function patchOfTermEdit(termIri: string, edit: TermEdit): TriplePatch {
 }
 
 /**
- * The module (`VersionRef`) the edit belongs in: where the replaced statement is stored,
- * otherwise the module that declares the term.
+ * The project's own module (`VersionRef`) the edit belongs in: one of `ownModules` that stores
+ * the replaced statement, otherwise one that declares the term. `null` where only inherited
+ * modules, such as the DMW basis's, hold them: the project can't change those (D-08, H-09).
  */
-export function targetModuleOf(details: TermDetails, edit: TermEdit): string {
+export function targetModuleOf(details: TermDetails, edit: TermEdit, ownModules: ReadonlySet<string>): string | null {
   const replacedStatement =
     edit.kind === "renameLabel" ? edit.statement : edit.kind === "editDefinition" ? edit.statement : null;
-  return replacedStatement?.modules[0] ?? details.declaredIn[0] ?? details.term.module;
+  const holders = replacedStatement?.modules ?? details.declaredIn;
+  return holders.find((module) => ownModules.has(module)) ?? null;
 }
 
 function replaced(term: string, statement: TermStatement, text: string): TriplePatch {

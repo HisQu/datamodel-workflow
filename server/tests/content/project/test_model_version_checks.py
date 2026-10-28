@@ -1,5 +1,6 @@
-"""The checks of a merged model version, outside any change set (FR-MODEL-4): the Data model
-page's Checks tab. Fictional ontology and question only."""
+"""The checks of a merged model version, outside any change set (FR-MODEL-4): the status of
+the version the Data model page shows, its process graph's checks beside the model's.
+Fictional ontology and question only."""
 
 from __future__ import annotations
 
@@ -8,6 +9,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import (
+    BooleanExpectedResult,
+    CheckedGraph,
     CompetencyQuestionContent,
     CreateItem,
     ExpectedViolation,
@@ -17,9 +20,10 @@ from dmw.content.public.project import (
     ShapesContent,
     SolutionsExpectedResult,
 )
-from dmw.kernel.checks import CheckKind, CheckStatus
+from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
+from dmw.kernel.released_ontologies import released_ontology
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
@@ -65,7 +69,8 @@ async def test_a_merged_model_version_is_checked_as_a_whole_and_named_exactly(
     )
     version = await content.project_content.latest_version(project)
 
-    report = await content.project_change_sets.model_version_checks(version)
+    checks = await content.project_change_sets.model_version_checks(version)
+    report = checks.model
 
     asked = next(
         item for item in view.diff.items if item.kind is ProjectItemKind.COMPETENCY_QUESTION
@@ -77,8 +82,15 @@ async def test_a_merged_model_version_is_checked_as_a_whole_and_named_exactly(
         asked.item_id
     ]
     assert any(result.kind is CheckKind.CONSISTENCY for result in report.results)
+    # Its process graph is checked too, consistency first (F72), under IDs of its own.
+    assert [result.check_id for result in checks.process.results][:2] == [
+        "process:consistency",
+        "process:unsatisfiable_classes",
+    ]
     # A model version never changes: a second look reads the kept report, it does not run again.
-    assert await content.project_change_sets.model_version_checks(version) is report
+    again = await content.project_change_sets.model_version_checks(version)
+    assert again.model is report
+    assert again.process.results == checks.process.results
 
 
 @pytest.mark.asyncio
@@ -157,9 +169,11 @@ async def test_every_question_and_test_data_of_a_version_is_checked_by_name(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Questions."
     )
 
-    report = await content.project_change_sets.model_version_checks(
-        await content.project_content.latest_version(project)
-    )
+    report = (
+        await content.project_change_sets.model_version_checks(
+            await content.project_content.latest_version(project)
+        )
+    ).model
 
     by_title = {result.title: result for result in report.results if result.title is not None}
     assert by_title["Monks have names"].status is CheckStatus.PASSED
@@ -184,3 +198,82 @@ def _question(
         test_data=test_data,
         tags=(),
     )
+
+
+async def _question_passes(
+    content: ContentModule, module: OntologyModuleContent, ask: str, *, expected: bool
+) -> bool:
+    """Whether a model question that ASKs `ask` gives `expected` at the merged version that adds
+    `module` and the question."""
+    project = ProjectId.generate()
+    question = CompetencyQuestionContent(
+        kind="competency_question",
+        question="Does the model hold it?",
+        sparql=ask,
+        example_answer=None,
+        expected_result=BooleanExpectedResult(kind="boolean", value=expected),
+        inference=InferenceMode.NONE,
+        tags=(),
+    )
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A fictional model",
+        edits=[CreateItem(module), CreateItem(question)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."
+    )
+    version = await content.project_content.latest_version(project)
+    checks = await content.project_change_sets.model_version_checks(version)
+    (result,) = [r for r in checks.model.results if r.kind is CheckKind.COMPETENCY_QUESTION]
+    return result.status == "pass"
+
+
+@pytest.mark.asyncio
+async def test_a_process_ontology_module_is_no_part_of_the_domain_models_checks(
+    content_module: ContentModule,
+) -> None:
+    """Sol r1: a `graph: process` module extends the DMW process ontology; the model's checks
+    never see it, as the domain view doesn't (PG-3)."""
+    module = OntologyModuleContent(
+        kind="ontology_module",
+        name="Fictional process extension",
+        turtle=PREFIXES + "ex:ProcessOnly a owl:Class .\n",
+        graph=CheckedGraph.PROCESS,
+    )
+    ask = f"PREFIX ex: <{FICTIONAL_NAMESPACE}>\nASK {{ ex:ProcessOnly ?p ?o }}"
+    assert await _question_passes(content_module, module, ask, expected=False)
+
+
+TERMS_NODE: Final = "<https://w3id.org/hisqu/dmw/terms>"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "spelling",
+    [TERMS_NODE, "dmw:terms"],
+    ids=["full-iri", "prefixed"],
+)
+async def test_a_draft_of_the_dmw_terms_is_checked_without_the_shipped_release(
+    content_module: ContentModule, spelling: str
+) -> None:
+    """Sol r1 and r2, J-15 a: a project developing DMW's terms vocabulary checks its draft,
+    however its Turtle spells the ontology's node; the release the server ships would
+    otherwise restore what the draft dropped."""
+    released = released_ontology("dmw-terms").turtle.decode()
+    german = 'rdfs:label "new term"@en , "neuer Begriff"@de ;'
+    assert german in released
+    assert released.count(TERMS_NODE) > 1
+    turtle = "@prefix dmw: <https://w3id.org/hisqu/dmw/> .\n" + released.replace(
+        german, 'rdfs:label "new term"@en ;'
+    ).replace(TERMS_NODE, spelling)
+    draft = OntologyModuleContent(
+        kind="ontology_module", name="Fictional DMW terms draft", turtle=turtle
+    )
+    ask = (
+        "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n"
+        'ASK { <https://w3id.org/hisqu/dmw/terms#NewTerm> rdfs:label "neuer Begriff"@de }'
+    )
+    assert await _question_passes(content_module, draft, ask, expected=False)

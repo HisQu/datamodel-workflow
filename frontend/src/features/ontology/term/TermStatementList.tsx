@@ -13,11 +13,13 @@ interface TermStatementListProps {
   /** Offered per statement when the user may propose a change. */
   editLabel?: string | undefined;
   onEdit?: ((statement: TermStatement) => void) | undefined;
+  /** Whether the project can change this statement; all, unless said. */
+  isEditable?: ((statement: TermStatement) => boolean) | undefined;
 }
 
 /** Labels or definitions, reflowed, each with its language and, if not the usual one, the
  * property that states it, by name with the IRI on hover. */
-export default function TermStatementList({ statements, emptyText, usualPredicates, editLabel, onEdit }: TermStatementListProps) {
+export default function TermStatementList({ statements, emptyText, usualPredicates, editLabel, onEdit, isEditable }: TermStatementListProps) {
   const { t } = useTranslation();
   if (statements.length === 0) {
     return <p className="app-text-muted text-sm">{emptyText}</p>;
@@ -35,7 +37,7 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
                 {predicateKey !== undefined ? t(`ontologyViewer.predicates.${predicateKey}`) : compactIri(statement.predicate)}
               </span>
             )}
-            {onEdit !== undefined && editLabel !== undefined ? (
+            {onEdit !== undefined && editLabel !== undefined && (isEditable?.(statement) ?? true) ? (
               <AppButton
                 type="button"
                 variant="ghost"

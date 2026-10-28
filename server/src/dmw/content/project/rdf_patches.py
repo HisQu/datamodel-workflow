@@ -62,7 +62,12 @@ def patched_rdf_content(
             inference=stored.header.inference,
             graph=stored.header.graph or CheckedGraph.MODEL,
         )
-    return OntologyModuleContent(kind="ontology_module", name=stored.header.name, turtle=turtle)
+    return OntologyModuleContent(
+        kind="ontology_module",
+        name=stored.header.name,
+        turtle=turtle,
+        graph=stored.header.graph or CheckedGraph.MODEL,
+    )
 
 
 def _parsed_patch(

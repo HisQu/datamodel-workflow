@@ -92,7 +92,7 @@ from dmw.content.process.graph.dmw_vocabularies import (
     search_dmw_vocabularies,
 )
 from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
-from dmw.content.process.graph.term_words import CoreTermWords, packaged_term_words
+from dmw.content.process.graph.term_words import CoreTermWords, packaged_term_words, term_words
 from dmw.content.process.graph.vocabulary import (
     DMWP,
     PROCESS_VOCABULARY_VERSION,
@@ -225,6 +225,7 @@ from dmw.content.process.workflows import (
     WorkflowRole,
     WorkflowStep,
 )
+from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 
 __all__ = [
     "ANNOTATION_SET_SCHEMA",
@@ -336,6 +337,7 @@ __all__ = [
     "ReleasePartResponse",
     "ReleaseRequestValue",
     "ReleaseValue",
+    "ReleasedOntology",
     "RenderedSkill",
     "RequiredCapabilities",
     "ReviewMemoryResponse",
@@ -411,9 +413,11 @@ __all__ = [
     "parse_tool_reference",
     "picked_reference",
     "read_dmw_term",
+    "released_ontology",
     "search_dmw_vocabularies",
     "step_declarations",
     "step_values",
+    "term_words",
     "value_fits",
     "value_problems",
     "workflow_defaults_at",

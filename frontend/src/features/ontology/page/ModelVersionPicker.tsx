@@ -9,7 +9,7 @@ import VersionSelector from "../../../ui/controls/VersionSelector";
 import { labelOf } from "../../versions/labels/useVersionLabels";
 import { modelVersionText } from "../../versions/labels/versionChoiceText";
 import { resolveModelVersion } from "../modelVersions";
-import { dataModelPagePath, type VersionedPage } from "./dataModelPages";
+import { versionedPagePath, type VersionedPage } from "./dataModelPages";
 
 interface ModelVersionPickerProps {
   page: VersionedPage;
@@ -44,7 +44,7 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
         ]}
         onChange={(version) => {
           // The terms keep their view (display, kind, module); a term of another version may not exist.
-          if (version !== "") void navigate(`${dataModelPagePath(page, version)}${page === "terms" ? search : ""}`);
+          if (version !== "") void navigate(`${versionedPagePath(page, version)}${page === "terms" ? search : ""}`);
         }}
         placeholder={t("ontologyViewer.chooseVersion")}
       />

@@ -3,7 +3,9 @@
     "core": "Protected basis",
     "coreHint": "DMW's own basis tooling, which every project inherits. It changes only with DMW's releases; only administrators open it.",
     "inherited": "Inherits the DMW basis",
-    "inheritedHint": "Set up with the project. A newer DMW basis arrives as a review that swaps it in; the project's own items extend it."
+    "inheritedHint": "Set up with the project. A newer DMW basis arrives as a review that swaps it in; the project's own items extend it.",
+    "inheritedRelease": "DMW basis {{release}}",
+    "update": "Update available"
   },
   "chosen": "Current",
   "create": {

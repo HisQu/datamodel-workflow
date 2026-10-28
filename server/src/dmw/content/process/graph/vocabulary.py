@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cache
-from importlib import resources
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
@@ -28,6 +27,7 @@ from dmw.content.rdf.terms import Literal as SyntaxLiteral
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.rdf import Iri
+from dmw.kernel.released_ontologies import released_ontology
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -68,10 +68,8 @@ class ProcessVocabulary:
 
 @cache
 def process_vocabulary() -> ProcessVocabulary:
-    """The file shipped with the server, read once."""
-    return read_process_vocabulary(
-        resources.files(__package__).joinpath(VOCABULARY_FILE).read_bytes(), shipped=True
-    )
+    """The file shipped with the server, read once, as released (checked by its digest)."""
+    return read_process_vocabulary(released_ontology("dmw-process").turtle, shipped=True)
 
 
 def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessVocabulary:

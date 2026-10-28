@@ -24,6 +24,7 @@ from dmw.content.process.graph.vocabulary import (
     read_process_vocabulary,
 )
 from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, Iri, RdfTriple
+from dmw.kernel.dmw_terms import DMWT_NAMESPACE
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -56,6 +57,20 @@ parses only the modules that hold it."""
 def is_process_ontology(triples: Collection[RdfTriple]) -> bool:
     """Whether a module's graph is a version of the DMW process ontology (M-3)."""
     return _DECLARATION in triples
+
+
+_TERMS_DECLARATION: Final = RdfTriple(
+    Iri(DMWT_NAMESPACE.removesuffix("#")), RDF_TYPE, Iri(f"{OWL_NAMESPACE}Ontology")
+)
+DMW_ONTOLOGIES_MENTION: Final = b"w3id.org/hisqu/dmw/"
+"""Text every module declaring one of DMW's own ontologies holds, in an IRI or in a prefix
+for one, however it spells the ontology's node: a closure parses only the modules that hold
+it, and decides by their triples (Sol r2)."""
+
+
+def is_terms_vocabulary(triples: Collection[RdfTriple]) -> bool:
+    """Whether a module's graph is a version of DMW's terms vocabulary (`dmwt:`)."""
+    return _TERMS_DECLARATION in triples
 
 
 def pinned_core(reference: str, turtle: bytes) -> OntologyCore:

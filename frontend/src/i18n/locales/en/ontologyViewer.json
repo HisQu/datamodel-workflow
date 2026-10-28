@@ -1,9 +1,19 @@
 {
   "checks": {
-    "engine": "Checked by {{engine}}",
-    "overall": "Overall: {{status}}",
+    "chip": {
+      "fail_one": "Checks: {{count}} fails",
+      "fail_other": "Checks: {{count}} fail",
+      "failed": "Checks: can't load",
+      "hint": "Reasoning, consistency, shapes and competency questions, run on this version",
+      "notRun": "Checks: not run",
+      "pass": "Checks: all pass",
+      "running": "Checks: running…"
+    },
+    "close": "Close the checks",
+    "failsHere": "A check fails here",
+    "process": "Process checks",
     "running": "Running the checks…",
-    "title": "Checks of “{{version}}”"
+    "title": "Checks"
   },
   "children": "Children",
   "chooseVersion": "Choose a version…",
@@ -16,6 +26,7 @@
   "domain": "Applies to (domain)",
   "empty": {
     "body": "This version has no ontology module. Its terms appear here once a change set adds one.",
+    "inherits": "This project has no ontology module of its own yet.",
     "title": "No data model yet"
   },
   "entityTypeChoice": "Kind of entity",
@@ -45,7 +56,9 @@
   "loadingVersions": "Loading versions…",
   "modules": {
     "all": "All ({{count}})",
-    "allHint": "Show the terms of every module",
+    "allHint": "Show the terms of the project's own modules",
+    "dmwBasis": "DMW basis",
+    "library": "Pinned library",
     "none": "This version has no ontology module.",
     "title": "Modules",
     "turtleOf": "Turtle of the module {{name}}"
@@ -67,13 +80,7 @@
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
-  "pages": {
-    "checks": "Checks",
-    "instances": "Instances",
-    "label": "Pages of the data model",
-    "regests": "Regests (prototype)",
-    "releases": "Releases"
-  },
+  "pages": {"instances": "Instances", "regests": "Regests (prototype)", "release": "Release"},
   "parents": "Parents",
   "predicates": {
     "altLabel": "other label",
@@ -145,6 +152,7 @@
   "relationProperty": "Relation: {{name}}",
   "relationSource": "from",
   "relationTarget": "to",
+  "releases": {"count_one": "{{count}} release", "count_other": "{{count}} releases"},
   "resizePanels": "Resize hierarchy and details",
   "restrictions": {
     "axioms": {

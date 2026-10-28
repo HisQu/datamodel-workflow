@@ -1,6 +1,7 @@
 """Run the checks of a whole model version at one commit of a change set (D-13), and store
 the report as a check run for that commit; or check a merged model version on request, as a
-change set's base is checked, for the Data model page's Checks tab (FR-MODEL-4).
+change set's base is checked, for the status of the version the Data model page shows
+(FR-MODEL-4, design pass section 9), with its process graph's checks beside them.
 
 The model's request holds the project's own model checks and every pinned library's, and
 the context graphs of checks.md TA-2: the bound reference vocabularies, and for a change
@@ -52,6 +53,14 @@ PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
     ProjectItemKind.COMPETENCY_QUESTION,
 }
 """Touching one of these kinds runs the process checks."""
+
+
+@dataclass(frozen=True, slots=True)
+class VersionChecks:
+    """The checks of one merged version: the model's, and its process graph's."""
+
+    model: CheckReport
+    process: CheckReport
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,20 +150,37 @@ async def run_checks_at(
 
 
 async def check_model_version(
-    context: ContentContext, version: CollectionVersionRef
-) -> CheckReport:
-    """The model's checks of one model version without a change: no change context and no
-    process checks, as `run_checks_at` checks a base. It shares that run's cached report and
-    stores nothing, since a model version never changes."""
+    context: ContentContext, version: CollectionVersionRef, project_id: ProjectId
+) -> VersionChecks:
+    """The checks of one merged version without a change: the model's, as `run_checks_at`
+    checks a base, sharing that run's cached report; and the process graph's, with no change
+    context, the project's and its libraries' process checks after the consistency checks
+    (F72). Nothing is stored, since a version never changes."""
+    curators = await module_curators(context, version, project_id)
 
-    def build_request() -> tuple[CheckRequest, tuple[str, ...]]:
+    def build_requests() -> tuple[CheckRequest, CheckRequest, tuple[str, ...]]:
         store = context.open_store(version.collection_id)
         request, libraries = _model_request(context, store, version, None)
-        return request, tuple(str(library.version) for library in libraries)
+        checks = checks_for(store, version.commit, CheckedGraph.PROCESS) + library_checks(
+            context, libraries, CheckedGraph.PROCESS
+        )
+        process = process_check_request(
+            checks,
+            model_closure(context, version, store).process_sources(),
+            process_graph_at(context, version, project_id, curators),
+            change_context({}, version, context.instance_iris),
+        )
+        return request, process, tuple(str(library.version) for library in libraries)
 
-    request, pins = await in_worker_thread(build_request)
-    return await context.check_results.run(
-        context.check_engine, request, scope=_model_scope(version, None, pins)
+    request, process, pins = await in_worker_thread(build_requests)
+    scope = _model_scope(version, None, pins)
+    return VersionChecks(
+        model=await context.check_results.run(context.check_engine, request, scope=scope),
+        process=process_report(
+            await context.check_results.run(
+                context.check_engine, process, scope=(*scope, "process")
+            )
+        ),
     )
 
 
@@ -172,6 +198,9 @@ def _model_request(
         version.commit,
         library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
         context_graphs=model_context_graphs(context, version, base),
+        shipped_terms_vocabulary=not model_closure(
+            context, version, store
+        ).develops_terms_vocabulary,
     )
     return request, libraries
 

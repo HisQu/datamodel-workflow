@@ -58,9 +58,16 @@ describe("term edit patches", () => {
     ]);
   });
 
-  it("goes into the module holding the replaced statement, else the declaring module", () => {
-    expect(targetModuleOf(details, { kind: "renameLabel", statement: monkLabel, text: "Friar" })).toBe(ANNOTATIONS);
-    expect(targetModuleOf(details, { kind: "addLabel", text: "Mönch", language: "de" })).toBe(CORE);
+  it("goes into the project's own module holding the replaced statement, else the declaring module", () => {
+    const own = new Set([CORE, ANNOTATIONS]);
+    expect(targetModuleOf(details, { kind: "renameLabel", statement: monkLabel, text: "Friar" }, own)).toBe(ANNOTATIONS);
+    expect(targetModuleOf(details, { kind: "addLabel", text: "Mönch", language: "de" }, own)).toBe(CORE);
+  });
+
+  it("goes nowhere where only an inherited module holds the statement (D-08, Sol r2)", () => {
+    // The project declares the term; its pinned library supplies the label.
+    expect(targetModuleOf(details, { kind: "renameLabel", statement: monkLabel, text: "Friar" }, new Set([CORE]))).toBeNull();
+    expect(targetModuleOf(details, { kind: "addLabel", text: "Mönch", language: "de" }, new Set([CORE]))).toBe(CORE);
   });
 });
 

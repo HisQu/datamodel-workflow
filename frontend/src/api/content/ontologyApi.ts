@@ -59,11 +59,23 @@ export interface TermCard {
   readonly module: string;
 }
 
+/** What a module extends: the domain model, or the DMW process ontology (a release of it, or
+ * an extension). */
+export type OntologyModuleGraph = ApiSchema<"CheckedGraph">;
+
+const MODULE_GRAPHS = enumMembers<OntologyModuleGraph>({ model: true, process: true });
+
 export interface OntologyModule {
   /** `VersionRef` `<item id>@<version>`. */
   readonly reference: string;
   readonly itemId: string;
   readonly name: string;
+  readonly graph: OntologyModuleGraph;
+  /** Whether it is the version's DMW process ontology, which its process checks read: its
+   * library is the project's DMW basis. */
+  readonly core: boolean;
+  /** The pinned library it comes from, such as the DMW basis; `null` for the project's own. */
+  readonly library: { readonly projectId: string; readonly version: string } | null;
 }
 
 export interface OntologyTermListing {
@@ -119,16 +131,17 @@ export interface TermDetails {
 const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks"): `/${string}` =>
   `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
 
-/** Every term of the model version; with `moduleId`, of that ontology module only. */
+/** Every term of the modules the model version sees, its own and its pinned libraries' (the
+ * closure's whole view, D-08); with `moduleIds`, of those modules only. */
 export function listOntologyTerms(
   projectId: string,
   commit: string | null,
-  moduleId: string | null,
+  moduleIds: readonly string[] | null,
   signal?: AbortSignal,
 ): Promise<OntologyTermListing> {
   return requestJson({
     method: "GET",
-    path: withQuery(ontologyPath(projectId, "terms"), { version: commit, module: moduleId }),
+    path: withQuery(ontologyPath(projectId, "terms"), { version: commit, module: moduleIds }),
     signal,
     decodeResponse: (body) => {
       const listing = readObject(body, "ontology term listing");
@@ -136,10 +149,20 @@ export function listOntologyTerms(
         version: readString(listing, "version"),
         modules: readArray(listing["modules"], "modules", (item) => {
           const module = readObject(item, "ontology module");
+          const library = module["library"];
           return {
             reference: readString(module, "reference"),
             itemId: readString(module, "item_id"),
             name: readString(module, "name"),
+            graph: readOneOf(module, "graph", MODULE_GRAPHS),
+            core: readBoolean(module, "core"),
+            library:
+              library === null || library === undefined
+                ? null
+                : (() => {
+                    const pinned = readObject(library, "module library");
+                    return { projectId: readString(pinned, "project_id"), version: readString(pinned, "version") };
+                  })(),
           };
         }),
         terms: readArray(listing["terms"], "terms", readTermCard),
@@ -241,14 +264,19 @@ function readUsage(value: unknown): TermUsage {
   };
 }
 
-/** The model's checks of one model version (FR-MODEL-4): shapes, competency questions and
- * consistency, as a change set's base is checked. */
+/** The checks of one model version (FR-MODEL-4): the model's shapes, competency questions and
+ * consistency, as a change set's base is checked, and its process graph's beside them. */
 export interface ModelVersionChecks {
   /** `<collection id>@<commit>`. */
   readonly version: string;
+  /** Of the model's checks. */
   readonly status: CheckStatus;
   readonly engine: string;
   readonly results: readonly CheckResult[];
+  readonly processStatus: CheckStatus;
+  readonly processResults: readonly CheckResult[];
+  /** The IRIs failing findings of both name as their focus, such as a term a shape rejects. */
+  readonly failingFocuses: ReadonlySet<string>;
 }
 
 /** The checks of the model version; `commit` `null` checks the latest. The server keeps the
@@ -260,12 +288,27 @@ export function readModelVersionChecks(projectId: string, commit: string | null,
     signal,
     decodeResponse: (body) => {
       const report = readObject(body, "model version checks");
+      const process = readObject(report["process"], "process checks");
       return {
         version: readString(report, "version"),
         status: readOneOf(report, "status", CHECK_STATUSES),
         engine: readString(report, "engine"),
         results: readCheckResults(report["results"]),
+        processStatus: readOneOf(process, "status", CHECK_STATUSES),
+        processResults: readCheckResults(process["results"]),
+        failingFocuses: new Set([...failingFocuses(report["results"]), ...failingFocuses(process["results"])]),
       };
     },
   });
+}
+
+/** The IRIs failing results' findings focus on; `<iri>` as the engine writes them. */
+function failingFocuses(value: unknown): string[] {
+  return readArray(value, "check results", (item) => {
+    const result = readObject(item, "check result");
+    if (readString(result, "status") !== "fail") return [];
+    return readArray(result["findings"], "findings", (finding) => readNullableString(readObject(finding, "finding"), "focus"));
+  })
+    .flat()
+    .flatMap((focus) => (focus !== null && focus.startsWith("<") && focus.endsWith(">") ? [focus.slice(1, -1)] : []));
 }

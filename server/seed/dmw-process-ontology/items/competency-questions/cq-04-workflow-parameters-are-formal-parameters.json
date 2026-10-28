@@ -1,0 +1,25 @@
+{
+  "example_answer": "2: ex:items/wf-tag-places/v2 | wfdesc:hasInput | ex:items/wf-tag-places/v2/inputs/scan; ex:items/wf-tag-places/v2 | wfdesc:hasOutput | ex:items/wf-tag-places/v2/exports/places.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/wf-tag-places/v2>",
+        "<http://purl.org/wf4ever/wfdesc#hasInput>",
+        "<https://dmw.example.org/items/wf-tag-places/v2/inputs/scan>"
+      ],
+      [
+        "<https://dmw.example.org/items/wf-tag-places/v2>",
+        "<http://purl.org/wf4ever/wfdesc#hasOutput>",
+        "<https://dmw.example.org/items/wf-tag-places/v2/exports/places>"
+      ]
+    ],
+    "variables": ["workflow", "direction", "parameter"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adb6-726d-a40f-69f9ac2563bb",
+  "question": "CQ-04: Which Workflow-level parameters are Bioschemas FormalParameters, and in which direction?",
+  "sparql": "PREFIX bioschemas: <https://bioschemas.org/terms/>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX wfdesc: <http://purl.org/wf4ever/wfdesc#>\nSELECT ?workflow ?direction ?parameter WHERE {\n    ?workflow a dmwp:Workflow ; ?direction ?parameter .\n    VALUES ?direction { wfdesc:hasInput wfdesc:hasOutput }\n    ?parameter a bioschemas:FormalParameter .\n}\n",
+  "tags": ["ontology-development"]
+}

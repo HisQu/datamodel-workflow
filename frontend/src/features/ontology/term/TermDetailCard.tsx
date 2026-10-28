@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { readOntologyTerm, type OntologyModule, type TermDetails } from "../../../api/content/ontologyApi";
+import { readOntologyTerm, type OntologyModule, type TermDetails, type TermStatement } from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -11,6 +11,7 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import ProposeTermEditDialog from "../proposals/ProposeTermEditDialog";
 import type { TermEditRequest } from "../proposals/termEditDraft";
+import { targetModuleOf } from "../proposals/termPatches";
 import { DetailSection, EntityChipList, EntityHeader, type EntityLookup } from "../viewer/detailParts";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
@@ -51,14 +52,20 @@ interface TermDetailsViewProps extends Omit<TermDetailCardProps, "commit" | "iri
   details: TermDetails;
 }
 
-function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
+export function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
   const [request, setRequest] = useState<TermEditRequest | null>(null);
   const [proposedIn, setProposedIn] = useState<string | null>(null);
   const { term } = details;
   const name = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
-  const proposing = canPropose && chosenProjectPermits(projects, "propose_change");
+  // What only inherited modules hold, such as the DMW basis's, is read-only here: an edit goes
+  // into one of the project's own modules (`targetModuleOf`), statement by statement.
+  const ownModules = new Set(modules.filter((module) => module.library === null).map((module) => module.reference));
+  const ownTerm = targetModuleOf(details, { kind: "addLabel", text: "", language: null }, ownModules) !== null;
+  const ownStatement = (statement: TermStatement) => targetModuleOf(details, { kind: "renameLabel", statement, text: "" }, ownModules) !== null;
+  const mayPropose = ownTerm && chosenProjectPermits(projects, "propose_change");
+  const proposing = canPropose && mayPropose;
   const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
   const action = (label: string, next: TermEditRequest) =>
     proposing ? (
@@ -97,7 +104,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
           </Link>
         </StatusMessage>
       ) : null}
-      {!canPropose && chosenProjectPermits(projects, "propose_change") ? (
+      {!canPropose && mayPropose ? (
         <p className="app-text-muted text-xs">{t("ontologyViewer.proposals.latestOnly")}</p>
       ) : null}
 
@@ -110,6 +117,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
           onEdit={(statement) => {
             setRequest({ kind: "renameLabel", statement });
           }}
+          isEditable={ownStatement}
         />
       </DetailSection>
       <DetailSection
@@ -124,6 +132,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
           onEdit={(statement) => {
             setRequest({ kind: "editDefinition", statement });
           }}
+          isEditable={ownStatement}
         />
       </DetailSection>
       {term.kind !== "individual" ? (
@@ -170,6 +179,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
           details={details}
           request={request}
           knownIris={knownIris}
+          ownModules={ownModules}
           onClose={() => {
             setRequest(null);
           }}

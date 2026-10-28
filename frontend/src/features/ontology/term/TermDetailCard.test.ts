@@ -1,0 +1,70 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { OntologyModule, TermDetails } from "../../../api/content/ontologyApi";
+import i18n from "../../../i18n";
+import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
+import { TermDetailsView } from "./TermDetailCard";
+
+const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null };
+const BASIS: OntologyModule = {
+  reference: "basis@1",
+  itemId: "basis",
+  name: "Fictional basis",
+  graph: "process",
+  core: true,
+  library: { projectId: "fictional-library", version: "library-content@1" },
+};
+
+const details = (declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): TermDetails => ({
+  version: "content@1",
+  term: { iri: "https://example.invalid/fictional#Letter", kind: "class", labels: [{ text: "Letter", language: "en" }], definition: null, parents: [], domain: [], range: [], module: declaredIn[0] ?? "" },
+  declaredIn,
+  labels: [{ predicate: "http://www.w3.org/2000/01/rdf-schema#label", text: "Letter", language: "en", datatype: null, modules: labelIn }],
+  definitions: [],
+  children: [],
+  restrictions: [],
+  turtle: "",
+  usage: [],
+});
+
+const projects = {
+  projects: { status: "loaded", value: [] },
+  selectedProjectId: "fictional",
+  selectedProject: {
+    status: "loaded",
+    value: { project: { projectId: "fictional", name: "Fictional", installationOwned: false, basis: null }, permittedActions: new Set(["propose_change"]) },
+  },
+  selectProject: () => undefined,
+  mayChoose: () => true,
+  reloadProjects: () => undefined,
+  refreshSelectedProject: () => undefined,
+} as const satisfies ProjectContextValue;
+
+function shown(declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): string {
+  const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
+  const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn, labelIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup });
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view)));
+}
+
+describe("a term's details on the Data model page (D-08, H-09)", () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("offer edits for a term one of the project's own modules declares", () => {
+    expect(shown(["own@1", "basis@1"])).toContain("Add label");
+  });
+
+  it("are read-only for a term only an inherited module declares, such as the DMW basis's", () => {
+    // An edit would patch a module the project does not hold, and be refused.
+    expect(shown(["basis@1"])).not.toContain("Add label");
+  });
+
+  it("offer no edit of a statement only an inherited module holds, on a term of its own (Sol r2)", () => {
+    const markup = shown(["own@1", "basis@1"], ["basis@1"]);
+    expect(markup).toContain("Add label");
+    expect(markup).not.toContain("Rename");
+  });
+});

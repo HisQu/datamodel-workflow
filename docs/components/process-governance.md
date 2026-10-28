@@ -382,7 +382,42 @@ running server writes, or the process check refuses it ("update your DMW basis",
 
 The ontology's own reasoning, SHACL and competency questions run in DMW as items of the DMW
 project, recorded like every run, once F73 is built (V16); the expert's `run-checks.py` is a
-stand-in, not a gate. DMW reasons with `reasonable` (OWL 2 RL, Rust) now and moves to NRESE
+stand-in, not a gate.
+
+**As built (dmw-project-module, 28 Oct; J-15 a, F73, V16; built provisionally, awaiting
+acceptance).**
+- An ontology module says which graph it extends, as a shapes item does: `graph: process` for
+  a release or extension of the DMW process ontology, `model` (written as nothing) for the
+  domain model. Only a `process` module can be the closure's core; a `model` module that is a
+  version of the ontology is a draft under development, the model the project checks. Two
+  `process` versions in one closure are still refused (M6-4 b).
+- The closure names its views (`ClosureView`): `DOMAIN`, the version's own domain modules,
+  for agents, selectors and term alignments; `WHOLE`, every module the version sees, own first,
+  the core once, for the Data model page. Readers name a view, never graphs (K-12).
+- The server ships each released ontology unchanged: the kernel's `released-ontologies.toml`
+  names its file, version and SHA-256, and `kernel/released_ontologies.py` is the one reader of
+  those files: the server's process ontology and DMW terms, and the seeds, all take their bytes
+  from it, so a file whose digest differs is never read. Seeds load a release by name
+  (`released_modules`): the DMW library as its core, the project "DMW process ontology" as its
+  draft. The DMW terms (`dmwt:`) are released the same way, with labels, definitions and
+  examples in English and German.
+- The model's checks read the domain model only: a `graph: process` module is the process
+  checks' model, never the domain model's. A version whose own modules hold a version of the
+  DMW terms checks that draft, without the release the server otherwise adds to every model
+  request, so the release can't mask it (Sol r1).
+- The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
+  one shapes item, CQ-01 and CQ-04 to CQ-14 but CQ-12, and two fictional test graphs as
+  few-shot examples. A shape about terms targets the terms, so each finding names its term
+  and the Data model page marks it. They run as the project's model checks, on every change set and as the
+  version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,
+  which holds the model and its examples together: CQ-05 and CQ-06 ask about DMW's ontology
+  terms only, CQ-06 lets a standard term carry a definition (light MIREOT, V23's literal
+  types), and VS-08 accepts the reason anywhere in the scope note. VS-15 and CQ-12 wait for
+  PROV-O and P-Plan in the closure (X-03, modules-and-pins' M-5); CQ-02 and the shapes' failing
+  fixtures wait for test data that must fail (X-05). CQ-03 is VS-02's German half, so the
+  shape keeps it. `run-checks.py` is retired by these items.
+- The version's status checks the process graph too, consistency first (F72), beside the
+  model's checks. DMW reasons with `reasonable` (OWL 2 RL, Rust) now and moves to NRESE
 (OWL 2 DL) when it is ready; Konclude is not used. The reasoner sits behind the
 reasoning-first package's one seam, so a swap is configuration, not a rewrite
 ([V17](../decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).

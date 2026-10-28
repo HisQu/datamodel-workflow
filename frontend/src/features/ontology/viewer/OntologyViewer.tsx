@@ -29,6 +29,8 @@ interface OntologyViewerProps {
   onSelectEntity: (iri: string, entityType?: OntologyEntityType) => void;
   /** The details of a term of the version (every entry but the roots of the trees). */
   renderTermDetails: (entity: OntologyEntity, lookup: EntityLookup) => ReactNode;
+  /** Terms a failing check names, marked in the trees. */
+  failingIris: ReadonlySet<string> | null;
 }
 
 const ENTITY_TYPE_LABEL_KEYS: Record<OntologyViewerPane, string> = {
@@ -54,6 +56,7 @@ export default function OntologyViewer({
   onEntityTypeChange,
   onSelectEntity,
   renderTermDetails,
+  failingIris,
 }: OntologyViewerProps) {
   const { t } = useTranslation();
   const entities = useMemo(() => (entityType === "relations" ? [] : model.entitiesByType[entityType]), [entityType, model.entitiesByType]);
@@ -159,6 +162,7 @@ export default function OntologyViewer({
                 selectedIri={selectedEntity?.iri ?? null}
                 storageKey={`${storageScope}:${entityType}:expanded`}
                 onSelect={onSelectEntity}
+                failingIris={failingIris}
                 t={t}
               />
             )

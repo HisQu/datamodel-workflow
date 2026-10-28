@@ -1,0 +1,25 @@
+{
+  "example_answer": "2: split | ex:items/step-split/v1 | ex:items/tool-split-letters/v1; tag | ex:items/step-tag/v4 | ex:items/prompt-tag/v3.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "\"split\"",
+        "<https://dmw.example.org/items/step-split/v1>",
+        "<https://dmw.example.org/items/tool-split-letters/v1>"
+      ],
+      [
+        "\"tag\"",
+        "<https://dmw.example.org/items/step-tag/v4>",
+        "<https://dmw.example.org/items/prompt-tag/v3>"
+      ]
+    ],
+    "variables": ["key", "definition", "pinned"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adb8-7616-8db8-d2c2823811f6",
+  "question": "CQ-07: What does each workflow step of \"Tag place names\" place, and what does that definition pin?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?key ?definition ?pinned WHERE {\n    ?step p-plan:isStepOfPlan <https://dmw.example.org/items/wf-tag-places/v2> ;\n        dmwp:key ?key ; dmwp:usesDefinition ?definition .\n    ?definition dmwp:pins ?pinned .\n}\n",
+  "tags": ["ontology-development"]
+}

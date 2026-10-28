@@ -19,7 +19,7 @@ export default function TermsPage() {
   const navigate = useNavigate();
   const { termIri } = useParams();
   const [query] = useSearchParams();
-  const { projectId, versions, reloadVersions, chosenVersion } = useDataModel();
+  const { projectId, versions, reloadVersions, chosenVersion, failingTerms } = useDataModel();
 
   if (versions.status !== "loaded") {
     return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reloadVersions} />;
@@ -46,6 +46,7 @@ export default function TermsPage() {
       isLatest={resolved.isLatest}
       selection={selection}
       onSelectionChange={handleSelectionChange}
+      failingTerms={failingTerms}
     />
   );
 }

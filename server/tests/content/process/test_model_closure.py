@@ -1,9 +1,11 @@
 """One pinned closure per content version (AR-04; M-3, M-4, F73; built provisionally,
 awaiting acceptance): when the core is replaced through the seam, the process checks, the
-type model and the agents' MCP tools all read the same replaced term. A module that is a
-version of the DMW process ontology is the closure's core, recognised by the ontology's IRI;
-two different versions in one closure are refused, naming both. A core that lacks a term the
-server writes is refused (M-4). Fictional content only."""
+type model and the agents' MCP tools all read the same replaced term. A `process` module that
+is a version of the DMW process ontology is the closure's core, recognised by the ontology's
+IRI; two different versions in one closure are refused, naming both. A `model` module that is
+one is a draft under development, never the core (J-15 a). A core that lacks a term the server
+writes is refused (M-4). The Data model page's view holds every module once, the core
+included (D-08). Fictional content only."""
 
 from __future__ import annotations
 
@@ -23,10 +25,10 @@ from dmw.api.mcp.tools.dmw_vocabularies import (
 )
 from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
 from dmw.content.process.graph.vocabulary import DMWP, read_process_vocabulary
-from dmw.content.public.project import CreateItem, OntologyModuleContent
+from dmw.content.public.project import CheckedGraph, CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import ReferenceTermKind
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import model_closure
+from dmw.content.services.process.model_closure import ClosureView, model_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId, UserId
 from tests.content.process.test_project_libraries import (
@@ -68,10 +70,14 @@ RDFS_SUBCLASS_OF: Final = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
 
 
 def _ontology_module(
-    release: str, *, prefix: str = "dmwp", more: str = ""
+    release: str,
+    *,
+    prefix: str = "dmwp",
+    more: str = "",
+    graph: CheckedGraph = CheckedGraph.PROCESS,
 ) -> OntologyModuleContent:
-    """The shipped ontology as a project's module, at `release`, its namespace spelt
-    `prefix:`, with `more` Turtle added."""
+    """The shipped ontology as a project's module of `graph`, at `release`, its namespace
+    spelt `prefix:`, with `more` Turtle added."""
     turtle = REPLACEMENT.vocabulary.turtle.decode()
     assert turtle.count(RELEASE) == 1
     turtle = turtle.replace(RELEASE, f'owl:versionInfo "{release}"').replace("dmwp:", f"{prefix}:")
@@ -79,6 +85,7 @@ def _ontology_module(
         kind="ontology_module",
         name=f"Fictional DMW process ontology {release}{more and ' (changed)'}",
         turtle=turtle + more,
+        graph=graph,
     )
 
 
@@ -244,3 +251,37 @@ async def test_two_graphs_naming_one_release_are_two_versions(
 
     assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID
     assert "differ though both name that release" in raised.value.message
+
+
+@pytest.mark.asyncio
+async def test_a_draft_of_the_ontology_is_the_model_under_test_beside_the_pinned_core(
+    content_module: ContentModule,
+) -> None:
+    """J-15 a: a project develops the next version as a `model` module while it pins a
+    library whose `process` module is the released one. The draft is no second core: the
+    process checks read the release, the domain view reads the draft, and the whole view
+    shows the draft, then the release once."""
+    library, _version, _step, _flow = await fictional_library(content_module)
+    await merged(content_module, library, [CreateItem(_ontology_module("9.0.0"))])
+    pinned = await content_module.project_content.latest_version(library)
+    project, _labels = await pinning_project(content_module, library, pinned)
+    draft = _ontology_module(
+        "9.1.0",
+        more=f"\n<{PROMPT}> <{RDFS_SUBCLASS_OF}> <{FICTIONAL}Other> .\n",
+        graph=CheckedGraph.MODEL,
+    )
+    await merged(content_module, project, [CreateItem(draft)])
+    latest = await content_module.project_content.latest_version(project)
+
+    context = content_module.model_closures._context  # noqa: SLF001 - the module's own context
+    closure = await in_worker_thread(lambda: model_closure(context, latest))
+    domain = await in_worker_thread(lambda: list(closure.view_modules(ClosureView.DOMAIN)))
+    whole = await in_worker_thread(lambda: list(closure.view_modules(ClosureView.WHOLE)))
+
+    assert (closure.core.origin, closure.core.vocabulary.version) == (CoreOrigin.PINNED, "9.0.0")
+    assert [module.library for module in domain] == [None]
+    assert [(module.graph, module.library is None) for module in whole] == [
+        (CheckedGraph.MODEL, True),
+        (CheckedGraph.PROCESS, False),
+    ]
+    assert str(whole[1].reference) == closure.core.reference

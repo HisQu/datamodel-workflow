@@ -1,0 +1,11 @@
+{
+  "format": "dmw-seed/2",
+  "items": ["items"],
+  "libraries": [
+    {"project": "DMW library"}
+  ],
+  "released_modules": [
+    {"item_id": "01a1812f-c444-7725-a8a7-438cab785b4b", "release": "dmw-process"},
+    {"item_id": "01a1812f-c444-7725-a8a7-438d52a62dd8", "release": "dmw-terms"}
+  ]
+}

@@ -167,8 +167,7 @@ class OntologyModuleVersion:
     @property
     def graph(self) -> CheckedGraph:
         """What it extends, from its header: the domain model (`model`), or the DMW process
-        ontology (`process`, ADR-0029 V-c). An ontology module's header cannot say
-        `process` yet, so every module is `model` today."""
+        ontology (`process`: a release of it, or an extension of it, ADR-0029 V-c)."""
         return read_rdf_item_header(self.content).graph or CheckedGraph.MODEL
 
 

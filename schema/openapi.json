@@ -2642,46 +2642,6 @@
         "title": "CheckReport",
         "type": "object"
       },
-      "CheckReportBody": {
-        "additionalProperties": false,
-        "description": "The model's checks of one model version.",
-        "properties": {
-          "asserted_triple_count": {"title": "Asserted Triple Count", "type": "integer"},
-          "engine": {"title": "Engine", "type": "string"},
-          "inferred_triple_count": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Inferred Triple Count"
-          },
-          "results": {
-            "description": "The model's checks.",
-            "items": {"$ref": "#/components/schemas/CheckResultBody"},
-            "title": "Results",
-            "type": "array"
-          },
-          "status": {
-            "$ref": "#/components/schemas/CheckStatus",
-            "description": "fail if any check failed, else cannot_run if any could not run, else pass."
-          },
-          "version": {
-            "description": "The model version checked: <collection id>@<commit>.",
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "status",
-          "engine",
-          "asserted_triple_count",
-          "inferred_triple_count",
-          "results"
-        ],
-        "title": "CheckReportBody",
-        "type": "object"
-      },
       "CheckResult": {
         "additionalProperties": false,
         "properties": {
@@ -9853,6 +9813,20 @@
         "title": "ModelUse",
         "type": "string"
       },
+      "ModuleLibraryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {"title": "Project Id", "type": "string"},
+          "version": {
+            "description": "The pinned library version: <collection id>@<commit>.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": ["project_id", "version"],
+        "title": "ModuleLibraryBody",
+        "type": "object"
+      },
       "ModuleSummaryBody": {
         "additionalProperties": false,
         "properties": {
@@ -10027,17 +10001,38 @@
       "OntologyModuleBody": {
         "additionalProperties": false,
         "properties": {
+          "core": {
+            "description": "Whether it is the version's DMW process ontology, which its process checks read; its library is the project's DMW basis.",
+            "title": "Core",
+            "type": "boolean"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/CheckedGraph",
+            "description": "What it extends: the domain model, or the DMW process ontology."
+          },
           "item_id": {"title": "Item Id", "type": "string"},
+          "library": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ModuleLibraryBody"},
+              {"type": "null"}
+            ],
+            "description": "The pinned library it comes from; null for the project's own."
+          },
           "name": {"title": "Name", "type": "string"},
           "reference": {"title": "Reference", "type": "string"}
         },
-        "required": ["reference", "item_id", "name"],
+        "required": ["reference", "item_id", "name", "graph", "library", "core"],
         "title": "OntologyModuleBody",
         "type": "object"
       },
       "OntologyModuleContent": {
         "additionalProperties": false,
         "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/CheckedGraph",
+            "default": "model",
+            "description": "What the module extends: the domain model, or the DMW process ontology (`process`: a release of it, or an extension of it, ADR-0029 V-c)."
+          },
           "kind": {"const": "ontology_module", "title": "Kind", "type": "string"},
           "name": {"$ref": "#/components/schemas/ItemName"},
           "turtle": {
@@ -11568,9 +11563,45 @@
         "title": "ProfileReport",
         "type": "object"
       },
+      "ProjectBasisBody": {
+        "additionalProperties": false,
+        "properties": {
+          "library_version": {
+            "description": "The DMW library version the project pins: <collection id>@<commit>.",
+            "title": "Library Version",
+            "type": "string"
+          },
+          "release": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The DMW process ontology release that version holds; null for a version older than its core module.",
+            "title": "Release"
+          },
+          "update_change_set_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The open change set that offers the newer DMW library; null if none waits.",
+            "title": "Update Change Set Id"
+          }
+        },
+        "required": ["library_version", "release", "update_change_set_id"],
+        "title": "ProjectBasisBody",
+        "type": "object"
+      },
       "ProjectBody": {
         "additionalProperties": false,
         "properties": {
+          "basis": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectBasisBody"},
+              {"type": "null"}
+            ],
+            "description": "The DMW basis the project inherits, as its pins say (F63); null for the DMW project, a project that pins none, and outside the projects list."
+          },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
           "created_by": {"title": "Created By", "type": "string"},
           "id": {"title": "Id", "type": "string"},
@@ -18884,6 +18915,51 @@
         "enum": ["patch", "minor", "major"],
         "title": "VersionBump",
         "type": "string"
+      },
+      "VersionChecksBody": {
+        "additionalProperties": false,
+        "description": "The checks of one merged version: the model's, then its process graph's.",
+        "properties": {
+          "asserted_triple_count": {"title": "Asserted Triple Count", "type": "integer"},
+          "engine": {"title": "Engine", "type": "string"},
+          "inferred_triple_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Inferred Triple Count"
+          },
+          "process": {
+            "$ref": "#/components/schemas/ProcessCheckReportBody",
+            "description": "The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions."
+          },
+          "results": {
+            "description": "The model's checks.",
+            "items": {"$ref": "#/components/schemas/CheckResultBody"},
+            "title": "Results",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus",
+            "description": "fail if any check failed, else cannot_run if any could not run, else pass."
+          },
+          "version": {
+            "description": "The model version checked: <collection id>@<commit>.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "engine",
+          "asserted_triple_count",
+          "inferred_triple_count",
+          "results",
+          "process"
+        ],
+        "title": "VersionChecksBody",
+        "type": "object"
       },
       "VersionLabelBody": {
         "additionalProperties": false,
@@ -28083,6 +28159,36 @@
     "/api/content/process-terms": {
       "get": {
         "operationId": "read_process_terms_api_content_process_terms_get",
+        "parameters": [
+          {
+            "description": "Read the ontology a version of this project uses.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Read the ontology a version of this project uses.",
+              "title": "Project"
+            }
+          },
+          {
+            "description": "Commit ID of that version; the latest if none.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of that version; the latest if none.",
+              "title": "Version"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -28091,6 +28197,15 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
           },
           "401": {
             "content": {
@@ -28109,6 +28224,23 @@
               "application/problem+json": {}
             },
             "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
           },
           "500": {
             "content": {
@@ -30745,7 +30877,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The projects the caller can see",
+        "summary": "The projects the caller can see, each with the DMW basis it inherits",
         "tags": ["projects"]
       },
       "post": {
@@ -32459,7 +32591,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/CheckReportBody"}
+                "schema": {"$ref": "#/components/schemas/VersionChecksBody"}
               }
             },
             "description": "Successful Response"
@@ -32829,7 +32961,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Every term of a model version's ontology modules, with the modules read",
+        "summary": "Every term of the ontology modules a model version sees, with the modules read",
         "tags": ["ontology"]
       }
     },

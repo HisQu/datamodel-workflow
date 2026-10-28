@@ -15,6 +15,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
   seed's project starts empty, for its own bindings, and `start_with_own_content` starts it
   once they are loaded. Both are module B's one project start (`ProjectStartService`).
 - `RequiredDmwLibrary` tells module B which library no project may unpin.
+- `project_basis` reads what a project inherits as its DMW basis, from module B's pins: the
+  projects overview shows it (F63, H-09, BA11-05).
 """
 
 from __future__ import annotations
@@ -23,12 +25,14 @@ import asyncio
 import logging
 import threading
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.in_process import InProcessApi
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.content.public.process import CoreOrigin
 from dmw.content.public.services import SystemMergeStanding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
@@ -42,7 +46,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.services import PinAdmission
-    from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef
 
 _logger: Final = logging.getLogger(__name__)
@@ -242,6 +246,55 @@ async def start_with_own_content(
             details={"project_id": str(project_id)},
         )
     return started
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectBasis:
+    """What a project inherits as its DMW basis (F63): the DMW library version it pins."""
+
+    pinned: CollectionVersionRef
+    release: str | None
+    """The DMW process ontology release that version holds as its core; `None` for a
+    version older than the core module (F73)."""
+    update: ChangeSetId | None
+    """The open offer of the newer DMW library this release ships, if one waits (D3)."""
+
+
+async def project_basis(
+    resources: ApplicationResources, project_id: ProjectId
+) -> ProjectBasis | None:
+    """The DMW library version the project pins, directly or through a library; `None` for
+    the DMW project itself, while the library loads, or for a project that pins none. A
+    basis that can't be read is logged and shown as none: it never hides the project."""
+    library = installed_dmw_library(resources)
+    if library is None or library == project_id:
+        return None
+    content = resources.content
+    try:
+        pins = await content.project_libraries.latest_library_versions(project_id)
+        pinned = next((pin.version for pin in pins if pin.project_id == library), None)
+        if pinned is None:
+            return None
+        core = await content.model_closures.core(pinned)
+        latest = await content.project_content.latest_version(library)
+        update = (
+            None
+            if latest == pinned
+            else await content.project_change_sets.open_keyed_change_set(
+                project_id, f"{_UPDATE_KEY_PREFIX}{latest.commit}"
+            )
+        )
+    except DmwError as error:
+        _logger.warning(
+            "A project's DMW basis could not be read",
+            extra=log_fields(error_code=error.code.identifier, project=str(project_id)),
+        )
+        return None
+    return ProjectBasis(
+        pinned=pinned,
+        release=core.vocabulary.version if core.origin is CoreOrigin.PINNED else None,
+        update=update,
+    )
 
 
 def installed_dmw_library(resources: ApplicationResources) -> ProjectId | None:

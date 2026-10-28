@@ -21,9 +21,9 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     ChangeSetCommitBody,
     ChangeSetProposalBody,
     ChangeSetViewBody,
-    CheckReportBody,
     CheckRunBody,
     TransitionBody,
+    VersionChecksBody,
 )
 from dmw.api.routes.content.change_sets.term_alignment_bodies import ChangeSetAlignmentsBody
 from dmw.api.routes.content.dependencies import (
@@ -162,12 +162,12 @@ async def read_model_version_checks(
     version: Annotated[
         str | None, Query(description="Commit ID of the model version; the latest if none.")
     ] = None,
-) -> CheckReportBody:
+) -> VersionChecksBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
-    report = await caller.content.project_change_sets.model_version_checks(model_version)
-    return CheckReportBody.of_report(model_version, report)
+    checks = await caller.content.project_change_sets.model_version_checks(model_version)
+    return VersionChecksBody.of(model_version, checks)
 
 
 @change_sets_router.post(

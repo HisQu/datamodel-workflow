@@ -3,7 +3,9 @@
     "core": "Geschützte Basis",
     "coreHint": "DMWs eigene Basiswerkzeuge, die jedes Projekt erbt. Sie ändern sich nur mit DMWs Releases; nur Administratoren öffnen sie.",
     "inherited": "Erbt die DMW-Basis",
-    "inheritedHint": "Mit dem Projekt eingerichtet. Eine neuere DMW-Basis kommt als Prüfung, die sie austauscht; die eigenen Elemente des Projekts erweitern sie."
+    "inheritedHint": "Mit dem Projekt eingerichtet. Eine neuere DMW-Basis kommt als Prüfung, die sie austauscht; die eigenen Elemente des Projekts erweitern sie.",
+    "inheritedRelease": "DMW-Basis {{release}}",
+    "update": "Aktualisierung verfügbar"
   },
   "chosen": "gewählt",
   "create": {

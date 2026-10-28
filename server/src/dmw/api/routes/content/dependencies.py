@@ -88,15 +88,21 @@ class ContentCaller:
 
     async def require_readable_item(self, reference: VersionRef) -> None:
         """Return if the caller may read this item version: they read its project, or a
-        project that may name it, through a library version its `main` pins (JD-2: what is
-        pinned into a project is visible to its members). Otherwise `PERMISSION_DENIED`, as
-        for its project."""
+        project they may read that may name it, through a library version its `main` pins
+        (JD-2: what is pinned into a project is visible to its members). A project listed
+        but not readable, such as the DMW core for a member who is no administrator (F62),
+        names nothing for them. Otherwise `PERMISSION_DENIED`, as for its project."""
         record = await self.content.project_content.collection_of_item(reference.item_id)
         resource = ProjectResource(record.project_id)
-        if await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
+        access = self.accounts.access
+        if await access.can(self.principal, Action.READ_PROJECT, resource):
             return
         libraries = self.content.project_libraries
         for project in await self.accounts.projects.list_visible(self.principal):
+            if project.id == record.project_id or not await access.can(
+                self.principal, Action.READ_PROJECT, ProjectResource(project.id)
+            ):
+                continue
             if await libraries.may_reference(project.id, reference):
                 return
         await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)

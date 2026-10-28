@@ -21,7 +21,11 @@ versions (change_set_history.py), replayed before `items/`, whose definitions th
 the versions the history left. A project seed names the `libraries` it pins, each by
 project name and the seed folder that loads it: the library is loaded first, and after the
 project's items its bindings artifact pins the library's latest version
-(process-governance.md PG-5)."""
+(process-governance.md PG-5).
+
+A seed may load a released ontology DMW ships (`released_modules`): the file itself, checked
+against its release's digest, as one of the `items/` layer's ontology modules, with the item
+ID and graph the seed gives it, so the repository holds no copy (J-15 a)."""
 
 from __future__ import annotations
 
@@ -29,12 +33,14 @@ import hashlib
 import json
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dmw.content.public.corpus import SeedSource, SegmentationConfiguration
-from dmw.content.public.project import ProjectItemKind, read_item_file
+from dmw.content.public.process import released_ontology
+from dmw.content.public.project import CheckedGraph, ProjectItemKind, read_item_file
 from dmw.kernel.errors import DmwError
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.change_set_history import (
@@ -49,8 +55,6 @@ from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 from dmw.seeding.source_provenance import corpus_source
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from dmw.content.public.project import ItemFile
 
 ITEM_DIRECTORY_KINDS: Final = {
@@ -113,6 +117,19 @@ class RetiredItem(BaseModel):
     item_id: str = Field(min_length=1)
 
 
+class ReleasedModuleSeed(BaseModel):
+    """A released ontology the seed loads as one of its ontology modules (J-15 a, built
+    provisionally, awaiting acceptance): the DMW library as its core (`process`), the DMW
+    project that develops it as its draft (`model`)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    release: str = Field(min_length=1)
+    """Its name in `released-ontologies.toml`, such as `dmw-process`."""
+    item_id: str = Field(min_length=1)
+    graph: CheckedGraph = CheckedGraph.MODEL
+
+
 class SeedManifest(BaseModel):
     """`seed.json`: where a seed keeps its items and saved runs, relative to it."""
 
@@ -130,6 +147,8 @@ class SeedManifest(BaseModel):
     """The libraries the project pins, loaded before this seed."""
     retired: tuple[RetiredItem, ...] = ()
     """Items earlier versions of the seed held, removed after its layers."""
+    released_modules: tuple[ReleasedModuleSeed, ...] = ()
+    """Released ontologies the `items/` layer holds as ontology modules."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,7 +253,14 @@ def read_process_seed(
         read_history_folder(directory / manifest.history) if manifest.history is not None else ()
     )
     items_policy = ExistingItemPolicy.REPLACE_CHANGED if history else ExistingItemPolicy.KEEP
-    layers = [_seed_layer(ITEMS_DIRECTORY, items_directories, items_policy)]
+    layers = [
+        _seed_layer(
+            ITEMS_DIRECTORY,
+            items_directories,
+            items_policy,
+            tuple(_released_item(module) for module in manifest.released_modules),
+        )
+    ]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
         if not prepared.is_dir():
@@ -258,7 +284,8 @@ def read_process_seed(
         if corpus_directory.is_dir()
         else None,
         curated_kinds=_kinds_in((*items_directories, prepared))
-        | {ProjectItemKind.CAPABILITY_OVERRIDES},
+        | {ProjectItemKind.CAPABILITY_OVERRIDES}
+        | ({ProjectItemKind.ONTOLOGY_MODULE} if manifest.released_modules else set()),
         saved_runs=() if without_saved_runs else _saved_runs(directory, manifest),
         history=history,
         libraries=manifest.libraries,
@@ -318,9 +345,12 @@ def _kinds_in(directories: tuple[Path, ...]) -> frozenset[ProjectItemKind]:
 
 
 def _seed_layer(
-    name: str, directories: tuple[Path, ...], existing_items: ExistingItemPolicy
+    name: str,
+    directories: tuple[Path, ...],
+    existing_items: ExistingItemPolicy,
+    released: tuple[SeedItem, ...] = (),
 ) -> SeedLayer:
-    items = tuple(
+    items = released + tuple(
         _seed_item(path, kind)
         for directory in directories
         for folder, kind in ITEM_DIRECTORY_KINDS.items()
@@ -355,6 +385,28 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
         path=path,
         file=item_file,
         stored_as_written=kind.is_process_definition,
+        blob=git_blob_id(content),
+    )
+
+
+def _released_item(module: ReleasedModuleSeed) -> SeedItem:
+    """The released file with an item header: comments, so its Turtle is the release's."""
+    try:
+        released = released_ontology(module.release)
+    except DmwError as error:
+        message = f"The seed's released module {module.release!r}: {error.message}"
+        raise SeedingFailedError(message) from error
+    header = [
+        "# dmw-ontology-module/1",
+        f"# item_id: {module.item_id}",
+        f"# name: {released.name} {released.version}",
+        *(["# graph: process"] if module.graph is CheckedGraph.PROCESS else []),
+    ]
+    content = "\n".join(header).encode() + b"\n" + released.turtle
+    return SeedItem(
+        path=Path(released.release),
+        file=read_item_file(content),
+        stored_as_written=False,
         blob=git_blob_id(content),
     )
 

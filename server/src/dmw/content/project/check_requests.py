@@ -1,13 +1,16 @@
 """The check requests of a whole model version (D-11, D-13, process-governance.md PG-3).
 Synchronous.
 
-**Model.** Every ontology module and DMW's terms vocabulary are model; every few-shot
-example's output graph is data (reviews.md R-6), except an example with expected violations,
-which is test data checked alone (X-05); every shapes graph of the model is one shapes
-check, the project's and its pinned libraries' (checks.md TA-2); every competency question
-of the model is one check, which without a query or an expected answer is not checked
-(H-01); the consistency checks always run. The context graphs (the bound reference
-vocabularies, the change context) come from the caller.
+**Model.** Every ontology module of the domain model (`graph: model`) and DMW's terms
+vocabulary are model: the release the server ships, unless the version develops its own (the
+caller says so, from its closure, J-15 a); every few-shot example's output graph is data
+(reviews.md R-6), except an example with expected violations, which is test data checked
+alone (X-05); every shapes graph of the model is one shapes check, the project's and its
+pinned libraries' (checks.md TA-2); every competency question of the model is one check,
+which without a query or an expected answer is not checked (H-01); the consistency checks
+always run. The context graphs (the bound reference vocabularies, the change context) come
+from the caller. A module of the DMW process ontology (`graph: process`) is the process
+checks' model, never the domain model's.
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process ontology is model, every shapes
@@ -106,15 +109,22 @@ class VersionChecks:
         *,
         library_checks: GraphChecks | None = None,
         context_graphs: tuple[ContextGraph, ...] = (),
+        shipped_terms_vocabulary: bool = True,
     ) -> CheckRequest:
-        """The model's request: the version's own checks, then its libraries' model checks."""
+        """The model's request: the version's own checks, then its libraries' model checks.
+        `shipped_terms_vocabulary` is False where the version's own modules hold a version of
+        DMW's terms vocabulary under development, so the release can't mask its draft."""
         checks = self.graph_checks(CheckedGraph.MODEL)
         if library_checks is not None:
             checks = checks + library_checks
         return CheckRequest(
             model=(
                 *self.model,
-                RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),
+                *(
+                    (RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),)
+                    if shipped_terms_vocabulary
+                    else ()
+                ),
             ),
             data=self.data,
             shapes_checks=checks.shapes_checks,
@@ -152,10 +162,13 @@ def check_request_for(
     *,
     library_checks: GraphChecks | None = None,
     context_graphs: tuple[ContextGraph, ...] = (),
+    shipped_terms_vocabulary: bool = True,
 ) -> CheckRequest:
     """The model's request at `commit` (`VersionChecks.model_request`)."""
     return version_checks_at(store, commit).model_request(
-        library_checks=library_checks, context_graphs=context_graphs
+        library_checks=library_checks,
+        context_graphs=context_graphs,
+        shipped_terms_vocabulary=shipped_terms_vocabulary,
     )
 
 
@@ -235,7 +248,8 @@ def version_checks(items: Iterable[CheckedItemFile]) -> VersionChecks:
         reference, content = item.reference, item.content
         match item.kind:
             case ProjectItemKind.ONTOLOGY_MODULE:
-                model.append(RdfGraphSource(name=reference, turtle=content))
+                if read_rdf_item_header(content).graph is not CheckedGraph.PROCESS:
+                    model.append(RdfGraphSource(name=reference, turtle=content))
             case ProjectItemKind.SHAPES:
                 header = read_rdf_item_header(content)
                 graph = header.graph or CheckedGraph.MODEL

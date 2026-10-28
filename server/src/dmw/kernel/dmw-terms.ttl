@@ -1,24 +1,82 @@
-# DMW's terms vocabulary (identifiers.md ID-2): the alignment terms of checks.md TA-3.
-# The provenance terms move here with ID-6. Built provisionally, awaiting acceptance.
+# DMW's terms vocabulary, dmw-terms 1.0.0 (identifiers.md ID-2): the alignment terms of
+# checks.md TA-3, and the two classes DMW writes into a check run's context graphs. The
+# provenance terms move here with ID-6.
+#
+# Developed in the DMW project "DMW process ontology" beside the process ontology, released
+# there by Johannes alone, and shipped here unchanged: `released-ontologies.toml` holds the
+# release's SHA-256 (J-15 a, built provisionally, awaiting acceptance). Every term has
+# rdfs:label, obo:IAO_0000115 (definition) and obo:IAO_0000112 (usage example) in English and
+# German, and rdfs:isDefinedBy this vocabulary, as the process ontology's house style has it.
+#
+# Examples use the fictional prefix ex: <https://dmw.example.org/>.
 
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
 
 <https://w3id.org/hisqu/dmw/terms> a owl:Ontology ;
-    rdfs:label "DMW terms"@en .
+    owl:versionIRI <https://w3id.org/hisqu/dmw/terms/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    rdfs:label "DMW terms"@en , "DMW-Begriffe"@de ;
+    dcterms:title "DMW terms"@en , "DMW-Begriffe"@de ;
+    dcterms:description "The terms DMW records about a project's own ontology terms: how each aligns with the reference vocabularies, where its trigger forms occur, and what a check run's context graphs say."@en ,
+        "Die Begriffe, die DMW über die eigenen Ontologiebegriffe eines Projekts festhält: wie jeder an den Referenzvokabularen ausgerichtet ist, wo seine Auslöseformen vorkommen und was die Kontextgraphen eines Prüflaufs aussagen."@de ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:publisher <https://hisqu.de> ;
+    dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
+    dcterms:bibliographicCitation "DMW terms, release 1.0.0 (dmw-terms 1.0.0). HisQu project, 2026. https://w3id.org/hisqu/dmw/terms/1.0.0" ;
+    skos:changeNote "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
+        "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
+    vann:preferredNamespacePrefix "dmwt" ;
+    vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/terms#" .
+
+obo:IAO_0000115 a owl:AnnotationProperty ; rdfs:label "definition"@en , "Definition"@de .
+obo:IAO_0000112 a owl:AnnotationProperty ; rdfs:label "example of usage"@en , "Verwendungsbeispiel"@de .
+
+# ---------------------------------------------------------------- alignment (checks.md TA-3)
 
 dmwt:noReferenceMatch a owl:AnnotationProperty ;
-    rdfs:label "no reference match"@en ;
-    rdfs:comment "Why a term has no counterpart in the reference vocabularies the project binds."@en ;
+    rdfs:label "no reference match"@en , "keine Referenzentsprechung"@de ;
+    obo:IAO_0000115 "Why a term has no counterpart in the reference vocabularies the project binds."@en ,
+        "Warum ein Begriff kein Gegenstück in den Referenzvokabularen hat, die das Projekt bindet."@de ;
+    obo:IAO_0000112 "ex:Provision dmwt:noReferenceMatch \"No reference vocabulary names papal provisions.\"@en ."@en ,
+        "ex:Provision dmwt:noReferenceMatch \"Kein Referenzvokabular kennt päpstliche Provisionen.\"@de ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:attestedIn a owl:AnnotationProperty ;
-    rdfs:label "attested in"@en ;
-    rdfs:comment "On an axiom annotating a trigger value: a segment reference (document@version#path) where the form occurs in the original text."@en ;
+    rdfs:label "attested in"@en , "belegt in"@de ;
+    obo:IAO_0000115 "On an axiom annotating a trigger value: a segment reference (document@version#path) where the form occurs in the original text."@en ,
+        "An einem Axiom, das einen Auslösewert annotiert: ein Segmentverweis (Dokument@Version#Pfad), wo die Form im Originaltext vorkommt."@de ;
+    obo:IAO_0000112 "A trigger form \"prov.\" annotated with dmwt:attestedIn \"ex:regest-12@3#entry-4\"."@en ,
+        "Eine Auslöseform \"prov.\", annotiert mit dmwt:attestedIn \"ex:regest-12@3#entry-4\"."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:parentDifference a owl:AnnotationProperty ;
-    rdfs:label "parent difference"@en ;
-    rdfs:comment "Why a term's parent differs from the parent of the reference concept it is mapped to."@en ;
+    rdfs:label "parent difference"@en , "Abweichung der Oberklasse"@de ;
+    obo:IAO_0000115 "Why a term's parent differs from the parent of the reference concept it is mapped to."@en ,
+        "Warum die Oberklasse eines Begriffs von der Oberklasse des Referenzbegriffs abweicht, auf den er abgebildet ist."@de ;
+    obo:IAO_0000112 "ex:Benefice dmwt:parentDifference \"The reference places it under offices; here it is a holding.\"@en ."@en ,
+        "ex:Benefice dmwt:parentDifference \"Die Referenz ordnet es den Ämtern zu; hier ist es ein Besitz.\"@de ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+# ---------------------------------------------------------------- check context graphs
+
+dmwt:NewTerm a owl:Class ;
+    rdfs:label "new term"@en , "neuer Begriff"@de ;
+    obo:IAO_0000115 "In a change set's context graph: a term its head declares and its base does not."@en ,
+        "Im Kontextgraphen eines Änderungssatzes: ein Begriff, den sein Kopf deklariert und seine Basis nicht."@de ;
+    obo:IAO_0000112 "ex:Dispensation a dmwt:NewTerm . A class a change set adds."@en ,
+        "ex:Dispensation a dmwt:NewTerm . Eine Klasse, die ein Änderungssatz hinzufügt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:TriggerProperty a owl:Class ;
+    rdfs:label "trigger property"@en , "Auslöseeigenschaft"@de ;
+    obo:IAO_0000115 "In a check run's context graph: a property whose values are a term's trigger forms, as the project binds it."@en ,
+        "Im Kontextgraphen eines Prüflaufs: eine Eigenschaft, deren Werte die Auslöseformen eines Begriffs sind, wie das Projekt sie bindet."@de ;
+    obo:IAO_0000112 "ex:triggerPhrase a dmwt:TriggerProperty ."@en ,
+        "ex:triggerPhrase a dmwt:TriggerProperty ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .

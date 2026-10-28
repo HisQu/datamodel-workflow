@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request
 from dmw.accounts import CuratorAssignmentId
 from dmw.api.dmw_library import (
     installed_dmw_library,
+    project_basis,
     start_new_project,
     start_with_own_content,
 )
@@ -85,10 +86,18 @@ async def create_project(
 
 
 @projects_router.get(
-    "", summary="The projects the caller can see", responses=AUTHENTICATED_ROUTE_RESPONSES
+    "",
+    summary="The projects the caller can see, each with the DMW basis it inherits",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
-async def list_projects(principal: CurrentPrincipal, accounts: Accounts) -> list[ProjectBody]:
-    return [ProjectBody.of(project) for project in await accounts.projects.list_visible(principal)]
+async def list_projects(
+    request: Request, principal: CurrentPrincipal, accounts: Accounts
+) -> list[ProjectBody]:
+    resources = resources_of(request)
+    return [
+        ProjectBody.of(project, await project_basis(resources, project.id))
+        for project in await accounts.projects.list_visible(principal)
+    ]
 
 
 @projects_router.get(

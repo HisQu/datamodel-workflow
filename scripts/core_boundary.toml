@@ -47,3 +47,8 @@ reason = "Documentation example only; the vocabulary reader has no project-speci
 path = "server/src/dmw/content/process/graph/dmw-process.ttl"
 line = "dcterms:publisher <https://hisqu.de> ;"
 reason = "The ontology's publisher, decided by Johannes (VR-8); release metadata, not behaviour."
+
+[[exceptions]]
+path = "server/src/dmw/kernel/dmw-terms.ttl"
+line = "dcterms:publisher <https://hisqu.de> ;"
+reason = "The DMW terms' publisher, as the process ontology's (VR-8); release metadata, not behaviour."

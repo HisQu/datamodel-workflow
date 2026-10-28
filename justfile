@@ -133,6 +133,10 @@ text-corpus-prepare:
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
+# Load the project that develops DMW's own ontologies (J-15 a): the released DMW process ontology and DMW terms as its modules, their shapes, competency questions and test data, pinning the DMW library the server installs; asks for the password.
+seed-dmw-process-ontology email project="DMW process ontology" *flags:
+    uv run --directory server dmw-seed-processes --project "{{project}}" --email {{email}} --server {{origin}} --seed-directory seed/dmw-process-ontology {{flags}}
+
 # The RG data: a clone of HisQu/RG_data; the component clone the RG campaign's saved runs read by default (docs/demo/rg/README.md).
 rg_data := env("RG_DATA_DIRECTORY", justfile_directory() / ".." / "components" / "RG_data")
 rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")

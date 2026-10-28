@@ -1,0 +1,25 @@
+{
+  "example_answer": "2: ex:items/tool-split-old | dmwp:Deprecated | ex:items/tool-split-letters; ex:items/wf-tag-latin | dmwp:Draft | .",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://dmw.example.org/items/tool-split-old>",
+        "<https://w3id.org/hisqu/dmw/process#Deprecated>",
+        "<https://dmw.example.org/items/tool-split-letters>"
+      ],
+      [
+        "<https://dmw.example.org/items/wf-tag-latin>",
+        "<https://w3id.org/hisqu/dmw/process#Draft>",
+        null
+      ]
+    ],
+    "variables": ["item", "state", "replacement"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adbc-7320-a55b-4008533f8e83",
+  "question": "CQ-13: Which items are not active, read through schema:creativeWorkStatus, and what replaces them?",
+  "sparql": "PREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX schema: <https://schema.org/>\nSELECT ?item ?state ?replacement WHERE {\n    ?item a dmwp:Item ; schema:creativeWorkStatus ?state .\n    FILTER (?state != dmwp:Active)\n    OPTIONAL { ?item dcterms:isReplacedBy ?replacement }\n}\n",
+  "tags": ["ontology-development"]
+}

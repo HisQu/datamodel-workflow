@@ -68,6 +68,12 @@ class OntologyModuleContent(ContentModel):
     kind: Literal["ontology_module"]
     name: ItemName
     turtle: str = Field(description="The module as Turtle; stored in canonical form.")
+    graph: CheckedGraph = Field(
+        default=CheckedGraph.MODEL,
+        exclude_if=is_model_graph,
+        description="What the module extends: the domain model, or the DMW process ontology "
+        "(`process`: a release of it, or an extension of it, ADR-0029 V-c).",
+    )
 
     @property
     def item_kind(self) -> ProjectItemKind:

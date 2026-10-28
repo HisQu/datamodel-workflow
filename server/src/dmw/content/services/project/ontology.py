@@ -1,8 +1,10 @@
 """Ontology reads at one model version: term search, term cards, slices and term details.
 
 What agents (through the MCP endpoint) and selectors (through module C) read instead of
-whole modules, and what the ontology browser shows about one term. Every result names
-the model version and the modules it read (NFR-16). Model versions are immutable, so the
+whole modules, and what the ontology browser shows about one term. Each read names the
+pinned closure's view it reads (`ClosureView`): agents and selectors the version's own
+domain model, the Data model page every module the version sees. Every result names the
+model version and the modules it read (NFR-16). Model versions are immutable, so the
 parsed modules of the few most recent versions are kept in memory.
 """
 
@@ -22,12 +24,12 @@ from dmw.content.ontology.term_cards import TermRelations, term_card_values, ter
 from dmw.content.ontology.term_details import term_details
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.model_closure import DOMAIN_GRAPHS, ModuleReach, model_closure
+from dmw.content.services.process.model_closure import ClosureView, model_closure
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from pydantic import JsonValue
 
@@ -39,7 +41,9 @@ if TYPE_CHECKING:
     from dmw.content.ontology.slice.selection import SliceIndex
     from dmw.content.ontology.term_details import TermDetails
     from dmw.content.process.selectors import OntologyTermKind
+    from dmw.content.project.item_contents import CheckedGraph
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.project_libraries import LibraryVersion
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -54,9 +58,30 @@ class TermSearchResult:
 
 
 @dataclass(frozen=True, slots=True)
+class ModuleOrigin:
+    """Where a module of a view comes from."""
+
+    graph: CheckedGraph
+    library: LibraryVersion | None
+    """The pinned library it comes from; `None` for the version's own."""
+    core: bool
+    """Whether it is the closure's core, the DMW process ontology every process check reads
+    (its library is the DMW basis); a mere extension of it is not."""
+
+
+@dataclass(frozen=True, slots=True)
+class ViewedModel:
+    """One view of a version's pinned closure, as one graph."""
+
+    model: ModelGraph
+    origins: Mapping[VersionRef, ModuleOrigin]
+
+
+@dataclass(frozen=True, slots=True)
 class OntologyModuleSummary:
     reference: VersionRef
     name: str
+    origin: ModuleOrigin
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,8 +149,8 @@ class OntologyService:
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
-        self._models: BoundedCache[CollectionVersionRef, ModelGraph] = BoundedCache(
-            CACHED_MODEL_VERSIONS
+        self._models: BoundedCache[tuple[CollectionVersionRef, ClosureView], ViewedModel] = (
+            BoundedCache(CACHED_MODEL_VERSIONS)
         )
         self._schema_graphs: BoundedCache[CollectionVersionRef, SchemaGraph] = BoundedCache(
             CACHED_MODEL_VERSIONS
@@ -135,7 +160,7 @@ class OntologyService:
             tuple[CollectionVersionRef, tuple[str, ...]], SliceIndex
         ] = BoundedCache(CACHED_MODEL_VERSIONS)
 
-    async def search_terms(
+    async def search_terms(  # noqa: PLR0913 - the query, its filters and the closure's view
         self,
         content_version: CollectionVersionRef,
         query: str,
@@ -143,6 +168,7 @@ class OntologyService:
         term_kinds: frozenset[OntologyTermKind] | None,
         modules: Sequence[ItemId] | None,
         limit: int,
+        view: ClosureView = ClosureView.DOMAIN,
     ) -> TermSearchResult:
         """Terms whose label or IRI contains `query`, best matches first."""
         if not query.strip():
@@ -151,7 +177,7 @@ class OntologyService:
                 "A term search needs a query.",
                 details={"field": "query", "rule": "required"},
             )
-        model = await self._model(content_version, modules)
+        model = await self._model(content_version, modules, view)
         terms = matching_terms(
             model,
             query.strip(),
@@ -166,14 +192,20 @@ class OntologyService:
         *,
         term_kinds: frozenset[OntologyTermKind],
         modules: Sequence[ItemId] | None,
+        view: ClosureView = ClosureView.DOMAIN,
     ) -> OntologyTermListing:
         """Every term of these kinds, by kind, then IRI: what the `ontology_terms` selector
-        renders."""
-        model = await self._model(content_version, modules)
+        renders, and the Data model page with the whole view."""
+        viewed = await self._viewed(content_version, view)
+        model = _selected(viewed.model, modules)
         return OntologyTermListing(
             content_version=content_version,
             modules=tuple(
-                OntologyModuleSummary(reference=module.reference, name=module.name)
+                OntologyModuleSummary(
+                    reference=module.reference,
+                    name=module.name,
+                    origin=viewed.origins[module.reference],
+                )
                 for module in model.modules
             ),
             terms=tuple(term for term in model.terms.values() if term.kind in term_kinds),
@@ -271,11 +303,14 @@ class OntologyService:
         return self._schema_graphs.get_or_build(content_version, lambda: schema_graph(model))
 
     async def term_details(
-        self, content_version: CollectionVersionRef, iri: str
+        self,
+        content_version: CollectionVersionRef,
+        iri: str,
+        view: ClosureView = ClosureView.DOMAIN,
     ) -> OntologyTermDetails:
-        """One declared term read from every module, and the items that use it (by the
-        same reading as the conflict check's connected items, reviews.md R-5)."""
-        model = await self._model(content_version, None)
+        """One declared term read from every module of the view, and the items that use it
+        (by the same reading as the conflict check's connected items, reviews.md R-5)."""
+        model = await self._model(content_version, None, view)
         details = term_details(model, iri)
         if details is None:
             raise DmwError(
@@ -349,34 +384,54 @@ class OntologyService:
         return await self._model(content_version, None)
 
     async def _model(
-        self, content_version: CollectionVersionRef, modules: Sequence[ItemId] | None
+        self,
+        content_version: CollectionVersionRef,
+        modules: Sequence[ItemId] | None,
+        view: ClosureView = ClosureView.DOMAIN,
     ) -> ModelGraph:
-        """The model of the version; with `modules`, of those modules only."""
+        """The view's model of the version; with `modules`, of those modules only."""
+        return _selected((await self._viewed(content_version, view)).model, modules)
+
+    async def _viewed(
+        self, content_version: CollectionVersionRef, view: ClosureView
+    ) -> ViewedModel:
         await self._context.collection(
             content_version.collection_id, CollectionKind.PROJECT_CONTENT
         )
-        whole = await in_worker_thread(
+        return await in_worker_thread(
             lambda: self._models.get_or_build(
-                content_version, lambda: read_model_graph(self._context, content_version)
+                (content_version, view),
+                lambda: read_viewed_model(self._context, content_version, view),
             )
         )
-        if modules is None:
-            return whole
-        wanted = set(modules)
-        selected = [module for module in whole.modules if module.reference.item_id in wanted]
-        missing = wanted - {module.reference.item_id for module in selected}
-        if missing:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "The content version has no ontology module with this ID.",
-                details={"resource_kind": "item", "item_id": str(min(missing, key=str))},
-            )
-        return model_graph(selected)
+
+
+def _selected(whole: ModelGraph, modules: Sequence[ItemId] | None) -> ModelGraph:
+    if modules is None:
+        return whole
+    wanted = set(modules)
+    selected = [module for module in whole.modules if module.reference.item_id in wanted]
+    missing = wanted - {module.reference.item_id for module in selected}
+    if missing:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The content version has no ontology module with this ID.",
+            details={"resource_kind": "item", "item_id": str(min(missing, key=str))},
+        )
+    return model_graph(selected)
 
 
 def read_model_graph(context: ContentContext, content_version: CollectionVersionRef) -> ModelGraph:
-    """The version's own domain modules as one graph, from its pinned closure: what the Data
-    model page shows and agents' ontology reads search. Synchronous: run it in a worker."""
+    """The version's own domain modules as one graph, from its pinned closure: what agents'
+    ontology reads search and the term alignments compare. Synchronous: run it in a worker."""
+    return read_viewed_model(context, content_version, ClosureView.DOMAIN).model
+
+
+def read_viewed_model(
+    context: ContentContext, content_version: CollectionVersionRef, view: ClosureView
+) -> ViewedModel:
+    """One view of the version's pinned closure as one graph. Synchronous: run it in a
+    worker."""
     store = context.open_store(content_version.collection_id)
     if store.commit_summary(content_version.commit) is None:
         raise DmwError(
@@ -388,8 +443,10 @@ def read_model_graph(context: ContentContext, content_version: CollectionVersion
             },
         )
     modules: list[ModuleGraph] = []
+    origins: dict[VersionRef, ModuleOrigin] = {}
     closure = model_closure(context, content_version, store)
-    for module in closure.modules(DOMAIN_GRAPHS, ModuleReach.OWN):
+    core = closure.core_module
+    for module in closure.view_modules(view):
         stored = context.item_files.rdf.parse(module.content)
         modules.append(
             ModuleGraph(
@@ -399,4 +456,9 @@ def read_model_graph(context: ContentContext, content_version: CollectionVersion
                 graph=stored.graph,
             )
         )
-    return model_graph(modules)
+        origins[module.reference] = ModuleOrigin(
+            graph=module.graph,
+            library=module.library,
+            core=core is not None and module.reference == core.reference,
+        )
+    return ViewedModel(model=model_graph(modules), origins=origins)

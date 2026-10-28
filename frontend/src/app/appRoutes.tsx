@@ -13,11 +13,9 @@ import ConnectionCallbackPage from "../features/profile/connections/ConnectionCa
 import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage";
 import InstancesPage from "../features/knowledgeData/extractions/InstancesPage";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
-import ReleasesPage from "../features/knowledgeData/releases/ReleasesPage";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
-import ChecksPage from "../features/ontology/checks/ChecksPage";
 import RegestsPage from "../features/ontology/regests/RegestsPage";
 import TermsPage from "../features/ontology/page/TermsPage";
 import AccountsPage from "../features/administration/AccountsPage";
@@ -105,11 +103,10 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.instances, element: <InstancesPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
-                  { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.formerChecks, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
                   { path: ROUTE_PATTERNS.regests, element: <RegestsPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.releases, element: <ReleasesPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.formerReleases, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],
               },

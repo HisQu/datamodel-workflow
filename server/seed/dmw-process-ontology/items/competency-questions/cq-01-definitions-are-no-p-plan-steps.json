@@ -1,0 +1,10 @@
+{
+  "example_answer": "No.",
+  "expected_result": {"kind": "boolean", "value": false},
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a18132-adb5-741a-96a3-f58516061375",
+  "question": "CQ-01: Is any step definition, tool or other item version inferred to be a p-plan:Step?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nASK { ?version a dmwp:ItemVersion , p-plan:Step }\n",
+  "tags": ["ontology-development"]
+}
