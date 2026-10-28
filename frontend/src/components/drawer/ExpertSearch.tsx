@@ -95,6 +95,7 @@ export default function ExpertSearch({
           type="text"
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
+          title={t("drawer.tooltipSearchInput")}
           placeholder={
             useShortRegestIds
               ? t("drawer.searchPlaceholderShort")
@@ -171,6 +172,7 @@ export default function ExpertSearch({
       <AppButton
         type="button"
         onClick={() => setOpen((previous) => !previous)}
+        title={t("drawer.tooltipToggleExpertSearch")}
         aria-expanded={open}
         aria-controls="expert-search-options"
         fullWidth={true}
@@ -194,6 +196,7 @@ export default function ExpertSearch({
                 </h2>
                 <IconButton
                   label={t("common.close")}
+                  title={t("drawer.tooltipCloseExpertSearch")}
                   onClick={() => setOpen(false)}
                   className="p-1"
                 >
@@ -207,6 +210,7 @@ export default function ExpertSearch({
                 </label>
                 <select
                   value={activeType}
+                  title={t("drawer.tooltipFilterRegestType")}
                   onChange={(event) =>
                     onTypeFilterChange(event.target.value as RegestTypeFilter)
                   }
@@ -224,6 +228,7 @@ export default function ExpertSearch({
                 </label>
                 <select
                   value={activeSortBy}
+                  title={t("drawer.tooltipSortRegests")}
                   onChange={(event) =>
                     onSortByChange(
                       event.target.value as "id" | "created_at" | "version"
@@ -238,7 +243,10 @@ export default function ExpertSearch({
                   <option value="version">{t("filter.sort.version")}</option>
                 </select>
               </div>
-              <label className="flex cursor-pointer items-center gap-2">
+              <label
+                className="flex cursor-pointer items-center gap-2"
+                title={t("drawer.tooltipShortIdFormat")}
+              >
                 <input
                   type="checkbox"
                   checked={useShortRegestIds}
@@ -251,7 +259,10 @@ export default function ExpertSearch({
                   {t("drawer.shortIdFormat")}
                 </span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2">
+              <label
+                className="flex cursor-pointer items-center gap-2"
+                title={t("drawer.tooltipSearchOntologyBoxes")}
+              >
                 <input
                   type="checkbox"
                   checked={searchOntologyBoxes}
@@ -288,6 +299,7 @@ export default function ExpertSearch({
                     <h3 className={FORM_LABEL_CLASS}>{title}</h3>
                     <details className="relative mt-2">
                       <summary
+                        title={t("drawer.tooltipSelectAnnotationLabels")}
                         className={`${FORM_SELECT_CLASS} flex cursor-pointer list-none items-center justify-between gap-2`}
                       >
                         <span className="truncate">
@@ -313,6 +325,7 @@ export default function ExpertSearch({
                             <label
                               key={label}
                               className="flex cursor-pointer items-center gap-2 py-1 text-xs"
+                              title={t("drawer.tooltipToggleAnnotationLabel")}
                             >
                               <input
                                 type="checkbox"
