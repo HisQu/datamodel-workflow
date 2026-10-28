@@ -108,8 +108,9 @@ class WorkflowListingEntryBody(Body):
     purpose: WorkflowPurpose | None = Field(
         default=None,
         description="The job a shipped Workflow does, so the web app finds it without its "
-        "name or ID: `edit_item`, `keep_memory`, `review_memories` or `draft_questions` "
-        "(ADR-0031 D3, built provisionally); none for every other Workflow.",
+        "name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, "
+        "`accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for "
+        "every other Workflow.",
     )
 
     @classmethod
