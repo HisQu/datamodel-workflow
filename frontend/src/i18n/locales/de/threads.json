@@ -266,16 +266,13 @@
       "yes": "ja"
     },
     "fallback": {
-      "add": "Hinzufügen",
       "chooseRoute": "Ausweichroute hinzufügen…",
       "down": "Ausweichroute {{position}} nach unten",
       "help": "Wird der Schlüssel der eigenen Route eines Zuges abgelehnt oder ist ihr Guthaben aufgebraucht, läuft er auf der ersten dieser Routen, die funktioniert. Eine andere Route kann ein anderes Konto belasten.",
       "isOwn": "Das ist die eigene Route des Threads.",
-      "model": "LLM der Ausweichroute",
       "none": "Keine: Ein Zug läuft auf seiner eigenen Route oder gar nicht.",
       "remove": "Ausweichroute {{position}} entfernen",
       "removeShort": "Entfernen",
-      "route": "Ausweichroute",
       "title": "Ausweichrouten, in Reihenfolge",
       "up": "Ausweichroute {{position}} nach oben"
     },

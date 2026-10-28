@@ -261,16 +261,13 @@
       "yes": "yes"
     },
     "fallback": {
-      "add": "Add",
       "chooseRoute": "Add a fallback route…",
       "down": "Move fallback {{position}} down",
       "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",
       "isOwn": "That is the Thread's own route.",
-      "model": "LLM of the fallback route",
       "none": "None: a turn runs on its own route or not at all.",
       "remove": "Remove fallback {{position}}",
       "removeShort": "Remove",
-      "route": "Fallback route",
       "title": "Fallback routes, in order",
       "up": "Move fallback {{position}} up"
     },

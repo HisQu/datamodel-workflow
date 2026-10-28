@@ -183,7 +183,7 @@ export class CapabilityReporter implements AgentObservations {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
       if (state !== undefined) state.observedStatus = null;
-      this.observeSession(id, refreshed.configOptions);
+      this.observeFreshSession(id, refreshed.configOptions);
     } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
     else this.observeStatus(id, "failed", refreshed.detail);
   }
@@ -207,29 +207,47 @@ export class CapabilityReporter implements AgentObservations {
     if (this.apiRoutes.summary() !== before) this.notifyChange();
   }
 
+  /**
+   * What any open session shows: the models it offers, the permission modes and the
+   * model-keyed facts. Its current model is that session's own, perhaps a resumed one's, so it
+   * says nothing about the model a new session starts with (BA16-05).
+   */
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
     const state = this.agents.get(agentId);
+    if (state !== undefined && this.recordSession(agentId, state, configOptions)) this.notifyChange();
+  }
+
+  /**
+   * The fresh probe's session (`refreshAgentModels`): besides what any session shows, the model
+   * a new session starts with and that model's efforts. The only writer of those (BA16-05).
+   */
+  private observeFreshSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
+    const state = this.agents.get(agentId);
     if (state === undefined) return;
-    const models = offeredModelsOf(configOptions);
     const defaultModelId = currentModelIdOf(configOptions);
     const reasoningEfforts = offeredReasoningEffortsOf(configOptions);
+    const changedDefault = state.defaultModelId !== defaultModelId || JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts);
+    state.defaultModelId = defaultModelId;
+    state.reasoningEfforts = reasoningEfforts;
+    if (this.recordSession(agentId, state, configOptions) || changedDefault) this.notifyChange();
+  }
+
+  /** Records what any session shows; whether the report changed. */
+  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[]): boolean {
+    const models = offeredModelsOf(configOptions);
     const sessionFacts = factsOf("agent", agentId, sessionConfigFacts(configOptions), "reported");
     const changed =
       JSON.stringify(state.models) !== JSON.stringify(models) ||
-      state.defaultModelId !== defaultModelId ||
-      JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts) ||
       JSON.stringify(state.sessionFacts.map((fact) => [fact.subject, fact.key, fact.value])) !==
         JSON.stringify(sessionFacts.map((fact) => [fact.subject, fact.key, fact.value]));
     if (models.length > 0) {
       state.models = models;
       state.modelsObservedAt = protocolTimestamp();
     }
-    state.defaultModelId = defaultModelId;
-    state.reasoningEfforts = reasoningEfforts;
     const permissionModes = offeredPermissionModesOf(configOptions);
     if (permissionModes.length > 0) state.permissionModes = permissionModes;
     state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);
-    if (changed) this.notifyChange();
+    return changed;
   }
 
   observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string): void {

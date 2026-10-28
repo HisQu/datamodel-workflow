@@ -413,19 +413,24 @@ class UserRepository:
             fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
         if change.auto_settle_after is not None:
             fields["preferences.auto_settle_after"] = change.auto_settle_after.value
-        if change.starred_llms is not None:
-            fields["preferences.starred_llms"] = [
-                {
-                    "route_kind": star.route_kind.value,
-                    "route": star.route,
-                    "model_id": star.model_id,
-                }
-                for star in change.starred_llms
-            ]
-        update: dict[str, object] = {"$set": fields} if fields else {}
+        added: dict[str, object] = {}
+        pulled: dict[str, object] = {}
         if change.favourite_workflow is not None:
-            starred = {"preferences.favourite_workflows": str(change.favourite_workflow.workflow)}
-            update["$addToSet" if change.favourite_workflow.favourite else "$pull"] = starred
+            stars = added if change.favourite_workflow.favourite else pulled
+            stars["preferences.favourite_workflows"] = str(change.favourite_workflow.workflow)
+        if change.starred_llm is not None:
+            star = change.starred_llm.llm
+            stars = added if change.starred_llm.starred else pulled
+            stars["preferences.starred_llms"] = {
+                "route_kind": star.route_kind.value,
+                "route": star.route,
+                "model_id": star.model_id,
+            }
+        update: dict[str, object] = {
+            operator: changed
+            for operator, changed in (("$set", fields), ("$addToSet", added), ("$pull", pulled))
+            if changed
+        }
         if not update:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update({"_id": user_id.value}, update)
