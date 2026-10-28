@@ -2109,4 +2109,10 @@ and the R7/R8/R9 syntheses beside it.
   existing project and the DMW core move in the same change; no period with mixed versions. The
   deprecation links stay only so that history pinned to the old names still resolves.
   [His words](sources/johannes-intent-2026-10-27-frontend.md#release-metadata-and-the-upgrade-now-and-in-full-vr-8-v13)
+  **Precedent found (28 Oct, by the orchestrator):** v1's HisQu ontologies,
+  `legacy/deps/Ontology-Development-coreApplied/src/ontology/fco.ttl` (lines 57-64) and
+  `legacy/deps/Ontology-Development/src/ontology/rgo_core.ttl` (lines 60-69), carry CC BY 4.0,
+  publisher `https://hisqu.de`, one `dcterms:creator` given as an ORCID IRI (the same in both), and no
+  contributors; `fco_extraction.ttl` has licence and publisher but no creator. Asked: whether the
+  same pattern, and which creator and contributors, apply to `dmw-process`.
 
