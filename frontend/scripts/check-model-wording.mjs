@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+// Which UI texts say a bare "model" (rule.dmw-say-which-model, Johannes 2026-10-28): in DMW a
+// model can be an LLM, the project's data model or another kind, so the text says which. A
+// "model" or "Modell" passes when a qualifier stands before it ("data model", "LLM model",
+// "embedding model") or when it ends a German compound ("Datenmodell", "Embedding-Modell");
+// a compound it starts is as bare as the word ("Modellversion", "model version").
+// Placeholders and markup are structure, not wording, and are not read.
+//
+// It reads the locale texts and the help articles. `model-wording-baseline.json` lists the
+// bare uses allowed today, each with its count and reason; it only shrinks
+// (AGENTS.md, ratchet-baselines). A text with more bare uses than its entry fails, and so
+// does an entry whose text now has fewer: lower or remove it.
+//
+//   npm run check:model-wording            the check (part of `npm run check`)
+//   npm run check:model-wording -- --list  every bare use, with its text
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readLocale } from "./localeTexts.mjs";
+
+const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
+const HELP = path.resolve(SCRIPTS, "..", "src", "features", "help", "content");
+const BASELINE = path.join(SCRIPTS, "model-wording-baseline.json");
+const LANGUAGES = ["en", "de"];
+
+const BARE_MODEL = /(?<![\p{L}\p{N}-])(?:models?(?![\p{L}\p{N}])|modell\p{L}*)/giu;
+const QUALIFIERS = new Set(["data", "llm", "llms", "ai", "ki", "language", "embedding"]);
+const STRUCTURE = [
+  /\{\{[^}]*\}\}/g, // i18next placeholders
+  /<\/?[\w-]+\s*\/?>/g, // Trans component tags
+  /`[^`]*`/g, // inline code
+  /\]\([^)]*\)/g, // link targets
+  /\{#[\w-]+\}/g, // heading anchors
+];
+
+/** Each bare model word in `text`, with the words around it. */
+function bareModelUses(text) {
+  const wording = STRUCTURE.reduce((current, pattern) => current.replace(pattern, " "), text).replace(/\s+/g, " ");
+  return [...wording.matchAll(BARE_MODEL)]
+    .filter((match) => {
+      const before = wording.slice(0, match.index).match(/(\p{L}+)[^\p{L}]*$/u)?.[1]?.toLowerCase();
+      return !QUALIFIERS.has(before ?? "");
+    })
+    .map((match) => wording.slice(Math.max(0, match.index - 50), match.index + match[0].length + 30).trim());
+}
+
+/** Every text people read, as `id -> text`: locale leaves by language and key, help articles by file. */
+function readTexts() {
+  const texts = new Map();
+  for (const language of LANGUAGES) {
+    for (const [key, text] of readLocale(language)) texts.set(`${language} ${key}`, text);
+    for (const file of fs.readdirSync(path.join(HELP, language)).filter((name) => name.endsWith(".md"))) {
+      texts.set(`help/${language}/${file}`, fs.readFileSync(path.join(HELP, language, file), "utf8"));
+    }
+  }
+  return texts;
+}
+
+const found = new Map();
+for (const [id, text] of readTexts()) {
+  const uses = bareModelUses(text);
+  if (uses.length > 0) found.set(id, uses);
+}
+if (process.argv.includes("--list")) {
+  for (const [id, uses] of found) console.log([id, ...uses.map((use) => `  … ${use} …`)].join("\n"));
+}
+const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
+const problems = [];
+for (const [id, uses] of found) {
+  const allowed = baseline[id]?.count ?? 0;
+  if (uses.length > allowed) problems.push(`${id}: ${uses.length} bare "model" (baseline ${allowed}). Say which model: LLM, data model or the kind's name.`);
+}
+for (const [id, { count }] of Object.entries(baseline)) {
+  const now = found.get(id)?.length ?? 0;
+  if (now < count) problems.push(`${id}: ${now} bare "model" now, baseline ${count}. Lower or remove its entry.`);
+}
+if (problems.length > 0) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}
+const total = [...found.values()].reduce((sum, uses) => sum + uses.length, 0);
+console.log(`Model wording: ${total} bare "model" in ${found.size} texts, all in the baseline.`);
