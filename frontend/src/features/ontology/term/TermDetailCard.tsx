@@ -85,8 +85,6 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
     const outcome = await proposeTermEdits(projectId, details, edits, choice, ownModules);
     setUnchanged(outcome.kind === "nothingToChange");
     setProposedIn(outcome.kind === "proposed" ? outcome.changeSetId : null);
-    // The next edits go where these went.
-    if (outcome.kind === "proposed") setChoice({ kind: "existing", changeSetId: outcome.changeSetId });
   });
   const editing = (section: StatementSection): StatementEditing | undefined =>
     proposing ? { section, session, termIri: term.iri, isEditable: ownStatement, openKey, setOpenKey, projectId, subject } : undefined;

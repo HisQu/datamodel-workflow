@@ -76,18 +76,14 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
           </li>
         );
       })}
+      {/* One list, so a new statement keeps its field once its first letter makes it an edit. */}
       {editing === undefined
         ? null
-        : added.map((staged) => (
-            <li key={staged.key} className="app-text text-sm">
-              <StatementEditor editing={editing} itemKey={staged.key} statement={null} aside={languageChip(stagedLanguage(staged.edit))} />
+        : [...added.map((staged) => staged.key), ...(newKey === null ? [] : [newKey])].map((key) => (
+            <li key={key} className="app-text text-sm">
+              <StatementEditor editing={editing} itemKey={key} statement={null} aside={languageChip(stagedLanguage(editing.session.editOf(key)))} />
             </li>
           ))}
-      {editing !== undefined && newKey !== null ? (
-        <li className="app-text text-sm">
-          <StatementEditor editing={editing} itemKey={newKey} statement={null} aside={null} />
-        </li>
-      ) : null}
     </ul>
   );
 }
@@ -109,6 +105,7 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
   // A new statement gets a language; a changed one keeps its own.
   const [language, setLanguage] = useState(stagedLanguage(staged) ?? i18n.language.split("-")[0] ?? "en");
   const label = t(section === "label" ? "ontologyViewer.proposals.labelText" : "ontologyViewer.proposals.definitionText");
+  const stage = (text: string, inLanguage: string) => stageStatement(session, itemKey, requestFor(section, statement), text, statement?.language ?? inLanguage, termIri);
   const editor = (
     <InlineTextEdit
       value={statement?.text ?? ""}
@@ -116,7 +113,7 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
       editing={openKey === itemKey}
       onEditingChange={(open) => { setOpenKey(open ? itemKey : null); }}
       onStage={(text) => {
-        const problem = stageStatement(session, itemKey, requestFor(section, statement), text, statement?.language ?? language, termIri);
+        const problem = stage(text, language);
         return problem === null ? null : t(`ontologyViewer.proposals.problems.${problem}`);
       }}
       onUnstage={() => { session.unstage(itemKey); }}
@@ -131,7 +128,12 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
             title={t("ontologyViewer.proposals.languageHint")}
             className={`${FORM_COMPACT_CONTROL_CLASS} w-16`}
             value={language}
-            onChange={(event) => { setLanguage(event.target.value); }}
+            onChange={(event) => {
+              setLanguage(event.target.value);
+              // The typed text is already the edit: it follows the language.
+              const text = stagedText(staged);
+              if (text !== undefined) stage(text, event.target.value);
+            }}
           />
         ) : null
       }

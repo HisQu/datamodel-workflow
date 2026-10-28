@@ -14,7 +14,7 @@ interface InlineTextEditProps {
   staged: string | undefined;
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
-  /** Keep the typed text as an unsaved edit; returns why it can't be kept, or `null`. */
+  /** Make the typed text the unsaved edit; returns why it can't be, or `null`. */
   onStage: (text: string) => string | null;
   onUnstage: () => void;
   /** The input's name, and what the edit button says to screen readers. */
@@ -32,9 +32,10 @@ interface InlineTextEditProps {
 
 /**
  * One text edited where it is shown (F96, as v1 edited annotations in place): Edit turns it
- * into a field; Enter (Ctrl+Enter in a long text) keeps the change as an unsaved edit, Escape
- * leaves it. An unsaved edit shows the old text struck through and the new one marked, with
- * Undo. Saving or discarding is the session's (`EditSessionBar`), once for all edits.
+ * into a field whose text is the unsaved edit as it is typed; Done or Enter (Ctrl+Enter in a
+ * long text) closes it, Cancel or Escape goes back to before it opened. An unsaved edit shows
+ * the old text struck through and the new one marked, with Undo. Saving or discarding is the
+ * session's (`EditSessionBar`), once for all edits.
  */
 export default function InlineTextEdit(props: InlineTextEditProps) {
   const { value, staged, editing, onEditingChange, onUnstage, label, readOnly = false, children, aside } = props;
@@ -76,28 +77,37 @@ export default function InlineTextEdit(props: InlineTextEditProps) {
   );
 }
 
-function InlineTextField({ initial, value, onEditingChange, onStage, onUnstage, label, multiline = false, editorAside }: InlineTextEditProps & { initial: string }) {
+/** The open field. What is typed is the edit at once, so the session's Save, Discard and leave
+ * guard see it while the field is open, and opening another one keeps it (Sol S1). */
+function InlineTextField({ initial, value, staged, onEditingChange, onStage, onUnstage, label, multiline = false, editorAside }: InlineTextEditProps & { initial: string }) {
   const { t } = useTranslation();
   const [text, setText] = useState(initial);
+  // What Cancel goes back to: the edit there was when the field opened.
+  const [stagedWhenOpened] = useState(staged);
   const [problem, setProblem] = useState<string | null>(null);
-  const keep = () => {
-    // Back to the saved text is no edit.
-    if (value !== "" && text.trim() === value.trim()) {
-      onUnstage();
-      onEditingChange(false);
-      return;
-    }
-    const refused = onStage(text);
+  const change = (next: string) => {
+    setText(next);
+    // Back to the saved text is no edit; neither is text that can't be proposed.
+    const backToSaved = value !== "" && next.trim() === value.trim();
+    const refused = backToSaved ? null : onStage(next);
+    if (backToSaved || refused !== null) onUnstage();
     setProblem(refused);
-    if (refused === null) onEditingChange(false);
+  };
+  const cancel = () => {
+    if (stagedWhenOpened === undefined) onUnstage();
+    else onStage(stagedWhenOpened);
+    onEditingChange(false);
+  };
+  const done = () => {
+    if (problem === null) onEditingChange(false);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      onEditingChange(false);
+      cancel();
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing && (!multiline || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      keep();
+      done();
     }
   };
   const field = {
@@ -108,8 +118,7 @@ function InlineTextField({ initial, value, onEditingChange, onStage, onUnstage, 
     autoFocus: true,
     onKeyDown,
     onChange: (event: { target: { value: string } }) => {
-      setText(event.target.value);
-      setProblem(null);
+      change(event.target.value);
     },
   };
   return (
@@ -117,10 +126,10 @@ function InlineTextField({ initial, value, onEditingChange, onStage, onUnstage, 
       <div className="flex flex-wrap items-start gap-2">
         {multiline ? <textarea {...field} rows={3} /> : <input {...field} />}
         {editorAside}
-        <AppButton variant="primary" size="xs" onClick={keep}>
+        <AppButton variant="primary" size="xs" onClick={done}>
           {t("editing.keep")}
         </AppButton>
-        <AppButton variant="ghost" size="xs" onClick={() => { onEditingChange(false); }}>
+        <AppButton variant="ghost" size="xs" onClick={cancel}>
           {t("common.cancel")}
         </AppButton>
       </div>

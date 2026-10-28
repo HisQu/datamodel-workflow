@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { proposeChangeSet } from "../../../api/content/changeSetsApi";
+import { commitPatches, proposeChangeSet } from "../../../api/content/changeSetsApi";
 import type { OntologyModule, TermDetails } from "../../../api/content/ontologyApi";
 import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
@@ -114,6 +114,28 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     ]);
     expect(container.textContent).not.toContain(i18n.t("editing.unsaved", { count: 2 }));
     expect(container.textContent).toContain(i18n.t("ontologyViewer.proposals.sentTitle"));
+  });
+
+  it("keep what is being typed when another edit opens, so Save and the leave guard see it (Sol S1)", async () => {
+    await press(byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") })));
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Charter");
+    await press(buttonNamed(i18n.t("ontologyViewer.proposals.addLabel")));
+    expect(container.textContent).toContain(i18n.t("editing.unsaved", { count: 1 }));
+    await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
+    expect(vi.mocked(proposeChangeSet).mock.calls[0]?.[2][0]?.addTurtle).toBe(`<${TERM}> <${LABEL}> "Charter"@en .\n`);
+  });
+
+  it("open a new change set again for the next edits, since the shown version doesn't hold the proposed ones (Sol S2)", async () => {
+    const rename = async (text: string) => {
+      await press(byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") })));
+      await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), text);
+      await press(buttonNamed(i18n.t("editing.keep")));
+      await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
+    };
+    await rename("Charter");
+    await rename("Deed");
+    expect(proposeChangeSet).toHaveBeenCalledTimes(2);
+    expect(commitPatches).not.toHaveBeenCalled();
   });
 
   it("drop every edit on Discard, sending nothing", async () => {
