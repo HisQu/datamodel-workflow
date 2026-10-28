@@ -22,8 +22,8 @@ export interface AnnotationSetEditing {
   readonly editor: AnnotationSetEditor;
   /** Back to the reviewed set: every edit dropped (F96, one Discard). */
   readonly discard: () => void;
-  /** The answer that carried the edits was accepted: leaving no longer asks. */
-  readonly markAnswered: () => void;
+  /** The edits went to the server, with the step's answer or to the agent: leaving no longer asks. */
+  readonly markSent: () => void;
 }
 
 /**
@@ -71,6 +71,6 @@ export function useAnnotationSetEditing(reviewed: AnnotationSet | null, onEdit: 
       setEdited(reviewed);
       onEdit();
     },
-    markAnswered: markSaved,
+    markSent: markSaved,
   };
 }

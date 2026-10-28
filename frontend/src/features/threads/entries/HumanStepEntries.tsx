@@ -160,7 +160,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });
-      review?.markAnswered();
+      review?.markSent();
       clearPreparedAnswer(threadId);
     });
   };
@@ -210,7 +210,13 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
           ) : null}
         </div>
         {definition.kind === "review_output" && definition.talk ? (
-          <TalkWithAgent threadId={threadId} reviewEntry={entry.number} result={review?.changed === true && result !== null ? sentResult(result) : null} disabled={settled} />
+          <TalkWithAgent
+            threadId={threadId}
+            reviewEntry={entry.number}
+            result={review?.changed === true && result !== null ? sentResult(result) : null}
+            disabled={settled}
+            onSent={() => { review?.markSent(); }}
+          />
         ) : null}
       </div>
     </>
