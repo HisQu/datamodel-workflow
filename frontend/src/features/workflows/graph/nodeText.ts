@@ -5,7 +5,7 @@ import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type { GraphNode, GraphPort, SelectionGraphNode, SourceGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
 import { inputCardMeta, sourceCardFacts } from "../inputCards/inputCardFacts";
-import { itemTypeText, kindsText, spaced } from "../inputCards/typeWords";
+import { itemTypeText, kindsText, spaced, stepKindText } from "../inputCards/typeWords";
 
 /**
  * The words for one graph node, shared by the graph, the list view and the editor so all
@@ -124,7 +124,7 @@ function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" |
       if (node.step === null) {
         return { title: node.stepKey, kind: t("workflows.node.kinds.unreadable"), fact: node.reference, does: null };
       }
-      return { title: node.step.name, kind: t(`workflows.node.kinds.${node.step.kind}`), fact: stepFact(node, t), does: node.step.description === "" ? null : node.step.description };
+      return { title: node.step.name, kind: stepKindText(node.step.kind, t), fact: stepFact(node, t), does: node.step.description === "" ? null : node.step.description };
     case "sub_workflow":
       if (node.workflow === null) {
         return { title: node.stepKey, kind: t("workflows.node.kinds.unreadable"), fact: node.reference, does: null };

@@ -91,6 +91,13 @@ from dmw.content.process.graph.dmw_vocabularies import (
     read_dmw_term,
     search_dmw_vocabularies,
 )
+from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
+from dmw.content.process.graph.term_words import CoreTermWords, packaged_term_words
+from dmw.content.process.graph.vocabulary import (
+    DMWP,
+    PROCESS_VOCABULARY_VERSION,
+    write_process_vocabulary_schema,
+)
 from dmw.content.process.label_lists import Label, LabelListContent
 from dmw.content.process.prompts import (
     LiteralText,
@@ -218,10 +225,12 @@ from dmw.content.process.workflows import (
 __all__ = [
     "ANNOTATION_SET_SCHEMA",
     "BINDINGS_SCHEMA",
+    "DMWP",
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
     "MAXIMUM_LIBRARIES",
     "OUTPUT_DESTINATIONS",
+    "PROCESS_VOCABULARY_VERSION",
     "PROPOSED_CHANGE_SET_PART",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",
@@ -255,6 +264,8 @@ __all__ = [
     "ChoiceResponse",
     "CompactionMethod",
     "CompetencyQuestionsSelector",
+    "CoreOrigin",
+    "CoreTermWords",
     "CorpusImportValue",
     "CorpusProposalTarget",
     "DefinitionProblem",
@@ -289,6 +300,7 @@ __all__ = [
     "ModelLocation",
     "ModelUse",
     "ModuleKind",
+    "OntologyCore",
     "OntologyTermFilter",
     "OntologyTermKind",
     "OntologyTermRendering",
@@ -386,6 +398,7 @@ __all__ = [
     "dmw_vocabulary_summaries",
     "input_target",
     "listed_references",
+    "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",
     "picked_reference",
@@ -396,4 +409,5 @@ __all__ = [
     "value_fits",
     "value_problems",
     "workflow_defaults_at",
+    "write_process_vocabulary_schema",
 ]

@@ -40,3 +40,10 @@ reason = "Follow-up: configurable local wheel reservations, preserving fail-clos
 path = "server/src/dmw/content/term_alignment/vocabulary_index.py"
 line = "examples and notes. Both OWL taxonomies (the RG historians' taxonomy) and SKOS concept"
 reason = "Documentation example only; the vocabulary reader has no project-specific behavior."
+
+# The DMW process ontology's own release metadata (VR-8). This line describes the published
+# file; it gives the platform no project-specific behaviour.
+[[exceptions]]
+path = "server/src/dmw/content/process/graph/dmw-process.ttl"
+line = "dcterms:publisher <https://hisqu.de> ;"
+reason = "The ontology's publisher, decided by Johannes (VR-8); release metadata, not behaviour."

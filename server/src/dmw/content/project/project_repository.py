@@ -93,16 +93,20 @@ def ontology_module_files(store: VersionStore, commit: GitObjectId) -> dict[Item
 
 
 def ontology_module_versions(store: VersionStore, commit: GitObjectId) -> dict[VersionRef, bytes]:
-    """Every ontology module file at the commit, by the exact version it is."""
+    """Every ontology module file at the commit, by the exact version it is, in item ID
+    order (creation order), as `list_item_files` lists them."""
     layout = ITEM_KIND_LAYOUTS[ProjectItemKind.ONTOLOGY_MODULE]
     files = (
         (item_location_of_path(stored.path), stored)
         for stored in store.list_files(commit, layout.directory)
     )
+    located = sorted(
+        ((location, stored) for location, stored in files if location is not None),
+        key=lambda pair: pair[0].item_id.value,
+    )
     return {
         VersionRef(item_id=location.item_id, version=stored.blob): required_blob(store, stored.blob)
-        for location, stored in files
-        if location is not None
+        for location, stored in located
     }
 
 

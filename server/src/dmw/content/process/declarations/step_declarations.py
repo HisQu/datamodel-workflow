@@ -177,7 +177,7 @@ def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) ->
 _BINDINGS: Final = (
     (BaseType.CORPUS, CORPUS_INPUT),
     (BaseType.SOURCE_VERSION, SOURCE_VERSION_INPUT),
-    (BaseType.MODEL_ROUTE, MODEL_INPUT),
+    (BaseType.LLM_ROUTE, MODEL_INPUT),
 )
 
 

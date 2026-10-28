@@ -1,58 +1,90 @@
-"""Declared inputs and outputs in `dmw-process@2` (ADR-0032 D6; built provisionally,
-awaiting acceptance). Pure.
+"""Declared inputs and outputs in the process ontology (ADR-0032 D6, V22; built
+provisionally, awaiting acceptance). Pure.
 
-A step or Workflow version `wfdesc:hasInput` each input and `wfdesc:hasOutput` each output.
-Each is a `dmwp:Port` (a `p-plan:Variable`) typed `wfdesc:Input` or `wfdesc:Output`, with
-its `dmwp:key`, a `dmwp:dataType` for each type it accepts or may give, the item classes a
-change set may hold (`dmwp:holds`) and the segment type it takes (`dmwp:segmentType`),
-`schema:multipleValues` true when one of its types takes many (D6), `dmwp:required` and
-`dmwp:defaultValue` for an input, and `dmwp:destination` for a Workflow input. The
-declarations are the one writer of these; a slot's port adds only its stored short name.
-An input or output has the IRI of the port of its name (`<version>/inputs/<name>`,
-`<version>/outputs/<name>`, a Workflow's `<version>/exports/<name>`), so a slot's port
-and its input are one node.
-Binding inputs are not `p-plan:hasInputVar`: that stays a slot's, whose required ones a
-Workflow must wire (PG-3).
+The declarations are the one source; these statements are their complete projection, and
+`declaration_reader.py` reads them back unchanged. A step or Workflow version
+`wfdesc:hasInput` each input and `wfdesc:hasOutput` each output; the property alone says
+which it is. Each is a `dmwp:Parameter` with its `dmwp:key`, its order (`schema:position`,
+from 1) and a `dmwp:typeAlternative` node per type it accepts or may give, in order, each
+with its `dmwp:valueType`, `schema:multipleValues`, the item classes a change set may hold
+(`dmwp:holds`) and the segment type it takes (`dmwp:segmentType`). An input adds its label
+(`schema:name`), description, `schema:valueRequired`, `schema:defaultValue` (an `rdf:JSON`
+literal), `dmwp:destination` for a Workflow input, and the contract of the tool parameter it
+fills (`dmwp:toolParameter`): a `schema:PropertyValueSpecification` with its `sh:datatype`,
+bounds, pattern, choices (`sh:in`, an RDF list), default and description.
+
+These statements alone write a declaration's facts. An input or output has the IRI of the
+parameter of its name (`<version>/inputs/<name>`, `<version>/outputs/<name>`, a Workflow's
+`<version>/exports/<name>`), so a slot's parameter and its input are one node: the slot adds
+only `dmwp:hasSlot`, and a Workflow's export loop the export's type, key and data link. A
+binding input is a `wfdesc:hasInput` but not a `dmwp:hasSlot`: that is a slot's, whose
+required ones a Workflow must wire (PG-3, VR-4).
+
+A tool, item or built-in, gives its interface the same way (`tool_statements`): each input
+with the types of its stored short names, each parameter's contract, each output.
 
 What a version says alone is written with it (`item_triples.py`); what needs its pins
-resolved, a tool step's parameters and tool outputs, a Workflow's derived inputs and its
-exports' types, is written with the content version (`process_graph.py`).
+resolved, a tool step's declarations and a Workflow's derived inputs and exports, is
+written with the content version (`process_graph.py`).
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.datatypes.base_types import parameter_base
+from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import StepContent
-from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.tools import ToolContent
+from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
+from dmw.content.process.tools import (
+    EnumParameter,
+    IntegerParameter,
+    NumberParameter,
+    StringParameter,
+    ToolContent,
+)
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal
-from dmw.kernel.rdf_vocabularies import P_PLAN, RDF_TYPE, SCHEMA, WFDESC, XSD_BOOLEAN
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.rdf_vocabularies import (
+    RDF,
+    RDF_JSON,
+    RDF_TYPE,
+    SCHEMA,
+    SH,
+    WFDESC,
+    XSD,
+    XSD_BOOLEAN,
+    XSD_INTEGER,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content.domain.project_items import ProcessItemVersion
-    from dmw.content.process.datatypes.type_refs import TypeRef
     from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.process.steps import StepDefinition
-    from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.tools import ToolInterface, ToolParameter
     from dmw.kernel.instance_iris import InstanceIris
+    from dmw.kernel.refs import VersionRef
 
 type Statement = tuple[Iri, Iri, Iri | Literal]
+type BuiltinTools = Mapping[BuiltinToolRef, ToolInterface]
 
 _TRUE: Final = Literal("true", XSD_BOOLEAN)
 _FALSE: Final = Literal("false", XSD_BOOLEAN)
+XSD_DOUBLE: Final = XSD["double"]
+"""A bound that is a float; an int is an `xsd:integer`."""
 
 
 def declaration_statements(
@@ -63,89 +95,171 @@ def declaration_statements(
     outputs_are_exports: bool = False,
 ) -> Iterator[Statement]:
     """The statements of these inputs and outputs of the version `subject`."""
-    for declaration in inputs:
-        port = subject.child("inputs", declaration.name)
-        yield subject, WFDESC["hasInput"], port
-        yield from _port(port, declaration.name, WFDESC["Input"], declaration.accepts)
-        yield port, DMWP.term("required"), _TRUE if declaration.required else _FALSE
-        if declaration.default is not None:
-            text = compact_json_text(declaration.default, sort_keys=True)
-            yield port, DMWP.term("defaultValue"), Literal(text)
+    for position, declaration in enumerate(inputs, 1):
+        parameter = subject.child("inputs", declaration.name)
+        yield subject, WFDESC["hasInput"], parameter
+        yield from _parameter(parameter, declaration.name, declaration.accepts)
+        yield parameter, SCHEMA["position"], integer_literal(position)
+        yield parameter, SCHEMA["name"], Literal(declaration.label)
+        yield from _description(parameter, declaration.description)
+        yield parameter, SCHEMA["valueRequired"], boolean_literal(declaration.required)
+        yield from _default(parameter, declaration.default)
+        if declaration.parameter is not None:
+            contract = parameter.child("parameter")
+            yield parameter, DMWP.term("toolParameter"), contract
+            yield from contract_statements(contract, declaration.parameter)
         if isinstance(declaration, WorkflowInputDeclaration):
-            yield port, DMWP.term("destination"), Literal(declaration.destination)
-    for output in outputs:
-        port = subject.child("exports" if outputs_are_exports else "outputs", output.name)
-        yield subject, WFDESC["hasOutput"], port
-        yield from _port(port, output.name, WFDESC["Output"], output.produces)
+            yield parameter, DMWP.term("destination"), Literal(declaration.destination)
+    for position, output in enumerate(outputs, 1):
+        parameter = subject.child("exports" if outputs_are_exports else "outputs", output.name)
+        yield subject, WFDESC["hasOutput"], parameter
+        # An export's type and key are its export loop's (`item_triples.py`).
+        yield from _parameter(
+            parameter, output.name, output.produces, identified=not outputs_are_exports
+        )
+        yield parameter, SCHEMA["position"], integer_literal(position)
+
+
+def tool_statements(
+    subject: Iri, interface: ToolInterface, output_descriptions: Mapping[str, str | None]
+) -> Iterator[Statement]:
+    """A tool's interface, item or built-in: each input with the types of its stored short
+    names, whether it is required and its description; each parameter's contract; each
+    output with its type and description; and whether it calls an AI model itself."""
+    yield subject, DMWP.term("modelUse"), Literal(interface.model_use.value)
+    for name, tool_input in sorted(interface.inputs.items()):
+        parameter = subject.child("inputs", name)
+        yield subject, WFDESC["hasInput"], parameter
+        accepts = tuple(TypeRef.of_stored(kind) for kind in tool_input.accepts)
+        yield from _parameter(parameter, name, accepts)
+        yield parameter, SCHEMA["valueRequired"], boolean_literal(tool_input.required)
+        yield from _description(parameter, tool_input.description)
+    for name, contract in sorted(interface.parameters.items()):
+        node = subject.child("parameters", name)
+        yield subject, DMWP.term("toolParameter"), node
+        yield node, DMWP.term("key"), Literal(name)
+        yield from contract_statements(node, contract)
+    for name, kind in sorted(interface.outputs.items()):
+        parameter = subject.child("outputs", name)
+        yield subject, WFDESC["hasOutput"], parameter
+        yield from _parameter(parameter, name, (TypeRef.of_stored(kind),))
+        yield from _description(parameter, output_descriptions.get(name))
+
+
+def contract_statements(contract: Iri, parameter: ToolParameter) -> Iterator[Statement]:
+    """A tool parameter's contract (P-2): its type, bounds, pattern or choices, default and
+    description."""
+    yield contract, RDF_TYPE, SCHEMA["PropertyValueSpecification"]
+    yield contract, SH["datatype"], Iri(parameter_base(parameter.type).value)
+    match parameter:
+        case IntegerParameter() | NumberParameter():
+            if parameter.minimum is not None:
+                yield contract, SCHEMA["minValue"], number_literal(parameter.minimum)
+            if parameter.maximum is not None:
+                yield contract, SCHEMA["maxValue"], number_literal(parameter.maximum)
+        case StringParameter(pattern=pattern) if pattern is not None:
+            yield contract, SCHEMA["valuePattern"], Literal(pattern)
+        case EnumParameter(values=values):
+            yield from _list(contract, SH["in"], [Literal(value) for value in values])
+        case _:
+            pass
+    yield from _default(contract, parameter.default)
+    yield from _description(contract, parameter.description)
 
 
 def pinned_declaration_statements(
-    versions: Iterable[ProcessItemVersion], iris: InstanceIris
+    versions: Iterable[ProcessItemVersion], iris: InstanceIris, builtin_tools: BuiltinTools
 ) -> Iterator[Statement]:
     """What the steps and Workflows among `versions` declare once their pins resolve among
-    them: a tool step's parameters and tool outputs, a Workflow's derived inputs and its
-    exports' kinds. `versions`: a content version's items and its libraries' (PG-5).
-    Built-in tools are not among them, so a built-in tool step's parameters are left out."""
+    them and the built-in tools: a tool step's declarations, a Workflow's derived inputs
+    and its exports' types. `versions`: a content version's items and its libraries'
+    (PG-5). A tool whose pin does not resolve leaves its parameters and outputs out."""
     contents = {version.reference: version.content for version in versions}
-    read = contents.get
+
+    def tool_of(definition: StepDefinition) -> ToolInterface | None:
+        return _tool(definition, contents.get, builtin_tools)
+
     for reference, content in contents.items():
         subject = iris.item_version(reference)
-        if isinstance(content, StepContent):
-            yield from _pinned_step(subject, content.definition, read)
+        if isinstance(content, StepContent) and isinstance(content.definition, ToolStepDefinition):
+            declarations = step_declarations(content.definition, tool_of(content.definition))
+            yield from declaration_statements(subject, declarations.inputs, declarations.outputs)
         elif isinstance(content, WorkflowContent):
-            yield from _pinned_workflow(subject, reference, content, read, len(contents))
+            yield from _pinned_workflow(subject, reference, content, contents, tool_of)
 
 
-def _port(
-    port: Iri, name: str, direction: Iri, references: tuple[TypeRef, ...]
+def boolean_literal(value: bool) -> Literal:  # noqa: FBT001 - a value, not a switch
+    return _TRUE if value else _FALSE
+
+
+def integer_literal(value: int) -> Literal:
+    return Literal(str(value), XSD_INTEGER)
+
+
+def number_literal(value: float) -> Literal:
+    """An int as `xsd:integer`, a float as `xsd:double`, so it reads back as it was."""
+    if isinstance(value, int):
+        return integer_literal(value)
+    return Literal(repr(value), XSD_DOUBLE)
+
+
+def _parameter(
+    parameter: Iri, name: str, references: Sequence[TypeRef], *, identified: bool = True
 ) -> Iterator[Statement]:
-    for class_ in (DMWP.term("Port"), P_PLAN["Variable"], direction):
-        yield port, RDF_TYPE, class_
-    yield port, DMWP.term("key"), Literal(name)
-    for reference in references:
-        yield port, DMWP.term("dataType"), Iri(reference.type)
+    if identified:
+        yield parameter, RDF_TYPE, DMWP.term("Parameter")
+        yield parameter, DMWP.term("key"), Literal(name)
+    for position, reference in enumerate(references, 1):
+        alternative = parameter.child("types", str(position))
+        yield parameter, DMWP.term("typeAlternative"), alternative
+        yield alternative, RDF_TYPE, DMWP.term("TypeAlternative")
+        yield alternative, SCHEMA["position"], integer_literal(position)
+        yield alternative, DMWP.term("valueType"), Iri(reference.type)
+        yield alternative, SCHEMA["multipleValues"], boolean_literal(reference.many)
         for held in reference.holds:
-            yield port, DMWP.term("holds"), Iri(held)
+            yield alternative, DMWP.term("holds"), Iri(held)
         if reference.segment_type is not None:
-            yield port, DMWP.term("segmentType"), Literal(reference.segment_type)
-    many = any(reference.many for reference in references)
-    yield port, SCHEMA["multipleValues"], _TRUE if many else _FALSE
+            yield alternative, DMWP.term("segmentType"), Literal(reference.segment_type)
 
 
-def _pinned_step(
-    subject: Iri, definition: StepDefinition, read: DefinitionReader
-) -> Iterator[Statement]:
-    tool = _item_tool(definition, read)
-    if tool is None:
-        return
-    alone = step_declarations(definition, None)
-    full = step_declarations(definition, tool)
-    known_inputs = {item.name for item in alone.inputs}
-    known_outputs = {item.name for item in alone.outputs}
-    yield from declaration_statements(
-        subject,
-        (item for item in full.inputs if item.name not in known_inputs),
-        (item for item in full.outputs if item.name not in known_outputs),
-    )
+def _description(subject: Iri, description: str | None) -> Iterator[Statement]:
+    if description:
+        yield subject, SCHEMA["description"], Literal(description)
+
+
+def _default(subject: Iri, default: JsonValue) -> Iterator[Statement]:
+    if default is not None:
+        text = compact_json_text(default, sort_keys=True)
+        yield subject, SCHEMA["defaultValue"], Literal(text, RDF_JSON)
+
+
+def _list(subject: Iri, predicate: Iri, members: Sequence[Literal]) -> Iterator[Statement]:
+    """An RDF list whose cells are IRIs under `subject` (`<subject>/in/1` …), so the graph
+    has no blank nodes."""
+    cells = [subject.child("in", str(position)) for position in range(1, len(members) + 1)]
+    yield subject, predicate, cells[0] if cells else RDF["nil"]
+    for index, (cell, member) in enumerate(zip(cells, members, strict=True)):
+        yield cell, RDF["first"], member
+        yield cell, RDF["rest"], cells[index + 1] if index + 1 < len(cells) else RDF["nil"]
 
 
 def _pinned_workflow(
     subject: Iri,
     reference: VersionRef,
     workflow: WorkflowContent,
-    read: DefinitionReader,
-    maximum_depth: int,
+    contents: Mapping[VersionRef, ProcessContent],
+    tool_of: Callable[[StepDefinition], ToolInterface | None],
 ) -> Iterator[Statement]:
     try:
         # Deeper than there are versions only through a cycle, which flattening refuses.
-        flat = flatten_workflow(reference, read, maximum_depth=maximum_depth)
+        flat = flatten_workflow(reference, contents.get, maximum_depth=len(contents))
     except DmwError:
         return
     steps = {
-        step.key: step_declarations(step.definition, _item_tool(step.definition, read))
+        step.key: step_declarations(step.definition, tool_of(step.definition))
         for step in flat.steps
     }
-    declarations = workflow_declarations(workflow, flat, steps, read)
+    declarations = workflow_declarations(workflow, flat, steps, contents.get)
     yield from declaration_statements(
         subject,
         declarations.inputs if declarations.inputs_derived else (),
@@ -154,12 +268,15 @@ def _pinned_workflow(
     )
 
 
-def _item_tool(definition: StepDefinition, read: DefinitionReader) -> ToolInterface | None:
-    """A tool step's item tool among the versions; `None` for other steps and built-ins."""
+def _tool(
+    definition: StepDefinition, read: DefinitionReader, builtin_tools: BuiltinTools
+) -> ToolInterface | None:
+    """A tool step's item tool among the versions or its built-in tool; `None` for other
+    steps and for a pin that does not resolve."""
     if not isinstance(definition, ToolStepDefinition):
         return None
     reference = definition.tool_reference
-    if not isinstance(reference, VersionRef):
-        return None
+    if isinstance(reference, BuiltinToolRef):
+        return builtin_tools.get(reference)
     content = read(reference)
     return content.interface() if isinstance(content, ToolContent) else None

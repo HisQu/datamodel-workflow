@@ -1,0 +1,273 @@
+# dmw-shapes/1
+# item_id: 01a18017-1e91-75be-baec-295e1167a4d1
+# name: DMW process ontology cardinalities
+# inference: owl_2_rl
+# graph: process
+
+# What the process graph writer guarantees: the cardinalities and value forms the process
+# ontology does not state as OWL axioms (VR-7, VR-8). A graph built from valid items always
+# conforms, so a violation is an exporter defect, not a finding about a team's items; those
+# are the DMW process shapes (PS-1 to PS-13).
+#
+# They run on the OWL 2 RL closure of the graph with the ontology, so a class target also
+# reaches the subclasses' instances. The closure types what the graph only refers to as well,
+# such as an older version a step pins, so completeness is asked only of the records the graph
+# describes: item versions with a `dmwp:contentDigest`, items with a `dmwp:inModule`. Whether
+# a reference resolves is the definition check's job, with the repository, not a shape's.
+
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix dmwpc: <https://w3id.org/hisqu/dmw/process/cardinality-shapes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix p-plan: <http://purl.org/net/p-plan#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+dmwpc:prefixes a owl:Ontology ;
+    sh:declare [ sh:prefix "dmwp" ; sh:namespace "https://w3id.org/hisqu/dmw/process#"^^xsd:anyURI ] ,
+        [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+        [ sh:prefix "p-plan" ; sh:namespace "http://purl.org/net/p-plan#"^^xsd:anyURI ] ,
+        [ sh:prefix "wfdesc" ; sh:namespace "http://purl.org/wf4ever/wfdesc#"^^xsd:anyURI ] ,
+        [ sh:prefix "schema" ; sh:namespace "https://schema.org/"^^xsd:anyURI ] ,
+        [ sh:prefix "owl" ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+        [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+        [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+        [ sh:prefix "xsd" ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
+
+# ---------------------------------------------------------------- items and versions
+
+dmwpc:ItemCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Item ;
+    sh:property [ sh:path dmwp:inModule ; sh:maxCount 1 ; sh:class dmwp:Module ;
+            sh:message "An item is in one module." ] ,
+        [ sh:path dmwp:lifecycle ; sh:maxCount 1 ; sh:class dmwp:LifecycleState ;
+            sh:message "An item has one lifecycle state." ] ,
+        [ sh:path [ sh:inversePath dmwp:versionOf ] ; sh:minCount 1 ;
+            sh:message "An item has at least one version in the graph." ] ,
+        [ sh:path dmwp:hasCurator ; sh:nodeKind sh:IRI ] ,
+        [ sh:path dmwp:lifecycleReason ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:noReplacement ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path dcterms:isReplacedBy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+dmwpc:DescribedItemCardinality a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:inModule ;
+    sh:property [ sh:path dmwp:lifecycle ; sh:minCount 1 ;
+        sh:message "An item the graph describes has its lifecycle state." ] .
+
+dmwpc:EndedItemMirrorsDeprecation a sh:NodeShape ;
+    sh:targetClass dmwp:Item ;
+    sh:sparql [
+        sh:message "A deprecated, retired or withdrawn item is mirrored as owl:deprecated true." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:lifecycle ?state .
+                FILTER (?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn))
+                FILTER NOT EXISTS { $this owl:deprecated true }
+            }""" ] .
+
+dmwpc:ItemVersionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:property [ sh:path dmwp:versionOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Item ] ,
+        [ sh:path schema:name ; sh:maxCount 1 ] ,
+        [ sh:path dmwp:contentDigest ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:touchedIn ; sh:class dmwp:ContentVersion ] ,
+        [ sh:path dmwp:pins ; sh:class dmwp:ItemVersion ] .
+
+dmwpc:DescribedItemVersionCardinality a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:contentDigest ;
+    sh:property [ sh:path schema:name ; sh:minCount 1 ;
+        sh:message "An item version the graph describes has its name." ] .
+
+dmwpc:ModuleDependencies a sh:NodeShape ;
+    sh:targetClass dmwp:Module ;
+    sh:property [ sh:path dmwp:dependsOn ; sh:class dmwp:ContentVersion ] .
+
+# ---------------------------------------------------------------- workflows and steps
+
+dmwpc:WorkflowStepCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:WorkflowStep ;
+    sh:property [ sh:path dmwp:usesDefinition ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:message "A workflow step places exactly one step definition or Workflow version." ] ,
+        [ sh:path p-plan:isStepOfPlan ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Workflow ] ,
+        [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:stepRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( dmwp:MainStep dmwp:InputStep ) ;
+            sh:message "A workflow step is a main step or an input step." ] ,
+        [ sh:path dmwp:startMode ; sh:maxCount 1 ; sh:in ( dmwp:AutomaticStart dmwp:StartOnRequest ) ] ;
+    sh:sparql [
+        sh:message "A workflow step placing a step definition has a start mode; one placing a Workflow has none (V22)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:usesDefinition ?value .
+                ?value dmwp:contentDigest ?digest .
+                FILTER(
+                    (EXISTS { ?value a dmwp:StepDefinition } && NOT EXISTS { $this dmwp:startMode ?mode })
+                    || (EXISTS { ?value a dmwp:Workflow } && EXISTS { $this dmwp:startMode ?mode })
+                )
+            }""" ] ;
+    sh:sparql [
+        sh:message "A workflow step places a step definition or a Workflow version." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:usesDefinition ?value .
+                ?value dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS { ?value a dmwp:StepDefinition }
+                FILTER NOT EXISTS { ?value a dmwp:Workflow }
+            }""" ] .
+
+dmwpc:AgentStepDefinitionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:AgentStepDefinition ;
+    sh:property [ sh:path dmwp:usesPrompt ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:ToolStepDefinition ;
+    sh:property [ sh:path dmwp:usesTool ; sh:maxCount 1 ] ,
+        [ sh:path dmwp:proposesOutput ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+dmwpc:StepDefinitionProposals a sh:NodeShape ;
+    sh:targetClass dmwp:StepDefinition ;
+    sh:property [ sh:path dmwp:proposes ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [
+        sh:message "A step definition proposes an item class or a data class." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:proposes ?value .
+                FILTER NOT EXISTS { ?value rdfs:subClassOf dmwp:Data }
+            }""" ] .
+
+dmwpc:WorkflowDerivation a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:sparql [
+        sh:message "Among the item versions the graph describes, a Workflow version is derived only from Workflow versions." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this prov:wasDerivedFrom ?value .
+                ?value dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS { ?value a dmwp:Workflow }
+            }""" ] .
+
+dmwpc:ToolCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Tool ;
+    sh:property [ sh:path schema:runtimePlatform ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:modelUse ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+dmwpc:BuiltInToolCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:BuiltInTool ;
+    sh:property [ sh:path schema:name ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:modelUse ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+dmwpc:DescribedBuiltInToolCardinality a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:modelUse ;
+    sh:property [ sh:path schema:name ; sh:minCount 1 ;
+        sh:message "A tool the graph describes has its name." ] .
+
+dmwpc:ToolStepDefinitionTool a sh:NodeShape ;
+    sh:targetClass dmwp:ToolStepDefinition ;
+    sh:property [ sh:path dmwp:usesBuiltInTool ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [
+        sh:message "A tool step runs one tool: an item tool or a built-in tool." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:contentDigest ?digest .
+                FILTER(EXISTS { $this dmwp:usesTool ?item } = EXISTS { $this dmwp:usesBuiltInTool ?builtIn })
+            }""" ] .
+
+# ---------------------------------------------------------------- bindings and roles
+
+dmwpc:BindingCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Binding ;
+    sh:property [ sh:path dmwp:selectorKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:selectorVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
+        [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:bindsRole ; sh:class dmwp:Role ] ,
+        [ sh:path dmwp:bindsItem ; sh:nodeKind sh:IRI ] .
+
+dmwpc:RoleBindingCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Bindings ;
+    sh:sparql [
+        sh:message "A project's bindings fill each role with exactly one item." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:binds ?value .
+                FILTER(
+                    NOT EXISTS { ?value dmwp:bindsRole ?role }
+                    || NOT EXISTS { ?value dmwp:bindsItem ?item }
+                    || EXISTS { ?value dmwp:bindsRole ?one , ?other . FILTER(?one != ?other) }
+                    || EXISTS { ?value dmwp:bindsItem ?one , ?other . FILTER(?one != ?other) }
+                )
+            }""" ] .
+
+dmwpc:RoleCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Role ;
+    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+# ---------------------------------------------------------------- parameters (V1, V2, V22)
+
+dmwpc:ParameterCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Parameter ;
+    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path schema:position ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
+        [ sh:path schema:name ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path schema:description ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path schema:valueRequired ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path schema:defaultValue ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ,
+        [ sh:path dmwp:typeAlternative ; sh:class dmwp:TypeAlternative ] ,
+        [ sh:path dmwp:toolParameter ; sh:maxCount 1 ; sh:class schema:PropertyValueSpecification ] ,
+        [ sh:path dmwp:destination ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+dmwpc:TypeAlternativeCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:TypeAlternative ;
+    sh:property [ sh:path dmwp:valueType ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+            sh:message "A type alternative names one value type." ] ,
+        [ sh:path schema:multipleValues ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path schema:position ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
+        [ sh:path dmwp:holds ; sh:nodeKind sh:IRI ] ,
+        [ sh:path dmwp:segmentType ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+dmwpc:ParameterContractCardinality a sh:NodeShape ;
+    sh:targetClass schema:PropertyValueSpecification ;
+    sh:property [ sh:path sh:datatype ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:in ( xsd:boolean xsd:integer xsd:decimal xsd:string ) ;
+            sh:message "A tool parameter's contract names its type: yes or no, a whole number, a number or text." ] ,
+        [ sh:path schema:minValue ; sh:maxCount 1 ] ,
+        [ sh:path schema:maxValue ; sh:maxCount 1 ] ,
+        [ sh:path schema:valuePattern ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path schema:defaultValue ; sh:maxCount 1 ; sh:datatype rdf:JSON ] ,
+        [ sh:path schema:description ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path sh:in ; sh:maxCount 1 ] .
+
+dmwpc:ParameterValueTypes a sh:NodeShape ;
+    sh:targetClass dmwp:TypeAlternative ;
+    sh:sparql [
+        sh:message "A value type the process ontology or XML Schema names is a data type (a class under dmwp:Data) or a literal type the ontology lists (V2)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:valueType ?value .
+                FILTER(STRSTARTS(STR(?value), STR(dmwp:)) || STRSTARTS(STR(?value), STR(xsd:)))
+                FILTER NOT EXISTS { ?value rdfs:subClassOf dmwp:Data }
+                FILTER NOT EXISTS { <https://w3id.org/hisqu/dmw/process> dmwp:literalType ?value }
+            }""" ] .
+
+dmwpc:RequiredOnlyOnInputs a sh:NodeShape ;
+    sh:targetClass dmwp:Parameter ;
+    sh:sparql [
+        sh:message "schema:valueRequired and schema:defaultValue belong to inputs only." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                { $this schema:valueRequired ?any } UNION { $this schema:defaultValue ?any }
+                FILTER NOT EXISTS { ?owner wfdesc:hasInput $this }
+                FILTER NOT EXISTS { ?owner p-plan:hasInputVar $this }
+            }""" ] .

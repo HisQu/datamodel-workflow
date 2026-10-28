@@ -13,10 +13,11 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.public.process import WorkflowPurpose
 from dmw.content.public.services import PrepareIntent, RunScope
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import ThreadStartedPayload, user_author
@@ -38,7 +39,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.public.process import WorkflowPurpose
     from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
@@ -98,6 +98,12 @@ class ThreadStarts:
         `input_values`: by the Workflow's exposed input name, or by destination for a step
         input the start asks for (Johannes, 27 Oct, point 8)."""
         context = self._context
+
+        async def edited_items() -> frozenset[ItemId]:
+            return await self._edited_items(workflow, bindings, input_values or {})
+
+        # A project held for the DMW process ontology 1.0.0 runs nothing but its repair (V21).
+        await context.content.process_ontology.require_runnable(project_id, edited_items)
         chosen = settings or self.default_settings()
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)
@@ -168,6 +174,21 @@ class ThreadStarts:
         )
         (prepared,) = preparation.workflows
         return prepared
+
+    async def _edited_items(
+        self,
+        workflow: VersionRef | None,
+        bindings: ThreadBindings,
+        values: Mapping[str, JsonValue],
+    ) -> frozenset[ItemId]:
+        """The items an "Edit an item" Thread edits, as its start values name them; none
+        for any other Thread (ADR-0031 D2)."""
+        if workflow is None or not values:
+            return frozenset()
+        if await self.purpose_of(workflow) is not WorkflowPurpose.EDIT_ITEM:
+            return frozenset()
+        named = await self._start_values(workflow, bindings, values)
+        return frozenset(item for value in named.values() if (item := _item_of(value)))
 
     async def _start_values(
         self,
@@ -382,3 +403,13 @@ class ThreadStarts:
         if record is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new Thread record vanished.")
         return record
+
+
+def _item_of(value: JsonValue) -> ItemId | None:
+    """The item a start value names as `<item>@<version>`; `None` for any other value."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return VersionRef.parse(value).item_id
+    except DmwError:
+        return None

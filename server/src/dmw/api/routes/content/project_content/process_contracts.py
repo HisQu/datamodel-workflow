@@ -29,6 +29,7 @@ from dmw.api.routes.content.project_content.declaration_bodies import (
     TypeLineageBody,
 )
 from dmw.content.public.process import (
+    DMWP,
     GivenType,
     PreparedInput,
     TypeRef,
@@ -147,12 +148,11 @@ class PrepareBody(Body):
     available: list[GivenType] = Field(
         default_factory=list,
         description="What it starts from, each with its classes, such as "
-        "`[{types: ['https://w3id.org/hisqu/dmw/process#Document']}]`; empty: nothing.",
+        f"`[{{types: ['{DMWP.term('Document').value}']}}]`; empty: nothing.",
     )
     wanted_output: TypeRef | None = Field(
         default=None,
-        description="What it wants made, such as "
-        "`{type: 'https://w3id.org/hisqu/dmw/process#CorpusImport'}`.",
+        description=f"What it wants made, such as `{{type: '{DMWP.term('CorpusImport').value}'}}`.",
     )
     workflow: str | None = Field(
         default=None,

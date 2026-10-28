@@ -15,14 +15,14 @@ itself, its kinda like its own data model if we think about it. Can you make sur
 govern and have the process in a way structured that we can reliably scale it"
 
 This document treats DMW's own process items the way DMW treats an ontology: an explicit
-model with a vocabulary, a graph per version, shapes and competency questions that run as
+model with its own ontology, a graph per version, shapes and competency questions that run as
 checks, modules with a dependency direction, a deprecation lifecycle, written conventions,
 and curators per module.
 
 ## Responsibility
 
 Make the process library a data model that stays consistent as it grows: describe every
-process item and relation in one vocabulary, derive a process graph for every content
+process item and relation in one ontology, derive a process graph for every content
 version, check every change against reviewed shapes and questions, let projects reuse
 library items by binding roles instead of copying, and retire items without breaking runs.
 
@@ -37,8 +37,8 @@ reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer
 | Term | Meaning |
 |---|---|
 | **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list`, `cookbook` or `bindings` (new, PG-5). |
-| **DMW process vocabulary** | The RDF vocabulary (`dmw-process@2`, prefix `dmwp:`) that names process item kinds and their relations (PG-1). |
-| **Process graph** | The RDF description of every process item at one content version, in that vocabulary. Derived, never stored as truth (PG-2). |
+| **DMW process ontology** | The OWL ontology (`dmw-process` 1.0.0, prefix `dmwp:`, IRI `https://w3id.org/hisqu/dmw/process`) that names process item kinds, their relations and the data types steps pass (PG-1). Called the process vocabulary until V18. |
+| **Process graph** | The RDF description of every process item at one content version, in that ontology. Derived, never stored as truth (PG-2). |
 | **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
 | **Process competency question** | A competency question item whose SPARQL runs on the process graph (PG-4). |
 | **Library** | A project whose process items other projects reuse. Its items bind data by role (PG-5). |
@@ -59,7 +59,7 @@ flowchart LR
   end
   LV -.-> L
   subgraph G[Derived per content version]
-    PG[process graph<br/>dmw-process@2]
+    PG[process graph<br/>dmw-process 1.0.0]
   end
   P --> PG
   L --> PG
@@ -70,135 +70,269 @@ flowchart LR
 
 ## Decisions
 
-### PG-1 · An explicit meta-model: the DMW process vocabulary
+<a id="pg-1--an-explicit-meta-model-the-dmw-process-vocabulary"></a>
 
-The meta-model is a small RDF vocabulary that reuses established vocabularies wherever one
-fits. DMW adds terms only where none does.
+### PG-1 · An explicit meta-model: the DMW process ontology
+
+The meta-model is a small OWL ontology, the **DMW process ontology** (German
+"DMW-Prozessontologie"; IRI `https://w3id.org/hisqu/dmw/process`, release `dmw-process`
+1.0.0). It reuses established vocabularies wherever one fits; DMW adds terms only where none
+does. Its names, data types and alignments follow Johannes's vocabulary-rework decisions V1
+to V18 and the review's VR-1 to VR-10
+([decisions](../decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct);
+[his words](../sources/johannes-intent-2026-10-27-frontend.md)). Every term has an English
+and German label, a definition (`obo:IAO_0000115`) and a usage example (`obo:IAO_0000112`),
+in the house style of FCO and FCX (V4). The file is in the overlap of OWL 2 RL and OWL 2 DL;
+restrictions on instance data live in SHACL, not in OWL axioms (VR-7).
 
 **Reused vocabularies:**
 
 | Vocabulary | URL | What DMW reuses |
 |---|---|---|
-| PROV-O | <https://www.w3.org/TR/prov-o/> | Every item version is a `prov:Entity`; versions link by `prov:wasRevisionOf`; `derived_from` is `prov:wasDerivedFrom`; execution stays as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o) (turns are `prov:Activity` with the step version as `prov:hadPlan`); a cookbook is a `prov:Collection`. |
-| P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | A Workflow version is a `p-plan:Plan`; each keyed step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPreceededBy`, spelled as in the spec); inputs, outputs and exports are `p-plan:Variable`s (`p-plan:hasInputVar`, `p-plan:hasOutputVar`). Later, a turn `p-plan:correspondsToStep` its step. |
-| wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process`, `wfdesc:hasSubWorkflow` for sub-workflows, `wfdesc:Input`/`wfdesc:Output`, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for input bindings, `wfdesc:ProcessImplementation` for tools. wfprov (`wfprov:WorkflowRun`, `wfprov:ProcessRun`, `wfprov:describedByProcess`) is the later run-side alignment (GW-11). |
-| Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description`, `schema:version` on every item version; `schema:SoftwareSourceCode` for tools; `schema:CreativeWork` for prompts, skills and artifacts; `FormalParameter` for Workflow inputs and outputs in exports. |
-| RO-Crate 1.3, Workflow RO-Crate 1.1, Workflow Run RO-Crate (Provenance Run Crate 0.6) | <https://w3id.org/ro/crate/1.3>, <https://w3id.org/workflowhub/workflow-ro-crate/1.1>, <https://w3id.org/ro/wfrun/provenance/0.6> | Packaging, not the graph: a Workflow version with its pinned closure as a Workflow RO-Crate (`HowTo` with `HowToStep`s); a Thread's run as a Provenance Run Crate (`CreateAction` per turn, `ControlAction` per step). GW-11. |
-| OWL 2, Dublin Core | <https://www.w3.org/TR/owl2-syntax/#Annotation_Properties>, <https://www.dublincore.org/specifications/dublin-core/dcmi-terms/terms/isReplacedBy/> | `owl:deprecated`, `dcterms:isReplacedBy` (supersedes), `dcterms:isVersionOf`, `dcterms:requires`. |
+| PROV-O | <https://www.w3.org/TR/prov-o/> | `owl:imports`ed. Every item version is a `prov:Entity` (through `dmwp:Data`); `derived_from` is `prov:wasDerivedFrom`, with no DMW subproperty; a step definition is a `prov:Plan`; `dmwp:Role` is a `prov:Role`; a curator is a `prov:Agent`. Runs are PROV activities (V6): a Thread follows its Workflow (`prov:hadPlan`), and each step execution, attempt, agent turn, tool call and person's answer is an activity of its own. Today's turns as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o). |
+| P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | `owl:imports`ed. A Workflow version is a `p-plan:Plan`; each workflow step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPreceededBy`, spelled as in the spec). P-Plan's variable properties (`p-plan:hasInputVar`, `p-plan:isOutputVarOf`) are only on workflow steps, their domain. A step definition is not a `p-plan:Step`: `dmwp:ItemVersion` is disjoint with it, so a reasoner reports the mix-up (VR-4). A run's step execution `p-plan:correspondsToStep` its workflow step (V6). |
+| wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process` (a workflow step), `wfdesc:Parameter`, `wfdesc:hasInput`/`wfdesc:hasOutput` for every input and output, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for wiring, `wfdesc:ProcessImplementation` for tools. wfprov puts a run's activities into the Thread (V6, GW-11). |
+| Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description` on every item version; `schema:CreativeWork` for every item version; `schema:SoftwareSourceCode` and `schema:runtimePlatform` for tools; `bioschemas:FormalParameter` (`https://bioschemas.org/terms/`, as the RO-Crate 1.3 context resolves it) for every input and output definition, with `schema:valueRequired`, `schema:defaultValue` (an `rdf:JSON` literal) and `schema:multipleValues`; `schema:creativeWorkStatus` for the lifecycle; `schema:DefinedTerm` for its states. Run status in an export is schema.org action status (V6). |
+| PAV, DCAT, Web Annotation | <https://pav-ontology.github.io/pav/>, <https://www.w3.org/TR/vocab-dcat-3/>, <https://www.w3.org/TR/annotation-vocab/> | `pav:previousVersion` in the change context (PG-2, VR-5); `dcat:Dataset` for a release; `oa:Annotation` for annotations and memories. |
+| RO-Crate 1.3, Workflow RO-Crate 1.1, Workflow Run RO-Crate (Provenance Run Crate 0.6) | <https://w3id.org/ro/crate/1.3>, <https://w3id.org/workflowhub/workflow-ro-crate/1.1>, <https://w3id.org/ro/wfrun/provenance/0.6> | Packaging, not the graph: a Workflow version with its pinned closure as a Workflow RO-Crate (`HowTo` with `HowToStep`s); a Thread's run as a Workflow Run RO-Crate (V6, GW-11). No local run classes. |
+| OWL 2, Dublin Core | <https://www.w3.org/TR/owl2-syntax/#Annotation_Properties>, <https://www.dublincore.org/specifications/dublin-core/dcmi-terms/terms/isReplacedBy/> | `owl:deprecated`, `dcterms:isReplacedBy` (supersedes), `dcterms:isVersionOf`, `dcterms:requires`, `dcterms:isPartOf`, `dcterms:identifier`. |
 
 **What DMW adds** (`dmwp:`). Classes:
 
-| Class | For | Asserted with |
+| Class | For | Under |
 |---|---|---|
-| `dmwp:Item` | an item across its versions (`{base}/items/{id}`) | `prov:Entity` |
-| `dmwp:Workflow` | a Workflow version | `p-plan:Plan`, `wfdesc:Workflow` |
-| `dmwp:StepUse` | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
-| `dmwp:AgentStep`, `dmwp:HumanStep`, `dmwp:ToolStep` (⊑ `dmwp:Step`) | a step version | `prov:Plan` |
-| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList` | those versions | `schema:CreativeWork` |
-| `dmwp:Tool` | a tool version | `schema:SoftwareSourceCode`, `wfdesc:ProcessImplementation` |
-| `dmwp:Cookbook` | a cookbook version | `prov:Collection` |
-| `dmwp:Bindings`, `dmwp:Role` | PG-5 | `prov:Entity`; `prov:Role` |
-| `dmwp:Port` | an input slot, tool input, output part or export | `p-plan:Variable` |
+| `dmwp:Item` | an item across its versions (`{base}/items/{id}`); disjoint with `dmwp:ItemVersion` | `prov:Entity` |
+| `dmwp:ItemVersion` | one version of an item | `dmwp:Data`, `schema:CreativeWork` |
+| `dmwp:Workflow` | a Workflow version | `dmwp:ItemVersion`, `p-plan:Plan`, `wfdesc:Workflow` |
+| `dmwp:WorkflowStep` | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
+| `dmwp:StepDefinition` (abstract), with `dmwp:AgentStepDefinition`, `dmwp:HumanStepDefinition`, `dmwp:ToolStepDefinition` | a step version, reusable in many Workflows. A tool step definition is "a step that runs a tool with its specified inputs" (AR-09) | `dmwp:ItemVersion`, `prov:Plan` |
+| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList`, `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion`, `dmwp:FewShotExample`, `dmwp:CapabilityOverrides` | those versions; data items steps bind and propose | `dmwp:ItemVersion` |
+| `dmwp:Tool` | a tool version | `dmwp:ItemVersion`, `schema:SoftwareSourceCode`, `wfdesc:ProcessImplementation` |
+| `dmwp:Bindings` | a project's bindings item (PG-5) | `dmwp:Artifact` |
+| `dmwp:AnnotationSet` | "a set of annotations proposed or accepted together" (AR-09): an artifact of schema `dmw-annotation-set/1`; review status is the review record's, not the class's | `dmwp:Artifact` |
+| `dmwp:ContentVersion` | "the versions of a project's items at one saved content state" (AR-09): a commit, a pinned library version, a change-set head | `prov:Entity` |
+| `dmwp:Role` | the project data role in which a step execution uses a project item, a PROV qualified usage; not a permission such as curator (V3) | `prov:Role` |
+| `dmwp:Binding` | what fills one placeholder or input: selector kind and version, its targets | none |
+| `dmwp:Parameter` | an input or output definition: a slot, tool input, output part, export, or declared input or output (V1). What fills it (a `Binding`, a data link) is not one | `p-plan:Variable`, `bioschemas:FormalParameter`, `wfdesc:Parameter` |
+| `dmwp:Data` (abstract) and its subclasses | what a step reads and gives, by entity class (V2): `Annotation`, `ExtractionResult`, `TextUnit`, `RankedReference`, `TermCard`, `OntologySlice`, `CheckReport`, `DerivedData`, `WorkspaceFile`, `CorpusImport`, `SourceVersion`, `ChangeSet`, `CorpusEntry` (`Document`, `Segment`), `Corpus`, `LlmRoute`, `Memory`, `ReleaseRequest`, `Release`, `HtmlPage`, and every item version | `prov:Entity` |
+| `dmwp:LlmRoute` | the LLM and connection a step runs on (V4) | `dmwp:Data` |
+| `dmwp:Memory` | a kept memory; not a skill, its origin recorded in PROV (V7) | `dmwp:Data`, `oa:Annotation` |
+| `dmwp:BaseType` | the entity classes the runtime checks and passes; plain values are not among them (ADR-0032's revision) | none |
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
-| `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion` | data items that steps bind and steps propose | `prov:Entity` |
-| `dmwp:Memory` | a kept memory, distinct from a skill | source Thread entries linked through PROV (V7) |
+| `dmwp:LifecycleState` with `Draft`, `Active`, `Deprecated`, `Retired`, `Withdrawn` | an item's state (PG-6) | `schema:DefinedTerm` |
 
 Memory is a distinct type; its storage and lifecycle stay those of
 [memory.md](memory.md) (module C).
 
-The export asserts the DMW class and the aligned standard classes, so a consumer needs no
-reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
+Each term's label and definition, in English and German, are the file's (V23, below); this
+table does not repeat them.
+
+**The export states only each node's most specific DMW class; readers reason** (VR-7). The
+classes the ontology puts a node under, the aligned standard classes included, follow from
+its `rdfs:subClassOf` axioms by OWL 2 RL. The process checks reason before they read
+(PG-3). An export for outside consumers materialises the closure once from the ontology,
+never from a list in code; no such export is built yet (GW-11). A direct standard type stays where it names the thing itself,
+such as `wfdesc:DataLink` for wiring.
+
+**Code refers to the file, never repeats it (V5).** The server reads every term through
+`DMWP.term(name)`, which refuses a name the file does not declare; the release name comes
+from the file's `owl:versionInfo`. The web app reads the namespace and the terms from
+`frontend/src/api/generated/processVocabulary.ts`, generated from
+`schema/process-vocabulary.schema.json`, which the server exports from the file.
+`just check-one-owner`'s `process-vocabulary` rule refuses the ontology's IRI, a namespace
+alias or a copied alignment anywhere else.
 
 **Relations**, with cardinalities (per version of the subject):
 
 | Relation | From → to | Cardinality | Aligned with |
 |---|---|---|---|
-| `dmwp:pins` | definition → definition version (exact `VersionRef`) | as below | ⊑ `dcterms:requires` |
-| ↳ `dmwp:runs` | `StepUse` → step or sub-workflow version | exactly 1 | `wfdesc:hasSubWorkflow` for a Workflow |
-| ↳ `dmwp:usesPrompt` | agent step → prompt | exactly 1 | |
-| ↳ `dmwp:usesTool` | tool step → tool: exactly 1; agent step → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
-| ↳ `dmwp:usesSkill` | step → skill: 0..n; cookbook → skill: 1..n | | `prov:hadMember` for cookbooks |
-| ↳ `dmwp:usesCookbook` | Workflow → cookbook: 0..1; cookbook → cookbook (`includes`): 0..n | | |
-| `dmwp:binds` | step or skill → `dmwp:Binding` (placeholder or tool input name, selector kind and version, target) | exactly 1 per placeholder or input that a selector fills | |
-| ↳ target | `dmwp:bindsItem` (floating or pinned item) or `dmwp:bindsRole` (PG-5) | exactly 1 of the two | |
-| `dmwp:exports` | Workflow → `Port` | 0..n | ⊑ `wfdesc:hasOutput` |
-| `dmwp:proposes` | step → item kind class (`allowed_item_kinds`, `propose.as.kind`, `destination: content_change_set`, corpus imports) | 0..n | |
-| derived from | item version → item version or Thread entry | 0..n | `prov:wasDerivedFrom` (reused) |
+| `dmwp:pins` | definition → exact version (`VersionRef`) | as below | ⊑ `dcterms:requires` |
+| ↳ `dmwp:usesDefinition` | workflow step → step definition or sub-workflow version | exactly 1 | |
+| ↳ `dmwp:usesPrompt` | agent step definition → prompt | exactly 1 | |
+| ↳ `dmwp:usesTool` | tool step definition → tool: at most 1; agent step definition → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
+| ↳ `dmwp:usesSkill` | step definition → skill | 0..n | |
+| `dmwp:hasSlot` | step definition → `Parameter`, one per placeholder slot | 0..n | ⊑ `wfdesc:hasInput` |
+| `wfdesc:hasInput`, `wfdesc:hasOutput` (reused) | step definition, tool or Workflow → `Parameter` | 0..n | |
+| `dmwp:exports` | Workflow → `Parameter` | 0..n | ⊑ `wfdesc:hasOutput` |
+| `dmwp:binds` | step definition, skill or bindings item → `Binding` | exactly 1 per placeholder or input that a selector fills | |
+| ↳ target | `dmwp:bindsItem` (floating or pinned item; several where the selector reads several) or `dmwp:bindsRole` (PG-5) | at least 1; a project's role binding names exactly one item (AR-02) | |
+| `dmwp:bindsWorkflow` | bindings → a library Workflow the project runs | 0..n | |
+| `dmwp:proposes` | step definition → item kind or data class (`allowed_item_kinds`, `propose.as.kind`, `destination: content_change_set`, corpus imports) | 0..n | |
+| `dmwp:holds` | `Parameter` → item class a change set may hold | 0..n | |
+| derived from | item version → item version or Thread entry | 0..n | `prov:wasDerivedFrom` (reused; no DMW subproperty, VR-5) |
 | supersedes | item → item | 0..1, from a deprecated item | `dcterms:isReplacedBy` (reused) |
-| `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | `owl:deprecated true` mirrored |
-| `dmwp:inModule` | item → module | exactly 1 | |
-| `dmwp:dependsOn` | project → library version | 0..n | like `owl:imports` of a version IRI; not a subproperty |
+| `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | ⊑ `schema:creativeWorkStatus`; `owl:deprecated true` mirrored |
+| `dmwp:hasCurator` | item → `prov:Agent` (PG-8, PS-12) | 0..n | |
+| `dmwp:inModule` | item → module | exactly 1 | ⊑ `dcterms:isPartOf` |
+| `dmwp:versionOf` | item version → item | exactly 1 | ⊑ `dcterms:isVersionOf`, `prov:specializationOf` |
+| `dmwp:dependsOn` | module → `ContentVersion` of a library | 0..n | ⊑ `dcterms:requires`; like `owl:imports` of a version IRI |
+| `dmwp:touchedIn` | item version → `ContentVersion` (change context, PG-2) | 0..n | |
 
-Port types use `dmwp:dataType` class IRIs; requiredness, cardinality and facets follow
-[ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D2 and D6. There is no duplicate
-`valueKind` field.
-
-Recorded values: `dmwp:runtime`, `dmwp:modelUse`,
-`dmwp:dependenciesPinned`, `dmwp:limitsDeclared`, `dmwp:mentionsIri` (IRIs in a
-prompt's, skill's or tool's text, found by the conflict check's scanner, R-5),
+**Recorded values** on a `Parameter`: `dmwp:key`, `dmwp:valueType` (each data type it accepts
+or may give: an entity class reaching `dmwp:Data`, or a literal type the ontology lists with
+`dmwp:literalType`; ADR-0032's revision), `schema:valueRequired`, `schema:defaultValue` (an
+`rdf:JSON` literal), `schema:multipleValues`, `dmwp:segmentType` and, for a Workflow input,
+`dmwp:destination`. On a tool: `schema:runtimePlatform` and `dmwp:modelUse` (whether it calls
+an LLM). On a binding: `dmwp:selectorKind`, `dmwp:selectorVersion`. On an item version:
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
-D-4, for exact copies) and `dmwp:curatedBy` (PG-8).
+D-4, for exact copies). On an item:
+`dmwp:lifecycleReason`, `dmwp:noReplacement`. A step definition's `dmwp:proposesOutput`
+names the output part a tool step proposes. A tool's pinned dependencies and limits are
+definition checks in code (PS-9), not recorded values.
 
-**Source of truth: one file in the repository, not a versioned item** (20 October). The target
-changed with [ADR-0029 Amendment 1](../adr/0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly)
-(F73, M-3, M-4; **built provisionally, awaiting acceptance**, not built yet): the installation's
-load writes the same file into the DMW project as its versioned ontology module, and a project may
-pin a compatible replacement. Until that is built, this paragraph describes the code. The vocabulary is
-`server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per
-release (`dmw-process@2`). Reasons:
+**The ontology grounds everything DMW does (V22, decided 28 Oct; being built in this
+package).** It covers how the system works: the data types, step kinds, tools, Workflows and
+controls, and the Thread's generated input fields rest on it. One owner: the runtime
+declarations stay the source, and the process graph is their complete, lossless
+projection. That includes each parameter's label, description, bounds and pattern, a
+choice list as `sh:in`, each type alternative with its own multiplicity, the start
+controls of a workflow step (automatic or on request; main or input), and the built-in
+Workflows, steps and tools. A round-trip test proves it: the declarations read back from
+the graph equal the declarations. A term enters the ontology only when what it describes
+is built, so the ontology never describes something that does not work: `Cookbook`,
+`usesCookbook` (the skill bundle of SK-2) and `mentionsIri` (PS-4's scanner) enter with
+their builds ([his words](../sources/johannes-intent-2026-10-27-frontend.md#the-astra-critique-answered-versions-coverage-labels-reasoner-release-daniels-ontologies-v21-to-v25-v17-v14-m-6)).
+
+**Labels: standard terms first (V23, decided 28 Oct; being built in this package).** Each
+term is aligned to the standard that covers it, and its label is that standard's own term
+where one exists, such as "shapes graph" from SHACL; only where none exists does it get a
+plain label naming what it is in DMW, such as "input source" for `dmwp:Binding`, after
+CWL's `source` on a step input. Definitions stay plain. Labels and definitions, in English
+and German, are served from the data model, never copied into the web app's i18n files.
+
+**Source of truth: one file in the repository, published as the DMW project's ontology
+module.** The process ontology is `server/src/dmw/content/process/graph/dmw-process.ttl`,
+release 1.0.0 (`owl:versionIRI …/process/1.0.0`, `owl:versionInfo "1.0.0"`), under CC BY
+4.0, publisher hisqu.de, creator Johannes (VR-8). The server reads it. Each release is to
+write the same bytes into the DMW project as its ontology module, so the DMW project's Data
+model page shows it and its own checks run there
+([F73](../decisions-frontend.md#f73--the-dmw-project-is-realized-its-own-data-model-the-process-vocabulary),
+VR-10, V16); that is a later package, not built here. The target is
+[ADR-0029 Amendment 1](../adr/0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly)
+(F73, M-3, M-4; **built provisionally, awaiting acceptance**): a project may pin a
+compatible replacement, recognised by the DMW process ontology's IRI. The recognition is
+built; the DMW project's own module is not.
+
+**Releases (V21, V14).** 1.0.0 is the first release: no prior version, no deprecated terms,
+aliases or equivalences (V15). After it, changes come in small semantic-version steps: a
+patch for fixes, a minor release for additions, a major one only for a real breaking change.
+Deprecation applies from the first published release on: from then a deprecated term stays,
+with `owl:deprecated true`, `dcterms:isReplacedBy` and an editorial note. Only Johannes
+releases the process ontology; there is no release from the app for now, and a proper
+release path comes later (V14).
+
+Reasons for the one file:
 
 1. It describes the item formats the server parses (`dmw-step/2`, `dmw-tool/1` …). Those
-   formats are code. A vocabulary term without parsing code behind it means nothing, so
+   formats are code. An ontology term without parsing code behind it means nothing, so
    both must change in one commit and one release.
 2. It follows the provenance mapping's precedent (`provenance-mapping.toml` ships next to
-   the code, ADR-0013): the graph is a pure function of items, vocabulary version and IRI
+   the code, ADR-0013): the graph is a pure function of items, ontology release and IRI
    base.
 3. A project item could drift from the code, or differ between projects, which would make
-   library shapes mean different things in different projects.
+   library shapes mean different things in different projects. A project may still replace
+   the inherited ontology with its own version, within M-3's limits (it keeps every term the
+   software writes, adds no `dmwp:` term, stays consistent and passes the process shapes);
+   its process checks then read that pinned version (M-4). Both wait for the DMW project's
+   module (F73).
 
 What teams change is not the meta-model but the rules on top of it: shapes and competency
-questions are reviewed items (PG-3, PG-4). The vocabulary's cardinalities are written in
-the same file as SHACL shapes; they test the exporter (a graph built from valid items
-always conforms), so they never run as a second validation of definitions. A loader
-reads the file into typed term constants; a test checks both directions: every term the
-exporter writes is declared, and every declared term is written or marked abstract.
+questions are reviewed items (PG-3, PG-4). What the writer promises, the cardinalities and
+value forms the ontology does not state as OWL axioms, is the seed shapes item "DMW process
+ontology cardinalities" (`server/seed/library/items/shapes/dmw-process-cardinalities.ttl`).
+It tests the exporter: a graph built from valid items always conforms, so a violation is an
+exporter defect. It asks completeness only of the records the graph describes (item
+versions with a `dmwp:contentDigest`, items with a `dmwp:inModule`), not of an older version
+a step merely pins, and a binding may name every item its selector reads; whether a
+reference resolves is the definition check's job (AR-02). The loader reads the file into
+`DMWP`; a test checks both directions: every term the exporter writes is declared, and
+every declared term is written or marked abstract (`dmwp:abstract`). No term is reserved
+for unbuilt work (V22): a term enters with the code that writes it.
 
 The namespace follows Q-77. Shapes items name `dmwp:` terms, so a per-installation
 namespace would make library shapes non-portable between installations; this strengthens
 Q-77's option (b).
 
-**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
-accepted 2026-10-27, evening).** A step or Workflow version `wfdesc:hasInput` and
-`wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port`
-(also a `schema:FormalParameter`) typed `wfdesc:Input` or `wfdesc:Output`, with a
-`dmwp:dataType` for each data type it accepts or may give (a class under `dmwp:Data`,
-ADR-0032 D1, as revised on 27 Oct), `schema:multipleValues`, `dmwp:holds` and
-`dmwp:segmentType` where they apply, `dmwp:required`, `dmwp:defaultValue` and, for a
-Workflow input, `dmwp:destination`. A slot's port also keeps `dmwp:valueKind`, the short
-name its file stores. Binding inputs are not
-`p-plan:hasInputVar`, so PG-3's slot-wiring shapes see only slots. What needs pins
-resolved is written with the content version (PG-2). D6's shapes come after acceptance.
+**As built (1.0.0, 28 Oct; [ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6 and its
+revision, built provisionally, awaiting acceptance).** The writer (`item_triples.py`,
+`declaration_triples.py`, `process_graph.py` in `server/src/dmw/content/process/graph/`)
+states each node's most specific DMW class only: `dmwp:AgentStepDefinition`,
+`dmwp:WorkflowStep`, `dmwp:Parameter` and so on. A workflow step `dmwp:usesDefinition` its
+step definition or sub-workflow version, and P-Plan's `p-plan:hasInputVar` and
+`p-plan:isOutputVarOf` link it to the parameters that feed it. A step definition takes its
+slots with `dmwp:hasSlot` and gives its outputs with `wfdesc:hasOutput` (VR-4). A step,
+tool or Workflow version `wfdesc:hasInput` and `wfdesc:hasOutput` its declared or derived
+inputs and outputs; a Workflow's exports are `dmwp:exports`. Each parameter has its
+`dmwp:key` and the recorded values above: `dmwp:valueType` per data type,
+`schema:valueRequired`, `schema:defaultValue` as `rdf:JSON`, `schema:multipleValues`,
+`dmwp:holds`, `dmwp:segmentType` and `dmwp:destination` where they apply. A slot's parameter
+has its key and whether it is required; the stored short names in tool and step files stay
+as they are and are not written. Binding inputs are not `p-plan:hasInputVar`, so PG-3's
+slot-wiring shapes see only slots. Item versions are derived from their sources by
+`prov:wasDerivedFrom` only; tools carry `schema:runtimePlatform`; bindings name the library
+Workflows a project runs with `dmwp:bindsWorkflow`; curators are `dmwp:hasCurator`. What
+needs pins resolved is written with the content version (PG-2).
+
+**Moving every project to 1.0.0 (V13, V15, V21; being built in this package).** No project
+stays on the old terms and nothing reads or writes both. The server, web app, seeds and DMW
+core move in one change. There is no separate migration machinery: the upgrade uses DMW's
+own versioning
+([V21](../decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct);
+[his words](../sources/johannes-intent-2026-10-27-frontend.md#the-astra-critique-answered-versions-coverage-labels-reasoner-release-daniels-ontologies-v21-to-v25-v17-v14-m-6)).
+
+- **New versions, not rewritten ones.** Each item that names an old term gets a new version
+  through the normal versioning system. The system computes its fingerprint, the old
+  version stays as history, and the change note says why ("process ontology 1.0.0").
+- **One system change per project, through the change-set path.** The installation proposes
+  and merges it (built provisionally, awaiting acceptance: it decides who may merge). The
+  cascade moves inside the same change: a new version changes its fingerprint and so every
+  pin to it, so the consumers are repinned, and so is the project's library pin. The seed
+  load is the library's own system change.
+- **A preflight first.** It names the items whose upgrade needs judgement, because a
+  rewrite would change what they mean (AR-05: a project class extending an old text class,
+  a query on the old terms). A project with findings is held until they are fixed: Thread
+  starts and merges are refused, except the repair. That is an "Edit an item" Thread whose
+  start names one of the named items (the web app's Edit), and a change set that edits only
+  named items (built provisionally, awaiting acceptance).
+- **The start hold is read from stored content.** A project whose latest content, or a
+  library version it pins, is not current refuses Thread starts, before the start's run,
+  after one that failed, or where none runs. In a current project, a change set opened on
+  the earlier basis merges only once its own items are current. The merge hold keeps to the
+  repair only in a project the upgrade has found held since this start, because a seed's
+  history replay passes through such states on purpose (built provisionally, awaiting
+  acceptance).
+- **Finished Threads are not rewritten.** They have no next version. An installation whose
+  Thread history the fictional seeds can't rebuild is reseeded with 1.0.0; the only live v2
+  instance today is the demo, which is rebuilt from the seeds (V21 check).
+- **The old-to-new map** lives under `server/src/dmw/content/upgrades/process_ontology_1/`
+  (`term_map.py`), is read by nothing else, and is deleted with the upgrade. Which item
+  files still name a term the ontology doesn't declare is answered by
+  `content/upgrades/undeclared_process_terms.py`, which stays for later upgrades.
 
 ### PG-2 · The process graph is derived per content version
 
-`process_graph(items, library versions, vocabulary, iri base, curators) → N-Triples` is a
-pure function in module B (`dmw.content.process.graph`). It uses no blank nodes, so the
+`process_graph(items, library versions, process ontology, iri base, curators) → N-Triples`
+is a pure function in module B (`dmw.content.process.graph`). It uses no blank nodes, so the
 output is canonical without a blank-node algorithm (as ADR-0013). IRIs follow
 [knowledge-data K-4](knowledge-data.md#k-4--identifiers-proposal-for-q-34): an item version
-is `{base}/items/{id}/versions/{blob}`; a step use is `…/versions/{blob}/steps/{key}`; a
-port is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`; a binding is
+is `{base}/items/{id}/versions/{blob}`; a workflow step is `…/versions/{blob}/steps/{key}`;
+a parameter is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`; a binding is
 `…/bindings/{name}`; a role is `{base}/projects/{library}/roles/{name}`.
 
 - **Derived data, not a second truth.** Built on demand from the items at a commit and
-  cached by `(commit, vocabulary version)`. Each item version's triples depend only on that
-  version, so the cache is per blob and a new commit rebuilds only changed items. Nothing
-  is written to Git.
+  cached in memory by content version. Each item version's triples depend only on that
+  version, so the cache is per blob and a new commit rebuilds only changed items. The
+  ontology release is fixed for a server process, so a cache never outlives a release.
+  Nothing is written to Git.
 - **What it contains:** every process item at the content version, the pinned closure of
   library items (PG-5) with their module, each item's lifecycle, curators as user IRIs
-  (IDs only, as K-4), and the vocabulary itself.
-- **Change context:** for a change-set head, a small second graph names the items the
-  change set touches (`dmwp:touchedIn`). Shapes use it to tell new problems from old ones
-  (PS-7).
+  (`dmwp:hasCurator`; IDs only, as K-4), and the process ontology itself. The graph's own
+  IRI and each library version a module `dmwp:dependsOn` are typed `dmwp:ContentVersion`
+  (VR-5).
+- **Change context:** for a change-set head, a small second graph names the item versions
+  the change set touches (`dmwp:touchedIn` the head, a `dmwp:ContentVersion`) and, for each
+  that replaces a version at the change set's base, that version (`pav:previousVersion`; an
+  added item has none). Shapes use it to tell new problems from old ones (PS-7).
 - **Reads:** `GET /content/collection-versions/{ref}/process-graph` (Turtle or N-Triples,
   `read_project`) and the MCP tool `read_process_graph`, so the process engineer and
   external tools see the same graph. A SPARQL endpoint is not needed: questions run as
@@ -213,7 +347,7 @@ port is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`; a bin
 **Wiring.** Shapes and competency-question items gain `graph: "model" | "process"`,
 omitted when `model`, so existing files keep their bytes and pins. When a change set
 touches a process item, a process shapes item or a process question, module B builds a
-**second check request**: the process graph at the head and the vocabulary as model, the
+**second check request**: the process graph at the head and the process ontology as model, the
 change context as data, every shapes and question item with `graph: process` from the
 project and its pinned libraries, and the consistency checks, which run first on the
 closure (F72, decided 28 Oct; the pipeline in [checks.md](checks.md)). Its report joins the
@@ -222,6 +356,36 @@ other way round. Severities as in [checks.md](checks.md): only `sh:Violation` fa
 a failed process check, an inconsistent process graph included, is an open finding that
 needs the merging curator's acknowledgement (R-3, Q-40). The data model's inconsistency
 stays the only thing that blocks a merge.
+
+**Reasoning (built here).** The graph states each node's most specific class only (PG-1),
+so the library's process shapes items, "DMW process shapes" and "DMW process ontology
+cardinalities", carry `# inference: owl_2_rl`: they run on the OWL 2 RL closure of the
+graph with the process ontology, and a class target reaches every subclass's instances
+([checks.md](checks.md), `inference`). A project's own `graph: process` shapes choose their
+setting the same way. **Not built here:** reasoning first for every process check with
+consistency on, in a profile the user configures, is the reasoning-first package's
+([F72](../decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions)).
+
+**One data model per content version (AR-04, M-4; being built in this package).** A content
+version's pinned data-model closure has one owner
+(`server/src/dmw/content/services/process/model_closure.py`), which the process checks, type
+resolution, the Data model page and DMW's vocabularies as MCP tools read alike. Its core is
+the DMW process ontology the closure uses. A module of the closure that types the
+ontology's own IRI `owl:Ontology` is a version of it and becomes the core, as the DMW
+project's module (F73) or a project's replacement (M-3) will; a module that only imports or
+extends the ontology is not one. Where no module is, the core is the file shipped with the
+server. Two modules with different versions of the ontology in one closure are a
+stored-content error naming both modules and their libraries, so the change set that brings
+the second is refused; nearness does not choose (M6-4 b). The core module is read as the
+core only, never also as a domain module. The core must declare every `dmwp:` term the
+running server writes, or the process check refuses it ("update your DMW basis", M-4).
+
+The ontology's own reasoning, SHACL and competency questions run in DMW as items of the DMW
+project, recorded like every run, once F73 is built (V16); the expert's `run-checks.py` is a
+stand-in, not a gate. DMW reasons with `reasonable` (OWL 2 RL, Rust) now and moves to NRESE
+(OWL 2 DL) when it is ready; Konclude is not used. The reasoner sits behind the
+reasoning-first package's one seam, so a swap is configuration, not a rewrite
+([V17](../decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).
 
 **Split with definition checks.** What the runner needs to run an item stays a definition
 check in code (W-12, P-2) and is refused at commit: formats, placeholders, interfaces,
@@ -235,7 +399,7 @@ lifecycle. No rule lives in both places.
 | PS-1 | Every process item version has a `schema:name` and a one-sentence `schema:description` of at most 200 characters. Needs a `description` on prompts and artifacts (GW-3). | violation |
 | PS-2 | A Workflow used as a sub-workflow exports at least one value; a top-level Workflow exports a value or has a step that proposes. Every step output is consumed by a later step, exported or proposed. | violation; warning for unused outputs |
 | PS-3 | Pins resolve and form no cycle. | definition check (code), listed here for completeness |
-| PS-4 | A library item binds data only by role, never by floating item ID; its prompt, skill and tool text names no IRI outside the W3C, SKOS, PROV and DMW vocabularies (`dmwp:mentionsIri`). | violation; warning for IRIs |
+| PS-4 | A library item binds data only by role, never by floating item ID; its prompt, skill and tool text names no IRI outside the W3C, SKOS, PROV and DMW vocabularies (needs `dmwp:mentionsIri`, which enters the ontology with its scanner, V22). | violation; warning for IRIs |
 | PS-5 | Naming: Workflow and step names are sentence-case verb phrases of at most 60 characters; Workflow keys and tool names are `snake_case`; skill names follow Agent Skills; no project, corpus or version words in library names (a list in the conventions artifact). | warning |
 | PS-6 | No orphans: an item no active or draft Workflow, step, skill, cookbook or binding reaches and no active or draft item is derived from, and that is not a top-level Workflow, the bindings, a run's reviewed annotations (`dmwp:AnnotationSet`) or an ended (deprecated, retired, withdrawn) item ([checks.md](checks.md#process-checks-what-counts-as-used-ps-6)). | warning |
 | PS-7 | No new pins to a deprecated item (a touched item pins one); no pins at all to a retired one; an active item pins no draft. | violation (touched); warning (untouched, with the replacement) |
@@ -243,7 +407,7 @@ lifecycle. No rule lives in both places.
 | PS-9 | An executable item (tool) declares its runtime, has its dependencies pinned (PEP 723 with `exclude-newer`, or none for Node) and declares limits. Fixture tests (Q-82) are reported. | violation; info for tests |
 | PS-10 | Exact copies: two active items of one kind with the same `dmwp:contentDigest`. Near duplicates are the "possible duplicate" check's job (campaign Task 0), which runs beside the shapes and is not repeated here. | warning |
 | PS-11 | Dependency direction: a library item never pins or binds a project item; a project pins only its declared library versions. | violation |
-| PS-12 | Every process item kind in the project has at least one curator; a library has at least two tool curators (four eyes needs two). | warning |
+| PS-12 | Every process item kind in the project has at least one curator (`dmwp:hasCurator`); a library has at least two tool curators (four eyes needs two). | warning |
 | PS-13 | Every use of a step that proposes new terms (`dmwp:OntologyModule`, with a required input) feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)); imports of pinned upstream modules are left out. | violation (touched); warning (untouched) |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
@@ -266,8 +430,8 @@ appears. The first set:
 | PCQ-4 | Which active items pin a deprecated item, and what replaces it? | none (the migration list, PG-6) |
 | PCQ-5 | Which roles do the project's pinned library Workflows need, and which are unbound? | no unbound roles |
 | PCQ-6 | Which Workflows read artifact A, directly or through a role? | none |
-| PCQ-7 | Which tools call a model, and which steps reach them? | none |
-| PCQ-8 | Which skills apply to model M? (needs `applies_to`, SK-3) | none; second set |
+| PCQ-7 | Which tools call an LLM (`dmwp:modelUse`), and which steps reach them? | none |
+| PCQ-8 | Which skills apply to LLM M? (needs `applies_to`, SK-3) | none; second set |
 
 Questions with no expected result report their count, so the same machinery gives the
 metrics of PG-8. The MCP tool `item_usages` stays the fast path for single lookups; the
@@ -475,7 +639,7 @@ expected result; review metrics come from module B's records.
 | Checks stay cheap | per-item-version graph cache; about 30 triples per item, so 6,000 items stay under `maximum_input_triples` (200,000) |
 | Reuse beats copying | roles and library pins; exact copies flagged (PS-10), near duplicates flagged |
 | Removal never breaks history | deprecate and retire, never delete |
-| One truth per fact | vocabulary in the repo, items in Git, the graph derived |
+| One truth per fact | process ontology in the repo, items in Git, the graph derived |
 
 ## Provided interface
 
@@ -492,7 +656,7 @@ shapes and questions; the `lifecycle` field; the second check request in D-13.
 ## Invariants
 
 1. The process graph of a content version is a pure function of its items, its pinned
-   library versions, the vocabulary version and the IRI base.
+   library versions, the process ontology's release and the IRI base.
 2. No library item pins or binds a project item.
 3. No retired item version runs.
 4. A library tool runs only if it is reachable from its library's `main` and from the
@@ -501,13 +665,14 @@ shapes and questions; the `lifecycle` field; the second check request in D-13.
 
 ## Configuration
 
-`[content.process_graph]`: `vocabulary_version` (`dmw-process@2`),
-`maximum_description_characters` (200). Process checks use `[data.checks]` limits.
+None of its own. The ontology's release is its file's `owl:versionInfo`, and the 200
+characters live in the shapes item (see [As built, lane A](#as-built-lane-a-2026-10-20)).
+Process checks use `[data.checks]` limits.
 
 ## Testing
 
-Offline: the vocabulary coverage test (both directions); the exporter on every seed
-Workflow (deterministic bytes, conforms to the vocabulary's shapes); each PS shape and
+Offline: the ontology coverage test (both directions); the exporter on every seed
+Workflow (deterministic bytes, conforms to "DMW process ontology cardinalities"); each PS shape and
 PCQ question on a passing and a failing fictional library; lifecycle transitions;
 role resolution and `role_unbound`; the M-3 guard with and without a library pin; P-5 with
 a library tool merged after the pinned commit (refused); `migration_edits`. End to end: a
@@ -561,7 +726,7 @@ they use floating IDs, and one later change set per step switches them.
 ## As built (lane A, 2026-10-20)
 
 Built after Johannes accepted ADR-0021 (2026-10-20, [verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim)):
-Pydantic and the definition checks are the syntactic layer; the process vocabulary, shapes
+Pydantic and the definition checks are the syntactic layer; the process ontology, shapes
 and questions are the semantic gate, like SHACL for ABox acceptance and TBox shape changes.
 
 **Vocabulary (PG-1, GW-1).** `server/src/dmw/content/process/graph/dmw-process.ttl`,
@@ -571,18 +736,19 @@ loaded by `vocabulary.py`.
   `vocabulary.py`; loading fails if the file's `dmwp:` prefix differs (decided with the
   orchestrator, Q-77 answered "w3id"). A vocabulary is global like `prov:`;
   `data.identifiers.iri_base` names instances only.
-- `DMWP.term(name)` refuses undeclared names when the importing module loads. Terms whose
-  format is not built carry `dmwp:reservedFor` (bindings, roles, libraries, cookbooks,
-  `mentionsIri`); superclasses carry `dmwp:abstract`. The coverage test checks both
+- `DMWP.term(name)` refuses undeclared names when the importing module loads. A term enters
+  with the code that writes it, so none carries `dmwp:reservedFor` (V22); superclasses carry
+  `dmwp:abstract`. The coverage test checks both
   directions over the seed's graph and fictional items in every lifecycle state.
 - Added beyond the table: `dmwp:ItemVersion` (the class shapes target), `versionOf`
-  (version → item, so questions ask about any version), `key`, `required`,
-  `proposesOutput`, `selectorKind`, `selectorVersion`, the proposable kinds
-  `FewShotExample`, `CapabilityOverrides`, `CorpusImport` and `ExtractionResult` (annotations
-  handed to knowledge data), `LifecycleState` with its four states, `lifecycleReason`,
-  `noReplacement`. `lifecycle`, `inModule` and `curatedBy` are on the `dmwp:Item`, the item's
-  state at the content version. Not written: `dependenciesPinned`, `limitsDeclared` (PS-9
-  stays in code), `schema:version` (the version is in the IRI).
+  (version → item, so questions ask about any version), `key`, `required` (since 1.0.0
+  `schema:valueRequired`), `proposesOutput`, `selectorKind`, `selectorVersion`, the
+  proposable kinds `FewShotExample`, `CapabilityOverrides`, `CorpusImport` and
+  `ExtractionResult` (annotations handed to knowledge data), `LifecycleState` with its
+  states, `lifecycleReason`, `noReplacement`. `lifecycle`, `inModule` and `curatedBy` (since
+  1.0.0 `hasCurator`) are on the `dmwp:Item`, the item's state at the content version. Not
+  written: `dependenciesPinned`, `limitsDeclared` (PS-9 stays in code; 1.0.0 drops both
+  terms), `schema:version` (the version is in the IRI).
 - The canonical N-Triples writer moved to `dmw.kernel.rdf` and the instance IRIs both
   modules write to `dmw.kernel.instance_iris.InstanceIris`; `KnowledgeIris` extends it.
 
@@ -591,7 +757,7 @@ the version's own named graph, so cached per blob), `process_graph.py` (module, 
 change context), `cache.py` (bounded in-memory tables: 20,000 item versions, 64 graphs by
 content version and curators). Read: `GET /api/projects/{project_id}/content/process-graph`
 with `?version=<commit>`, latest if none, `read_project`, canonical N-Triples (also
-`text/turtle`), the vocabulary not repeated in it. The project-scoped path follows the
+`text/turtle`), the process ontology not repeated in it. The project-scoped path follows the
 other content reads instead of `/content/collection-versions/{ref}/…`. The MCP tool
 `read_process_graph` is not built. Curators come from module A through B's port
 `ProjectCurators` (`AccountsProjectCurators` over `CuratorService.kind_curators`): kind-wide
@@ -600,7 +766,7 @@ assignments only.
 **Checks (PG-3, PG-4, GW-3).** Shapes items carry `# graph: process` and questions
 `"graph": "process"`; both are omitted for the model, so existing files keep their bytes.
 A change set touching a process item, a shapes item or a question gets the second request
-when the project holds process checks: model = the vocabulary, data = the process graph and
+when the project holds process checks: model = the process ontology, data = the process graph and
 the change context, the consistency checks first (`content/project/check_requests.py`). The check
 run stores it as `process_report` (MongoDB: nested, absent on older runs); the API shows it
 as `checks.process`, a check step's `check_report` value as `process_results`. Open findings
@@ -611,8 +777,8 @@ runtime, pinned dependencies with `exclude-newer`, limits) stay in code: the run
 them and a commit is refused without them. Of PS-5, the snake_case of keys and tool names
 and the Agent Skills name rule are format rules in code; the shapes hold sentence case and
 length. No duplicate was found the other way. There is no `[content.process_graph]`
-configuration: the vocabulary version is code, and the 200 characters live in the shapes
-item, so each has one source.
+configuration: the ontology's release is its file's `owl:versionInfo`, and the 200
+characters live in the shapes item, so each has one source.
 
 **Base shapes and questions (GW-4).** `server/seed/library/` holds "DMW process shapes"
 (PS-1, 2, 4 to 8, 10 to 12) and PCQ-1 to PCQ-7 as reviewed items. A SPARQL constraint takes
@@ -713,8 +879,9 @@ library item lookup, not ontology import resolution. Ontology cycles and conflic
 versions are explicit consistency errors under M6-4 (accepted 28 October,
 [decisions-frontend.md](../decisions-frontend.md)): surface the bug and its conflicting
 pins; do not choose an ontology by nearest-pin precedence. Library item lookup remains a
-separate policy. This is the accepted target; whether ontology import resolution already
-behaves so is not claimed here.
+separate policy. This is the accepted target. For versions of the DMW process ontology
+itself it is built (the closure core above); for other ontologies' imports it is not claimed
+here.
 
 | Where | As built |
 |---|---|
@@ -809,7 +976,7 @@ behaves so is not claimed here.
 
 **Tests.** `tests/content/process/test_project_libraries.py` (role resolution, an unbound role, M-3
 with and without a pin, pin validation, the bindings check, floating IDs in a library and a
-project, the Workflow listing), the vocabulary coverage test with a library and bindings,
+project, the Workflow listing), the ontology coverage test with a library and bindings,
 `tests/seed/test_rg_seed.py` (no generic item in RG; every version a saved run names is in
 a seed), `tests/seed/test_library_seed.py`, and `read_process_graph`. Proposal 7's
 acceptance test (a library Workflow run unchanged in a second, fictional project with its

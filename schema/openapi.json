@@ -11403,6 +11403,57 @@
         "title": "ProcessSearchHit",
         "type": "object"
       },
+      "ProcessTermWordsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "definitions": {
+            "items": {"$ref": "#/components/schemas/TaggedTextBody"},
+            "title": "Definitions",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "labels": {
+            "items": {"$ref": "#/components/schemas/TaggedTextBody"},
+            "title": "Labels",
+            "type": "array"
+          }
+        },
+        "required": ["iri", "labels", "definitions"],
+        "title": "ProcessTermWordsBody",
+        "type": "object"
+      },
+      "ProcessTermsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "core": {
+            "description": "The exact DMW process ontology read.",
+            "title": "Core",
+            "type": "string"
+          },
+          "item_kinds": {
+            "additionalProperties": {"type": "string"},
+            "description": "The class of each item kind.",
+            "propertyNames": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "object"
+          },
+          "step_kinds": {
+            "additionalProperties": {"type": "string"},
+            "description": "The class of each step definition kind (`agent`, `human`, `tool`).",
+            "title": "Step Kinds",
+            "type": "object"
+          },
+          "terms": {
+            "description": "Each `dmwp:` term and each literal type the ontology lists, by IRI.",
+            "items": {"$ref": "#/components/schemas/ProcessTermWordsBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["core", "terms", "item_kinds", "step_kinds"],
+        "title": "ProcessTermsBody",
+        "type": "object"
+      },
       "ProfileReport": {
         "description": "A permission profile by name and access levels (connector.md CN-8).",
         "properties": {
@@ -15536,6 +15587,22 @@
         "title": "TaggedExamples",
         "type": "object"
       },
+      "TaggedTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Language"
+          },
+          "text": {"title": "Text", "type": "string"}
+        },
+        "required": ["text", "language"],
+        "title": "TaggedTextBody",
+        "type": "object"
+      },
       "TermAlignmentBody": {
         "additionalProperties": false,
         "properties": {
@@ -18648,7 +18715,8 @@
           "source_version",
           "release_request",
           "release",
-          "html_page"
+          "html_page",
+          "memory"
         ],
         "title": "ValueKind",
         "type": "string"
@@ -27868,6 +27936,50 @@
         "tags": ["project content"]
       }
     },
+    "/api/content/process-terms": {
+      "get": {
+        "operationId": "read_process_terms_api_content_process_terms_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProcessTermsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The labels and definitions of the DMW process ontology's terms",
+        "tags": ["process ontology"]
+      }
+    },
     "/api/content/review-requests/{request_id}/decline": {
       "post": {
         "operationId": "decline_review_request_api_content_review_requests__request_id__decline_post",
@@ -32694,7 +32806,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the vocabulary dmw-process@2."
+            "description": "Canonical N-Triples in the ontology dmw-process 1.0.0."
           },
           "400": {
             "content": {

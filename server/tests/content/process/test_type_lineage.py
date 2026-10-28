@@ -36,11 +36,12 @@ _MODULE: Final = f"""
 @prefix ex: <{EX}> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 ex:AnnualReport a owl:Class ; rdfs:subClassOf dmwp:Document .
 ex:SignedDocument a owl:Class ; rdfs:subClassOf dmwp:Document .
 ex:AuditedReport a owl:Class ; rdfs:subClassOf ex:AnnualReport , ex:SignedDocument .
-ex:FiscalYear a owl:Class ; rdfs:subClassOf dmwp:Integer .
+ex:FiscalYear a owl:Class ; rdfs:subClassOf xsd:integer .
 ex:ReviewWorkflow a owl:Class ; rdfs:subClassOf dmwp:Workflow .
 """.encode()
 _VERSION: Final = f"{'0' * 8}-0000-7000-8000-{'0' * 12}@{'a' * 40}"
@@ -166,7 +167,7 @@ def test_a_list_of_text_stays_text_where_the_input_also_takes_text() -> None:
         name="taken",
         accepts=(
             TypeRef(type=f"{EX}ReviewWorkflow", many=True),
-            TypeRef.of_base(BaseType.TEXT, many=True),
+            TypeRef.of_base(BaseType.STRING, many=True),
         ),
         required=True,
         label="Taken",

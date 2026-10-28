@@ -1,4 +1,4 @@
-# ADR-0032: Steps and Workflows declare typed inputs and outputs in the process vocabulary
+# ADR-0032: Steps and Workflows declare typed inputs and outputs in the process ontology
 
 - Status: Accepted by Johannes, 2026-10-27, evening ("Yes :)"), with the card's wording "Shown
   as Document; only Annual report fits" (D8); [his words](../sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening).
@@ -88,16 +88,18 @@ What exists:
 
 Option A.
 
-- **D1 · Data types are open classes of the process vocabulary.**
+- **D1 · Data types are open classes of the process ontology** (plain values are XML Schema
+  datatypes since the [revision of 28 Oct](#revision-28-oct-data-types-and-values-v2-v15)).
   - A data type is a class whose `rdfs:subClassOf` chain reaches `dmwp:Data`. The classes come
-    from the core vocabulary (`dmw-process.ttl`) and from every ontology module in the pinned
+    from the core ontology (`dmw-process.ttl`) and from every ontology module in the pinned
     closure: the project's own and its pinned libraries' (PG-5, ADR-0029 V-c). A class that does
     not reach `dmwp:Data`, such as a domain class `ex:Company`, is not a data type.
   - **Base types** are the core classes whose values the runtime can hold. Each data type has
     exactly one most specific base. Projects and libraries define new types by subclassing, in
     reviewed ontology modules like any other item; a new base is a code change, made with its
     core class by the module that owns its destination.
-  - The bases, from what the runtime already holds: `Text` (with `Choice`), `Number` (with
+  - The bases, from what the runtime already holds (replaced by the revision's list):
+    `Text` (with `Choice`), `Number` (with
     `Integer`), `Boolean`, `Annotation`, `ExtractionResult`, `TextUnit`, `RankedReference`
     (search results), `TermCard`, `CheckReport`, `DerivedData`, `WorkspaceFile`, `CorpusImport`
     (imports), `SourceVersion`, `ChangeSet`, `ItemVersion`, `ReleaseRequest`, `Release` and
@@ -121,14 +123,19 @@ Option A.
 - **D4 · Defaults name their source** (unchanged): the step's default, the Workflow's, the
   project's saved preset (later), then this run's value.
 - **D5 · Tools handed to an agent can carry pinned arguments** (unchanged).
-- **D6 · In the vocabulary,** a port is a `dmwp:Port` (`p-plan:Variable`, `schema:FormalParameter`)
-  with `wfdesc:Input` or `wfdesc:Output`. It names each accepted or produced class with
-  `dmwp:dataType`, its cardinality with `schema:multipleValues`, requiredness with `dmwp:required`
-  (a subproperty of `schema:valueRequired`), its default with `dmwp:defaultValue`, and
+- **D6 · In the process ontology,** an input or output is a `dmwp:Parameter` (under
+  `p-plan:Variable`, `bioschemas:FormalParameter` and `wfdesc:Parameter`). A
+  step definition, tool or Workflow version links it with `wfdesc:hasInput` or
+  `wfdesc:hasOutput`; a step definition's slots use `dmwp:hasSlot` and a Workflow's exports
+  `dmwp:exports`, subproperties of those. It names each accepted or produced type with
+  `dmwp:valueType`, its cardinality with `schema:multipleValues`, requiredness with
+  `schema:valueRequired`, its default with `schema:defaultValue` (an `rdf:JSON` literal), and
   `dmwp:holds` and `dmwp:segmentType` where they apply. Cardinality belongs to the use of a type,
   not to the class; `schema:multipleValues` is the term of PG-1's alignment and exports one to one
   to CWL arrays and Galaxy's `multiple`. The first draft's `dmwp:dataKind` goes. PG-3's shapes
-  check wiring with the fit rule of D7.
+  check wiring with the fit rule of D7. The names are those of the first release, 1.0.0
+  (28 Oct): the earlier `dmwp:Port`, `dmwp:dataType`, `dmwp:required` and `dmwp:defaultValue`
+  were renamed with no alias kept (V1, VR-5, V15, V21; see the revision below).
 - **D7 · One owner answers "what fits"** (unchanged owner, new rule). Module B's
   `declarations/fitting.py` holds the rule, over the type hierarchy of the pinned closure:
   - A value fills an input when one of its classes is a subclass of an accepted type, and the
@@ -214,11 +221,74 @@ Option A.
 - Status: **built provisionally, awaiting acceptance**. Follows
   [ADR-0029 Amendment 1](0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly).
 - Types resolve against the vocabulary the project pins: its DMW basis or a compatible
-  replacement. A replacement keeps every class and property the software writes (`dmwp:Port`,
-  `dmwp:dataType`, `dmwp:required`, the runtime bases), so D1's fit rule and D6's shapes hold
+  replacement. A replacement keeps every class and property the software writes (`dmwp:Parameter`,
+  `dmwp:valueType`, `schema:valueRequired`, the runtime bases; 1.0.0 names, V15), so D1's fit rule and D6's shapes hold
   unchanged. Project classes still extend through the project's extension module. The Context
   bullet "projects and libraries extend it with reviewed ontology modules that only add" is true
   of extensions; replacements follow ADR-0029 Amendment 1.
+
+## Revision, 28 Oct: data, types and values (V2, V15)
+
+**Built provisionally, awaiting acceptance.** Johannes agreed V2 on 27 Oct and decided V15 on
+28 Oct ([V2 and V15](../decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct);
+[his words on V15](../sources/johannes-intent-2026-10-27-frontend.md#no-deprecated-terms-replace-everything-in-dmw-now-v15)).
+This revision writes them into D1 and D6 for the DMW process ontology (named so by V18; the
+IRI `https://w3id.org/hisqu/dmw/process` stays), whose first release is `dmw-process` 1.0.0
+(V21). It also takes in V21 to V23, decided on 28 Oct
+([his words](../sources/johannes-intent-2026-10-27-frontend.md#the-astra-critique-answered-versions-coverage-labels-reasoner-release-daniels-ontologies-v21-to-v25-v17-v14-m-6)).
+The ADR's status above is unchanged.
+
+- **Four things are kept apart (V2):**
+  1. *What kind of thing:* an entity class, open and defined in the ontology, as D1 says. It is
+     a data type when its `rdfs:subClassOf` chain reaches `dmwp:Data`.
+  2. *How a value is written:* plain text, numbers, whole numbers and yes/no are XML Schema
+     datatypes, `xsd:string`, `xsd:decimal`, `xsd:integer` and `xsd:boolean`, not DMW classes.
+     The ontology lists them with `dmwp:literalType` on the ontology itself; typing them
+     `dmwp:BaseType` would redefine W3C terms. `xsd:integer` fits an `xsd:decimal` input,
+     because XML Schema derives one from the other. A literal type takes no `segment_type`
+     and no `holds`.
+  3. *One or several:* on the parameter (`schema:multipleValues`, D6), never on the type.
+  4. *Running once per value:* the run's business, a batch's, never the type's
+     (ADR-0032-Q1).
+- **A data type** is therefore an entity class reaching `dmwp:Data`, or a literal type the
+  ontology lists (`server/src/dmw/content/process/datatypes/type_model.py`). D7's fit rule is
+  unchanged.
+- **`dmwp:valueKind` goes.** It repeated a slot's stored short name on its parameter. The
+  stored short names in tool and step files stay as they are; code reads them as type
+  references (`text` → `xsd:string`, `choice` → `xsd:string`, a number → `xsd:decimal`, an
+  integer → `xsd:integer`, a boolean → `xsd:boolean`).
+- **Choice is `xsd:string` with the step's options.** There is no choice class; the options
+  stay on the step's input declaration, and the process graph states them as `sh:in` (V22).
+- **The graph projects every declaration, losslessly (V22; being built in this package).**
+  The declarations stay the one source. The process graph states each parameter's label,
+  description, bounds, pattern and choices, each type alternative with its own
+  multiplicity, and a workflow step's start controls; a round-trip test reads the
+  declarations back from the graph. It answers the known gap in Consequences, that a
+  parameter writes its cardinality once.
+- **The bases** (`base_types.py`, `BaseType` and `REPRESENTATIONS`; a test ties them to the
+  file in both directions): the four literal types, and the entity classes `Annotation`,
+  `ExtractionResult`, `TextUnit`, `RankedReference`, `TermCard`, `CheckReport`, `DerivedData`,
+  `WorkspaceFile`, `CorpusImport`, `ReleaseRequest`, `Release`, `HtmlPage`, `SourceVersion`,
+  `ChangeSet`, `ItemVersion`, `CorpusEntry` (with `Document` and `Segment`), `Corpus`,
+  `LlmRoute` (formerly `ModelRoute`, V4), `OntologySlice` and `Memory`.
+  `OntologySlice` is a base of its own, held as text, no longer a subclass of a text class.
+  `Memory` is a base, no longer reserved, under `oa:Annotation` (V7). This replaces D1's list.
+- **No old names (V15, V21).** Nothing is published yet, so 1.0.0 keeps no `Text`, `Number`,
+  `Integer`, `Boolean`, `Choice`, `ModelRoute`, `Port`, `dataType`, `required` or
+  `defaultValue`, and no alias or equivalence for them. Each item that names one gets a new
+  version through DMW's own versioning, in one system change set per project; the old
+  version stays as history (process-governance.md PG-1, "Moving every project to 1.0.0").
+  The old-to-new map is the upgrade's alone (`content/upgrades/process_ontology_1/`) and is
+  deleted with it.
+- **Labels (V23; being built in this package).** A type's label is the term of the standard
+  that covers it where one exists, otherwise a plain DMW label; definitions stay plain. Cards
+  show the labels and definitions the data model serves, not i18n copies.
+- **Superseded:** D1's base list; the Synthesis's "`Choice ⊑ Text` and `Integer ⊑ Number`,
+  scalars as DMW classes rather than XSD datatypes".
+- **Not settled here:** a project class that extends a removed text class cannot be moved
+  mechanically, and a memory value's producer and consumers must fit the `Memory` input
+  (Astra critique AR-05, `.local/vocab-review/astra-critique.md`). The upgrade's preflight
+  names such items, and their project is held until they are fixed (V21).
 
 ## Consequences
 

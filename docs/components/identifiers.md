@@ -46,7 +46,7 @@ on the hosted server, `http://127.0.0.1:8000/id` in development and
 
 | What | IRI | Prefix |
 |---|---|---|
-| Process vocabulary (ADR-0021, PG-1): ontology · release · term | `https://w3id.org/hisqu/dmw/process` · `…/process/{n}` (`owl:versionIRI` of `dmw-process@{n}`) · `…/process#{Name}` | `dmwp:` |
+| DMW process ontology (ADR-0021, PG-1, V18): ontology · release · term | `https://w3id.org/hisqu/dmw/process` · `…/process/{release}` (`owl:versionIRI`, a semantic version from the first release on: `…/process/1.0.0`) · `…/process#{Name}` | `dmwp:` |
 | Provenance terms (roles, activity types, recorded values; K-3) | `https://w3id.org/hisqu/dmw/terms` · `…/terms/{n}` · `…/terms#{name}`. As built: `{base}/terms#{name}` until ID-6 | `dmwt:` |
 
 **Instances** (under `{base}`):
@@ -160,11 +160,13 @@ Never use 301: caches keep it forever.
 ## Status
 
 - Built: the resolver at `/id` whatever the base; association and resolved IRIs from
-  `KnowledgeIris`; the `dmwp:` namespace and `dmw-process@2` (ADR-0021, GW-1).
+  `KnowledgeIris`; the `dmwp:` namespace and `dmw-process` 1.0.0 (ADR-0021, GW-1; 28 Oct,
+  VR-8, V15, V21).
 - Prepared, not opened: the w3id.org registration (`ids/hisqu/.htaccess` and `README.md`
   on a fork, checked with w3id's checker and its local Apache), and a branch of a fork of
-  `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`; release 2
-  (27 Oct, `owl:priorVersion` release 1) is to be published the same way. The host is
+  `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`. Nothing is
+  published yet. 1.0.0 is the first release (V21), and only Johannes releases the process
+  ontology; there is no release from the app for now (V14). The host is
   chosen (ID-7); Johannes is the w3id maintainer (fork commit `b8411c1`).
   Next: the website PR; once it is live and serves `.ttl` as Turtle, the w3id PR.
 - Held: ID-6.

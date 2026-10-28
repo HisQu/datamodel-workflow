@@ -2,6 +2,9 @@
 # A listed file may not gain sites. This list only shrinks; each entry says why it is here.
 # The workspace rules (WA-13) were counted at efc2c245; each package deletes only its own rows
 # (docs/plans/frontend-f19-f40.md).
+# The process-vocabulary rule (V5) lists no sites: the package that added it moved the last
+# ones (the writer's aligned classes, the web app's namespace copy, pasted term IRIs) to the
+# vocabulary file and its loaders, so it allows none.
 
 [[sites]]
 rule = "sparql-guard"

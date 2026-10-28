@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { TermUsage } from "../../../api/content/ontologyApi";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /**
  * Where the term is used at this version: shapes, competency questions, examples, label
@@ -24,7 +25,7 @@ export default function TermUsageList({ usage }: { usage: readonly TermUsage[] }
         }
         return (
           <div key={kind}>
-            <p className="app-label text-xs">{t(`reviews.kinds.${kind}`)}</p>
+            <p className="app-label text-xs">{itemKindText(kind, t)}</p>
             <ul className="space-y-0.5">
               {ofKind.map((entry) => (
                 <li key={entry.reference} className="text-sm">

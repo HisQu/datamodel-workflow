@@ -8,6 +8,7 @@ import type { ProcessSearchItem, SearchKind } from "./processSearchApi";
 import { similarQuery, watchSimilarItems, type SimilarSearchState } from "./similarSearch";
 import UseInWorkflow from "./UseInWorkflow";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 interface SimilarItemsPanelProps {
   projectId: string;
@@ -40,7 +41,7 @@ function SimilarSearch({ projectId, kind, query, excludeItemId }: { projectId: s
           <li key={item.reference} className="space-y-1 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="app-title font-semibold">{item.name}</span>
-              <span className="app-text-muted">{t(`reviews.kinds.${item.kind}`)}</span>
+              <span className="app-text-muted">{itemKindText(item.kind, t)}</span>
             </div>
             {item.description === "" ? null : <p className="app-text-muted line-clamp-2">{item.description}</p>}
             <div className="flex flex-wrap items-center gap-2">

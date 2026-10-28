@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.process.definition_context import DefinitionProblem, pinned
-from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import (
     AgentStepDefinition,
     HumanStepDefinition,
@@ -33,7 +33,7 @@ def vocabulary_problems(
             problems.extend(_type_problems(content.types, path, {WORKFLOW_CLASS}, context))
             problems.extend(_derivation_problems(content, path, context, item_id))
         case StepContent(definition=definition):
-            accepted = {STEP_CLASS, f"{PROCESS_NAMESPACE}{_kind_class(definition)}"}
+            accepted = {STEP_CLASS, DMWP.term(_kind_class(definition)).value}
             problems.extend(
                 _type_problems(definition.types, f"{path}.definition", accepted, context)
             )
@@ -44,10 +44,10 @@ def vocabulary_problems(
 
 def _kind_class(definition: StepDefinition) -> str:
     if isinstance(definition, AgentStepDefinition):
-        return "AgentStep"
+        return "AgentStepDefinition"
     if isinstance(definition, HumanStepDefinition):
-        return "HumanStep"
-    return "ToolStep"
+        return "HumanStepDefinition"
+    return "ToolStepDefinition"
 
 
 def _type_problems(

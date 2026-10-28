@@ -230,11 +230,7 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
             edits.append(_edit(item, "create"))
             written.append(item)
             added += 1
-        elif (
-            layer.existing_items is ExistingItemPolicy.REPLACE_DEFINITION
-            and item.stored_as_written
-            and reference != _written_reference(item)
-        ):
+        elif _replaces(api, layer.existing_items, reference, item):
             based_on = reference.split("@", 1)[1]
             bindings = _bindings_keeping_pins(api, reference, item)
             if bindings is None:
@@ -364,6 +360,20 @@ def _require_stored_as_written(
             f"{proposed.change_set.change_set_id} in Reviews."
         )
         raise SeedingFailedError(message)
+
+
+def _replaces(
+    api: DmwApiClient, policy: ExistingItemPolicy, reference: str, item: SeedItem
+) -> bool:
+    """Whether the layer replaces the project's version `reference` of the item."""
+    if policy is ExistingItemPolicy.KEEP or reference == _written_reference(item):
+        return False
+    if item.stored_as_written:
+        return True
+    return (
+        policy is ExistingItemPolicy.REPLACE_CHANGED
+        and read_item_file(api.item_file(reference)).content != item.file.content
+    )
 
 
 @dataclass(frozen=True, slots=True)

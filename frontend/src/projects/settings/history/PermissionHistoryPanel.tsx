@@ -5,7 +5,7 @@ import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { itemKindName } from "../itemKindNames";
+import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
 import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
 
@@ -59,7 +59,7 @@ function HistoryEntry({ line }: { line: HistoryLine }) {
         {event.person === null ? null : <span className="font-semibold">{personName(t, event.person)} </span>}
         {itemKinds === null ? <EventText event={event} /> : t("permissionHistory.becameKindCurator", { count: itemKinds.length })}
       </p>
-      {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindName(t, kind)).join(", ")}</p>}
+      {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>}
       {event.rules === null || event.rules.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.rules.reason })}</p>}
       <p className="app-text-muted text-xs">
         {formatDateTime(event.at, i18n.language)},{" "}
@@ -78,7 +78,7 @@ function EventText({ event }: { event: PermissionEvent }) {
   }
   let scope = "";
   if (event.itemKind !== null) {
-    const kind = itemKindName(t, event.itemKind);
+    const kind = itemKindText(event.itemKind, t);
     scope = event.itemId === null ? t("permissionHistory.everyItemOf", { kind }) : t("permissionHistory.oneItemOf", { kind });
   }
   return (

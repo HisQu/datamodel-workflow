@@ -47,16 +47,28 @@ class _Thread:
 
 
 @dataclass(frozen=True)
+class _Bindings:
+    content_version: str
+
+
+@dataclass(frozen=True)
+class _View:
+    bindings: _Bindings
+
+
+@dataclass(frozen=True)
 class _Loaded:
     thread: _Thread
+    view: _View
 
 
 def _tool_context(world: World) -> ToolContext:
-    """Only what the vocabulary tools read: the settings."""
+    """Only what the vocabulary tools read: the Thread's content version and the settings."""
+    loaded = _Loaded(_Thread(world.project_id), _View(_Bindings(world.bindings.content_version)))
     return ToolContext(
         content=world.content,
         threads=world.threads,
-        loaded=cast("LoadedThread", _Loaded(_Thread(world.project_id))),
+        loaded=cast("LoadedThread", loaded),
         active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()))),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
@@ -81,6 +93,6 @@ async def test_an_agent_finds_the_dmw_class_a_project_workflow_extends(world: Wo
     read = await ReadDmwTerm().run(context, ReadDmwTermInput(iri=f"{DMWP}versionOf"))
     term = read.output.model_dump()["term"]
     assert term["kind"] == "object_property"
-    assert {"iri": f"{DMWP}ItemVersion", "label": "ItemVersion"} in term["domain"]
+    assert f"{DMWP}ItemVersion" in {domain["iri"] for domain in term["domain"]}
     missing = await ReadDmwTerm().run(context, ReadDmwTermInput(iri=f"{DMWP}Unicorn"))
     assert missing.output.model_dump()["term"] is None

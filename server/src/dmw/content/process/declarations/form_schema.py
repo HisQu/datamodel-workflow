@@ -29,8 +29,6 @@ if TYPE_CHECKING:
     from dmw.content.process.tools import ToolParameter
 
 JSON_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
-_STRING_BASES: Final = frozenset({BaseType.CHOICE})
-"""Text bases no tool parameter type names."""
 
 
 def form_schema(
@@ -99,8 +97,6 @@ def _json_type(declaration: InputDeclaration, types: TypeModel) -> dict[str, Jso
 def _scalar_json_type(base: BaseType | None) -> str | None:
     if base is None:
         return None
-    if base in _STRING_BASES:
-        return "string"
     return REPRESENTATIONS[base].parameter_type
 
 

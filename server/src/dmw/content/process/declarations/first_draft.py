@@ -32,7 +32,7 @@ _BINDING_TYPES: Final[Mapping[str, tuple[BaseType, bool]]] = MappingProxyType(
         "segment": (BaseType.SEGMENT, False),
         "document_set": (BaseType.CORPUS_ENTRY, True),
         "corpus": (BaseType.CORPUS, False),
-        "model": (BaseType.MODEL_ROUTE, False),
+        "model": (BaseType.LLM_ROUTE, False),
     }
 )
 """The first draft's subject and route kinds: what a Thread is bound to (W-5)."""

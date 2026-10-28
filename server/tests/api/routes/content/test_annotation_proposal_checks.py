@@ -10,7 +10,7 @@ import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
-from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import ProjectItemKind
 from dmw.data import build_check_engine
@@ -65,7 +65,7 @@ async def _check(graph: bytes, tmp_path: Path) -> None:
     try:
         report = await engine.run_checks(
             CheckRequest(
-                model=(RdfGraphSource("dmw-process@2", DMWP.turtle),),
+                model=(RdfGraphSource(PROCESS_VOCABULARY_VERSION, DMWP.turtle),),
                 data=(RdfGraphSource("generated proposal", graph),),
                 shapes_checks=(
                     ShapesCheck(

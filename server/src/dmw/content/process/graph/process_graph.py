@@ -7,7 +7,8 @@ same bytes. Derived data, never stored as truth; the service caches it.
 Each version's own triples come from `item_triples.py` (cached per blob by the caller);
 this adds what depends on the content version: the module every item is in, the curators
 of its kind, the pinned closure of library items (PG-5) with their modules, and the
-declared inputs and outputs that need pins resolved (`declaration_triples.py`). The
+declared inputs and outputs that need pins resolved (`declaration_triples.py`), and the
+built-in tools the server ships, each with its interface (V22). The
 project's own module is a `dmwp:Library` if its bindings say so, else a `dmwp:Project`;
 a module it pins is a `dmwp:Library`, and the project `dmwp:dependsOn` that version. The
 change context names the item versions a change set touches, so shapes tell new problems
@@ -26,16 +27,20 @@ from dmw.content.process.bindings import (
     module_of,
     project_bindings_of,
 )
-from dmw.content.process.graph.declaration_triples import pinned_declaration_statements
-from dmw.content.process.graph.item_triples import item_version_quads
+from dmw.content.process.graph.declaration_triples import (
+    pinned_declaration_statements,
+    tool_statements,
+)
+from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
 from dmw.content.process.graph.vocabulary import DMWP
-from dmw.kernel.rdf import Quad, canonical_n_triples
-from dmw.kernel.rdf_vocabularies import RDF_TYPE
+from dmw.kernel.rdf import Literal, Quad, canonical_n_triples
+from dmw.kernel.rdf_vocabularies import PAV, RDF_TYPE, SCHEMA
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
     from dmw.content.domain.project_items import ProcessItemVersion
+    from dmw.content.process.catalogue import CatalogueBuiltinTool
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.instance_iris import InstanceIris
@@ -65,6 +70,8 @@ class ProcessGraphInput:
     """The curators of each item kind in the project (module A); empty where unknown."""
     libraries: tuple[LibraryGraphInput, ...] = ()
     """The library versions the content version depends on, nearest first (PG-5)."""
+    builtin_tools: tuple[CatalogueBuiltinTool, ...] = ()
+    """The built-in tools the server ships (P-3), from the step catalogue."""
 
 
 def graph_iri(iris: InstanceIris, content_version: CollectionVersionRef) -> Iri:
@@ -76,12 +83,22 @@ def process_graph(
     graph_input: ProcessGraphInput, iris: InstanceIris, version_quads: VersionQuads | None = None
 ) -> bytes:
     """The graph as canonical N-Triples, which is also Turtle."""
+    return canonical_n_triples(process_graph_quads(graph_input, iris, version_quads))
+
+
+def process_graph_quads(
+    graph_input: ProcessGraphInput, iris: InstanceIris, version_quads: VersionQuads | None = None
+) -> list[Quad]:
+    """The graph's quads, in the content version's graph; duplicates are left in."""
     graph = graph_iri(iris, graph_input.content_version)
     quads_of = version_quads or (lambda version: item_version_quads(version, iris))
     module = iris.project(graph_input.project_id)
     own_kind = _module_kind(graph_input.versions)
     module_class = "Library" if own_kind is ModuleKind.LIBRARY else "Project"
-    quads: list[Quad] = [Quad(module, RDF_TYPE, DMWP.term(module_class), graph)]
+    quads: list[Quad] = [
+        Quad(module, RDF_TYPE, DMWP.term(module_class), graph),
+        Quad(graph, RDF_TYPE, DMWP.term("ContentVersion"), graph),
+    ]
     quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
     for library in graph_input.libraries:
@@ -89,19 +106,35 @@ def process_graph(
         quads.append(Quad(library_module, RDF_TYPE, DMWP.term("Library"), graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
-    quads.extend(
-        Quad(module, DMWP.term("dependsOn"), iris.collection_version(pinned), graph)
-        for pinned in _pinned_libraries(graph_input.versions)
-    )
+    for pinned in _pinned_libraries(graph_input.versions):
+        pinned_version = iris.collection_version(pinned)
+        quads.append(Quad(module, DMWP.term("dependsOn"), pinned_version, graph))
+        quads.append(Quad(pinned_version, RDF_TYPE, DMWP.term("ContentVersion"), graph))
     closure = (
         *graph_input.versions,
         *(version for library in graph_input.libraries for version in library.versions),
     )
+    builtin_tools = {tool.reference: tool.interface for tool in graph_input.builtin_tools}
     quads.extend(
         Quad(subject, predicate, object_, graph)
-        for subject, predicate, object_ in pinned_declaration_statements(closure, iris)
+        for subject, predicate, object_ in pinned_declaration_statements(
+            closure, iris, builtin_tools
+        )
     )
-    return canonical_n_triples(quads)
+    quads.extend(_builtin_tools(graph_input.builtin_tools, iris, graph))
+    return quads
+
+
+def _builtin_tools(
+    tools: tuple[CatalogueBuiltinTool, ...], iris: InstanceIris, graph: Iri
+) -> Iterable[Quad]:
+    for tool in tools:
+        subject = builtin_tool_iri(iris, tool.reference)
+        yield Quad(subject, RDF_TYPE, DMWP.term("BuiltInTool"), graph)
+        yield Quad(subject, SCHEMA["name"], Literal(str(tool.reference)), graph)
+        yield Quad(subject, SCHEMA["description"], Literal(tool.description), graph)
+        for statement in tool_statements(subject, tool.interface, {}):
+            yield Quad(*statement, graph)
 
 
 def _module_items(
@@ -115,7 +148,7 @@ def _module_items(
         item = iris.item(version.reference.item_id)
         yield Quad(item, DMWP.term("inModule"), module, graph)
         for curator in sorted(curators.get(version.kind, ()), key=str):
-            yield Quad(item, DMWP.term("curatedBy"), iris.user(curator), graph)
+            yield Quad(item, DMWP.term("hasCurator"), iris.user(curator), graph)
 
 
 def _module_items_of(
@@ -144,11 +177,21 @@ def _pinned_libraries(versions: tuple[ProcessItemVersion, ...]) -> tuple[Collect
 
 
 def change_context(
-    touched: Iterable[VersionRef], head: CollectionVersionRef, iris: InstanceIris
+    touched: Mapping[VersionRef, VersionRef | None],
+    head: CollectionVersionRef,
+    iris: InstanceIris,
 ) -> bytes:
-    """The touched item versions at a change set's head, as canonical N-Triples."""
+    """The touched item versions at a change set's head, each with the version at the base it
+    replaces (`pav:previousVersion`; `None` for an item the change set adds), as canonical
+    N-Triples (VR-5)."""
     graph = graph_iri(iris, head)
-    return canonical_n_triples(
-        Quad(iris.item_version(reference), DMWP.term("touchedIn"), graph, graph)
-        for reference in touched
-    )
+    quads = [Quad(graph, RDF_TYPE, DMWP.term("ContentVersion"), graph)]
+    for reference, previous in sorted(touched.items(), key=lambda pair: str(pair[0])):
+        version = iris.item_version(reference)
+        quads.append(Quad(version, DMWP.term("touchedIn"), graph, graph))
+        # A touched shapes graph or question is no process item, so the graph does not
+        # describe it; the context still says which item it is a version of.
+        quads.append(Quad(version, DMWP.term("versionOf"), iris.item(reference.item_id), graph))
+        if previous is not None and previous != reference:
+            quads.append(Quad(version, PAV["previousVersion"], iris.item_version(previous), graph))
+    return canonical_n_triples(quads)

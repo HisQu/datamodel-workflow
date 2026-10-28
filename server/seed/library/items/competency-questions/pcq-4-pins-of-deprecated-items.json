@@ -3,9 +3,9 @@
   "expected_result": null,
   "format": "dmw-competency-question/1",
   "graph": "process",
-  "inference": "none",
+  "inference": "owl_2_rl",
   "item_id": "01a158ff-b22d-7758-b3a3-0cae00f78133",
   "question": "PCQ-4: Which active items pin a deprecated item, and what replaces it?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?pinner ?deprecated ?replacement WHERE {\n  ?pinnerVersion dmwp:versionOf ?pinner .\n  ?pinner dmwp:lifecycle dmwp:Active .\n  ?pinnerVersion (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .\n  ?target dmwp:versionOf ?deprecated .\n  ?deprecated dmwp:lifecycle dmwp:Deprecated .\n  OPTIONAL { ?deprecated dcterms:isReplacedBy ?replacement }\n}\n",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?pinner ?deprecated ?replacement WHERE {\n  ?pinnerVersion dmwp:versionOf ?pinner .\n  ?pinner dmwp:lifecycle dmwp:Active .\n  ?pinnerVersion (^p-plan:isStepOfPlan)?/(dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .\n  ?target dmwp:versionOf ?deprecated .\n  ?deprecated dmwp:lifecycle dmwp:Deprecated .\n  OPTIONAL { ?deprecated dcterms:isReplacedBy ?replacement }\n}\n",
   "tags": ["lifecycle", "process"]
 }

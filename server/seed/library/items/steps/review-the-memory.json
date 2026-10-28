@@ -3,7 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "memory": {
-      "accepts": ["text"],
+      "accepts": ["memory"],
       "required": true
     }
   },

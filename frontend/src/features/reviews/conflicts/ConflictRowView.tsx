@@ -6,6 +6,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { ConflictRow } from "./conflictRows";
 import Chip from "../../../ui/feedback/Chip";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 type TermLabels = Readonly<Record<string, string>>;
 
@@ -30,7 +31,7 @@ export default function ConflictRowView({
     return (
       <li className="app-surface space-y-0.5 rounded border px-3 py-2 text-sm">
         <p>
-          <Chip className="mr-1.5">{t(`reviews.kinds.${row.item.kind}`)}</Chip>
+          <Chip className="mr-1.5">{itemKindText(row.item.kind, t)}</Chip>
           {itemName(row.item)}{" "}
           {t("reviews.conflicts.reliesOn")}{" "}
           {joinedList(

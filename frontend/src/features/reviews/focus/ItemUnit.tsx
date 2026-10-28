@@ -9,6 +9,7 @@ import DefinitionDiff from "../page/DefinitionDiff";
 import TextFieldDiffs from "../page/TextFieldDiffs";
 import TripleList from "../page/TripleList";
 import Chip from "../../../ui/feedback/Chip";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /**
  * A changed item that is not split into terms (CU-3): its triples in plain language for
@@ -23,7 +24,7 @@ export default function ItemUnit({ item, review, canEdit, onChanged }: { item: I
   return (
     <div className="space-y-3">
       <p className="text-base">
-        <Chip className="mr-2">{t(`reviews.kinds.${item.kind}`)}</Chip>
+        <Chip className="mr-2">{itemKindText(item.kind, t)}</Chip>
         {t(`reviews.curation.itemSentence.${item.change}`, { name: item.name })}
       </p>
       {item.triples !== null ? (

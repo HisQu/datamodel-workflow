@@ -10,7 +10,7 @@ import pytest
 
 from dmw.content.public.process import PromptContent
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from dmw.seeding.saved_run_seeding import _replay
+from dmw.seeding.change_set_replay import replay_change_set
 from dmw.seeding.saved_runs import recorded_change_set, recorded_heads
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
@@ -43,7 +43,7 @@ def test_a_scrapped_proposal_is_recorded_and_replayed_as_scrapped(client: TestCl
     recorded = recorded_change_set(api, recorded_id)
     assert (recorded.merged, recorded.scrapped, recorded.scrap_reason) == (False, True, REASON)
 
-    replayed = _replay(api, project_id, recorded)
+    replayed = replay_change_set(api, project_id, recorded)
     assert replayed.made == 1
     replay_id = replayed.change_set_id
     replay = api.json("GET", f"/content/change-sets/{replay_id}")
@@ -55,7 +55,7 @@ def test_a_scrapped_proposal_is_recorded_and_replayed_as_scrapped(client: TestCl
     last = history[-1]
     assert isinstance(last, dict)
     assert (change_set["state"], last["reason"]) == ("scrapped", REASON)
-    assert _replay(api, project_id, recorded).made == 0, "a second load finds it"
+    assert replay_change_set(api, project_id, recorded).made == 0, "a second load finds it"
 
 
 def test_a_reply_turns_proposal_is_one_of_the_change_sets_a_saved_run_names() -> None:

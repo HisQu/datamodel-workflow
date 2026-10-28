@@ -36,7 +36,7 @@ export default function InputCard({ title, facts, need = null, description, onEd
       <div className="flex flex-wrap items-baseline gap-x-1.5" title={description === "" ? undefined : description}>
         <span className="font-medium">{title}</span>
         {need === null ? null : <span className="app-text-muted text-xs">{type === null ? need : `${need} ·`}</span>}
-        {type === null ? null : <CardTypeLabel type={type} />}
+        {type === null ? null : <CardTypeLabel type={type} hint={facts.typeHint ?? null} />}
         {edit === null || onEdit === null ? null : <EditItemButton item={edit} title={edit.name} onEdit={onEdit} />}
       </div>
       {meta === null ? null : <CardMetaLine text={meta} />}

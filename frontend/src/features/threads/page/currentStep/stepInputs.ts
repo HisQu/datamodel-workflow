@@ -1,5 +1,5 @@
 import type { DisabledReason, PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
-import { coreTypeName } from "../../../../api/content/workflowsApi";
+import { processTerm } from "../../../../api/content/processTerms";
 
 /**
  * What the current step asks and what it folds away (F56), from module B's plan (ADR-0032
@@ -22,10 +22,10 @@ export interface StepInputs {
 }
 
 /** The entry a Thread works on: a document or a segment of one (ADR-0032 D1). */
-const ENTRY_TYPES: ReadonlySet<string> = new Set(["CorpusEntry", "Document", "Segment"]);
+const ENTRY_TYPES: ReadonlySet<string> = new Set([processTerm("CorpusEntry"), processTerm("Document"), processTerm("Segment")]);
 
 function readsEntry(input: PlannedInput): boolean {
-  return input.accepts.some((reference) => ENTRY_TYPES.has(coreTypeName(reference) ?? ""));
+  return input.accepts.some((reference) => ENTRY_TYPES.has(reference.type));
 }
 
 /**

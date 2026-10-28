@@ -21,12 +21,13 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run check:maintainability && npm run check:model-wording && npm run i18n:stale -- --summary && npm run build",
     "api:export": "uv run --directory ../server dmw-export-openapi ../schema/openapi.json",
     "api:types": "openapi-typescript ../schema/openapi.json --output src/api/generated/openapiSchema.ts",
-    "api:generate": "npm run api:export && npm run api:types && npm run live:generate",
+    "api:generate": "npm run api:export && npm run api:types && npm run live:generate && npm run vocabulary:types",
     "live:export": "uv run --directory ../server dmw-export-schemas ../schema",
     "live:types": "node scripts/generate-live-types.mjs",
     "live:generate": "npm run live:export && npm run live:types && npm run live:validators",
     "live:validators": "node scripts/generate-live-validators.mjs",
-    "live:validators:check": "node scripts/generate-live-validators.mjs --check"
+    "live:validators:check": "node scripts/generate-live-validators.mjs --check",
+    "vocabulary:types": "node scripts/generate-process-vocabulary.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.1",

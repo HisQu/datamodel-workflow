@@ -13,6 +13,7 @@ import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import Field from "../../../ui/forms/Field";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /** Item kinds a change-set output may hold: the API's own enum. */
 const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
@@ -196,7 +197,7 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
                   }
                 }}
               />
-              {t(`reviews.kinds.${kind}`)}
+              {itemKindText(kind, t)}
             </OptionLabel>
           ))}
         </FieldGroup>

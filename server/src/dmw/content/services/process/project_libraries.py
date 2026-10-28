@@ -32,8 +32,10 @@ from dmw.content.process.bindings import (
     module_of,
 )
 from dmw.content.project.bindings_edits import bindings_changes
+from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
 from dmw.content.project.project_repository import ontology_module_versions, read_item_version
+from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_repository import (
     MAXIMUM_REVIEWED_HISTORY,
@@ -153,6 +155,23 @@ type Module = tuple[CollectionVersionRef, VersionStore]
 """A content version and its repository."""
 
 
+@dataclass(frozen=True, slots=True)
+class OntologyModuleVersion:
+    """An ontology module of a pinned closure, at the exact version it is (NFR-16)."""
+
+    reference: VersionRef
+    library: LibraryVersion | None
+    """The pinned library it comes from; `None` for the content version's own."""
+    content: bytes
+
+    @property
+    def graph(self) -> CheckedGraph:
+        """What it extends, from its header: the domain model (`model`), or the DMW process
+        ontology (`process`, ADR-0029 V-c). An ontology module's header cannot say
+        `process` yet, so every module is `model` today."""
+        return read_rdf_item_header(self.content).graph or CheckedGraph.MODEL
+
+
 @final
 class SearchedModules:
     """Where a reference made at a content version resolves, at a run and in the definition
@@ -204,21 +223,22 @@ class SearchedModules:
                 return found
         return None
 
-    def ontology_module_files(self) -> Iterator[bytes]:
-        """The ontology module files of the content version, then of each library version it
-        pins: the model of its pinned closure, where its data types come from (ADR-0032
-        D1, ADR-0029 V-c)."""
-        return (content for _, content in self.ontology_modules())
-
-    def ontology_modules(self) -> Iterator[tuple[VersionRef, bytes]]:
-        """`ontology_module_files`, each with the exact version it is (NFR-16)."""
+    def own_ontology_modules(self) -> Iterator[OntologyModuleVersion]:
+        """The content version's own ontology modules; no library is opened."""
         version, store = self.own
-        yield from ontology_module_versions(store, version.commit).items()
+        for reference, content in ontology_module_versions(store, version.commit).items():
+            yield OntologyModuleVersion(reference, None, content)
+
+    def ontology_modules(self) -> Iterator[OntologyModuleVersion]:
+        """The ontology modules of the content version, then of each library version it
+        pins: its pinned closure's (ADR-0029 V-c). `model_closure.py` reads them."""
+        yield from self.own_ontology_modules()
         for library, library_store in self._libraries():
             files = _library_read(
                 library, ontology_module_versions, library_store, library.version.commit
             )
-            yield from files.items()
+            for reference, content in files.items():
+                yield OntologyModuleVersion(reference, library, content)
 
     def _libraries(self) -> Iterator[tuple[LibraryVersion, VersionStore]]:
         """The pinned libraries opened so far, then the next ones as they are asked for."""

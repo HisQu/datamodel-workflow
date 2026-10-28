@@ -1790,6 +1790,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/process-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The labels and definitions of the DMW process ontology's terms */
+        get: operations["read_process_terms_api_content_process_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/review-requests/{request_id}/decline": {
         parameters: {
             query?: never;
@@ -11190,6 +11207,42 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** ProcessTermWordsBody */
+        ProcessTermWordsBody: {
+            /** Definitions */
+            definitions: components["schemas"]["TaggedTextBody"][];
+            /** Iri */
+            iri: string;
+            /** Labels */
+            labels: components["schemas"]["TaggedTextBody"][];
+        };
+        /** ProcessTermsBody */
+        ProcessTermsBody: {
+            /**
+             * Core
+             * @description The exact DMW process ontology read.
+             */
+            core: string;
+            /**
+             * Item Kinds
+             * @description The class of each item kind.
+             */
+            item_kinds: {
+                [key: string]: string;
+            };
+            /**
+             * Step Kinds
+             * @description The class of each step definition kind (`agent`, `human`, `tool`).
+             */
+            step_kinds: {
+                [key: string]: string;
+            };
+            /**
+             * Terms
+             * @description Each `dmwp:` term and each literal type the ontology lists, by IRI.
+             */
+            terms: components["schemas"]["ProcessTermWordsBody"][];
+        };
         /**
          * ProfileReport
          * @description A permission profile by name and access levels (connector.md CN-8).
@@ -13840,6 +13893,13 @@ export interface components {
             /** Tags */
             tags: string[];
         };
+        /** TaggedTextBody */
+        TaggedTextBody: {
+            /** Language */
+            language: string | null;
+            /** Text */
+            text: string;
+        };
         /** TermAlignmentBody */
         TermAlignmentBody: {
             /** Mappings */
@@ -15529,7 +15589,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory";
         /**
          * ValueSource
          * @enum {string}
@@ -24536,6 +24596,56 @@ export interface operations {
             };
         };
     };
+    read_process_terms_api_content_process_terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessTermsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     decline_review_request_api_content_review_requests__request_id__decline_post: {
         parameters: {
             query?: never;
@@ -29117,7 +29227,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Canonical N-Triples in the vocabulary dmw-process@2. */
+            /** @description Canonical N-Triples in the ontology dmw-process 1.0.0. */
             200: {
                 headers: {
                     [name: string]: unknown;

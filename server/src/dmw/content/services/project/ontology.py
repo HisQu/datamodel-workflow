@@ -20,14 +20,11 @@ from dmw.content.ontology.slice.render import slice_text
 from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
 from dmw.content.ontology.term_cards import TermRelations, term_card_values, term_relations
 from dmw.content.ontology.term_details import term_details
-from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
-from dmw.content.versioning.blob_reads import required_blob
+from dmw.content.services.process.model_closure import DOMAIN_GRAPHS, ModuleReach, model_closure
 from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,7 +41,7 @@ if TYPE_CHECKING:
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 CACHED_MODEL_VERSIONS: Final = 4
 MAXIMUM_SLICE_DEPTH: Final = 3
@@ -378,7 +375,8 @@ class OntologyService:
 
 
 def read_model_graph(context: ContentContext, content_version: CollectionVersionRef) -> ModelGraph:
-    """Every ontology module of a version as one graph. Synchronous: run it in a worker."""
+    """The version's own domain modules as one graph, from its pinned closure: what the Data
+    model page shows and agents' ontology reads search. Synchronous: run it in a worker."""
     store = context.open_store(content_version.collection_id)
     if store.commit_summary(content_version.commit) is None:
         raise DmwError(
@@ -390,15 +388,12 @@ def read_model_graph(context: ContentContext, content_version: CollectionVersion
             },
         )
     modules: list[ModuleGraph] = []
-    for item_file in list_item_files(store, content_version.commit):
-        if item_file.location.kind is not ProjectItemKind.ONTOLOGY_MODULE:
-            continue
-        stored = context.item_files.rdf.parse(required_blob(store, item_file.file.blob))
+    closure = model_closure(context, content_version, store)
+    for module in closure.modules(DOMAIN_GRAPHS, ModuleReach.OWN):
+        stored = context.item_files.rdf.parse(module.content)
         modules.append(
             ModuleGraph(
-                reference=VersionRef(
-                    item_id=item_file.location.item_id, version=item_file.file.blob
-                ),
+                reference=module.reference,
                 name=stored.header.name,
                 prefixes=stored.prefixes,
                 graph=stored.graph,

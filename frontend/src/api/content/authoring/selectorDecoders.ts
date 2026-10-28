@@ -54,6 +54,7 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   release_request: true,
   release: true,
   html_page: true,
+  memory: true,
 });
 
 const SUBJECT_RENDERINGS = enumMembers<ApiSchema<"SubjectRendering">>({ plain: true, numbered_segments: true });

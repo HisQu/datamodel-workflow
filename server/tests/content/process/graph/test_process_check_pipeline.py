@@ -10,6 +10,7 @@ import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
+from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     change_context,
@@ -17,11 +18,19 @@ from dmw.content.process.graph.process_graph import (
 )
 from dmw.content.project.check_requests import GraphChecks, process_check_request
 from dmw.data import build_check_engine
-from dmw.kernel.checks import CONSISTENCY_CHECK_ID, UNSATISFIABLE_CLASSES_CHECK_ID, CheckStatus
+from dmw.kernel.checks import (
+    CONSISTENCY_CHECK_ID,
+    UNSATISFIABLE_CLASSES_CHECK_ID,
+    CheckStatus,
+    RdfGraphSource,
+)
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.seed.seed_files import seed_items
+
+MODEL = (RdfGraphSource(PACKAGED_CORE.reference, PACKAGED_CORE.vocabulary.turtle),)
+"""The shipped DMW process ontology, as the closure gives it today (AR-04)."""
 
 if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings
@@ -52,7 +61,7 @@ async def test_a_process_check_reasons_and_checks_consistency_first(
     engine.start()
     try:
         report = await engine.run_checks(
-            process_check_request(no_checks, graph, change_context([], head, iris))
+            process_check_request(no_checks, MODEL, graph, change_context({}, head, iris))
         )
     finally:
         await engine.stop()

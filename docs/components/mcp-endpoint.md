@@ -153,7 +153,7 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `list_process_items` | `kinds?`, `text?` | `content_version`, `items` (prompts, label lists, steps, Workflows, tools, skills, artifacts) | `read_project` |
 | `find_process_items` | `query`, `kinds?`, `limit?` | `content_version`, ranked `items` with pinned versions, descriptions and interfaces | `read_project` |
 | `item_usages` | `ref` (item ID or `item@blob`) | `content_version`, `usages`: consuming item version, bound target version, field | `read_project` |
-| `read_process_graph` | `about?` (item ID) | `content_version`, `n_triples` in the DMW process vocabulary | `read_project` |
+| `read_process_graph` | `about?` (item ID) | `content_version`, `n_triples` in the DMW process ontology | `read_project` |
 | `read_process_item` | `item` (`VersionRef`) | `reference`, `kind`, `content`; an item over the result limit is refused (413) | `read_project` |
 | `validate_definition` | `content`, `item_id?` | `valid`, `problems` (format and cross-item rules); nothing is committed | `read_project` |
 | `propose_change_set` | `title`, `description?`, `client_key?` (new proposals only), `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
@@ -234,14 +234,17 @@ without the vocabulary in its context.
 
 ### DMW vocabularies
 
-DMW's own vocabularies are the process vocabulary `dmwp:` (`dmw-process.ttl`, PG-1) and
-the terms vocabulary `dmwt:` (`dmw-terms.ttl`, identifiers.md ID-2). Before these tools an
+DMW's own vocabularies are the DMW process ontology `dmwp:` (`dmw-process.ttl`, release
+1.0.0, PG-1) and the terms vocabulary `dmwt:` (`dmw-terms.ttl`, identifiers.md ID-2). Before these tools an
 agent saw only the `dmwp:` terms the process graph uses, so a project term could not be
 given its DMW parent by search (core-skills.md CSK-3).
 
 - **Where they are read.** From the server's files, where the code loads them today.
   `content/process/graph/dmw_vocabularies.py` `dmw_vocabulary_files` is the one function
-  that says where; Q-111 repoints it to the content of a DMW project.
+  that says where; Q-111 repoints it to the content of a DMW project. Being built in this
+  package (AR-04): these tools take the process ontology from the content version's pinned
+  data-model closure (`content/services/process/model_closure.py`), the same one the process
+  checks, type resolution and the Data model page read (process-governance.md PG-3).
 - **Same reads as reference vocabularies.** The same index, matching, ranking, cards and
   budget as [Reference vocabularies](#reference-vocabularies), parsed once per server run.
   A `dmwp:` term the exporter never writes itself has `abstract: true`; one whose item

@@ -111,7 +111,7 @@ def test_values_come_from_the_most_specific_source_and_reasons_are_codes() -> No
 def test_a_value_fits_its_types() -> None:
     assert value_fits(LIMIT, 3, TYPES)
     assert not value_fits(LIMIT, True, TYPES)  # noqa: FBT003 - a Boolean is not an integer
-    text = LIMIT.model_copy(update={"accepts": (TypeRef.of_base(BaseType.TEXT),)})
+    text = LIMIT.model_copy(update={"accepts": (TypeRef.of_base(BaseType.STRING),)})
     assert value_fits(text, "A fictional note.", TYPES)
     assert not value_fits(text, 3, TYPES)
 

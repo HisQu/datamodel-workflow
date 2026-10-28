@@ -176,7 +176,7 @@ def _nested_child() -> tuple[dict[VersionRef, object], VersionRef]:
     parent_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("e" * 40))
     default = {
         "name": "feedback",
-        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
+        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
         "required": False,
         "default": "Child default",
         "label": "Feedback",
@@ -225,7 +225,7 @@ def test_prepare_and_a_run_give_a_twice_nested_childs_default_alike() -> None:
     nesting = cast("WorkflowContent", contents[nesting_ref])
     exposed = {
         "name": "feedback",
-        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
+        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
         "required": True,
         "label": "Feedback",
         "description": "",

@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
+import { processTerm } from "../../../api/content/processTerms";
 import type { WorkflowSummary } from "../../../api/content/workflowsApi";
 import { REGEST_WORKFLOW_ITEM, regestWorkflowOf } from "./regestWorkflow";
 
-const HTML_PAGE = { type: "https://w3id.org/hisqu/dmw/process#HtmlPage", many: false, segmentType: null, holds: [] };
+const HTML_PAGE = { type: processTerm("HtmlPage"), many: false, segmentType: null, holds: [] };
 
 const workflow = (reference: string): WorkflowSummary => ({
   reference, name: "Fictional", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [HTML_PAGE], purpose: null,

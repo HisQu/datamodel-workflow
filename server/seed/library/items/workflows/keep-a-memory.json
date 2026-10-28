@@ -2,7 +2,7 @@
   "declared_inputs": [
     {
       "accepts": [
-        {"type": "https://w3id.org/hisqu/dmw/process#Text"}
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
       "description": "JSON list of passages, as `KeepMemoryBody.sources`: `[{entry: <thread id>#<n>, quote, occurrence}]`.",
@@ -13,7 +13,7 @@
     },
     {
       "accepts": [
-        {"type": "https://w3id.org/hisqu/dmw/process#Text"}
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
       "description": "The Thread it is kept from, with `/<step key>` for a step.",
@@ -47,7 +47,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3"
+      "step": "01a17d13-e087-7305-8655-0764b6c33b76@7cedc57222a56ffe38dd4c3a6fe1b8657670e66d"
     }
   ],
   "structure": {"kind": "sequence"}

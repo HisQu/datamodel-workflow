@@ -166,6 +166,12 @@ class ExistingItemPolicy(StrEnum):
     REPLACE_DEFINITION = "replace_definition"
     """Replace a definition at another version by the layer's; keep other kinds (their
     stored form is canonical, so their version cannot be compared with the file)."""
+    REPLACE_CHANGED = "replace_changed"
+    """Replace any item whose content differs from the layer's: the `items/` of a seed with
+    history, whose files are canonical (the seed's `repin.py --check`), so a stored shapes
+    graph or question compares with its file too. The history builds the earlier versions;
+    this layer brings each item to the seed's, so a release that changes a shape or a
+    question changes it in every installation (V21)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,7 +233,7 @@ def read_process_seed(
     history = (
         read_history_folder(directory / manifest.history) if manifest.history is not None else ()
     )
-    items_policy = ExistingItemPolicy.REPLACE_DEFINITION if history else ExistingItemPolicy.KEEP
+    items_policy = ExistingItemPolicy.REPLACE_CHANGED if history else ExistingItemPolicy.KEEP
     layers = [_seed_layer(ITEMS_DIRECTORY, items_directories, items_policy)]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:

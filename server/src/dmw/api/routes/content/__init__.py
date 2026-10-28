@@ -17,6 +17,7 @@ from dmw.api.routes.content.corpora import corpora_router
 from dmw.api.routes.content.git_host.connections import connections_router
 from dmw.api.routes.content.git_host.hosting import hosting_router
 from dmw.api.routes.content.git_host.source_imports import source_imports_router
+from dmw.api.routes.content.process_terms import process_terms_router
 from dmw.api.routes.content.project_content.ontology import ontology_router
 from dmw.api.routes.content.project_content.process_contracts import process_contracts_router
 from dmw.api.routes.content.project_content.process_graphs import process_graphs_router
@@ -52,6 +53,7 @@ CONTENT_ROUTERS: Final = (
     process_graphs_router,
     versions_router,
     process_contracts_router,
+    process_terms_router,
 )
 
 __all__ = ["CONTENT_ROUTERS"]

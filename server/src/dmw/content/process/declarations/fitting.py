@@ -433,7 +433,7 @@ _PLAIN_PARAMETERS: Final[Mapping[BaseType, ToolParameter]] = MappingProxyType(
     {
         BaseType.BOOLEAN: BooleanParameter(type="boolean"),
         BaseType.INTEGER: IntegerParameter(type="integer"),
-        BaseType.NUMBER: NumberParameter(type="number"),
-        BaseType.TEXT: StringParameter(type="string"),
+        BaseType.DECIMAL: NumberParameter(type="number"),
+        BaseType.STRING: StringParameter(type="string"),
     }
 )
