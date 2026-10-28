@@ -127,7 +127,7 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
           <input
             aria-label={t("ontologyViewer.proposals.language")}
             title={t("ontologyViewer.proposals.languageHint")}
-            className={`${FORM_COMPACT_CONTROL_CLASS} w-16`}
+            className={`${FORM_COMPACT_CONTROL_CLASS} max-w-[5rem]`}
             value={language}
             onChange={(event) => {
               const text = stagedText(staged?.edit);
