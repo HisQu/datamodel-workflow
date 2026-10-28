@@ -54,7 +54,7 @@ Owner: DMW server.
       - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).
       - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
-      - **`graph/`** The process graph: the DMW process vocabulary and the graph of a content version (process-governance.md PG-1, PG-2).
+      - **`graph/`** The process graph: the DMW process ontology and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).
@@ -68,6 +68,8 @@ Owner: DMW server.
       - **`reviews/`** Use cases of reviews: decisions and the merge rule, the inbox, units and marks, presence, review requests, bulk decisions, term candidates and discussions (reviews.md, curation-ui.md).
       - **`versions/`** Use cases of version labels (ADR-0033, built provisionally, awaiting acceptance).
     - **`term_alignment/`** Term alignment against reference vocabularies (checks.md TA).
+    - **`upgrades/`** Upgrades of stored project content to what a release of DMW reads (V21): each one moves content through DMW's own versioning, then is deleted once every installation has run it. `undeclared_process_terms.py` outlives them.
+      - **`process_ontology_1/`** The move of every project to the DMW process ontology 1.0.0 (V13, V15, V21): the term map (`term_map.py`), the rewrite of one item (`rewrites.py`), one project's plan (`preflight.py`) and the system changes with the holds they leave (`upgrade.py`). Deleted with its term map once every installation logs "nothing to upgrade".
     - **`versioning/`** The version store: the port for what project content needs from Git, its pygit2 adapter, repository layout, branch operations and the item-by-item three-way merge (D-1, D-5).
     - **`versions/`** Versions people can read: semantic version labels and the bumps DMW proposes (ADR-0033).
   - **`data/`** Knowledge data (module D). Specs: docs/components/checks.md (M2) and docs/components/knowledge-data.md (M6). *Owner: D Knowledge data.*

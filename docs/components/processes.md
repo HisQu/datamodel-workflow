@@ -545,17 +545,18 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
   pinned steps and input sub-Workflows. There is no copy of shared scripts or prompts,
   no patch overlay resolved at runtime, and no automatic parent update. A changed shared
   step makes a new version and explicit repins in one reviewed change set (W-5).
-- Add **`dmwp:derivedFrom`**, Workflow version → Workflow version, cardinality 0..n,
-  as a subproperty of `prov:wasDerivedFrom` in the process vocabulary (PG-1). Project
-  extensions use their own namespaces. Emit this edge and the PROV edge for Workflow
-  sources; keep Thread-entry provenance as `prov:wasDerivedFrom`. Use exact version IRIs,
-  with `dmwp:versionOf` linking them to the stable item. This refines PG-1's general
-  derivation relation; it does not replace `dmwp:runs` or make ancestry an execution pin.
+- A Workflow source is **`prov:wasDerivedFrom`**, Workflow version → Workflow version,
+  cardinality 0..n, as for every derivation (PG-1). The process ontology has no
+  subproperty of its own for it (`dmw-process` 1.0.0, VR-5): the subject and object are
+  both `dmwp:Workflow` versions, which the graph already says. Project extensions use their
+  own namespaces. Thread-entry provenance is `prov:wasDerivedFrom` too. Use exact version
+  IRIs, with `dmwp:versionOf` linking them to the stable item. Derivation does not replace
+  `dmwp:usesDefinition` or make ancestry an execution pin.
 - The library and item view show **Derived from** and reverse **Derived Workflows**
   links, the source version and shared steps. A process-graph query by
-  `?child a dmwp:Workflow; dmwp:derivedFrom <source-version>` finds extraction. An
+  `?child a dmwp:Workflow; prov:wasDerivedFrom <source-version>` finds extraction. An
   all-versions search follows `dmwp:versionOf`; traversal can show later derivations.
-- This format, vocabulary export, reference validation and reverse lookup are engine
+- This format, process-graph export, reference validation and reverse lookup are engine
   follow-ups, not currently implemented by changing library items. No seed or code is
   changed by this correction. Preserve historical Workflow versions and saved runs.
 
@@ -620,7 +621,7 @@ contract of [abox-view.md AB-8](abox-view.md#ab-8--how-the-abox-becomes-a-few-sh
 This schema and acceptance linkage need implementation alongside M3-4; they are not an
 existing generic artifact renderer or automatic promotion of every extraction result.
 
-### P-18 Â· Workflows and steps typed with project terms; Workflow ancestry
+### P-18 · Workflows and steps typed with project terms; Workflow ancestry
 
 Johannes approved the field on 2026-10-21
 ([verbatim](../sources/johannes-intent-2026-10-21.md#skills-missing-tools-and-the-process-assistant-same-morning-verbatim)):
@@ -631,14 +632,14 @@ format version; `dmw-workflow/2` and `dmw-step/2` stay the formats.
 
 | Field | On | Value | Rule |
 |---|---|---|---|
-| `types` | a Workflow; a step's `definition` | 1 to 20 distinct IRIs, or left out | each is a class of the project's model at the commit, outside DMW's namespace, whose `rdfs:subClassOf` chain in that model reaches `dmwp:Workflow` (a Workflow) or `dmwp:Step` or the step's own kind class (`dmwp:AgentStep` …), and no other step kind |
+| `types` | a Workflow; a step's `definition` | 1 to 20 distinct IRIs, or left out | each is a class of the project's model at the commit, outside DMW's namespace, whose `rdfs:subClassOf` chain in that model reaches `dmwp:Workflow` (a Workflow) or `dmwp:StepDefinition` or the step's own kind class (`dmwp:AgentStepDefinition` …), and no other step kind |
 | `derived_from` | a Workflow | a `ThreadEntryRef` (as before), `null`, or a list of 1 to 20 distinct exact refs, each a Workflow `VersionRef` or a `ThreadEntryRef` | a `VersionRef` names a Workflow version in the repository, not one of this item; a single Thread entry stays a string, so saved Workflows keep their bytes |
 
 - **Process graph:** each type is one more `rdf:type` of the item version. A Workflow
-  source is `dmwp:derivedFrom` (Workflow version → Workflow version, 0..n, a subproperty
-  of `prov:wasDerivedFrom`) and `prov:wasDerivedFrom`, with `dmwp:versionOf` to its
-  item; a Thread entry stays `prov:wasDerivedFrom` only. `?w a ex:ExtractionWorkflow ;
-  dmwp:derivedFrom ?source` then finds an extraction Workflow and the build-out it varies.
+  source is `prov:wasDerivedFrom` (Workflow version → Workflow version, 0..n), with
+  `dmwp:versionOf` to its item; a Thread entry is `prov:wasDerivedFrom` too. `?w a
+  ex:ExtractionWorkflow ; prov:wasDerivedFrom ?source . ?source a dmwp:Workflow` then
+  finds an extraction Workflow and the build-out it varies.
 - **Not yet:** the process graph does not read the project's ontology modules, so a
   process check cannot follow a project class to its `dmwp:` parent; the type rule above
   is checked when the item is saved and by `validate_definition`.

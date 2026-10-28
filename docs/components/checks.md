@@ -118,7 +118,8 @@ libraries only (Q-4, C-2).
    `dt-not-type`), so a pass is no proof of consistency (AUD-12).
 6. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
    `owl:Nothing`, or of two disjoint classes (rule set `OWL 2 RL closure patterns`). Full DL classification is out of reach of
-   RL; NRESE (or Konclude) fills it behind the same contract (Q-4).
+   RL; NRESE fills it behind the same contract when it is ready (Q-4). Konclude is not
+   used (V17, decided 28 Oct).
 
 Inferred graphs, Oxigraph stores and parsed shapes are built at most once per run and
 dropped when the run ends.
@@ -321,8 +322,8 @@ it works from a conversation and searches the reference vocabularies itself
 and curator review. Built provisionally, awaiting acceptance.
 
 It runs on the process graph like PS-1 to PS-12. To follow a data link back to the step that
-produced it, the process graph states P-Plan's `p-plan:isOutputVarOf` from each output port
-to its step use. The process graph does not record which MCP tools a step offers, so PS-13
+produced it, the process graph states P-Plan's `p-plan:isOutputVarOf` from each output
+parameter to its workflow step (`dmwp:WorkflowStep`). The process graph does not record which MCP tools a step offers, so PS-13
 cannot check that a conversational step offers the reference-vocabulary search.
 
 ### TA-6 · Review shows each mapped pair side by side
@@ -422,6 +423,16 @@ usage paths, so an item a project uses but no step pins is no longer reported:
 
 On the RG seed this removes the five remaining PS-6 warnings (the taxonomy and four
 annotation sets) without changing RG data. Built provisionally, awaiting acceptance.
+
+**Inference (since `dmw-process` 1.0.0, 28 Oct).** The process graph states each node's most
+specific class only (process-governance.md PG-1, VR-7), so the library's process shapes
+items, "DMW process shapes" and "DMW process ontology cardinalities", set
+`# inference: owl_2_rl`: their checks see the OWL 2 RL closure of the process graph with the
+DMW process ontology, and a class target such as `dmwp:StepDefinition` reaches every step
+definition. The process request still runs no consistency checks; reasoning first with
+consistency on for every process check, in a profile the user configures, is
+[F72](../decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions)'s
+package, not built here.
 
 ## Open points
 
