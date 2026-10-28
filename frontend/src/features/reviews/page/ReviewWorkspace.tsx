@@ -178,6 +178,10 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
       if (action === null || row === undefined) {
         return;
       }
+      // Escape is the review's only while it closes something; else it stays the page's Back (F87).
+      if (action === "close" && !helpOpen && editing === null) {
+        return;
+      }
       const run: Record<typeof action, () => void> = {
         nextUnit: () => {
           select(adjacentUnit(groups, row.key, 1));
@@ -244,7 +248,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen]);
+  }, [row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing]);
 
   const subject = loaded?.reviewSubject ?? null;
   const waitingStep = loaded === null ? null : waitingReviewStep(loaded);

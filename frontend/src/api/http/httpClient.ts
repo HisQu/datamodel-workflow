@@ -99,7 +99,11 @@ const CONTRACT_PROBLEM_CODES: ReadonlySet<string> = new Set(["route_not_found", 
  * the tab is the one out of step, so the error says to reload (F89); otherwise it stays as it is.
  */
 async function outOfStepChecked(error: UiError): Promise<UiErrorException> {
-  const contractBroken = error.kind === "unexpectedResponse" || (error.kind === "problem" && CONTRACT_PROBLEM_CODES.has(error.problem.code));
+  // A failure without problem details came from something in between (a proxy's 429 or 502),
+  // not from the API this tab was built for: it keeps its own message.
+  const contractBroken =
+    (error.kind === "unexpectedResponse" && error.reason !== "notProblemDetails") ||
+    (error.kind === "problem" && CONTRACT_PROBLEM_CODES.has(error.problem.code));
   return new UiErrorException(contractBroken && (await servedBuildIsNewer()) ? { kind: "appOutdated" } : error);
 }
 
