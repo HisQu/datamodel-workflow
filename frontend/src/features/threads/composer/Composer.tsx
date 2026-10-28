@@ -11,7 +11,7 @@ import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
-import { mentionsOf, type MemberCandidate } from "./mentions";
+import { mentionsOf, toolsStillIn, type MemberCandidate, type PickedTool } from "./mentions";
 import TurnControls from "./TurnControls";
 import { useComposerSuggestions } from "./useComposerSuggestions";
 import { insertReferenceAt } from "./suggestions";
@@ -19,6 +19,7 @@ import { LibraryPicker } from "../../search";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
+import ToolRunForm from "./ToolRunForm";
 
 /** What Add… finds: the library items `@` inserts by reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
@@ -33,7 +34,8 @@ interface ComposerProps {
 /**
  * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
  * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`), and Add… finds an
- * artifact or tool with the library search and inserts it at the caret (F38). Every message
+ * artifact or tool with the library search and inserts it at the caret (F38). A tool inserted
+ * either way is given to the agent, whose turn may run it, and can be run here (W2-6). Every message
  * is to the agent (OW-01): the chat is for working with it. It says when the agent won't
  * answer at once, and keeps a message queued for the agent's next turn while it works (T-6).
  * Enter sends; Shift+Enter breaks.
@@ -46,6 +48,8 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
   const [text, setText] = useState("");
   const [caret, setCaret] = useState(0);
   const [picked, setPicked] = useState<MemberCandidate[]>([]);
+  const [pickedTools, setPickedTools] = useState<PickedTool[]>([]);
+  const [runningTool, setRunningTool] = useState<string | null>(null);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
   const { state: sending, submit } = useSubmission();
   const outlook = describeComposer(facts);
@@ -68,6 +72,8 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
       setCaret(inserted.caret);
       if (suggestion.kind === "member") {
         setPicked((current) => [...current, suggestion.member]);
+      } else if (suggestion.kind === "tool") {
+        setPickedTools((current) => [...current, { reference: suggestion.reference, name: suggestion.name }]);
       }
       placeCaret(inserted.caret);
     },
@@ -90,10 +96,12 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
     const message = text.trim();
     if (message === "" || sending.status === "submitting") return;
     submit(async () => {
-      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked), clientMessageId });
+      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked, pickedTools), clientMessageId });
       setText("");
       setCaret(0);
       setPicked([]);
+      setPickedTools([]);
+      setRunningTool(null);
       setClientMessageId(newClientKey());
     });
   };
@@ -136,6 +144,14 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
         </Field>
         {someFailed ? <p className="app-text-muted mt-1 text-xs">{t("threads.composer.suggestions.someFailed")}</p> : null}
       </div>
+      {toolsStillIn(text, pickedTools).map((tool) => (
+        <div key={tool.reference} className="space-y-2">
+          <AppButton variant="secondary" size="sm" aria-expanded={runningTool === tool.reference} onClick={() => { setRunningTool(runningTool === tool.reference ? null : tool.reference); }}>
+            {t("threads.composer.toolRun.open", { tool: tool.name })}
+          </AppButton>
+          {runningTool === tool.reference ? <ToolRunForm tool={tool} canRun={!outlook.agentBusy} onRequested={() => { setRunningTool(null); }} /> : null}
+        </div>
+      ))}
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
@@ -149,6 +165,7 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
           align="right"
           onPick={(item) => {
             const inserted = insertReferenceAt(text, caret, item.reference);
+            if (item.kind === "tool") setPickedTools((current) => [...current, { reference: item.reference, name: item.name }]);
             setText(inserted.text);
             setCaret(inserted.caret);
             placeCaret(inserted.caret);

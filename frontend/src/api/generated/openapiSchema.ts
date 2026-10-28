@@ -4153,7 +4153,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc */
+        /** Run now: a reply, a step by key, a rerun, a step version ad hoc, or a tool version */
         post: operations["request_turn_api_threads__thread_id__turns_post"];
         delete?: never;
         options?: never;
@@ -10094,7 +10094,7 @@ export interface components {
          * @enum {string}
          */
         MemoryUse: "on" | "off";
-        Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
+        Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"] | components["schemas"]["ToolMention"];
         /**
          * MergeAcknowledgementAnswer
          * @description What the curator asking to merge saw and accepts as open (reviews.md R-3).
@@ -12286,16 +12286,22 @@ export interface components {
             };
             /**
              * Input Values
-             * @description Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.
+             * @description Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output. For a `tool` run, the tool's inputs.
              */
             input_values?: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
             kind: components["schemas"]["TurnKind"];
+            /** Parameters */
+            parameters?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** Step */
             step?: string | null;
             /** Step Key */
             step_key?: string | null;
+            /** Tool */
+            tool?: string | null;
         };
         /** RequirementBasis */
         RequirementBasis: {
@@ -14668,6 +14674,20 @@ export interface components {
             timeout_seconds: number;
         };
         /**
+         * ToolMention
+         * @description A tool version given to the agent ("Add… a tool"): the turn answering the message
+         *     may run it through `run_tool` (W2-6).
+         */
+        ToolMention: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tool";
+            /** Tool */
+            tool: string;
+        };
+        /**
          * ToolModel
          * @description The model an embedding tool uses (`[model]`): its identity is part of the reviewed
          *     tool version, of every run's frozen input and of its run digest.
@@ -14928,11 +14948,19 @@ export interface components {
         };
         /**
          * ToolTurnRequestedPayload
-         * @description The frozen tool turn.
+         * @description The frozen tool turn: a tool step of the Workflow or ad hoc, or a tool version run
+         *     without a step (W2-6). Without a step it is a participant's run of a tool, which is the
+         *     Thread's open turn like any other, or the agent's `run_tool` call, which runs inside
+         *     the agent turn named by `called_in` and leaves the open turn alone.
          */
         ToolTurnRequestedPayload: {
             /** Based On Entry */
             based_on_entry: number;
+            /**
+             * Called In
+             * @description The agent turn whose `run_tool` call asked for this run; absent otherwise.
+             */
+            called_in?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -14953,9 +14981,12 @@ export interface components {
             route: components["schemas"]["ToolTurnRoute"];
             run: components["schemas"]["ToolRunPlan"];
             /** Step */
-            step: string;
-            /** Step Key */
-            step_key: string;
+            step: string | null;
+            /**
+             * Step Key
+             * @description `None` for a run without a step.
+             */
+            step_key: string | null;
             /**
              * Supersedes
              * @description A rerun's withdrawal of the waiting human step request after its step: that request
@@ -15017,8 +15048,11 @@ export interface components {
              * @description The Thread's bound source commit, when a tool input read it.
              */
             source_version?: string | null;
-            /** Step */
-            step: string;
+            /**
+             * Step
+             * @description `None` for a run of a tool without a step (`ToolTurnRequestedPayload`).
+             */
+            step: string | null;
             /** Subject */
             subject: string | null;
             /** Tool */
@@ -15222,6 +15256,15 @@ export interface components {
             input_values?: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+            /**
+             * Item Tools
+             * @description The tool versions the agent may run through `run_tool` in this turn (W2-6): its
+             *     step's `tools.item_tools`, the tools its skills bundle, and the tools the messages it
+             *     answers give it. The turn note names them, so `input_digest` covers them. Absent when
+             *     there are none, so earlier turns keep their bytes.
+             * @default []
+             */
+            item_tools: string[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

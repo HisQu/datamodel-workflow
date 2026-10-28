@@ -35,6 +35,12 @@
       },
       "label": "Suggestions",
       "someFailed": "Some suggestions could not be loaded."
+    },
+    "toolRun": {
+      "loading": "Reading the tool…",
+      "notJson": "Enter the value as JSON.",
+      "open": "Run {{tool}} yourself…",
+      "run": "Run {{tool}}"
     }
   },
   "current": {
@@ -668,6 +674,7 @@
     "outputs": "Outputs:",
     "parameters": "Parameters",
     "requested": "{{step}} requested, {{route}}:",
+    "requestedWithoutStep": "Tool run requested, {{route}}:",
     "score": "score {{score}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} files, {{bytes}} bytes",
     "title": "Tool run",
