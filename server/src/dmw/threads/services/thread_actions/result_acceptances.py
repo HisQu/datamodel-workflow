@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.data import CurationDecisionKind, ResultKey
+from dmw.data import AgentGeneration, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
@@ -116,6 +116,7 @@ class ResultAcceptances:
                 "The result belongs to another project than the Thread.",
                 details={"extraction": str(source)},
             )
+        await self.require_reviewed(record)
         subject = await self._knowledge.claim_acceptance(
             source, thread_id=thread.thread_id, step_key=request.step_key
         )
@@ -133,6 +134,26 @@ class ResultAcceptances:
             curator=actor,
             answer_key=f"{thread.thread_id}:{answer_key}",
         )
+
+    async def require_reviewed(self, record: ExtractionRecord) -> None:
+        """Refuse an agent's output that a review step of its own Workflow reviews: that
+        review decides what is proposed, and the reviewed result is accepted after it, in
+        its Thread (ADR-0026 D2 and the gap it names at :52). Every acceptance step, a run
+        started by hand included, decides through this."""
+        generation = record.facts.generation
+        if not isinstance(generation, AgentGeneration) or generation.step_key is None:
+            return
+        loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
+        steps = loaded.outline.steps if loaded.outline is not None else ()
+        if any(
+            step.reviews is not None and step.reviews[0] == generation.step_key for step in steps
+        ):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This output waits for its review in its Thread; the reviewed result is "
+                "accepted there.",
+                details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
+            )
 
     async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
         """Whether `actor` may decide the result: the one rule the step's answer uses."""

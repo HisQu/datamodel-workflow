@@ -1,9 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
-import { answerHumanStep } from "../../../api/threads/threadsApi";
+import { answerHumanStep, readEntries } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -35,10 +35,13 @@ interface AcceptResultStepProps {
  */
 export default function AcceptResultStep({ threadId, entry, payload }: AcceptResultStepProps) {
   const { t } = useTranslation();
-  const source = decidedResultOf(entry.thread_id, payload);
-  const load = useCallback((signal: AbortSignal) => (source === null ? Promise.resolve(null) : getExtraction(source, signal)), [source]);
+  const decided = useMemo(() => decidedResultOf(payload), [payload]);
+  const load = useCallback(async (signal: AbortSignal) => {
+    if (decided === null) return null;
+    return getExtraction("key" in decided ? decided.key : await resultOfEntry(threadId, decided.entry, signal), signal);
+  }, [decided, threadId]);
   const { state, reload } = useLoad(load);
-  if (source === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
+  if (decided === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} />;
 }
@@ -49,10 +52,12 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
   const [comment, setComment] = useState("");
   const people = useMemberNames(extraction.projectId);
   const busy = submission.state.status === "submitting" || submission.state.status === "succeeded";
-  const decide = (choice: ResultDecision) => {
+  const last = extraction.decisions.at(-1);
+  const recorded = last !== undefined && (last.kind === "accept" || last.kind === "reject") ? { kind: last.kind, comment: last.comment } : undefined;
+  const decide = (choice: ResultDecision, reason: string = comment) => {
     submission.submit(async () => {
       // One key per request and decision, so a retry replays a decision the server already made.
-      await answerHumanStep(threadId, { answersEntry: entry.number, comment: comment.trim() === "" ? null : comment.trim(), choice, result: null, clientRequestId: `result-${String(entry.number)}-${choice}` });
+      await answerHumanStep(threadId, { answersEntry: entry.number, comment: reason.trim() === "" ? null : reason.trim(), choice, result: null, clientRequestId: `result-${String(entry.number)}-${choice}` });
     });
   };
 
@@ -99,9 +104,21 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
           </div>
         ) : extraction.state === "proposed" ? (
           <p className="app-text-muted text-sm">{t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator")}</p>
+        ) : recorded !== undefined ? (
+          // Decided, but the step still waits (a stop between the two writes): its answer is
+          // recorded with the same key, and the server finds the decision instead of deciding again.
+          <AppButton size="sm" variant="secondary" disabled={busy} onClick={() => { decide(recorded.kind, recorded.comment); }}>
+            {t("data.review.record")}
+          </AppButton>
         ) : null}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
       </section>
     </div>
   );
+}
+
+/** The result recorded at a path entry: of the Thread that entry belongs to, a fork's parent's included. */
+async function resultOfEntry(threadId: string, number: number, signal: AbortSignal): Promise<string> {
+  const page = await readEntries(threadId, number - 1, 1, signal);
+  return `${page.entries[0]?.thread_id ?? threadId}#${String(number)}`;
 }

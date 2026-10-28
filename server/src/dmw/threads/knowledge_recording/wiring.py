@@ -51,6 +51,5 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
             knowledge=knowledge,
             acceptances=acceptances,
             starts=starts,
-            runner=context.runner,
         ),
     )

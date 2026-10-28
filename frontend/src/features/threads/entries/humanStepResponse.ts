@@ -67,19 +67,23 @@ export function reviewedChangeSetOf(payload: HumanStepRequestedPayload): string 
   return value?.output_kind === "change_set" ? value.change_set_id : null;
 }
 
+/** How an acceptance step names its result: by the path entry that answered its review, or by key. */
+export type DecidedResult = { readonly entry: number } | { readonly key: string };
+
 /**
  * The result an acceptance step decides (ADR-0026 slice 3a), as its request froze it: the
- * reviewed output of the step before, recorded at the entry that answered it in the Thread
- * the request belongs to (a fork shows its parent's request), or the key a run was given.
- * `null` for any other step.
+ * reviewed output of the step before, recorded at the path entry that answered it (in a
+ * fork that entry may belong to its parent, so its Thread is read from the path), or the
+ * key a run was given. `null` for any other step.
  */
-export function decidedResultOf(requestThreadId: string, payload: HumanStepRequestedPayload): string | null {
+export function decidedResultOf(payload: HumanStepRequestedPayload): DecidedResult | null {
   const definition = responseDefinition(payload.response);
   if (definition.kind !== "decide_results") return null;
   const input = payload.inputs.find((candidate) => candidate.slot === definition.input);
   const kind = input?.value?.output_kind;
-  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return `${requestThreadId}#${String(input.from_entry)}`;
-  return inputText(payload, definition.input);
+  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return { entry: input.from_entry };
+  const key = inputText(payload, definition.input);
+  return key === null ? null : { key };
 }
 
 /** The input a review step reviews, or a release step builds on, as its request froze it; `undefined` for any other step. */

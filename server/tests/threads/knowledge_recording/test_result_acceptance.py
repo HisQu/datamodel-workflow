@@ -21,11 +21,11 @@ from dmw.data import AcceptanceSubject, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
+from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
 from tests.data.knowledge import fictional_facts as fictional
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
-    from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -43,7 +43,7 @@ _RESULT_INPUT: Final = WorkflowInputDeclaration.model_validate(
 )
 
 
-async def _accept_workflow(world: World) -> None:
+async def _accept_workflow(world: World) -> VersionRef:
     """A fictional "Accept the knowledge data": one acceptance step, run with the key."""
     proposal = Proposal(world)
     step = await proposal.add(
@@ -64,8 +64,9 @@ async def _accept_workflow(world: World) -> None:
     shipped = workflow([use("accept", step)]).model_copy(
         update={"purpose": WorkflowPurpose.ACCEPT_RESULTS, "declared_inputs": (_RESULT_INPUT,)}
     )
-    await proposal.add(shipped)
+    reference = VersionRef.parse(await proposal.add(shipped))
     await proposal.merge()
+    return reference
 
 
 async def _thread(world: World, workflow: VersionRef, version: str | None = None) -> str:
@@ -192,8 +193,9 @@ async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_re
     world: World,
 ) -> None:
     """Spec: ADR-0026 D2 and its gap at :52: the participant's review decides what is
-    proposed; no curator accepts the raw output beside it."""
-    await _accept_workflow(world)
+    proposed; no curator accepts the raw output beside it, not even in a run of the
+    acceptance Workflow started by hand."""
+    accept = await _accept_workflow(world)
     world.curation.curators.add(CURATOR)
     agent = (await world.content.process_items.open_workflow(world.workflow)).steps[0]
     assert isinstance(agent, StepUse)
@@ -233,3 +235,19 @@ async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_re
 
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert str(source) not in world.knowledge.subjects
+    by_hand = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Accept it anyway",
+        workflow=accept,
+        bindings=world.bindings.model_copy(update={"content_version": version}),
+        settings=None,
+        actor=CURATOR,
+        client_key="by-hand",
+        input_values={"result": str(source)},
+    )
+    step = AcceptanceStep(by_hand.thread.thread_id, "accept")
+    request = await _waiting_request(world, step)
+    with pytest.raises(DmwError) as answered:
+        await _answer(world, step, request, choice="accept", actor=CURATOR, key="by-hand")
+    assert answered.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    assert str(source) not in world.knowledge.decided

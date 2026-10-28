@@ -218,7 +218,8 @@
   },
   "review": {
     "noResult": "Dieser Schritt nennt kein Ergebnis, über das zu entscheiden ist.",
-    "open": "Prüfung öffnen"
+    "open": "Prüfung öffnen",
+    "record": "Entscheidung in diesem Schritt festhalten"
   },
   "states": {
     "accepted": "Angenommen",

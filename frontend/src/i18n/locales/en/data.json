@@ -216,7 +216,11 @@
       "requested": "Requested"
     }
   },
-  "review": {"noResult": "This step names no result to decide.", "open": "Open its review"},
+  "review": {
+    "noResult": "This step names no result to decide.",
+    "open": "Open its review",
+    "record": "Record the decision in this step"
+  },
   "states": {
     "accepted": "Accepted",
     "proposed": "Proposed",
