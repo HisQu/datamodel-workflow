@@ -67,7 +67,7 @@ function annotation(subject: string | null): PreparedWorkflow {
 /** The prepared guideline Workflow: it reads no entry. */
 const GUIDELINE: PreparedWorkflow = { reference: "guideline@1", ready: true, reasons: [], inputs: [], steps: [], asked: [] };
 /** A charter the one search finds by its text, in a corpus other than the one worked in. */
-const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, document: { documentId: "charter-7", version: "b".repeat(40) }, segmentPath: "body.1", documentKey: "Charter 7", snippet: "the toll of the [harbour]" };
+const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, document: { documentId: "charter-7", version: "b".repeat(40) }, segmentPath: "body.1", documentKey: "Charter 7", snippet: "the toll of the [harbour]", attached: [] };
 
 let container: HTMLDivElement;
 let root: Root;
