@@ -1243,3 +1243,13 @@ dmwp:noReplacement a owl:DatatypeProperty ;
         "Nötig in einer offenen Welt: Ein fehlendes dcterms:isReplacedBy sagt nichts."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+# ---------------------------------------------------------------- display words (F95, W-09)
+# Where the word a view shows differs from the class name, the term carries a skos:prefLabel;
+# rdfs:label stays the class's exact name. A Workflow card names a step's kind, not its definition.
+
+dmwp:AgentStepDefinition skos:prefLabel "agent step"@en , "Agentenschritt"@de .
+
+dmwp:HumanStepDefinition skos:prefLabel "person step"@en , "Personenschritt"@de .
+
+dmwp:ToolStepDefinition skos:prefLabel "tool step"@en , "Werkzeugschritt"@de .
+
