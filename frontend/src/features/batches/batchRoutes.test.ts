@@ -3,7 +3,7 @@ import type { RouteOption } from "../../api/threads/routeOptions";
 import { batchRouteChoices, suggestedBatchRoute } from "./batchRoutes";
 
 function option(route: RouteOption["route"], available = true, runsEveryTurn = true): RouteOption {
-  return { route, available, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn };
+  return { route, available, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn, dropsDefaultReplyTools: false };
 }
 
 const codex = { kind: "agent", agent_id: "codex", model_id: null } as const;
@@ -21,5 +21,11 @@ describe("batch routes", () => {
     expect(choices).toHaveLength(1);
     expect(suggestedBatchRoute(choices, codex)).toBe(choices[0]?.key);
     expect(suggestedBatchRoute([], codex)).toBeNull();
+  });
+
+  // Spec: Sol R3 S8: a route the default memory tools come off carries that answer into the batch's settings.
+  it("carries the route options' answer on the default memory tools", () => {
+    const [choice] = batchRouteChoices([{ ...option(kisski), dropsDefaultReplyTools: true }]);
+    expect(choice?.dropsDefaultReplyTools).toBe(true);
   });
 });

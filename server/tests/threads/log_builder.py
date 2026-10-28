@@ -162,7 +162,11 @@ class LogBuilder:
         return self._add(payload, SYSTEM_AUTHOR if by_system else None)
 
     def started(
-        self, *, workflow: bool, input_values: dict[str, JsonValue] | None = None
+        self,
+        *,
+        workflow: bool,
+        input_values: dict[str, JsonValue] | None = None,
+        thread_settings: ThreadSettings | None = None,
     ) -> LogBuilder:
         self._add(
             ThreadStartedPayload(
@@ -172,7 +176,7 @@ class LogBuilder:
                 host=str(HOST),
                 bindings=BINDINGS,
                 workflow=str(WORKFLOW) if workflow else None,
-                settings=settings(),
+                settings=settings() if thread_settings is None else thread_settings,
                 input_values=input_values or {},
             )
         )

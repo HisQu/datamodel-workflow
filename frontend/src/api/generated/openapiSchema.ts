@@ -5276,7 +5276,7 @@ export interface components {
             /** Connector Id */
             connector_id: string;
             /** Route */
-            route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             settings: components["schemas"]["ThreadSettings"] | null;
         };
         /** AvatarBody */
@@ -13285,6 +13285,8 @@ export interface components {
             available: boolean;
             /** Capabilities */
             capabilities: components["schemas"]["ResolvedCapabilityBody"][];
+            /** Drops Default Reply Tools */
+            drops_default_reply_tools: boolean;
             /** Fits */
             fits: components["schemas"]["TurnFitBody"][];
             /** Route */
@@ -13298,6 +13300,8 @@ export interface components {
         };
         /** RouteOptionsBody */
         RouteOptionsBody: {
+            /** Needs Route */
+            needs_route: boolean;
             /** Options */
             options: components["schemas"]["RouteOptionBody"][];
             /** Overrides Used */
@@ -14160,8 +14164,11 @@ export interface components {
          * @description The route options of a start not made yet, and the LLM routes chosen so far.
          */
         StartRouteOptionsBody: {
-            /** Connector Id */
-            connector_id: string;
+            /**
+             * Connector Id
+             * @description The PC whose routes are listed; none: no routes, only whether the start needs an LLM at all (`needs_route`).
+             */
+            connector_id?: string | null;
             /** Content Version */
             content_version: string;
             /** @description The routes chosen so far: steps with their own route leave the default's fit. */
