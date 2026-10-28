@@ -127,9 +127,10 @@ def test_check_refuses_an_inherited_folder_other_than_the_checked_one(
     monkeypatch.setenv("DEPLOY_DIRECTORY", str(checked / "." / "server" / ".."))
     assert _check(checked) == 0
 
-    # Compose would mount the other installation's secrets.
-    monkeypatch.setenv("DEPLOY_DIRECTORY", str(other))
-    assert _check(checked) == 1
+    # Compose would mount the other installation's secrets, or, for an empty one, the default's.
+    for inherited in (str(other), ""):
+        monkeypatch.setenv("DEPLOY_DIRECTORY", inherited)
+        assert _check(checked) == 1
 
 
 def test_the_front_is_one_choice(tmp_path: Path) -> None:

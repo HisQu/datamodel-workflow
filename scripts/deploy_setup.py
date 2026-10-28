@@ -226,8 +226,11 @@ def _host_problems(installation: Installation) -> list[str]:  # noqa: PLR0912 - 
         for name, value in variables.items()
         if name != "DEPLOY_DIRECTORY" and os.environ.get(name, value) != value
     ]
+    # Empty counts too: Compose's `${DEPLOY_DIRECTORY:-…}` then takes the default folder.
     inherited_directory = os.environ.get("DEPLOY_DIRECTORY")
-    if inherited_directory and Path(inherited_directory).resolve() != installation.directory:
+    if inherited_directory is not None and (
+        not inherited_directory or Path(inherited_directory).resolve() != installation.directory
+    ):
         problems.append("the environment's DEPLOY_DIRECTORY names another folder; unset it")
     if Path(variables["DEPLOY_DIRECTORY"]).resolve() != installation.directory.resolve():
         problems.append("deploy.env's DEPLOY_DIRECTORY names another folder")
