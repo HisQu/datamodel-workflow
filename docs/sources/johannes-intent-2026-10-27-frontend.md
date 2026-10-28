@@ -1205,3 +1205,9 @@ On "The checks are applied to the vocabulary itself: reasoning in OWL 2 RL; a re
 On "Why the expert kept them: you agreed to VR-9 ("keep every old name, deprecated") as part of "fix it thoroughly". That's the normal rule for vocabularies that are already published. Others may use the old names, so they must never vanish.":
 
 > We don'T have it published i said fix it deep and thoroughly, and make it the proper fix now and replace thigns in the DMW itself so we don'T have split brain symptoms but they reference properly, so that we don'T have these issue,s we are still early this isn'T out yet and it shoudl jsut work to do that now
+
+## "Is this not an ontology?" (V18)
+
+On "The DMW project has no vocabulary module so far (F73).":
+
+> What do you mean, is this not an ontology?!

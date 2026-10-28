@@ -2251,4 +2251,10 @@ and the R7/R8/R9 syntheses beside it.
   stored content, Threads, provenance and released data are migrated in the same change, so no alias
   or split-brain remains. The companion's reading of "fix it thoroughly" as accepting VR-9 was wrong.
   Deprecation applies only from the first published release on. [His words](sources/johannes-intent-2026-10-27-frontend.md#no-deprecated-terms-replace-everything-in-dmw-now-v15)
+- **V18, "vocabulary" or "ontology" (open, 28 Oct).** `dmw-process` is an OWL ontology (`a owl:Ontology`,
+  imports, classes, properties, axioms); "vocabulary" was the research's word for a lightweight one.
+  "Module" means DMW's item kind for one ontology file stored in a project. It exists as a file in the
+  server's code, not as a module in the DMW project. [His words](sources/johannes-intent-2026-10-27-frontend.md#is-this-not-an-ontology-v18)
+  **Proposal (not yet accepted):** call it the "DMW process ontology" everywhere (label en "DMW process
+  ontology", de "DMW-Prozessontologie"; docs, UI, the publication), keeping the IRI `…/dmw/process`.
 
