@@ -1388,6 +1388,12 @@ With a screenshot of the top bar (Documents, Threads, Workflows, Data model and 
 
 > how much work would it be to replace this current split view design with a full tab based internal design where you can jsut drag and drop tabs like in vs code and have multiple open of each kind at the same time as you wish and combine them in split views of any sort? is there a component taht could do that for us that is easy to integrate and also jump off of again?
 
+## The demo runs the light search; search with filters (F91)
+
+Quoting the Documents search's message "Fuzzy words need the full search. This installation runs the light search, so they don't work here.":
+
+> That is also bad i woudl expect the demo to run the full version, and we need to maybe just have the search cover filtering options
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

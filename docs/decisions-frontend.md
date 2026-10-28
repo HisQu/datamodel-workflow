@@ -2374,6 +2374,29 @@ adapter. Swapping libraries then means rewriting that adapter only. No feature i
 **Status:** a question with evidence; how and whether to do it is the orchestrator's design, and replacing
 WA-10's two panes needs Johannes's go.
 
+## F91 · The demo runs the light search; the search should carry the filters
+
+**His finding (28 Oct, afternoon).** The Documents search says "Fuzzy words need the full search. This
+installation runs the light search, so they don't work here." His words: "That is also bad i woudl expect
+the demo to run the full version, and we need to maybe just have the search cover filtering options".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-demo-runs-the-light-search-search-with-filters-f91)
+**What the decisions and the demo say.**
+- ADR-0034, accepted 27 Oct: Simeon's MongoDB Search is the default; the light search (SQLite FTS5)
+  is only for an explicit `--light` start (D2), and lacks fuzzy words (D3).
+- The demo has run the light search since batch 5 (27 Oct): its MongoDB is a standalone `mongod` without
+  `mongot` (`.local/demo/ready/dmw.local.toml:23-25`). So the demo shows the reduced mode, against his
+  default.
+- The message is in `frontend/src/i18n/locales/en/search.json:20`; ADR-0034 D3 asked the UI to say so.
+**What it shows.**
+- The demo is meant to show DMW as decided. An installation choice made for convenience (no `mongot` in
+  the demo stack) changed what he sees without him knowing; P-B again, and a demo that shows less than
+  the product.
+- "Light search" and "full search" are terms of the installation, not of a historian's work.
+- **The search should carry the filters.** With F88 (no way to find annotated or modelled regests): the
+  search is the one place to narrow the list, by status (raw, annotated, modelled), type and corpus, as
+  v1's drawer filter did and as F38 asked for artifacts (search and filter by type). How is the
+  orchestrator's design.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
