@@ -24,6 +24,7 @@ const { AcpTurnRoute } = await import(dist("routes/acp/acpTurnRoute.js"));
 const { TurnResultBuilder } = await import(dist("routes/turnResultBuilder.js"));
 const { turnInputDigest } = await import(dist("protocol/canonicalJson.js"));
 const { silentLogger } = await import(dist("logging/logger.js"));
+const { silentAgentObservations } = await import(dist("capabilities/agentObservations.js"));
 const { newMessageId } = await import(dist("protocol/identifiers.js"));
 const { OsKeychainSecretStore } = await import(dist("secrets/osKeychainSecretStore.js"));
 
@@ -88,7 +89,7 @@ try {
     mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
     skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
     registry: new AcpSessionRegistry(() => undefined),
-    agentObservations: { observeSession: () => undefined, observeStatus: () => undefined },
+    agentObservations: silentAgentObservations,
     logger: silentLogger,
   });
   const input = [

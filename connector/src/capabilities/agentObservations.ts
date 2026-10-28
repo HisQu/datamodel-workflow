@@ -17,3 +17,10 @@ export interface AgentObservations {
   /** The window a completed turn stated (ACP `usage_update.size`), for the model it ran, identified by its ID. */
   observeContextWindow(agentId: string, modelId: string, observation: ContextWindowObservation): void;
 }
+
+export const silentAgentObservations: AgentObservations = {
+  observeSession: () => undefined,
+  observeStatus: () => undefined,
+  observeAgentVersion: () => undefined,
+  observeContextWindow: () => undefined,
+};
