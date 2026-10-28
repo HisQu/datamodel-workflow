@@ -10,13 +10,14 @@ import type { OutlineRow } from "../outline/reviewOutline";
 
 /**
  * Term and item units I curate and have not marked OK, with no finding above `info`, no
- * open candidate proposal, and no failing check of their items.
+ * open candidate proposal, and no check of their items that failed or could not run; a
+ * question that is not checked asks nothing of a reviewer.
  */
 export function bulkMarkableRows(rows: readonly OutlineRow[], review: Review): readonly OutlineRow[] {
   const covered = new Set(review.summary.callerCovered.map((item) => item.itemId));
   const failing = new Set(
     [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])]
-      .filter((result) => result.status !== "pass")
+      .filter((result) => result.status === "fail" || result.status === "cannot_run")
       .map((result) => result.checkId.split("@")[0] ?? result.checkId),
   );
   return rows.filter(

@@ -10,20 +10,23 @@ budget is checked; a check that has started cannot be stopped inside the process
 
 A run is one pipeline (F72): the closure in the configured `ReasoningProfile` is built on
 first use (`CheckGraphs.closure`), then the consistency checks read it, then the shapes, then
-the competency questions, each on the closure or the asserted graph as it asks.
+the test data, then the competency questions, each on the closure or the asserted graph as it
+asks. Each test data has graphs of its own, the model and that data only (X-05), built when
+its first check needs them; a question asked over test data reads those.
 
-Every requested check gets exactly one result, in request order. A failure inside one
-check is that check's `cannot_run` result; an unknown library error is logged and becomes
-`engine_failed`, never a pass (NFR-5).
+Every requested check gets exactly one result, in request order, carrying the check's title.
+A failure inside one check is that check's `cannot_run` result; an unknown library error is
+logged and becomes `engine_failed`, never a pass (NFR-5).
 """
 
 from __future__ import annotations
 
 import logging
 import time
+from dataclasses import dataclass, replace
 from functools import partial
 from importlib.metadata import version
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, Self, final
 
 from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
@@ -31,6 +34,7 @@ from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.shapes import run_shapes_check
+from dmw.data.checks.test_data import run_test_data_check
 from dmw.data.native_workers import NativeThreads, forget_frame_locals
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
@@ -50,13 +54,23 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import CheckRequest, CheckResult, ReasoningProfile
     from dmw.kernel.config import ShaclEngineName
 
-ENGINE_FORMAT: Final = "dmw-embedded-checks/1"
+ENGINE_FORMAT: Final = "dmw-embedded-checks/2"
+"""`/2`: titles, test data, and questions that are not checked (H-01, X-05); a stored
+report of `/1` is never reused for a `/2` request (`cache_identity`)."""
 RUN_CHECK_ID: Final = "run"
 """The ID of the one result of a run refused before any check ran."""
 CHECK_ENGINE_COMPONENT: Final = "check-engine"
 _logger: Final = logging.getLogger(__name__)
 
-type _PlannedCheck = tuple[str, CheckKind, Callable[[CheckGraphs], CheckResult]]
+
+@dataclass(frozen=True, slots=True)
+class _PlannedCheck:
+    check_id: str
+    kind: CheckKind
+    run: Callable[[CheckGraphs], CheckResult]
+    title: str | None = None
+    test_data: str | None = None
+    """The test data whose graphs it reads; `None`: the request's model and data."""
 
 
 @final
@@ -129,14 +143,15 @@ class EmbeddedCheckEngine:
             )
         except CheckCannotRun as failure:
             results = tuple(
-                cannot_run_result(check_id, kind, failure.reason, failure.message)
-                for check_id, kind, _ in planned
+                _titled(
+                    cannot_run_result(check.check_id, check.kind, failure.reason, failure.message),
+                    check,
+                )
+                for check in planned
             )
             return CheckReport(self.description, 0, None, results)
-        with graphs:
-            results = tuple(
-                _run_one(check_id, kind, run, graphs, budget) for check_id, kind, run in planned
-            )
+        with graphs, _TestDataGraphs(request, self._limits, budget) as test_graphs:
+            results = tuple(_run_one(check, graphs, test_graphs, budget) for check in planned)
             return CheckReport(
                 engine=self.description,
                 asserted_triple_count=len(graphs.asserted),
@@ -170,63 +185,133 @@ def engine_description(profile: ReasoningProfile, validator: ShaclValidator) -> 
 def _planned_checks(
     request: CheckRequest, limits: CheckLimits, validator: ShaclValidator
 ) -> list[_PlannedCheck]:
-    """The pipeline's order (F72): consistency on the closure, shapes, questions."""
+    """The pipeline's order (F72): consistency on the closure, shapes, test data, questions."""
     planned: list[_PlannedCheck] = []
     if request.run_consistency_checks:
         planned.append(
-            (
+            _PlannedCheck(
                 CONSISTENCY_CHECK_ID,
                 CheckKind.CONSISTENCY,
                 partial(run_consistency_check, limits=limits),
             )
         )
         planned.append(
-            (
+            _PlannedCheck(
                 UNSATISFIABLE_CLASSES_CHECK_ID,
                 CheckKind.UNSATISFIABLE_CLASSES,
                 partial(run_unsatisfiable_classes_check, limits=limits),
             )
         )
     planned.extend(
-        (
+        _PlannedCheck(
             check.check_id,
             CheckKind.SHAPES,
             partial(run_shapes_check, check, limits=limits, validator=validator),
+            title=check.title,
         )
         for check in request.shapes_checks
     )
     planned.extend(
-        (
+        _PlannedCheck(
+            check.check_id,
+            CheckKind.TEST_DATA,
+            partial(
+                run_test_data_check,
+                check,
+                shapes_checks=request.shapes_checks,
+                limits=limits,
+                validator=validator,
+            ),
+            title=check.title,
+            test_data=check.check_id,
+        )
+        for check in request.test_data_checks
+    )
+    planned.extend(
+        _PlannedCheck(
             check.check_id,
             CheckKind.COMPETENCY_QUESTION,
             partial(run_competency_question_check, check, limits=limits),
+            title=check.title,
+            test_data=check.test_data,
         )
         for check in request.competency_question_checks
     )
     return planned
 
 
+@final
+class _TestDataGraphs:
+    """The graphs of each test data, the model plus that data, built on first use and closed
+    with the run."""
+
+    __slots__ = ("_budget", "_built", "_limits", "_request", "_sources")
+
+    def __init__(self, request: CheckRequest, limits: CheckLimits, budget: RunBudget) -> None:
+        self._request = request
+        self._limits = limits
+        self._budget = budget
+        self._sources = {check.check_id: check.data for check in request.test_data_checks}
+        self._built: dict[str, CheckGraphs] = {}
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        for graphs in self._built.values():
+            graphs.close()
+        self._built.clear()
+
+    def of(self, check_id: str) -> CheckGraphs:
+        built = self._built.get(check_id)
+        if built is not None:
+            return built
+        source = self._sources.get(check_id)
+        if source is None:
+            raise CheckCannotRun(
+                CannotRunReason.INVALID_INPUT,
+                f"The check is asked over test data {check_id}, which the request lacks.",
+            )
+        built = CheckGraphs(
+            (*self._request.model, source),
+            self._limits,
+            self._budget,
+            self._request.context_graphs,
+        )
+        self._built[check_id] = built
+        return built
+
+
 def _run_one(
-    check_id: str,
-    kind: CheckKind,
-    run: Callable[[CheckGraphs], CheckResult],
+    check: _PlannedCheck,
     graphs: CheckGraphs,
+    test_graphs: _TestDataGraphs,
     budget: RunBudget,
 ) -> CheckResult:
     try:
         budget.require_time()
-        return run(graphs)
+        checked = graphs if check.test_data is None else test_graphs.of(check.test_data)
+        return _titled(check.run(checked), check)
     except CheckCannotRun as failure:
-        return cannot_run_result(check_id, kind, failure.reason, failure.message)
+        return _titled(
+            cannot_run_result(check.check_id, check.kind, failure.reason, failure.message), check
+        )
     except Exception as error:
         forget_frame_locals(error)
         _logger.exception(
             "A check failed inside the check engine.",
-            extra=log_fields(check_id=check_id, check_kind=kind.value),
+            extra=log_fields(check_id=check.check_id, check_kind=check.kind.value),
         )
-        return cannot_run_result(
-            check_id,
-            kind,
-            CannotRunReason.ENGINE_FAILED,
-            "The check engine failed on this check; the cause is in the server log.",
+        return _titled(
+            cannot_run_result(
+                check.check_id,
+                check.kind,
+                CannotRunReason.ENGINE_FAILED,
+                "The check engine failed on this check; the cause is in the server log.",
+            ),
+            check,
         )
+
+
+def _titled(result: CheckResult, check: _PlannedCheck) -> CheckResult:
+    return result if check.title is None else replace(result, title=check.title)

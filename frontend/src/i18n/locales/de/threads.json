@@ -657,6 +657,7 @@
     "checks": {
       "cannotRun": "{{count}} konnten nicht laufen",
       "failed": "{{count}} fehlgeschlagen",
+      "notChecked": "{{count}} nicht geprüft",
       "passed": "{{count}} bestanden"
     },
     "code": "Code",

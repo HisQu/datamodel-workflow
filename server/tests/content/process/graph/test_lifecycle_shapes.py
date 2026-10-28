@@ -51,7 +51,7 @@ async def test_ps7_pins_follow_the_lifecycle(settings: DmwSettings) -> None:
     assert findings_of(report, "PS-7", untouched_step) == ["warning"]
     assert findings_of(report, "PS-8", deprecated) == []
     migrations = result_of(report, "pcq-4")
-    assert migrations.status is CheckStatus.PASSED
+    assert migrations.status is CheckStatus.NOT_CHECKED
     assert migrations.solution_count == 2
 
 

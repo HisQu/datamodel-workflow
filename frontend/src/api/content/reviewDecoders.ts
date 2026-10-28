@@ -43,7 +43,7 @@ export const ITEM_KINDS = enumMembers<ItemKind>({
 });
 export const CONFLICT_LEVELS = enumMembers<ConflictLevel>({ conflict: true, check: true, info: true });
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });
-export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true });
+export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true, not_checked: true });
 const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
   removed: true,
   renamed: true,
@@ -111,6 +111,8 @@ export interface CheckResult {
   readonly checkId: string;
   readonly kind: string;
   readonly status: CheckStatus;
+  /** What the check is, in words: a competency question's text, a shapes item's or test data's name (H-01); `null` for the engine's own checks and in results stored before titles. */
+  readonly title: string | null;
   readonly summary: string;
   readonly findingMessages: readonly string[];
   /** Every finding the check found; `findingMessages` lists at most the engine's limit, a stored report fewer. */
@@ -300,6 +302,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       checkId: readString(result, "check_id"),
       kind: readString(result, "kind"),
       status: readOneOf(result, "status", CHECK_STATUSES),
+      title: result["title"] === undefined ? null : readNullableString(result, "title"),
       summary: readString(result, "summary"),
       findingMessages: readArray(result["findings"], "findings", (finding) =>
         readString(readObject(finding, "finding"), "message"),

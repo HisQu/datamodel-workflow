@@ -87,6 +87,7 @@ def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
         checks.append(
             CompetencyQuestionCheck(
                 check_id=item.path.stem,
+                title=item.path.stem,
                 query=question["sparql"],
                 expected=(
                     BooleanAnswer(expected["value"])

@@ -136,6 +136,7 @@ def _shapes(
 def _ask(check_id: str, query: str, *, expected: bool) -> CompetencyQuestionCheck:
     return CompetencyQuestionCheck(
         check_id=check_id,
+        title=check_id,
         query=query,
         expected=BooleanAnswer(value=expected),
         inference=InferenceMode.NONE,

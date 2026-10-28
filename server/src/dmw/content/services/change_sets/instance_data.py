@@ -150,7 +150,7 @@ class InstanceDataService:
     ) -> CheckReport:
         """The version's model with `graph` as its only data: its shapes (and its
         libraries'), and with `consistency` the consistency checks too. Competency questions
-        are about the model, not the data."""
+        and test data are about the model, not the data."""
         context = self._context
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
@@ -166,6 +166,7 @@ class InstanceDataService:
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
                     competency_question_checks=(),
+                    test_data_checks=(),
                     run_consistency_checks=consistency,
                 ),
                 tuple(str(library.version) for library in libraries),

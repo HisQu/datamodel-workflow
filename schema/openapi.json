@@ -2589,7 +2589,14 @@
         "type": "object"
       },
       "CheckKind": {
-        "enum": ["shapes", "competency_question", "consistency", "unsatisfiable_classes", "run"],
+        "enum": [
+          "shapes",
+          "competency_question",
+          "consistency",
+          "unsatisfiable_classes",
+          "test_data",
+          "run"
+        ],
         "title": "CheckKind",
         "type": "string"
       },
@@ -2694,7 +2701,15 @@
             "title": "Solution Count"
           },
           "status": {"$ref": "#/components/schemas/CheckStatus"},
-          "summary": {"title": "Summary", "type": "string"}
+          "summary": {"title": "Summary", "type": "string"},
+          "title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the check is, in words: a competency question's text (H-01), a shapes item's\nor test data's name. `None` for the engine's own checks, which their kind names.",
+            "title": "Title"
+          }
         },
         "required": [
           "check_id",
@@ -2745,7 +2760,15 @@
             "title": "Solution Count"
           },
           "status": {"$ref": "#/components/schemas/CheckStatus"},
-          "summary": {"title": "Summary", "type": "string"}
+          "summary": {"title": "Summary", "type": "string"},
+          "title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the check is, in words: a competency question's text, a shapes item's or test data's name; null for the engine's own checks.",
+            "title": "Title"
+          }
         },
         "required": [
           "check_id",
@@ -2813,7 +2836,7 @@
         "type": "object"
       },
       "CheckStatus": {
-        "enum": ["pass", "fail", "cannot_run"],
+        "enum": ["pass", "fail", "cannot_run", "not_checked"],
         "title": "CheckStatus",
         "type": "string"
       },
@@ -3147,7 +3170,7 @@
               {"$ref": "#/components/schemas/ExpectedResult"},
               {"type": "null"}
             ],
-            "description": "What the query must give for the check to pass; null: it passes if it runs."
+            "description": "What the query must give for the check to pass; null: the query runs, but the question is not checked and never passes (H-01)."
           },
           "graph": {
             "$ref": "#/components/schemas/CheckedGraph",
@@ -3180,6 +3203,14 @@
             "maxItems": 50,
             "title": "Tags",
             "type": "array"
+          },
+          "test_data": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The few-shot example with expected violations, by item ID, that the question is asked over, alone with the model (X-05); null: the model with its other examples.",
+            "title": "Test Data"
           }
         },
         "required": ["kind", "question", "sparql", "example_answer", "expected_result", "tags"],
@@ -5393,6 +5424,21 @@
           {"$ref": "#/components/schemas/SolutionsExpectedResult"}
         ]
       },
+      "ExpectedViolation": {
+        "additionalProperties": false,
+        "description": "A violation the shapes must report on test data: the focus node, an IRI in N-Triples\nsyntax, and the SHACL constraint component that finds it.",
+        "properties": {
+          "focus": {"pattern": "^<[^<>\\s\\\"{}|^`\\\\]+>$", "title": "Focus", "type": "string"},
+          "rule": {
+            "pattern": "^sh:[A-Za-z]+ConstraintComponent$",
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": ["focus", "rule"],
+        "title": "ExpectedViolation",
+        "type": "object"
+      },
       "ExportListBody": {
         "additionalProperties": false,
         "properties": {
@@ -5762,6 +5808,18 @@
         "additionalProperties": false,
         "description": "An input text and the output a step should give for it (reviews.md R-6).",
         "properties": {
+          "expected_violations": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/ExpectedViolation"},
+                "maxItems": 1000,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Test data (X-05): the example is checked alone with the model, and the shapes must report exactly these violations; empty: it must conform. Null: an ordinary example, checked with the model and the other examples.",
+            "title": "Expected Violations"
+          },
           "input_text": {
             "description": "The text the example shows.",
             "maxLength": 100000,

@@ -96,6 +96,7 @@ def _request(*queries: str, consistency: bool = True) -> CheckRequest:
         competency_question_checks=tuple(
             CompetencyQuestionCheck(
                 check_id=f"question-{index}",
+                title=f"question-{index}",
                 query=query,
                 expected=None,
                 inference=InferenceMode.OWL_2_RL,

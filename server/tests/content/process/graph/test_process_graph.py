@@ -152,6 +152,7 @@ async def test_the_owl_2_rl_closure_gives_the_classes_the_writer_leaves_out(
     questions = tuple(
         CompetencyQuestionCheck(
             check_id=name,
+            title=name,
             query=f"{prefixes}SELECT ?node WHERE {{ {pattern} }}",
             expected=None,
             inference=InferenceMode.OWL_2_RL,

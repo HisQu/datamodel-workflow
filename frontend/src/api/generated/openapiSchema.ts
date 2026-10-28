@@ -5765,7 +5765,7 @@ export interface components {
          * CheckKind
          * @enum {string}
          */
-        CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes" | "run";
+        CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes" | "test_data" | "run";
         /** CheckReport */
         CheckReport: {
             /** Asserted Triple Count */
@@ -5830,6 +5830,12 @@ export interface components {
             status: components["schemas"]["CheckStatus"];
             /** Summary */
             summary: string;
+            /**
+             * Title
+             * @description What the check is, in words: a competency question's text (H-01), a shapes item's
+             *     or test data's name. `None` for the engine's own checks, which their kind names.
+             */
+            title?: string | null;
         };
         /** CheckResultBody */
         CheckResultBody: {
@@ -5851,6 +5857,11 @@ export interface components {
             status: components["schemas"]["CheckStatus"];
             /** Summary */
             summary: string;
+            /**
+             * Title
+             * @description What the check is, in words: a competency question's text, a shapes item's or test data's name; null for the engine's own checks.
+             */
+            title?: string | null;
         };
         /**
          * CheckRunBody
@@ -5889,7 +5900,7 @@ export interface components {
          * CheckStatus
          * @enum {string}
          */
-        CheckStatus: "pass" | "fail" | "cannot_run";
+        CheckStatus: "pass" | "fail" | "cannot_run" | "not_checked";
         /**
          * CheckedGraph
          * @description The graph a shapes item or competency question checks (process-governance.md PG-3).
@@ -6120,7 +6131,7 @@ export interface components {
              * @description An answer in words, for people; never compared.
              */
             example_answer: string | null;
-            /** @description What the query must give for the check to pass; null: it passes if it runs. */
+            /** @description What the query must give for the check to pass; null: the query runs, but the question is not checked and never passes (H-01). */
             expected_result: components["schemas"]["ExpectedResult"] | null;
             /**
              * @description What the query asks: the model, or the process graph (PG-4).
@@ -6146,6 +6157,11 @@ export interface components {
             sparql: string | null;
             /** Tags */
             tags: components["schemas"]["Tag"][];
+            /**
+             * Test Data
+             * @description The few-shot example with expected violations, by item ID, that the question is asked over, alone with the model (X-05); null: the model with its other examples.
+             */
+            test_data?: string | null;
         };
         /**
          * CompetencyQuestionsSelector
@@ -7512,6 +7528,17 @@ export interface components {
             required: boolean;
         };
         ExpectedResult: components["schemas"]["BooleanExpectedResult"] | components["schemas"]["AtLeastOneSolutionExpectedResult"] | components["schemas"]["SolutionsExpectedResult"];
+        /**
+         * ExpectedViolation
+         * @description A violation the shapes must report on test data: the focus node, an IRI in N-Triples
+         *     syntax, and the SHACL constraint component that finds it.
+         */
+        ExpectedViolation: {
+            /** Focus */
+            focus: string;
+            /** Rule */
+            rule: string;
+        };
         /** ExportListBody */
         ExportListBody: {
             /** Items */
@@ -7758,6 +7785,11 @@ export interface components {
          * @description An input text and the output a step should give for it (reviews.md R-6).
          */
         FewShotExampleContent: {
+            /**
+             * Expected Violations
+             * @description Test data (X-05): the example is checked alone with the model, and the shapes must report exactly these violations; empty: it must conform. Null: an ordinary example, checked with the model and the other examples.
+             */
+            expected_violations?: components["schemas"]["ExpectedViolation"][] | null;
             /**
              * Input Text
              * @description The text the example shows.

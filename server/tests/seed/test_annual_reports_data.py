@@ -167,6 +167,7 @@ def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
     return tuple(
         CompetencyQuestionCheck(
             check_id=str(question["question"]),
+            title=str(question["question"]),
             query=str(question["sparql"]),
             expected=_expected_answer(json_object(question["expected_result"])),
             inference=InferenceMode(str(question["inference"])),

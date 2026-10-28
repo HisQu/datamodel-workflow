@@ -67,8 +67,11 @@ async def test_the_seed_example_breaks_no_process_shape(
         if finding.severity.value == "violation"
     }
     assert violated == set(), "every seed item has a one-sentence description (PS-1)"
-    for question in ("pcq-2", "pcq-3", "pcq-5"):
+    for question in ("pcq-3", "pcq-5"):
         assert result_of(report, question).status is CheckStatus.PASSED, question
+    # PG-4: a question with no expected result is asked, not checked (H-01); its count stays.
+    for question in ("pcq-1", "pcq-2", "pcq-6"):
+        assert result_of(report, question).status is CheckStatus.NOT_CHECKED, question
     assert result_of(report, "pcq-2").solution_count
     assert result_of(report, "pcq-1").solution_count
     assert result_of(report, "pcq-6").solution_count
@@ -317,7 +320,7 @@ async def test_pcq7_lists_the_tools_that_call_a_model(settings: DmwSettings) -> 
     embedding = new_version(tool.content.model_copy(update={"model_use": ModelUse.EMBEDDING}))
     report = await report_on(settings, graph_of([tool, embedding]))
     result = result_of(report, "pcq-7")
-    assert result.status is CheckStatus.PASSED
+    assert result.status is CheckStatus.NOT_CHECKED
     assert result.solution_count == 1
 
 
