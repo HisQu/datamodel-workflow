@@ -46,6 +46,7 @@ from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -374,6 +375,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             calls_per_minute_per_token=mcp.calls_per_minute_per_token,
             maximum_annotations=mcp.maximum_annotations_per_submission,
         ),
+        tool_runs=AgentToolRuns(context, wait_seconds=mcp.run_tool_wait_seconds),
         connector_hub=hub,
         live=live,
         presence=presence,

@@ -93,6 +93,10 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
         },
         {"change_set_id": ITEM, "head": HEAD, "items": 1},
     ),
+    "run_tool": (
+        {"tool": REFERENCE, "parameters": {}, "inputs": {"units": "sha256-jcs:" + "0" * 64}},
+        {"tool_name": "expand_abbreviations", "turn_id": ITEM, "finished_entry": 4, "outputs": 1},
+    ),
     "run_checks": ({"change_set_id": ITEM}, {"status": "passed"}),
     "read_change_set": (
         {

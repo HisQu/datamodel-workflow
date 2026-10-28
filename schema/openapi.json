@@ -9601,6 +9601,7 @@
           "mapping": {
             "agent": "#/components/schemas/AgentMention",
             "entry": "#/components/schemas/EntryMention",
+            "tool": "#/components/schemas/ToolMention",
             "user": "#/components/schemas/UserMention"
           },
           "propertyName": "kind"
@@ -9608,7 +9609,8 @@
         "oneOf": [
           {"$ref": "#/components/schemas/UserMention"},
           {"$ref": "#/components/schemas/AgentMention"},
-          {"$ref": "#/components/schemas/EntryMention"}
+          {"$ref": "#/components/schemas/EntryMention"},
+          {"$ref": "#/components/schemas/ToolMention"}
         ]
       },
       "MergeAcknowledgementAnswer": {
@@ -13029,11 +13031,16 @@
           },
           "input_values": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.",
+            "description": "Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output. For a `tool` run, the tool's inputs.",
             "title": "Input Values",
             "type": "object"
           },
           "kind": {"$ref": "#/components/schemas/TurnKind"},
+          "parameters": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "title": "Parameters",
+            "type": "object"
+          },
           "step": {
             "anyOf": [
               {"maxLength": 200, "minLength": 3, "type": "string"},
@@ -13047,6 +13054,13 @@
               {"type": "null"}
             ],
             "title": "Step Key"
+          },
+          "tool": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Tool"
           }
         },
         "required": ["kind", "client_request_id"],
@@ -17060,6 +17074,17 @@
         "title": "ToolLimits",
         "type": "object"
       },
+      "ToolMention": {
+        "additionalProperties": false,
+        "description": "A tool version given to the agent (\"Add… a tool\"): the turn answering the message\nmay run it through `run_tool` (W2-6).",
+        "properties": {
+          "kind": {"const": "tool", "title": "Kind", "type": "string"},
+          "tool": {"title": "Tool", "type": "string"}
+        },
+        "required": ["kind", "tool"],
+        "title": "ToolMention",
+        "type": "object"
+      },
       "ToolModel": {
         "additionalProperties": false,
         "description": "The model an embedding tool uses (`[model]`): its identity is part of the reviewed\ntool version, of every run's frozen input and of its run digest.",
@@ -17572,9 +17597,17 @@
       },
       "ToolTurnRequestedPayload": {
         "additionalProperties": false,
-        "description": "The frozen tool turn.",
+        "description": "The frozen tool turn: a tool step of the Workflow or ad hoc, or a tool version run\nwithout a step (W2-6). Without a step it is a participant's run of a tool, which is the\nThread's open turn like any other, or the agent's `run_tool` call, which runs inside\nthe agent turn named by `called_in` and leaves the open turn alone.",
         "properties": {
           "based_on_entry": {"minimum": 1, "title": "Based On Entry", "type": "integer"},
+          "called_in": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The agent turn whose `run_tool` call asked for this run; absent otherwise.",
+            "title": "Called In"
+          },
           "kind": {"const": "tool_turn_requested", "title": "Kind", "type": "string"},
           "permission_profile": {
             "anyOf": [
@@ -17601,11 +17634,20 @@
           },
           "route": {"$ref": "#/components/schemas/ToolTurnRoute"},
           "run": {"$ref": "#/components/schemas/ToolRunPlan"},
-          "step": {"title": "Step", "type": "string"},
+          "step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step"
+          },
           "step_key": {
-            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
-            "title": "Step Key",
-            "type": "string"
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "`None` for a run without a step.",
+            "title": "Step Key"
           },
           "supersedes": {
             "anyOf": [
@@ -17707,7 +17749,14 @@
             "description": "The Thread's bound source commit, when a tool input read it.",
             "title": "Source Version"
           },
-          "step": {"title": "Step", "type": "string"},
+          "step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "`None` for a run of a tool without a step (`ToolTurnRequestedPayload`).",
+            "title": "Step"
+          },
           "subject": {
             "anyOf": [
               {"type": "string"},
@@ -18072,6 +18121,13 @@
             },
             "title": "Input Values",
             "type": "object"
+          },
+          "item_tools": {
+            "default": [],
+            "description": "The tool versions the agent may run through `run_tool` in this turn (W2-6): its\nstep's `tools.item_tools`, the tools its skills bundle, and the tools the messages it\nanswers give it. The turn note names them, so `input_digest` covers them. Absent when\nthere are none, so earlier turns keep their bytes.",
+            "items": {"type": "string"},
+            "title": "Item Tools",
+            "type": "array"
           },
           "kind": {"const": "turn_requested", "title": "Kind", "type": "string"},
           "limits": {"$ref": "#/components/schemas/TurnLimits"},
@@ -42460,7 +42516,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc",
+        "summary": "Run now: a reply, a step by key, a rerun, a step version ad hoc, or a tool version",
         "tags": ["threads"]
       }
     },

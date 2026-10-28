@@ -177,4 +177,7 @@ class PathView:
     )
     """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
     turn hands it over, whatever its session."""
+    open_called_runs: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
+    """Turn ID → request entry of each tool run an agent's `run_tool` call asked for that
+    has not finished; these run inside their agent turn, beside `open_turn` (W2-6)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""

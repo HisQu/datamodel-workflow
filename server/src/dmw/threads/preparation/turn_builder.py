@@ -38,6 +38,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
+from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn_item_tools
 from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.turn_inputs import (
@@ -140,6 +141,8 @@ class _TurnBody:
     limits: TurnLimits
     requirements: tuple[CapabilityRequirement, ...]
     isolated: bool
+    item_tools: tuple[VersionRef, ...] = ()
+    """The tool versions the step itself lets its agent run (W2-6)."""
     input_values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """The values module B resolved for the step's slots, rendered in the prompt."""
 
@@ -179,6 +182,10 @@ class TurnBuilder:
             if plan.turn_kind is TurnKind.STEP
             else self._reply_body(view)
         )
+        tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
+        if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
+            body = replace(body, requirements=reply_requirements(tools))
+        body = replace(body, tools=tools)
         agent_setup = turn_agent_setup(settings.agent_setup, plan.agent_setup)
         session = await plan.choose_session(
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
@@ -201,9 +208,8 @@ class TurnBuilder:
                     text=pending_messages_block(handed_over, names),
                 )
             )
-        blocks.append(
-            InputBlock(purpose=InputPurpose.TURN_NOTE, text=await self._turn_note(view, body))
-        )
+        note = await self._turn_note(view, body, given)
+        blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
         self._check_size(blocks)
         payload = TurnRequestedPayload(
             kind="turn_requested",
@@ -241,6 +247,7 @@ class TurnBuilder:
             next_route=choice.next_route,
             agent_setup=agent_setup,
             input_values=dict(body.input_values),
+            item_tools=tuple(str(tool.reference) for tool in given),
         )
         requirements = (
             body.requirements
@@ -254,9 +261,9 @@ class TurnBuilder:
 
     # ------------------------------------------------------------ parts
 
-    async def _turn_note(self, view: PathView, body: _TurnBody) -> str:
+    async def _turn_note(self, view: PathView, body: _TurnBody, given: Sequence[GivenTool]) -> str:
         """The tools and skills, and the memory index when the turn may read memories."""
-        note = turn_note(body.tools, body.skills)
+        note = turn_note(body.tools, body.skills, given)
         if self._memories is None or READ_MEMORIES_TOOL not in body.tools.dmw:
             return note
         index = await self._memories.index_for_turn(
@@ -313,6 +320,7 @@ class TurnBuilder:
                 agent_skills=[],
             ),
             skills=await self._skills(step),
+            item_tools=await step_item_tools(self._content, step),
             expected=expected_output(step, placeholders.label_lists, view),
             limits=TurnLimits(
                 timeout_seconds=(

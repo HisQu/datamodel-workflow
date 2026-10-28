@@ -19,11 +19,18 @@ export function memberMentionText(member: MemberCandidate): string {
   return `@${member.displayName}`;
 }
 
+/** A tool version picked into the message: the agent's turn may run it (W2-6). */
+export interface PickedTool {
+  readonly reference: string;
+  readonly name: string;
+}
+
 /**
  * The mentions to send with `text`: the agent, every picked member whose `@name` is still in
- * the text, and every entry reference, each once.
+ * the text, every entry reference, and every picked tool whose reference is still in the
+ * text, each once.
  */
-export function mentionsOf(text: string, pickedMembers: readonly MemberCandidate[]): Mention[] {
+export function mentionsOf(text: string, pickedMembers: readonly MemberCandidate[], pickedTools: readonly PickedTool[] = []): Mention[] {
   const mentions: Mention[] = [{ kind: "agent" }];
   const users = new Set<string>();
   for (const member of pickedMembers) {
@@ -36,5 +43,18 @@ export function mentionsOf(text: string, pickedMembers: readonly MemberCandidate
   for (const entry of entries) {
     mentions.push({ kind: "entry", entry });
   }
+  for (const reference of new Set(toolsStillIn(text, pickedTools).map((tool) => tool.reference))) {
+    mentions.push({ kind: "tool", tool: reference });
+  }
   return mentions;
+}
+
+/** The picked tools whose reference the text still holds, each once. */
+export function toolsStillIn(text: string, pickedTools: readonly PickedTool[]): PickedTool[] {
+  const seen = new Set<string>();
+  return pickedTools.filter((tool) => {
+    if (seen.has(tool.reference) || !text.includes(tool.reference)) return false;
+    seen.add(tool.reference);
+    return true;
+  });
 }

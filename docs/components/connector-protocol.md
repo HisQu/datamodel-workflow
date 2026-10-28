@@ -467,3 +467,18 @@ Code: `server/src/dmw/threads/connector_hub/`, the route in
 - `connection.welcome.features` is empty: no feature exists before `keychain` (M4).
 - The server serves WebSockets through uvicorn with the `websockets` library.
 
+
+## As built: tool runs without a step (W2-6, 2026-10-28)
+
+No new message. A tool run without a step (an agent's `run_tool` call, a participant's
+run of a tool) goes out as the existing tool `turn.start`; its `step_key` is `ad_hoc`,
+which the connector does not read.
+
+- **Feature `tool_runs_in_turn/1`** (2026-10-28, built provisionally, awaiting acceptance):
+  an agent's run names its agent turn in `called_in`, sent only when both sides list the
+  feature. The connector admits it in that turn's slot: it counts against
+  `maximum_concurrent_tool_runs`, not `maximum_concurrent_turns`, while the agent turn is
+  running there. So two agent turns holding both default slots still get the runs their
+  `run_tool` calls wait on. A tool run never waits on another turn, so the tool run limit
+  can delay one but not deadlock it. A connector without the feature gets no `called_in`
+  and admits the run as any tool turn.

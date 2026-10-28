@@ -38,6 +38,12 @@
       },
       "label": "Vorschläge",
       "someFailed": "Einige Vorschläge konnten nicht geladen werden."
+    },
+    "toolRun": {
+      "loading": "Das Werkzeug wird gelesen…",
+      "notJson": "Geben Sie den Wert als JSON ein.",
+      "open": "{{tool}} selbst ausführen…",
+      "run": "{{tool}} ausführen"
     }
   },
   "current": {
@@ -683,6 +689,7 @@
     "outputs": "Ergebnisse:",
     "parameters": "Parameter",
     "requested": "Werkzeugschritt {{step}} angefordert, {{route}}:",
+    "requestedWithoutStep": "Werkzeuglauf angefordert, {{route}}:",
     "score": "Wert {{score}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} Dateien, {{bytes}} Bytes",
     "title": "Werkzeuglauf",

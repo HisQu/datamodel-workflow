@@ -155,7 +155,22 @@ export class TurnRunner {
   }
 
   freeTurnSlots(): number {
-    return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.running.size);
+    return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.slotsHeld());
+  }
+
+  /**
+   * Turn slots in use: a tool run in its agent turn's slot holds none of its own while that
+   * turn runs here; once the turn ends, the run holds one (W2-6).
+   */
+  private slotsHeld(): number {
+    return [...this.running.values()].filter((running) => !this.inParentSlot(running.turn)).length;
+  }
+
+  /** Whether a tool turn names an agent turn running here now, whose slot it takes. */
+  private inParentSlot(turn: TurnStartPayload): boolean {
+    if (!isToolTurnStart(turn) || turn.called_in == null) return false;
+    const parent = this.running.get(turn.called_in);
+    return parent !== undefined && !isToolTurnStart(parent.turn);
   }
 
   /**
@@ -182,8 +197,9 @@ export class TurnRunner {
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
         modelAvailable: (model) => tools.hasModel(model),
         consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn),
-        runningTurnCount: this.running.size,
+        runningTurnCount: this.slotsHeld(),
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
+        inParentSlot: this.inParentSlot(turn),
       });
     }
     return admitTurn(turn, {
@@ -191,7 +207,7 @@ export class TurnRunner {
       serverOrigin: this.dependencies.serverOrigin,
       sessions: this.dependencies.sessions,
       agentIsReady: this.dependencies.agentIsReady,
-      runningTurnCount: this.running.size,
+      runningTurnCount: this.slotsHeld(),
       agentProcessCount: this.dependencies.agentProcessCount(),
     });
   }

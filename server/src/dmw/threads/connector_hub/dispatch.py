@@ -34,9 +34,11 @@ from dmw.threads.events import ThreadStateChanged
 from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.protocol.tool_turns import (
+    AD_HOC_TOOL_RUN_KEY,
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     TOOL_RUNS_FEATURE,
+    TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
     ToolLibrary,
     ToolLibraryTool,
@@ -333,7 +335,7 @@ class TurnSender:
             project_id=str(turn.project_id),
             request_entry_number=turn.request_entry,
             based_on_entry_number=request.based_on_entry,
-            step_key=request.step_key,
+            step_key=request.step_key or AD_HOC_TOOL_RUN_KEY,
             route=request.route,
             permission_profile=request.permission_profile,
             tool=tool,
@@ -346,6 +348,9 @@ class TurnSender:
             else None,
             provenance=provenance,
             library=library,
+            called_in=request.called_in
+            if TOOL_RUNS_IN_TURN_FEATURE in connection.features
+            else None,
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))

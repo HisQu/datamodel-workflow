@@ -230,7 +230,7 @@ export interface LimitsConfiguration {
   journal_retention_days: number;
   maximum_agent_processes: number;
   /**
-   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   * Tool runs at once (processes.md P-6); each also takes a turn slot, except an agent's run_tool run, which takes its agent turn's.
    */
   maximum_concurrent_tool_runs: number;
   maximum_concurrent_turns: number;
@@ -450,7 +450,7 @@ export interface LimitsConfiguration1 {
   journal_retention_days: number;
   maximum_agent_processes: number;
   /**
-   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   * Tool runs at once (processes.md P-6); each also takes a turn slot, except an agent's run_tool run, which takes its agent turn's.
    */
   maximum_concurrent_tool_runs: number;
   maximum_concurrent_turns: number;

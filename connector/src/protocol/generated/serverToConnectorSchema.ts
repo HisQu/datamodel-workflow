@@ -1136,6 +1136,18 @@ export const serverToConnectorSchema: object = {
           "title": "Based On Entry Number",
           "type": "integer"
         },
+        "called_in": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The agent turn on this connector whose `run_tool` call asked for this run: it runs in\nthat turn's slot (feature `tool_runs_in_turn/1`); absent otherwise.",
+          "title": "Called In"
+        },
         "input_digest": {
           "description": "`sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use.",
           "pattern": "^sha256-jcs:[0-9a-f]{64}$",
@@ -1187,7 +1199,7 @@ export const serverToConnectorSchema: object = {
           "description": "Turn-scoped authenticated source input reads: GET pages and POST missing units.\nThe credential stays in the connector and is revoked with the turn's upload grant."
         },
         "step_key": {
-          "description": "A tool turn is always a Workflow step.",
+          "description": "The Workflow step the run belongs to, or `ad_hoc` for a run of a tool without a\nstep. The connector does not read it.",
           "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
           "title": "Step Key",
           "type": "string"

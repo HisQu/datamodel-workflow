@@ -98,6 +98,8 @@ class PickedEntry:
     """Entry number → kind of each entry this pick produced."""
     covered_texts: tuple[str, ...] = ()
     dmw_tools: tuple[str, ...] = ()
+    item_tools: tuple[str, ...] = ()
+    """The tool versions the reply turn could run with `run_tool` (W2-6)."""
 
 
 @dataclass(slots=True)
@@ -166,6 +168,7 @@ def _picked(index: _PathIndex, pick: WorkflowPick) -> PickedEntry:
                 produced=produced,
                 covered_texts=covered,
                 dmw_tools=tuple(payload.tools.dmw),
+                item_tools=payload.item_tools,
             )
         return PickedEntry(
             pick=pick,
@@ -234,7 +237,9 @@ def reply_step(workflow_name: str, key: str, picked: PickedEntry, prompt: str) -
             placeholders={},
             inputs={},
             skills=(),
-            tools=ToolPermissions(dmw=picked.dmw_tools, item_tools=(), skill_servers=()),
+            tools=ToolPermissions(
+                dmw=picked.dmw_tools, item_tools=picked.item_tools, skill_servers=()
+            ),
             output=TextOutput(kind="text"),
             session=SessionPolicy(mode=SessionMode.THREAD),
             context_compaction=NONE_COMPACTION,

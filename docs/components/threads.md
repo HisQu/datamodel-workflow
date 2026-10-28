@@ -1348,3 +1348,23 @@ Built provisionally, awaiting acceptance.
   (`AutoSettlePolicies`), as T3 Code's "Auto-settle inactive threads".
 - **Every message is to the agent** (OW-01): the composer sends each with the agent's mention;
   the answering policy stays until F70 settles it.
+
+## As built: tool runs without a step (W2-6, 2026-10-28)
+
+Built provisionally, awaiting acceptance ([processes.md, As built: `run_tool`](processes.md#as-built-run_tool-and-a-participants-run-of-a-tool-w2-6-2026-10-28)).
+
+- `tool_turn_requested` may name no step (`step_key`, `step` `null`), and then proposes
+  nothing. With `called_in` it is the agent's `run_tool` run inside that agent turn: the
+  fold keeps it beside the open turn (`PathView.open_called_runs`), its result closes no
+  turn and moves no step, the runner appends it unconditionally while the agent turn
+  writes on, and makes sure it has its turn record as it does for the open turn (T-11). A
+  fork does not carry an unfinished one; it finishes on its parent's path.
+- Without `called_in` it is a participant's run (`request_turn` with `tool`): the open turn,
+  refused while another is open (`thread_busy`), covering no messages.
+- A message may mention a tool version (`{"kind": "tool", "tool": <VersionRef>}`), the
+  project's own or a pinned library's; the turn that answers it may run it.
+- `TurnRequestedPayload.item_tools` freezes the versions the agent may run; absent when
+  empty, so earlier turns keep their bytes.
+- The web app: a tool inserted with Add… or `@` is sent as a `tool` mention, and "Run ‹tool›
+  yourself…" under the composer opens the tool's parameters and inputs (text as typed,
+  other kinds as JSON) and requests the run. Its block names the tool.

@@ -13,6 +13,7 @@ import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
+import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 /** A route that records its runs and finishes when told to. */
 class ScriptedRoute implements TurnRoute {
@@ -187,5 +188,54 @@ describe("the turn runner", () => {
     expect(test.ofType("turn.progress")[0]?.payload).toMatchObject({ progress_sequence: 1, events: [{ kind: "message_delta", message_index: 0, text: "Hello" }] });
     test.route.finishAll();
     expect(checkOutbound(buildConnectorMessage("turn.progress", required(test.ofType("turn.progress")[0], "progress").payload))).toEqual([]);
+  });
+
+  it("runs each agent's run_tool run in its agent turn's slot: two parents holding both slots both get their runs (W2-6)", async () => {
+    const test = setUp();
+    const parents = [turnStartMessage(), turnStartMessage()];
+    for (const parent of parents) test.runner.handleTurnStart(parent);
+    await eventually(() => test.route.runs.length === 2);
+    expect(test.runner.freeTurnSlots()).toBe(0);
+
+    const untagged = toolTurnStartMessage();
+    test.runner.handleTurnStart(untagged);
+    const runs = parents.map((parent) => {
+      const run = toolTurnStartMessage();
+      return { ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } };
+    });
+    for (const run of runs) test.runner.handleTurnStart(run);
+
+    expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([
+      { turn_id: untagged.payload.turn_id, retriable: true, problem: { code: "connector_busy" } },
+    ]);
+    await eventually(() => runs.every((run) => test.ofType("turn.finished").some((message) => message.payload.turn_id === run.payload.turn_id)), 15_000);
+    const outcomes = runs.map((run) => test.ofType("turn.finished").find((message) => message.payload.turn_id === run.payload.turn_id)?.payload.outcome);
+    expect(outcomes).toEqual(["completed", "completed"]);
+    expect(test.runner.freeTurnSlots()).toBe(0);
+    test.route.finishAll();
+    for (const message of test.sent) expect(checkOutbound(message)).toEqual([]);
+  });
+
+  it("counts a run_tool run as its own turn once its agent turn ends, so no limit is bypassed (W2-6)", async () => {
+    const test = setUp();
+    const parents = [turnStartMessage(), turnStartMessage()];
+    for (const parent of parents) test.runner.handleTurnStart(parent);
+    await eventually(() => test.route.runs.length === 2);
+    for (const parent of parents) {
+      const run = toolTurnStartMessage({ behaviour: "sleep" });
+      test.runner.handleTurnStart({ ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } });
+    }
+    await eventually(() => test.runner.runningTurns().length === 4);
+
+    test.route.finishAll();
+    await eventually(() => test.runner.runningTurns().length === 2);
+    const later = turnStartMessage();
+    test.runner.handleTurnStart(later);
+
+    expect(test.runner.freeTurnSlots()).toBe(0);
+    expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([
+      { turn_id: later.payload.turn_id, retriable: true, problem: { code: "connector_busy" } },
+    ]);
+    await test.runner.stopAll();
   });
 });

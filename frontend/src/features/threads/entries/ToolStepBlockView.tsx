@@ -46,7 +46,8 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       <div className="flex items-center gap-2">
         <span className="app-title flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
           {finished === null ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
-          <span className="truncate" title={block.request.payload.step_key}>{stepName(block.request.payload.step_key, block.request.payload.step)}</span>
+          {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
+          <span className="truncate" title={turnStep.stepKey ?? run.tool}>{turnStep.stepKey === null ? run.tool_name : stepName(turnStep.stepKey, turnStep.step)}</span>
           {finished === null ? <span className="app-text-muted text-xs font-normal">{t("threads.toolStep.running")}</span> : null}
         </span>
         <EntryTools entry={latest} />
@@ -61,7 +62,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       {approval !== null ? (
         <ToolApprovalNotice
           approval={approval}
-          onReturnToStep={stepFailed(turnStep.stepKey) ? showCurrentStep : null}
+          onReturnToStep={turnStep.stepKey !== null && stepFailed(turnStep.stepKey) ? showCurrentStep : null}
           hostConnectorId={viewerIsHost ? overview.attachedConnector : null}
         />
       ) : finished?.problem == null ? null : (

@@ -47,6 +47,7 @@ from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     TOOL_RUNS_FEATURE,
+    TOOL_RUNS_IN_TURN_FEATURE,
 )
 from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
@@ -76,6 +77,7 @@ RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
 SERVER_FEATURES: Final = frozenset(
     {
         TOOL_RUNS_FEATURE,
+        TOOL_RUNS_IN_TURN_FEATURE,
         SOURCE_INPUTS_FEATURE,
         SOURCE_VERSIONS_FEATURE,
         WORKSPACES_FEATURE,

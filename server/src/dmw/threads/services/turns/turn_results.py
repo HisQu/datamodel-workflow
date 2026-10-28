@@ -9,6 +9,8 @@ whose entry exists, so startup can repair one the server stopped before writing.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -81,7 +83,7 @@ class ToolTurnFailures(Protocol):
 
 @final
 class TurnResults:
-    __slots__ = ("_log", "_now", "_screening", "_storage", "_tool_failures")
+    __slots__ = ("_log", "_now", "_screening", "_storage", "_tool_failures", "_waiting")
 
     def __init__(
         self,
@@ -96,6 +98,7 @@ class TurnResults:
         self._screening = screening
         self._now = now
         self._tool_failures: ToolTurnFailures | None = None
+        self._waiting: dict[TurnId, asyncio.Event] = {}
 
     def connect_tool_failures(self, tool_failures: ToolTurnFailures) -> None:
         self._tool_failures = tool_failures
@@ -187,6 +190,32 @@ class TurnResults:
                 break
             current = await self._storage.turns.transition(current, event, now=self._now())
         await self._storage.turns.set_finished_entry(turn.turn_id, entry, self._now())
+        waiting = self._waiting.get(turn.turn_id)
+        if waiting is not None:
+            waiting.set()
+
+    async def finished_entry(self, turn_id: TurnId, *, within_seconds: float) -> int | None:
+        """The number of the turn's result entry once it is recorded, waiting at most
+        `within_seconds`; `None` if the turn is still open then. For the agent's `run_tool`
+        call, which answers with its run's result (W2-6). In memory: the MVP runs one
+        server process (kernel events)."""
+        waiting = self._waiting.setdefault(turn_id, asyncio.Event())
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + within_seconds
+        try:
+            while True:
+                waiting.clear()
+                turn = await self._storage.turns.find(turn_id)
+                if turn is not None and turn.finished_entry is not None:
+                    return turn.finished_entry
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    return None
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(waiting.wait(), remaining)
+        finally:
+            if self._waiting.get(turn_id) is waiting:
+                del self._waiting[turn_id]
 
     async def _record(
         self, turn: TurnRecord, payload: TurnFinishedPayload, *, search_text: str | None

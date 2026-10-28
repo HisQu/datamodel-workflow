@@ -13,10 +13,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import addresses_agent, pending_messages
 from dmw.threads.domain.entries import (
-    EntryMention,
     HumanInputPayload,
     HumanStepRequestedPayload,
     MessagePayload,
@@ -41,6 +39,7 @@ from dmw.threads.services.thread_actions.memory_answers import (
     KEEP_MEMORY_RESPONSE,
     REVIEW_MEMORY_RESPONSE,
 )
+from dmw.threads.services.thread_actions.mentions import check_mentions
 from dmw.threads.services.thread_actions.release_parts import (
     RELEASE_PART_RESPONSE,
     release_part_result,
@@ -62,7 +61,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
+    from dmw.kernel.ids import ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import Mention, ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -121,11 +120,7 @@ class Conversation:
         context.screening.reject_secrets(text, field="message")
         loaded = await context.runner.load(thread_id)
         require_writer(loaded.view, actor)
-        for mention in mentions:
-            if isinstance(mention, EntryMention):
-                await self._check_mentioned_entry(
-                    ThreadEntryRef.parse(mention.entry), loaded.thread.project_id
-                )
+        await check_mentions(context, loaded.thread.project_id, mentions)
         appended = await context.log.append(
             loaded.thread,
             EntryDraft(
@@ -159,10 +154,13 @@ class Conversation:
         actor: UserId,
         agent_setup: AgentSetupKind = AgentSetupKind.EXTEND,
         input_values: Mapping[str, JsonValue] | None = None,
+        tool: VersionRef | None = None,
+        parameters: Mapping[str, JsonValue] | None = None,
     ) -> ThreadEntry:
-        """A participant's explicit run: a reply, an on-request step, a rerun, or a step
-        version ad hoc with chosen input entries (FR-WF-4). `agent_setup` `dmw_only` is
-        "Try with DMW only" (agent-profiles.md AP-6)."""
+        """A participant's explicit run: a reply, an on-request step, a rerun, a step
+        version ad hoc with chosen input entries (FR-WF-4), or a tool version run without a
+        step, `input_values` filling its inputs (W2-6). `agent_setup` `dmw_only` is "Try
+        with DMW only" (agent-profiles.md AP-6)."""
         context = self._context
         key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
         runner = context.runner
@@ -173,12 +171,21 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
-            if step is not None:
-                # A step version ad hoc must be this project's (security review M-3).
-                await context.content.collection_versions.require_in_project(
-                    loaded.thread.project_id, step
+            for named in (step, tool):
+                if named is not None:
+                    # A version run ad hoc must be this project's (security review M-3).
+                    await context.content.collection_versions.require_in_project(
+                        loaded.thread.project_id, named
+                    )
+            if tool is not None and (
+                turn_kind is not TurnKind.STEP or step_key is not None or step is not None
+            ):
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "A tool run names the tool alone: a step turn without a step.",
+                    details={"field": "tool"},
                 )
-            if turn_kind is TurnKind.STEP and step_key is None and step is None:
+            if turn_kind is TurnKind.STEP and step_key is None and step is None and tool is None:
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
                     "A step turn names a step key or a step version.",
@@ -203,14 +210,22 @@ class Conversation:
                 step_key=step_key,
                 covers=pending_messages(
                     loaded.view.uncovered_messages, loaded.view.settings.answering_policy
-                ),
+                )
+                if tool is None
+                else (),
                 requested_by=actor,
                 step=step,
                 input_entries=input_entries,
                 input_values=input_values,
                 agent_setup=agent_setup,
             )
-            draft = await runner.turn_draft(loaded, plan)
+            draft = (
+                await runner.turn_draft(loaded, plan)
+                if tool is None
+                else await runner.tool_run_draft(
+                    loaded, plan, tool=tool, parameters=parameters or {}, called_in=None
+                )
+            )
             payload = draft.payload
             if supersedes is not None and isinstance(
                 payload, TurnRequestedPayload | ToolTurnRequestedPayload
@@ -423,24 +438,6 @@ class Conversation:
                 context.content, result, maximum_items=self._maximum_output_items
             )
         return result, False
-
-    async def _check_mentioned_entry(
-        self, reference: ThreadEntryRef, project_id: ProjectId
-    ) -> None:
-        """The entry exists in a Thread of the same project. Another project's reads as
-        missing, so a mention confirms nothing outside it (security review L-5)."""
-        thread = await self._context.storage.threads.find(reference.thread_id)
-        found = (
-            await self._context.log.entry_on_path(thread, reference.entry_number)
-            if thread is not None and thread.project_id == project_id
-            else None
-        )
-        if found is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "A mentioned Thread entry does not exist.",
-                details={"resource_kind": "entry", "reference": str(reference)},
-            )
 
 
 def _superseded_request(

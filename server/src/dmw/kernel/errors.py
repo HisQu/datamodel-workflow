@@ -412,6 +412,17 @@ class ErrorCode(Enum):
     def problem_type_uri(self) -> str:
         return f"{PROBLEM_TYPE_URI_PREFIX}{self.identifier}"
 
+    @classmethod
+    def of_identifier(cls, identifier: str) -> ErrorCode | None:
+        """The code with this stable identifier, as a recorded or reported problem names
+        it; `None` for an identifier this server does not know."""
+        return _CODES_BY_IDENTIFIER.get(identifier)
+
+
+_CODES_BY_IDENTIFIER: Final[Mapping[str, ErrorCode]] = MappingProxyType(
+    {code.identifier: code for code in ErrorCode}
+)
+
 
 class DmwError(Exception):
     """The one DMW error type. Subclasses may add typed attributes but keep this shape."""

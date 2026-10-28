@@ -995,3 +995,21 @@ read one exact commit of a hosted source without a checkout of the source on the
   Blobs are cached by ID, so an update fetches only changed files.
 - **Departure from the plan row**: the files come through the turn-scoped source-input path
   (the one the ADR names), not a Git clone on the PC; no Git is needed for tool runs.
+
+## As built: `run_tool` and a participant's run of a tool (W2-6, 2026-10-28)
+
+Built provisionally, awaiting acceptance; the detail is in
+[mcp-endpoint.md, As built: `run_tool`](mcp-endpoint.md#as-built-run_tool-w2-6-2026-10-28).
+
+- P-10's "`run_tool` is served by the connector's local MCP facade" is superseded for now:
+  the server's MCP endpoint serves it, and the run goes to the Thread's connector as a tool
+  turn (P-6). E-10's facade stays later work. Skills may now bundle item tools that the
+  agent runs (P-11's limit to server reads no longer holds).
+- P-5 holds for both routes: only a version merged into `main` runs (`tool_not_reviewed`),
+  and the PC owner's profile and consent decide on the PC, with the existing approval.
+- A tool run without a step: `tool_turn_requested` with `step_key` and `step` `null`. The
+  agent's has `called_in` (its agent turn), opens no turn and moves no step; a
+  participant's (`POST /threads/{id}/turns` with `tool`, `parameters`, `input_values`) is
+  the Thread's open turn. Neither proposes anything. Inputs are given as values, so no
+  selector or slot fills them; the tool's own limits apply. An `item` input given as a
+  reference is not read as the item, as `fitted_values` does for steps (later).

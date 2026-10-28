@@ -44,7 +44,8 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
   return (
     <>
       <span>
-        {t("threads.toolTurn.requested", { step: stepName(payload.step_key, payload.step), route })} <ToolName tool={payload.run.tool} name={payload.run.tool_name} />
+        {payload.step_key === null ? t("threads.toolTurn.requestedWithoutStep", { route }) : t("threads.toolTurn.requested", { step: stepName(payload.step_key, payload.step), route })}{" "}
+        <ToolName tool={payload.run.tool} name={payload.run.tool_name} />
       </span>
       <details className="mt-1">
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>

@@ -381,8 +381,8 @@ class ToolTurnResults:
                 )
             )
         entries = list(numbers.values())
-        if request.proposes is None:
-            return entries
+        if request.proposes is None or request.step is None:
+            return entries  # a run without a step proposes nothing (its request's rule)
         step = await self._content.process_items.open_step(VersionRef.parse(request.step))
         definition = step.definition
         if not isinstance(definition, ToolStepDefinition) or definition.propose is None:

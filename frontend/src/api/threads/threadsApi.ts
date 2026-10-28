@@ -306,15 +306,21 @@ export interface TurnRequest {
    * server without the field takes every other request as before.
    */
   readonly inputValues?: Readonly<Record<string, unknown>>;
+  /**
+   * A tool version run without a step (W2-6): a `step` turn with no step key, its inputs in
+   * `inputValues` and its parameters here.
+   */
+  readonly tool?: { readonly reference: string; readonly parameters: Readonly<Record<string, unknown>> };
 }
 
-/** Run the agent now: a reply, or a step by key (also a rerun). */
+/** Run now: a reply, a step by key (also a rerun), or a tool version. */
 export function requestTurn(threadId: string, request: TurnRequest): Promise<ThreadEntry> {
   const body = {
     kind: request.kind,
     step_key: request.stepKey,
     client_request_id: request.clientRequestId,
     agent_setup: request.agentSetup ?? "extend",
+    ...(request.tool === undefined ? {} : { tool: request.tool.reference, parameters: request.tool.parameters }),
   } satisfies ApiSchema<"RequestTurnBody">;
   const inputValues = request.inputValues ?? {};
   const sent = Object.keys(inputValues).length === 0 ? body : { ...body, input_values: inputValues };

@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+    from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
     from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -42,12 +43,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.turn_results import TurnResults
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
-_UNFINISHED_STATES: Final = (
-    TurnState.QUEUED,
-    TurnState.DISPATCHED,
-    TurnState.RUNNING,
-    TurnState.CANCELLING,
-)
+_UNFINISHED_STATES: Final = tuple(state for state in TurnState if not state.is_final)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -69,6 +65,7 @@ class ThreadsModule:
     automatic_hosting: AutomaticHosting
     """Where a Thread runs without asking (F55): the server's one decision (BA12-02)."""
     tool_support: ToolSupport
+    tool_runs: AgentToolRuns
     connector_hub: ConnectorHub
     live: LiveHub
     presence: ConnectorPresence

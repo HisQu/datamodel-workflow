@@ -10,9 +10,9 @@ a proposal is a `step_output` with part `result` holding the change set.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, JsonValue, StringConstraints
+from pydantic import Field, JsonValue, StringConstraints, model_validator
 
 from dmw.content.public.process import ValueKind
 from dmw.kernel.json_forms import JcsDigest
@@ -69,7 +69,8 @@ class ToolVersionsUsed(ThreadsModel):
     """Every exact version a tool turn's input was built from (invariant 2, NFR-16)."""
 
     workflow: VersionRefText | None
-    step: VersionRefText
+    step: VersionRefText | None
+    """`None` for a run of a tool without a step (`ToolTurnRequestedPayload`)."""
     tool: ToolText
     content_version: CollectionVersionRefText
     corpus_version: CollectionVersionRefText | None
@@ -101,12 +102,16 @@ class ToolRunPlan(ThreadsModel):
 
 
 class ToolTurnRequestedPayload(ThreadsModel):
-    """The frozen tool turn."""
+    """The frozen tool turn: a tool step of the Workflow or ad hoc, or a tool version run
+    without a step (W2-6). Without a step it is a participant's run of a tool, which is the
+    Thread's open turn like any other, or the agent's `run_tool` call, which runs inside
+    the agent turn named by `called_in` and leaves the open turn alone."""
 
     kind: Literal["tool_turn_requested"]
     turn_id: TurnIdText
-    step_key: StepKey
-    step: VersionRefText
+    step_key: StepKey | None
+    """`None` for a run without a step."""
+    step: VersionRefText | None
     based_on_entry: EntryNumber
     route: ToolTurnRoute
     permission_profile: LocalName | None
@@ -120,6 +125,21 @@ class ToolTurnRequestedPayload(ThreadsModel):
     """A rerun's withdrawal of the waiting human step request after its step: that request
     showed an older output (RF-03). One entry with the rerun, so neither takes effect
     alone; absent for other requests."""
+    called_in: TurnIdText | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The agent turn whose `run_tool` call asked for this run; absent otherwise."""
+
+    @model_validator(mode="after")
+    def _step_or_none(self) -> Self:
+        if (self.step_key is None) != (self.step is None):
+            message = "A tool turn names both its step key and its step, or neither."
+            raise ValueError(message)
+        if self.proposes is not None and self.step is None:
+            message = "Only a tool step proposes: a run without a step proposes nothing."
+            raise ValueError(message)
+        if self.called_in is not None and self.step is not None:
+            message = "An agent's run of a tool has no step."
+            raise ValueError(message)
+        return self
 
 
 class ToolRuntimeUsed(ThreadsModel):

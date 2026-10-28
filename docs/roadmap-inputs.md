@@ -91,7 +91,7 @@ FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](ac
 | Q-59: key fingerprint during pairing. Proposal: the connector prints it next to the code | open-questions Q-59 | open | — |
 | ADR-0015: item tools run on the host's connector, restricted; only reviewed versions run | ADR index | open: proposed, built | — |
 | W2-2 PC cache, lazy blob fetch, run memo (also the memo for Python tools) | processes-build-plan W2-2; [processes.md, As built](components/processes.md#as-built-python-tools-workspace-files-and-corpus-imports-mvp-2-2026-10-19) | not started | — |
-| W2-6 local MCP facade and `run_tool` for item tools named in skills | processes-build-plan W2-6 | not started | W2-2 |
+| W2-6 local MCP facade and `run_tool` for item tools named in skills | processes-build-plan W2-6 | `run_tool` built on the server's MCP endpoint (2026-10-28, provisional); the local facade not started | W2-2 |
 | Choosing the workspace file from a list (the participant types its path today) | processes.md, As built (MVP 2) | not started | — |
 | Signed installers; the connector as a background service | [connector.md, Open points](components/connector.md#open-points) | not started | Q-5 |
 | v1 take item "check a key when it is added" | [v1-branches.md, Take](carry-over/v1-branches.md#take) | built (`keys set` checks before storing) | — |

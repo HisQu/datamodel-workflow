@@ -92,6 +92,9 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("read_process_item", submits=None, resource=ToolResource.PROCESS_ITEMS),
             CatalogueTool("validate_definition", submits=None, resource=ToolResource.PROCESS_ITEMS),
             CatalogueTool(
+                "run_tool", submits=None, resource=ToolResource.PROCESS_ITEMS, writes=True
+            ),
+            CatalogueTool(
                 "propose_change_set",
                 submits=ValueKind.CHANGE_SET,
                 resource=ToolResource.CHANGE_SETS,

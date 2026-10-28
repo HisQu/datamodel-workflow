@@ -231,7 +231,7 @@ export const connectorConfigurationSchema: object = {
         "maximum_agent_processes": {"default": 4, "minimum": 1, "type": "integer"},
         "maximum_concurrent_tool_runs": {
           "default": 2,
-          "description": "Tool runs at once (processes.md P-6); each also takes a turn slot.",
+          "description": "Tool runs at once (processes.md P-6); each also takes a turn slot, except an agent's run_tool run, which takes its agent turn's.",
           "minimum": 1,
           "type": "integer"
         },

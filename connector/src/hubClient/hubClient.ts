@@ -6,6 +6,7 @@ import { newMessageId } from "../protocol/identifiers.js";
 import {
   protocolMajorVersion,
   toolRunsFeature,
+  toolRunsInTurnFeature,
   sourceInputsFeature,
   sourceVersionsFeature,
   workspacesFeature,
@@ -171,7 +172,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, sourceInputsFeature, sourceVersionsFeature, workspacesFeature, pagesFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, workspacesFeature, pagesFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
