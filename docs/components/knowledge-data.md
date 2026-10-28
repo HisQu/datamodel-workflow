@@ -1106,21 +1106,21 @@ many statements a result has, and the units' union is exactly the accepted graph
 Connectors read the units under the feature `statement_units/1` (connector.md, "As built:
 statement units").
 
-**One page per document.** A kept page names its Thread's subject; `GET …/html-pages?document=`
-lists the pages about any version of a document. Documents shows the newest page of the
-presentation Workflow (any of its versions) and offers **Render**: `POST
+**One page per document, on request.** Documents shows a document's regest live from its
+accepted data (F94); it frames no page. The presentation Workflow ("Render the regests" in RG)
+is an export of the hosted HTML page, run on request: `POST
 /projects/{p}/document-presentations` with the document version starts a run of the Workflow
 (module C, `DocumentPresentations`), at the latest model version, in the corpus version whose
 latest holds that document version, bound to the one hosted source of the project whose
-`main` holds every path the Workflow's `source_version` inputs read. Its Thread opens beside.
+`main` holds every path the Workflow's `source_version` inputs read. A kept page names its
+Thread's subject; `GET …/html-pages?document=` lists the pages about any version of a
+document. *Open:* the web app has no control that calls the route since F94; a normal start
+from the Workflows list binds no hosted source, so it cannot run this Workflow yet.
 
-**Rendered again on acceptance.** An "accept" answer to an acceptance step on an instance-data
-result starts a run for the result's document, hosted by the curator, in the corpus version
-the result's Thread bound (key `present-<result>`). A project without such a Workflow starts
-nothing; a failed start is logged and the acceptance stands. *Open:* the run's tool turn runs
-when the curator's PC attaches the Thread, as any Thread's does. The runs are due in
-`threads_presentations_due` until each document's run loads, as its start owner answers it
-(`ThreadStarts.resume`; BA15C-02, BA15D-01, threads.md).
+**Not rendered on acceptance** (PC-2, Johannes 28 Oct: "Yes take the recommendation"). An
+acceptance starts nothing. Until batch 17 each acceptance started a run per document (key
+`present-<result>`), delivered through `threads_presentations_due`; that path is removed, and
+the storage setup clears records left in that collection.
 
 **RG's projection** (`render-regests.py`). The real accepted result the design was made
 against (RG 10300058; Thread `01a181be-2acc-77d3-bed5-73bd9605e430`, result `#41`; 15
@@ -1154,4 +1154,4 @@ lists instance-data proposals only (S6).
 Tests: `tests/seeding/test_hosted_sources.py`; `tests/data/knowledge/test_document_and_term_reads.py`
 (one document's accepted data); `tests/threads/services/thread_actions/test_document_presentations.py`;
 `tests/threads/services/tool_turns/test_html_page_turns.py`; `tests/seed/test_render_regests.py`
-(the projection); `frameMessages.test.ts`.
+(the projection).

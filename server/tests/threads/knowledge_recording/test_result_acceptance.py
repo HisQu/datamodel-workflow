@@ -26,6 +26,7 @@ from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
 from tests.data.knowledge import fictional_facts as fictional
 from tests.threads.process_support import Proposal, use, workflow
+from tests.threads.start_support import cut_off_after_the_record
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -304,3 +305,26 @@ async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_re
         await _answer(world, step, request, choice="accept", actor=CURATOR, key="by-hand")
     assert answered.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert str(source) not in world.knowledge.decided
+
+
+async def test_a_review_start_cut_off_before_its_claim_is_resumed_after_the_model_moved(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BA16-06: the curator's earlier start of the review is completed as it was meant, not
+    rebuilt at today's model, which its key would refuse."""
+    await _accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    source = await _result(world)
+    version = await world.content.project_content.latest_version(world.project_id)
+    acceptances = world.threads.knowledge.acceptance_threads
+    cut_off_after_the_record(monkeypatch, None)
+    with pytest.raises(DmwError):
+        await acceptances.ensure(source, CURATOR)  # a stop before the result is claimed
+    await _accept_workflow(world)
+    assert await world.content.project_content.latest_version(world.project_id) != version
+
+    step = await acceptances.ensure(source, CURATOR)
+
+    loaded = await world.threads.runner.load(step.thread_id)
+    assert loaded.view.bindings.content_version == str(version), "the earlier start, as meant"
+    assert world.knowledge.subjects[str(source)].is_step(str(step.thread_id), step.step_key)

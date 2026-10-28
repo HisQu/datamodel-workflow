@@ -1,8 +1,7 @@
 """Spec: a project's presentation of one document (F84 K-07, D-07, D-15). Documents starts a
 run of the Workflow that presents documents about one document version, bound to the
 project's hosted source that holds what the Workflow reads; the same key gives the same
-Thread. A curator's acceptance of instance data starts the presentation of its document, so
-the page shows what was accepted. MongoDB and real Git; fictional data and people only."""
+Thread. An acceptance starts none (PC-2). MongoDB and real Git; fictional data and people only."""
 
 from __future__ import annotations
 
@@ -101,12 +100,10 @@ async def test_no_source_holding_what_it_reads_starts_nothing(world: World, tmp_
     assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
-async def test_an_acceptance_presents_each_of_its_documents_again(
-    world: World, tmp_path: Path
-) -> None:
-    """Review S1, S4: a run for each document the result names, on the curator's online
-    connector."""
-    _upstream, version = await source(world, tmp_path)
+async def test_an_acceptance_starts_no_presentation(world: World, tmp_path: Path) -> None:
+    """PC-2 (Johannes, 28 Oct: "Yes take the recommendation"): accepting instance data starts
+    nothing; a person runs the presentation on request, and Documents shows the data live."""
+    await source(world, tmp_path)
     presents = await presentation_workflow(world, "README.md")
     await _accept_workflow(world)
     corpus_version, second = await second_document(world)
@@ -120,19 +117,16 @@ async def test_an_acceptance_presents_each_of_its_documents_again(
 
     async with connected(world, features=[TOOL_RUNS]):
         await _answer(world, step, request, choice="accept", actor=curator, key="accept")
+    await world.threads.recover()
 
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
-    started = {
-        thread.subject: await world.threads.runner.load(ThreadId.parse(thread.thread_id))
+    runs = [
+        thread
         for thread in listed
-        if thread.subject in {first, second} and thread.title != "A fictional extraction"
-    }
-    assert set(started) == {first, second}, "one run for each document the result names"
-    for loaded in started.values():
-        assert loaded.thread.workflow == str(presents)
-        assert loaded.view.bindings.source_version == str(version)
-        assert loaded.view.bindings.corpus_version == corpus_version
-        assert loaded.thread.attached_connector == world.connector_id, "on the curator's PC"
+        if (await world.threads.runner.load(ThreadId.parse(thread.thread_id))).thread.workflow
+        == str(presents)
+    ]
+    assert runs == [], "no run of the presentation, also not after a restart"
 
 
 async def _hosted(world: World, folder: Path, files: dict[str, str]) -> None:

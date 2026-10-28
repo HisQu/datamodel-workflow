@@ -19,7 +19,6 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
-from dmw.threads.persistence.presentations_due import PresentationDue
 
 if TYPE_CHECKING:
     from dmw.data import AcceptanceSubject, ExtractionRecord
@@ -131,13 +130,6 @@ class ResultAcceptances:
             curator=actor,
             answer_key=f"{thread.thread_id}:{answer_key}",
         )
-        if kind is CurationDecisionKind.ACCEPT and record.facts.instance_data is not None:
-            # The renders of its documents are due before the answer is appended, so no stop
-            # between the two loses them; an answer repeated after a stop notes them again
-            # (`DocumentPresentations` delivers them; BA15C-02).
-            await self._context.storage.presentations_due.note(
-                PresentationDue(result=str(source), curator=actor, due_at=self._context.now())
-            )
 
     async def _admitted(
         self, loaded: LoadedThread, request: HumanStepRequestedPayload
