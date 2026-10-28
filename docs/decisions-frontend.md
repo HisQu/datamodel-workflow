@@ -2175,4 +2175,25 @@ and the R7/R8/R9 syntheses beside it.
   **ORCID (28 Oct).** At his request a Sol helper looked up his ORCID iD in the public registry:
   `https://orcid.org/0009-0004-3579-1399` (Johannes Mitschunas; affiliation matches his HisQu
   profile). Passed to the 3.0.0 draft as `dcterms:creator`; his confirmation asked.
+- **M-1 to M-5, modules and namespaces (decided, 28 Oct; report `.local/vocab-review/modularity.md`).**
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#the-m-points-decided-m-1-to-m-5)
+  - **M-1:** a project setting for its term namespace, proposed when the project is created and
+    fixed at its first release, enforced by a check; for RG, `rgx:` is registered or moved under
+    `…/hisqu/rg/`.
+  - **M-2:** one namespace per owner and release unit; a project's modules (one file per module)
+    share it, as RGO's four files do. He adds: projects will build their own data models with
+    several namespaces and files, so the setting is a list (a default for new terms, more where a
+    project releases several ontologies separately), each module declaring one of them.
+  - **M-3:** a project's replacement of the DMW vocabulary may change labels, definitions and
+    axioms, may not drop a term the software writes nor add `dmwp:` terms. Added by him: it must stay
+    consistent under reasoning, pass the process shapes, and carry verifiable competency questions.
+  - **M-4:** process checks read the project's pinned vocabulary, with a check that it declares every
+    term the running software writes ("update your DMW basis").
+  - **M-5:** PROV-O and P-Plan pinned as modules in the DMW project, Web Annotation and HiCO in RG.
+    He asks whether v1's web import hooks do this. Found: v1 imported ontologies as uploaded files
+    and GitHub tags (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/OntologyImportDialog.tsx`
+    on `dev`), and never resolved `owl:imports` (modularity report §2.3). **Proposal (not yet
+    accepted):** a web variant of v2's pin, which today pins Git repositories by commit and SHA-256:
+    fetch a standard once from its official IRI, store it as a module item with the source IRI,
+    version IRI and SHA-256, and update it by a reviewed bump with the same update button.
 

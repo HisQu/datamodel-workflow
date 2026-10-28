@@ -1138,3 +1138,25 @@ On "limits on what a replacement vocabulary may change; checks against the proje
 On "Your ORCID for the creator entry.":
 
 > Can you send off a SOL agent it can find Johannes Mitschunas ORCID Id (thats mine) via websearch
+
+## The M-points decided (M-1 to M-5)
+
+On M-1 ("A project setting, "term namespace", proposed automatically when the project is created and fixed at its first release. For RG: either register rgx: officially or move it under …/hisqu/rg/"):
+
+> That makes sense we need that type of namespace
+
+On M-2 ("Per project, that is per owner. Its modules share it, as Daniel's four RGO files do."):
+
+> Yes and as we know, we will also develop datamodels themselves on top as well that have multiple namespaces how is that handled (and multipel files basically as they are one file per module type of philosophy)
+
+On M-3 ("Labels, definitions and rules, yes. It must not drop any term the software writes, and must not add any new dmwp: terms; those belong in the project's extension."):
+
+> yes agree, no inconsistancies either, shacl shapes need to not be hitting problems and CQs need to be added and verifyable i guess?
+
+On M-4 ("The one the project has pinned, its basis or its replacement, plus a check that it contains every term the current software writes. If it doesn't, the message is "update your DMW basis"."):
+
+> yes
+
+On M-5 ("Yes: PROV-O and P-Plan in the DMW project, Web Annotation and HiCO in RG, so the reasoning sees their rules."):
+
+> Yes we use the web import hooks we also had in v1 for that? Or how is the plan
