@@ -92,11 +92,11 @@ async def run_checks_at(
         pins = tuple(str(library.version) for library in libraries)
         if change is None or not wants_process_checks:
             return model_request, None, pins
+        # Even with no shapes or questions, a touched process graph gets its consistency
+        # checks (F72): the request is built whatever the optional checks hold (BA11-02).
         checks = checks_for(store, commit, CheckedGraph.PROCESS) + library_checks(
             context, libraries, CheckedGraph.PROCESS
         )
-        if not checks:
-            return model_request, None, pins
         touched_ids = {item.item_id for item in change.touched}
         at_base = {
             item_file.location.item_id: VersionRef(
