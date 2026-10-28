@@ -43,17 +43,20 @@ def check_recipes(snapshot: Path) -> list[str]:
     return list(dict.fromkeys(leaves(CHECK_RECIPE)))
 
 
-def run_static_checks(
+def run_static_checks(  # noqa: PLR0913 - the one way the static checks run, gate and check-leaves
     snapshot: Path,
     phases: PhaseLog,
     output: TextIO | None = None,
     environment: dict[str, str] | None = None,
     *,
     keep_going: bool = False,
+    recipes: list[str] | None = None,
 ) -> None:
     """Each recipe as its own phase, in order; the first failure ends them, as in just. With
-    `keep_going` (`just check-leaves`), every recipe runs and the failures end the run after."""
-    recipes = check_recipes(snapshot)
+    `keep_going` (`just check-leaves`), every recipe runs and the failures end the run after.
+    `recipes`, a subset in their order, leaves out those `just check-leaves` may reuse; the gate
+    runs them all."""
+    recipes = check_recipes(snapshot) if recipes is None else recipes
     failed: list[str] = []
     for recipe in recipes:
         try:

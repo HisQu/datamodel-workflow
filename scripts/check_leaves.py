@@ -1,10 +1,12 @@
 # ruff: noqa: T201
 """`just check-leaves`: each recipe `just check-except-server-tests` stands for, run once in its
-order, without stopping at a failure, so one round finds every failing check.
+order, without stopping at a failure, so one round finds every failing check. `just verify` runs
+the same, stopping at the first failure (`--stop-at-first-failure`).
 
 The gate's static checks run them (gate_runner/static_checks.py), here in the working tree
 and past failures; each one's exit code is printed when it fails and in a table at the end.
-Any failure makes the exit code 1."""
+Any failure makes the exit code 1. A leaf that already passed for this exact tree is skipped
+(scripts/static_passes.py); `--no-reuse` runs them all."""
 
 from __future__ import annotations
 
@@ -15,26 +17,51 @@ from typing import Final
 
 from gate_runner.common import CHECK_RECIPE, ROOT, GateError
 from gate_runner.phases import PhaseLog, PhaseStatus, Scope
-from gate_runner.static_checks import run_static_checks
+from gate_runner.static_checks import check_recipes, run_static_checks
+from static_passes import passes, record_passes
+from tree_guard import tree_state
 
 RUN_ID: Final = "check-leaves"
 WORKING_TREE: Final = "working tree"
 """In place of a commit: the checks run on the files as they are, not on a snapshot."""
 
 
-def run_leaves(directory: Path) -> int:
+def run_leaves(directory: Path, *, keep_going: bool = True, reuse: bool = True) -> int:
+    start = tree_state(directory)
+    reused = passes(directory, start) if reuse else {}
+    leaves = check_recipes(directory)
+    if reused:
+        print(
+            f"Static checks passed for this tree at {max(reused.values())}; skipped: "
+            f"{', '.join(leaf for leaf in leaves if leaf in reused)}.",
+            flush=True,
+        )
     phases = PhaseLog(RUN_ID, WORKING_TREE, Scope.STATIC_ONLY)
     try:
-        run_static_checks(directory, phases, keep_going=True)
+        run_static_checks(
+            directory,
+            phases,
+            keep_going=keep_going,
+            recipes=[leaf for leaf in leaves if leaf not in reused],
+        )
     except GateError as failure:
         verdict = str(failure)
     else:
         verdict = "passed"
+    # A pass counts for the tree it ran on only; tree_guard.py fails a run whose tree moved.
+    if tree_state(directory) == start:
+        record_passes(
+            directory, start, [p.name for p in phases.phases if p.status is PhaseStatus.PASSED]
+        )
     print(f"\njust {CHECK_RECIPE}, leaf by leaf: {verdict}")
     print(f"{'exit':>4}  {'seconds':>7}  recipe")
-    for phase in phases.phases:
-        failed = "  FAILED" if phase.status is PhaseStatus.FAILED else ""
-        print(f"{phase.exit_code!s:>4}  {phase.wall_seconds or 0:>7.0f}  {phase.name}{failed}")
+    ran = {phase.name: phase for phase in phases.phases}
+    for leaf in leaves:
+        if leaf in reused:
+            print(f"{'-':>4}  {'-':>7}  {leaf}  skipped, passed at {reused[leaf]}")
+        elif (phase := ran.get(leaf)) is not None:
+            failed = "  FAILED" if phase.status is PhaseStatus.FAILED else ""
+            print(f"{phase.exit_code!s:>4}  {phase.wall_seconds or 0:>7.0f}  {leaf}{failed}")
     return 0 if verdict == "passed" else 1
 
 
@@ -45,7 +72,16 @@ def main() -> int:
     parser.add_argument(
         "--directory", type=Path, default=ROOT, help="the checkout whose justfile to run"
     )
-    return run_leaves(parser.parse_args().directory)
+    parser.add_argument(
+        "--stop-at-first-failure", action="store_true", help="as just does (`just verify`)"
+    )
+    parser.add_argument("--no-reuse", action="store_true", help="run every leaf again")
+    arguments = parser.parse_args()
+    return run_leaves(
+        arguments.directory,
+        keep_going=not arguments.stop_at_first_failure,
+        reuse=not arguments.no_reuse,
+    )
 
 
 if __name__ == "__main__":

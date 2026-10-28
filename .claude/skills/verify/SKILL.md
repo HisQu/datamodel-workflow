@@ -33,7 +33,10 @@ connector's (`npm run check`) and the converters'. Every one must pass.
 <!-- DMW: builders fixed one failure per full rerun, four times in one package; two background runs hid a failing exit code behind a pipe or a trailing echo (2026-10-28). -->
 To find every failure in one round, run `CHECK_WORKERS=2 just check-leaves`: each of those
 checks once, past any failure, with each one's exit code and a table at the end. Fix them
-all, then run the full recipe once as proof. A background run keeps the real exit code:
+all. A check that passed for this exact tree (HEAD and every file Git would commit) isn't run
+again: `just check-leaves` and `just verify` skip it and say so (`--no-reuse` runs them all),
+so run `just verify` right after a passing `just check-leaves`, not the static checks a third
+time. Both fail a run whose tree changed while it ran. A background run keeps the real exit code:
 redirect to a log (`> log 2>&1`), with no pipe unless `set -o pipefail`, and nothing after
 the command. `UV_NO_SYNC=1` guards the environments a server running from the shared checkout
 uses; a package worktree doesn't need it, and the tool checks sync environments of their own.
