@@ -1045,13 +1045,11 @@ review inbox lists what waits; its old address opens the inbox. A result keeps i
 shows offers "Open its review"; the step's view is the answer form (`AcceptResultStep`, the
 former curation block).
 
-**A project's presentation of a document (F84 K-07, D-07, H-11, D-15, P-07).** Documents
-owns the slot; a project fills it with the Workflow whose `purpose` is `present_documents`,
-found by purpose, never by item ID. Documents frames the newest `page` any version of that
-Workflow made of the document, sandboxed, with its date and Thread, beside the annotations and
-statement rows, which keep their states and review links. The frame tells the page DMW's
-language and colours; a term link opens the term on the Data model beside, at the page's model
-version. RG fills it with "Render the regests": Daniel's viewer at `4afd98e0`, pinned by
+**A project's presentation of a document (F84 K-07, D-15, P-07; F94, PC-2).** Documents shows
+a document's regest itself, from its accepted statements, in DMW's components (F94); it frames
+no page. A project may have a Workflow whose `purpose` is `present_documents`, found by
+purpose, never by item ID: an export of the document as a hosted HTML page, run on request
+("One page per document, on request" below). RG's is "Render the regests": Daniel's viewer at `4afd98e0`, pinned by
 SHA-256 of its LF bytes, its seam extended as `term_link(self, node, content, *args,
 **kwargs)` around the viewer's own (its hover definitions stay), and staged from the
 project's hosted source "Ontology-Development", which the run binds as its `source_version`
