@@ -108,9 +108,7 @@ class VersionLabelService:
                 "Only project content and corpora carry version labels.",
                 details={"collection_id": str(collection_id), "kind": record.kind.value},
             )
-        entry = self._context.version_labels.entry(collection_id)
-        async with entry.lock:
-            index = entry.index
+        async with self._context.version_labels.held(collection_id) as index:
             context = self._context
             known = index.head
 

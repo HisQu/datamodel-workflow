@@ -4,6 +4,7 @@ derived again from Git and the merge decisions alone. Fictional content only."""
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
@@ -36,6 +37,7 @@ from tests.support import admit_any_pins
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
+    from dmw.content.versions.label_history import LabelIndex
 
 CURATOR: Final = UserId.generate()
 
@@ -154,17 +156,37 @@ async def test_labels_start_at_one_and_follow_confirmed_bumps(
     assert rebuilt.whole == index.whole
 
 
-def test_only_the_most_recently_read_collections_keep_their_label_index() -> None:
+async def _read(indexes: VersionLabelIndexes, collection: CollectionId) -> LabelIndex:
+    async with indexes.held(collection) as index:
+        return index
+
+
+@pytest.mark.asyncio
+async def test_only_the_most_recently_read_collections_keep_their_label_index() -> None:
     indexes = VersionLabelIndexes()
     first = CollectionId.generate()
-    kept = indexes.entry(first)
+    kept = await _read(indexes, first)
     for _ in range(MAXIMUM_INDEXED_COLLECTIONS - 1):
-        indexes.entry(CollectionId.generate())
-    assert indexes.entry(first) is kept, "within the bound: the same index and lock"
+        await _read(indexes, CollectionId.generate())
+    assert await _read(indexes, first) is kept, "within the bound: the same index"
 
     for _ in range(MAXIMUM_INDEXED_COLLECTIONS):
-        indexes.entry(CollectionId.generate())
-    assert indexes.entry(first) is not kept, "dropped with its lock; the next read rebuilds it"
+        await _read(indexes, CollectionId.generate())
+    assert await _read(indexes, first) is not kept, "dropped; the next read rebuilds it"
+
+
+@pytest.mark.asyncio
+async def test_a_collection_is_caught_up_by_one_reader_at_a_time_past_the_bound() -> None:
+    """Dropping an index to keep the bound never lets a second catch-up in (BA10-02)."""
+    indexes = VersionLabelIndexes()
+    collection = CollectionId.generate()
+    async with indexes.held(collection):
+        for _ in range(MAXIMUM_INDEXED_COLLECTIONS):
+            await _read(indexes, CollectionId.generate())
+        second = asyncio.create_task(_read(indexes, collection))
+        await asyncio.sleep(0.05)
+        assert not second.done(), "the second reader waits for the first"
+    await asyncio.wait_for(second, 5)
 
 
 @pytest.mark.asyncio

@@ -14,12 +14,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.threads.live.messages import (
     ThreadListedMessage,
     ThreadListMessage,
     ThreadPlacementsChangedMessage,
 )
-from dmw.threads.services.thread_log.locks import KeyedLocks
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
