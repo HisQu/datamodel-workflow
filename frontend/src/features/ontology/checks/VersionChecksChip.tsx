@@ -6,7 +6,7 @@ import { versionCheckSummary } from "./versionCheckSummary";
 
 /**
  * The status of the version the Data model page shows (FR-MODEL-4, design pass section 9):
- * one chip after the version, "Checks: all pass", "2 fail" or "not run", with the model's
+ * one chip after the version, "Checks: all pass", "2 fail", "not run" or "1 not checked", with the model's
  * and the process graph's checks alike. It opens the side panel with the results. The page
  * explains nothing else about checks: the hint does.
  */
@@ -24,7 +24,7 @@ export default function VersionChecksChip({
   const label =
     summary === null
       ? t(state.status === "failed" ? "ontologyViewer.checks.chip.failed" : "ontologyViewer.checks.chip.running")
-      : t(`ontologyViewer.checks.chip.${summary.key}`, { count: summary.failing });
+      : t(`ontologyViewer.checks.chip.${summary.key}`, { count: summary.count });
   return (
     <button
       type="button"

@@ -5,6 +5,7 @@
       "fail_other": "Prüfungen: {{count}} schlagen fehl",
       "failed": "Prüfungen: nicht ladbar",
       "hint": "Schlussfolgern, Konsistenz, Shapes und Kompetenzfragen, auf dieser Version ausgeführt",
+      "notChecked": "Prüfungen: {{count}} nicht geprüft",
       "notRun": "Prüfungen: nicht gelaufen",
       "pass": "Prüfungen: alle bestanden",
       "running": "Prüfungen: laufen…"

@@ -29,12 +29,28 @@ describe("the version's check chip (design pass section 9)", () => {
     expect(versionCheckSummary(checks([result("a", "fail"), result("b", "pass")], [result("c", "fail")]))).toEqual({
       tone: "danger",
       key: "fail",
-      failing: 2,
+      count: 2,
     });
   });
 
-  it("says a check could not run only when none fails, and all pass only when every one passed", () => {
-    expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "cannot_run")])).key).toBe("notRun");
-    expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "pass")])).key).toBe("pass");
+  it("names the most urgent of all four states: a failure, then a check that could not run, then an unchecked question", () => {
+    const all = [result("a", "pass"), result("b", "not_checked"), result("c", "cannot_run"), result("d", "fail")];
+    expect(versionCheckSummary(checks(all, [])).key).toBe("fail");
+    expect(versionCheckSummary(checks(all.slice(0, 3), [])).key).toBe("notRun");
+    expect(versionCheckSummary(checks(all.slice(0, 2), [])).key).toBe("notChecked");
+  });
+
+  it("does not call a question without a query passed: the chip counts it as not checked, as the list does", () => {
+    expect(
+      versionCheckSummary(checks([result("a", "pass"), result("b", "not_checked")], [result("c", "not_checked")])),
+    ).toEqual({ tone: "neutral", key: "notChecked", count: 2 });
+  });
+
+  it("says all pass only when every check passed", () => {
+    expect(versionCheckSummary(checks([result("a", "pass")], [result("b", "pass")]))).toEqual({
+      tone: "success",
+      key: "pass",
+      count: 2,
+    });
   });
 });
