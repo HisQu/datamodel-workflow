@@ -11,8 +11,9 @@ Values are layered, later layers winning:
 
 Any invalid, unknown or missing value stops startup with `ErrorCode.CONFIGURATION_INVALID`,
 naming each offending setting. So does a `DMW_` environment variable that names no setting
-and is not one of `NON_SETTING_ENVIRONMENT_VARIABLES`. Values themselves are never echoed,
-since some are secret.
+and is not one of `NON_SETTING_ENVIRONMENT_VARIABLES`; the connector's own `DMW_CONNECTOR_`
+variables are ignored (`CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX`). Values themselves are never
+echoed, since some are secret.
 """
 
 from __future__ import annotations
@@ -67,6 +68,7 @@ from dmw.kernel.config.data import (
     SuppliedShapesSettings,
 )
 from dmw.kernel.config.loader import (
+    CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX,
     DEFAULTS_FILE_NAME,
     ENVIRONMENT_VARIABLE_NESTED_DELIMITER,
     ENVIRONMENT_VARIABLE_PREFIX,
@@ -107,6 +109,7 @@ from dmw.kernel.config.threads import (
 )
 
 __all__ = [
+    "CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX",
     "DEFAULTS_FILE_NAME",
     "ENVIRONMENT_VARIABLE_NESTED_DELIMITER",
     "ENVIRONMENT_VARIABLE_PREFIX",

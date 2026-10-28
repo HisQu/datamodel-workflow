@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.config import (
+    CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX,
     LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
     TEST_MONGO_URL_ENVIRONMENT_VARIABLE,
+    known_environment_variable_names,
     load_settings,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -41,6 +43,27 @@ def test_unknown_dmw_variable_stops_startup_naming_it_but_not_its_value(
     assert variable.upper() in error.message.upper()
     assert "fictional-value-4417" not in str(error)
     assert "fictional-value-4417" not in str(error.details)
+
+
+def test_the_connectors_variables_are_its_own_and_a_misspelt_server_key_still_stops_startup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The DMW_ namespace has two owners: a shell that runs the connector and the server
+    # passes the connector's variables to the server too, which ignores them.
+    monkeypatch.setenv("DMW_CONNECTOR_DATA_DIRECTORY", "C:/fictional/connector-data")
+    load_settings(local_configuration_file=None)
+
+    monkeypatch.setenv("DMW_SERVER__PROT", "8103")
+    with pytest.raises(DmwError) as raised:
+        load_settings(local_configuration_file=None)
+    assert "DMW_SERVER__PROT" in raised.value.message
+    assert "DMW_CONNECTOR_DATA_DIRECTORY" not in raised.value.message
+    # Nothing the server reads lies in the connector's part of the namespace.
+    assert not {
+        name
+        for name in known_environment_variable_names()
+        if name.startswith(CONNECTOR_ENVIRONMENT_VARIABLE_PREFIX)
+    }
 
 
 def test_known_variables_are_accepted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
