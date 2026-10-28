@@ -1,0 +1,16 @@
+{
+  "expected_violations": [
+    {
+      "focus": "<http://example.invalid/petitions/data/irgendwo-nikolai-chapel>",
+      "rule": "sh:MinCountConstraintComponent"
+    }
+  ],
+  "format": "dmw-few-shot-example/1",
+  "input_text": "Konrad Beispiel cler. can. eccl. Nirg. not. publ.\n1. prov. de benef. capel. s. Nikolai in Irgendwo (3 fl.) vac. p.o. Ottonis Fehlt 9 ian 1414 Reg. Pet. 15 11v.",
+  "item_id": "01a1814f-6c69-7773-8337-853a33d2011d",
+  "name": "A benefice without its diocese (test data that must fail)",
+  "notes": "The demo's built-in surprise as test data: entry V12/0003 never names the chapel's diocese, so its faithful model leaves pet:inDiocese out, and \"a benefice belongs to exactly one diocese\" must report exactly that one violation. If the shape stopped firing, this check would fail.",
+  "output_turtle": "@prefix pd: <http://example.invalid/petitions/data/> .\n@prefix pet: <http://example.invalid/petitions#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\npd:v12-0003-1 a pet:Petition ;\n    pet:petitioner pd:konrad-beispiel ;\n    pet:requests pd:v12-0003-1-provision ;\n    pet:petitionDate \"1414-01-09\"^^xsd:date ;\n    pet:recordedIn pd:reg-pet-15-11v .\n\npd:konrad-beispiel a pet:Person ;\n    pet:hasName \"Konrad Beispiel\" .\n\npd:v12-0003-1-provision a pet:Provision ;\n    pet:concernsBenefice pd:irgendwo-nikolai-chapel ;\n    pet:vacancy pd:v12-0003-1-vacancy .\n\npd:irgendwo-nikolai-chapel a pet:Benefice ;\n    pet:annualValue pd:irgendwo-nikolai-chapel-value .\n\npd:irgendwo-nikolai-chapel-value a pet:MonetaryValue ;\n    pet:amount 3.0 ;\n    pet:currency \"fl.\" .\n\npd:v12-0003-1-vacancy a pet:VacancyByDeath ;\n    pet:previousHolder pd:otto-fehlt .\n\npd:otto-fehlt a pet:Person ;\n    pet:hasName \"Ottonis Fehlt\" .\n\npd:reg-pet-15-11v a pet:SourceReference ;\n    pet:folio \"15 11v\" .\n",
+  "source": null,
+  "tags": ["fictional", "test-data"]
+}

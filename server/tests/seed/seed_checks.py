@@ -1,0 +1,59 @@
+"""A seed's model version, checked as a change set checks it: the content module's own request
+builder over the seed's item files, with the DMW library's model checks, which every project
+pins, on the configured engine."""
+
+from __future__ import annotations
+
+import asyncio
+import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.project.check_requests import (
+    CHECKED_ITEM_KINDS,
+    CheckedItemFile,
+    version_checks,
+)
+from dmw.content.project.item_contents import CheckedGraph
+from dmw.data import build_check_engine
+from dmw.kernel.refs import VersionRef
+from dmw.seeding import read_process_seed
+from tests.content.conftest import settings_for
+
+if TYPE_CHECKING:
+    from dmw.kernel.checks import CheckReport
+
+SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
+
+
+def checked_items(seed: str) -> list[CheckedItemFile]:
+    """The item files of seed folder `seed` that its checks read, each by its stored version."""
+    return [
+        CheckedItemFile(
+            kind=item.file.content.item_kind,
+            item_id=item.file.item_id,
+            reference=str(VersionRef.parse(f"{item.file.item_id}@{item.blob}")),
+            content=item.path.read_bytes(),
+        )
+        for item in read_process_seed(SEEDS / seed).items
+        if item.file.content.item_kind in CHECKED_ITEM_KINDS
+    ]
+
+
+def model_report(seed: str) -> CheckReport:
+    """The model checks of seed folder `seed` with the library's."""
+    library = version_checks(checked_items("library"))
+    request = version_checks(checked_items(seed)).model_request(
+        library_checks=library.graph_checks(CheckedGraph.MODEL)
+    )
+
+    async def run(folder: Path) -> CheckReport:
+        engine = build_check_engine(settings_for(folder).data.checks)
+        engine.start()
+        try:
+            return await engine.run_checks(request)
+        finally:
+            await engine.stop()
+
+    with tempfile.TemporaryDirectory() as folder:
+        return asyncio.run(run(Path(folder)))
