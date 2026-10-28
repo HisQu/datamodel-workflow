@@ -132,3 +132,27 @@ def test_run_removes_its_stack_on_every_exit(
         SEARCH.subprocess, "run", lambda *_a, **_k: subprocess.CompletedProcess([], 0)
     )
     assert SEARCH.main(["run", "--owner", "test", "dmw-verify-x", "true"]) == int(left_over)
+
+
+# Spec: gate-visible-ids review (Sol, 28 Oct): a stack started inside a gate carries the gate
+# run's labels, so the gate's cleanup removes it even when an interrupt ends its launcher at once.
+def test_a_stack_carries_the_labels_its_caller_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    labels: list[dict[str, str]] = []
+
+    def started(_docker: str, _stack: object, given: dict[str, str], _profile: object) -> str:
+        labels.append(given)
+        return "mongodb://127.0.0.1:1"
+
+    monkeypatch.setattr(SEARCH, "start_disposable", started)
+    monkeypatch.setattr(SEARCH, "_removed", lambda _stack: 0)
+    monkeypatch.setattr(
+        SEARCH.subprocess, "run", lambda *_a, **_k: subprocess.CompletedProcess([], 0)
+    )
+    arguments = ["run", "--owner", "visible-ids", "--label", "dmw.gate-run=dmw-gate-0000abcd"]
+
+    assert (
+        SEARCH.main([*arguments, "--label", "dmw.gate-started=1", "dmw-visible-ids-x", "true"]) == 0
+    )
+    assert labels == [
+        {"dmw.gate-run": "dmw-gate-0000abcd", "dmw.gate-started": "1", "dmw.owner": "visible-ids"}
+    ]

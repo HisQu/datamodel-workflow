@@ -20,6 +20,7 @@ import { namesText, reasonText } from "../../stepPlans/planText";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
+import RunsOnCard from "../../llmChoice/RunsOnCard";
 import EntryQuestion from "./EntryQuestion";
 import { withDraft, type LabelledStepState } from "./stepFocus";
 import { stepInputs } from "./stepInputs";
@@ -160,6 +161,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
             <>
+              <RunsOnCard plan={plan} />
               {inputs.entry === null ? null : (
                 <ul className="grid gap-2">
                   <EntryQuestion input={inputs.entry} />

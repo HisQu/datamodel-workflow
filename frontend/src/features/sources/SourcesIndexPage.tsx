@@ -8,6 +8,7 @@ import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
 import { useImportPreparation } from "./import/useImportPreparation";
 import AppButton from "../../ui/buttons/AppButton";
+import ConnectorSetupButton from "../connectors/setup/ConnectorSetupButton";
 
 /**
  * `/documents` with no document open: says what to do next (UX-3) and lists the connected
@@ -61,6 +62,8 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
     <div className="max-w-2xl space-y-4 p-4">
       <h2 className="app-title text-xl font-bold">{t("sections.sources")}</h2>
       {nextStep}
+      {/* The way to connect this PC, where a first visit lands, until one of theirs is connected (TR-A1-05). */}
+      <ConnectorSetupButton inline />
       {projects.selectedProjectId === null ? null : (
         <SourceConnections key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayUpdate={mayImport}
           corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />

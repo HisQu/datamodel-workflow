@@ -8,7 +8,8 @@
   "connect": {
     "download": "Download and install the DMW Connector",
     "enterCode": "Enter the code it shows",
-    "open": "Open it"
+    "open": "Open it",
+    "useCommand": "Use a command instead"
   },
   "device": {
     "keyFingerprint": "Key fingerprint",
@@ -18,11 +19,13 @@
   },
   "download": {
     "button": "Download DMW Connector {{version}} for {{system}} ({{size}} MB)",
-    "connect": "Connect this PC",
+    "connect": "Open DMW Connector",
     "linuxNote": "After downloading, allow the file to run as a program.",
     "macNote": "Not signed by Apple: macOS blocks it the first time. Open System Settings › Privacy & Security and choose Open Anyway.",
-    "none": "Ask your administrator for the DMW Connector.",
-    "noneForSystem": "There is no installer for this system yet. Use the command below in a terminal.",
+    "none": "This server offers no installer yet.",
+    "noneAdministrator": "Publish a connector release in its release folder (threads.connector_hub.release_folder).",
+    "noneForSystem": "There is no installer for this system yet. Use a command instead, below.",
+    "noneMember": "Ask your administrator to publish one.",
     "nothingOpened": "Nothing opened? Install the DMW Connector first, then try again.",
     "otherSystems": "Other systems:",
     "windowsNote": "Not signed yet: Windows says “Windows protected your PC”. Choose More info, then Run anyway. It installs for you alone, without administrator rights."
@@ -30,7 +33,7 @@
   "explanation": {
     "keysStay": "Logins and API keys stay on that PC. They never reach the DMW server in readable form.",
     "limits": "What an agent may do on the PC, such as reading folders or running programs, is set in the connector's configuration on that PC.",
-    "revoke": "You can revoke a connector at any time under Profile → Connectors. It can then no longer connect.",
+    "revoke": "You can revoke a connector at any time under Profile → Connect this PC. It can then no longer connect.",
     "runsAgents": "A connector is a small program on a PC. Once it is paired with your account, DMW sends it work from Threads, and it runs AI agents on that PC.",
     "title": "What a connector does",
     "usesSubscriptions": "It works with the agent logins, subscriptions and API keys of the person who set it up on that PC, so any usage and cost falls on those."
@@ -43,7 +46,7 @@
     "intro": "Your PC runs the agents of your Threads, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
     "neverSeen": "Not connected yet",
-    "noPc": "This PC is not connected",
+    "noPc": "No PC is connected to your account yet.",
     "online": "Connected",
     "pairedAt": "Paired",
     "revoke": "Revoke",
@@ -53,7 +56,7 @@
     "revoking": "Revoking…",
     "startOn": "Start the DMW Connector on {{pc}}.",
     "thisPc": "This PC",
-    "title": "Connectors",
+    "title": "Connect this PC",
     "yourPcs": "Your PCs"
   },
   "models": {
@@ -184,7 +187,7 @@
     "agents": {"needOne": "You need at least one agent or API key that is ready."},
     "button": {
       "cloudNeedsPermission": "Without a connector on your PC, cloud LLMs run only on the server's API keys, and only for the groups a project names in its settings. Ask a project administrator to add you, or connect your PC.",
-      "label": "Connect your PC",
+      "label": "Connect this PC",
       "nothingRunsTitle": "Nothing of yours is connected"
     },
     "check": "Check again",

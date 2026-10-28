@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { usePaneQuery, usePaneRedirect } from "../../../shell/workspace";
+import { usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
@@ -172,7 +172,10 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
     [setContextOpen],
   );
 
+  // Only the tab worked in answers the keys; a review in another tab waits (F90).
+  const { isActive } = useWorkspace();
   useEffect(() => {
+    if (!isActive) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const action = reviewKeyAction(event);
       if (action === null || row === undefined) {
@@ -248,7 +251,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing]);
+  }, [isActive, row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen, helpOpen, editing]);
 
   const subject = loaded?.reviewSubject ?? null;
   const waitingStep = loaded === null ? null : waitingReviewStep(loaded);

@@ -4,8 +4,10 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
-    // Vitest's default cache sits at the workspace root Vite finds, a folder above the checkout that every checkout shares.
-    fsModuleCachePath: "node_modules/.vitest-cache",
+    // No persistent module cache, as in the web app (frontend/vite.config.ts): it saved 5 s of
+    // 221 warm and cost 19 s cold (28 Oct, full suite at 2 workers), and its key misses files an
+    // import.meta.glob would find.
+    fsModuleCache: false,
     // The worker budget for local checks (CHECK_WORKERS, justfile); unset, Vitest takes every CPU.
     ...(process.env["CHECK_WORKERS"]
       ? { maxWorkers: process.env["CHECK_WORKERS"] }

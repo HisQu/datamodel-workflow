@@ -53,17 +53,12 @@
   },
   "pages": {
     "account": "Account",
-    "connectors": "Connectors",
+    "connectors": "Connect this PC",
     "label": "Profile pages",
     "memories": "My memories"
   },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
   "preferences": {"title": "Personal preferences"},
-  "sidebarLayout": {
-    "activePane": "Only the page you work in",
-    "eachPane": "On each page",
-    "legend": "Sidebars in split view"
-  },
   "signUpEmails": {
     "hint": "An email for each new sign-up, when this installation sends email.",
     "label": "Emails about sign-ups",

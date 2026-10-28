@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
-import { setSidebarLayout, SIDEBAR_LAYOUTS, useSidebarLayout } from "../../../shell/workspace";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
 import OptionCard from "../../../ui/forms/OptionCard";
 import { setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from "../../threads/preferences/toolCallDisplay";
@@ -13,13 +12,12 @@ const HELP_OPENINGS = ["newTab", "samePage"] as const;
 
 /**
  * Personal preferences (F14, option A, PM-8) as short option cards, all alike (F71): language
- * and theme, then the view defaults. Sidebars and tool calls are kept in this browser; the
+ * and theme, then the view defaults. Tool calls are kept in this browser; the
  * rest with the account (accounts.md, each user's view settings). The density here is only
  * the default for a Workflow view not yet set (F76).
  */
 export default function PersonalPreferences() {
   const { t } = useTranslation();
-  const sidebarLayout = useSidebarLayout();
   const toolCallDisplay = useToolCallDisplay();
   const { preferences, saving, status, error } = useUserPreferences();
   const busy = saving || status === "loading";
@@ -30,12 +28,6 @@ export default function PersonalPreferences() {
       <div className="app-option-cards app-option-cards-grid mt-3">
         {/* Its two cards join this grid. */}
         <LanguageThemeControls className="contents" />
-        <OptionCard
-          label={t("profile.sidebarLayout.legend")}
-          value={sidebarLayout}
-          options={SIDEBAR_LAYOUTS.map((layout) => ({ value: layout, label: t(`profile.sidebarLayout.${layout}`) }))}
-          onChange={setSidebarLayout}
-        />
         <OptionCard
           label={t("profile.threadView.toolCalls")}
           value={toolCallDisplay}

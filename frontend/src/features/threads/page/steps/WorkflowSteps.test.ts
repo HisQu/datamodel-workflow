@@ -2,8 +2,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import type { StepProgressState, ThreadOverview } from "../../../../api/threads/threadDecoders";
+import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import type { StepFocusView } from "../currentStep/useStepFocus";

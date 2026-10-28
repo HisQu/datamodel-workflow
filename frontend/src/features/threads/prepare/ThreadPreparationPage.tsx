@@ -42,11 +42,11 @@ export default function ThreadPreparationPage() {
     workspace.open(appPaths.thread(threadId));
   };
   const close = () => {
-    // Beside its context, closing the pane shows the context alone; otherwise go back to it.
-    if (workspace.pane === "side") {
-      workspace.split.close();
+    // Opened beside its context, closing the tab shows the context alone; otherwise go back to it.
+    if (intent.returnTo !== null) {
+      workspace.close();
     } else {
-      workspace.open(intent.returnTo ?? appPaths.threads());
+      workspace.open(appPaths.threads());
     }
   };
 
