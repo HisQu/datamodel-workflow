@@ -1,0 +1,227 @@
+"""Spec: V14, ADR-0037 D8 and Johannes's decision of 28 Oct, evening ("a draft PR on
+HisQu/hisqu.github.io"): a confirmed release is written as DMW's GitHub App, with an
+installation token for exactly the one repository and only contents and pull requests write,
+to a new branch with one commit, and opened as a draft pull request. Nothing is merged, no
+existing branch is moved, and running the write again finds the same pull request. GitHub is
+an in-memory fake here; all names are fictional."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from pydantic import SecretStr
+
+from dmw.accounts import FileToWrite, GitHubRepositoryWriter, PullRequestDraft
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.provider_http import ProviderResponse
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
+API: Final = "https://api.github.invalid"
+REPOSITORY: Final = "fictional-org/site"
+APP_JWT: Final = "app-jwt-fictional"
+TOKEN: Final = "installation-token-fictional"  # noqa: S105 - fictional
+BASE_COMMIT: Final = "b" * 40
+BASE_TREE: Final = "t" * 40
+
+
+@dataclass(frozen=True, slots=True)
+class _Body:
+    """A request's JSON body, read as the fake needs it."""
+
+    value: dict[str, JsonValue]
+
+    def text(self, key: str) -> str:
+        found = self.value[key]
+        assert isinstance(found, str)
+        return found
+
+    def objects(self, key: str) -> list[_Body]:
+        found = self.value[key]
+        assert isinstance(found, list)
+        return [_Body(entry) for entry in found if isinstance(entry, dict)]
+
+
+def _body(raw: bytes | None) -> _Body:
+    parsed: JsonValue = json.loads(raw) if raw else {}
+    assert isinstance(parsed, dict)
+    return _Body(parsed)
+
+
+@dataclass
+class FakeGitHub:
+    """The REST endpoints the writer uses, with GitHub's answers."""
+
+    installed: bool = True
+    grants_write: bool = True
+    refs: dict[str, str] = field(default_factory=lambda: {"main": BASE_COMMIT})
+    commits: dict[str, str] = field(default_factory=lambda: {BASE_COMMIT: BASE_TREE})
+    blobs: dict[str, bytes] = field(default_factory=dict)
+    trees: dict[str, dict[str, str]] = field(default_factory=dict)
+    pulls: list[dict[str, JsonValue]] = field(default_factory=list)
+    token_requests: list[dict[str, JsonValue]] = field(default_factory=list)
+    calls: list[tuple[str, str, str]] = field(default_factory=list)
+
+    async def send(  # noqa: PLR0911 - one fake endpoint per branch
+        self, method: str, url: str, *, headers: Mapping[str, str], body: bytes | None = None
+    ) -> ProviderResponse:
+        path = url.removeprefix(API)
+        bearer = headers["Authorization"].removeprefix("Bearer ")
+        self.calls.append((method, path.split("?")[0], bearer))
+        sent = _body(body)
+        repo = f"/repos/{REPOSITORY}"
+        if path == f"{repo}/installation":
+            return _answer(200, {"id": 7001}) if self.installed else _answer(404, {})
+        if path == "/app/installations/7001/access_tokens":
+            self.token_requests.append(sent.value)
+            return _answer(201, {"token": TOKEN}) if self.grants_write else _answer(422, {})
+        if bearer != TOKEN:
+            return _answer(401, {})
+        if method == "DELETE" and path == "/installation/token":
+            return _answer(204, {})
+        if path.startswith(f"{repo}/pulls?"):
+            head = path.split("head=", 1)[1].split(":", 1)[1].replace("%2F", "/")
+            return _answer(200, [pull for pull in self.pulls if pull["branch"] == head])
+        if path.startswith(f"{repo}/git/ref/heads/"):
+            sha = self.refs.get(path.removeprefix(f"{repo}/git/ref/heads/"))
+            return _answer(200, {"object": {"sha": sha}}) if sha else _answer(404, {})
+        if path.startswith(f"{repo}/git/commits/"):
+            sha = path.removeprefix(f"{repo}/git/commits/")
+            return _answer(200, {"sha": sha, "tree": {"sha": self.commits[sha]}})
+        if path == f"{repo}/git/blobs":
+            content = base64.b64decode(sent.text("content"))
+            sha = _object_name(content)
+            self.blobs[sha] = content
+            return _answer(201, {"sha": sha})
+        if path == f"{repo}/git/trees":
+            entries = {entry.text("path"): entry.text("sha") for entry in sent.objects("tree")}
+            sha = _object_name(
+                compact_json_text([sent.text("base_tree"), sorted(entries.items())]).encode()
+            )
+            self.trees[sha] = entries
+            return _answer(201, {"sha": sha})
+        if path == f"{repo}/git/commits":
+            sha = _object_name(compact_json_text(sent.value, sort_keys=True).encode())
+            self.commits[sha] = sent.text("tree")
+            return _answer(201, {"sha": sha})
+        if path == f"{repo}/git/refs":
+            self.refs[sent.text("ref").removeprefix("refs/heads/")] = sent.text("sha")
+            return _answer(201, {"ref": sent.text("ref")})
+        if method == "POST" and path == f"{repo}/pulls":
+            number = len(self.pulls) + 1
+            self.pulls.append(
+                {
+                    "number": number,
+                    "html_url": f"https://github.invalid/{REPOSITORY}/pull/{number}",
+                    "head": {"sha": self.refs[sent.text("head")]},
+                    "branch": sent.text("head"),
+                    "draft": sent.value["draft"],
+                    "base": sent.text("base"),
+                }
+            )
+            return _answer(201, self.pulls[-1])
+        return _answer(404, {})
+
+
+def _object_name(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()[:40]
+
+
+def _answer(status: int, value: object) -> ProviderResponse:
+    return ProviderResponse(status=status, body=compact_json_text(value).encode())
+
+
+def _writer(github: FakeGitHub) -> GitHubRepositoryWriter:
+    return GitHubRepositoryWriter(
+        api_url=API,
+        http=github,
+        app_jwt=lambda: SecretStr(APP_JWT),
+    )
+
+
+def _draft(content: bytes = b"@prefix ex: <https://example.invalid/> .\n") -> PullRequestDraft:
+    return PullRequestDraft(
+        repository=REPOSITORY,
+        base_branch="main",
+        branch="dmw-release/onto-2.1.0",
+        files=(
+            FileToWrite("public/onto.ttl", content),
+            FileToWrite("public/onto/index.html", b"<html/>"),
+        ),
+        commit_message="Release Fictional ontology 2.1.0",
+        title="Release Fictional ontology 2.1.0",
+        body="Made by DMW.",
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_release_is_one_commit_on_a_new_branch_and_a_draft_pull_request() -> None:
+    github = FakeGitHub()
+
+    opened = await _writer(github).open_draft_pull_request(_draft())
+
+    assert github.token_requests == [
+        {"repositories": ["site"], "permissions": {"contents": "write", "pull_requests": "write"}}
+    ]
+    assert opened.number == 1
+    assert not opened.already_open
+    assert github.pulls[0]["draft"] is True
+    assert github.pulls[0]["base"] == "main"
+    assert github.refs["main"] == BASE_COMMIT, "the base branch never moves"
+    tree = github.trees[github.commits[github.refs["dmw-release/onto-2.1.0"]]]
+    assert {path: github.blobs[sha] for path, sha in tree.items()} == {
+        "public/onto.ttl": b"@prefix ex: <https://example.invalid/> .\n",
+        "public/onto/index.html": b"<html/>",
+    }
+    assert ("DELETE", "/installation/token", TOKEN) in github.calls
+
+
+@pytest.mark.asyncio
+async def test_running_the_write_again_finds_the_same_pull_request() -> None:
+    github = FakeGitHub()
+    first = await _writer(github).open_draft_pull_request(_draft())
+
+    again = await _writer(github).open_draft_pull_request(_draft())
+
+    assert again.number == first.number
+    assert again.already_open
+    assert len(github.pulls) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_branch_that_holds_other_files_is_never_moved() -> None:
+    github = FakeGitHub()
+    await _writer(github).open_draft_pull_request(_draft())
+    github.pulls.clear()
+    branch_head = github.refs["dmw-release/onto-2.1.0"]
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(_draft(b"something else\n"))
+
+    assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
+    assert github.refs["dmw-release/onto-2.1.0"] == branch_head
+    assert not github.pulls
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "github",
+    [FakeGitHub(installed=False), FakeGitHub(grants_write=False)],
+    ids=["not installed", "no write permission"],
+)
+async def test_without_the_apps_write_access_nothing_is_written(github: FakeGitHub) -> None:
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(_draft())
+
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert not github.blobs
+    assert not github.pulls

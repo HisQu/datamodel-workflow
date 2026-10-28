@@ -57,6 +57,8 @@ _GERMAN_STATUSES: Final = {
     "scrapped": "verworfen",
     "published": "veröffentlicht",
     "skipped": "übersprungen",
+    "dry run": "Probelauf",
+    "draft opened": "Entwurf eröffnet",
 }
 
 

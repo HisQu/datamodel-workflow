@@ -301,7 +301,26 @@ def overall_status(statuses: Iterable[CheckStatus]) -> CheckStatus:
     return CheckStatus.NOT_CHECKED if present else CheckStatus.PASSED
 
 
+@dataclass(frozen=True, slots=True)
+class MaterialisedGraph:
+    """A graph with its closure written in as ordinary triples: an ontology release's full
+    artefact (V14, after ODK's `full`)."""
+
+    turtle: bytes
+    engine: str
+    """The engine, its reasoning profile and library versions, as a report's `engine`."""
+    asserted_triple_count: int
+    inferred_triple_count: int
+    """Triples after closure, the asserted ones included."""
+
+
 class CheckEngine(Protocol):
     """Runs checks. Content problems are results; only a malformed request raises."""
 
     async def run_checks(self, request: CheckRequest) -> CheckReport: ...
+
+    async def materialise(self, source: RdfGraphSource) -> MaterialisedGraph:
+        """`source` with the closure the checks reason on, bookkeeping triples left out as
+        the checks leave them out; `CheckCannotRun`'s reasons as `DmwError` if it can't be
+        built."""
+        ...

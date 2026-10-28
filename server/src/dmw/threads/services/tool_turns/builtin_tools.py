@@ -8,13 +8,16 @@ records the result like a connector's if it still holds the claim.
 
 `builtin:run_checks@1` checks the head of the change set its input names with module B's
 check run (SHACL shapes, competency questions, consistency and unsatisfiable classes,
-through D's check contract), and outputs the report as a `check_report`.
+through D's check contract), and outputs the report as a `check_report`. Without a change
+set it checks the merged model version the Thread is bound to, as a release's gate (V14).
 
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
 `builtin:release_dataset@1` and `builtin:export_release@1` release, and publish, what a
 person confirmed in the review step of "Release the knowledge data" (`ReleaseEffects`).
+`builtin:publish_ontology_release@1` publishes the ontology module release a person
+confirmed in "Release an ontology module" (`OntologyReleaseEffects`).
 
 `builtin:select_ontology_slice@1` asks module B for the ontology slice of an entry (content
 D-19); it reads only, so it is run again after a stop.
@@ -39,6 +42,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.process import BuiltinToolRef, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import (
@@ -54,6 +58,9 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
+from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
+    ONTOLOGY_RELEASE_TOOLS,
+)
 from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import SELECT_ONTOLOGY_SLICE
 from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOOLS
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
@@ -63,6 +70,7 @@ from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
+from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
 from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
 from dmw.threads.services.tool_turns.tool_turn_results import (
@@ -79,12 +87,13 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.project import CheckRun
+    from dmw.content.public.services import VersionChecks
     from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import ThreadId
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ChangeSetCuration, ReleasePermission
+    from dmw.threads.ports import ChangeSetCuration, ReleasePermission, ReleasePublisher
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
@@ -93,7 +102,7 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 
 _RECONCILED_BY_OWNER: Final = frozenset(
-    {RUN_CHECKS, MERGE_CHANGE_SET, SELECT_ONTOLOGY_SLICE, *RELEASE_TOOLS}
+    {RUN_CHECKS, MERGE_CHANGE_SET, SELECT_ONTOLOGY_SLICE, *RELEASE_TOOLS, *ONTOLOGY_RELEASE_TOOLS}
 )
 """Built-in tools safe to run again after a stop: their owner reconciles the effect."""
 
@@ -107,6 +116,7 @@ class BuiltinToolRunner:
         "_memory_cleanup",
         "_merges",
         "_now",
+        "_ontology_releases",
         "_releases",
         "_results",
         "_server_version",
@@ -125,6 +135,7 @@ class BuiltinToolRunner:
         claims: BuiltinTurnClaims,
         releases: KnowledgeReleases | None,
         release_permission: ReleasePermission | None,
+        release_publisher: ReleasePublisher | None,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
@@ -132,6 +143,9 @@ class BuiltinToolRunner:
         self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
         self._releases = ReleaseEffects(storage, log, releases, release_permission)
+        self._ontology_releases = OntologyReleaseEffects(
+            storage, log, content, release_permission, release_publisher
+        )
         self._storage = storage
         self._content = content
         self._results = results
@@ -279,7 +293,7 @@ class BuiltinToolRunner:
             ),
         )
 
-    async def _outputs(
+    async def _outputs(  # noqa: PLR0911 - one return per built-in tool family
         self, claim: BuiltinTurnClaim, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
         turn = claim.turn
@@ -297,6 +311,8 @@ class BuiltinToolRunner:
             return await self._merges.run(claim, request)
         if tool in RELEASE_TOOLS:
             return await self._releases.run(tool, claim.turn, request)
+        if tool in ONTOLOGY_RELEASE_TOOLS:
+            return await self._ontology_releases.run(claim.turn, request)
         if tool == SELECT_ONTOLOGY_SLICE:
             return await ontology_slice_outputs(self._content, request)
         if tool != RUN_CHECKS:
@@ -305,20 +321,29 @@ class BuiltinToolRunner:
                 "This server has no such built-in tool.",
                 details={"tool": request.run.tool},
             )
+        return await self._check_outputs(request)
+
+    async def _check_outputs(self, request: ToolTurnRequestedPayload) -> dict[str, ToolValue]:
+        """`run_checks`: a change set's head, or without one the bound model version."""
         checked = request.run.inputs.get(CHECKED_CHANGE_SET_INPUT)
-        change_set_id = (
-            checked.value.get("change_set_id")
-            if checked is not None and isinstance(checked.value, dict)
-            else None
-        )
-        if not isinstance(change_set_id, str):
-            raise DmwError(
-                ErrorCode.OUTPUT_INVALID,
-                "run_checks needs the change set to check.",
-                details={"input": CHECKED_CHANGE_SET_INPUT},
+        if checked is None:
+            version = CollectionVersionRef.parse(request.versions_used.content_version)
+            checks = await self._content.project_change_sets.model_version_checks(version)
+            report = version_check_report_value(version, checks)
+        else:
+            change_set_id = (
+                checked.value.get("change_set_id") if isinstance(checked.value, dict) else None
             )
-        run = await self._content.project_change_sets.run_checks(ChangeSetId.parse(change_set_id))
-        report = check_report_value(run)
+            if not isinstance(change_set_id, str):
+                raise DmwError(
+                    ErrorCode.OUTPUT_INVALID,
+                    "run_checks reads a change set from its input.",
+                    details={"input": CHECKED_CHANGE_SET_INPUT},
+                )
+            run = await self._content.project_change_sets.run_checks(
+                ChangeSetId.parse(change_set_id)
+            )
+            report = check_report_value(run)
         return {
             CHECK_REPORT_OUTPUT: ToolValue(
                 kind=ValueKind.CHECK_REPORT, value=report, digest=tool_value_digest(report)
@@ -351,6 +376,21 @@ def check_report_value(run: CheckRun) -> JsonValue:
     if run.process_report is not None:
         value["process_results"] = [_result_value(result) for result in run.process_report.results]
     return value
+
+
+def version_check_report_value(version: CollectionVersionRef, checks: VersionChecks) -> JsonValue:
+    """The checks of a merged model version as a `check_report` value: the model's results,
+    which decide the status, and the process graph's beside them."""
+    model = checks.model
+    return {
+        "status": model.status.value,
+        "version": str(version),
+        "engine": model.engine,
+        "asserted_triple_count": model.asserted_triple_count,
+        "inferred_triple_count": model.inferred_triple_count,
+        "results": [_result_value(result) for result in model.results],
+        "process_results": [_result_value(result) for result in checks.process.results],
+    }
 
 
 def _result_value(result: CheckResult) -> JsonValue:

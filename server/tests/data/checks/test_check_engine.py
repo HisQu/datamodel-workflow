@@ -430,3 +430,31 @@ async def test_graph_that_does_not_parse_makes_every_check_cannot_run_naming_it(
 
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
     assert "broken-module" in result.summary
+
+
+async def test_the_full_artefact_holds_the_closure_as_ordinary_triples() -> None:
+    """V14: an ontology release's full artefact is its asserted triples with the OWL 2 RL
+    closure the checks reason on, without the triples that hold for everything."""
+    engine = EmbeddedCheckEngine(
+        LIMITS,
+        shacl_engine=ENGINE_UNDER_TEST.engine,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
+    )
+    engine.start()
+    try:
+        full = await engine.materialise(
+            RdfGraphSource(
+                name="core and examples", turtle=(CORE_TURTLE + EXAMPLES_TURTLE).encode()
+            )
+        )
+    finally:
+        await engine.stop()
+
+    turtle = full.turtle.decode()
+    assert full.inferred_triple_count > full.asserted_triple_count
+    assert "@prefix ex: <http://example.invalid/fictional#>" in turtle
+    gerold = turtle[turtle.index("ex:gerold a ") :].split(" .\n", 1)[0]
+    assert "ex:Person" in gerold
+    assert "owl:Thing" not in turtle
+    assert "reasonable" in full.engine

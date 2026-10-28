@@ -1,0 +1,25 @@
+{
+  "content": {
+    "base_branch": "master",
+    "branch": "dmw-release/process-{version}",
+    "dry_run": true,
+    "files": {
+      "base": ["public/dmw/process-base.ttl", "public/dmw/process/{version}-base.ttl"],
+      "documentation": ["public/dmw/process/index.html", "public/dmw/process/{version}.html"],
+      "full": ["public/dmw/process-full.ttl", "public/dmw/process/{version}-full.ttl"],
+      "main": ["public/dmw/process.ttl", "public/dmw/process/{version}.ttl"],
+      "question_page": ["public/dmw/process/{version}-cqs.html"],
+      "questions": ["public/dmw/process/{version}-cqs.json"],
+      "report": ["public/dmw/process/{version}-report.md"],
+      "shapes": ["public/dmw/process/{version}-shapes.ttl"]
+    },
+    "repository": "HisQu/hisqu.github.io"
+  },
+  "derived_from": [],
+  "description": "Where a release of the DMW process ontology goes: a draft pull request on HisQu/hisqu.github.io, in the layout of its pull request #23.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a1838a-3cdc-78ca-b16a-a4ece306571d",
+  "media_type": "application/json",
+  "name": "DMW process ontology publication",
+  "schema": "dmw-ontology-publication/1"
+}

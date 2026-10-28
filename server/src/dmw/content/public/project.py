@@ -36,6 +36,15 @@ from dmw.content.ontology.term_details import (
     TermRestriction,
     TermStatement,
 )
+from dmw.content.ontology_releases.release_documents import ReleaseRecord
+from dmw.content.ontology_releases.release_files import (
+    PUBLICATION_TARGET_ROLE,
+    PUBLICATION_TARGET_SCHEMA,
+    PublicationTarget,
+    ReleaseArtefact,
+    ReleaseFile,
+)
+from dmw.content.ontology_releases.release_header import ReleaseHeader
 from dmw.content.project.edit_operations import (
     CreateItem,
     ItemEdit,
@@ -64,11 +73,14 @@ from dmw.content.project.item_kinds import (
 )
 from dmw.content.rdf.terms import BlankNode, RdfTriple
 from dmw.content.rdf.terms import Literal as RdfLiteral
+from dmw.content.services.project.ontology_releases import PreparedRelease
 
 __all__ = [
     "CURATABLE_ITEM_KINDS",
     "ITEM_KIND_LAYOUTS",
     "ITEM_NAME_MAXIMUM_LENGTH",
+    "PUBLICATION_TARGET_ROLE",
+    "PUBLICATION_TARGET_SCHEMA",
     "AnnotationEvidence",
     "AtLeastOneSolutionExpectedResult",
     "BlankNode",
@@ -98,15 +110,21 @@ __all__ = [
     "OntologyModuleContent",
     "OntologyTerm",
     "PatchRdfItem",
+    "PreparedRelease",
     "ProcessItemVersion",
     "ProjectItemEntry",
     "ProjectItemKind",
     "ProjectItemListing",
     "ProjectItemVersion",
+    "PublicationTarget",
     "RdfItemVersion",
     "RdfLiteral",
     "RdfTriple",
     "Relation",
+    "ReleaseArtefact",
+    "ReleaseFile",
+    "ReleaseHeader",
+    "ReleaseRecord",
     "RemoveItem",
     "ReplaceItem",
     "RestrictionAxiom",

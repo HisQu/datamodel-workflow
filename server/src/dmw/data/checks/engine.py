@@ -42,7 +42,9 @@ from dmw.kernel.checks import (
     CannotRunReason,
     CheckKind,
     CheckReport,
+    MaterialisedGraph,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -51,7 +53,7 @@ if TYPE_CHECKING:
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_workers import NativeThreadsState
-    from dmw.kernel.checks import CheckRequest, CheckResult, ReasoningProfile
+    from dmw.kernel.checks import CheckRequest, CheckResult, RdfGraphSource, ReasoningProfile
     from dmw.kernel.config import ShaclEngineName
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/2"
@@ -158,6 +160,34 @@ class EmbeddedCheckEngine:
                 inferred_triple_count=graphs.closure_triple_count,
                 results=results,
             )
+
+    async def materialise(self, source: RdfGraphSource) -> MaterialisedGraph:
+        """`NativeComponentUnavailableError` unless the engine is running."""
+        return await self._threads.run(partial(self._materialise_on_engine_thread, source))
+
+    def _materialise_on_engine_thread(self, source: RdfGraphSource) -> MaterialisedGraph:
+        budget = RunBudget(
+            deadline=self._clock() + self._limits.maximum_run_seconds,
+            clock=self._clock,
+            maximum_run_seconds=self._limits.maximum_run_seconds,
+        )
+        try:
+            with CheckGraphs((source,), self._limits, budget) as graphs:
+                turtle = graphs.closure_turtle()
+                return MaterialisedGraph(
+                    turtle=turtle,
+                    engine=self.description,
+                    asserted_triple_count=len(graphs.asserted),
+                    inferred_triple_count=graphs.closure_triple_count or 0,
+                )
+        except CheckCannotRun as failure:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED
+                if failure.reason is not CannotRunReason.INVALID_INPUT
+                else ErrorCode.INVALID_VALUE,
+                failure.message,
+                details={"reason": failure.reason.value, "graph": source.name},
+            ) from None
 
     def _too_many(self, requested: int) -> CheckResult:
         """One compact result, never a partial run: none of the requested checks ran."""

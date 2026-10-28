@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.accounts.external_connections.credentials import ConnectionCredentials
 from dmw.accounts.external_connections.github import build_github_provider
-from dmw.accounts.external_connections.github.adapter import locate_repository
+from dmw.accounts.external_connections.github.adapter import GitHubAppProvider, locate_repository
 from dmw.accounts.external_connections.leases import RepositoryLeases
 from dmw.accounts.external_connections.model import ProviderOff
 from dmw.accounts.external_connections.service import ExternalConnectionService, ProviderSlot
@@ -20,6 +20,7 @@ from dmw.accounts.external_connections.service import ExternalConnectionService,
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.accounts.external_connections.github.repository_writes import GitHubRepositoryWriter
     from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock
@@ -36,6 +37,9 @@ class ExternalConnections:
     """What a person does with their own connections."""
     leases: RepositoryLeases
     """What a mirror asks before and after it fetches a bound repository."""
+    repository_writer: GitHubRepositoryWriter | None
+    """Writes a release's files as DMW's GitHub App (ADR-0037 D8); `None` while the GitHub
+    connection is off."""
 
 
 def build_external_connections(  # noqa: PLR0913 - collaborators by keyword
@@ -54,6 +58,7 @@ def build_external_connections(  # noqa: PLR0913 - collaborators by keyword
         None if vault is None else ConnectionCredentials(records=records, vault=vault, clock=clock)
     )
     origin = public_origin.rstrip("/")
+    github = slots["github"].provider
     return ExternalConnections(
         service=ExternalConnectionService(
             slots=slots,
@@ -66,6 +71,9 @@ def build_external_connections(  # noqa: PLR0913 - collaborators by keyword
         ),
         leases=RepositoryLeases(
             slots=slots, records=records, credentials=credentials, access=access, users=users
+        ),
+        repository_writer=(
+            github.repository_writer() if isinstance(github, GitHubAppProvider) else None
         ),
     )
 

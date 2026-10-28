@@ -93,6 +93,7 @@ if TYPE_CHECKING:
         ParticipantDirectory,
         PersonStepAudience,
         ReleasePermission,
+        ReleasePublisher,
         ResultCuration,
         SessionTokens,
         ToolUploadTokens,
@@ -125,6 +126,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
     release_permission: ReleasePermission | None = None,
+    release_publisher: ReleasePublisher | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
@@ -215,6 +217,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         ),
         releases=releases,
         release_permission=release_permission,
+        release_publisher=release_publisher,
         server_version=server_version,
         now=now,
     )

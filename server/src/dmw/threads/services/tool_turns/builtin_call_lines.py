@@ -5,6 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.domain.call_lines import CallLine, fill_call_line
+from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
+    ontology_publication_status,
+)
 from dmw.threads.preparation.step_catalogue.release_catalogue import publication_status
 
 if TYPE_CHECKING:
@@ -55,11 +58,21 @@ BUILTIN_CALL_LINES: Final = {
         en="ResearchSpace → {status:status}",
         de="ResearchSpace → {status:status}",
     ),
+    "builtin:publish_ontology_release@1": CallLine(
+        en="Ontology release → {status:status}",
+        de="Ontologie-Veröffentlichung → {status:status}",
+    ),
     "builtin:assemble_vita_abox@1": CallLine(
         en="Assembled vita ABox → {status:status}",
         de="Vita-ABox zusammengestellt → {status:status}",
     ),
 }
+
+_PUBLICATION_STATUSES: Final = {
+    "builtin:export_release@1": publication_status,
+    "builtin:publish_ontology_release@1": ontology_publication_status,
+}
+"""The publishing tools, whose text output says how the publication went."""
 
 
 def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLine | None:
@@ -71,10 +84,10 @@ def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLi
         report = outputs.get("report")
         if report is not None and isinstance(report.value, dict):
             values = report.value
-    elif tool == "builtin:export_release@1":
+    elif tool in _PUBLICATION_STATUSES:
         publication = outputs.get("publication")
         if publication is not None and isinstance(publication.value, str):
-            values = {"status": publication_status(publication.value)}
+            values = {"status": _PUBLICATION_STATUSES[tool](publication.value)}
     elif tool == "builtin:release_dataset@1":
         release = outputs.get("release")
         if release is not None and isinstance(release.value, dict):

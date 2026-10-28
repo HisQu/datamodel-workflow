@@ -49,6 +49,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "dataset_version_conflict",
   "dataset_member_invalid",
   "dataset_checks_failed",
+  "ontology_release_checks_failed",
   "dataset_version_unchecked",
   "export_target_failed",
   "stored_data_invalid",

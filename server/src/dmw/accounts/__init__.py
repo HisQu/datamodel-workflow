@@ -124,6 +124,11 @@ from dmw.accounts.domain.values import (
 )
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
 from dmw.accounts.external_connections import ExternalConnections
+from dmw.accounts.external_connections.github.repository_writes import (
+    FileToWrite,
+    GitHubRepositoryWriter,
+    PullRequestDraft,
+)
 from dmw.accounts.external_connections.model import (
     ExternalConnection,
     ExternalConnectionId,
@@ -231,6 +236,8 @@ __all__ = [
     "ExternalConnectionId",
     "ExternalConnectionState",
     "ExternalConnections",
+    "FileToWrite",
+    "GitHubRepositoryWriter",
     "Group",
     "GroupId",
     "GroupName",
@@ -276,6 +283,7 @@ __all__ = [
     "ProjectSettings",
     "ProviderOff",
     "ProviderStatus",
+    "PullRequestDraft",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",

@@ -1,0 +1,46 @@
+{
+  "derived_from": null,
+  "description": "Check the model version, render the documentation of the module bound to released_module, review it, then publish the release to the project's publication target.",
+  "exports": {
+    "publication": {"from_step": "publish", "part": "publication"},
+    "report": {"from_step": "checks", "part": "report"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a1838a-3aba-7b53-92a2-410ec1cd53f6",
+  "name": "Release an ontology module",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "checks",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1838a-340a-7460-be60-d64b498c1dbe@f4677785e9f9c95f425b34fd7bd961ce6a3a9b4a"
+    },
+    {
+      "input_bindings": {},
+      "key": "documentation",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1838a-32bb-7c30-8b44-6b5b54c2f141@27b3fb24586a3986af9addf19d13bdd9fec41c48"
+    },
+    {
+      "input_bindings": {
+        "documentation": {"from_step": "documentation", "part": "page"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1838a-364e-7a3f-995d-7fa427e9365d@ae4e3008427babfedd05dc9fa59983bd21186f00"
+    },
+    {
+      "input_bindings": {
+        "documentation": {"from_step": "review", "part": "result"}
+      },
+      "key": "publish",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1838a-388e-757e-b718-86abb2b0fef7@1138d51a4df770c4df288fc57a0ad952d166fce1"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

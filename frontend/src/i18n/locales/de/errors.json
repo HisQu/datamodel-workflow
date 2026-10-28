@@ -173,6 +173,10 @@
       "message": "Der Agent oder die API auf dem PC des Hosts bietet das gewählte LLM nicht an. Der Host kann ein anderes wählen.",
       "title": "LLM nicht verfügbar"
     },
+    "ontology_release_checks_failed": {
+      "message": "Die Prüfungen der Datenmodellversion sind nicht bestanden, deshalb wird ihr Ontologiemodul nicht veröffentlicht. Der Bericht des Prüfschritts sagt, welche Prüfung nicht bestand.",
+      "title": "Veröffentlichungsprüfungen nicht bestanden"
+    },
     "output_invalid": {
       "message": "Das Ergebnis passt nicht zum Ausgabeformat des Schritts. Die Details sagen, was falsch ist.",
       "title": "Ergebnis ungültig"

@@ -158,6 +158,19 @@ class RdfItemCodec:
         )
 
 
+def rdf_item_body(content: bytes) -> bytes:
+    """The stored item's Turtle without DMW's item header: what a file outside DMW holds,
+    such as a published release. The header's comment lines come first and end at the first
+    line that is not one."""
+    lines = content.splitlines(keepends=True)
+    header = 0
+    while header < len(lines) and _HEADER_LINE.fullmatch(
+        lines[header].decode(errors="replace").rstrip("\r\n")
+    ):
+        header += 1
+    return b"".join(lines[header:])
+
+
 def read_rdf_item_header(content: bytes) -> RdfItemHeader:
     """The header alone, without parsing the graph: cheap enough for listings."""
     fields: dict[str, str] = {}
