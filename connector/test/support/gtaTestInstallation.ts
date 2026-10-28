@@ -6,7 +6,7 @@ import type { GtaRouteConfig } from "../../src/gta/gtaContract.js";
 import { gtaInstaller, type GtaInstallation } from "../../src/gta/gtaInstallation.js";
 import { GtaSidecar } from "../../src/gta/gtaSidecar.js";
 import { silentLogger } from "../../src/logging/logger.js";
-import { temporaryDirectory } from "./fixtures.js";
+import { systemUv, temporaryDirectory } from "./fixtures.js";
 
 export { uvIsInstalled } from "./fixtures.js";
 
@@ -19,8 +19,8 @@ export const gtaTestDataDirectory = path.resolve(path.dirname(fileURLToPath(impo
 
 export const defaultConfiguration = parseConfiguration("", "defaults.toml");
 
-export function installTestGta(): Promise<GtaInstallation> {
-  return gtaInstaller(defaultConfiguration, gtaTestDataDirectory, silentLogger)(new AbortController().signal);
+export async function installTestGta(): Promise<GtaInstallation> {
+  return gtaInstaller(defaultConfiguration, gtaTestDataDirectory, silentLogger, await systemUv())(new AbortController().signal);
 }
 
 /** A real `gta serve --stdio` of the pinned GTA, with its own capability cache. */

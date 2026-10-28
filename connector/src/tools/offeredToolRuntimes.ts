@@ -3,11 +3,10 @@ import path from "node:path";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import { carriedWheels } from "../packaged/bundledFiles.js";
-import type { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { NodeToolRuntime } from "./node/nodeToolRuntime.js";
 import { pythonEnvironmentsOf } from "./python/pythonEnvironments.js";
 import { PythonToolRuntime } from "./python/pythonToolRuntime.js";
-import { pinnedUvOf, UvProgram } from "./python/uvProgram.js";
+import type { UvProgram } from "./python/uvProgram.js";
 import type { ToolRuntime } from "./toolRuntime.js";
 
 /** Where Python tools' environments are kept, under the connector's data folder. */
@@ -23,16 +22,15 @@ export interface OfferedToolRuntimes {
 
 /**
  * The tool runtimes this PC offers: Node always (the connector's own), Python when
- * `[tool_runtimes.python]` is enabled and the PC has a uv, its own or the one versions.toml
- * pins for this system, downloaded when the first tool needs it (plan CI-4.6). A packaged
- * connector's tools install its carried first-party wheels. A PC with neither uv offers no
- * Python; its turns are refused with `tool_runtime_unavailable`.
+ * `[tool_runtimes.python]` is enabled and the PC has a uv (the connector's `uv`), its own or
+ * the one versions.toml pins for this system, downloaded when the first tool needs it (plan
+ * CI-4.6). A packaged connector's tools install its carried first-party wheels. A PC with
+ * neither uv offers no Python; its turns are refused with `tool_runtime_unavailable`.
  */
-export async function offeredToolRuntimes(configuration: ConnectorConfiguration, dataDirectory: string, logger: Logger, downloads: PinnedDownloads): Promise<OfferedToolRuntimes> {
+export function offeredToolRuntimes(configuration: ConnectorConfiguration, dataDirectory: string, logger: Logger, uv: UvProgram): OfferedToolRuntimes {
   const node = new NodeToolRuntime();
   const python = configuration.tool_runtimes.python;
   if (!python.enabled) return { runtimes: [node], uv: null };
-  const uv = await UvProgram.find({ configured: python.uv, pinned: pinnedUvOf(dataDirectory), downloads });
   const environments = pythonEnvironmentsOf(python, toolEnvironmentsDirectory(dataDirectory), logger.child({ component: "python_environments" }), "tools", { uv, carriedWheels: carriedWheels() });
   const runtime = PythonToolRuntime.offer(uv, environments);
   if (runtime === null) {
