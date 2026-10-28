@@ -1,5 +1,6 @@
 import type { InitializeResponse, SessionConfigOption } from "@agentclientprotocol/sdk";
 
+import { currentModelIdOf, thoughtLevelConfigOption } from "../../routes/acp/acpSessionOpener.js";
 import type { FoundFact } from "./capabilityFacts.js";
 
 /**
@@ -37,10 +38,9 @@ export function initializeFacts(response: InitializeResponse): FoundFact[] {
  * model, the route with no model: the fact is reported for both.
  */
 export function sessionConfigFacts(options: readonly SessionConfigOption[]): FoundFact[] {
-  const thoughtLevel = options.find((option) => option.category === "thought_level");
+  const thoughtLevel = thoughtLevelConfigOption(options);
   if (thoughtLevel === undefined) return [];
-  const model = options.find((option) => option.category === "model");
-  const modelId = model !== undefined && typeof model.currentValue === "string" ? model.currentValue : null;
+  const modelId = currentModelIdOf(options);
   const fact: FoundFact = { modelId: null, key: "reasoning", value: true, evidence: "acp session: a thought_level config option of the model a new session starts with" };
   return modelId === null ? [fact] : [fact, { ...fact, modelId, evidence: "acp session: a thought_level config option" }];
 }

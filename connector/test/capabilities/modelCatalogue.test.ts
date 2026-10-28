@@ -23,6 +23,19 @@ model_catalogue = { command = ["${process.execPath.replaceAll("\\", "/")}", "${f
 }
 
 describe("an agent's own model catalogue (CAP-1 reported)", () => {
+  // Spec: F106 proposal section 7 supplies picker IDs and display names from visible catalogue rows, even without a window.
+  it("lists visible models with provider names, leaving malformed identities out", () => {
+    const parsed = codexModelCatalogue(JSON.stringify({ models: [
+      { slug: "fictional-one", display_name: "Fictional One", context_window: 1000 },
+      { slug: "fictional-two", display_name: "Fictional Two" },
+      { slug: "hidden", display_name: "Hidden", visibility: "hide" },
+      { slug: "m".repeat(201), display_name: "Invalid" },
+      { slug: "no-name" },
+      { slug: "long-name", display_name: "n".repeat(201) },
+    ] }), "test catalogue");
+    expect(parsed).toMatchObject({ models: [{ model_id: "fictional-one", display_name: "Fictional One" }, { model_id: "fictional-two", display_name: "Fictional Two" }] });
+  });
+
   it("reads each listed model's stated window, counts refused rows and tells malformed output apart (R3-6)", () => {
     const parsed = codexModelCatalogue(
       JSON.stringify({
@@ -38,10 +51,10 @@ describe("an agent's own model catalogue (CAP-1 reported)", () => {
       "codex debug models",
     );
     // A hidden model and one without a window are not refused; the other three are.
-    expect(parsed).toEqual({ kind: "parsed", facts: [{ modelId: "m1", key: "context_tokens", value: 1000, evidence: "codex debug models: context_window" }], rejected: 3 });
+    expect(parsed).toEqual({ kind: "parsed", facts: [{ modelId: "m1", key: "context_tokens", value: 1000, evidence: "codex debug models: context_window" }], models: [], rejected: 3 });
     // The reviewer's three unusable rows.
     const unusable = JSON.stringify({ models: [{ slug: "", context_window: 1000 }, { slug: "fictional-b", context_window: "64000" }, { slug: "fictional-c", context_window: -1 }] });
-    expect(codexModelCatalogue(unusable, "x")).toEqual({ kind: "parsed", facts: [], rejected: 3 });
+    expect(codexModelCatalogue(unusable, "x")).toEqual({ kind: "parsed", facts: [], models: [], rejected: 3 });
     expect(codexModelCatalogue("not json", "x")).toEqual({ kind: "malformed" });
     expect(codexModelCatalogue(JSON.stringify([{ slug: "m1", context_window: 1 }]), "x")).toEqual({ kind: "malformed" });
   });

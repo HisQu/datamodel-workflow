@@ -3,6 +3,7 @@ import fs from "node:fs";
 import type { AgentConfiguration, ModelCatalogue } from "../../config/generated/connectorConfiguration.js";
 import { boundedOutput } from "../../childProcess/boundedOutput.js";
 import { protocolTimestamp } from "../../protocol/identifiers.js";
+import type { OfferedModel } from "../../protocol/messages.js";
 import { adapterEnvironment, adapterLaunch, codexAdapter } from "../../routes/acp/adapterLaunch.js";
 import { environmentValue } from "../../childProcess/environment.js";
 import type { FoundFact } from "../facts/capabilityFacts.js";
@@ -13,7 +14,7 @@ export type ModelCatalogueRead =
   | { readonly kind: "none" }
   | { readonly kind: "failed" }
   /** `rejected`: rows the format's parser refused, counted with the report's own checks (R3-6). */
-  | { readonly kind: "read"; readonly facts: readonly FoundFact[]; readonly rejected: number; readonly readAt: string };
+  | { readonly kind: "read"; readonly facts: readonly FoundFact[]; readonly models: readonly OfferedModel[]; readonly rejected: number; readonly readAt: string };
 
 export interface ModelCatalogueOptions {
   readonly dataDirectory: string;
@@ -75,7 +76,7 @@ export async function readModelCatalogue(agentId: string, agent: AgentConfigurat
   // Output that is not a catalogue at all is a failed read, not an empty catalogue.
   const parsed = formats[catalogue.format](output, label);
   if (parsed.kind === "malformed") return { kind: "failed" };
-  return { kind: "read", facts: parsed.facts, rejected: parsed.rejected, readAt: protocolTimestamp() };
+  return { kind: "read", facts: parsed.facts, models: parsed.models, rejected: parsed.rejected, readAt: protocolTimestamp() };
 }
 
 /**

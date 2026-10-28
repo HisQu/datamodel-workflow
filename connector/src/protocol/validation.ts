@@ -1,7 +1,7 @@
 import { createJsonSchemaValidator, type SchemaViolation } from "../jsonSchema/jsonSchemaValidator.js";
 import { connectorToServerSchema } from "./generated/connectorToServerSchema.js";
 import { serverToConnectorSchema } from "./generated/serverToConnectorSchema.js";
-import type { CapabilityFact, ConnectorToServerMessage, ServerToConnectorMessage } from "./messages.js";
+import type { CapabilityFact, ConnectorToServerMessage, OfferedModel, ServerToConnectorMessage } from "./messages.js";
 
 /** What became of one inbound text frame. */
 export type InboundFrame =
@@ -27,6 +27,12 @@ interface ReportDefinitions {
 }
 const outboundDefinitions = (connectorToServerSchema as ReportDefinitions).$defs;
 const capabilityFactValidator = createJsonSchemaValidator<CapabilityFact>({ $ref: "#/$defs/CapabilityFact", $defs: outboundDefinitions }, { applyDefaults: false });
+const offeredModelValidator = createJsonSchemaValidator<OfferedModel>({ $ref: "#/$defs/OfferedModel", $defs: outboundDefinitions }, { applyDefaults: false });
+
+/** Catalogue identities must meet the same constraints as session model listings. */
+export function isValidOfferedModel(model: OfferedModel): boolean {
+  return offeredModelValidator.check(model).valid;
+}
 
 /** How many facts one capability report may carry, as the protocol schema says. */
 export const reportFactLimit: number = outboundDefinitions.CapabilityReport.properties.facts.maxItems;

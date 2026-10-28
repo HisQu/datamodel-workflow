@@ -18,6 +18,7 @@ interface FakeAgentRecord {
   newSession?: { cwd: string; mcpServers: { name: string; type?: string; headers?: { name: string; value: string }[]; env?: { name: string; value: string }[] }[] };
   setConfigOption?: { configId: string; value: string };
   prompt?: { type: string; text: string }[];
+  promptSelection?: { model: string; effort: string };
   permissionAnswers?: Record<string, { outcome: { outcome: string; optionId?: string } }>;
   cancelled?: boolean;
   grandchildPid?: number;
@@ -44,11 +45,14 @@ fetch = "deny"
 `, agentToml);
   const lostSessions: string[] = [];
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
-  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[] } = {
+  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
     statuses: [],
     versions: [],
     contextWindows: [],
-    observeSession: () => undefined,
+    sessionDefaultModels: [],
+    observeSession(_agentId, options) {
+      this.sessionDefaultModels.push(currentModelIdOf(options));
+    },
     observeStatus(_agentId, status) {
       this.statuses.push(status);
     },
@@ -246,6 +250,40 @@ describe("the ACP route against a scripted fake agent", () => {
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
     expect(test.readRecord().prompt).toBeUndefined();
+  });
+
+  // Spec: F106 CN-5 selects a supplied thought_level before prompting; absence keeps the agent's own effort.
+  it("prompts with the requested effort after selecting the model, keeping the default when absent", async () => {
+    for (const effort of ["high", undefined, "medium"]) {
+      const test = setUp("reasoning_efforts", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b", ...(effort === undefined ? {} : { reasoning_effort: effort }) } });
+      await test.run();
+      expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+      expect(test.readRecord().promptSelection).toEqual({ model: "fake-model-b", effort: effort ?? "medium" });
+    }
+  });
+
+  // Spec: F106 reports the model a new session starts with; continuing a chosen model must not replace that default.
+  it("observes the default before selection once per new session, not again when continuing", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de4" };
+    const test = setUp("complete", { agent_session: session, route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    try {
+      await test.run();
+      const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key } });
+      expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+      expect(test.observations.sessionDefaultModels).toEqual(["fake-model-a"]);
+    } finally {
+      await test.registry.close(session.key);
+    }
+  });
+
+  // Spec: F106's unavailable-LLM decision stops an unoffered effort, including an agent without thought_level, before any prompt.
+  it.each(["reasoning_efforts", "complete"])("fails an unoffered effort before prompting (%s)", async (scenario) => {
+    const test = setUp(scenario, { route: { kind: "agent", agent_id: "fake", model_id: null, reasoning_effort: "unoffered-effort" } });
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "model_unavailable" } });
+    expect(test.result.build().problem?.detail).toContain("unoffered-effort");
+    expect(test.readRecord().prompt).toBeUndefined();
+    expect(test.contact.beforeCalls).toBe(0);
   });
 
   it("runs the turn in the permission mode chosen for the agent (TA-3)", async () => {

@@ -53,6 +53,15 @@ const modelOption = {
   ],
 };
 
+const effortOption = {
+  id: "reasoning",
+  name: "Reasoning effort",
+  category: "thought_level",
+  type: "select",
+  currentValue: "medium",
+  options: [{ group: "efforts", name: "Efforts", options: [{ value: "medium", name: "Medium" }, { value: "high", name: "High" }] }],
+};
+
 /** `permission_modes`: the agent's own permission modes, as Claude Code's and Codex's adapters offer theirs. */
 const modeOption = {
   id: "mode",
@@ -172,10 +181,17 @@ agent({ name: "fake-acp-agent" })
     sessions.set(sessionId, { cwd: context.params.cwd, onCancel: null });
     // An agent that names no model: the turn runs on its default model, ID unknown.
     if (scenario === "permission_modes") return { sessionId, configOptions: [modelOption, modeOption] };
+    if (scenario === "reasoning_efforts") return { sessionId, configOptions: [modelOption, effortOption] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);
+    if (scenario === "reasoning_efforts") {
+      const session = sessions.get(context.params.sessionId);
+      if (context.params.configId === modelOption.id) session.model = context.params.value;
+      if (context.params.configId === effortOption.id) session.effort = context.params.value;
+      return { configOptions: [{ ...modelOption, currentValue: session.model ?? modelOption.currentValue }, { ...effortOption, currentValue: session.effort ?? effortOption.currentValue }] };
+    }
     if (context.params.configId === modeOption.id) return { configOptions: [modelOption, { ...modeOption, currentValue: context.params.value }] };
     if (context.params.configId !== modelOption.id) return { configOptions: [modelOption] };
     // An agent may select the model under an ID of its own, as some resolve aliases.
@@ -185,6 +201,7 @@ agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.session.prompt, (context) => {
     const session = sessions.get(context.params.sessionId);
     remember("prompt", context.params.prompt);
+    if (scenario === "reasoning_efforts") remember("promptSelection", { model: session.model ?? modelOption.currentValue, effort: session.effort ?? effortOption.currentValue });
     if (scenario === "hang") return hangWithGrandchild();
     if (scenario === "honour_cancel") return waitForCancel(session);
     if (scenario === "crash") process.exit(3);

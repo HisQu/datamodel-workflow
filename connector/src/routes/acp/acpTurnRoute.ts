@@ -18,6 +18,7 @@ import {
   modelConfigOption,
   openAcpSession,
   selectOptionsOf,
+  thoughtLevelConfigOption,
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
@@ -83,10 +84,10 @@ export class AcpTurnRoute implements TurnRoute {
     }
   }
 
-  /** CN-5 step 4: select the requested model and the PC owner's permission mode (TA-3), before any prompt. */
+  /** CN-5 step 4: select the requested model, effort and the PC owner's permission mode (TA-3), before any prompt. */
   private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     const { connection, acpSessionId } = session;
-    this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
+    if (execution.turn.agent_session.mode !== "continue") this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
     const modelOption = modelConfigOption(session.configOptions);
     if (route.model_id !== null) {
       const offered = modelOption !== undefined && selectOptionsOf(modelOption).some((choice) => choice.value === route.model_id);
@@ -96,6 +97,15 @@ export class AcpTurnRoute implements TurnRoute {
       }
       // The agent's answer says which model it selected, perhaps under its own ID.
       if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
+    }
+    if (route.reasoning_effort != null) {
+      // Model selection can change which efforts the agent offers.
+      const effortOption = thoughtLevelConfigOption(session.configOptions);
+      if (effortOption === undefined || !selectOptionsOf(effortOption).some((choice) => choice.value === route.reasoning_effort)) {
+        this.fail(execution, "model_unavailable", `The agent does not offer the requested reasoning effort "${route.reasoning_effort}".`, { reasoning_effort: route.reasoning_effort });
+        return false;
+      }
+      if (effortOption.currentValue !== route.reasoning_effort) await connection.setConfigOption(acpSessionId, effortOption.id, route.reasoning_effort);
     }
     const permissionMode = this.dependencies.configuration.agents[session.agentId]?.permission_mode;
     if (permissionMode !== undefined) {
