@@ -259,3 +259,18 @@ it("starts a document's entry on the corpus it came with, whatever corpus is cho
     bindings: expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}`, corpus_version: `charters@${COMMIT}` }) as unknown,
   }));
 });
+
+it("moves the focus to the inputs again when the chosen Workflow is chosen again (TR-B5-06)", async () => {
+  await choose("Fictional annotation");
+  const search = () => container.querySelector<HTMLInputElement>('main input[type="search"], input[type="search"]');
+  // The person reopens the list, then keeps the same Workflow.
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.prepare.run.chooseAnother")?.click();
+    await settle();
+  });
+  (document.activeElement as HTMLElement | null)?.blur();
+  expect(document.activeElement).toBe(document.body);
+  await choose("Fictional annotation");
+  expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
+  expect(document.activeElement).toBe(search());
+});

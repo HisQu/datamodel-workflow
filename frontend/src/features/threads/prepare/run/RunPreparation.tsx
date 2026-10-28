@@ -148,11 +148,13 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && (!choosesRoutes || routeDraft !== undefined));
   const missing = ready ? null : (blockers?.text ?? null);
 
-  // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
+  // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98);
+  // each pick asks again, also of the Workflow already chosen (TR-B5-06).
   const inputsRef = useRef<HTMLDivElement>(null);
-  const focusPending = useRef(false);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const focusHandled = useRef(0);
   const pick = (item: string) => {
-    focusPending.current = item !== FREE_THREAD;
+    if (item !== FREE_THREAD) setFocusRequest((request) => request + 1);
     onPick(item);
   };
   // After a person picks an entry, Start comes into view (TR-A2-07).
@@ -169,10 +171,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   }, [entries]);
   useEffect(() => {
     const region = inputsRef.current;
-    if (!focusPending.current || prepared.status !== "loaded" || region === null) return;
-    focusPending.current = false;
+    if (focusRequest === focusHandled.current || prepared.status !== "loaded" || region === null) return;
+    focusHandled.current = focusRequest;
     (region.querySelector<HTMLElement>(FIRST_FIELD) ?? region).focus();
-  }, [prepared.status, pickedItem]);
+  }, [prepared.status, focusRequest]);
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   const title = runTitle(workflow?.name ?? null, boundEntries, t);
