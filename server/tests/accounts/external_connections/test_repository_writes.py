@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -45,6 +45,11 @@ class _Body:
         assert isinstance(found, str)
         return found
 
+    def texts(self, key: str) -> tuple[str, ...]:
+        found = self.value[key]
+        assert isinstance(found, list)
+        return tuple(entry for entry in found if isinstance(entry, str))
+
     def objects(self, key: str) -> list[_Body]:
         found = self.value[key]
         assert isinstance(found, list)
@@ -64,7 +69,10 @@ class FakeGitHub:
     installed: bool = True
     grants_write: bool = True
     refs: dict[str, str] = field(default_factory=lambda: {"main": BASE_COMMIT})
-    commits: dict[str, str] = field(default_factory=lambda: {BASE_COMMIT: BASE_TREE})
+    commits: dict[str, tuple[str, tuple[str, ...]]] = field(
+        default_factory=lambda: {BASE_COMMIT: (BASE_TREE, ())}
+    )
+    """Each commit's tree and parents."""
     blobs: dict[str, bytes] = field(default_factory=dict)
     trees: dict[str, dict[str, str]] = field(default_factory=dict)
     pulls: list[dict[str, JsonValue]] = field(default_factory=list)
@@ -96,7 +104,11 @@ class FakeGitHub:
             return _answer(200, {"object": {"sha": sha}}) if sha else _answer(404, {})
         if path.startswith(f"{repo}/git/commits/"):
             sha = path.removeprefix(f"{repo}/git/commits/")
-            return _answer(200, {"sha": sha, "tree": {"sha": self.commits[sha]}})
+            tree, parents = self.commits[sha]
+            return _answer(
+                200,
+                {"sha": sha, "tree": {"sha": tree}, "parents": [{"sha": p} for p in parents]},
+            )
         if path == f"{repo}/git/blobs":
             content = base64.b64decode(sent.text("content"))
             sha = _object_name(content)
@@ -111,7 +123,7 @@ class FakeGitHub:
             return _answer(201, {"sha": sha})
         if path == f"{repo}/git/commits":
             sha = _object_name(compact_json_text(sent.value, sort_keys=True).encode())
-            self.commits[sha] = sent.text("tree")
+            self.commits[sha] = (sent.text("tree"), sent.texts("parents"))
             return _answer(201, {"sha": sha})
         if path == f"{repo}/git/refs":
             self.refs[sent.text("ref").removeprefix("refs/heads/")] = sent.text("sha")
@@ -125,7 +137,7 @@ class FakeGitHub:
                     "head": {"sha": self.refs[sent.text("head")]},
                     "branch": sent.text("head"),
                     "draft": sent.value["draft"],
-                    "base": sent.text("base"),
+                    "base": {"ref": sent.text("base")},
                 }
             )
             return _answer(201, self.pulls[-1])
@@ -175,10 +187,11 @@ async def test_a_release_is_one_commit_on_a_new_branch_and_a_draft_pull_request(
     assert opened.number == 1
     assert not opened.already_open
     assert github.pulls[0]["draft"] is True
-    assert github.pulls[0]["base"] == "main"
+    assert github.pulls[0]["base"] == {"ref": "main"}
     assert github.refs["main"] == BASE_COMMIT, "the base branch never moves"
-    tree = github.trees[github.commits[github.refs["dmw-release/onto-2.1.0"]]]
-    assert {path: github.blobs[sha] for path, sha in tree.items()} == {
+    tree_sha, parents = github.commits[github.refs["dmw-release/onto-2.1.0"]]
+    assert parents == (BASE_COMMIT,)
+    assert {path: github.blobs[sha] for path, sha in github.trees[tree_sha].items()} == {
         "public/onto.ttl": b"@prefix ex: <https://example.invalid/> .\n",
         "public/onto/index.html": b"<html/>",
     }
@@ -195,6 +208,47 @@ async def test_running_the_write_again_finds_the_same_pull_request() -> None:
     assert again.number == first.number
     assert again.already_open
     assert len(github.pulls) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_changed_release_never_passes_for_the_open_pull_request() -> None:
+    # BA16-02: the same version and branch, other bytes, while the first pull request is open.
+    github = FakeGitHub()
+    first = await _writer(github).open_draft_pull_request(_draft())
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(_draft(b"something else\n"))
+
+    assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
+    assert [pull["number"] for pull in github.pulls] == [first.number]
+    assert github.refs["dmw-release/onto-2.1.0"] == first.commit
+
+
+@pytest.mark.asyncio
+async def test_an_open_pull_request_on_another_base_is_not_this_release() -> None:
+    github = FakeGitHub()
+    await _writer(github).open_draft_pull_request(_draft())
+    github.refs["release"] = BASE_COMMIT
+
+    with pytest.raises(DmwError) as refused:
+        await _writer(github).open_draft_pull_request(replace(_draft(), base_branch="release"))
+
+    assert refused.value.code is ErrorCode.EXPORT_TARGET_FAILED
+
+
+@pytest.mark.asyncio
+async def test_the_same_release_is_found_again_after_its_base_moved_on() -> None:
+    github = FakeGitHub()
+    first = await _writer(github).open_draft_pull_request(_draft())
+    github.commits["c" * 40] = ("u" * 40, (BASE_COMMIT,))
+    github.refs["main"] = "c" * 40
+
+    again = await _writer(github).open_draft_pull_request(_draft())
+    github.pulls.clear()
+    reopened = await _writer(github).open_draft_pull_request(_draft())
+
+    assert (again.already_open, again.commit) == (True, first.commit)
+    assert (reopened.already_open, reopened.commit) == (False, first.commit)
 
 
 @pytest.mark.asyncio

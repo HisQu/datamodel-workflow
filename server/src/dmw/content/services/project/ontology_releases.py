@@ -48,6 +48,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.item_resolution import ItemResolution
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.checks import CheckReport, MaterialisedGraph
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -70,17 +71,19 @@ class PreparedRelease:
 
 @final
 class OntologyReleaseService:
-    __slots__ = ("_change_sets", "_content", "_context")
+    __slots__ = ("_change_sets", "_content", "_context", "_items")
 
     def __init__(
         self,
         context: ContentContext,
         project_content: ProjectContentService,
         project_change_sets: ProjectChangeSetService,
+        items: ItemResolution,
     ) -> None:
         self._context = context
         self._content = project_content
         self._change_sets = project_change_sets
+        self._items = items
 
     async def prepare(
         self,
@@ -92,8 +95,17 @@ class OntologyReleaseService:
         record: ReleaseRecord,
     ) -> PreparedRelease:
         """The release of `module` at `version`, laid out by `target`;
-        `ONTOLOGY_RELEASE_CHECKS_FAILED` if the version's checks did not pass."""
-        base = await self._module_turtle(module)
+        `ONTOLOGY_RELEASE_CHECKS_FAILED` if the version's checks did not pass. `module` must be
+        the module version `version` holds, so the gate checked exactly what is released."""
+        held = await self._items.find_item(version, module.item_id)
+        if held != module:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"The module version {module} is not the one model version {version} holds "
+                f"({held}); a release is made at the model version that holds it.",
+                details={"field": "module", "held": str(held)},
+            )
+        base = await self._module_turtle(held)
         header = await in_worker_thread(lambda: _header(base))
         gate = (await self._change_sets.model_version_checks(version)).model
         if gate.status is not CheckStatus.PASSED:
