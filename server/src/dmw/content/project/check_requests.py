@@ -10,8 +10,9 @@ caller.
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process vocabulary is model, every shapes
-item and question with `graph: process` is a check, and no consistency checks run. So
-ontology checks never see process triples, and process checks never see model triples.
+item and question with `graph: process` is a check, and the consistency checks run first on
+the closure (F72). So ontology checks never see process triples, and process checks never
+see model triples.
 
 Check IDs are the items' `VersionRef`s, so each result names exactly what it checked.
 """
@@ -119,7 +120,7 @@ def process_check_request(
         ),
         shapes_checks=checks.shapes_checks,
         competency_question_checks=checks.competency_question_checks,
-        run_consistency_checks=False,
+        run_consistency_checks=True,
     )
 
 

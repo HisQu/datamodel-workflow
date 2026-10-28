@@ -139,7 +139,7 @@ class InstanceDataService:
     ) -> CheckReport:
         """The version's shapes and its consistency checks, in one run, on the model plus
         this instance data as it is published (N-Triples with stable IRIs): a release's
-        members merged (D4). The report lists the shapes results, then the consistency ones."""
+        members merged (D4). The report lists the consistency results, then the shapes ones."""
         return await self._run(content_version, graph, consistency=True)
 
     async def _run_shapes(self, content_version: CollectionVersionRef, graph: bytes) -> CheckReport:

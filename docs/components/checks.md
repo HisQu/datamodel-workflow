@@ -46,7 +46,8 @@ class CheckEngine(Protocol):
 
 **Report** (`CheckReport`): the engine's name and versions, the number of asserted triples,
 the number after inference (if inference ran), and exactly one `CheckResult` per
-requested check, in request order, then the consistency checks; unless the run asks for
+requested check, in the pipeline's order (F72): the consistency checks, then the shapes
+checks, then the competency questions, each group in request order; unless the run asks for
 more checks than `maximum_checks_per_run`: then none runs and the report has one result of
 kind `run`, `cannot_run` (`too_many_checks`). Its overall status is
 `fail` if any check failed, else `cannot_run` if any could not run, else `pass`.
@@ -90,23 +91,18 @@ libraries only (Q-4, C-2).
    counting triples. Over `maximum_input_triples`: every check is `cannot_run`
    (`input_too_large`). A graph that does not parse: every check is `cannot_run`
    (`invalid_input`, naming the graph).
-2. **Infer, once, only if a check needs it.** `reasonable` (Rust) materialises the OWL 2 RL
-   closure. Two kinds of bookkeeping triples it adds are dropped, because they are true of
-   everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
+2. **Reason, once, before the first check that needs it.** `reasonable` (Rust)
+   materialises the closure in the configured profile (`reasoning_profile`, today only
+   `owl_2_rl`). Two kinds of bookkeeping triples it adds are dropped, because they are true
+   of everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
    vocabularies' own terms (`owl:Thing a owl:Class`). Over `maximum_inferred_triples`:
    checks that need inference are `cannot_run` (`inference_too_large`).
-3. **Shapes.** The configured SHACL engine (`shacl_engine`, see
-   [SHACL engines](check-engines.md)) validates the asserted or the inferred graph
-   against each shapes graph, with SHACL-SPARQL constraints on and no inference, SHACL-AF
-   or JavaScript of its own (so no shape can add triples). Only `sh:Violation` fails a
-   check; warnings and infos are listed as findings of a passing check.
-4. **Competency questions.** The asserted or inferred graph is loaded into an in-memory
-   Oxigraph store (read-only use) and the query runs there. `ASK` gives a boolean;
-   `SELECT` gives solutions, read one by one up to `maximum_query_solutions` (more:
-   `result_too_large`); `CONSTRUCT` and `DESCRIBE` count triples. Compared with the
-   expected result if given (`pass` or `fail` with what differs); otherwise `pass` with
-   "ran, N results". Syntax errors and federated queries (`SERVICE`): `invalid_query`.
-5. **Consistency** (on the inferred graph). OWL 2 RL detects inconsistency only through
+
+Then the checks run in the pipeline's order (F72): consistency and unsatisfiable classes on
+the closure, then shapes, then competency questions. A shapes or question item says whether
+it reads the closure (`inference: owl_2_rl`) or the graph as written (`none`).
+
+3. **Consistency** (on the inferred graph). OWL 2 RL detects inconsistency only through
    its rules whose head is *false*. DMW runs those as SPARQL over the closure, because
    `reasonable` materialises but never reports them: `cax-dw` and `cax-adc` (an individual
    in two disjoint classes), `cls-nothing2` (a member of `owl:Nothing`), `cls-com` (in a
@@ -116,9 +112,23 @@ libraries only (Q-4, C-2).
    these eight rules: OWL 2 RL has more rules with a false head (`prp-npa1`, `prp-npa2`,
    `prp-adp`, `cls-maxc1`, `cls-maxqc1`, `cls-maxqc2`, `eq-diff2`, `eq-diff3`, `eq-irp`,
    `dt-not-type`), so a pass is no proof of consistency (AUD-12).
-6. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
+4. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
    `owl:Nothing`, or of two disjoint classes (rule set `OWL 2 RL closure patterns`). Full DL classification is out of reach of
-   RL; NRESE (or Konclude) fills it behind the same contract (Q-4).
+   RL; NRESE fills it behind the same contract (Q-4; no Konclude, V17).
+5. **Shapes.** The configured SHACL engine (`shacl_engine`, see
+   [SHACL engines](check-engines.md)) validates the asserted or the inferred graph
+   against each shapes graph, with SHACL-SPARQL constraints on and no inference, SHACL-AF
+   or JavaScript of its own (so no shape can add triples). Only `sh:Violation` fails a
+   check; warnings and infos are listed as findings of a passing check.
+6. **Competency questions.** The asserted or inferred graph is loaded into an in-memory
+   Oxigraph store (read-only use) and the query runs there. `ASK` gives a boolean;
+   `SELECT` gives solutions, read one by one up to `maximum_query_solutions` (more:
+   `result_too_large`); `CONSTRUCT` and `DESCRIBE` count triples. Compared with the
+   expected result if given (`pass` or `fail` with what differs); otherwise `pass` with
+   "ran, N results". Syntax errors and federated queries (`SERVICE`): `invalid_query`.
+
+The definition checks in code come before the pipeline: a commit that fails them is refused
+(process-governance.md PG-3), so no check run sees it.
 
 Inferred graphs, Oxigraph stores and parsed shapes are built at most once per run and
 dropped when the run ends.
@@ -137,6 +147,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
+| `reasoning_profile` | `owl_2_rl` | the OWL 2 profile of the closure (F72); full OWL 2 DL joins with NRESE |
 
 - A run executes on an engine thread, so the server stays responsive. The engine owns
   `maximum_concurrent_runs` threads, so at most that many runs execute at once and memory
