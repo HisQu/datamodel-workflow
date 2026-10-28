@@ -18,7 +18,7 @@ DMW's connector runs an AI agent on your PC for your Threads. It can use **Claud
   **Use** to switch. Claude Code needs a Claude Pro, Max, Team or Enterprise plan, or a
   Console account; Codex signs in with ChatGPT.
 - **OpenCode you install yourself.** The connector starts it as `opencode acp`. It runs its
-  free models without an account; sign in for more.
+  free LLMs without an account; sign in for more.
 
 The connector never downloads, installs, updates or signs in an agent by itself; a bundled
 program downloads only when you press **Download**.
@@ -46,7 +46,7 @@ OpenCode, and Claude Code or Codex set to your own install, count as installed w
 program is on the PC's program path. After installing one, press **Check again** on the PC's
 own page.
 
-Which models an agent offers is what it showed in its most recent session on that PC.
+Which LLMs an agent offers is what it showed in its most recent session on that PC.
 
 ## Sign an agent in for DMW {#sign-in}
 

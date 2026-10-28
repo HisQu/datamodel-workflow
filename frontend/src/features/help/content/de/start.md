@@ -26,7 +26,7 @@ Die obere Leiste enthält das Projektmenü und vier Bereiche:
 | Dokumente | Das Korpus hereinholen und lesen. |
 | Threads | Mit dem Agenten und anderen arbeiten; sehen, was auf Sie wartet. |
 | Workflows | Die Schritte lesen und ändern, nach denen Ihr Team arbeitet. |
-| Datenmodell | Das Modell, seine Prüfungen, die extrahierten Daten und Veröffentlichungen ansehen. |
+| Datenmodell | Seine Begriffe, Prüfungen, extrahierten Daten und Veröffentlichungen ansehen. |
 
 Rechts stehen **?** für die Hilfe und Ihr Avatar für das Kontomenü.
 
