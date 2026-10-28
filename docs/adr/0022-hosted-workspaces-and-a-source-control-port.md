@@ -121,8 +121,9 @@ materialisation at most selected missing body bytes + 2 MiB; incremental update 
 most missing selected body bytes + 512 KiB; unchanged cached bodies are not refetched.
 These count deferred work too. They are proposed budgets to benchmark, not measured results.
 
-User-specific does not automatically mean private. Visibility/retention needs Johannes's
-policy. Provisional safe design: disable private areas until enforced, or isolate them
+User-specific data is owner-only private data under the accepted policy. Until isolation is
+implemented, private areas stay disabled or physically isolated (recorded 28 Oct, **built
+provisionally, awaiting acceptance**). Safe design: disable private areas until enforced, or isolate them
 in owner-only storage that is never included in a shared pack or GitHub mirror. A Git
 branch, hidden ref or sparse path is not an access-control boundary. Exclude secrets,
 runtime environments and rebuildable caches from all versioned sync.

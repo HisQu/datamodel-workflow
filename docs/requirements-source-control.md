@@ -1,10 +1,13 @@
 # Source-control requirements
 
-Status: proposed, awaiting Johannes. Recorded 2026-10-21 by lane h6.
-Implements the direction of Q-114 and Q-122 to Q-125; it does not accept
-[ADR-0022](adr/0022-hosted-workspaces-and-a-source-control-port.md) or change the
-accepted [requirements](requirements.md) and [ADR-0003]. Numeric budgets, the mirror
-schedule and the concrete provenance profile below are provisional proposals.
+Status: proposed 2026-10-21 by lane h6; Johannes found its open points acceptable the same
+day, with [ADR-0022](adr/0022-hosted-workspaces-and-a-source-control-port.md) ("I find all
+of those acceptable", [his words](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)).
+Recorded as accepted on 28 Oct, **built provisionally, awaiting his confirmation**.
+Implements the direction of Q-114 and Q-122 to Q-125; it does not change the accepted
+[requirements](requirements.md) and [ADR-0003]. The numeric budgets are budgets to
+benchmark, not measured results; benchmarks and implementation conformance remain to be
+demonstrated.
 
 This is an acceptance contract for Git and a future RDF/NRESE implementation.
 Every SC-ID is stable. “Must” describes required observable behaviour if accepted;
