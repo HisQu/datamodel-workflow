@@ -22,7 +22,7 @@ reason = "SB-21, Run on many documents. Keeps its dialog until the orchestrator 
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/ontology/proposals/ProposeTermEditDialog.tsx"
+path = "frontend/src/features/ontology/proposals/AddSubclassDialog.tsx"
 count = 1
 reason = "SB-17, a term edit proposed in a modal. P3."
 
