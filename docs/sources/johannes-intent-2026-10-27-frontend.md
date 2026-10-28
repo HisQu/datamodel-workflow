@@ -1086,3 +1086,13 @@ written into it from each release and inherited by every project? I recommend ye
 On "The defect. Our step definitions and tools use P-Plan's input and output properties. P-Plan reserves those properties for the workflow step … every step definition and every tool would wrongly count as a workflow step.":
 
 > Ye we can use Reaasoning, SHACL and CQs exemplarary also for this Ontology, can you set that up and fix the thigns thoroughly through the ontology deisng engineering expert agent, so that we can get this even more sound and ready to publish
+
+## Release metadata, and the upgrade now and in full (VR-8, V13)
+
+On "VR-8: Release 3.0.0, CC BY 4.0, publisher hisqu.de, in FCO's style, with a generated HTML page: your input":
+
+> Sure i thougth we had PR and such thigns already set up you can check in with the main orchestrator on that it should have records of past agreeances on those points
+
+On "Risk, as the review names it: a project still on an older DMW basis sees an older vocabulary than the server writes. The deprecation links from VR-9 and a notice on the page cover that.":
+
+> Thats why the upgrade needs to be done now and in full, not later else it becomes even worse!

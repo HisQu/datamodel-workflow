@@ -2097,4 +2097,16 @@ and the R7/R8/R9 syntheses beside it.
   helper builds `dmw-process` 3.0.0 as a draft outside the repository (`.local/vocab-review/v3/`),
   with its own reasoning (OWL 2 RL), SHACL, CQs, a fictional instance graph, HTML docs and a
   migration list; the orchestrator integrates it and makes the checks a permanent gate.
+- **VR-8, release metadata (28 Oct).** Accepted: release 3.0.0, CC BY 4.0, publisher hisqu.de, FCO's
+  style, generated HTML. Creator and contributors: he expected earlier agreements. Checked: none are
+  recorded. The prepared publication (PR HisQu/hisqu.github.io#23, head
+  `Krarilotus/hisqu.github.io:dmw-vocabularies`, `public/dmw/README.md`) serves releases under
+  `https://www.hisqu.de/dmw/process/<n>` behind w3id and cites "DMW process vocabulary, release 1
+  (`dmw-process@1`). HisQu project, 2026", naming no person; no licence is stated there. Open: the
+  creator and whether Daniel is a contributor. [His words](sources/johannes-intent-2026-10-27-frontend.md#release-metadata-and-the-upgrade-now-and-in-full-vr-8-v13)
+- **V13, the upgrade now and in full (decided, 28 Oct).** Because a project on an older basis would
+  see an older vocabulary than the server writes, the move to 3.0.0 happens now and completely: every
+  existing project and the DMW core move in the same change; no period with mixed versions. The
+  deprecation links stay only so that history pinned to the old names still resolves.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#release-metadata-and-the-upgrade-now-and-in-full-vr-8-v13)
 
