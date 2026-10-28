@@ -1,0 +1,87 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it, vi } from "vitest";
+
+import { silentLogger } from "../../src/logging/logger.js";
+import { pinnedUvOf, UvProgram } from "../../src/tools/python/uvProgram.js";
+import { temporaryDirectory } from "../support/fixtures.js";
+
+const tar = process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+const uvName = process.platform === "win32" ? "uv.exe" : "uv";
+const missingUv = "dmw-fictional-uv-that-is-not-installed";
+
+/** A fictional uv release archive for this system, as uv's GitHub release would serve it. */
+function fictionalRelease(): Buffer {
+  const source = temporaryDirectory("fictional-uv-release");
+  fs.mkdirSync(path.join(source, "uv-fictional"));
+  fs.writeFileSync(path.join(source, "uv-fictional", uvName), "a fictional uv");
+  const archive = path.join(source, "release.tar.gz");
+  execFileSync(tar, ["-czf", archive, "-C", source, "uv-fictional"]);
+  return fs.readFileSync(archive);
+}
+
+function versionsPinning(bytes: Buffer, sha256 = createHash("sha256").update(bytes).digest("hex")): string {
+  return `[[tool]]
+name = "uv"
+version = "0.0.1"
+
+[[connector_tool]]
+name = "uv"
+os = "${process.platform}"
+cpu = "${process.arch}"
+url = "https://releases.example/uv-0.0.1.tar.gz"
+sha256 = "${sha256}"
+`;
+}
+
+function serving(bytes: Buffer): typeof fetch {
+  return vi.fn(() => Promise.resolve(new Response(new Uint8Array(bytes), { headers: { "content-length": String(bytes.byteLength) } })));
+}
+
+describe("uv on demand (plan CI-4.6)", () => {
+  it("pins the uv of the versions file for each released system, and none elsewhere", () => {
+    const versions = fs.readFileSync(new URL("../../../versions.toml", import.meta.url), "utf8");
+    const windows = pinnedUvOf("D:/data", versions, { platform: "win32", arch: "x64" });
+    expect(windows).toMatchObject({ name: "uv", executable: "uv.exe", url: expect.stringMatching(/\/download\/[0-9.]+\/uv-x86_64-pc-windows-msvc\.zip$/) as unknown });
+    expect(windows?.integrity).toMatch(/^sha256-[A-Za-z0-9+/]{43}=$/);
+    expect(pinnedUvOf("D:/data", versions, { platform: "darwin", arch: "arm64" })?.executable).toBe("uv");
+    expect(pinnedUvOf("D:/data", versions, { platform: "linux", arch: "riscv64" })).toBeNull();
+  });
+
+  it("downloads the pinned uv when a tool first needs it, on a PC without one", async () => {
+    const dataDirectory = temporaryDirectory("uv-on-demand");
+    const bytes = fictionalRelease();
+    const fetchRelease = serving(bytes);
+    const uv = await UvProgram.find({ configured: missingUv, pinned: pinnedUvOf(dataDirectory, versionsPinning(bytes)), logger: silentLogger, fetch: fetchRelease, tar });
+    expect(uv.runtimeVersion).toBe("uv 0.0.1");
+    expect(uv.readiness()).toMatchObject({ kind: "not_downloaded", version: "uv 0.0.1" });
+    const program = await uv.ensure(new AbortController().signal);
+    expect(path.basename(program)).toBe(uvName);
+    expect(uv.readiness()).toEqual({ kind: "ready", version: "uv 0.0.1" });
+    await uv.ensure(new AbortController().signal);
+    // One download; the other request is the page's size question.
+    const downloads = vi.mocked(fetchRelease).mock.calls.filter(([, init]) => init?.method !== "HEAD");
+    expect(downloads).toHaveLength(1);
+  });
+
+  it("stays refused when the download does not match its pin, and says so on the page", async () => {
+    const dataDirectory = temporaryDirectory("uv-mismatch");
+    const bytes = fictionalRelease();
+    const pinned = pinnedUvOf(dataDirectory, versionsPinning(bytes, "0".repeat(64)));
+    const uv = await UvProgram.find({ configured: missingUv, pinned, logger: silentLogger, fetch: serving(bytes), tar });
+    await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/does not match its pinned digest/);
+    expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
+    expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
+  });
+
+  it("offers no Python where the PC has no uv and none is pinned for it", async () => {
+    const uv = await UvProgram.find({ configured: missingUv, pinned: null, logger: silentLogger });
+    expect(uv.runtimeVersion).toBeNull();
+    expect(uv.readiness()).toEqual({ kind: "unavailable" });
+    expect(uv.download()).toBe(false);
+    await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/pins no uv for this system/);
+  });
+});

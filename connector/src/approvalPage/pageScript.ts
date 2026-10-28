@@ -223,6 +223,30 @@ function agentsSection(view) {
     el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow)))];
 }
 
+/** Python tools: ready, or what DMW downloads for them (plan CI-4.6), in words for the person at this PC. */
+function toolRuntimeRow(runtime) {
+  const size = runtime.size_bytes ? " (" + megabytes(runtime.size_bytes) + ")" : "";
+  const setUp = (label) => el("button", { class: "approve", type: "button", onclick: () => act("/api/tool-runtimes/download", { runtime: runtime.runtime }, "Setting up Python tools…") }, label);
+  const state = {
+    ready: ["agent-ready", "Ready", null, null],
+    not_downloaded: ["agent-not_installed", "Not set up yet", "DMW downloads what they need" + size + " when the first one runs.", setUp("Set up now")],
+    downloading: ["agent-not_installed", "Setting up…", "Downloading " + megabytes(runtime.received_bytes) + (runtime.size_bytes ? " of " + megabytes(runtime.size_bytes) : "") + "…", null],
+    failed: ["agent-failed", "Not working", "The download failed: " + runtime.problem, setUp("Try again")],
+    unavailable: ["agent-failed", "Not available", "DMW can't set them up on this system.", null],
+  }[runtime.state];
+  return el("tr", {},
+    el("td", {}, el("strong", {}, "Python tools"), runtime.version ? el("div", { class: "ref" }, runtime.version) : null),
+    el("td", {}, el("span", { class: state[0] }, state[1]), state[2] ? el("div", { class: "note" }, state[2]) : null),
+    el("td", {}, el("div", { class: "actions" }, state[3])));
+}
+
+function toolRuntimesSection(view) {
+  if (!view.tool_runtimes || view.tool_runtimes.length === 0) return null;
+  return [el("h2", { id: "tool-runtimes" }, "Tools on this PC"),
+    el("p", {}, "Tools that import your documents run in Python."),
+    el("table", { class: "answers" }, el("tbody", {}, view.tool_runtimes.map(toolRuntimeRow)))];
+}
+
 let scrolledToHash = false;
 
 function render(view) {
@@ -239,6 +263,7 @@ function render(view) {
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
     view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
     agentsSection(view),
+    toolRuntimesSection(view),
     ruleSection(view),
     el("h2", {}, "Your answers"),
     view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),

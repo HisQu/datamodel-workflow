@@ -7,6 +7,7 @@ import { childEnvironment } from "../../childProcess/environment.js";
 import { canonicalJsonText } from "../../protocol/canonicalJson.js";
 import type { Logger } from "../../logging/logger.js";
 import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
+import type { CarriedWheel } from "../../packaged/bundledFiles.js";
 import type { PythonScriptMetadata } from "./scriptMetadata.js";
 import { localWheelConstraints } from "./localWheelSources.js";
 
@@ -20,19 +21,37 @@ export interface PythonEnvironmentSpecification extends PythonScriptMetadata {
   readonly hashCheck?: "require" | "verify";
 }
 
+/** The uv that installs environments, found or fetched once an install needs it (`UvProgram`). */
+export interface UvCommand {
+  ensure(signal: AbortSignal): Promise<string>;
+}
+
+/** A uv at a fixed command, the configured one as it is. */
+export function uvAt(command: string): UvCommand {
+  return { ensure: () => Promise.resolve(command) };
+}
+
+/** Where an environment's packages may come from besides the index; the PC's settings by default. */
+export interface EnvironmentSources {
+  readonly uv?: UvCommand;
+  readonly findLinks?: readonly string[];
+  readonly carriedWheels?: readonly CarriedWheel[];
+}
+
 /** The manager for one folder of environments, with the PC's `[tool_runtimes.python]` settings. */
 export function pythonEnvironmentsOf(
   python: PythonRuntimeConfiguration,
   directory: string,
   logger: Logger,
   purpose: EnvironmentPurpose,
-  findLinks: readonly string[] = python.find_links,
+  sources: EnvironmentSources = {},
 ): PythonEnvironments {
   return new PythonEnvironments({
     purpose,
-    uv: python.uv,
+    uv: sources.uv ?? uvAt(python.uv),
     pythonPreference: python.python_preference,
-    findLinks: findLinks.map((folder) => path.resolve(folder)),
+    findLinks: (sources.findLinks ?? python.find_links).map((folder) => path.resolve(folder)),
+    carriedWheels: sources.carriedWheels ?? [],
     installTimeoutMilliseconds: python.install_timeout_seconds * 1000,
     uvCacheDirectory: python.uv_cache_directory === "" ? null : path.resolve(python.uv_cache_directory),
     directory,
@@ -44,7 +63,8 @@ export function pythonEnvironmentsOf(
  * Whose environments these are (security review H-2). `tools`: reviewed item tools, whose
  * every dependency comes as a binary wheel (`--only-binary :all:`), so no package's build
  * code runs outside the tool's limits, and uv gets no SSH agent or Git credentials;
- * first-party packages come prebuilt from `find_links` (`just tool-wheels`). `connector`:
+ * first-party packages come prebuilt: carried by a release, or from `find_links` (`just
+ * tool-wheels`). `connector`:
  * the connector's own pinned GTA, installed from Git with the user's SSH.
  */
 export type EnvironmentPurpose = "tools" | "connector";
@@ -52,10 +72,12 @@ export type EnvironmentPurpose = "tools" | "connector";
 /** How tool environments are installed on this PC (`[tool_runtimes.python]`). */
 export interface PythonEnvironmentOptions {
   readonly purpose: EnvironmentPurpose;
-  readonly uv: string;
+  readonly uv: UvCommand;
   readonly pythonPreference: "only-managed" | "managed" | "system" | "only-system";
   /** Absolute folders of wheels, such as DMW's own converters. */
   readonly findLinks: readonly string[];
+  /** The reviewed first-party wheels a packaged connector carries, each pinned to the carried bytes' digest. */
+  readonly carriedWheels?: readonly CarriedWheel[];
   readonly installTimeoutMilliseconds: number;
   /** `null`: uv's own default cache. */
   readonly uvCacheDirectory: string | null;
@@ -133,12 +155,14 @@ export class PythonEnvironments {
   private environmentKey(metadata: PythonEnvironmentSpecification): string {
     const { pythonPreference, findLinks } = this.options;
     const wheels = findLinks.map((directory) => ({ directory, files: wheelListing(directory) }));
-    const declared = { format: "dmw-python-environment/2", purpose: this.options.purpose, platform: `${process.platform}-${process.arch}`, python_preference: pythonPreference, find_links: wheels, requires_python: metadata.requiresPython, dependencies: [...metadata.dependencies].sort(), exclude_newer: metadata.excludeNewer };
+    const carried = (this.options.carriedWheels ?? []).map((wheel) => [path.basename(wheel.file), wheel.sha256]);
+    const declared = { format: "dmw-python-environment/2", purpose: this.options.purpose, platform: `${process.platform}-${process.arch}`, python_preference: pythonPreference, find_links: wheels, ...(carried.length === 0 ? {} : { carried_wheels: carried }), requires_python: metadata.requiresPython, dependencies: [...metadata.dependencies].sort(), exclude_newer: metadata.excludeNewer };
     return createHash("sha256").update(canonicalJsonText(declared)).digest("hex");
   }
 
   private async install(folder: string, metadata: PythonEnvironmentSpecification, signal: AbortSignal): Promise<PythonEnvironment> {
     const { logger } = this.options;
+    const uv = await this.options.uv.ensure(signal);
     const startedAt = Date.now();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
     fs.mkdirSync(folder, { recursive: true });
@@ -146,7 +170,7 @@ export class PythonEnvironments {
     const interpreter = process.platform === "win32" ? path.join(venv, "Scripts", "python.exe") : path.join(venv, "bin", "python");
     const findLinks = this.options.findLinks.flatMap((directory) => ["--find-links", directory]);
     const binaryOnly = this.options.purpose === "tools" ? ["--only-binary", ":all:"] : [];
-    await this.uv(["venv", venv, "--python", metadata.requiresPython, "--python-preference", this.options.pythonPreference, "--no-project", "--no-config", "--quiet"], signal);
+    await this.uv(uv, ["venv", venv, "--python", metadata.requiresPython, "--python-preference", this.options.pythonPreference, "--no-project", "--no-config", "--quiet"], signal);
     const lockFile = path.join(folder, lockFileName);
     if (metadata.dependencies.length === 0) {
       fs.writeFileSync(lockFile, "", "utf8");
@@ -156,12 +180,12 @@ export class PythonEnvironments {
       const constraints: string[] = [];
       if (this.options.purpose === "tools") {
         const sourcesFile = path.join(folder, "local-wheels.txt");
-        fs.writeFileSync(sourcesFile, localWheelConstraints(this.options.findLinks, metadata.dependencies), "utf8");
+        fs.writeFileSync(sourcesFile, localWheelConstraints(this.options.findLinks, this.options.carriedWheels ?? [], metadata.dependencies), "utf8");
         constraints.push("--constraint", sourcesFile);
       }
-      await this.uv(["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...findLinks, ...constraints], signal);
+      await this.uv(uv, ["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...findLinks, ...constraints], signal);
       const hashCheck = metadata.hashCheck === "verify" ? "--verify-hashes" : "--require-hashes";
-      await this.uv(["pip", "sync", lockFile, "--python", interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
+      await this.uv(uv, ["pip", "sync", lockFile, "--python", interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
     }
     const environment: PythonEnvironment = {
       interpreter,
@@ -173,14 +197,14 @@ export class PythonEnvironments {
     return environment;
   }
 
-  private uv(args: readonly string[], signal: AbortSignal): Promise<void> {
+  private uv(uv: string, args: readonly string[], signal: AbortSignal): Promise<void> {
     // Only the connector's own Git-pinned environments get the SSH agent; tools never do.
     const environment = childEnvironment(
       { kind: "uv", gitOverSsh: this.options.purpose === "connector" },
       { UV_NO_PROGRESS: "1", ...(this.options.uvCacheDirectory === null ? {} : { UV_CACHE_DIR: this.options.uvCacheDirectory }) },
     );
     return new Promise((resolve, reject) => {
-      execFile(this.options.uv, [...args], { env: environment, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
+      execFile(uv, [...args], { env: environment, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
         if (error === null) {
           resolve();
           return;

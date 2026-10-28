@@ -6,7 +6,7 @@ import { silentLogger } from "../../src/logging/logger.js";
 import { PythonEnvironments } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
-import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
 // Opt in: downloads the CPU numeric stack once; uv's cache is retained for later runs.
 const enabled = process.env["DMW_TEST_NUMERIC"] === "1" && uvIsInstalled();
@@ -22,10 +22,11 @@ const header = `# /// script
 describe.skipIf(!enabled)("numeric wheels in the confined Python tool runtime (slow)", () => {
   it("imports numpy, FAISS and CPU torch before the tool timeout, then builds a real index when a model is provisioned", async () => {
     const dataDirectory = temporaryDirectory("numeric-runtime");
-    const environments = new PythonEnvironments({ purpose: "tools", uv: "uv", pythonPreference: "managed",
+    const uv = await systemUv();
+    const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed",
       findLinks: [path.resolve("../.local/dmw/wheels")], installTimeoutMilliseconds: 600_000,
       uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
-    const runtime = await PythonToolRuntime.detect("uv", environments);
+    const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv could not start");
     const runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 16000, logger: silentLogger });
     const body = `import numpy as np

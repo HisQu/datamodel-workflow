@@ -27,7 +27,7 @@ import type { SecretStore } from "../secrets/secretStore.js";
 import { autoApprovalWarning } from "../tools/consent/autoApproval.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
-import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
+import { offeredToolRuntimes, type OfferedToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
@@ -38,6 +38,7 @@ import { selfCommand } from "../packaged/packagedRuntime.js";
 import { ProcessLock } from "./processLock.js";
 import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
+import { runtimeToolControl } from "./runtimeToolControl.js";
 
 export interface ConnectorRuntimeInput {
   readonly configuration: ConnectorConfiguration;
@@ -100,6 +101,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   const lock = ProcessLock.acquire(input.serverDirectory);
   let approvalPage: RunningApprovalPage | null = null;
   let agentControl: RuntimeAgentControl | null = null;
+  let toolRuntimes: OfferedToolRuntimes | null = null;
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -130,7 +132,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
       logger: logger.child({ component: "agents" }),
     });
-    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl);
+    toolRuntimes = await offeredToolRuntimes(configuration, input.dataDirectory, logger);
+    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl, runtimeToolControl(toolRuntimes.uv));
     approvalPage = page;
     const reporter = new CapabilityReporter({
       configuration,
@@ -196,7 +199,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
         ...(configuration.cache === undefined ? {} : { maximumSourceCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
-        runtimes: await offeredToolRuntimes(configuration, input.dataDirectory, logger),
+        runtimes: toolRuntimes.runtimes,
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
         logger: logger.child({ component: "tools" }),
       }),
@@ -316,6 +319,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     return reason;
   } finally {
     await agentControl?.stop();
+    await toolRuntimes?.uv?.stop();
     await approvalPage?.stop();
     lock.release();
   }

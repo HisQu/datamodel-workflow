@@ -2,14 +2,15 @@
 // F47 and docs/plans/connector-installer.md CI-3. Node 24's SEA runs one CommonJS script and
 // its `require` sees only Node's built-ins, so:
 // - the connector and its pure-JS dependencies become one CommonJS bundle (esbuild);
-// - the files it carries (tool SDKs, the keyring add-on, the ACP adapters) are embedded as
-//   assets, which src/packaged/bundledFiles.ts writes out once when they are used;
+// - the files it carries (tool SDKs, the keyring add-on, the ACP adapters, versions.toml and the
+//   reviewed first-party wheels) are embedded as assets, which src/packaged/bundledFiles.ts
+//   writes out once when they are used;
 // - each ACP adapter (top-level await, so it can't join a CommonJS bundle) becomes its own ESM
 //   bundle, imported from its asset file in its own process (`__adapter`, internalCommands.ts).
 //
 // Usage: node scripts/package-sea.mjs --out <folder> [--node <node binary>] [--keyring <add-on>]
 //   --node and --keyring cross-build for another system of the same kind; by default the
-//   running Node and this system's keyring add-on are used.
+//   running Node and this system's keyring add-on are used. uv builds the wheels (scripts/tool_wheels.py).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -20,6 +21,7 @@ import { parseArgs } from "node:util";
 import * as esbuild from "esbuild";
 
 const connectorFolder = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+const repositoryFolder = path.dirname(connectorFolder);
 const { values } = parseArgs({ options: { out: { type: "string" }, node: { type: "string" }, keyring: { type: "string" } } });
 if (values.out === undefined) throw new Error("Usage: node scripts/package-sea.mjs --out <folder> [--node <binary>] [--keyring <add-on>]");
 const outFolder = path.resolve(values.out);
@@ -44,8 +46,14 @@ const adapters = {
   "@agentclientprotocol/claude-agent-acp/dist/index.js": "adapters/claude-agent-acp.mjs",
   "@agentclientprotocol/codex-acp/dist/index.js": "adapters/codex-acp.mjs",
 };
-/** The files bundledFiles.ts names, by their path in the connector folder; the lockfile names the bundled agent programs (bundledPrograms.ts). */
-const carriedFiles = ["tool-sdk/node/dmw-tool-sdk.mjs", "tool-sdk/python/dmw_tool_sdk.py", "tool-sdk/python/dmw_tool_launcher.py", "package-lock.json"];
+/**
+ * The files bundledFiles.ts names, with where each comes from: the lockfile names the bundled
+ * agent programs (bundledPrograms.ts), versions.toml the uv a PC without one downloads (uvProgram.ts).
+ */
+const carriedFiles = {
+  ...Object.fromEntries(["tool-sdk/node/dmw-tool-sdk.mjs", "tool-sdk/python/dmw_tool_sdk.py", "tool-sdk/python/dmw_tool_launcher.py", "package-lock.json"].map((name) => [name, path.join(connectorFolder, name)])),
+  "versions.toml": path.join(repositoryFolder, "versions.toml"),
+};
 
 const packagedOnly = {
   name: "packaged-only",
@@ -94,6 +102,15 @@ for (const [specifier, asset] of Object.entries(adapters)) {
   });
 }
 
+// The reviewed first-party wheels tools pin, built from this checkout and refused unless each has
+// its pinned digest (scripts/tool_wheels.toml), so an installed connector needs no wheel folder.
+const wheelsFolder = path.join(workFolder, "tool-wheels");
+const python = /^python = "([0-9.]+)"$/m.exec(fs.readFileSync(path.join(repositoryFolder, "versions.toml"), "utf8"))?.[1];
+if (python === undefined) throw new Error("versions.toml names no python");
+execFileSync("uv", ["run", "--no-project", "--python", python, "--", "python", path.join(repositoryFolder, "scripts", "tool_wheels.py"), "--release", "--out", wheelsFolder], { stdio: "inherit" });
+const carriedWheels = fs.readdirSync(wheelsFolder).filter((name) => name.endsWith(".whl"));
+if (carriedWheels.length === 0) throw new Error("scripts/tool_wheels.py built no wheel to carry");
+
 const seaConfig = {
   main: path.join(workFolder, "connector.cjs"),
   output: path.join(workFolder, "sea-prep.blob"),
@@ -101,7 +118,8 @@ const seaConfig = {
   useCodeCache: false,
   assets: {
     "keyring.node": keyringAddon,
-    ...Object.fromEntries(carriedFiles.map((name) => [name, path.join(connectorFolder, name)])),
+    ...carriedFiles,
+    ...Object.fromEntries(carriedWheels.map((name) => [`tool-wheels/${name}`, path.join(wheelsFolder, name)])),
     ...Object.fromEntries(Object.values(adapters).map((asset) => [asset, path.join(workFolder, asset)])),
   },
 };

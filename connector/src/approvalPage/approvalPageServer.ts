@@ -9,6 +9,7 @@ import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
 import { pageAssets } from "./pageAssets.js";
 import { applyPageAction, approvalPageView, pageActionOf, type ApprovalPageView } from "./pageView.js";
 import { refusalPageHtml } from "./refusalPage.js";
+import { toolRuntimeActionOf, type ToolRuntimeControl, type ToolRuntimePageEntry } from "./toolRuntimeControl.js";
 
 const maximumBodyBytes = 16 * 1024;
 const signInLinkIntervalMilliseconds = 10 * 1000;
@@ -38,6 +39,8 @@ export interface ApprovalPageOptions {
   readonly onSignInLinkRequested: (link: string) => boolean;
   /** The PC's agents (F49); without it the page shows tool approvals only. */
   readonly agents?: AgentControl;
+  /** The PC's tool runtimes (plan CI-4.6); without it the page shows none. */
+  readonly toolRuntimes?: ToolRuntimeControl;
   readonly now?: () => Date;
   readonly access?: PageAccess;
 }
@@ -174,6 +177,16 @@ export class ApprovalPageServer {
       this.send(response, 200, this.view());
       return;
     }
+    const runtimeAction = this.options.toolRuntimes === undefined ? null : toolRuntimeActionOf(path, body);
+    if (runtimeAction !== null && this.options.toolRuntimes !== undefined) {
+      if (!this.options.toolRuntimes.download(runtimeAction.runtime)) {
+        this.send(response, 400, { problem: "That is ready already, or under way." });
+        return;
+      }
+      this.options.logger.log("info", "approval_page_tool_runtime_download", { runtime: runtimeAction.runtime });
+      this.send(response, 200, this.view());
+      return;
+    }
     const action = pageActionOf(path, body);
     if (action === null || !applyPageAction(this.options.store, action, this.now())) {
       this.send(response, 400, { problem: "Nothing on this page matches that answer." });
@@ -183,9 +196,9 @@ export class ApprovalPageServer {
     this.send(response, 200, this.view());
   }
 
-  /** Everything the signed-in page shows: tool approvals, and the PC's agents (F49). */
-  private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[] } {
-    return { ...approvalPageView(this.options.store, this.options.settings), agents: this.options.agents?.entries() ?? [] };
+  /** Everything the signed-in page shows: tool approvals, the PC's agents (F49) and its tool runtimes. */
+  private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[] } {
+    return { ...approvalPageView(this.options.store, this.options.settings), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [] };
   }
 
   /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */

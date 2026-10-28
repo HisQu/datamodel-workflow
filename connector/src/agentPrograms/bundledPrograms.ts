@@ -3,13 +3,14 @@ import path from "node:path";
 
 import type { AgentProgram } from "../config/agentCatalogue.js";
 import { bundledFilePath } from "../packaged/bundledFiles.js";
+import { findFile, type PinnedDownload } from "../packaged/pinnedDownloads.js";
 import { isPackaged } from "../packaged/packagedRuntime.js";
 
 /**
  * The program a carried adapter was released with, for this PC (Johannes, 27 Oct: the
  * bundled choice): the platform package its pinned dependency names in the connector's
  * lockfile. A run from source has it in `node_modules`; a packaged connector downloads it
- * into its `agent-programs/` folder once the PC owner confirms (plan CI-5, `programDownload`).
+ * into its `agent-programs/` folder once the PC owner confirms (plan CI-5, `pinnedDownloadOf`).
  */
 export interface BundledProgram {
   readonly program: AgentProgram;
@@ -84,27 +85,14 @@ export function bundledProgramOf(
 
 /** The executable in the bundled program's folder, or `null` while it is not there. */
 export function bundledProgramPath(bundled: BundledProgram, platform: string = process.platform): string | null {
-  return findFile(bundled.folder, `${bundled.program.command}${platform === "win32" ? ".exe" : ""}`, 4);
+  return findFile(bundled.folder, executableName(bundled, platform), 4);
 }
 
-/** The first file named `name` in `folder` or below, breadth first, at most `depth` folders down. */
-function findFile(folder: string, name: string, depth: number): string | null {
-  let level = [folder];
-  for (let down = 0; down <= depth && level.length > 0; down += 1) {
-    const next: string[] = [];
-    for (const current of level) {
-      let entries: fs.Dirent[];
-      try {
-        entries = fs.readdirSync(current, { withFileTypes: true });
-      } catch {
-        continue;
-      }
-      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-        if (entry.isFile() && entry.name === name) return path.join(current, entry.name);
-        if (entry.isDirectory()) next.push(path.join(current, entry.name));
-      }
-    }
-    level = next;
-  }
-  return null;
+/** The bundled program as a packaged connector downloads it: the registry's package, unpacked into the folder above its `package/`. */
+export function pinnedDownloadOf(bundled: BundledProgram, platform: string = process.platform): PinnedDownload {
+  return { name: bundled.packageName, version: bundled.version, url: bundled.tarballUrl, integrity: bundled.integrity, folder: path.dirname(bundled.folder), executable: executableName(bundled, platform) };
+}
+
+function executableName(bundled: BundledProgram, platform: string): string {
+  return `${bundled.program.command}${platform === "win32" ? ".exe" : ""}`;
 }

@@ -103,8 +103,8 @@ read_manifest() {
         BEGIN { split("name version url sha256 checksum_source bin", keys, " ") }
         /^[ \t]*(#.*)?$/ { next }
         /^\[\[tool\]\][ \t]*$/ { flush(); in_tool = 1; skip = 0; next }
-        # Images and CI actions are pinned in the same file; this script does not use them.
-        /^\[\[(image|action)\]\][ \t]*$/ { flush(); in_tool = 0; skip = 1; next }
+        # Images, CI actions and the connector's downloads are pinned in the same file; this script does not use them.
+        /^\[\[(image|action|connector_tool)\]\][ \t]*$/ { flush(); in_tool = 0; skip = 1; next }
         skip { next }
         {
             if (!match($0, /^[a-z_0-9]+[ \t]*=[ \t]*/)) fail("unreadable line")

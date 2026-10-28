@@ -5,10 +5,10 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { bundledProgramPath, type BundledProgram } from "../../src/agentPrograms/bundledPrograms.js";
-import { BundledProgramDownloads, downloadBundledProgram } from "../../src/agentPrograms/programDownload.js";
+import { bundledProgramPath, pinnedDownloadOf, type BundledProgram } from "../../src/agentPrograms/bundledPrograms.js";
 import { agentProgramOf, claudeAdapter } from "../../src/config/agentCatalogue.js";
 import { silentLogger } from "../../src/logging/logger.js";
+import { downloadPinned, PinnedDownloads, pinnedProgramPath, type PinnedDownload } from "../../src/packaged/pinnedDownloads.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
 const tar = process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
@@ -35,23 +35,39 @@ function serving(bytes: Buffer): typeof fetch {
   return vi.fn(() => Promise.resolve(new Response(new Uint8Array(bytes), { headers: { "content-length": String(bytes.byteLength) } })));
 }
 
-describe("downloading the bundled program, once the PC owner confirms (plan CI-5)", () => {
-  it("unpacks the pinned package into its folder once its hash matches the lockfile, and leaves no parts", async () => {
+const options = (fetchFunction: typeof fetch) => ({ signal: new AbortController().signal, fetch: fetchFunction, tar, onProgress: () => undefined });
+
+describe("downloading a pinned program (plan CI-5)", () => {
+  it("unpacks a bundled agent program into its folder once its hash matches the lockfile, and leaves no parts", async () => {
     const dataDirectory = temporaryDirectory("bundled-download");
     const bytes = fictionalPackage();
     const bundled = bundledAt(dataDirectory, bytes);
     const progress: number[] = [];
-    await downloadBundledProgram(bundled, { signal: new AbortController().signal, fetch: serving(bytes), tar, onProgress: (received) => progress.push(received) });
+    await downloadPinned(pinnedDownloadOf(bundled), { ...options(serving(bytes)), onProgress: (received) => progress.push(received) });
     expect(bundledProgramPath(bundled)).toBe(path.join(bundled.folder, executable));
     expect(progress.at(-1)).toBe(bytes.byteLength);
     expect(fs.readdirSync(path.join(dataDirectory, "agent-programs"))).toEqual(["fictional-1.0.0"]);
   });
 
-  it("refuses a package that does not match the lockfile, unpacking nothing", async () => {
+  it("refuses an archive that does not match its pin, unpacking nothing", async () => {
     const dataDirectory = temporaryDirectory("bundled-mismatch");
     const bundled = bundledAt(dataDirectory, fictionalPackage(), "sha512-bm90IHRoaXMgcGFja2FnZQ==");
-    await expect(downloadBundledProgram(bundled, { signal: new AbortController().signal, fetch: serving(fictionalPackage()), tar, onProgress: () => undefined })).rejects.toThrow(/does not match/);
+    await expect(downloadPinned(pinnedDownloadOf(bundled), options(serving(fictionalPackage())))).rejects.toThrow(/does not match its pinned digest/);
     expect(fs.readdirSync(path.join(dataDirectory, "agent-programs"))).toEqual([]);
+  });
+
+  it.runIf(process.platform === "win32")("unpacks a zip pinned by sha256, as uv's Windows release is", async () => {
+    const source = temporaryDirectory("fictional-zip");
+    fs.writeFileSync(path.join(source, "uv.exe"), "a fictional uv");
+    const archive = path.join(source, "uv.zip");
+    execFileSync(tar, ["-a", "-cf", archive, "-C", source, "uv.exe"]);
+    const bytes = fs.readFileSync(archive);
+    const download: PinnedDownload = {
+      name: "uv", version: "0.0.1", url: "https://releases.example/uv.zip", executable: "uv.exe",
+      integrity: `sha256-${createHash("sha256").update(bytes).digest("base64")}`, folder: path.join(temporaryDirectory("uv-download"), "uv-0.0.1"),
+    };
+    await downloadPinned(download, options(serving(bytes)));
+    expect(pinnedProgramPath(download)).toBe(path.join(download.folder, "uv.exe"));
   });
 
   it("fails for a folder whose program has gone, without downloading, so a chosen program is not fetched again and again", async () => {
@@ -59,24 +75,25 @@ describe("downloading the bundled program, once the PC owner confirms (plan CI-5
     const bundled = bundledAt(dataDirectory, fictionalPackage());
     fs.mkdirSync(bundled.folder, { recursive: true });
     const registry = serving(fictionalPackage());
-    await expect(downloadBundledProgram(bundled, { signal: new AbortController().signal, fetch: registry, tar, onProgress: () => undefined })).rejects.toThrow(/without its program/);
+    await expect(downloadPinned(pinnedDownloadOf(bundled), options(registry))).rejects.toThrow(/without its program/);
     expect(registry).not.toHaveBeenCalled();
   });
 
   it("downloads only when started, tells its state, and may start again after a failure", async () => {
     const dataDirectory = temporaryDirectory("bundled-downloads");
     const bytes = fictionalPackage();
-    const bundled = bundledAt(dataDirectory, bytes);
-    const failing = new BundledProgramDownloads({ logger: silentLogger, fetch: vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))), tar });
+    const pinned = pinnedDownloadOf(bundledAt(dataDirectory, bytes));
+    const failing = new PinnedDownloads({ logger: silentLogger, fetch: vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))), tar });
     expect(failing.status("claude-code").state).toBe("idle");
-    expect(failing.start("claude-code", bundled, () => undefined)).toBe(true);
-    expect(failing.start("claude-code", bundled, () => undefined)).toBe(false);
-    await vi.waitFor(() => { expect(failing.status("claude-code")).toMatchObject({ state: "failed", problem: "the download answered 503" }); });
+    expect(failing.start("claude-code", pinned, () => undefined)).toBe(true);
+    expect(failing.start("claude-code", pinned, () => undefined)).toBe(false);
+    await failing.ended("claude-code");
+    expect(failing.status("claude-code")).toMatchObject({ state: "failed", problem: "the download answered 503" });
 
-    const downloads = new BundledProgramDownloads({ logger: silentLogger, fetch: serving(bytes), tar });
-    const finished = new Promise<void>((resolve) => { expect(downloads.start("claude-code", bundled, resolve)).toBe(true); });
+    const downloads = new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar });
+    const finished = new Promise<void>((resolve) => { expect(downloads.start("claude-code", pinned, resolve)).toBe(true); });
     await finished;
     expect(downloads.status("claude-code").state).toBe("idle");
-    expect(bundledProgramPath(bundled)).not.toBeNull();
+    expect(pinnedProgramPath(pinned)).not.toBeNull();
   });
 });

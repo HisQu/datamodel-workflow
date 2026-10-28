@@ -161,7 +161,8 @@ The PoC stubs all of these. They belong to the connector, not to the tray or the
    process), pause, resume.
 5. **Agent programs on demand** (CI-5): `agents install <agent>`, setting `CLAUDE_CODE_EXECUTABLE`,
    `CODEX_PATH` or OpenCode's path; and `agents login`, which exists.
-6. **uv on demand** (CI-5), recorded as `[gta] uv = <path>` (the setting exists).
+6. **uv on demand** (CI-5). Built for Python tools (28 Oct, "As built" below); GTA still uses
+   the configured uv.
 7. **Start in the background.** `run` without a terminal: logs to its file only, and no
    `NoTerminalError` when started from the tray.
 8. **Open the PC's own page from a link, signed in.** `dmw-connector://agents` (and
@@ -415,7 +416,9 @@ sequenceDiagram
 | Release job (CI-9.1) | `.github/workflows/connector-release.yml`, by hand: Windows x64 and macOS Apple Silicon, signed updates, manifests in one artifact. The key sits on the protected environment `connector-release`. | No Linux build yet. |
 | macOS (O-4) | Built in CI, ad-hoc signed, not by Apple; users allow it in Privacy & Security. | CI-10's "Developer ID before Mac users": Johannes keeps Mac unsigned until it becomes necessary. |
 | Web (CI-9.4) | Download button for this browser's system with SHA-256 and the SmartScreen or Gatekeeper note; Connect this PC. | No picture of the SmartScreen steps yet. |
+| uv on demand (CI-4.6, 28 Oct; design pass D-13) | A PC whose configured `uv` doesn't start still offers Python tools: the connector downloads the uv release `versions.toml` pins for its system (`[[connector_tool]]`, the `[[tool]]` uv version, sha256 from the release's checksum file; the connector carries versions.toml) when the first Python tool needs it, before the tool's time starts, or on **Set up now** on the PC's page ("Tools on this PC": Ready, Not set up yet, Setting up…, Not working with Try again). Checked against the pin before it is unpacked into `tool-programs/`, through the agent programs' download path, now `packaged/pinnedDownloads.ts`. A mismatch fails the tool's environment and shows on the page. | Pinned for Windows x64 and macOS Apple Silicon, the released systems; elsewhere the person's own uv. GTA's environment still uses the configured uv. |
+| First-party wheels in the release (28 Oct; design pass D-14) | The packaged connector carries the reviewed wheels of this repository's tool packages (`dmw-text-corpus`, `dmw-annual-reports`): `scripts/tool_wheels.py --release`, run by `package-sea.mjs`, builds each from the checkout and refuses one whose sha256 isn't the reviewed digest in `scripts/tool_wheels.toml` (uv's builds are reproducible for the pinned uv). At run time each is pinned to the digest of the carried bytes (`bundledFiles.carriedWheels`), so a wheel changed on disk fails uv's hash check; the first-party names still never resolve from an index. | `embedding` comes from a private Git repository and stays a `just tool-wheels` wheel in `find_links`. |
 
-Not built yet: uv on demand (CI-4.6); a Linux package; the server report carrying executable
+Not built yet: a Linux package; the server report carrying executable
 identity and compatibility (a protocol change); the hourly candidate check and fleet canary
 (a later package, provider-updates report §5 items 2, 3, 5); signing for Windows (DFN/GÉANT).

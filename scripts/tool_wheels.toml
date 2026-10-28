@@ -6,6 +6,11 @@
 # `just tool-wheels` builds each package below from its Git commit, once, with the user's
 # own SSH and outside every sandbox, into that folder (.local/dmw/wheels), and checks that
 # the wheel has the version tools pin.
+#
+# A package of this repository names its folder (`path`) and the sha256 of its reviewed wheel:
+# a build of any other digest is refused, here and when a connector release is packaged, which
+# carries these wheels (plan CI-4.6). A change to the package moves its digest here, in a
+# reviewed commit (`just tool-wheels` prints the new one).
 
 [[packages]]
 name = "embedding"
@@ -13,3 +18,17 @@ version = "0.5.0"
 git = "ssh://git@github.com/HisQu/Embedding.git"
 commit = "7144980daa9232c85c7efe5f08cb27fd3ee4aed4"
 # Tools pin `embedding[encode,faiss]==0.5.0` (vector-search.md, As built: the framework).
+
+[[packages]]
+name = "dmw-text-corpus"
+version = "0.1.0"
+path = "tools/text-corpus"
+sha256 = "57044325395ab0b3042d7541c3f9e8f305f2a080cfb2e8b0e14569b55ce96a31"
+# "Ingest text documents" pins `dmw-text-corpus==0.1.0` (convert-text-documents.py).
+
+[[packages]]
+name = "dmw-annual-reports"
+version = "1.1.0"
+path = "tools/annual-reports"
+sha256 = "d0a7913214819d92a8edbdae5fff7d3345b71cbbb7bfcef8daef3bba63578c98"
+# The annual-report converter tool pins `dmw-annual-reports==1.1.0` (MVP 2).

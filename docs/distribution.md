@@ -140,8 +140,11 @@ with byte-stable exports after the default changes (knowledge-data K-3).
 
 ## Remaining distribution work
 
-The connector still reserves the internal wheel names `dmw-annual-reports` and
-`dmw-text-corpus` alongside `embedding`. An exact-line boundary exception records this
+A packaged connector carries the reviewed wheels of `dmw-annual-reports` and `dmw-text-corpus`
+(`scripts/tool_wheels.toml` pins each digest) and downloads its pinned uv when a Python tool
+first needs it; `embedding` still reaches a PC only as a `just tool-wheels` wheel. The connector
+still reserves the internal wheel names `dmw-annual-reports` and `dmw-text-corpus` alongside
+`embedding`. An exact-line boundary exception records this
 follow-up: make reservations explicit project configuration while preserving failed
 installs when an expected local wheel is missing, including transitive dependencies.
 Removing the reservations alone would reopen dependency squatting.

@@ -1,6 +1,5 @@
 import { agentProgramLine, downloadsByItself, offersInstallPage, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
-import { bundledProgramOf } from "../agentPrograms/bundledPrograms.js";
-import { BundledProgramDownloads } from "../agentPrograms/programDownload.js";
+import { bundledProgramOf, pinnedDownloadOf } from "../agentPrograms/bundledPrograms.js";
 import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
@@ -8,6 +7,7 @@ import { agentProgramOf, builtInAgents, isBuiltInAgent } from "../config/agentCa
 import { ConfigurationWriter } from "../config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
+import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
@@ -34,10 +34,10 @@ export class RuntimeAgentControl implements AgentControl {
   /** Each login open in the browser, until it ends, the agent is turned off or the connector stops. */
   private readonly signingIn = new Map<string, { readonly cancel: AbortController; readonly ended: Promise<void> }>();
   private stopping = false;
-  private readonly downloads: BundledProgramDownloads;
+  private readonly downloads: PinnedDownloads;
 
   constructor(private readonly input: RuntimeAgentControlInput) {
-    this.downloads = new BundledProgramDownloads({ logger: input.logger });
+    this.downloads = new PinnedDownloads({ logger: input.logger });
   }
 
   /** Once attached, every change the reporter finds can start a chosen program's download. */
@@ -101,7 +101,7 @@ export class RuntimeAgentControl implements AgentControl {
       bundled: check.bundled === null || pinned === null ? null : {
         ...check.bundled,
         // The registry is asked only for a program this connector would download.
-        size_bytes: check.bundled.downloadable && !check.bundled.present ? this.downloads.sizeOf(pinned) : null,
+        size_bytes: check.bundled.downloadable && !check.bundled.present ? this.downloads.sizeOf(pinnedDownloadOf(pinned)) : null,
         download: download.state,
         received_bytes: download.receivedBytes,
         problem: download.problem,
@@ -131,7 +131,7 @@ export class RuntimeAgentControl implements AgentControl {
     if (this.stopping || agent === undefined || reporter === null || check?.choice !== "bundled" || check.bundled?.downloadable !== true || check.bundled.present) return false;
     const pinned = bundledProgramOf(check.program, this.input.signIn.dataDirectory);
     if (pinned === null) return false;
-    return this.downloads.start(agentId, pinned, () => {
+    return this.downloads.start(agentId, pinnedDownloadOf(pinned), () => {
       void reporter.recheckAgent(agentId).catch(() => { this.input.logger.log("error", "agent_recheck_failed", { agent_id: agentId }); });
     });
   }

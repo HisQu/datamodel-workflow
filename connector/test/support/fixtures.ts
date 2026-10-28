@@ -11,6 +11,8 @@ import { parseConfiguration, type ConnectorConfiguration } from "../../src/confi
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
+import { silentLogger } from "../../src/logging/logger.js";
+import { UvProgram } from "../../src/tools/python/uvProgram.js";
 import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
 
 /** A `turn.start` of an agent turn. */
@@ -31,6 +33,11 @@ export function fakeToolSource(): string {
 export const testServerOrigin = parseServerOrigin("https://dmw.example.invalid");
 
 const createdDirectories: string[] = [];
+
+/** The PC's own uv, as the connector finds it (`UvProgram`); the Python runtime's tests run with it. */
+export function systemUv(): Promise<UvProgram> {
+  return UvProgram.find({ configured: "uv", pinned: null, logger: silentLogger });
+}
 
 /** Whether uv runs on this PC: the Python runtime's and GTA's tests need it. */
 export function uvIsInstalled(): boolean {

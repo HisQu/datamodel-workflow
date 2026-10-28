@@ -736,7 +736,11 @@ installer settings (platform, `python_preference`, the wheels in `find_links`), 
 writes `ready.json` last, so a half install is never used. uv gets the connector's paths and
 proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
 `python_preference`, `find_links` (folders of first-party wheels such as the annual-report
-converter), `install_timeout_seconds`, `uv_cache_directory`. Without uv the PC offers no
+converter), `install_timeout_seconds`, `uv_cache_directory`. Where the configured uv doesn't
+start, the connector downloads the uv `versions.toml` pins for this system when the first tool
+needs it, checked against its sha256 (`tools/python/uvProgram.ts`; plan CI-4.6); a packaged
+connector also carries the reviewed first-party wheels, each pinned to the carried bytes' digest.
+Without either uv the PC offers no
 Python, and its turns are refused with `tool_runtime_unavailable`.
 
 **Wheels only, no credentials (security review H-2).** Building a source distribution runs
