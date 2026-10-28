@@ -2271,4 +2271,14 @@ and the R7/R8/R9 syntheses beside it.
   the process ontology and the DMW terms vocabulary `server/src/dmw/kernel/dmw-terms.ttl` (`dmwt:`,
   alignment and provenance terms, loaded into every model request), also only in code; full DL waits
   for NRESE.
+- **V20, competency questions and ontology generation, end to end for the demo (decided, 28 Oct).** His
+  memory is right: the requirements name it. UC-2 (bottom-up in a Thread: proposed model changes,
+  annotations or competency questions), UC-3 (intent captured as competency questions, checked as
+  SPARQL), FR-MODEL-3 and -4 (CQs as versioned items, checked per model version) and FR-MODEL-9 (the
+  build-out Workflow models selected entries; CQs come from a separate Workflow) (`docs/requirements.md`
+  lines 113-148). Built: the library Workflow "Draft competency questions" (describe, draft, decide,
+  check) and "Modelling mode: annotate and model". He wants the whole path built out for the demo:
+  the expert's intent and the data worked on in Threads generate competency questions; they drive the
+  generation or extension of the ontology; reasoning, SHACL and the CQs verify it (V19).
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#ontology-generation-from-competency-questions-for-the-demo-v20)
 

@@ -1219,3 +1219,7 @@ On "dmw-process is a real OWL ontology … my sentence meant: the ontology exist
 > yes thats the problem then!
 >
 > And the DMW Should absolutely have the tooling for these verification steps, else you can ask that for buildign out as well from the orchestrator, thats fundamental tooling for an ontology development tool, as well as the Competency Question generation and validation paths
+
+## Ontology generation from competency questions, for the demo (V20)
+
+> i believe even inthe original design specs we had ontology generation with Competency questions generated from the historians/experts intent and data that is being worked on in the threads. That was target and shoudl be built out for the demo!
