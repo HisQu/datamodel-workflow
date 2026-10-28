@@ -67,7 +67,8 @@ def replay_history(
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them."""
     replays = [
-        replay_change_set(api, project_id, change_set, pins) for change_set in history.change_sets
+        replay_change_set(api, project_id, change_set, pins, historical=True)
+        for change_set in history.change_sets
     ]
     source = history.exported_from
     return SavedRunReport(

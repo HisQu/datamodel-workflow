@@ -40,10 +40,14 @@ def replay_change_set(
     project_id: str,
     change_set: ReplayedChangeSet,
     pins: ProjectPins | None = None,
+    *,
+    historical: bool = False,
 ) -> ChangeSetReplay:
     """The change set that replays `change_set` in the project. Each revision is a keyed
     write, so the replay's own record says how far it got: an unfinished replay resumes
-    from its next revision; one someone else committed to since is never touched."""
+    from its next revision; one someone else committed to since is never touched.
+    `historical`: it records a past state of the project's items (a change set history),
+    not a run on its current items (a saved run)."""
     keys = _revision_keys(change_set)
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
@@ -55,7 +59,9 @@ def replay_change_set(
                         return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
                     if not _replayed_completely(
                         existing, change_set, progress.written
-                    ) and not _resume_replay(api, project_id, existing, change_set, progress):
+                    ) and not _resume_replay(
+                        api, project_id, existing, change_set, progress, historical=historical
+                    ):
                         return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
                 _restore_reviews(api, own_id, change_set)
                 return ChangeSetReplay(change_set_id=own_id, made=0)
@@ -72,7 +78,9 @@ def replay_change_set(
         head = _write_revisions(
             api, project_id, change_set_id, change_set, _Progress(written=1, head=head)
         )
-    if head is None or not _finish_replay(api, change_set_id, change_set, "open", head):
+    if head is None or not _finish_replay(
+        api, change_set_id, change_set, "open", head, historical=historical
+    ):
         return ChangeSetReplay(change_set_id=change_set_id, made=1, edited=True)
     _restore_reviews(api, change_set_id, change_set)
     return ChangeSetReplay(change_set_id=change_set_id, made=1)
@@ -155,12 +163,14 @@ def _write_revisions(
     return head
 
 
-def _resume_replay(
+def _resume_replay(  # noqa: PLR0913 - the replay and its progress, by keyword
     api: DmwApiClient,
     project_id: str,
     existing: ChangeSetSummary,
     change_set: ReplayedChangeSet,
     progress: _Progress,
+    *,
+    historical: bool,
 ) -> bool:
     """Write the revisions an interrupted replay has not, on the head it left, then end
     it as recorded. A commit someone makes meanwhile fails the write instead, or leaves
@@ -179,15 +189,19 @@ def _resume_replay(
         )
         state = "open"
     head = _write_revisions(api, project_id, own_id, change_set, progress)
-    return head is not None and _finish_replay(api, own_id, change_set, state, head)
+    return head is not None and _finish_replay(
+        api, own_id, change_set, state, head, historical=historical
+    )
 
 
-def _finish_replay(
+def _finish_replay(  # noqa: PLR0913 - the replay and its head, by keyword
     api: DmwApiClient,
     change_set_id: str,
     change_set: ReplayedChangeSet,
     state: str,
     head: str,
+    *,
+    historical: bool,
 ) -> bool:
     """End the replay as recorded, deciding on `head`, the replay's last write. False, and
     the replay left as it is, if someone committed after it: their edit is not seeding's to
@@ -196,7 +210,7 @@ def _finish_replay(
     if review.review.head != head:
         return False
     if change_set.merged:
-        _merge(api, change_set_id, change_set, review)
+        _merge(api, change_set_id, change_set, review, historical=historical)
     elif change_set.scrapped:
         _scrap(api, change_set_id, change_set, head)
     elif (
@@ -299,22 +313,29 @@ def _edits_at(
 
 
 def _merge(
-    api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet, state: ReviewState
+    api: DmwApiClient,
+    change_set_id: str,
+    change_set: ReplayedChangeSet,
+    state: ReviewState,
+    *,
+    historical: bool,
 ) -> None:
     """Merge the replay at the head of `state` as the recorded change set was merged.
     Findings a curator acknowledged then (conflicts with examples that use changed terms,
-    say) are acknowledged again with the recorded reason. So are failing process checks:
-    the process graph is written by today's server, not by the release the change set was
-    checked on, so the recorded version's own shapes and questions read it in terms it no
-    longer has (V21: old versions stay as history; the loader's `items/` brings the current
-    ones). A failing model check, or a check that cannot run, still stops seeding: the
-    model replays byte for byte, so its failure is a replay that went wrong."""
+    say) are acknowledged again with the recorded reason. In a history replay, so are
+    failing process checks: the process graph is written by today's server, not by the
+    release the change set was checked on, so the recorded version's own shapes and
+    questions read it in terms it no longer has (V21: old versions stay as history; the
+    loader's `items/` brings the current ones). A saved run replays on the current items,
+    so its failing process checks are current ones and stop seeding. A failing model check,
+    or a check that cannot run, always stops it: the model replays byte for byte, so its
+    failure is a replay that went wrong."""
     review = api.json("GET", f"/content/change-sets/{change_set_id}/review")
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
     findings = state.open_findings
-    process_checks = _process_check_ids(review)
+    process_checks = _process_check_ids(review) if historical else set()
     stopping = [
         *(check for check in findings.failing_check_ids if check not in process_checks),
         *findings.not_runnable_check_ids,
@@ -330,7 +351,7 @@ def _merge(
     )
     acknowledgement: JsonValue = None
     if findings.needs_acknowledgement:
-        historical = (
+        historical_note = (
             "Its process checks ran on today's process graph, which the version it recorded "
             "was not checked on. "
             if set(findings.failing_check_ids) & process_checks
@@ -339,7 +360,7 @@ def _merge(
         acknowledgement = {
             "check_run_id": _nested_id(review, "review", "checks", "check_run_id"),
             "conflict_check_id": _nested_id(review, "conflict_check", "conflict_check_id"),
-            "note": f"Acknowledged as when it was recorded: {historical}{reason}"[:2000],
+            "note": f"Acknowledged as when it was recorded: {historical_note}{reason}"[:2000],
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
 
