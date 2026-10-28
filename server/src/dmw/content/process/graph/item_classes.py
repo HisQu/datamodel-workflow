@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.process.bindings import ModuleKind
+from dmw.content.process.capability_overrides import OverrideRouteKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -50,6 +51,12 @@ KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
 }
 """The class of each item kind, as the object of `dmwp:proposes`. A step version is typed by
 its step kind instead (`STEP_KIND_CLASSES`)."""
+
+ROUTE_KIND_CLASSES: Final[Mapping[OverrideRouteKind, Iri]] = {
+    OverrideRouteKind.AGENT: DMWP.term("AgentRoute"),
+    OverrideRouteKind.API_KEY: DMWP.term("ApiKeyRoute"),
+}
+"""The class of each kind of LLM route (F106), as a capability override and a turn name it."""
 
 STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
     "agent": DMWP.term("AgentStepDefinition"),

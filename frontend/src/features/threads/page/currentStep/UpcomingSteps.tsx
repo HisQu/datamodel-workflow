@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { StepPlan } from "../../../../api/content/stepPlans";
+import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import RunsOnCard from "../../llmChoice/RunsOnCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText } from "../../stepPlans/planText";
 import StepReadiness from "../../stepPlans/StepReadiness";
@@ -17,7 +18,7 @@ const SHOWN = 1;
  * A row opens to its inputs, such as "Filled by ‹step› when it runs" (Johannes, 27 Oct,
  * point 8). Looking at one runs nothing.
  */
-export default function UpcomingSteps({ upcoming, plans }: { upcoming: readonly UpcomingStep[]; plans: ReadonlyMap<string, StepPlan> }) {
+export default function UpcomingSteps({ upcoming, plans }: { upcoming: readonly UpcomingStep[]; plans: ReadonlyMap<string, ThreadStepPlan> }) {
   const { t } = useTranslation();
   const { stepName } = useThreadContext();
   const [all, setAll] = useState(false);
@@ -42,6 +43,7 @@ export default function UpcomingSteps({ upcoming, plans }: { upcoming: readonly 
                 </summary>
                 {plan === undefined ? null : (
                   <div className="app-text mt-1 space-y-1.5 pl-3">
+                    <RunsOnCard plan={plan} />
                     <PlannedInputsList prompt={plan.prompt} inputs={plan.inputs} stepName={named} values={null} onChange={() => undefined} />
                     <StepReadiness plan={plan} plans={plans} stepName={named} values={null} onChange={() => undefined} />
                   </div>

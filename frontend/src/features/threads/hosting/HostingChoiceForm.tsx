@@ -12,10 +12,10 @@ import PairCommand from "../../connectors/PairCommand";
 import ContextSizeField from "../../connectors/models/ContextSizeField";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
-import RefreshFactsButton from "./RefreshFactsButton";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
-import { routeFitSuffix } from "./routeFitText";
+import LlmPicker from "../llmChoice/LlmPicker";
+import { offeredOn, withoutEffort } from "../llmChoice/llmOptions";
 import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -103,70 +103,38 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
   );
 }
 
-/** Agent or API route, model and profile on one connector; starts over when it changes. */
+/** The LLM, in the one LLM picker (F106), and the profile on one connector; starts over when it changes. */
 function RouteFields({ threadId, connector, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
   const choices = routeChoicesOf(connector);
   const loadOptions = useCallback((signal: AbortSignal) => listRouteOptions(threadId, connector.connectorId, signal), [threadId, connector.connectorId]);
-  const { state: optionsState, refresh: reloadOptions } = useLoad(loadOptions);
+  const { state: optionsState } = useLoad(loadOptions);
   const options = optionsState.status === "loaded" ? optionsState.value.options : null;
   const workspaceFileSteps = optionsState.status === "loaded" ? optionsState.value.workspaceFileSteps : [];
   // The server suggests the profile (Q-81), as it decides the automatic host's (BA12-02);
   // until it has, or if it can't, nothing is chosen for the host.
   const suggestedProfile = optionsState.status === "loaded" ? optionsState.value.suggestedPermissionProfile : null;
-  const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
+  // The Thread's route where this PC offers it; else the first usable agent's default or API key's first LLM.
   const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
-  const [routeKey, setRouteKey] = useState(choices.find((choice) => choice.key === currentKey && choice.unavailableBecause === null)?.key ?? firstUsable?.key ?? "");
-  const routeChoice = choices.find((choice) => choice.key === routeKey);
-  const [modelId, setModelId] = useState<string | null>(current.route?.model_id ?? null);
-  const model = routeChoice?.models.some((candidate) => candidate.modelId === modelId) ? modelId : routeChoice?.kind === "api_key" ? (routeChoice.models[0]?.modelId ?? null) : null;
+  const [route, setRoute] = useState<TurnRoute | null>(() =>
+    current.route !== null && offeredOn(current.route, connector) ? current.route : firstUsable === undefined ? null : routeOf(firstUsable, firstUsable.kind === "api_key" ? (firstUsable.models[0]?.modelId ?? null) : null),
+  );
   const profiles = connector.status.permissionProfiles;
   // `null` until the host picks one: then the suggestion follows the server's answer.
   const [chosenProfile, setProfile] = useState<string | null>(null);
   const profile = chosenProfile ?? suggestedProfile;
   const profileLacksWorkspace = workspaceFileSteps.length > 0 && !opensWorkspaceToTools(profiles.find((candidate) => candidate.name === profile));
-  const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
+  // The server's options name routes without a reasoning effort.
+  const offeredRoute = route === null ? null : withoutEffort(route);
   // Only the default memory tools make reply turns need tools: a route without them starts without those tools.
   const onlyDefaultTools = hasOnlyDefaultReplyTools(current.replyTools);
-  const dropsDefaultTools = onlyDefaultTools && replyLacksTools(optionOf(options, route));
-  const fit = routeFitOf(options, route, onlyDefaultTools);
+  const dropsDefaultTools = onlyDefaultTools && replyLacksTools(optionOf(options, offeredRoute));
+  const fit = routeFitOf(options, offeredRoute, onlyDefaultTools);
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
     <>
-      <Field label={t("threads.hosting.agent")}>
-        {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={routeKey} onChange={(event) => { setRouteKey(event.target.value); setModelId(null); }}>
-            {choices.length === 0 ? <option value="">{t("threads.hosting.noAgents")}</option> : null}
-            {choices.map((choice) => (
-              <option key={choice.key} value={choice.key} disabled={choice.unavailableBecause !== null}>
-                {choice.title}
-                {choice.unavailableBecause === null ? "" : ` · ${t(`threads.hosting.unavailable.${choice.unavailableBecause}`)}`}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      {routeChoice === undefined ? null : (
-        <Field label={t("threads.hosting.model")}>
-          {(control) => (
-            <select {...control} className={FORM_SELECT_CLASS} value={model ?? ""} onChange={(event) => { setModelId(event.target.value === "" ? null : event.target.value); }}>
-              {routeChoice.kind === "agent" ? (
-                <option value="">
-                  {t("threads.turn.defaultModel")}
-                  {routeFitSuffix(t, routeFitOf(options, routeOf(routeChoice, null)))}
-                </option>
-              ) : null}
-              {routeChoice.models.map((candidate) => (
-                <option key={candidate.modelId} value={candidate.modelId}>
-                  {candidate.displayName}
-                  {routeFitSuffix(t, routeFitOf(options, routeOf(routeChoice, candidate.modelId)))}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      )}
+      <LlmPicker threadId={threadId} connectors={[connector]} stepKey={null} value={route === null ? null : { connectorId: connector.connectorId, route }} onChoose={(choice) => { setRoute(choice.route); }} />
       <Field label={t("threads.hosting.profile")}>
         {(control) => (
           <select {...control} className={FORM_SELECT_CLASS} value={profile ?? ""} onChange={(event) => { setProfile(event.target.value); }}>
@@ -184,11 +152,8 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       ) : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
-      <RouteCapabilityDetails option={optionOf(options, route)} />
-      <ContextSizeField option={optionOf(options, route)} />
-      {optionsState.status === "loaded" ? (
-        <RefreshFactsButton connectorId={connector.connectorId} route={route} reportReceivedAt={optionsState.value.reportReceivedAt} onReload={reloadOptions} />
-      ) : null}
+      <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />
+      <ContextSizeField option={optionOf(options, offeredRoute)} />
       <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>

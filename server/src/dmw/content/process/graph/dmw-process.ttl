@@ -750,6 +750,28 @@ dmwp:LlmRoute a owl:Class ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
+dmwp:AgentRoute a owl:Class ;
+    rdfs:subClassOf dmwp:LlmRoute ;
+    rdfs:label "agent route"@en , "Agentenroute"@de ;
+    obo:IAO_0000115 "An LLM route through an agent the person is logged into on a PC, such as a coding agent, with its default LLM or a named one."@en ,
+        "Eine LLM-Route über einen Agenten, bei dem die Person auf einem PC angemeldet ist, etwa einen Coding-Agenten, mit seinem Standard-LLM oder einem benannten."@de ;
+    obo:IAO_0000112 "ex:threads/t5/routes/tag a dmwp:AgentRoute . Codex on Anna's PC."@en ,
+        "ex:threads/t5/routes/tag a dmwp:AgentRoute . Codex auf Annas PC."@de ;
+    rdfs:comment "F106; connector.md CN-5."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:ApiKeyRoute a owl:Class ;
+    rdfs:subClassOf dmwp:LlmRoute ;
+    rdfs:label "API key route"@en , "API-Schlüssel-Route"@de ;
+    obo:IAO_0000115 "An LLM route through a provider's API with a key kept on a PC or held by the server, with one named LLM."@en ,
+        "Eine LLM-Route über die API eines Anbieters mit einem Schlüssel, der auf einem PC liegt oder vom Server gehalten wird, mit einem benannten LLM."@de ;
+    obo:IAO_0000112 "ex:threads/t5/routes/check a dmwp:ApiKeyRoute . A provider's large model on the server's key."@en ,
+        "ex:threads/t5/routes/check a dmwp:ApiKeyRoute . Das große Modell eines Anbieters über den Schlüssel des Servers."@de ;
+    rdfs:comment "F106; ADR-0020, ADR-0023."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
 dmwp:CapabilityRequirement a owl:Class ;
     rdfs:subClassOf schema:PropertyValue ;
     rdfs:label "capability requirement"@en , "Fähigkeitsanforderung"@de ;

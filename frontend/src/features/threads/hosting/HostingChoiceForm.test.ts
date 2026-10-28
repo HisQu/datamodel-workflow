@@ -11,6 +11,7 @@ import type { HostingChoice } from "./routeChoices";
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
 vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn() }));
 vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
+vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
 
 let container: HTMLDivElement;
 let root: Root;

@@ -15,9 +15,11 @@
     "terms": {
       "const": [
         "Active",
+        "AgentRoute",
         "AgentStepDefinition",
         "Annotation",
         "AnnotationSet",
+        "ApiKeyRoute",
         "Artifact",
         "AutomaticStart",
         "BaseType",

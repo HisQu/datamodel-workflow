@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import BaseModel
 
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
+from dmw.content.process.capability_overrides import OverrideRouteKind
 from dmw.content.process.datatypes.base_types import stored_type
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
 from dmw.content.process.graph.item_classes import (
@@ -45,6 +46,7 @@ from dmw.content.process.graph.item_classes import (
     LIFECYCLE_STATES,
     MODULE_CLASSES,
     PROPOSAL_CLASSES,
+    ROUTE_KIND_CLASSES,
     STEP_KIND_CLASSES,
 )
 from dmw.content.process.graph.item_triples import START_MODES, STEP_ROLES
@@ -120,6 +122,7 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(StepStart): _projection(START_MODES, "StartMode"),
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
+    _name(OverrideRouteKind): _projection(ROUTE_KIND_CLASSES, "LlmRoute"),
     _name(ValueKind): _projection({kind: Iri(stored_type(kind).base.value) for kind in ValueKind}),
 }
 """A stored value kind is a short name of a base type (`stored_type`), so its term is the

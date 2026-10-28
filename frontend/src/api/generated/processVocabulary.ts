@@ -10,9 +10,11 @@ export const processVocabulary = {
   "namespace": "https://w3id.org/hisqu/dmw/process#",
   "terms": [
     "Active",
+    "AgentRoute",
     "AgentStepDefinition",
     "Annotation",
     "AnnotationSet",
+    "ApiKeyRoute",
     "Artifact",
     "AutomaticStart",
     "BaseType",

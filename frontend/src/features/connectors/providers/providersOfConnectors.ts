@@ -71,7 +71,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
       models: agent.models.length,
     })),
     ...status.apiRoutes.map((route) => {
-      const blocked = route.providerState === "invalid_key" || route.providerState === "insufficient_credits";
+      const blocked = route.blocksTurns;
       const state: ProviderState = !route.keyPresent || blocked ? "needs_key" : route.status === "ready" ? "ready" : "not_working";
       return {
         card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId },

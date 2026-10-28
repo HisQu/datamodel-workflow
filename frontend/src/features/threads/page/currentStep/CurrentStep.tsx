@@ -19,6 +19,7 @@ import ChangeStepMenu, { RunAgainMenu } from "./ChangeStepMenu";
 import EntryQuestion from "./EntryQuestion";
 import { withDraft, type LabelledStepState } from "./stepFocus";
 import { stepInputs } from "./stepInputs";
+import RunsOnCard from "../../llmChoice/RunsOnCard";
 import { useDraftStepPlan } from "./useDraftStepPlan";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
@@ -170,6 +171,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
                   <EntryQuestion input={inputs.entry} />
                 </ul>
               )}
+              <RunsOnCard plan={plan} />
               <PlannedInputsList inputs={inputs.asked} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}

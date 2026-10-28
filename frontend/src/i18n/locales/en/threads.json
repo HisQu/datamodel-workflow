@@ -212,6 +212,8 @@
     "requestFrom": "{{name}} asks to take over this Thread.",
     "runOn": "Run on {{place}}",
     "runsOn": "Runs on: {{place}}",
+    "stepsDiffer_one": "{{count}} step differs",
+    "stepsDiffer_other": "{{count}} steps differ",
     "takeOver": "Take over",
     "theirPc": "{{host}}'s PC",
     "withdraw": "Withdraw",
@@ -225,7 +227,6 @@
     "title": "{{host}} offers you the host role"
   },
   "hosting": {
-    "agent": "Agent or API",
     "attach": "Put live",
     "attachSubtitle": "The agent runs on your PC, through your connector, for everyone in this Thread.",
     "attachTitle": "Agent and connector",
@@ -297,7 +298,6 @@
       "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. The turns run anyway, and DMW learns it from what the agent or provider reports in them. If your team knows it, assert it in a capability override."
     },
     "loadingConnectors": "Loading your connectors…",
-    "model": "LLM",
     "noAgents": "This connector reports no agents.",
     "noneOnlineBody": "Your paired connectors are not running. Start one on your PC, then check again:",
     "noneOnlineTitle": "No connector online",
@@ -307,6 +307,7 @@
     "pairLink": "Pair a connector",
     "profile": "Permission profile",
     "unavailable": {
+      "blocked": "key refused or no credit",
       "failed": "not working",
       "no_key": "no API key",
       "not_installed": "not installed",
@@ -391,6 +392,26 @@
     },
     "title": "Threads",
     "unread": "New entries"
+  },
+  "llm": {
+    "chosen": "Chosen",
+    "default": "Default",
+    "defaultNamed": "Default ({{model}})",
+    "effort": "Reasoning effort",
+    "list": "LLMs",
+    "loading": "Loading LLMs…",
+    "noMatch": "No LLM matches.",
+    "noStars": "No starred LLMs yet. Star one under All.",
+    "notChosen": "No LLM chosen yet",
+    "notOffered": "{{pc}} no longer offers this LLM. Choose another to run this step.",
+    "search": "Search LLMs",
+    "seen": "Seen {{time}}",
+    "show": "Show",
+    "star": "Star {{model}}",
+    "tabs": {"all": "All", "starred": "Starred"},
+    "threadDefault": "Thread default",
+    "unstar": "Unstar {{model}}",
+    "useThreadDefault": "Use the Thread's default"
   },
   "log": {
     "earlier_one": "Show {{count}} earlier entry",

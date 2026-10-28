@@ -26,7 +26,7 @@ function connector(id: string, connectorStatus: ConnectorStatus, extra: Partial<
   };
 }
 
-const READY_AGENT = { agentId: "fake", status: "ready", title: null, models: [], catalogue: null, problem: null, omittedFacts: 0 } as const;
+const READY_AGENT = { agentId: "fake", status: "ready", title: null, models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0 } as const;
 const SIGNED_OUT_AGENT = { ...READY_AGENT, status: "not_logged_in" } as const;
 const facts = (connectors: readonly ListedConnector[], extra: Partial<SetupFacts> = {}): SetupFacts => ({ isAdministrator: false, serverAddressConfigured: true, connectors, ...extra });
 
