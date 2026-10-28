@@ -1,5 +1,5 @@
 {
-  "description": "Render the project's accepted instance data with the model version's terms as one HTML page, by the pinned HisQu regest viewer on the host's PC.",
+  "description": "Render the project's accepted instance data with the model version's terms as one HTML page in DMW's design, by HisQu's regest viewer staged from the project's hosted source.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {
@@ -24,6 +24,14 @@
         "version": 2
       },
       "source": "selector"
+    },
+    "viewer": {
+      "selector": {
+        "kind": "source_version",
+        "paths": ["src/viewer/regest_viewer.py"],
+        "version": 1
+      },
+      "source": "selector"
     }
   },
   "item_id": "01a17e05-1489-7423-9af4-b66ced44ced2",
@@ -33,5 +41,5 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@b160d641c76dbc40d0c64c8b2232c2e4c8d7b133"
+  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@0c5283ba99f529dc17b0752755d0c19366afdb93"
 }

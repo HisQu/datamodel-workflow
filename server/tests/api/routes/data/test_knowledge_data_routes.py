@@ -14,7 +14,6 @@ from tests.api.routes.data.knowledge_world import IRI_BASE, annotated, member, o
 from tests.support import at, each
 
 if TYPE_CHECKING:
-
     from tests.api.threads_setup import ApiWorld
 
 pytestmark = pytest.mark.mongo_integration

@@ -1041,6 +1041,31 @@ review inbox lists what waits; its old address opens the inbox. A result keeps i
 shows offers "Open its review"; the step's view is the answer form (`AcceptResultStep`, the
 former curation block).
 
+**A project's presentation of a document (F84 K-07, D-07, H-11, D-15, P-07).** Documents
+owns the slot; a project fills it with the Workflow whose `purpose` is `present_documents`,
+found by purpose, never by item ID. Documents frames its newest `page` at the latest model
+version, sandboxed, with its date and Thread and "Render…", in place of the generic
+statement rows; annotations stay. The frame tells the page DMW's language and colours, and a
+term link opens the term on the Data model beside. RG fills it with "Render the regests":
+Daniel's viewer at `4afd98e0`, pinned by SHA-256 of its LF bytes, its seam extended as
+`term_link(self, node, content, *args, **kwargs)` around the viewer's own (its hover
+definitions stay), the toolbar trimmed to the vita choice and the detail level, and the
+viewer staged from the project's hosted source of HisQu/Ontology-Development, which the run
+binds as its `source_version` (content.md D-18), so no workspace clone and no wider
+permission profile. The Regests prototype page and route are gone; its address opens
+Documents.
+
+**Not built (item 2 of the package): per-document pages and the source projection.** The page
+is still one page per project at a model version, and the viewer still reads only the
+accepted N-Triples, so RG's fragments get no `c4o:hasContent` text. Both need a new contract:
+the accepted statements of one document with their evidence spans, as a tool input (a
+selector version; module B defines it, module C reads it, module D answers it), pages listed
+by the Thread's subject, and a render when a result is accepted. The design pass makes the
+projection depend on one real accepted RG result, which no seed holds. The vita choice stays
+on the page until a page shows one document. RG's ontology pin is not moved (P-10): it is
+read from a workspace clone by "Import pinned ontology modules", and moving it with the
+viewer pin means one reviewed change set through that Workflow.
+
 **Provisional choices.** A merged content annotation set shows as accepted, a proposed one as
 proposed (B has no other states). The lenses open a result beside the page, asking the split
 question as F75 does. After a merge the step does not list the proposals that could not be
