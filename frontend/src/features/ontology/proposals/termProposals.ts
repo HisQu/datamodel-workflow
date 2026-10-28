@@ -1,12 +1,7 @@
-import {
-  commitPatches,
-  itemReferenceAt,
-  proposeChangeSet,
-  readChangeSetHead,
-  type ProposalOutcome,
-  type RdfPatch,
-} from "../../../api/content/changeSetsApi";
+import { commitPatches, proposeChangeSet, readChangeSetHead, type ProposalOutcome, type RdfPatch } from "../../../api/content/changeSetsApi";
+import { getItemVersionById } from "../../../api/content/itemsApi";
 import type { TermDetails } from "../../../api/content/ontologyApi";
+import { toUiError } from "../../../errors/uiError";
 import { parseDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
 import { patchOfTermEdit, targetModuleOf, type TermEdit, type TriplePatch } from "./termPatches";
@@ -33,12 +28,21 @@ export async function proposeTermEdits(
   const head = await readChangeSetHead(choice.changeSetId);
   const atHead = new Map<string, string>();
   for (const { module } of byModule.values()) {
-    const reference = await itemReferenceAt(projectId, head, module.documentId);
-    // A module the change set removed is not found at its head; the server then says why.
-    atHead.set(module.documentId, (reference === null ? null : parseDocumentVersionRef(reference)?.version) ?? module.version);
+    atHead.set(module.documentId, (await moduleVersionAt(projectId, head, module.documentId)) ?? module.version);
   }
   await commitPatches(choice.changeSetId, head, patches((module) => atHead.get(module.documentId) ?? module.version));
   return { kind: "proposed", changeSetId: choice.changeSetId };
+}
+
+/** The module's version at `commit`; `null` for a module the change set removed, whose commit the server then refuses, saying why. */
+async function moduleVersionAt(projectId: string, commit: string, moduleId: string): Promise<string | null> {
+  try {
+    return parseDocumentVersionRef((await getItemVersionById(projectId, moduleId, commit)).reference)?.version ?? null;
+  } catch (caught: unknown) {
+    const error = toUiError(caught);
+    if (error.kind === "problem" && error.problem.code === "resource_not_found") return null;
+    throw caught;
+  }
 }
 
 /** Each module's edits as one patch, its triples in the order of the edits. */

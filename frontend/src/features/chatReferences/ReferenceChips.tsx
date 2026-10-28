@@ -11,8 +11,9 @@ interface ReferenceChipsProps {
 }
 
 /**
- * The references a message will carry, above the composer's text (F96): each by its name,
- * with the selected text shortened and in full on hover, and a way to drop it.
+ * The references a message will carry, above the composer's text (F96): each by the name its
+ * owner gives it (a term's label, a document's key, an item's name), never its ID, with the
+ * selected text shortened and in full on hover, and a way to drop it.
  */
 export default function ReferenceChips({ references, onRemove }: ReferenceChipsProps) {
   const { t } = useTranslation();
@@ -23,7 +24,7 @@ export default function ReferenceChips({ references, onRemove }: ReferenceChipsP
         <li
           key={`${reference.reference} ${reference.quote ?? ""}`}
           className={classNames(chipClassName(), "app-reference-chip")}
-          title={reference.quote === null ? reference.reference : `${reference.reference}\n${reference.quote}`}
+          title={reference.quote ?? reference.name}
         >
           <span className="font-medium">{reference.name}</span>
           {reference.quote !== null ? <q className="app-text-muted min-w-0 truncate">{reference.quote}</q> : null}

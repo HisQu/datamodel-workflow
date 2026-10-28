@@ -15,7 +15,6 @@ vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
 vi.mock("../../../api/content/changeSetsApi", () => ({
   proposeChangeSet: vi.fn(() => Promise.resolve({ kind: "proposed", changeSetId: "fictional-change-set" })),
   commitPatches: vi.fn(),
-  itemReferenceAt: vi.fn(),
   readChangeSetHead: vi.fn(),
 }));
 

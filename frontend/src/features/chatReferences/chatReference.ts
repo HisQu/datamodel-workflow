@@ -7,7 +7,7 @@
  */
 export interface ChatReference {
   readonly reference: string;
-  /** How the chip names it: a term's label, a document's key, an item's name. */
+  /** How the chip names it, as the owner of the thing names it: a term's label, a document's key, an item's name; never an ID. */
   readonly name: string;
   /** The text selected in it, or `null` when the whole thing is meant. */
   readonly quote: string | null;
