@@ -423,6 +423,7 @@
   "page": {"loading": "Loading Thread…"},
   "people": {"unknown": "Someone (…{{id}})", "you": "You"},
   "plan": {
+    "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
     "askedFor": "Asked here for “{{step}}”",
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",

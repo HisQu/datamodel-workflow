@@ -434,6 +434,7 @@
   "page": {"loading": "Thread wird geladen …"},
   "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
   "plan": {
+    "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
     "askedFor": "Hier abgefragt für „{{step}}“",
     "elseDefault": "Falls nichts kommt: {{value}}",
     "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
