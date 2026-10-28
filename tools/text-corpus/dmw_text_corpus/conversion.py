@@ -19,6 +19,7 @@ from dmw_text_corpus.output import file_sha256, json_line_bytes
 from dmw_text_corpus.reading import read_file
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
     from typing import BinaryIO
 
@@ -58,18 +59,30 @@ def source_files(source: Path) -> list[tuple[str, Path]]:
     return found
 
 
-def convert(source: Path, rules: SegmentationRules, documents_file: Path) -> Findings:
+def convert(
+    source: Path,
+    rules: SegmentationRules,
+    documents_file: Path,
+    *,
+    progress: Callable[[int, int], None] | None = None,
+) -> Findings:
     """Convert every file of `source` into `documents_file`, one file in memory at a time;
-    the findings, with the number of documents written."""
+    the findings, with the number of documents written. `progress` hears the files done of
+    all, first with none done and then after each file, so a caller can show how far it is."""
     findings = Findings(rules)
     seen_texts: dict[str, str] = {}
+    files = source_files(source)
+    if progress is not None:
+        progress(0, len(files))
     with documents_file.open("wb") as written:
-        for relative_path, path in source_files(source):
+        for done, (relative_path, path) in enumerate(files, start=1):
             suffix = path.suffix.lower()
             if suffix not in rules.file_suffixes:
                 findings.add(FindingCode.FILE_SKIPPED, relative_path, f"suffix {suffix or 'none'}")
-                continue
-            _convert_file(relative_path, path, findings, seen_texts, written)
+            else:
+                _convert_file(relative_path, path, findings, seen_texts, written)
+            if progress is not None:
+                progress(done, len(files))
     return findings
 
 

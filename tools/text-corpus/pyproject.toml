@@ -19,7 +19,7 @@
 
 [project]
 name = "dmw-text-corpus"
-version = "0.1.0"
+version = "0.2.0"
 description = "Converts a folder of text documents into DMW corpus import input."
 requires-python = ">=3.13,<3.14"
 dependencies = [

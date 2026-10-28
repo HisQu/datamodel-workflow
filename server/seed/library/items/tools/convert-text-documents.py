@@ -31,7 +31,7 @@
 # /// script
 # requires-python = "==3.13.*"
 # dependencies = [
-#   "dmw-text-corpus==0.1.0",
+#   "dmw-text-corpus==0.2.0",
 #   "beautifulsoup4==4.15.0",
 #   "soupsieve==3.0.3",
 #   "typing-extensions==4.16.0",
@@ -65,7 +65,13 @@ from pathlib import Path
 
 from dmw_text_corpus.conversion import convert, input_segmentation
 from dmw_text_corpus.rules import rules_from_value
-from dmw_tool_sdk import file_reference, output_folder, read_request, write_result
+from dmw_tool_sdk import (
+    file_reference,
+    output_folder,
+    read_request,
+    report_progress,
+    write_result,
+)
 
 
 def staged_directory(value: object) -> Path:
@@ -86,7 +92,8 @@ def main() -> None:
     source = staged_directory(documents_input)
     rules = rules_from_value(request["inputs"]["rules"]["content"]["content"])
     documents = output_folder("corpus") / "documents.jsonl"
-    findings = convert(source, rules, documents)
+    # The Thread's step shows the files converted of all as a progress bar (F67).
+    findings = convert(source, rules, documents, progress=report_progress)
     report = findings.report(f"Conversion of {documents_input['source']}")
     if findings.document_count == 0:
         message = f"No documents to import.\n\n{report}"
