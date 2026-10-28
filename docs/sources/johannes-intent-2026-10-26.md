@@ -1126,3 +1126,30 @@ On MA-B10, RG 3 and RG 5 waiting on "check" and the OM-CS-3 proposal kept open:
 On the rest up to MA-B14:
 
 > Up till here all approved besides the questions all good
+
+## Server-key monitoring, the v1 GitHub App, issue reporting and the regest viewer (28 Oct, morning)
+
+On MA-D1, backing up the connector updater key:
+
+> Will do when i am in the office in like an hour or so
+
+On MA-D2, the AI trailers in GTA's history (recommendation: leave it as it is):
+
+> Yes do that
+
+On reading the server keys' spend and budget limits from OpenAI and Anthropic:
+
+> I would just want the ability to monitor that information not needing to set that in our app, just the monitoring
+> if that needs something extra just make sure the set up exists and t he trivia/wiki on that explains how to set it up and make it as simple as possible for the one who sets up the DMW themselves
+
+On the plan (DMW's own count per key, plus the provider's spend and OpenAI's limit with an admin key, Anthropic's limit typed in):
+
+> So yes
+
+On registering DMW's GitHub App for private-repository import:
+
+> can we not reuse the stup Patrick put in place with the old .env file from v1 that would make life simpler, please jut reuse those keys and setups so that i don'T have to do it again when it already worked fine, also issue reporting through the app also was set up there and i would like that to return as well
+
+On carrying the regest viewer's file from HisQu/Ontology-Development into RG's seed:
+
+> Please just carry over code to the DMW, daniel permitted it, can you say if that doesnt answer it and recommend sth then
