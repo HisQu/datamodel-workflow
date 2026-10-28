@@ -64,10 +64,9 @@ it("folds the steps before the current one, and lists the later ones each with R
   await show({ annotate: "done", slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 2, state: "ready" });
   expect(container.querySelector("details summary")?.textContent).toBe("threads.steps.before");
   expect(container.textContent).toContain("the-current-step");
-  // Plan starts by itself after Slice, so the run stops only at the end: one "Run to here".
-  expect(button("threads.steps.runToHere")).toHaveLength(1);
+  expect(button("threads.steps.runToHere")).toHaveLength(2);
   await click(button("threads.steps.runToHere")[0]);
-  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "propose");
+  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "plan");
   expect(runner.run).not.toHaveBeenCalled();
 });
 

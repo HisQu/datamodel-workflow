@@ -8,8 +8,6 @@ import { runReach } from "./runReach";
 // inputs are set, defaults chosen, and no person's step or input lies before the step.
 
 const KINDS: Readonly<Record<string, StepKind>> = { annotate: "agent", review: "person", slice: "tool", plan: "agent", propose: "agent", check: "tool" };
-/** Steps that start only when someone starts them; the rest start by themselves. */
-const ON_REQUEST: ReadonlySet<string> = new Set(["slice", "plan"]);
 
 function plan(stepKey: string, missing = false): StepPlan {
   return {
@@ -30,7 +28,6 @@ function reach(progress: Record<string, StepProgressState>, currentKey: string, 
     progress,
     current: { stepKey: currentKey, position: Object.keys(progress).indexOf(currentKey) + 1, state },
     kindOf: (stepKey) => KINDS[stepKey] ?? null,
-    startOf: (stepKey) => (ON_REQUEST.has(stepKey) ? "on_request" : "automatic"),
     plans: new Map(Object.keys(progress).map((stepKey) => [stepKey, plan(stepKey, missing.includes(stepKey))])),
   });
 }
@@ -60,10 +57,10 @@ describe("runReach", () => {
     expect([...result.runTo]).toEqual(["slice", "plan"]);
   });
 
-  it("runs only to a step the run stops after, not to one an automatic step follows (Sol S1)", () => {
+  it("runs to any step before a person's step, also one an automatic step follows", () => {
     const result = reach({ annotate: "due", propose: "not_due", check: "not_due", plan: "not_due" }, "annotate");
-    // Propose is followed by Check, which starts by itself: the run would not stop at Propose.
-    expect([...result.runTo]).toEqual(["check", "plan"]);
+    // The server stops the run at Propose; Check then waits to be run.
+    expect([...result.runTo]).toEqual(["propose", "check", "plan"]);
   });
 
   it("leaves out the steps already done after a rerun's current step", () => {

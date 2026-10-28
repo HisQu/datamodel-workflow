@@ -127,12 +127,14 @@ class FoldHeader:
     run_to: str | None = None
     """The step the host runs the Workflow to (`run_to`), until it settles."""
 
-    def spend_run_to(self, steps: Mapping[str, StepProgress]) -> None:
+    def spend_run_to(self, steps: Mapping[str, StepProgress]) -> bool:
         """A run to a step ends once that step is done or skipped (F100): a later rerun of an
-        earlier step reopens it, but doesn't start the run again."""
+        earlier step reopens it, but doesn't start the run again. `True` when this ended it."""
         target = steps.get(self.run_to) if self.run_to is not None else None
-        if target is not None and target.state in _RUN_TO_SPENT:
-            self.run_to = None
+        if target is None or target.state not in _RUN_TO_SPENT:
+            return False
+        self.run_to = None
+        return True
 
 
 def output_value_kind(structured: StructuredOutput) -> ValueKind:

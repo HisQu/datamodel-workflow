@@ -448,7 +448,8 @@ class _Fold:
 
     def _entry_applied(self, number: int) -> None:
         self.header.last_number = number
-        self.header.spend_run_to(self.progress.steps)
+        if self.header.spend_run_to(self.progress.steps):  # stops there, as a notebook (F100)
+            self.progress.nothing_starts_by_itself()
 
     def _superseded(self, request_entry: int) -> None:
         """The rerun withdraws the waiting request: the step is not due until the rerun
