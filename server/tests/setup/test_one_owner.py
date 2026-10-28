@@ -193,6 +193,59 @@ def test_beside_as_the_workspace_placement_passes_and_as_a_query_key_fails(
     assert found == {("beside-state", _WEB + "features/sources/document/OpenThread.tsx"): [3]}
 
 
+_VOCABULARY = """@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix p-plan: <http://purl.org/net/p-plan#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+dmwp:Workflow a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , p-plan:Plan .
+"""
+_INDEXES = (
+    'P_PLAN: Final = Namespace("http://purl.org/net/p-plan#")\n'
+    'WFDESC: Final = Namespace("http://purl.org/wf4ever/wfdesc#")\n'
+)
+
+
+def test_the_process_vocabulary_is_named_only_through_its_file(
+    check: ModuleType, tmp_path: Path
+) -> None:
+    # V5: the file is the one source of the vocabulary's IRIs and alignments.
+    _write(tmp_path, "server/src/dmw/content/process/graph/dmw-process.ttl", _VOCABULARY)
+    _write(tmp_path, "server/src/dmw/kernel/rdf_vocabularies.py", _INDEXES)
+    _write(
+        tmp_path,
+        "server/src/dmw/content/process/graph/vocabulary.py",
+        'PROCESS_NAMESPACE = "https://w3id.org/hisqu/dmw/process#"\n'
+        'iri = f"{PROCESS_NAMESPACE}{name}"\n',
+    )
+    _write(
+        tmp_path,
+        "server/src/dmw/content/process/graph/writer.py",
+        'types(use, DMWP.term("Workflow"), P_PLAN["Plan"])\n'
+        'types(link, WFDESC["DataLink"])\n'
+        'TEXT = f"{PROCESS_NAMESPACE}Text"\n',
+    )
+    _write(tmp_path, "server/src/dmw/data/provenance.py", 'add(plan, RDF_TYPE, P_PLAN["Plan"])\n')
+    _write(
+        tmp_path,
+        "frontend/src/api/content/workflowsApi.ts",
+        'export const NAMESPACE = "https://w3id.org/hisqu/dmw/process#";\n'
+        "const term = `${processVocabulary.namespace}Text`;\n",
+    )
+    _write(
+        tmp_path,
+        "frontend/src/api/content/processTerms.ts",
+        "  return `${processVocabulary.namespace}${name}`;\n",
+    )
+
+    found = {
+        key: lines for key, lines in check.find(tmp_path).items() if key[0] == "process-vocabulary"
+    }
+
+    assert found == {
+        ("process-vocabulary", "server/src/dmw/content/process/graph/writer.py"): [1, 3],
+        ("process-vocabulary", "frontend/src/api/content/workflowsApi.ts"): [1, 2],
+    }
+
+
 def test_the_baseline_only_shrinks(check: ModuleType) -> None:
     found = {("child-environment", "connector/src/a.ts"): [3, 9]}
 

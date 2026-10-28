@@ -8,6 +8,16 @@ Two rules of the one-owner audit's check C-6 (`.local/ux-review/one-owner-audit/
 - `sparql-guard`: only `dmw.data.sparql_guard` decides which SPARQL may run. A regular
   expression that names `SERVICE`, or a `"SERVICE"` keyword constant, elsewhere is a finding.
 
+One rule of the process vocabulary (`docs/decisions-frontend.md`, V5), over the code of the
+server, the web app, the connector, the tools and the scripts:
+
+- `process-vocabulary`: `dmw-process.ttl` is the one source of the vocabulary's IRIs and
+  alignments; code refers to it through its loader (`DMWP.term`, `processTerm`). A finding is
+  the vocabulary's namespace written out, a term IRI built by pasting a name onto the
+  namespace constant, or, in the process code (`dmw.content.process`), a class the file puts
+  a DMW class under (`rdfs:subClassOf`) named again. Seeds and tests are data and fixtures,
+  not code, and are not checked.
+
 Five rules of the workspace check (`docs/components/web-app.md`, WA-13), over `frontend/src/`:
 
 - `pane-layout`: only the workspace owner places a page beside another. An import of
@@ -38,6 +48,7 @@ import sys
 import tomllib
 from collections import Counter
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -59,6 +70,17 @@ _REGEX_CONSTRUCTOR: Final = re.compile(r"\bRegExp\(\s*([\"'`])((?:[^\\]|\\.)*?)\
 _PYTHON_REGEX_CALLS: Final = frozenset(
     {"compile", "match", "fullmatch", "search", "sub", "subn", "findall", "finditer", "split"}
 )
+
+_VOCABULARY_FILE: Final = "server/src/dmw/content/process/graph/dmw-process.ttl"
+_STANDARD_NAMESPACES: Final = "server/src/dmw/kernel/rdf_vocabularies.py"
+_PROCESS_CODE: Final = "server/src/dmw/content/process/"
+_CODE_SOURCES: Final = frozenset({".py", ".ts", ".tsx", ".mjs"})
+_PREFIX: Final = re.compile(r"@prefix\s+([\w-]*):\s*<([^>]+)>\s*\.")
+_SUBCLASS_OF: Final = re.compile(r"rdfs:subClassOf\s+((?:[\w-]+:\w+\s*,\s*)*[\w-]+:\w+)")
+_NAMESPACE_INDEX: Final = re.compile(r"^(\w+):\s*Final\s*=\s*Namespace\(\"([^\"]+)\"\)", re.MULTILINE)
+_INDEXED_TERM: Final = re.compile(r"\b(\w+)\[\"(\w+)\"\]")
+# A term IRI built from the namespace constant instead of through the loader.
+_PASTED_TERM: Final = re.compile(r"\{PROCESS_NAMESPACE\}|PROCESS_NAMESPACE\s*\+|\$\{processVocabulary\.namespace\}")
 
 
 def _import_of(module: str) -> re.Pattern[str]:
@@ -177,7 +199,68 @@ def _python_service_sites(path: Path) -> Iterator[int]:
                 yield node.lineno
 
 
+def _repository_of(path: Path) -> Path | None:
+    for folder in path.parents:
+        if (folder / _VOCABULARY_FILE).is_file():
+            return folder
+    return None
+
+
+@cache
+def _vocabulary_facts(repository: Path) -> tuple[str, frozenset[str], dict[str, str]]:
+    """The vocabulary's namespace, the IRIs of the standard classes it aligns DMW classes
+    under, and the server's standard namespace indexes by name, read from the files."""
+    text = (repository / _VOCABULARY_FILE).read_text(encoding="utf-8")
+    prefixes = dict(_PREFIX.findall(text))
+    aligned = {
+        prefixes[prefix] + name
+        for objects in _SUBCLASS_OF.findall(text)
+        for prefix, name in (term.strip().split(":", 1) for term in objects.split(","))
+        if prefix != "dmwp" and prefix in prefixes
+    }
+    indexes_file = repository / _STANDARD_NAMESPACES
+    indexes = (
+        dict(_NAMESPACE_INDEX.findall(indexes_file.read_text(encoding="utf-8")))
+        if indexes_file.is_file()
+        else {}
+    )
+    return prefixes["dmwp"], frozenset(aligned), indexes
+
+
+def process_vocabulary_sites(path: Path) -> Iterator[int]:
+    repository = _repository_of(path)
+    if path.suffix not in _CODE_SOURCES or repository is None:
+        return
+    namespace, aligned, indexes = _vocabulary_facts(repository)
+    in_process_code = path.relative_to(repository).as_posix().startswith(_PROCESS_CODE)
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        named = {
+            indexes[index] + name for index, name in _INDEXED_TERM.findall(line) if index in indexes
+        }
+        if (
+            namespace.removesuffix("#") in line
+            or _PASTED_TERM.search(line)
+            or (in_process_code and (named & aligned or any(iri in line for iri in aligned)))
+        ):
+            yield number
+
+
 RULES: Final = (
+    Rule(
+        name="process-vocabulary",
+        roots=("server/src", "frontend/src", "connector/src", "tools", "scripts"),
+        owners=(
+            "server/src/dmw/content/process/graph/vocabulary.py",
+            "frontend/src/api/content/processTerms.ts",
+            # This check names the patterns it looks for.
+            "scripts/check_one_owner.py",
+        ),
+        fix=(
+            "name the term through DMWP.term (server) or processTerm (web app); an alignment "
+            "is an rdfs:subClassOf in dmw-process.ttl, which the graph states (stated_classes)"
+        ),
+        sites=process_vocabulary_sites,
+    ),
     Rule(
         name="child-environment",
         roots=("connector/src",),

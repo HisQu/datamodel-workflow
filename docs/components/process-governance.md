@@ -102,8 +102,12 @@ fits. DMW adds terms only where none does.
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
 | `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion` | data items that steps bind and steps propose | `prov:Entity` |
 
-The export asserts the DMW class and the aligned standard classes, so a consumer needs no
-reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
+The export states each node's DMW class with every class the vocabulary puts it under, the
+aligned standard classes included, so a consumer needs no reasoner. The alignments live only
+in the vocabulary's `rdfs:subClassOf` axioms; the writer reads them from there
+(`stated_classes`) and repeats none in code. The web app reads the namespace and the terms
+from `schema/process-vocabulary.schema.json`, which the server exports from the file, and
+`just check-one-owner` refuses a copy elsewhere (V5).
 
 **Relations**, with cardinalities (per version of the subject):
 
