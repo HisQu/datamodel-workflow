@@ -21,6 +21,7 @@ import type {
   ToolRuntimeKind,
 } from "./toolRunTypes.js";
 import { stageWorkspaceFiles } from "./workspaceInputs.js";
+import { watchWorkProgress, type WorkProgress } from "./workProgress.js";
 import { SourceInputCache } from "./sourceInputs/cache.js";
 import { stageSourceInputs } from "./sourceInputs/stage.js";
 import { stageSourceVersions } from "./sourceInputs/sourceVersions.js";
@@ -35,10 +36,13 @@ export interface ToolRunnerOptions {
   readonly logger: Logger;
   /** How often `out/` is measured while the tool runs. */
   readonly outputCheckMilliseconds?: number;
+  /** How often the tool's count of its work is read (F67: "every second or so"). */
+  readonly progressCheckMilliseconds?: number;
   readonly maximumSourceCacheBytes?: number;
 }
 
 const defaultOutputCheckMilliseconds = 250;
+const defaultProgressCheckMilliseconds = 1000;
 const noInputFiles: Readonly<Record<string, ToolInputFileReport>> = {};
 
 /**
@@ -70,7 +74,14 @@ export class ToolRunner {
     return this.runtimes.get(kind)?.identity;
   }
 
-  async run(specification: ToolRunSpecification, stopSignal: AbortSignal, uploader: ToolOutputUploader | null = null, sourceReader: SourceInputReader | null = null): Promise<ToolRunResult> {
+  /** `onProgress` receives each new count the tool reports of its work while it runs. */
+  async run(
+    specification: ToolRunSpecification,
+    stopSignal: AbortSignal,
+    uploader: ToolOutputUploader | null = null,
+    sourceReader: SourceInputReader | null = null,
+    onProgress: ((progress: WorkProgress) => void) | null = null,
+  ): Promise<ToolRunResult> {
     const runtime = this.runtimes.get(specification.runtime);
     if (runtime === undefined) return { outcome: failed("runtime_unavailable"), runtime: null, inputFiles: noInputFiles };
     const preparation = await runtime.prepare(specification.tool.source, stopSignal);
@@ -101,7 +112,7 @@ export class ToolRunner {
         return { outcome: runSignal.aborted ? { kind: stopSignal.aborted ? "stopped" : "timed_out" } : failed("input_unavailable", null, (error as Error).message), runtime: prepared.identity, inputFiles: staged.reports };
       }
       writeRunRequest(folder, buildToolRequest(specification, this.localData, { ...staged.values, ...sources, ...sourceVersions }, Object.keys(sources)));
-      const executed = await this.runProcess(specification, runtime, prepared, folder, runSignal);
+      const executed = await this.runProcess(specification, runtime, prepared, folder, runSignal, onProgress);
       const outcome = runSignal.aborted && !stopSignal.aborted ? { kind: "timed_out" as const } : executed;
       const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, runSignal) : outcome;
       return { outcome: uploaded, runtime: prepared.identity, inputFiles: staged.reports };
@@ -110,9 +121,17 @@ export class ToolRunner {
     }
   }
 
-  private async runProcess(specification: ToolRunSpecification, runtime: ToolRuntime, prepared: PreparedRuntime, folder: RunFolder, stopSignal: AbortSignal): Promise<ToolRunOutcome> {
+  private async runProcess(
+    specification: ToolRunSpecification,
+    runtime: ToolRuntime,
+    prepared: PreparedRuntime,
+    folder: RunFolder,
+    stopSignal: AbortSignal,
+    onProgress: ((progress: WorkProgress) => void) | null,
+  ): Promise<ToolRunOutcome> {
     const { logger } = this.options;
     const startedAt = Date.now();
+    const progressWatch = onProgress === null ? null : watchWorkProgress(folder.progressFile, this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds, onProgress);
     const exit = await runToolProcess(prepared.launch(folder, specification.limits, runAccess(folder, specification, this.localData)), {
       timeoutMilliseconds: specification.limits.timeoutMilliseconds,
       outputDirectory: folder.outputDirectory,
@@ -121,7 +140,7 @@ export class ToolRunner {
       stderrTailBytes: this.options.stderrLogBytes,
       failureMarkers: runtime.failureMarkers,
       stopSignal,
-    });
+    }).finally(() => { progressWatch?.close(); });
     const outcome = await outcomeOf(exit, folder, specification.limits);
     logger.log("info", "tool_run_finished", {
       turn_id: specification.runId,

@@ -2779,7 +2779,8 @@
             "oneOf": [
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
-              {"$ref": "#/$defs/PlanEvent"}
+              {"$ref": "#/$defs/PlanEvent"},
+              {"$ref": "#/$defs/WorkProgressEvent"}
             ]
           },
           "title": "Events",
@@ -2970,7 +2971,15 @@
           "type": "array"
         },
         "turn_id": {"title": "Turn Id", "type": "string"},
-        "type": {"const": "turn_snapshot", "title": "Type", "type": "string"}
+        "type": {"const": "turn_snapshot", "title": "Type", "type": "string"},
+        "work": {
+          "anyOf": [
+            {"$ref": "#/$defs/WorkProgressEvent"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A tool's latest count of its work, for its progress bar (F67)."
+        }
       },
       "required": ["type", "thread_id", "turn_id", "progress_sequence", "messages", "tool_calls"],
       "title": "TurnSnapshotMessage",
@@ -3353,6 +3362,17 @@
         "server_version"
       ],
       "title": "VersionsUsed",
+      "type": "object"
+    },
+    "WorkProgressEvent": {
+      "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",
+      "properties": {
+        "done": {"minimum": 0, "title": "Done", "type": "integer"},
+        "kind": {"const": "work_progress", "title": "Kind", "type": "string"},
+        "total": {"minimum": 1, "title": "Total", "type": "integer"}
+      },
+      "required": ["kind", "done", "total"],
+      "title": "WorkProgressEvent",
       "type": "object"
     },
     "WorkflowEventKind": {

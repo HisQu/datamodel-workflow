@@ -823,7 +823,10 @@ export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries1 = PlanEntry[];
 export type Kind30 = "plan";
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent)[];
+export type Done = number;
+export type Kind31 = "work_progress";
+export type Total = number;
+export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
 export type TurnId8 = string;
@@ -1917,6 +1920,15 @@ export interface PlanEntry {
   status: PlanEntryStatus;
 }
 /**
+ * A tool's own count of its work so far, such as documents converted of all (F67): what
+ * a step's progress bar shows. The connector reads it about once a second.
+ */
+export interface WorkProgressEvent {
+  done: Done;
+  kind: Kind31;
+  total: Total;
+}
+/**
  * The running turn so far, for a browser that subscribes mid-turn.
  */
 export interface TurnSnapshotMessage {
@@ -1926,6 +1938,10 @@ export interface TurnSnapshotMessage {
   tool_calls: ToolCalls;
   turn_id: TurnId9;
   type: Type4;
+  /**
+   * A tool's latest count of its work, for its progress bar (F67).
+   */
+  work?: WorkProgressEvent | null;
 }
 export interface ToolCallSnapshot {
   status: ToolCallStatus;

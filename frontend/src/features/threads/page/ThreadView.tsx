@@ -81,10 +81,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const state = facts.state;
   const mayWrite = state === "live" || (state === "saved" && viewerIsHost);
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
+  const progress = live?.progress ?? null;
+  const workOf = (turnId: string) => (progress?.turnId === turnId ? progress.work : null);
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at };
+      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, work: workOf(overview.openTurn.turnId) }
+      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, work: workOf(liveOpenTurn.turn_id) };
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.

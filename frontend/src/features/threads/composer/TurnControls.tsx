@@ -1,15 +1,20 @@
 import { StopIcon } from "@heroicons/react/24/outline";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelTurn } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import ProgressBar from "../../../ui/feedback/ProgressBar";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
-import { turnActivityKey } from "../status/turnActivity";
+import { formatElapsed, turnActivityKey } from "../status/turnActivity";
 
-/** The open turn: what state it is in, and cancelling it (T-4 turn machine). */
+/**
+ * The open turn: what state it is in, how long since it was asked for, a tool's share of its
+ * work done (F67), and cancelling it (T-4 turn machine).
+ */
 export default function TurnControls() {
   const { t } = useTranslation();
   const { threadId, openTurn, stepName } = useThreadContext();
@@ -37,6 +42,13 @@ export default function TurnControls() {
         {t(turnActivityKey(openTurn))}
         {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
       </span>
+      {openTurn.work === null ? null : (
+        <span className="flex items-center gap-2">
+          <ProgressBar value={(openTurn.work.done / openTurn.work.total) * 100} className="w-32" />
+          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: openTurn.work.done, total: openTurn.work.total })}</span>
+        </span>
+      )}
+      <Elapsed since={openTurn.requestedAt} />
       <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
         <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
         {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}
@@ -44,4 +56,14 @@ export default function TurnControls() {
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
     </div>
   );
+}
+
+/** The time since the turn was asked for, counted on every second. */
+function Elapsed({ since }: { since: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => { setNow(Date.now()); }, 1000);
+    return () => { window.clearInterval(timer); };
+  }, []);
+  return <span className="app-text-muted tabular-nums">{formatElapsed(now - Date.parse(since))}</span>;
 }

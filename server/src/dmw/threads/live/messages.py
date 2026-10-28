@@ -24,7 +24,7 @@ from dmw.kernel.errors import ProblemDetails
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
-from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind
+from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind, WorkProgressEvent
 
 MAXIMUM_LISTED_THREADS: Final = 200
 
@@ -138,6 +138,8 @@ class TurnSnapshotMessage(LiveModel):
     progress_sequence: int
     messages: list[str]
     tool_calls: list[ToolCallSnapshot]
+    work: WorkProgressEvent | None = None
+    """A tool's latest count of its work, for its progress bar (F67)."""
 
 
 class ListedOpenTurn(LiveModel):

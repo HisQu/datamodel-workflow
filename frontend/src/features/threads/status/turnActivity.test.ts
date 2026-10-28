@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { turnActivityKey } from "./turnActivity";
+import { formatElapsed, turnActivityKey } from "./turnActivity";
 
 describe("turnActivityKey", () => {
   it("never says the agent works on a running tool step (F67)", () => {
@@ -10,5 +10,14 @@ describe("turnActivityKey", () => {
   it("words the other states alike for both, a turn being written as waiting", () => {
     expect(turnActivityKey({ executor: "tool", state: "dispatched" })).toBe("threads.turnStates.dispatched");
     expect(turnActivityKey({ executor: "agent", state: null })).toBe("threads.turnStates.queued");
+  });
+});
+
+describe("formatElapsed", () => {
+  it("reads like a clock, hours only once they count", () => {
+    expect(formatElapsed(42_000)).toBe("0:42");
+    expect(formatElapsed(725_000)).toBe("12:05");
+    expect(formatElapsed(3_729_000)).toBe("1:02:09");
+    expect(formatElapsed(-500)).toBe("0:00");
   });
 });

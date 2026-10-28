@@ -20,6 +20,8 @@ export interface RunFolder {
    * it as the process's temporary directory, since the empty environment names none.
    */
   readonly temporaryDirectory: string;
+  /** Where the tool's SDK writes its count of the work done (`workProgress.ts`). */
+  readonly progressFile: string;
 }
 
 export function runFoldersDirectory(dataDirectory: string): string {
@@ -62,6 +64,7 @@ export function prepareRunFolder(dataDirectory: string, runId: string, contents:
     outputDirectory: path.join(folderPath, "out"),
     resultFile: path.join(folderPath, "out", "result.json"),
     temporaryDirectory: path.join(folderPath, "tmp"),
+    progressFile: path.join(folderPath, "tmp", "progress.json"),
   };
   fs.mkdirSync(folder.outputDirectory);
   fs.mkdirSync(folder.temporaryDirectory);

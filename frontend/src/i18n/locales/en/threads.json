@@ -767,7 +767,7 @@
     "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated"},
     "tools": "Tools"
   },
-  "turnActivity": {"toolRunning": "Tool running"},
+  "turnActivity": {"toolRunning": "Tool running", "workDone": "{{done}} of {{total}}"},
   "turnStates": {
     "cancelled": "Cancelled",
     "cancelling": "Cancelling",

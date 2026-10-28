@@ -1,5 +1,14 @@
 import type { OpenTurnView } from "../page/threadPageContext";
 
+/** Elapsed time as a clock reads it: `0:42`, `12:05`, `1:02:09`. */
+export function formatElapsed(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = String(seconds % 60).padStart(2, "0");
+  return hours === 0 ? `${String(minutes)}:${rest}` : `${String(hours)}:${String(minutes).padStart(2, "0")}:${rest}`;
+}
+
 /**
  * How the open turn is worded: by its state, and while it runs by who runs it, as the server
  * states it (`executor`). No agent works on a tool step (F67).

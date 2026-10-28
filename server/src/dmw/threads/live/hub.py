@@ -32,7 +32,7 @@ from dmw.threads.live.messages import (
     TurnSnapshotMessage,
 )
 from dmw.threads.live.project_feed import ProjectFeed
-from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent
+from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent, WorkProgressEvent
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -84,6 +84,8 @@ class _TurnSnapshot:
     progress_sequence: int = 0
     messages: list[str] = field(default_factory=list)
     tool_calls: dict[str, ToolCallSnapshot] = field(default_factory=dict)
+    work: WorkProgressEvent | None = None
+    """A tool's latest count of its work."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,6 +223,8 @@ class LiveHub:
                     tool_kind=progress.tool_kind,
                     status=progress.status,
                 )
+            elif isinstance(progress, WorkProgressEvent):
+                snapshot.work = progress
         message = TurnProgressMessage(
             type="turn_progress",
             thread_id=str(event.thread_id),
@@ -317,6 +321,7 @@ class LiveHub:
                     progress_sequence=snapshot.progress_sequence,
                     messages=list(snapshot.messages),
                     tool_calls=list(snapshot.tool_calls.values()),
+                    work=snapshot.work,
                 ),
             )
 

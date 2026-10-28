@@ -406,7 +406,10 @@ export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries = PlanEntry[];
 export type Kind2 = "plan";
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent)[];
+export type Done = number;
+export type Kind3 = "work_progress";
+export type Total = number;
+export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 /**
  * Increases per turn; the hub drops anything not newer than what it has.
  */
@@ -967,6 +970,15 @@ export interface PlanEntry {
   content: Content;
   priority: PlanEntryPriority;
   status: PlanEntryStatus;
+}
+/**
+ * A tool's own count of its work so far, such as documents converted of all (F67): what
+ * a step's progress bar shows. The connector reads it about once a second.
+ */
+export interface WorkProgressEvent {
+  done: Done;
+  kind: Kind3;
+  total: Total;
 }
 /**
  * Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`.

@@ -208,8 +208,17 @@ class PlanEvent(ProtocolModel):
     entries: list[PlanEntry]
 
 
+class WorkProgressEvent(ProtocolModel):
+    """A tool's own count of its work so far, such as documents converted of all (F67): what
+    a step's progress bar shows. The connector reads it about once a second."""
+
+    kind: Literal["work_progress"]
+    done: Annotated[int, Field(ge=0)]
+    total: Annotated[int, Field(ge=1)]
+
+
 ProgressEvent = Annotated[
-    MessageDeltaEvent | ToolCallEvent | PlanEvent, Field(discriminator="kind")
+    MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent, Field(discriminator="kind")
 ]
 
 

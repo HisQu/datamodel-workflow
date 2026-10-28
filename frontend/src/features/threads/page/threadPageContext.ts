@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
+import type { WorkProgress } from "../live/turnProgress";
 
 /** The open turn, from the live state (or the overview before it). */
 export interface OpenTurnView {
@@ -11,6 +12,8 @@ export interface OpenTurnView {
   readonly stepKey: string | null;
   /** When it was requested: what its elapsed time counts from. */
   readonly requestedAt: string;
+  /** A tool's latest count of its work, from the live progress; `null` before or without one. */
+  readonly work: WorkProgress | null;
 }
 
 /** What every entry of a shown Thread needs to know about it and about the viewer. */

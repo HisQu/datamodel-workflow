@@ -2839,6 +2839,7 @@
   "threads.turn.sessionModes.isolated": "afed2f77cefe58d8",
   "threads.turn.tools": "ea93d6a262ecb87a",
   "threads.turnActivity.toolRunning": "781263cca90db53b",
+  "threads.turnActivity.workDone": "b89f649902c02750",
   "threads.turnStates.cancelled": "d353a99eb4556847",
   "threads.turnStates.cancelling": "20d55e8c3373cb09",
   "threads.turnStates.completed": "22a970d2e5b1cc23",

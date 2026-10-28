@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { derivedData, model, modelFolder, readRequest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
+import { derivedData, model, modelFolder, readRequest, reportProgress, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
 
 const request = readRequest();
 const { behaviour, outside_file: outsideFile } = request.parameters;
@@ -56,6 +56,13 @@ switch (behaviour) {
     break;
   case "sleep":
     await new Promise((resolve) => setTimeout(resolve, 60_000));
+    break;
+  case "report_progress":
+    for (const done of [1, 2]) {
+      reportProgress(done, 2);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    writeResult({ expanded: [] });
     break;
   case "exhaust_heap": {
     const kept = [];
