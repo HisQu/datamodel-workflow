@@ -92,9 +92,6 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
 /** The PC owner's consent settings as the configuration's defaults give them, with the page off. */
 export function consentSettings(overrides: Partial<ToolConsentConfiguration> = {}): ToolConsentConfiguration {
   return {
-    mode: "ask",
-    trusted_projects: [],
-    auto_approve: { libraries: [], minimum_reviewers: 2, runtimes: ["python"], model_use: ["none"] },
     page: { enabled: false, port: 0, open_browser: "never" },
     ...overrides,
   };

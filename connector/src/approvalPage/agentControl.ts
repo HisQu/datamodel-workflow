@@ -1,3 +1,5 @@
+import type { PermissionMode } from "../routes/acp/acpSessionOpener.js";
+
 /**
  * Claude Code's or Codex's program as the page offers it (Johannes, 27 Oct): the bundled one
  * or the person's own install, side by side. A packaged connector downloads the bundled one
@@ -50,6 +52,12 @@ export interface AgentPageEntry {
   readonly adapter: string | null;
   /** Its program choice; `null` for an agent without one, such as OpenCode or one that is off. */
   readonly program: AgentProgramChoiceEntry | null;
+  /**
+   * Tool approval (connector.md TA-3): the agent's own permission modes, as its sessions
+   * offered them, and the one chosen here (`null`: the mode it opens with). `null` for an
+   * agent that is off or has offered none yet.
+   */
+  readonly permission: { readonly chosen: string | null; readonly modes: readonly PermissionMode[] } | null;
 }
 
 /**
@@ -69,6 +77,8 @@ export interface AgentControl {
   setProgram(agentId: string, program: "bundled" | "own"): boolean;
   /** Starts downloading the agent's bundled program, as the PC owner asked; whether it started. */
   downloadProgram(agentId: string): boolean;
+  /** Writes the agent's permission mode to connector.toml; whether the agent offers that mode. */
+  setPermissionMode(agentId: string, mode: string): boolean;
 }
 
 export type AgentPageAction =
@@ -76,7 +86,8 @@ export type AgentPageAction =
   | { readonly kind: "agent_sign_in"; readonly agent_id: string }
   | { readonly kind: "agent_enabled"; readonly agent_id: string; readonly enabled: boolean }
   | { readonly kind: "agent_program"; readonly agent_id: string; readonly program: "bundled" | "own" }
-  | { readonly kind: "agent_download"; readonly agent_id: string };
+  | { readonly kind: "agent_download"; readonly agent_id: string }
+  | { readonly kind: "agent_permission_mode"; readonly agent_id: string; readonly mode: string };
 
 /** Parses a write to the agent part of the page; `null` if it is not one. */
 export function agentPageActionOf(path: string, body: unknown): AgentPageAction | null {
@@ -90,6 +101,8 @@ export function agentPageActionOf(path: string, body: unknown): AgentPageAction 
   const program = fields["program"];
   if (path === "/api/agents/program" && (program === "bundled" || program === "own")) return { kind: "agent_program", agent_id: agentId, program };
   if (path === "/api/agents/download") return { kind: "agent_download", agent_id: agentId };
+  const mode = fields["mode"];
+  if (path === "/api/agents/permission-mode" && typeof mode === "string" && mode.length > 0 && mode.length <= 200) return { kind: "agent_permission_mode", agent_id: agentId, mode };
   return null;
 }
 
@@ -106,5 +119,7 @@ export function applyAgentPageAction(control: AgentControl, action: AgentPageAct
       return control.setProgram(action.agent_id, action.program);
     case "agent_download":
       return control.downloadProgram(action.agent_id);
+    case "agent_permission_mode":
+      return control.setPermissionMode(action.agent_id, action.mode);
   }
 }

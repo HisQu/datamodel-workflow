@@ -19,7 +19,7 @@ export async function toolsCommand(action: string | undefined, toolRef: string |
   const store = new ToolConsentStore(server.directory);
   switch (action) {
     case "list":
-      return list(store, context.configuration.tool_consent.mode);
+      return list(store);
     case "approve":
       return await approve(store);
     case "page":
@@ -33,8 +33,7 @@ export async function toolsCommand(action: string | undefined, toolRef: string |
   }
 }
 
-function list(store: ToolConsentStore, mode: string): number {
-  printLine(`Asking before a tool version first runs: ${mode} ([tool_consent] in connector.toml).`);
+function list(store: ToolConsentStore): number {
   const open = store.openRequests();
   printLine(open.length === 0 ? "No tool waits for your approval." : `${String(open.length)} waiting; answer on the approval page or with \`dmw-connector tools approve\`:`);
   for (const request of open) printLine(`  ${request.tool_name}  ${request.tool_ref}  (project ${request.project_id})`);

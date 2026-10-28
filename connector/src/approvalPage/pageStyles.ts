@@ -67,7 +67,6 @@ details dl { margin: .6rem 0 .3rem; }
 .agent-off { font-weight: 600; }
 .notice { border-left: 3px solid var(--approve); padding: .5rem .9rem; background: var(--sheet); margin: 0 0 1.2rem; }
 .notice.problem { border-left-color: var(--decline); }
-.rule { border-left: 3px solid var(--rule); padding-left: .9rem; }
 .locked { margin-top: 3rem; }
 @media (max-width: 34rem) {
   dl { grid-template-columns: 1fr; }

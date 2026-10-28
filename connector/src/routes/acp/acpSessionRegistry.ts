@@ -5,6 +5,7 @@ import { releaseWorkingFolder, type WorkingFolder } from "../../workspaces/worki
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import type { LiveSessionSummary, SessionClosedListener, SessionDirectory } from "../sessionDirectory.js";
 import type { AcpAgentConnection } from "./acpAgentConnection.js";
+import { currentModeOf } from "./acpSessionOpener.js";
 
 /** One live ACP session: the server's session key mapped to the agent's own ID at the edge (T-5). */
 export interface AcpLiveSession {
@@ -62,6 +63,7 @@ export class AcpSessionRegistry implements SessionDirectory {
       routeId: session.agentId,
       profileName: session.profileName,
       agentSetup: session.agentSetup.setup,
+      permissionMode: currentModeOf(session.configOptions),
       skillServers: session.skillServers,
       busy: session.busy,
     };

@@ -66,7 +66,7 @@ export class RuntimeAgentControl implements AgentControl {
       if (agent === undefined) {
         return {
           agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_line: null, install_url: null,
-          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null, program: null,
+          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null, program: null, permission: null,
         };
       }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
@@ -88,8 +88,29 @@ export class RuntimeAgentControl implements AgentControl {
         ownership: program?.kind === "found" ? program.ownership : null,
         adapter: this.reporter?.agentAdapter(agentId) ?? null,
         program: this.programEntry(agentId, program),
+        permission: this.permissionEntry(agentId),
       };
     });
+  }
+
+  /** The agent's own permission modes and the one chosen here, once a session offered them (TA-3). */
+  private permissionEntry(agentId: string): AgentPageEntry["permission"] {
+    const modes = this.reporter?.agentPermissionModes(agentId) ?? [];
+    return modes.length === 0 ? null : { chosen: this.input.configuration.agents[agentId]?.permission_mode ?? null, modes };
+  }
+
+  /** Only a mode the agent itself offered is written: the choice is always one of its own levels. */
+  setPermissionMode(agentId: string, mode: string): boolean {
+    if (this.input.configuration.agents[agentId] === undefined || !(this.reporter?.agentPermissionModes(agentId) ?? []).some((offered) => offered.value === mode)) return false;
+    try {
+      const change = new ConfigurationWriter(this.input.configurationFile).setAgentPermissionMode(agentId, mode);
+      if (change === "changed") this.apply(agentId);
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+      this.input.logger.log("warn", "agent_permission_mode_refused", { agent_id: agentId, problem: error.message });
+      return false;
+    }
   }
 
   /** Both programs side by side, for an agent that has the choice. */

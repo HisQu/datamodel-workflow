@@ -14,6 +14,7 @@ import {
   AgentNotInstalledError,
   currentModelIdOf,
   isAuthenticationRequired,
+  modeConfigOption,
   modelConfigOption,
   openAcpSession,
   selectOptionsOf,
@@ -82,7 +83,7 @@ export class AcpTurnRoute implements TurnRoute {
     }
   }
 
-  /** CN-5 step 4: select the requested model and the restrictive mode, before any prompt. */
+  /** CN-5 step 4: select the requested model and the PC owner's permission mode (TA-3), before any prompt. */
   private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     const { connection, acpSessionId } = session;
     this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
@@ -96,16 +97,16 @@ export class AcpTurnRoute implements TurnRoute {
       // The agent's answer says which model it selected, perhaps under its own ID.
       if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
     }
-    const restrictiveMode = this.dependencies.configuration.agents[session.agentId]?.restrictive_mode;
-    if (restrictiveMode !== undefined) {
-      const modeOption = session.configOptions.find((option) => option.category === "mode" && option.type === "select");
-      if (modeOption?.type === "select" && selectOptionsOf(modeOption).some((choice) => choice.value === restrictiveMode)) {
-        await connection.setConfigOption(acpSessionId, modeOption.id, restrictiveMode);
-      } else if (session.modes?.availableModes.some((mode) => mode.id === restrictiveMode) === true) {
-        await connection.setMode(acpSessionId, restrictiveMode);
+    const permissionMode = this.dependencies.configuration.agents[session.agentId]?.permission_mode;
+    if (permissionMode !== undefined) {
+      const modeOption = modeConfigOption(session.configOptions);
+      if (modeOption !== undefined && selectOptionsOf(modeOption).some((choice) => choice.value === permissionMode)) {
+        await connection.setConfigOption(acpSessionId, modeOption.id, permissionMode);
+      } else if (session.modes?.availableModes.some((mode) => mode.id === permissionMode) === true) {
+        await connection.setMode(acpSessionId, permissionMode);
       } else {
-        // Running without it would run the agent less restricted than its owner configured (security review M-8).
-        this.fail(execution, "agent_unavailable", "The agent does not offer the restrictive mode this PC's configuration sets for it.", { restrictive_mode: restrictiveMode });
+        // Running without it would run the agent in a mode its owner did not choose (security review M-8).
+        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.", { permission_mode: permissionMode });
         return false;
       }
     }

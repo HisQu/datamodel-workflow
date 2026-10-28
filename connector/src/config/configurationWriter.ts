@@ -11,8 +11,8 @@ export type ConfigurationChange = "changed" | "unchanged";
 
 /**
  * The one writer of `connector.toml` (F49, F57): pairing adds its server and the setup's
- * program choices, and the PC owner turns agents on and off and chooses their program,
- * without editing the file by hand. It changes only the lines it
+ * program choices, and the PC owner turns agents on and off and chooses their program and
+ * permission mode, without editing the file by hand. It changes only the lines it
  * owns, so the owner's comments and layout stay, and it writes nothing that would not load.
  */
 export class ConfigurationWriter {
@@ -43,6 +43,11 @@ export class ConfigurationWriter {
    */
   setAgentProgram(agentId: string, program: "bundled" | "own"): ConfigurationChange {
     return this.setAgentKey(agentId, "program", program, (table) => table?.["program"]);
+  }
+
+  /** Chooses the agent's permission mode (`[agents.<id>] permission_mode`, TA-3): one of the modes the agent offers. */
+  setAgentPermissionMode(agentId: string, mode: string): ConfigurationChange {
+    return this.setAgentKey(agentId, "permission_mode", mode, (table) => table?.["permission_mode"]);
   }
 
   /**

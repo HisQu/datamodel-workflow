@@ -63,9 +63,6 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
         say(`The tool ${request.tool_name} (${request.tool_ref}) asks to run on this PC for the first time; its step failed.`);
         say("Approve it on the approval page below, or with `dmw-connector tools approve` in another terminal; then run the step again.");
       },
-      onToolAutoApproval: (request, rule) => {
-        say(`Your rule approved the tool ${request.tool_name} (${request.tool_ref}): ${rule}. Revoke it on the approval page if you disagree.`);
-      },
       say,
       ...(tray === null ? {} : { tray }),
     },

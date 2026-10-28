@@ -26,6 +26,15 @@ describe("the agents a connector offers without configuration (F49)", () => {
     expect(agents["claude-code"]?.command).toEqual(["my-claude-acp"]);
     expect(agents["opencode"]).toBeUndefined();
   });
+
+  it("still load from a file written before tool approval followed the agent's permission mode (TA-3)", () => {
+    const configuration = parseConfiguration(
+      `[agents.codex]\nrestrictive_mode = "read-only"\n\n[tool_consent]\nmode = "never"\ntrusted_projects = []\n\n[tool_consent.page]\nopen_browser = "never"\n`,
+      "before.toml",
+    );
+    expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
+    expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" } });
+  });
 });
 
 describe("the one writer of connector.toml (F49, F57)", () => {
@@ -79,6 +88,12 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
     expect(writer.setAgentProgram("codex", "bundled")).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
+  });
+
+  it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
+    const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
+    expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
   });
 
   it("refuses an unknown agent and never edits a file that does not load", () => {

@@ -9,6 +9,8 @@ export interface LiveSessionSummary {
   readonly profileName: string;
   /** Agent sessions: the setup they opened with; a turn needing another one gets a new session. */
   readonly agentSetup?: AgentSetupKind;
+  /** Agent sessions: the permission mode the session is in now, as the agent states it (TA-3); `null` without one. */
+  readonly permissionMode?: string | null;
   readonly skillServers: readonly string[];
   /** A turn is running in it. */
   readonly busy: boolean;

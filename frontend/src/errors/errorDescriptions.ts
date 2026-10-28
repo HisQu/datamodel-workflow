@@ -108,7 +108,7 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "secret_detected",
   "output_invalid",
   "agent_failed",
-  // The connector says why: not logged in, adapter missing, restrictive mode not offered (F-2).
+  // The connector says why: not logged in, adapter missing, chosen permission mode not offered (F-2).
   "agent_unavailable",
   "provider_request_failed",
   // The connector names the command that approves the tool version on the host's PC.

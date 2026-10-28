@@ -141,7 +141,7 @@ function librarySlip(offer) {
   );
 }
 
-const viaText = { terminal: "typed in the terminal", page: "on this page", library: "with its library version", policy: "automatically, by your rule" };
+const viaText = { terminal: "typed in the terminal", page: "on this page", library: "with its library version" };
 
 function answerRow(record) {
   const button = record.answer === "approved"
@@ -153,11 +153,6 @@ function answerRow(record) {
     el("td", { class: "note" }, new Date(record.answered_at).toLocaleString(), record.note ? el("div", {}, record.note) : null),
     el("td", {}, button),
   );
-}
-
-function ruleSection(view) {
-  return [el("h2", {}, "Your rule"), el("p", { class: "rule" }, view.rule.summary),
-    view.mode === "never" ? el("p", { class: "notice problem" }, "Consent is turned off on this PC (mode = \\"never\\"): every reviewed tool runs without asking.") : null];
 }
 
 const agentStateText = { off: "Off", ready: "Ready", not_installed: "Not installed", not_logged_in: "Sign-in needed", failed: "Not working" };
@@ -192,6 +187,18 @@ function programChoice(agent) {
   ];
 }
 
+/** Tool approval (TA-3): the agent's own permission modes, by its own names; DMW's tools it runs follow the same one. */
+function permissionChoice(agent) {
+  const permission = agent.permission;
+  if (!permission) return null;
+  const name = agent.title || agent.agent_id;
+  return el("div", { class: "note", title: "DMW tools this agent runs ask as this mode does." }, "Tool approval: ",
+    permission.chosen === null ? el("strong", {}, "as " + name + " opens") : null,
+    permission.modes.map((mode) => el("div", { title: mode.description || null },
+      permission.chosen === mode.value ? el("strong", {}, mode.name + " (in use)") : mode.name, " ",
+      permission.chosen !== mode.value ? el("button", { class: "later", type: "button", onclick: () => act("/api/agents/permission-mode", { agent_id: agent.agent_id, mode: mode.value }, name + ": " + mode.name + " from its next turn.") }, "Use") : null)));
+}
+
 /** One agent: its state, and connecting it here, never in connector.toml (F49). */
 function agentRow(agent) {
   const name = agent.title || agent.agent_id;
@@ -206,6 +213,7 @@ function agentRow(agent) {
       agent.compatibility === "incompatible" || agent.compatibility === "unknown" ? el("div", { class: "note" }, (agent.compatibility === "incompatible" ? "Can't run DMW turns: " : "Not confirmed yet: ") + agent.compatibility_detail) : null,
       agent.program_line ? el("div", { class: "note" }, agent.program_line, " ", agent.install_url ? el("a", { href: agent.install_url, target: "_blank", rel: "noopener noreferrer" }, "Open the install page") : null) : null,
       programChoice(agent),
+      permissionChoice(agent),
       agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.hint ? el("div", { class: "note" }, agent.hint) : null),
     el("td", {}, el("div", { class: "actions" },
@@ -264,7 +272,6 @@ function render(view) {
     view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
     agentsSection(view),
     toolRuntimesSection(view),
-    ruleSection(view),
     el("h2", {}, "Your answers"),
     view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),
   );

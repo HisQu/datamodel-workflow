@@ -57,8 +57,13 @@ ist. Entfernen Sie einen PC, den Sie nicht mehr nutzen.
 ## Werkzeuge auf Ihrem PC {#tool-consent}
 
 Manche Schritte führen ein geprüftes Programm, ein Werkzeug, auf dem PC des Hosts aus. Läuft
-eine Werkzeugversion zum ersten Mal auf Ihrem PC, fragt der Connector Sie in einem Terminal
-um Erlaubnis. Niemand sonst kann das für Sie erlauben.
+eine Werkzeugversion zum ersten Mal auf Ihrem PC, fragt der Connector Sie um Erlaubnis, auf
+der Seite Ihres PCs oder in einem Terminal. Niemand sonst kann das für Sie erlauben.
+
+Die **Werkzeugfreigabe** jedes Agenten auf der Seite Ihres PCs ist einer seiner eigenen
+Berechtigungsmodi, so wie Claude Code und Codex sie nennen. Seine Turns laufen in diesem
+Modus, und Werkzeuge, die er ausführt, folgen ihm: In einem Modus, der nie fragt, laufen sie
+ohne Rückfrage.
 
 Behalten Sie beim Live-Schalten eines Threads das Berechtigungsprofil `dmw_tools_only`, wenn
 Sie nicht sicher mehr brauchen: Dann darf der Agent nur die Werkzeuge von DMW nutzen und

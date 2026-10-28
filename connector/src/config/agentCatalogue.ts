@@ -37,6 +37,22 @@ export const builtInAgents: Readonly<Record<string, BuiltInAgent>> = {
   },
 };
 
+/**
+ * The one mode of each carried adapter in which the agent never asks before acting (connector.md
+ * TA-3): Claude Code's `bypassPermissions` ("Accepts all permissions") and Codex's
+ * `agent-full-access` (approval policy `never`), per code.claude.com/docs/en/permission-modes
+ * and Codex's "Agent approvals & security". The modes themselves, their names and the one a
+ * session is in come from the agent; ACP does not say which of them asks, so this is the one
+ * place that knows. A mode the agent no longer offers under that value simply never matches,
+ * and the run is asked.
+ */
+const neverAskingModes: Readonly<Record<string, string>> = { [claudeAdapter]: "bypassPermissions", [codexAdapter]: "agent-full-access" };
+
+/** Whether `mode` is the agent's mode that never asks; `false` for any agent DMW doesn't carry an adapter for. */
+export function neverAsksIn(agent: Pick<AgentConfiguration, "adapter" | "command">, mode: string | null): boolean {
+  return agent.command === undefined && agent.adapter !== undefined && mode !== null && neverAskingModes[agent.adapter] === mode;
+}
+
 export function isBuiltInAgent(agentId: string): boolean {
   return Object.hasOwn(builtInAgents, agentId);
 }

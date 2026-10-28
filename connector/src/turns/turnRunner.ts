@@ -1,6 +1,7 @@
+import { neverAsksIn } from "../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
-import type { ToolConsentGate } from "../tools/consent/toolConsent.js";
+import type { ApprovalLevel, ToolConsentGate } from "../tools/consent/toolConsent.js";
 import type { AcceptedTurn, AgentJournalTurnRecord, JournalTurnRecord } from "../journal/journalTypes.js";
 import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
@@ -168,9 +169,24 @@ export class TurnRunner {
 
   /** Whether a tool turn names an agent turn running here now, whose slot it takes. */
   private inParentSlot(turn: TurnStartPayload): boolean {
-    if (!isToolTurnStart(turn) || turn.called_in == null) return false;
-    const parent = this.running.get(turn.called_in);
-    return parent !== undefined && !isToolTurnStart(parent.turn);
+    return isToolTurnStart(turn) && this.parentAgentTurnOf(turn) !== null;
+  }
+
+  /** The agent turn running here whose `run_tool` call asked for this tool turn (`called_in`), or `null`. */
+  private parentAgentTurnOf(turn: ToolTurnStart): TurnStart | null {
+    const parent = turn.called_in == null ? undefined : this.running.get(turn.called_in)?.turn;
+    return parent === undefined || isToolTurnStart(parent) ? null : parent;
+  }
+
+  /**
+   * The level a tool turn follows (connector.md TA-3): the permission mode its agent turn's
+   * session is in now; a tool turn no agent turn running here asked for asks.
+   */
+  private approvalLevelOf(turn: ToolTurnStart): ApprovalLevel {
+    const parent = this.parentAgentTurnOf(turn);
+    const session = parent === null ? undefined : this.dependencies.sessions.find(parent.agent_session.key);
+    const agent = session?.routeKind === "agent" ? this.dependencies.configuration.agents[session.routeId] : undefined;
+    return agent !== undefined && neverAsksIn(agent, session?.permissionMode ?? null) ? "never_asks" : "asks";
   }
 
   /**
@@ -196,7 +212,7 @@ export class TurnRunner {
         serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
         modelAvailable: (model) => tools.hasModel(model),
-        consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn),
+        consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn, this.approvalLevelOf(toolTurn)),
         runningTurnCount: this.slotsHeld(),
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
         inParentSlot: this.inParentSlot(turn),

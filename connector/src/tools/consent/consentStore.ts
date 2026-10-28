@@ -11,8 +11,8 @@ import type { ToolDetails } from "./toolDetails.js";
  */
 export type ToolConsentAnswer = "approved" | "denied";
 
-/** How the answer was given: typed, clicked, as part of a library version, or by the owner's rule. */
-export type ToolConsentVia = "terminal" | "page" | "library" | "policy";
+/** How the answer was given: typed, clicked, or as part of a library version. */
+export type ToolConsentVia = "terminal" | "page" | "library";
 
 export interface ToolConsentRecord {
   readonly tool_ref: string;
@@ -21,7 +21,7 @@ export interface ToolConsentRecord {
   readonly answered_at: string;
   /** Absent in answers written before the approval page (2026-10-21): typed in the terminal. */
   readonly via?: ToolConsentVia;
-  /** The library version (`library`) or the rule it matched (`policy`). */
+  /** The library version (`library`). */
   readonly note?: string;
 }
 
@@ -82,11 +82,11 @@ const requestDefaults = {
 /**
  * The owner's answers, the open requests and the library versions on offer, per paired
  * server (its data folder), as JSON files replaced atomically. `run` writes requests and
- * offers, and answers from the approval page and the owner's rule; the `tools` command
- * writes answers typed in the terminal. A request with an answer is no longer open.
+ * offers, and answers from the approval page; the `tools` command writes answers typed in
+ * the terminal. A request with an answer is no longer open.
  * Both read and replace the answers file in one step, without a lock: two answers given in
  * the same few milliseconds from the terminal and from `run` can lose one. That fails safe,
- * since a version without an answer is asked again (or approved again by the owner's rule).
+ * since a version without an answer is asked again.
  */
 export class ToolConsentStore {
   private readonly answersFile: string;

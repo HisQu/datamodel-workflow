@@ -95,6 +95,10 @@ export interface AgentConfiguration {
   login_hint?: string;
   model_catalogue?: ModelCatalogue;
   /**
+   * Tool approval (connector.md TA-3): the agent's own permission mode, one of the values of the `mode` option its sessions offer, as the PC owner chose it on the PC's page. Every DMW turn runs in it, and the agent asks or skips by its own rules. Unset: the mode the agent opens with.
+   */
+  permission_mode?: string;
+  /**
    * With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.
    */
   personal_plugins?: string[];
@@ -111,10 +115,6 @@ export interface AgentConfiguration {
    * Claude Code and Codex: which program the adapter runs, as the PC owner chose it at the connector's setup or on the PC's page. bundled: the version the connector's adapter was released with; a packaged connector downloads it once. own: the person's installed program, on PATH or where env names it. Unset runs the bundled one, which a packaged connector then downloads only on Download. Other agents ignore it.
    */
   program?: "bundled" | "own";
-  /**
-   * The agent's mode option to select, if offered.
-   */
-  restrictive_mode?: string;
   /**
    * With profile user and Claude Code: read the user's own auto memory in DMW turns. Claude Code cannot read without also saving notes, so this is off by default (AP-4). Codex never writes memories in DMW turns.
    */
@@ -315,40 +315,10 @@ export interface SkillServerConfiguration {
   url?: string;
 }
 /**
- * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
+ * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
  */
 export interface ToolConsentConfiguration {
-  auto_approve: ToolAutoApprovalConfiguration;
-  /**
-   * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
-   */
-  mode: "ask" | "trusted_projects" | "never";
   page: ToolApprovalPageConfiguration;
-  /**
-   * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
-   */
-  trusted_projects: string[];
-}
-/**
- * The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.
- */
-export interface ToolAutoApprovalConfiguration {
-  /**
-   * Library project IDs whose reviewed tool versions may be approved automatically. Empty: automatic approval is off. The approval page shows each library's ID.
-   */
-  libraries: string[];
-  /**
-   * How many reviewers other than the author must have approved the version.
-   */
-  minimum_reviewers: number;
-  /**
-   * Model use approved automatically: none, or a local embedding model from the model folder.
-   */
-  model_use: ("none" | "local_embedding")[];
-  /**
-   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
-   */
-  runtimes: ("node" | "python")[];
 }
 /**
  * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
@@ -555,46 +525,13 @@ export interface ToolApprovalPageConfiguration1 {
   port: number;
 }
 /**
- * The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.
- *
- * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "ToolAutoApprovalConfiguration".
- */
-export interface ToolAutoApprovalConfiguration1 {
-  /**
-   * Library project IDs whose reviewed tool versions may be approved automatically. Empty: automatic approval is off. The approval page shows each library's ID.
-   */
-  libraries: string[];
-  /**
-   * How many reviewers other than the author must have approved the version.
-   */
-  minimum_reviewers: number;
-  /**
-   * Model use approved automatically: none, or a local embedding model from the model folder.
-   */
-  model_use: ("none" | "local_embedding")[];
-  /**
-   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
-   */
-  runtimes: ("node" | "python")[];
-}
-/**
- * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
+ * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
  *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "ToolConsentConfiguration".
  */
 export interface ToolConsentConfiguration1 {
-  auto_approve: ToolAutoApprovalConfiguration;
-  /**
-   * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
-   */
-  mode: "ask" | "trusted_projects" | "never";
   page: ToolApprovalPageConfiguration;
-  /**
-   * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
-   */
-  trusted_projects: string[];
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
