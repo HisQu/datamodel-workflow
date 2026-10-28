@@ -1641,7 +1641,7 @@ read-only core of ADR-0037) is greyed out, reachable only for administrators, an
 slightly different colour or a marker that says it is protected basis tooling.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward) · [his question](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-27-oct-late-evening-the-project-list-f62-onward)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F63 · Project-specific tooling lives in its project; the DMW basis is inherited and swappable
 
@@ -1661,7 +1661,7 @@ first set up, and shown on the projects overview. A project can move to a newer 
 seamlessly by swapping it, or add another basis (for example "DMW v2") itself; project-specific
 items keep growing inside the project. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F64 · The regest viewer belongs fully in the Documents page
 
@@ -1675,7 +1675,7 @@ is something, the way v1 showed annotations on an entry. The "Regests (prototype
 built from F11 and the companion's answer to the release-workflow helper (27 Oct), before F64.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-regests-tab-and-the-dmw-projects-own-data-model-f64-f73)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F65 · The top bar: sections that read as one, centred
 
@@ -1691,14 +1691,14 @@ bar and the split controls in the top bar.
 consistent design of the bar, not as regular buttons; the sections and the split controls are
 centred in the top bar. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F66 · The avatar without a square frame
 
 **Decision (28 Oct, demo round 3).** The profile picture in the top bar has no extra square around it.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F67 · The Thread view, round 3
 
@@ -1729,7 +1729,7 @@ are generated from the step's specification: the agent or route is an input the 
 offered. Progress: a step over a document-based corpus shows a progress bar (share of documents
 done, refreshed about every second) and the elapsed time. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F68 · Threads list: smaller row buttons, and renaming
 
@@ -1738,7 +1738,7 @@ and overlap the title; make them small and clear of the text. Threads can be ren
 fits the work (asked already in F31; not built).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F69 · The More menu: Go offline, Agent answers every message and Close go
 
@@ -1757,7 +1757,7 @@ message" goes entirely. "Close" goes: a Thread is settled, as in T3 Code, the re
 behaviour; no duplicate. User settings get a configurable auto-settle time.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F70 · The chat is for working with the agent
 
@@ -1784,7 +1784,7 @@ inserts skills and prompts. People are reached through the Workflow: a person st
 its curators or a group, shows in their "Input" list, and the Thread shows who answered it, with
 their avatar. No people in free chat. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F71 · User settings as short option cards
 
@@ -1792,7 +1792,7 @@ their avatar. No people in free chat. [His words](sources/johannes-intent-2026-1
 theme in the profile menu. Among them the auto-settle time (F69).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F72 · Reasoning before shapes and competency questions
 
@@ -1803,7 +1803,7 @@ runs shapes and questions with no consistency check (`docs/components/process-go
 process check section). The profile that fits is part of the vocabulary review.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F73 · The DMW project is realized: its own data model, the process vocabulary
 
@@ -1842,7 +1842,7 @@ vocabulary in the DMW project: a project updates to a newer vocabulary live, wit
 button as an upstream ontology. A project setting may replace the inherited vocabulary with its own
 version, to separate things out. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F74 · The ownership findings, all twelve
 
@@ -1857,7 +1857,7 @@ He asked whether they were tested live: no. He wants live checks, and a Lords Co
 Terra can do very quick computer-use tasks from a specific prompt, releasing the computer when done
 (passed to the orchestrator).
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F75 · Ontology references open beside the regest viewer
 
@@ -1867,7 +1867,7 @@ when it is closed, DMW first offers to open it in the split view, otherwise open
 the same view. A user preference with three options: ask each time (default), always split view,
 never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F76 · View density: owned by the view, default in preferences
 
@@ -1877,7 +1877,7 @@ set. Not per card. As project tools do it: GitHub Projects and Linear keep displ
 Gmail's density is a global default. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 Supersedes OW-02's proposal to remove the switch from the toolbar.
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F77 · The Data model page: one level, v1's layout, real versions
 
@@ -1930,7 +1930,7 @@ half empty, showing only `owl:Thing` (Classes) or `owl:topDataProperty` (Values)
 individuals, a heading row "Individuals" indented inside the card; the details pane listing "No
 labels. No definitions. No parents. No children." for those OWL roots.
 
-**Passed on.** No.
+**Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
@@ -2209,4 +2209,7 @@ and the R7/R8/R9 syntheses beside it.
   and HiCO are fetched once from their official IRI and stored as module items with source IRI,
   version IRI and SHA-256, updated by a reviewed bump with the update button. His ORCID iD
   `https://orcid.org/0009-0004-3579-1399` is confirmed as `dcterms:creator`. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-web-pin-and-his-orcid-confirmed-m-5-vr-8)
+- **Passed on (28 Oct).** The 3.0.0 draft (`.local/vocab-review/v3/`, `run-checks.py` exit 0: 33 passes,
+  0 failures, 5 warnings inherited from PROV-O and the datatype map), V1 to V13, VR-1 to VR-10, M-1 to
+  M-5, F72 and F73 went to the orchestrator in one brief with F62 to F77. M-6 stays open.
 
