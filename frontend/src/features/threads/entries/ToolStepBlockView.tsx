@@ -57,7 +57,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         <p className="text-sm">{i18n.resolvedLanguage?.startsWith("de") === true ? finished.summary.de : finished.summary.en}</p>
       )}
       {block.outputs.map((output) => (
-        <OutputSummary key={output.number} payload={output.payload} />
+        <OutputSummary key={output.number} payload={output.payload} entry={output.number} />
       ))}
       {approval !== null ? (
         <ToolApprovalNotice
@@ -84,13 +84,13 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
 }
 
 /** What one output says at a glance: a value's short view; a proposal or annotations as recorded. */
-function OutputSummary({ payload }: { payload: StepOutputPayload }) {
+function OutputSummary({ payload, entry }: { payload: StepOutputPayload; entry: number }) {
   if (payload.output.output_kind === "value") {
     return (
       <div className="space-y-1 text-sm">
-        <ToolValuePreview output={payload.output} summary={true} />
+        <ToolValuePreview output={payload.output} summary={true} entry={entry} />
       </div>
     );
   }
-  return <StepOutputBody payload={payload} />;
+  return <StepOutputBody payload={payload} entry={entry} />;
 }

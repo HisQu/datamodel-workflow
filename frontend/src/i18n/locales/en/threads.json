@@ -662,6 +662,7 @@
     "running": "running…"
   },
   "toolTurn": {
+    "browseTerms": "Browse in the Data model",
     "documents_one": "{{count}} document for the Thread's corpus, uploaded",
     "documents_other": "{{count}} documents for the Thread's corpus, uploaded",
     "duration": "Duration",
@@ -680,6 +681,8 @@
     "requestedWithoutStep": "Tool run requested, {{route}}:",
     "score": "score {{score}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} files, {{bytes}} bytes",
+    "terms_one": "{{count}} ontology term.",
+    "terms_other": "{{count}} ontology terms.",
     "title": "Tool run",
     "value": "Show the value",
     "valueKinds": {

@@ -165,6 +165,19 @@
     "placeholder": "Label or IRI",
     "searching": "Searching…"
   },
+  "slice": {
+    "close": "Show the whole model",
+    "editInReview": "Edit in the review",
+    "loading": "Loading the slice…",
+    "merged": "As merged",
+    "missingBody": "The link names a Thread entry that holds no ontology terms, or the Thread can't be read.",
+    "missingTitle": "No slice here",
+    "now": "Model now",
+    "of_one": "{{count}} term of the slice from",
+    "of_other": "{{count}} terms of the slice from",
+    "versions": "Model version",
+    "wholeBeside": "Whole model beside"
+  },
   "structured": "Structured",
   "termKinds": {
     "annotation_property": "Note (annotation property)",

@@ -15,6 +15,8 @@ EXPANDED_INPUT: Final = "expanded"
 ANNOTATIONS_INPUT: Final = "annotations"
 EXAMPLES_INPUT: Final = "examples"
 SLICE_OUTPUT: Final = "slice"
+TERMS_OUTPUT: Final = "terms"
+"""The slice's terms as cards, by IRI: what the Data model view browses as the slice (F95)."""
 
 ONTOLOGY_SLICE_TOOLS: Final = MappingProxyType(
     {
@@ -49,7 +51,9 @@ ONTOLOGY_SLICE_TOOLS: Final = MappingProxyType(
                 }
             ),
             parameters=MappingProxyType({}),
-            outputs=MappingProxyType({SLICE_OUTPUT: ValueKind.TEXT}),
+            outputs=MappingProxyType(
+                {SLICE_OUTPUT: ValueKind.TEXT, TERMS_OUTPUT: ValueKind.TERM_CARDS}
+            ),
             model_use=ModelUse.NONE,
             limits=None,
         )

@@ -667,6 +667,7 @@
     "running": "running…"
   },
   "toolTurn": {
+    "browseTerms": "Im Datenmodell ansehen",
     "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
     "duration": "Dauer",
@@ -685,6 +686,8 @@
     "requestedWithoutStep": "Werkzeuglauf angefordert, {{route}}:",
     "score": "Wert {{score}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} Dateien, {{bytes}} Bytes",
+    "terms_one": "{{count}} Ontologiebegriff.",
+    "terms_other": "{{count}} Ontologiebegriffe.",
     "title": "Werkzeuglauf",
     "value": "Wert anzeigen",
     "valueKinds": {

@@ -168,6 +168,19 @@
     "placeholder": "Bezeichnung oder IRI",
     "searching": "Suche läuft …"
   },
+  "slice": {
+    "close": "Ganzes Modell zeigen",
+    "editInReview": "In der Prüfung bearbeiten",
+    "loading": "Ausschnitt wird geladen…",
+    "merged": "Nach dem Zusammenführen",
+    "missingBody": "Der Link nennt einen Thread-Eintrag ohne Ontologiebegriffe, oder der Thread ist nicht lesbar.",
+    "missingTitle": "Hier ist kein Ausschnitt",
+    "now": "Modell jetzt",
+    "of_one": "{{count}} Begriff des Ausschnitts aus",
+    "of_other": "{{count}} Begriffe des Ausschnitts aus",
+    "versions": "Modellversion",
+    "wholeBeside": "Ganzes Modell daneben"
+  },
   "structured": "Strukturiert",
   "termKinds": {
     "annotation_property": "Hinweis (Annotation Property)",
