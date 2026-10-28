@@ -24,6 +24,7 @@ from urllib.parse import quote, urlsplit
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from dmw.accounts.external_connections import oauth
+from dmw.accounts.external_connections.github.repository_writes import GitHubRepositoryWriter
 from dmw.accounts.external_connections.model import (
     AuthorizedAccount,
     ProviderCapabilities,
@@ -133,6 +134,12 @@ class GitHubAppProvider:
     @property
     def capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(refresh=True, revoke=True, repository_access=True)
+
+    def repository_writer(self) -> GitHubRepositoryWriter:
+        """Writes as the App's installation, for a release DMW authorised (ADR-0037 D8)."""
+        return GitHubRepositoryWriter(
+            api_url=self._settings.api_url, http=self._http, app_jwt=self._app_jwt
+        )
 
     # ------------------------------------------------------------ the person's grant
 

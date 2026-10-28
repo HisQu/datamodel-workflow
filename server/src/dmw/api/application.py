@@ -61,6 +61,7 @@ from dmw.api.threads_ports import (
     AccountsResultCuration,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
+    GitHubReleasePublisher,
     KnowledgeDataReleases,
 )
 from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
@@ -230,6 +231,12 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 release_permission=AccountsReleasePermission(accounts),
+                # An ontology release's publish step writes through A's GitHub App (V14).
+                release_publisher=(
+                    GitHubReleasePublisher(writer)
+                    if (writer := accounts.external_connections.repository_writer) is not None
+                    else None
+                ),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
                 # Tool steps read D's accepted instance data (`accepted_instance_data@1`).

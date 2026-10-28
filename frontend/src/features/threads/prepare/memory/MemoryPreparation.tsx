@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../../errors/ErrorNotice";
+import { parseThreadEntryRef } from "../../../../shared/references/threadReferences";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
@@ -46,7 +47,7 @@ export default function MemoryPreparation({ intent, requestKey, onStarted }: Pre
   return (
     <div className="space-y-4">
       <p className={FORM_HELP_TEXT_CLASS}>{t("memories.keep.explanation")}</p>
-      <PassageList passages={intent.passages.map((passage) => ({ key: `${String(passage.entryNumber)}:${String(passage.occurrence)}:${passage.quote}`, quote: passage.quote, entry: passage.entryNumber }))} />
+      <PassageList passages={intent.passages.map((passage) => ({ key: `${passage.entry}:${String(passage.occurrence)}:${passage.quote}`, quote: passage.quote, entry: parseThreadEntryRef(passage.entry)?.number ?? passage.entry }))} />
       {intent.skipped === 0 ? null : <p className="app-status-text-warning text-xs">{t("memories.keep.skipped", { count: intent.skipped })}</p>}
       {workflow === null ? (
         <StatusMessage tone="warning" title={t("threads.prepare.memory.noWorkflowTitle")}>

@@ -123,6 +123,23 @@ before.
   binding's consent record and log lines, reconciliation of uninstalled installations
   other than failing the next fetch, LFS and submodules.
 
+## Amendment (28 Oct, evening): writing a release as the installation
+
+- Status: **built provisionally, awaiting acceptance**. Johannes, 28 Oct evening, on the
+  publishing route of the DMW process ontology (V14): a draft pull request on
+  `HisQu/hisqu.github.io`; he gives the App "Datamodel Workflow" access to that repository and
+  "Pull requests: write" ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening)).
+- **D10 · A confirmed release is written as the installation.** The one write DMW makes on
+  GitHub is a release's publish step ([ontology-releases.md](../components/ontology-releases.md)
+  OR-6). It runs as the installation that executes the release (ADR-0037 D8), not with a
+  person's user token: who may release was decided in DMW, by `make_release`, when the step
+  ran. The adapter mints an installation token for exactly the one repository the project's
+  target names, with `contents: write` and `pull_requests: write`, uses it for one commit on a
+  new branch and one draft pull request, and revokes it. It never merges, never force-pushes
+  and never moves an existing branch. The App's permissions grow by Contents: write and Pull
+  requests: write on the repositories the installation selects; D4's reads still mint
+  `contents: read` tokens.
+
 ## Appendix: setting up the GitHub App (Johannes, H-02 to H-06)
 
 1. **Register the App** under the organisation that owns the repositories (HisQu):

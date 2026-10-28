@@ -59,6 +59,7 @@ from dmw.content.services.project.document_annotations import DocumentAnnotation
 from dmw.content.services.project.example_eligibility import ExampleEligibility
 from dmw.content.services.project.item_usage import ItemUsageService
 from dmw.content.services.project.ontology import OntologyService
+from dmw.content.services.project.ontology_releases import OntologyReleaseService
 from dmw.content.services.project.project_content import ProjectContentService
 from dmw.content.services.project.reference_vocabularies import ReferenceVocabularyService
 from dmw.content.services.project.term_alignments import TermAlignmentService
@@ -142,6 +143,8 @@ class ContentModule:
     document_attachments: DocumentAttachmentsService
     """What is attached to documents, for the search's and the lists' filters (F88)."""
     ontology: OntologyService
+    ontology_releases: OntologyReleaseService
+    """An ontology module's release at a merged version: its files and their checks (V14)."""
     examples: ExampleEligibility
     """Which accepted examples still count at a version (vector-search.md V-7)."""
     instance_data: InstanceDataService
@@ -435,6 +438,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         document_annotations=document_annotations,
         document_attachments=document_attachments,
         ontology=ontology,
+        ontology_releases=OntologyReleaseService(context, project_content, project_change_sets),
         examples=ExampleEligibility(context, ontology, version_labels),
         instance_data=InstanceDataService(context, ontology),
         term_alignments=TermAlignmentService(context, project_change_sets),

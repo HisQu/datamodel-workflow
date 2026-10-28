@@ -8,10 +8,10 @@ from dmw.kernel.errors import (
     INTERNAL_ERROR_MESSAGE,
     DmwError,
     ErrorCode,
-    problem_details_for,
     to_dmw_error,
 )
 from dmw.kernel.ids import RequestId
+from dmw.kernel.problem_details import problem_details_for
 
 
 def test_error_codes_are_unique_snake_case_and_map_to_error_statuses() -> None:

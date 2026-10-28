@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
@@ -38,6 +38,16 @@ export interface WorkflowSummary {
   readonly fromBasis: boolean;
   /** The listed Workflows with a step that runs this one: it is a part of them (F97). */
   readonly partOf: readonly ParentWorkflow[];
+  /** The IRI of its most specific DMW class: `dmwp:Workflow`, or its purpose's class; `termLabel` names it (processes.md P-19). */
+  readonly kindClass: string;
+  /** The more general Workflow it is a kind of (`kind_of`, P-19); `null` for none. */
+  readonly kindOf: GeneralWorkflow | null;
+}
+
+/** A more general Workflow at its pinned version; `name` is `null` where the pin does not resolve. */
+export interface GeneralWorkflow {
+  readonly reference: string;
+  readonly name: string | null;
 }
 
 /** A Workflow that runs another as one of its steps. */
@@ -104,9 +114,15 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
           const parent = readObject(item, "parent Workflow");
           return { reference: readString(parent, "reference"), name: readString(parent, "name") };
         }),
+        kindClass: readString(workflow, "kind_class"),
+        kindOf: workflow["kind_of"] == null ? null : readGeneralWorkflow(readObject(workflow["kind_of"], "general Workflow")),
       };
     }),
   };
+}
+
+function readGeneralWorkflow(general: JsonObject): GeneralWorkflow {
+  return { reference: readString(general, "reference"), name: readNullableString(general, "name") };
 }
 
 /** Every step a project can use at one model version: its own and those of the libraries it pins (F36). */

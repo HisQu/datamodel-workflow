@@ -1,0 +1,14 @@
+{
+  "description": "Check the model version the Thread is bound to as a release is checked: reasoning, consistency, unsatisfiable classes, SHACL shapes and competency questions.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {},
+  "item_id": "01a1838a-340a-7460-be60-d64b498c1dbe",
+  "kind": "tool",
+  "limits": null,
+  "name": "Check the release",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:run_checks@1"
+}

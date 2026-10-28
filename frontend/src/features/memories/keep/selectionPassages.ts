@@ -1,4 +1,5 @@
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
+import { selectedRangeIn } from "../../../shared/selection/selectedRange";
 import { locatePassage, quotableText, type Passage } from "./passageQuote";
 
 /** Marks the drawn text of an entry that may be quoted; its value is the entry's number. */
@@ -51,19 +52,20 @@ function appearancesBefore(range: Range, body: Element, selected: string): numbe
 }
 
 /**
- * What the person has selected in the Thread log, as quotable passages of the entries it
- * touches (memory.md MEM-1: sources are quotes of one entry's text). `null` when nothing is
- * selected or nothing in it can be quoted.
+ * What the person has selected in one Thread's log, as quotable passages of the entries it
+ * touches (memory.md MEM-1: sources are quotes of one entry's text). Only a selection made in
+ * `log` counts, and only `log`'s entries are read, with `entries`, that log's own: another
+ * Thread beside it may show the same numbers and text (BA16-01). `null` when nothing is
+ * selected there or nothing in it can be quoted.
  */
-export function selectedPassages(entries: ReadonlyMap<number, ThreadEntry>): SelectedPassages | null {
-  const selection = window.getSelection();
-  if (selection === null || selection.isCollapsed || selection.rangeCount === 0) {
+export function selectedPassages(log: Element | null, entries: ReadonlyMap<number, ThreadEntry>): SelectedPassages | null {
+  const range = selectedRangeIn(log);
+  if (log === null || range === null) {
     return null;
   }
-  const range = selection.getRangeAt(0);
   const passages: EntryPassage[] = [];
   let skipped = 0;
-  for (const body of document.querySelectorAll(`[${ENTRY_BODY_ATTRIBUTE}]`)) {
+  for (const body of log.querySelectorAll(`[${ENTRY_BODY_ATTRIBUTE}]`)) {
     if (!range.intersectsNode(body)) {
       continue;
     }

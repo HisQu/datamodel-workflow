@@ -1,4 +1,4 @@
-# The DMW process ontology, dmw-process 1.0.0 (process-governance.md PG-1, ADR-0021).
+# The DMW process ontology, dmw-process 1.1.0 (process-governance.md PG-1, ADR-0021).
 #
 # The single source of truth of the meta-model of DMW's process items. The server reads it,
 # and each release writes the same bytes into the DMW project as its ontology module
@@ -39,8 +39,8 @@
 # ---------------------------------------------------------------- the ontology
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/process/1.0.0> ;
-    owl:versionInfo "1.0.0" ;
+    owl:versionIRI <https://w3id.org/hisqu/dmw/process/1.1.0> ;
+    owl:versionInfo "1.1.0" ;
     owl:imports <http://www.w3.org/ns/prov-o#> , <http://purl.org/net/p-plan#> ;
     dcterms:title "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
     rdfs:label "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
@@ -53,10 +53,12 @@
     # VR-8 (decided 28 Oct): Johannes alone is the creator; no contributors.
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
-    dcterms:bibliographicCitation "DMW process ontology, release 1.0.0 (dmw-process 1.0.0). HisQu project, 2026. https://w3id.org/hisqu/dmw/process/1.0.0" ;
+    dcterms:bibliographicCitation "DMW process ontology, release 1.1.0 (dmw-process 1.1.0). HisQu project, 2026. https://w3id.org/hisqu/dmw/process/1.1.0" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
+    skos:changeNote "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
+        "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
+        "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
         "1.0.0, die erste Veröffentlichung: Namen folgen P-Plan und CWL (Schrittdefinition, Workflow-Schritt, verwendet Definition); einfache Werte sind XML-Schema-Datentypen; Beinahe-Synonyme durch PROV- und schema.org-Begriffe ersetzt; Schrittdefinitionen und Werkzeuge folgern nicht mehr p-plan:Step; neue Typen für Inhaltsversion und Erinnerung; jeder Begriff auf Englisch und Deutsch definiert und mit Beispiel; Einschränkungen nach SHACL verschoben."@de ;
     rdfs:comment "Versions (F29): major for a renamed, removed or redefined term; minor for a new term or alignment; patch for labels, definitions and examples. Term IRIs never carry a version. Deprecation (VR-9) applies from the first published release on: from then, a deprecated term stays in the file, with owl:deprecated true, dcterms:isReplacedBy and a skos:editorialNote; a pure rename is also equivalent to its replacement, so pinned history resolves. After two major releases a deprecated term may move to a published attic file, never to nothing. Release 1.0.0 is the first: it keeps no names of the earlier, unpublished drafts, and DMW moved to it in one upgrade (V13, V15, V21)."@en ;
     dmwp:literalType xsd:string , xsd:decimal , xsd:integer , xsd:boolean .

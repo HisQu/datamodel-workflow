@@ -211,8 +211,15 @@ converter shipped to every project.
     in the project "DMW process ontology" (`server/seed/dmw-process-ontology`), which pins the
     library and holds the same releases as drafts (`graph: model`), with their shapes,
     competency questions and test data.
-  - D8 is not built: no release Workflow (R1 b, V14, K-13). A release is a commit Johannes
-    authorises that replaces a shipped file and its digest.
+  - D8, as built (ontology-release, 28 Oct; built provisionally, awaiting acceptance): the
+    library Workflow "Release an ontology module" checks the bound model version, renders the
+    documentation with pyLODE, has a person who may `make_release` confirm it, and publishes
+    ODK's artefacts as a draft pull request through the GitHub App, or in a dry run as its
+    output ([ontology-releases.md](../components/ontology-releases.md)). The project "DMW
+    process ontology" binds its module and its target (`HisQu/hisqu.github.io`). Not built:
+    the authoring installation and its list of authorisers; who may release is the project's
+    `make_release`. Shipping a release in the server is still a commit Johannes authorises
+    that replaces the shipped file and its digest.
 
 ## Migration of an existing installation
 

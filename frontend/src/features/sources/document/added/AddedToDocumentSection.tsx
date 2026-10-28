@@ -13,6 +13,7 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import AnnotationSetView from "../../../annotation/AnnotationSetView";
+import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import CurationStateBadge from "../../../knowledgeData/extractions/CurationStateBadge";
 import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
@@ -86,7 +87,7 @@ export default function AddedToDocumentSection({ projectId, document, segments }
       {shownAnnotations.length === 0 ? null : (
         <div className="space-y-3">
           <h4 className="app-label text-xs">{t("sources.document.added.annotations")}</h4>
-          {shownAnnotations.map((item) => <AnnotationItem key={item.key} item={item} shown={shown} />)}
+          {shownAnnotations.map((item) => <AnnotationItem key={item.key} projectId={projectId} item={item} shown={shown} />)}
         </div>
       )}
       {accepted.length === 0 && shownStatements.length === 0 ? null : (
@@ -104,17 +105,23 @@ export default function AddedToDocumentSection({ projectId, document, segments }
   );
 }
 
-function AnnotationItem({ item, shown }: { item: AddedAnnotations; shown: string }) {
+/** One annotation set; selecting text in it asks the agent about the set by its reference, and in one segment about that segment (F96). */
+function AnnotationItem({ projectId, item, shown }: { projectId: string; item: AddedAnnotations; shown: string }) {
+  const { t } = useTranslation();
+  const subject = { reference: item.key, name: t("chatReferences.annotations") };
   return (
-    <article className="app-card space-y-2 p-3">
-      <p className="flex flex-wrap items-center gap-2 text-sm">
-        <CurationStateBadge state={item.state} />
-        <EarlierVersion document={item.set.document} shown={shown} />
-        <TargetLink target={item.target} />
-        {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
-      </p>
-      <AnnotationSetView output={item.set} />
-    </article>
+    <SelectionToChat projectId={projectId} subject={subject}>
+      <article className="app-card space-y-2 p-3">
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <CurationStateBadge state={item.state} />
+          <EarlierVersion document={item.set.document} shown={shown} />
+          <TargetLink target={item.target} />
+          {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
+          <AskInChatButton projectId={projectId} subject={subject} />
+        </p>
+        <AnnotationSetView output={item.set} askInProject={projectId} />
+      </article>
+    </SelectionToChat>
   );
 }
 

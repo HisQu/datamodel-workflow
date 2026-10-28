@@ -223,6 +223,14 @@ class CheckGraphs:
                 raise
         return self._closure
 
+    def closure_turtle(self) -> bytes:
+        """The closure as Turtle with the asserted graph's prefixes: the asserted triples and
+        what reasoning adds, as ordinary triples."""
+        closure = self.closure()
+        for prefix, namespace in self.asserted.namespaces():
+            closure.bind(prefix, namespace, override=True)
+        return closure.serialize(format="turtle", encoding="utf-8")
+
     def sparql_graphs(self, inference: InferenceMode) -> list[QueryGraph]:
         """The named graphs a query in this mode reads, loaded into the store if needed."""
         store = self.sparql_store()

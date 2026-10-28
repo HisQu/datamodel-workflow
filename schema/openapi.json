@@ -11589,6 +11589,7 @@
               "dataset_version_conflict",
               "dataset_member_invalid",
               "dataset_checks_failed",
+              "ontology_release_checks_failed",
               "dataset_version_unchecked",
               "export_target_failed",
               "correction_base_stale",
@@ -34466,7 +34467,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the ontology dmw-process 1.0.0."
+            "description": "Canonical N-Triples in the ontology dmw-process 1.1.0."
           },
           "400": {
             "content": {

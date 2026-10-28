@@ -1,0 +1,23 @@
+{
+  "description": "Render the HTML documentation of the module bound to the role released_module, at the Thread's model version, with pyLODE.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "module": {
+      "selector": {
+        "item": {"role": "released_module"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a1838a-32bb-7c30-8b44-6b5b54c2f141",
+  "kind": "tool",
+  "limits": null,
+  "name": "Render the ontology documentation",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a1838a-2fe3-73c9-9488-2fae1fe59cfb@3a7b0e3dc09cf960ed4d64fa79eb5693f9b8a54a"
+}

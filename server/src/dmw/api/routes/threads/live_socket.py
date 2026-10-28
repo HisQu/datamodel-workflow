@@ -22,8 +22,9 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 from dmw.accounts import Action, Principal, ProjectResource, SecretToken, SessionTransport
 from dmw.api.paths import api_path
 from dmw.api.resources import ApplicationResources, resources_of
-from dmw.kernel.errors import DmwError, ErrorCode, problem_details_for
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, RequestId, ThreadId
+from dmw.kernel.problem_details import problem_details_for
 from dmw.threads import (
     BrowserToServerMessage,
     LiveConnection,

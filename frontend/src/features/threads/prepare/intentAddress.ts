@@ -9,6 +9,7 @@ import {
   readString,
   type JsonObject,
 } from "../../../api/http/jsonDecoding";
+import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import { appPaths, PREPARATION_INTENT_PARAMETER, PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
 import type { AppPath } from "../../../shell/workspace";
 import type { EntryPassageRef, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
@@ -70,8 +71,10 @@ function readIntent(value: unknown): ThreadIntent {
       return { ...base, kind, fromThreadId: readString(intent, "fromThreadId") };
     case "fork":
       return { ...base, kind, threadId: readString(intent, "threadId"), atEntry: readInteger(intent, "atEntry") };
-    case "memory":
-      return { ...base, kind, threadId: readString(intent, "threadId"), passages: readArray(intent["passages"], "passages", readPassage), skipped: readInteger(intent, "skipped") };
+    case "memory": {
+      const threadId = readString(intent, "threadId");
+      return { ...base, kind, threadId, passages: readArray(intent["passages"], "passages", (passage) => readPassage(passage, threadId)), skipped: readInteger(intent, "skipped") };
+    }
     case "release":
       return { ...base, kind };
   }
@@ -96,7 +99,13 @@ function readSubject(value: unknown): ThreadSubject {
   };
 }
 
-function readPassage(value: unknown): EntryPassageRef {
+/**
+ * One passage of a memory intent. An address saved before passages carried their exact entry
+ * (an open work tab, BA16-01) names only the number: its entry is read in `threadId`, the
+ * Thread the passages were kept from, as that version cited it.
+ */
+function readPassage(value: unknown, threadId: string): EntryPassageRef {
   const passage = readObject(value, "passage");
-  return { entryNumber: readInteger(passage, "entryNumber"), quote: readString(passage, "quote"), occurrence: readInteger(passage, "occurrence") };
+  const entry = passage["entry"] === undefined ? formatThreadEntryRef({ threadId, number: readInteger(passage, "entryNumber") }) : readString(passage, "entry");
+  return { entry, quote: readString(passage, "quote"), occurrence: readInteger(passage, "occurrence") };
 }

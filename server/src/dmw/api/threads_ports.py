@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import (
     Action,
+    FileToWrite,
     PersonalMemoryPolicy,
     ProjectResource,
+    PullRequestDraft,
     SecretToken,
     TokenScope,
     TokenScopeFilter,
@@ -24,6 +26,7 @@ from dmw.threads import (
     IssuedSessionToken,
     MemoryRights,
     PersonalMemoryPolicyName,
+    ReleasePullRequest,
     ToolUploadGrant,
 )
 
@@ -31,9 +34,9 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
     from datetime import timedelta
 
-    from dmw.accounts import AccountsModule, ScopedTokenGrant
+    from dmw.accounts import AccountsModule, GitHubRepositoryWriter, ScopedTokenGrant
     from dmw.content import ContentModule
-    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.project import ItemLocation, PreparedRelease
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
         DatasetId,
@@ -106,6 +109,40 @@ class AccountsReleasePermission:
         principal = await self._accounts.users.active_principal(actor)
         return principal is not None and await self._accounts.access.can(
             principal, Action.MAKE_RELEASE, ProjectResource(project_id)
+        )
+
+
+@final
+class GitHubReleasePublisher:
+    """Module A's GitHub App writes a confirmed ontology release for the release Workflow's
+    publish step, as the installation (ADR-0037 D8; built provisionally, awaiting acceptance).
+    Who may release was decided before, by `make_release`."""
+
+    __slots__ = ("_writer",)
+
+    def __init__(self, writer: GitHubRepositoryWriter) -> None:
+        self._writer = writer
+
+    async def open_draft_pull_request(
+        self, release: PreparedRelease, *, commit_message: str
+    ) -> ReleasePullRequest:
+        opened = await self._writer.open_draft_pull_request(
+            PullRequestDraft(
+                repository=release.target.repository,
+                base_branch=release.target.base_branch,
+                branch=release.branch,
+                files=tuple(FileToWrite(file.path, file.content) for file in release.files),
+                commit_message=commit_message,
+                title=release.title,
+                body=release.body,
+            )
+        )
+        return ReleasePullRequest(
+            number=opened.number,
+            url=opened.url,
+            branch=opened.branch,
+            commit=opened.commit,
+            already_open=opened.already_open,
         )
 
 

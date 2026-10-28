@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
-    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.project import ItemLocation, PreparedRelease
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
         AcceptanceSubject,
@@ -62,6 +62,28 @@ class ReleasePermission(Protocol):
     the release and its publication run (F17, built provisionally, awaiting acceptance)."""
 
     async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ReleasePullRequest:
+    """The draft pull request a published ontology release opened."""
+
+    number: int
+    url: str
+    branch: str
+    commit: str
+    already_open: bool
+    """True: an earlier run of the same release opened it."""
+
+
+class ReleasePublisher(Protocol):
+    """Module A's GitHub App, writing a confirmed ontology release as the installation
+    (ADR-0037 D8; built provisionally, awaiting acceptance): a new branch with the release's
+    files and a draft pull request from it, never a merge."""
+
+    async def open_draft_pull_request(
+        self, release: PreparedRelease, *, commit_message: str
+    ) -> ReleasePullRequest: ...
 
 
 @dataclass(frozen=True, slots=True)

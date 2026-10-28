@@ -34,6 +34,10 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     cleanup_interface,
 )
+from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
+    ONTOLOGY_RELEASE_DESCRIPTIONS,
+    ONTOLOGY_RELEASE_TOOLS,
+)
 from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import (
     ONTOLOGY_SLICE_DESCRIPTIONS,
     ONTOLOGY_SLICE_TOOLS,
@@ -196,8 +200,11 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
                 {
                     CHECKED_CHANGE_SET_INPUT: ToolInput(
                         accepts=(ValueKind.CHANGE_SET,),
-                        required=True,
-                        description="The change set whose head is checked.",
+                        required=False,
+                        description=(
+                            "The change set whose head is checked; without one, the merged "
+                            "model version the Thread is bound to, as a release is checked."
+                        ),
                     )
                 }
             ),
@@ -227,23 +234,26 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         **BATCH_TOOLS,
         **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
         **RELEASE_TOOLS,
+        **ONTOLOGY_RELEASE_TOOLS,
         **ONTOLOGY_SLICE_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
-classes over a change-set head, through D's check contract; the merge of a change set; the
-four stateless steps of the memory cleanup (memory.md MEM-6); and the release and its
-publication (ADR-0026 slice 3b)."""
+classes over a change-set head or the bound model version, through D's check contract; the
+merge of a change set; the four stateless steps of the memory cleanup (memory.md MEM-6); the
+release and its publication (ADR-0026 slice 3b); and an ontology module's publication (V14)."""
 
 BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
     {
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
-        "unsatisfiable classes) on a change set's head, and report the results.",
+        "unsatisfiable classes) on a change set's head, or without one on the bound model "
+        "version, and report the results.",
         MERGE_CHANGE_SET: "Merge the change set a curator asked to merge in the review step "
         "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,
         **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
         **RELEASE_DESCRIPTIONS,
+        **ONTOLOGY_RELEASE_DESCRIPTIONS,
         **ONTOLOGY_SLICE_DESCRIPTIONS,
     }
 )
