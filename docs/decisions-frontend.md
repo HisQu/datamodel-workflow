@@ -2142,6 +2142,16 @@ Profile › My memories goes; the person's policy stays an option card (F81). Th
 amendment; ownership moves are ADR-level, so Johannes accepts that part.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-as-project-data-beside-skills-and-tools-f83)
 
+**Accepted (28 Oct, night, to the orchestrator directly): "Sounds good".** The orchestrator's
+version:
+- One memory kind in the library.
+- Personal memories sit in the owner's private area: quick, private and deletable.
+- "Share" proposes a memory to the project as a change set. From then on it is a versioned library
+  item, retired, never deleted.
+
+It is built after wave 2, with an ADR and the `memory.md` amendment.
+[His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
+
 ## F84 · Before the next demo: the orchestrator's end-to-end design pass
 
 **His direction (28 Oct).** The F81-style details wait for the next demo. At that demo he wants to
@@ -2643,4 +2653,22 @@ and the R7/R8/R9 syntheses beside it.
   (`.local/ux-review/ontology-release-and-families/proposal.md`).
 - **M-6 waits for Daniel (28 Oct).** He will ask Daniel about FCO and RGO on 29 Oct. Until then,
   the one-project assumption (RG) stays provisional.
+- **Answers given to the orchestrator directly (28 Oct, night).** [His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
+  - **V23, term-kind labels.**
+    - A label from a standard vocabulary uses the standard's label. DMW's own labels fit what people
+      expect; writing for historians doesn't mean they can't follow the basics.
+    - Hints are subtle, on hover or focus, and behave the same throughout the app: "IT could almost
+      follow its own datamodel".
+    - ui-shell's "Attributes" and "Individuals" go back to OWL's labels, with hover hints.
+  - **V14, R1 decided (b).** Later, a release Workflow in DMW. He alone releases the process ontology.
+    Project ontologies need an explicit release permission.
+  - **M-6, M6-4 decided (b).** A cycle or a version conflict found while reading ontologies is a bug,
+    raised the industry-standard way, as W3C advises. "Nearest pin wins" no longer decides for
+    ontologies; how the library looks up items is a separate question.
+  - **V17, the `reasonable` pull request: dropped.** `reasonable` is an intermediate OWL 2 RL
+    solution until NRESE takes over, with OWL 2 DL later.
+  - **Data model page (open, with the F84 pass).** He asked what a check is, whether Instances is the
+    ABox, and how this avoids overlapping with the regest viewer on Documents. The regest viewer is
+    "fully incorporated from Daniel, the newest version there", for annotations first and then for
+    fully ABoxed regests. The orchestrator proposes one ABox owner with two lenses.
 
