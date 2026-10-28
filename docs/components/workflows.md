@@ -28,7 +28,7 @@ NFR-4, NFR-13, NFR-16 for its part.
   required capabilities. Their *meaning at run time* (resolution, rendering, compaction)
   is module C's ([threads.md T-4](threads.md#t-4--turns-and-frozen-input)).
 
-Not owned: which tools exist (the MCP endpoint, through the step catalogue port), how a
+Not owned: which tools exist (the MCP endpoint, through the step catalogue port), how an
 LLM's capabilities are known (module C's connector hub), review decisions (M5).
 
 ## Decisions

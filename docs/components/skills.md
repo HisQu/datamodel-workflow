@@ -161,7 +161,7 @@ by age or by a newer LLM alone (IMP-175).
 
 - **`applies_to`** is an optional header line of the skill and an optional field of a
   cookbook entry. It is a list; the skill applies if any element matches:
-  - `{route_kind, model_match}`: globs over route kind and LLM ID, CAP-4's shape. A
+  - `{route_kind, model_match}`: globs over route kind and LLM ID, CAP-4's shape. An
     LLM family is a glob such as `claude-opus-*`. DMW ships no family table.
   - `{capability, equals}` or `{capability, at_least}`: CAP-5's shape over resolved
     capability facts (ADR-0017).
@@ -430,7 +430,7 @@ base" ([J-mod]); the architecture must keep up with LLM progress for at least fi
 **The component boundary.** The decisions above are pure functions in one package,
 `dmw.content.process.skills` (formats, `flatten_cookbook`, `cookbook_diff`,
 `effective_skill_set`, `export_manifest`). Module C only records, the connector only
-delivers rendered folders, the MCP endpoint only exposes reads, and none interprets a
+delivers rendered folders, the MCP endpoint only exposes reads, and none interprets an
 LLM or harness name. Replacing the component replaces that package and its renderer
 version; items, logs and reviews stay.
 

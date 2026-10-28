@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Which UI texts say a bare "model" (rule.dmw-say-which-model, Johannes 2026-10-28): in DMW a
 // model can be an LLM, the project's data model or another kind, so the text says which. A
-// "model" or "Modell" passes when a qualifier stands before it ("data model", "LLM model",
+// "model" or "Modell" passes when a qualifier stands right before it ("data model", "LLM model",
 // "embedding model") or when it ends a German compound ("Datenmodell", "Embedding-Modell");
 // a compound it starts is as bare as the word ("Modellversion", "model version").
 // Placeholders and markup are structure, not wording, and are not read.
@@ -38,7 +38,8 @@ function bareModelUses(text) {
   const wording = STRUCTURE.reduce((current, pattern) => current.replace(pattern, " "), text).replace(/\s+/g, " ");
   return [...wording.matchAll(BARE_MODEL)]
     .filter((match) => {
-      const before = wording.slice(0, match.index).match(/(\p{L}+)[^\p{L}]*$/u)?.[1]?.toLowerCase();
+      // The qualifier stands right before the word, in the same phrase ("data model", "**Data model**").
+      const before = wording.slice(0, match.index).match(/(\p{L}+)\**\s+\**$/u)?.[1]?.toLowerCase();
       return !QUALIFIERS.has(before ?? "");
     })
     .map((match) => wording.slice(Math.max(0, match.index - 50), match.index + match[0].length + 30).trim());
@@ -66,13 +67,20 @@ if (process.argv.includes("--list")) {
 }
 const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
 const problems = [];
+for (const [id, entry] of Object.entries(baseline)) {
+  const { count, reason } = entry ?? {};
+  if (!Number.isInteger(count) || count < 1 || typeof reason !== "string" || reason.trim() === "") {
+    problems.push(`${id}: a baseline entry needs a whole count of at least 1 and a reason.`);
+  }
+}
 for (const [id, uses] of found) {
   const allowed = baseline[id]?.count ?? 0;
   if (uses.length > allowed) problems.push(`${id}: ${uses.length} bare "model" (baseline ${allowed}). Say which model: LLM, data model or the kind's name.`);
 }
-for (const [id, { count }] of Object.entries(baseline)) {
+for (const [id, entry] of Object.entries(baseline)) {
   const now = found.get(id)?.length ?? 0;
-  if (now < count) problems.push(`${id}: ${now} bare "model" now, baseline ${count}. Lower or remove its entry.`);
+  const count = entry?.count;
+  if (Number.isInteger(count) && now < count) problems.push(`${id}: ${now} bare "model" now, baseline ${count}. Lower or remove its entry.`);
 }
 if (problems.length > 0) {
   console.error(problems.join("\n"));
