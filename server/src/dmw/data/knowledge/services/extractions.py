@@ -6,6 +6,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.data.knowledge.domain.accepted_data import (
+    AcceptedInstanceData,
+    AcceptedStatement,
+    StatementRef,
+)
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
     CurationDecision,
@@ -24,7 +29,7 @@ from dmw.data.knowledge.domain.lineages import (
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, carried_facts
 from dmw.data.knowledge.domain.values import CurationDecisionId
-from dmw.data.knowledge.graphs.instance_assertions import instance_data_quads
+from dmw.data.knowledge.graphs.instance_assertions import statement_quads
 from dmw.data.knowledge.graphs.packages import (
     ExtractionGraphs,
     PackageFormat,
@@ -58,16 +63,6 @@ class DecidedExtraction:
     record: ExtractionRecord
     superseded: tuple[str, ...] = ()
     skipped: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class AcceptedInstanceData:
-    """A project's accepted instance data as one graph (a viewer's input)."""
-
-    results: tuple[str, ...]
-    """The result keys read: of each lineage its accepted head."""
-    n_triples: str
-    """Their assertion graphs' triples, canonical N-Triples."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -349,9 +344,10 @@ class Extractions:
         self, project_id: ProjectId, document: VersionRef | None = None
     ) -> AcceptedInstanceData:
         """The accepted head of each instance-data lineage of the project, with what it
-        asserts: the `accepted_instance_data@1` selector's value (K-9); with `document`, only
-        the heads recorded on that exact document version, `@2`'s value. All of them: the
-        listing limit of the pages is no limit of what a tool reads."""
+        asserts, statement by statement: the `accepted_instance_data@1` selector's value
+        (K-9); with `document`, only the heads recorded on that exact document version and
+        what they say there, `@2`'s value. All of them: the listing limit of the pages is no
+        limit of what a tool reads, and module C hands them on by reference."""
         records = self._context.records.extractions
         if document is None:
             heads = accepted_heads(
@@ -379,23 +375,46 @@ class Extractions:
                 ):
                     heads.append(head)
             heads.sort(key=lambda head: str(head.facts.key))
-        quads = [
-            quad
-            for head in heads
-            for quad in (
-                self._graphs(head.facts).assertion
-                if document is None
-                else instance_data_quads(
-                    head.facts,
-                    self._context.mapping_for(head.facts.project_id),
-                    self._context.iris,
-                    document=document,
-                )
+        statements = tuple(
+            AcceptedStatement(
+                reference=str(StatementRef(head.facts.key, number)),
+                n_triples=canonical_n_triples(quads).decode(),
             )
-        ]
+            for head in heads
+            for number in _statement_numbers(head.facts)
+            if (quads := self._statement_quads(head.facts, number, document))
+        )
         return AcceptedInstanceData(
-            results=tuple(str(head.facts.key) for head in heads),
-            n_triples=canonical_n_triples(quads).decode(),
+            results=tuple(str(head.facts.key) for head in heads), statements=statements
+        )
+
+    async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
+        """One statement of accepted instance data, as `accepted_instance_data` gave it, read
+        again by reference: what the result recorded, whatever became of it since."""
+        statement = StatementRef.parse(reference)
+        facts = (await self.view(statement.result)).facts
+        quads = (
+            self._statement_quads(facts, statement.number, document)
+            if statement.number in _statement_numbers(facts)
+            else []
+        )
+        if not quads:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No such statement of instance data.",
+                details={"resource_kind": "statement"},
+            )
+        return canonical_n_triples(quads).decode()
+
+    def _statement_quads(
+        self, facts: ExtractionFacts, number: int, document: VersionRef | None
+    ) -> list[Quad]:
+        return statement_quads(
+            facts,
+            self._context.mapping_for(facts.project_id),
+            self._context.iris,
+            number,
+            document=document,
         )
 
     def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:
@@ -462,3 +481,8 @@ def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionR
             details={"resource_kind": RESOURCE_KIND, "extraction": str(facts.key)},
         )
     return record
+
+
+def _statement_numbers(facts: ExtractionFacts) -> range:
+    """The numbers of the result's statements; none for an annotation result."""
+    return range(1, len(facts.instance_data.statements) + 1 if facts.instance_data else 1)

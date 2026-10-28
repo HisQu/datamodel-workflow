@@ -46,6 +46,7 @@ from dmw.threads.protocol.server_messages import (
 from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
+    STATEMENT_UNITS_FEATURE,
     TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
 )
@@ -80,6 +81,7 @@ SERVER_FEATURES: Final = frozenset(
         TOOL_RUNS_IN_TURN_FEATURE,
         SOURCE_INPUTS_FEATURE,
         SOURCE_VERSIONS_FEATURE,
+        STATEMENT_UNITS_FEATURE,
         WORKSPACES_FEATURE,
         PAGES_FEATURE,
     }

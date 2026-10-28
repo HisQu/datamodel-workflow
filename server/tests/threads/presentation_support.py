@@ -51,7 +51,7 @@ PRESENTATION_TOOL: Final = """# /// dmw-tool
 # model_use = "none"
 #
 # [inputs.statements]
-# accepts = ["text"]
+# accepts = ["text_units"]
 # required = true
 #
 # [inputs.viewer]

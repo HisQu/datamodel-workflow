@@ -30,12 +30,14 @@ from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEv
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import ThreadStateChanged
+from dmw.threads.frozen_scopes.models import holds_statements
 from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.protocol.tool_turns import (
     AD_HOC_TOOL_RUN_KEY,
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
+    STATEMENT_UNITS_FEATURE,
     TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
@@ -282,6 +284,20 @@ class TurnSender:
                     ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
                     "Update the connector to one that supports source_inputs/1 "
                     "to read a source scope.",
+                ),
+                provider_contact=ProviderContact.NONE,
+            )
+            return
+        if (
+            any(holds_statements(value.value) for value in run.inputs.values())
+            and STATEMENT_UNITS_FEATURE not in connection.features
+        ):
+            await self._results.fail(
+                turn,
+                DmwError(
+                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+                    f"Update the connector to one that supports {STATEMENT_UNITS_FEATURE} "
+                    "to read accepted instance data.",
                 ),
                 provider_contact=ProviderContact.NONE,
             )

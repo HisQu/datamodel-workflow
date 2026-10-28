@@ -17,9 +17,9 @@
 # description = "The entry's subentries, the regests, in order."
 #
 # [inputs.statements]
-# accepts = ["text"]
+# accepts = ["text_units"]
 # required = true
-# description = "What was accepted on the entry's document version, as canonical N-Triples: each statement with its triples and the spans that say them (knowledge-data K-9)."
+# description = "What was accepted on the entry's document version, one unit per statement, as canonical N-Triples: each statement with its triples and the spans that say them (knowledge-data K-9). It comes by reference, so its size never limits a run."
 #
 # [inputs.terms]
 # accepts = ["term_cards"]
@@ -357,13 +357,21 @@ def embedded(page):
     )
 
 
+def accepted_graph(statements) -> Graph:
+    """What was accepted, the union of its statements: one unit each, read by reference."""
+    graph = Graph()
+    for unit in statements:
+        graph.parse(data=unit["text"], format="nt")
+    return graph
+
+
 def main():
     request = read_request()
     inputs = request["inputs"]
     viewer = pinned_viewer(staged_directory(inputs["viewer"]))
     cards = inputs["terms"]
     (entry,) = inputs["text"]
-    accepted = Graph().parse(data=inputs["statements"], format="nt")
+    accepted = accepted_graph(inputs["statements"])
     graph = Graph()
     entry_fragments = fragments(viewer, graph, entry, inputs["head"], inputs["regests"])
     opens = project(viewer, graph, accepted, entry_fragments, kinds_of(viewer, cards))

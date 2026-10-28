@@ -176,8 +176,8 @@ SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = Mapp
         (SelectorKind.ONTOLOGY_TERMS, 3): ValueKind.TERM_CARDS,
         (SelectorKind.ITEM, 1): ValueKind.ITEM,
         (SelectorKind.FEW_SHOT_EXAMPLES, 1): ValueKind.TEXT_UNITS,
-        (SelectorKind.ACCEPTED_INSTANCE_DATA, 1): ValueKind.TEXT,
-        (SelectorKind.ACCEPTED_INSTANCE_DATA, 2): ValueKind.TEXT,
+        (SelectorKind.ACCEPTED_INSTANCE_DATA, 1): ValueKind.TEXT_UNITS,
+        (SelectorKind.ACCEPTED_INSTANCE_DATA, 2): ValueKind.TEXT_UNITS,
     }
 )
 """The value each selector version renders for a tool input (`selector_values.py`)."""

@@ -1,6 +1,7 @@
 """A tool renders a page for people to read (processes.md P-6, P-7; F11): a tool step reads
 the project's accepted instance data (`accepted_instance_data@1`), or one document's
-(`@2`, F84 D-07), the connector uploads the tool's `html_page`, and the server keeps the page
+(`@2`, F84 D-07), by reference, the connector uploads the tool's `html_page`, and the server
+keeps the page
 with its output entry, listed under the model version the turn read and the document its
 Thread worked on, after the turn's uploads are gone. Fictional data only.
 """
@@ -14,13 +15,14 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.tools import parse_tool
-from dmw.data import AcceptedInstanceData
+from dmw.data import AcceptedInstanceData, AcceptedStatement
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
 from dmw.threads import HtmlPageFilter
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
+from dmw.threads.protocol.tool_turns import SOURCE_INPUTS_FEATURE, STATEMENT_UNITS_FEATURE
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, workflow
@@ -48,7 +50,7 @@ PAGE_TOOL_FILE: Final = """# /// dmw-tool
 # model_use = "none"
 #
 # [inputs.instance_data]
-# accepts = ["text"]
+# accepts = ["text_units"]
 # required = true
 #
 # [outputs.page]
@@ -70,8 +72,15 @@ from dmw_tool_sdk import read_request, write_result
 """
 ACCEPTED: Final = AcceptedInstanceData(
     results=("0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bd5#7",),
-    n_triples='<urn:dmw:entity:p1> <http://www.w3.org/2000/01/rdf-schema#label> "Odo" .\n',
+    statements=(
+        AcceptedStatement(
+            reference="0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bd5#7/statements/1",
+            n_triples='<urn:dmw:entity:p1> <http://www.w3.org/2000/01/rdf-schema#label> "Odo" .\n',
+        ),
+    ),
 )
+READS_ACCEPTED_DATA: Final = [TOOL_RUNS, SOURCE_INPUTS_FEATURE, STATEMENT_UNITS_FEATURE]
+"""What a connector names to be sent accepted instance data."""
 PAGE: Final = (
     "<!doctype html><title>Fictional regests</title><p>Odo Wendelstein, presb. Irgendwo</p>"
 )
@@ -135,11 +144,13 @@ async def _chunks(content: bytes) -> AsyncIterator[bytes]:
 
 
 async def _run_as_the_connector(world: World, loaded: LoadedThread, page: bytes) -> None:
-    async with connected(world, features=[TOOL_RUNS]) as socket:
+    async with connected(world, features=READS_ACCEPTED_DATA) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
-        assert at(start, "tool", "inputs", "instance_data", "value") == ACCEPTED.n_triples
+        frozen = at(start, "tool", "inputs", "instance_data", "value")
+        assert at(frozen, "format") == "dmw-source-scope/1", "by reference"
+        assert at(frozen, "unit_count") == len(ACCEPTED.statements)
         assert at(start, "tool", "outputs", "page", "upload", "field") == "page"
         assert at(start, "tool", "outputs", "page", "upload", "media_type") == "text/html"
         turn_id = TurnId.parse(str(at(start, "turn_id")))

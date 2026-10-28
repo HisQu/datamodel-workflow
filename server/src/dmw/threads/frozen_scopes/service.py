@@ -1,10 +1,11 @@
-"""Frozen tool inputs and reads authorized by the assigned running turn."""
+"""Frozen tool inputs and reads authorized by the assigned running turn: source scopes over
+content, accepted instance data statement by statement (module D), and source versions."""
 
 from __future__ import annotations
 
 import asyncio
 from contextlib import closing
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -15,6 +16,7 @@ from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 from dmw.threads.frozen_scopes.models import (
     PAGE_BYTES,
     PAGE_UNITS,
+    AcceptedDataScope,
     FrozenScope,
     FrozenUnit,
     TextPage,
@@ -39,9 +41,13 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.process import SourceScopeSelector
-    from dmw.kernel.ids import ConnectorId, TurnId
+    from dmw.kernel.ids import ConnectorId, ProjectId, TurnId
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.ports import AcceptedInstanceDataReads
+
+FROZEN_SCOPE_SELECTORS: Final = frozenset({"source_scope", "accepted_instance_data"})
+"""The selectors whose value is a frozen scope (`source_read` pages its units)."""
 
 
 class SourceInputs:
@@ -52,31 +58,42 @@ class SourceInputs:
         *,
         directory: Path,
         maximum_units: int = 200_000,
+        knowledge: AcceptedInstanceDataReads | None = None,
     ) -> None:
         self._content = content
         self._storage = storage
         self._directory = directory.resolve()
         self._maximum_units = maximum_units
+        self._knowledge = knowledge
 
     async def freeze(self, selector: SourceScopeSelector, bindings: ThreadBindings) -> FrozenScope:
         manifest = ManifestBuilder(self._directory, self._maximum_units)
         try:
             table = await ScopeResolver(self._content, bindings, manifest).resolve(selector.scope)
-            versions: JsonValue = {
-                "content_version": bindings.content_version,
-                "corpus_version": bindings.corpus_version,
-                "rendering_version": 1,
-            }
-            digest, count = await asyncio.to_thread(manifest.publish, table, versions)
-            return FrozenScope(
-                scope=selector.scope.model_dump(mode="json", by_alias=True),
-                scope_digest=digest,
-                unit_count=count,
-                content_version=bindings.content_version,
-                corpus_version=bindings.corpus_version,
-            )
+            scope = selector.scope.model_dump(mode="json", by_alias=True)
+            return await _published(manifest, table, scope, bindings)
         finally:
             manifest.close()
+
+    async def freeze_accepted(
+        self, project_id: ProjectId, document: VersionRef | None, bindings: ThreadBindings
+    ) -> tuple[FrozenScope, tuple[str, ...]]:
+        """Module D's accepted instance data of the project, or of one document version,
+        frozen as one `statement` unit each (K-9), whose bodies D gives again at read time;
+        and the results read. However large it grows, it goes by reference."""
+        if self._knowledge is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Knowledge data reads are unavailable.")
+        accepted = await self._knowledge.accepted_instance_data(project_id, document)
+        manifest = ManifestBuilder(self._directory, self._maximum_units)
+        try:
+            table = manifest.table()
+            for statement in accepted.statements:
+                manifest.add(table, statement.reference, "statement", statement.n_triples)
+            scope = AcceptedDataScope(document=None if document is None else str(document))
+            frozen = await _published(manifest, table, scope.model_dump(mode="json"), bindings)
+        finally:
+            manifest.close()
+        return frozen, accepted.results
 
     async def freeze_version(
         self, version: CollectionVersionRef, paths: Sequence[str]
@@ -150,7 +167,7 @@ class SourceInputs:
         if (
             provenance is None
             or provenance.source != "selector"
-            or provenance.selector_kind != "source_scope"
+            or provenance.selector_kind not in FROZEN_SCOPE_SELECTORS
             or scope.content_version != request.versions_used.content_version
             or scope.corpus_version != request.versions_used.corpus_version
         ):
@@ -245,3 +262,33 @@ class SourceInputs:
                 return await term_text(
                     self._content, CollectionVersionRef.parse(scope.content_version), unit.unit
                 )
+            case "statement":
+                return await self._statement_text(scope, unit)
+
+    async def _statement_text(self, scope: FrozenScope, unit: FrozenUnit) -> str:
+        """A statement of a frozen accepted dataset, as module D gives it again."""
+        if self._knowledge is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Knowledge data reads are unavailable.")
+        document = AcceptedDataScope.model_validate(scope.scope).document
+        return await self._knowledge.accepted_statement(
+            unit.unit, None if document is None else VersionRef.parse(document)
+        )
+
+
+async def _published(
+    manifest: ManifestBuilder, table: str, scope: JsonValue, bindings: ThreadBindings
+) -> FrozenScope:
+    """The manifest's units, published under their digest at the Thread's bindings."""
+    versions: JsonValue = {
+        "content_version": bindings.content_version,
+        "corpus_version": bindings.corpus_version,
+        "rendering_version": 1,
+    }
+    digest, count = await asyncio.to_thread(manifest.publish, table, versions)
+    return FrozenScope(
+        scope=scope,
+        scope_digest=digest,
+        unit_count=count,
+        content_version=bindings.content_version,
+        corpus_version=bindings.corpus_version,
+    )

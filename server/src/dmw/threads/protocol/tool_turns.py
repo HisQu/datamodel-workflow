@@ -64,6 +64,9 @@ SOURCE_VERSIONS_FEATURE: Final = "source_versions/1"
 """Tool inputs of kind `source_version`: the connector stages and checks one exact
 commit of a hosted source (processes.md P-6)."""
 SOURCE_INPUTS_FEATURE: Final = "source_inputs/1"
+STATEMENT_UNITS_FEATURE: Final = "statement_units/1"
+"""Frozen scope units of kind `statement`: module D's accepted instance data, one K-9
+statement each, which the connector reads like any source unit (connector.md)."""
 TOOL_RUNS_IN_TURN_FEATURE: Final = "tool_runs_in_turn/1"
 """`ToolTurnStart.called_in`: the connector runs an agent's `run_tool` run in its agent turn's
 slot, so agent turns that hold every slot do not starve the runs they wait on (W2-6)."""

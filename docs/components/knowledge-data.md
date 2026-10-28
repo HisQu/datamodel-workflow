@@ -1078,16 +1078,33 @@ H-11, K-08) and the package brief; the design pass set the design, so no separat
 **The contract: one document's accepted statements.** `accepted_instance_data@2` (module B,
 `selectors.py`) is the accepted instance data of the Thread's subject document version: the
 accepted heads of the document's lineages recorded on exactly that version, their assertion
-graphs as canonical N-Triples (K-9): each statement an `oa:Annotation` with its targets
-(position and quote selectors, document-relative) and its reified triples. Module C renders it
-from the Thread's subject (`selector_values.py`) and records the document and the results
-read; module D answers it (`Extractions.accepted_instance_data(project, document)`). A step
-that reads it binds a subject. *Departure from the brief's shape:* a version of the existing
-selector rendering `text`, not a new value kind, because a value kind needs a base type in
-DMW's process vocabulary, which is released (1.0.0) and only Johannes releases. Two shapes
-were compared: (A) one deep value with the document's segments and statements as JSON, which
-needs that new base type; (B) RDF text as `@1` already gives, with the text from
-`subject_text@1`. B was built.
+graphs (K-9) statement by statement: each statement an `oa:Annotation` with its targets there
+(position and quote selectors, document-relative) and its reified triples, as canonical
+N-Triples. Module C renders it from the Thread's subject (`selector_values.py`) and records
+the document and the results read; module D answers it
+(`Extractions.accepted_instance_data(project, document)`). A step that reads it binds a
+subject. *Departure from the brief's shape:* a version of the existing selector rendering an
+existing value kind, not a new one, because a value kind needs a base type in DMW's process
+vocabulary, which is released (1.0.0) and only Johannes releases. Two shapes were compared:
+(A) one deep value with the document's segments and statements as JSON, which needs that new
+base type; (B) RDF text as `@1` already gives, with the text from `subject_text@1`. B was
+built.
+
+**By reference, statement by statement** (batch15-fixes-pages, the demo's D3 F1; built
+provisionally, awaiting acceptance of the slice). The first render on the demo failed: RG's
+entry 10300058 had 38 accepted statements, about 8 KB each with their targets and reified
+triples, so the value outgrew what the server sends inline
+(`threads.tools.maximum_inline_input_bytes`, 256 KiB), and it grows with every acceptance.
+So `@1` and `@2` both render `text_units`, always by reference, as a source scope does:
+module C freezes the answer as one unit of kind `statement` per statement, named
+`<result>/statements/<number>` (`SourceInputs.freeze_accepted`), and module D gives each
+body again when the running tool's connector reads it (`Extractions.accepted_statement`),
+checked against the frozen SHA-256. A statement is the graph's self-contained unit (every quad
+belongs to a statement, `statement_quads`), so a unit stays far under its 1 MiB bound however
+many statements a result has, and the units' union is exactly the accepted graph
+(`AcceptedInstanceData.n_triples`). The inline bound and every other input stay as they were.
+Connectors read the units under the feature `statement_units/1` (connector.md, "As built:
+statement units").
 
 **One page per document.** A kept page names its Thread's subject; `GET …/html-pages?document=`
 lists the pages about any version of a document. Documents shows the newest page of the

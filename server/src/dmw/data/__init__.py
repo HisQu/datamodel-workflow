@@ -25,6 +25,10 @@ from dmw.data.knowledge.companion_admissions import (
     CompanionCapture,
     CompanionProposal,
 )
+from dmw.data.knowledge.domain.accepted_data import (
+    AcceptedInstanceData,
+    AcceptedStatement,
+)
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
     CurationDecision,
@@ -95,7 +99,6 @@ from dmw.data.knowledge.researchspace.ports import (
 from dmw.data.knowledge.researchspace.service import PublishingView
 from dmw.data.knowledge.services.datasets import DatasetView, VersionRequest
 from dmw.data.knowledge.services.extractions import (
-    AcceptedInstanceData,
     DecidedExtraction,
     RecordedExtraction,
     TermUse,
@@ -110,6 +113,7 @@ __all__ = [
     "KNOWLEDGE_DATA_CURATION_KIND",
     "AcceptanceSubject",
     "AcceptedInstanceData",
+    "AcceptedStatement",
     "Admission",
     "AdmissionState",
     "AgentGeneration",

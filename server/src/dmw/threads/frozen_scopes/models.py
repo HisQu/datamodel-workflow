@@ -1,10 +1,14 @@
-"""Frozen scope and bounded read contracts; text bodies never enter a turn record."""
+"""Frozen scope and bounded read contracts; text bodies never enter a turn record.
+
+A scope's units are of content (`document`, `segment`, `item`, `term`), resolved by module B,
+or `statement`s of module D's accepted instance data (K-9), resolved by D; the descriptor is
+the same for both."""
 
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from dmw.kernel.reference_texts import CollectionVersionRefText
+from dmw.kernel.reference_texts import CollectionVersionRefText, VersionRefText
 from dmw.threads.protocol.values import Sha256Digest
 
 PAGE_UNITS = 128
@@ -26,9 +30,28 @@ class FrozenScope(SourceInputModel):
     rendering_version: Literal[1] = 1
 
 
+class AcceptedDataScope(SourceInputModel):
+    """The `scope` of a frozen accepted dataset: module D's accepted instance data of the
+    project, or of one document version (`accepted_instance_data@1`, `@2`), one `statement`
+    unit each, whose bodies D gives again at read time."""
+
+    kind: Literal["accepted_instance_data"] = "accepted_instance_data"
+    document: VersionRefText | None
+
+
+def holds_statements(value: JsonValue) -> bool:
+    """Whether a tool input is a frozen accepted dataset, whose units are `statement`s."""
+    return (
+        isinstance(value, dict)
+        and value.get("format") == "dmw-source-scope/1"
+        and isinstance(scope := value.get("scope"), dict)
+        and scope.get("kind") == "accepted_instance_data"
+    )
+
+
 class FrozenUnit(SourceInputModel):
     unit: str
-    kind: Literal["document", "segment", "item", "term"]
+    kind: Literal["document", "segment", "item", "term", "statement"]
     text_sha256: Sha256Digest
     size_bytes: Annotated[int, Field(ge=0, le=UNIT_BYTES)]
 

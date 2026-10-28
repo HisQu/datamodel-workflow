@@ -4436,7 +4436,8 @@ export interface components {
         /**
          * AcceptedInstanceDataSelector
          * @description The project's accepted instance data as it is when the step runs: of each lineage
-         *     its accepted head, as canonical N-Triples `text`, for a tool input. Version 2 reads
+         *     its accepted head, as `text_units` for a tool input, one per statement in canonical
+         *     N-Triples, sent by reference whatever their size. Version 2 reads
          *     only the results on the Thread's subject document version: one document's accepted
          *     statements, each with its evidence (the statement annotations and their targets of
          *     knowledge-data K-9). The results read are recorded, so the run names exactly what it
@@ -8270,7 +8271,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "document" | "segment" | "item" | "term";
+            kind: "document" | "segment" | "item" | "term" | "statement";
             /** Size Bytes */
             size_bytes: number;
             /** Text Sha256 */
