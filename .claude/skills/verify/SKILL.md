@@ -9,6 +9,8 @@ Fictional data only. No real API key, no personal data, no server database (AGEN
 
 <!-- DMW: helpers said /verify "isn't available to me" and skipped it (2026-10-20). -->
 `just verify "<test paths>"` runs steps 1 and 2. A helper that can't run slash skills runs it.
+It runs the live turns of step 2 first, right after the connector build, so a missing
+configuration or login stops it within a minute, not after the checks.
 
 ## 1. Package checks
 
@@ -67,11 +69,11 @@ uses its fictional minimal configuration, with the user's own logins (`profile =
 <!-- DMW: three package worktrees' live Claude Code turns ended as agent_unavailable: their own connector data has no logins (2026-10-28). -->
 A dedicated profile's login lives in the connector data folder (`agent-profiles/<agent>`).
 The script links that folder into its own temporary data folder; it never copies or writes
-it. The folder is `DMW_CONNECTOR_DATA_DIRECTORY` (`just verify "<tests>" <folder>`), else
+it. The folder is `DMW_CONNECTOR_DATA_DIRECTORY` (or `just verify "<tests>" <folder>`), else
 the shared checkout's `.local/dmw/connector-data`, the checkout on branch `v2`, so a package
-worktree uses the logins made there. `just verify` checks the configuration and the logins
-right after the connector build (`--ready`) and stops there, naming the fix, if one is
-missing.
+worktree uses the logins made there. A missing configuration file or profile folder stops
+the script before the turn, naming the fix; a profile without a valid login ends the turn
+as `agent_unavailable`, with the same fix.
 
 Each runs one turn through `AcpTurnRoute` against a local fictional MCP server with one
 tool. Pass: `outcome` `completed`, `mcp_tool_calls` `["doc-1"]`, an answer naming Sonstwo.
