@@ -2343,4 +2343,6 @@ and the R7/R8/R9 syntheses beside it.
   are not affected. So the answer is to reseed with 1.0.0. Asked him on 28 Oct whether to keep any
   Threads from his review. The V14 and M-6 proposals are being drafted
   (`.local/ux-review/ontology-release-and-families/proposal.md`).
+- **M-6 waits for Daniel (28 Oct).** He will ask Daniel about FCO and RGO on 29 Oct. Until then,
+  the one-project assumption (RG) stays provisional.
 
