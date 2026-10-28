@@ -2281,4 +2281,17 @@ and the R7/R8/R9 syntheses beside it.
   the expert's intent and the data worked on in Threads generate competency questions; they drive the
   generation or extension of the ontology; reasoning, SHACL and the CQs verify it (V19).
   [His words](sources/johannes-intent-2026-10-27-frontend.md#ontology-generation-from-competency-questions-for-the-demo-v20)
+- **Astra critique of the 3.0.0 draft (28 Oct, `.local/vocab-review/astra-critique.md`, AR-01 to AR-09).**
+  Verdict: a useful repair, not ready to integrate as is. Following from his decisions, passed to the
+  orchestrator on 28 Oct: AR-02 (two exporter shapes reject supported behaviour: multi-item
+  selectors and pins to older versions, shown by counterexamples), AR-03 (20 deprecated terms, not
+  23; remove them, keep the old-to-new map as migration input only; keep the lifecycle state
+  `dmwp:Deprecated`), AR-04 (process checks, type resolution and the Data model page must read one
+  pinned model closure), AR-05 (several renames change value handling: class extensions of `Text`,
+  JSON defaults, the memory value, UI controls per type), AR-08 (drop the prose-prefix gate and
+  duplicate checks; no blanket lint on standard terms), AR-09 (three definitions overstate: content
+  version, annotation set, tool step definition). Needs his decision: AR-01 (how changed immutable
+  history and releases get new identities), AR-06 (graph coverage of start policy, choices and type
+  alternatives; dropping the reserved Cookbook, usesCookbook, mentionsIri), AR-07 (plain public
+  labels, served from the data model rather than i18n copies), Konclude (V17).
 
