@@ -1779,6 +1779,11 @@ step is assigned to its curators or a group (F18), shows in their "Input" list (
 Thread shows who answered it, with their avatar. That is how GitHub review requests, BPMN user
 tasks with assignees and Camunda's task lists work.
 
+**Decided (28 Oct).** Yes: "@" inserts context only (documents, artifacts, tools, memories); "/"
+inserts skills and prompts. People are reached through the Workflow: a person step is assigned to
+its curators or a group, shows in their "Input" list, and the Thread shows who answered it, with
+their avatar. No people in free chat. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+
 **Passed on.** No.
 
 ## F71 · User settings as short option cards
@@ -1831,6 +1836,46 @@ code as server internals. ADR-0037 then built the DMW project from the library s
 steps, prompts, tools, skills, and the process shapes and competency questions that check the
 process model, but not the process model itself. Nobody saw the vocabulary on screen, so its
 missing labels went unnoticed.
+
+**Added (28 Oct).** Accepted ("I assumed that already accepted now"). The point of having the
+vocabulary in the DMW project: a project updates to a newer vocabulary live, with the same update
+button as an upstream ontology. A project setting may replace the inherited vocabulary with its own
+version, to separate things out. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+
+**Passed on.** No.
+
+## F74 · The ownership findings, all twelve
+
+**Decision (28 Oct).** The twelve findings of the ownership audit (`.local/ux-review/ownership/report.md`,
+OW-01 to OW-12, source-only, not tested live) are fixed as the report proposes: actions bound to the
+named PC (OW-05, OW-06); duplicate decision controls merged on their owner (OW-07 memory review,
+OW-08 retry, OW-09 hand-over, OW-10 review navigation); "Use as default next time" carries the changed
+values or goes (OW-03); one editor per input in the start form (OW-04); no Close in an embedded editor
+(OW-11); explanations move to Help (OW-12); the composer's recipient switch goes (OW-01, F70). The
+density switch is F76. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+He asked whether they were tested live: no. He wants live checks, and a Lords Command note that
+Terra can do very quick computer-use tasks from a specific prompt, releasing the computer when done
+(passed to the orchestrator).
+
+**Passed on.** No.
+
+## F75 · Ontology references open beside the regest viewer
+
+**Decision (28 Oct).** The regest viewer on the Documents page (F64) uses Daniel's newest version of
+his viewer. Its links to ontology terms open the ontology beside it when the split view is open;
+when it is closed, DMW first offers to open it in the split view, otherwise opens the ontology in
+the same view. A user preference with three options: ask each time (default), always split view,
+never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+
+**Passed on.** No.
+
+## F76 · View density: owned by the view, default in preferences
+
+**Decision (28 Oct).** The density switch (Compact / Standard / Detailed) belongs to the Workflow page
+it sits on and applies to that view only; the user's preferences hold the default for views not yet
+set. Not per card. As project tools do it: GitHub Projects and Linear keep display options per view,
+Gmail's density is a global default. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+Supersedes OW-02's proposal to remove the switch from the toolbar.
 
 **Passed on.** No.
 
@@ -2031,4 +2076,17 @@ and the R7/R8/R9 syntheses beside it.
   Passed to the orchestrator, 28 Oct (not an F-item). [His words](sources/johannes-intent-2026-10-27-frontend.md#viewing-the-vocabulary-llm-route-memories-and-people-in-threads-v4-v7-f70)
 - **F62 to F72 wait** until the vocabulary review is finished ("When we finished with the vocabulary
   review"). [His words](sources/johannes-intent-2026-10-27-frontend.md#viewing-the-vocabulary-llm-route-memories-and-people-in-threads-v4-v7-f70)
+- **V6, runs exported with standards: decided (28 Oct).** He found the picture sensible and asked
+  for the decision: what a Thread did is recorded with PROV-O (the Thread as one activity following
+  its Workflow via `prov:hadPlan`; each step execution, attempt, agent turn, tool call and person's
+  answer as an activity of its own, with what it used and generated and who did it), P-Plan
+  (`p-plan:correspondsToStep` from an execution to its workflow step) and wfprov (part of the
+  Thread); status as schema.org action status. Shared as a Workflow Run RO-Crate. No local run
+  classes. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+- **V7, memories: decided (28 Oct).** A memory is not a skill. The vocabulary gets a small `Memory`
+  class of its own, its origin recorded in PROV (derived from the Thread entries). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+- **V11, modularity (open, 28 Oct).** He asks how ontology modules with several files and namespaces
+  are implemented and thought through, instead of one monolith, and whether Patrick's last v1 dev
+  branch, his own branch commits and v1's solutions were looked at. An Opus helper reviews them and
+  the v2 design (`.local/vocab-review/modularity.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 

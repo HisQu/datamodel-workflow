@@ -1019,3 +1019,64 @@ With a screenshot of the companion's links to `dmw-process.ttl`, `upstream-fco.t
 On "Labels and descriptions: of 94 terms, only 27 have a label and 53 a description. Several central terms have none: Port, StepUse and Step have no label. Daniel instead gives every term a formal definition and a usage example, in German and English.":
 
 > Thats bad and we should make sure that is fixed as well, fletch it out properly. And make sure the DMW as a project of the DMW actually gets realized, i don'T see any ontology currently inside the DMW project (no ontology is there) so its basically null and void. Somethign is clearly off here for how it was indeded vs how it is now presented and working with the plattform, where is the diconnect
+
+## Memories, the run export, @, the vocabulary's home, modules, the regest viewer, the ownership findings (V6, V7, F70, F73 to F76)
+
+On "Are they skills? No. A skill says how to do something … A memory records what was found":
+
+> Yes that's good i understand now!
+
+On "In the vocabulary: today only an empty reserved class, Memory. … The usual approach is a small
+class of our own, with its origin recorded in PROV … The review proposes exactly that.":
+
+> Then we should make that!
+
+On "The run export picture … The picture decides which standard terms that record uses.":
+
+> Makes sense so whats the decision then
+
+On "Shall I record that as decided for F70? I recommend yes.":
+
+> Yes
+
+On "The vocabulary file sits only inside the server's code. The server reads it from there, and
+nothing ever writes it into the DMW project.":
+
+> Thats bad we failed then to have it properly set up, referenced and linked together!
+> -> thats the point of how we can #update' on our updated project ontology the tool live, with its update button, it makes much more sense that way!
+
+On "Inherited and extended: every project gets it with the DMW basis (F63), and extends it in its
+own extension module (ADR-0029). RG would extend it the same way.":
+
+> I would allow a project setting to replace it with its own version if they want to separate stuff out
+> -> still i want to understand how we are working for modularity in design, to make ontology modules rather than one monolith we need multiple ontology files being created and managed with multiple namespaces, how is that implemented and thought through so far?
+> -> did you look at Patricks last dmw dev branch and his own branch commits and the solutions from v1, we should have at least that and think it all the way through to our new design so it works out properly
+
+On ""the regest viewer with the ontology view"":
+
+> Ok bad ambage wording on my part. What i meant is, inherit Daniels newest version (he updated it again probably) from his retest viewer and wire it so that the links that resolve to the ontology references can open the ontology besides it if split view is open or just open the ontology view in the same view if split view is not open with the offering first to open it in the split view
+> -> and i would like some small choice config in the user preferences settings if you never want the warning and always open in split view or never (so three option slider, either warning individual (default) or always yes or always no basically
+
+On the ownership findings (wrong PC, personal settings on work pages, two controls for the same
+decision, a promise not kept, the same input asked several times, explanations about the system):
+
+> Does it tho was that tested like live? You can make another note in the LordsCommand, that Terra can be used for very quick computer use tasks, and given guidance to release computer use after its done using the Computer, and it can try real app workflows from a very specific prompt what to try
+
+On "Personal settings on work pages: the density switch (Compact / Standard / Detailed) on a
+Workflow's graph silently changes your account-wide setting.":
+
+> Ok whats the best solution though as i assume it might make sense to just have that be the setting sitting owned by the workshop page, and have a default setting in the Preferences for the user?  I mean it kidna makes sense...
+> (you dont want to set it individually on each card no?)
+> What is industry design here?
+
+On "Two controls for the same decision: "Retry step" … "Accept" for a hand-over shown twice;
+"Edit / Confirm / Discard" for a memory":
+
+> Fix these please and also this
+>
+> All 12 come with a fix: remove, move or merge. They're consistent with your decisions so far, so I'd add them to the batch as F74.
+
+On "One question: do you accept F73 as proposed: the vocabulary as the DMW project's own data model,
+written into it from each release and inherited by every project? I recommend yes.":
+
+> I assumed that already accepted now ;)
