@@ -1012,3 +1012,10 @@ On one private stack file holding every project's part:
 On the editor-tools rule:
 
 > I mean it should not be a hard rule, after all it should only prevent problems so it must be moe a rule of thumb that is guiding rather than restricting
+
+
+## DMW's tooling is built as if through DMW (28 Oct, night)
+
+After the reasoning-first checks were reported done, and before the end-to-end design pass (F84) reported:
+
+> make sure that the tooling build for the DMW is kidna build as if it was build through the DMW so that we can make sure its adequate
