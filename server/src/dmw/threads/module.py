@@ -323,7 +323,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         now=now,
     )
     starts = ThreadStarts(context)
-    hosting = Hosting(context, starts, route_options := RouteOptions(context, capabilities))
+    hosting = Hosting(
+        context,
+        starts,
+        automatic_route=(route_options := RouteOptions(context, capabilities)).automatic_route,
+    )
     hub = ConnectorHub(
         policy=HubPolicy(
             mcp_endpoint_url=f"{hub_settings.public_origin}{mcp.path}",

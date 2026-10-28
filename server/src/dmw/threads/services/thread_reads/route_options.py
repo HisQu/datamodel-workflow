@@ -133,6 +133,12 @@ class RouteOptions:
             workspace_file_steps=workspace_file_steps,
         )
 
+    async def automatic_route(
+        self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
+    ) -> TurnRoute | None:
+        """`automatic_route` of the routes `actor`'s connector offers the Thread."""
+        return automatic_route(await self.for_thread(thread_id, connector_id, actor))
+
 
 def automatic_route(listing: RouteOptionListing) -> TurnRoute | None:
     """The route a Thread goes live on when its host chose none (F55): the connector's only

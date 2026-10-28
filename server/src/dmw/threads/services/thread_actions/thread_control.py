@@ -32,29 +32,34 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.thread_reads.route_options import automatic_route
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+    from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
-    from dmw.threads.services.thread_reads.route_options import RouteOptions
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @final
 class Hosting:
-    __slots__ = ("_context", "_route_options", "_starts")
+    __slots__ = ("_automatic_route", "_context", "_starts")
 
     def __init__(
-        self, context: ServiceContext, starts: ThreadStarts, route_options: RouteOptions
+        self,
+        context: ServiceContext,
+        starts: ThreadStarts,
+        automatic_route: Callable[[ThreadId, ConnectorId, UserId], Awaitable[TurnRoute | None]],
     ) -> None:
         self._context = context
         self._starts = starts
-        self._route_options = route_options
+        self._automatic_route = automatic_route
+        """The route options' `automatic_route`, handed in by the module (a sibling layer)."""
 
     async def attach(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
@@ -78,8 +83,7 @@ class Hosting:
             )
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
         if loaded.view.settings.route is None:
-            listing = await self._route_options.for_thread(thread_id, connector_id, actor)
-            route = automatic_route(listing)
+            route = await self._automatic_route(thread_id, connector_id, actor)
             if route is not None:
                 await self.change_settings(
                     thread_id,
