@@ -1329,12 +1329,18 @@ Built provisionally, awaiting acceptance.
   Thread runs without asking, for attach and for the web app (`GET
   /threads/{t}/automatic-host`): the person's last host if its route runs every turn, else the
   only ready route that does (an agent with its own default model, or an API route that lists
-  one model), across their online connectors. The choice is whole: the route, the permission
+  one model), across their online connectors. Whether a route fits, the default memory tools
+  included, and whether a route is needed at all are the route options' answers alone
+  (`drops_default_reply_tools`, `needs_route`); hosting, the hosting form, the start form and
+  batches take them as they are. With no agent step left to run, none is needed: the Thread
+  runs on the person's last PC, else their only one, whatever LLMs it has, keeping a route
+  there that serves replies, else none. The choice is whole: the route, the permission
   profile the Thread's steps need (Q-81, `suggested_profile`, which route options also give
   the hosting form), fallbacks without the route, and the default memory tools off a route
-  without tools. The last host is kept per person in `threads_last_hosts`, written from the
-  log when a person's step leaves a Thread live with a route (going live, a hand-off, a
-  settings change); the browser keeps none.
+  without tools. The last host is kept per person in two records, written from the log when a
+  person's step leaves a Thread live (going live, a hand-off, a settings change): the last PC
+  (`threads_last_pcs`) every time, and the last LLM (`threads_last_hosts`: connector, route,
+  profile) only with a route, so a run without an LLM erases none. The browser keeps neither.
 - **Auto-settle decided when it writes (BA12-01, BA12-05).** `auto_settle` is module C's own
   placement event, allowed only from an active, unpinned placement; a person's Settle still
   unpins. Under the Thread's lock, the folded log and the placement as they are then decide

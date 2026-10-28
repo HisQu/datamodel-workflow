@@ -6,8 +6,9 @@ The installation executes a release a person authorised in DMW (ADR-0037 D8), so
 GitHub token is used: an installation token is minted for exactly the one named repository
 with `contents: write` and `pull_requests: write`, used for this write and revoked after it.
 Nothing is merged, nothing is force-pushed, and an existing branch is never moved. The write
-is idempotent by its branch: a pull request already open from it is returned as it is, and a
-branch that holds exactly these files on the same base gets its pull request opened.
+is idempotent by content: a branch, with or without an open pull request, counts as this
+release only if its head is exactly these files on the base it was cut from, and an open pull
+request's base branch must be the requested one; anything else is refused.
 
 Endpoints follow GitHub's REST API, version 2022-11-28 (Git database and pulls).
 """
@@ -100,12 +101,18 @@ class _Ref(_Model):
 class _Commit(_Model):
     sha: str
     tree: _Sha
+    parents: tuple[_Sha, ...]
+
+
+class _Branch(_Model):
+    ref: str
 
 
 class _Pull(_Model):
     number: int
     html_url: str
     head: _Sha
+    base: _Branch
 
 
 class _Pulls(RootModel[list[_Pull]]):
@@ -137,6 +144,9 @@ class GitHubRepositoryWriter:
     async def _write(
         self, draft: PullRequestDraft, repository: str, token: SecretStr
     ) -> OpenedPullRequest:
+        """One rule for "this release already exists": the branch's head is exactly these
+        files on the base it was cut from, so a run again after a stop finds its own work even
+        when the base branch moved on since, and anything else on the branch is refused."""
         owner = draft.repository.split("/", 1)[0]
         pulls = await self._api(
             "GET",
@@ -146,56 +156,20 @@ class GitHubRepositoryWriter:
         open_pulls = _ok(pulls, 200).parsed(_Pulls, provider=PROVIDER_NAME).root
         if open_pulls:
             found = open_pulls[0]
+            if found.base.ref != draft.base_branch:
+                raise _other_release(draft)
+            await self._require_release(repository, found.head.sha, draft, token)
             return OpenedPullRequest(
                 found.number, found.html_url, draft.branch, found.head.sha, already_open=True
             )
-        base = (
-            _ok(
-                await self._api(
-                    "GET", f"{repository}/git/ref/heads/{_ref(draft.base_branch)}", bearer=token
-                ),
-                200,
-            )
-            .parsed(_Ref, provider=PROVIDER_NAME)
-            .object.sha
-        )
-        base_tree = (await self._commit(repository, base, token)).tree.sha
-        tree = await self._tree(repository, base_tree, draft.files, token)
         existing = await self._api(
             "GET", f"{repository}/git/ref/heads/{_ref(draft.branch)}", bearer=token
         )
         if existing.status == 200:
             head = existing.parsed(_Ref, provider=PROVIDER_NAME).object.sha
-            if (await self._commit(repository, head, token)).tree.sha != tree:
-                raise DmwError(
-                    ErrorCode.EXPORT_TARGET_FAILED,
-                    f"The branch {draft.branch} already exists in {draft.repository} with other "
-                    "files; DMW never moves an existing branch.",
-                    details={"repository": draft.repository, "branch": draft.branch},
-                )
+            await self._require_release(repository, head, draft, token)
         elif existing.status == 404:
-            head = (
-                _ok(
-                    await self._api(
-                        "POST",
-                        f"{repository}/git/commits",
-                        bearer=token,
-                        body={"message": draft.commit_message, "tree": tree, "parents": [base]},
-                    ),
-                    201,
-                )
-                .parsed(_Sha, provider=PROVIDER_NAME)
-                .sha
-            )
-            _ok(
-                await self._api(
-                    "POST",
-                    f"{repository}/git/refs",
-                    bearer=token,
-                    body={"ref": f"refs/heads/{draft.branch}", "sha": head},
-                ),
-                201,
-            )
+            head = await self._new_branch(repository, draft, token)
         else:
             raise provider_unavailable(PROVIDER_NAME)
         opened = _ok(
@@ -216,6 +190,56 @@ class GitHubRepositoryWriter:
         return OpenedPullRequest(
             opened.number, opened.html_url, draft.branch, head, already_open=False
         )
+
+    async def _new_branch(self, repository: str, draft: PullRequestDraft, token: SecretStr) -> str:
+        """One commit of the files on the base branch's head, as the new branch; its sha."""
+        base = (
+            _ok(
+                await self._api(
+                    "GET", f"{repository}/git/ref/heads/{_ref(draft.base_branch)}", bearer=token
+                ),
+                200,
+            )
+            .parsed(_Ref, provider=PROVIDER_NAME)
+            .object.sha
+        )
+        base_tree = (await self._commit(repository, base, token)).tree.sha
+        tree = await self._tree(repository, base_tree, draft.files, token)
+        head = (
+            _ok(
+                await self._api(
+                    "POST",
+                    f"{repository}/git/commits",
+                    bearer=token,
+                    body={"message": draft.commit_message, "tree": tree, "parents": [base]},
+                ),
+                201,
+            )
+            .parsed(_Sha, provider=PROVIDER_NAME)
+            .sha
+        )
+        _ok(
+            await self._api(
+                "POST",
+                f"{repository}/git/refs",
+                bearer=token,
+                body={"ref": f"refs/heads/{draft.branch}", "sha": head},
+            ),
+            201,
+        )
+        return head
+
+    async def _require_release(
+        self, repository: str, head: str, draft: PullRequestDraft, token: SecretStr
+    ) -> None:
+        """`EXPORT_TARGET_FAILED` unless `head` is one commit holding exactly the draft's
+        files on its own parent, the base it was cut from."""
+        commit = await self._commit(repository, head, token)
+        if len(commit.parents) != 1:
+            raise _other_release(draft)
+        parent_tree = (await self._commit(repository, commit.parents[0].sha, token)).tree.sha
+        if commit.tree.sha != await self._tree(repository, parent_tree, draft.files, token):
+            raise _other_release(draft)
 
     async def _installation_token(self, full_name: str, repository: str) -> SecretStr:
         found = await self._api("GET", f"{repository}/installation", bearer=self._jwt())
@@ -305,6 +329,15 @@ def _ok(response: ProviderResponse, status: int) -> ProviderResponse:
     if response.status != status:
         raise provider_unavailable(PROVIDER_NAME)
     return response
+
+
+def _other_release(draft: PullRequestDraft) -> DmwError:
+    return DmwError(
+        ErrorCode.EXPORT_TARGET_FAILED,
+        f"The branch {draft.branch} in {draft.repository} already holds another release or "
+        f"base than this one; DMW never moves an existing branch or pull request.",
+        details={"repository": draft.repository, "branch": draft.branch},
+    )
 
 
 def _not_writable(full_name: str) -> DmwError:

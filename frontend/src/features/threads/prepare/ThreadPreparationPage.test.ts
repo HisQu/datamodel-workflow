@@ -43,6 +43,11 @@ vi.mock("../page/currentStep/EditedItemEditor", () => ({
     return createElement("button", { type: "button", onClick: () => { void step.save("fictional-project", { kind: "new", title: "Edit" }, []); } }, "save the form");
   },
 }));
+// The server's answer that these fictional Workflows need no LLM (Sol R3 S9).
+vi.mock("../../../api/threads/routeOptions", async (original) => ({
+  ...await original(),
+  listStartRouteOptions: vi.fn(() => Promise.resolve({ reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "fictional-profile", needsRoute: false })),
+}));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
   return { useUserPreferences: () => ({ status: "loaded", saving: false, preferences: DEFAULT_USER_PREFERENCES }), changePreferences: vi.fn() };
