@@ -1166,3 +1166,9 @@ On M-5 ("Yes: PROV-O and P-Plan in the DMW project, Web Annotation and HiCO in R
 On "Daniel's namespaces (fco:, fcx:, rgo:) belong to Daniel, because he releases FCO, FCX and RGO separately. In RG they are pinned modules, and RG never writes new terms into them.":
 
 > Ok but if he wants to also develop them further with the DMW how woudl that work then, if they are basis i nthe DMW process for Datamodlelling?
+
+## The web pin and his ORCID confirmed (M-5, VR-8)
+
+On "The web pin for standards, as described? I recommend yes." and "Your ORCID: is https://orcid.org/0009-0004-3579-1399 yours?":
+
+> Yes

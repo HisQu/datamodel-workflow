@@ -2205,4 +2205,8 @@ and the R7/R8/R9 syntheses beside it.
   to his GitHub repository. RG and later HisQu projects pin that project's releases instead of his
   repository, and propose changes to it as change requests. Until he moves, his repository stays the
   home and RG sends him suggestions.
+- **M-5 web pin decided; ORCID confirmed (28 Oct).** Standards such as PROV-O, P-Plan, Web Annotation
+  and HiCO are fetched once from their official IRI and stored as module items with source IRI,
+  version IRI and SHA-256, updated by a reviewed bump with the update button. His ORCID iD
+  `https://orcid.org/0009-0004-3579-1399` is confirmed as `dcterms:creator`. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-web-pin-and-his-orcid-confirmed-m-5-vr-8)
 
