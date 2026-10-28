@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
+import {
+  ArrowLeftIcon,
+  MagnifyingGlassIcon,
+} from "@heroicons/react/20/solid";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
@@ -67,6 +70,7 @@ export default function ExpertSearch({
   t,
 }: ExpertSearchProps) {
   const [open, setOpen] = useState(false);
+  const [searchHelpOpen, setSearchHelpOpen] = useState(false);
   const [annotationTypes, setAnnotationTypes] =
     useState<AnnotationTypesResponse | null>(null);
   const [annotationTypesLoading, setAnnotationTypesLoading] = useState(false);
@@ -79,6 +83,7 @@ export default function ExpertSearch({
   const handleSearchSubmit = (event: React.FormEvent) => {
     if (searchQuery.trim() && !searchLoading) {
       setOpen(false);
+      setSearchHelpOpen(false);
     }
     onSearchSubmit(event);
   };
@@ -159,7 +164,10 @@ export default function ExpertSearch({
     if (!open) return;
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        setSearchHelpOpen(false);
+      }
     };
 
     document.addEventListener("keydown", closeOnEscape);
@@ -171,7 +179,12 @@ export default function ExpertSearch({
       {!open ? <div className="mb-2">{renderSearchForm()}</div> : null}
       <AppButton
         type="button"
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() =>
+          setOpen((previous) => {
+            if (previous) setSearchHelpOpen(false);
+            return !previous;
+          })
+        }
         title={t("drawer.tooltipToggleExpertSearch")}
         aria-expanded={open}
         aria-controls="expert-search-options"
@@ -186,23 +199,100 @@ export default function ExpertSearch({
           <div
             id="expert-search-options"
             role="group"
-            aria-label={t("drawer.expertSearch")}
+            aria-label={
+              searchHelpOpen
+                ? t("drawer.searchHelp.title")
+                : t("drawer.expertSearch")
+            }
             className="app-expert-search-popover app-dropdown-panel"
           >
             <div className="app-dropdown-panel-content space-y-3">
               <div className="app-dropdown-panel-title flex items-center justify-between">
                 <h2 className="text-base font-semibold">
-                  {t("drawer.expertSearch")}
+                  {searchHelpOpen
+                    ? t("drawer.searchHelp.title")
+                    : t("drawer.expertSearch")}
                 </h2>
-                <IconButton
-                  label={t("common.close")}
-                  title={t("drawer.tooltipCloseExpertSearch")}
-                  onClick={() => setOpen(false)}
-                  className="p-1"
-                >
-                  <XMarkIcon className="h-5 w-5" />
-                </IconButton>
+                <div className="flex items-center gap-2">
+                  <IconButton
+                    label={
+                      searchHelpOpen
+                        ? t("drawer.expertSearch")
+                        : t("drawer.searchHelp.button")
+                    }
+                    title={
+                      searchHelpOpen
+                        ? t("drawer.expertSearch")
+                        : t("drawer.searchHelp.buttonTitle")
+                    }
+                    onClick={() => setSearchHelpOpen((previous) => !previous)}
+                    className="p-1"
+                  >
+                    {searchHelpOpen ? (
+                      <ArrowLeftIcon className="h-5 w-5" />
+                    ) : (
+                      <MagnifyingGlassIcon className="h-5 w-5" />
+                    )}
+                  </IconButton>
+                  <IconButton
+                    label={t("common.close")}
+                    title={t("drawer.tooltipCloseExpertSearch")}
+                    onClick={() => {
+                      setOpen(false);
+                      setSearchHelpOpen(false);
+                    }}
+                    className="p-1"
+                  >
+                    <XMarkIcon className="h-5 w-5" />
+                  </IconButton>
+                </div>
               </div>
+              {searchHelpOpen ? (
+                <div className="space-y-4">
+                  <p className="app-text-muted">
+                    {t("drawer.searchHelp.subtitle")}
+                  </p>
+                  <section>
+                    <h3 className="mb-1 text-sm font-semibold">
+                      {t("drawer.searchHelp.queryTitle")}
+                    </h3>
+                    <p className="app-text-muted">
+                      {t("drawer.searchHelp.queryDescription")}
+                    </p>
+                    <p className="mt-2 app-text-muted">
+                      {t("drawer.searchHelp.querySyntax")}
+                    </p>
+                    <p className="mt-2 app-text-muted">
+                      {t("drawer.searchHelp.fuzzySyntax")}
+                    </p>
+                  </section>
+                  <section>
+                    <h3 className="mb-1 text-sm font-semibold">
+                      {t("drawer.searchHelp.scopeTitle")}
+                    </h3>
+                    <p className="app-text-muted">
+                      {t("drawer.searchHelp.scopeDescription")}
+                    </p>
+                  </section>
+                  <section>
+                    <h3 className="mb-1 text-sm font-semibold">
+                      {t("drawer.searchHelp.filtersTitle")}
+                    </h3>
+                    <p className="app-text-muted">
+                      {t("drawer.searchHelp.filtersDescription")}
+                    </p>
+                  </section>
+                  <section>
+                    <h3 className="mb-1 text-sm font-semibold">
+                      {t("drawer.searchHelp.resultsTitle")}
+                    </h3>
+                    <p className="app-text-muted">
+                      {t("drawer.searchHelp.resultsDescription")}
+                    </p>
+                  </section>
+                </div>
+              ) : (
+                <>
               {renderSearchForm(true)}
               <div>
                 <label className={FORM_LABEL_CLASS}>
@@ -356,6 +446,8 @@ export default function ExpertSearch({
                   </div>
                 ))}
               </section>
+                </>
+              )}
             </div>
           </div>,
           document.body
