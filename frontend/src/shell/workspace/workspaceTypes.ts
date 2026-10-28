@@ -39,6 +39,11 @@ export interface Workspace {
   readonly setTitle: (title: string | null) => void;
   /** Leaving the workspace, as signing out does: every tab's draft guard asks in turn, then `then` runs. */
   readonly confirmLeave: (then: () => void) => void;
+  /**
+   * One step back to the exact previous place, the same step as the browser's Back (F87); with no
+   * earlier step in this workspace, the calling tab goes to `fallback`, never out of the app.
+   */
+  readonly back: (fallback: AppPath) => void;
 }
 
 export interface PaneQueryOptions {

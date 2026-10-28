@@ -160,6 +160,7 @@ export class WorkspaceController {
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
       confirmLeave: (then) => { this.requestCloseAll(then); },
+      back: (fallback) => { this.back(tab, fallback); },
     };
   }
 
@@ -277,6 +278,16 @@ export class WorkspaceController {
     const tab = tabById(this.model, id);
     const others = tab === null ? [] : othersInGroup(tab);
     others.reduceRight<() => void>((next, other) => () => { this.close(other, next); }, () => undefined)();
+  }
+
+  /** The browser's Back, from a page's own control (F87); entry 0 is the first this workspace wrote, so nothing of DMW lies before it. */
+  back(id: TabId, fallback: AppPath): void {
+    if ((this.shown?.entry ?? 0) > 0) {
+      void this.browser.router.navigate(-1);
+      return;
+    }
+    const tab = tabById(this.model, id);
+    if (tab !== null) this.navigateTab(tab, fallback, true);
   }
 
   /** The tab menu's "Move to the side". */
