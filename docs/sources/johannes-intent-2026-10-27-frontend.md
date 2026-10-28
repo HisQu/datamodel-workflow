@@ -1402,6 +1402,20 @@ Quoting the Documents page ("Repertorium Germanicum / Latest version / 01a18288-
 >
 > Also if i want to have a full demo tmr that i can put on the server and deploy how would i set that up?
 
+## A design proposal for tabs; deployable for a live round with historians (F90, F93)
+
+On F90 (tabs and docking), whether to pass it on as a proposal:
+
+> Also record that the orchestrator should make a promising good design proposal for this
+
+On sending F86 to F93 now, and F93's server demo:
+
+> You can send it all and make sure it knows it needs to set up thigns to be deployable on the server, not yet do the deployment. And we also need thigns to be therefore in a way that people can use that server deployment and install their own connectors, i want to do a live round with some historians tmr so it needs to be working, and i would like to review the working state in this evening/night by deploying it then, and fixing thigns necessary for the real deployment demo at noon
+>
+> We can work through it!
+>
+> So send it i ll review the frontend further now
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

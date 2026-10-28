@@ -2373,6 +2373,9 @@ DMW's own layout model (panels as app routes, in a tree), translated to the libr
 adapter. Swapping libraries then means rewriting that adapter only. No feature imports the library.
 **Status:** a question with evidence; how and whether to do it is the orchestrator's design, and replacing
 WA-10's two panes needs Johannes's go.
+**His ask (28 Oct, afternoon):** "the orchestrator should make a promising good design proposal for this".
+So the orchestrator brings him a design proposal for tabs and docking; he decides on it.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#a-design-proposal-for-tabs-deployable-for-a-live-round-with-historians-f90-f93)
 
 ## F91 · The demo runs the light search; the search should carry the filters
 
@@ -2431,6 +2434,14 @@ deploy how would i set that up?"
   hosted demo's agents and tools only run on PCs paired by hand.
 **Status:** an operations task for the orchestrator, with his go needed for anything on the server.
 Time-critical: he wants it for 29 Oct.
+**His direction (28 Oct, afternoon).**
+- The orchestrator makes DMW **deployable** on the server; it does **not** deploy.
+- People must be able to use that server deployment and **install their own connectors**: "i want to do a
+  live round with some historians tmr so it needs to be working".
+- He deploys it himself this evening or night to review the working state, then fixes what the real demo
+  needs, before the live round at noon on 29 Oct (Berlin). "We can work through it!"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#a-design-proposal-for-tabs-deployable-for-a-live-round-with-historians-f90-f93)
+**Passed on** with F86 to F92, 28 Oct, afternoon.
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
