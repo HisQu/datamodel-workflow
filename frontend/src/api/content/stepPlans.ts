@@ -75,7 +75,7 @@ export interface AskedInput extends PlannedInput {
 /** The Thread binding that fills a context input: `subject` is the entries a Thread works on. */
 export type ThreadBinding = NonNullable<ApiSchema<"PreparedInputBody">["binding"]>;
 
-const THREAD_BINDINGS = enumMembers<ThreadBinding>({ subject: true, corpus: true, source_version: true, model: true });
+const THREAD_BINDINGS = enumMembers<ThreadBinding>({ subject: true, corpus: true, source_version: true });
 
 /** A Workflow input a start fills; `destination` is the step input it goes to. */
 export interface ExposedInput extends PlannedInput {

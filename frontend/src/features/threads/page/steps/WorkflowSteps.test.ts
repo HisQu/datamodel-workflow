@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { StepPlan } from "../../../../api/content/stepPlans";
+import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import type { StepProgressState, ThreadOverview } from "../../../../api/threads/threadDecoders";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
@@ -28,8 +28,8 @@ const context = {
   workflowName: "Fictional Workflow",
 } as unknown as ThreadContextValue;
 
-function plan(stepKey: string): StepPlan {
-  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null };
+function plan(stepKey: string): ThreadStepPlan {
+  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null, runsOn: null };
 }
 
 let container: HTMLDivElement;
