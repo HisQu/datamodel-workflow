@@ -143,6 +143,13 @@ from the file's `owl:versionInfo`. The web app reads the namespace and the terms
 `just check-one-owner`'s `process-vocabulary` rule refuses the ontology's IRI, a namespace
 alias or a copied alignment anywhere else.
 
+**The ontology moves with DMW** (Johannes, 28 Oct; V22). A change to the process model
+changes the ontology in the same commit. `just check-process-model` fails when they drift
+apart. It checks that each value of every enum and `kind` union in the process item formats
+has a `dmwp:` term, through the mapping the graph writer uses. It also checks that every
+term has a meaning in code. Today's gaps are listed beside the check, each with a reason,
+and the list only shrinks.
+
 **Relations**, with cardinalities (per version of the subject):
 
 | Relation | From → to | Cardinality | Aligned with |
