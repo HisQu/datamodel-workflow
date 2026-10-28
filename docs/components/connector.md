@@ -127,7 +127,7 @@ origin = "https://dmw.example.invalid"
 adapter = "@agentclientprotocol/claude-agent-acp"   # a pinned dependency, or command = [...]
 profile = "dedicated"                       # or "user": the user's normal agent profile
 profile_environment_variable = "CLAUDE_CONFIG_DIR"
-restrictive_mode = "default"                # the agent's mode option to select, if offered
+permission_mode = "default"                 # tool approval: one of the agent's own modes (TA-3)
 
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
@@ -232,7 +232,7 @@ cancel_grace_seconds = 10
    `session/new` with `cwd` (the profile's workspace, or a new empty folder) and
    `mcpServers` (CN-7, plus allowed skill servers). For `continue` without that session:
    `turn.rejected` (`agent_session_unavailable`).
-4. Select the requested LLM and the configured restrictive mode with
+4. Select the requested LLM and the PC owner's permission mode (TA-3) with
    `session/set_config_option`, if the agent offers them. A requested LLM that is not
    offered fails the turn with `model_unavailable` before any prompt.
 5. `session/prompt` with the turn's input blocks as text content blocks, in order.
@@ -332,9 +332,10 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 | `think` | allow |
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
 
-- A configured `restrictive_mode` the agent does not offer fails the turn with
-  `agent_unavailable` before any prompt, instead of running the agent less restricted
-  (security review M-8).
+- A chosen `permission_mode` (TA-3) the agent does not offer fails the turn with
+  `agent_unavailable` before any prompt, instead of running the agent in a mode its owner
+  did not choose (security review M-8). The mode decides what the agent asks about; what
+  it asks is answered from the profile as below.
 - The answer uses the agent's own option IDs (T3 Code: "a display label is not
   necessarily a valid reply") and always the `allow_once` or `reject_once` kind, never an
   `always` kind, so an agent cannot remember a wider grant. Without a fitting option the
@@ -907,10 +908,9 @@ So before a tool **version** runs on a PC for the first time, the PC's owner is 
   after approving. Unattended runs therefore fail instead of waiting. A declined version
   is rejected with `item_tools_denied`. Consent is checked last, after the profile, runtime
   and busy checks, so only a turn that could otherwise run asks.
-- **Settings** (`[tool_consent]` in `connector.toml`): `mode = "ask"` (default),
-  `"trusted_projects"` (versions of the project IDs in `trusted_projects` run without
-  asking; others are asked) or `"never"` (never ask; every reviewed version runs). An
-  answer the owner gave wins in every mode.
+- **Whether it is asked** follows the agent's permission mode (TA-3); the settings
+  `[tool_consent] mode` and `trusted_projects` it replaces are gone (28 Oct). An answer
+  the owner gave wins at every level.
 
 Review on the server and this consent are the boundary; the runtimes' limits are defence
 in depth (Honest limits above). Not built: a reviewer signature pinned at pairing, so that
@@ -921,14 +921,14 @@ a compromised server cannot claim a review that did not happen (H-1 fix 4).
 Status: built provisionally, awaiting acceptance (2026-10-21). Johannes
 ([verbatim](../sources/johannes-intent-2026-10-21.md#tool-approval-same-morning-verbatim)):
 "Tools built should be approvable easily, maybe even autoapprovable". The terminal question
-above stays; this section adds an easier way to give the same answer, and an opt-in rule
-that gives it automatically.
+above stays; this section adds an easier way to give the same answer, and the agent's
+permission mode that decides whether it is asked (TA-3).
 
-**The lock stays on the PC.** Only the PC owner approves. The connector never takes an
-approval from the DMW server, the web app or a web session: otherwise a compromised server
-or a stolen web login could make any paired PC run code. Every way below writes the same
-per-version answer to `tool-consent.json`, now with how it was given (`via`: `terminal`,
-`page`, `library` or `policy`).
+**The lock stays on the PC.** Only the PC owner approves, and only the PC owner chooses
+the permission mode. The connector never takes an approval or a mode from the DMW server,
+the web app or a web session: otherwise a compromised server or a stolen web login could
+make any paired PC run code. Every way below writes the same per-version answer to
+`tool-consent.json`, with how it was given (`via`: `terminal`, `page` or `library`).
 
 ### TA-1 · A local approval page
 
@@ -974,46 +974,54 @@ version the owner declined stays declined. A later library version is a new deci
 library whose tool files exceed 512 KiB or 200 files is not offered; its tools are asked
 one by one.
 
-### TA-3 · Automatic approval, opt-in
+### TA-3 · Tool approval follows the agent's permission mode (28 Oct)
 
-**Not applied until reviews are signed** (Johannes, 2026-10-21,
-[verbatim](../sources/johannes-intent-2026-10-21.md), "Signed reviews before automatic
-approval"). Today the rule trusts the server's claims about who reviewed a tool and which
-library it belongs to. So the rule can be written, but it approves nothing until the
-reviews behind a version are verifiable on this PC (signed reviews, H-1 fix 4, not built).
-One function, `reviewEvidenceIsVerifiable`, decides that; it returns false today, and it
-is where the signatures will be checked. While a rule is written and the evidence is not
-verifiable, every version is asked as without a rule, the page's "Your rule" section says
-"Automatic approval waits for signed reviews; approve on this page meanwhile", `run` logs
-the same (`tool_auto_approval_waits_for_signed_reviews`) and prints it, and `status` warns.
-Until then the page's one click per version (TA-1, TA-2) is the way. The tests check the
-rule's matching with verifiable evidence injected, and that nothing is approved without it.
+Status: built provisionally, awaiting acceptance (a default for who may run what). Johannes,
+28 Oct ([verbatim](../sources/johannes-intent-2026-10-26.md), "Review of the overnight
+decisions", MA-B1): "simply same as the permission levels for claude code and codex and
+propagate from these settings to the providers, the simpler the better". This replaces
+J-4's "ask only for risky actions" and the opt-in rule of 21 Oct that stood here, which never
+applied.
 
-The owner may write a rule in `connector.toml`; it is off by default:
+- **The levels are the agent's own.** Claude Code and Codex offer their permission modes as
+  the ACP session config option of category `mode`: Claude Code Manual (`default`), Accept
+  edits, Plan, Auto and, where it allows it, Bypass permissions; Codex Read-only, Workspace
+  access, Auto review and Full access. The connector keeps the modes each agent's latest
+  session offered and shows them under the agent's names, with its descriptions on hover.
+  Beside the agent's mode that never asks, its own description is shown as its warning
+  (Claude Code: "Accepts all permissions"; Codex: "Unrestricted access to the internet and any
+  file on your computer"), as the agents show theirs. No list of them is in code.
+- **One choice per agent, on the PC.** The PC's own page shows **Tool approval** on each
+  agent. The choice is `[agents.<id>] permission_mode`, written by the one writer, and only
+  a mode the agent offered. Unset: the mode the agent opens with (with profile `user`, the
+  person's own default). It is a personal setting on the PC (accounts.md, "Settings:
+  installation, project, personal"); the web app's **Set up on ‹PC›** opens the page (TA-5).
+- **Passed to the agent.** Every turn selects it (CN-5 step 4), and the agent asks or skips
+  by its own rules. What it asks is answered from the permission profile (CN-8); no question
+  reaches the person during a turn (CN-8's `ask`, Q-46).
+- **DMW's tool runs follow it.** A `run_tool` run (`called_in`) follows the mode its agent
+  turn's session is in at that moment, as the agent states it. In the agent's mode that never
+  asks (Claude Code `bypassPermissions`, Codex `agent-full-access`), the version runs without
+  asking; in any other mode it is asked once per version, as above. A tool step no agent
+  called is asked once per version. A declined version stays declined at every level.
+- **The one constant.** ACP does not say which mode never asks, so `neverAskingModeOf`
+  (`config/agentCatalogue.ts`) names it for the two carried adapters, from the vendors'
+  documentation. An agent without a carried adapter never matches, so its runs ask. Accepted
+  as an exception to discovering provider facts (orchestrator, 28 Oct, on Johannes's "Just
+  follow industry leading standards") until the pull requests to `claude-agent-acp` and
+  `codex-acp` land: the adapters already compute each mode's kind (`full_access`) for one
+  client, and the requests have them report it to every client. They are opened after the
+  28 Oct demo; then the connector reads the kind from the session and the constant goes.
+- **Older files** still load: `restrictive_mode` is read as `permission_mode`, and
+  `[tool_consent] mode`, `trusted_projects` and `auto_approve` are dropped.
 
-```toml
-[tool_consent.auto_approve]
-libraries = ["<library project ID>"]   # empty: off
-minimum_reviewers = 2                   # reviewers other than the author
-runtimes = ["python"]                   # Python refuses sockets; Node's network is not governed
-model_use = ["none", "local_embedding"]
-```
-
-The rule looks only at facts of the version (library, reviews, runtime, embedding model use), since
-the answer is kept per version. What one run may read, such as a workspace file, stays the
-permission profile's decision (`item_tools_workspace`) at every run.
-
-Once reviews are verifiable, a version that matches every condition is approved when it first arrives (`via:
-policy`, with the rule it matched), shown on the page, and can be revoked there; a revoked
-version is declined and never approved automatically again until the owner chooses **Ask
-again**. Everything else is asked as before. The rule is one function
-(`autoApprovalOf`), so the sandbox can tighten it later.
-
-**Honest limits.** Automatic approval would trust the review process and the server's
-account of it: who reviewed, and which library a tool belongs to, are what the server says.
-A compromised server could claim a review that did not happen (H-1 fix 4, signed reviews,
-is not built), which is why the rule is not applied yet. What makes automatic approval safe is an operating-system sandbox that limits
-what an approved tool can reach (research task R6,
+**Honest limits.** In a mode that never asks, a tool version runs on the server's account of
+its review, and a compromised server could name a running agent turn as `called_in`; the
+same agent in that mode already acts on whatever the server's prompt says. **Decided**
+(orchestrator, 28 Oct, on Johannes's "Just follow industry leading standards"): the person's
+explicit choice of such a mode governs, as in Claude Code and Codex themselves, with the
+agent's own warning shown beside it; it sets aside the 21 Oct condition "signed reviews
+before automatic approval" for those runs. What makes it safe is an operating-system sandbox (research task R6,
 [sandboxing](../research/tasks/2026-10-21-R6-sandboxing-local-tool-execution.md)); until
 then the runtimes' limits above are defence in depth, not a boundary.
 

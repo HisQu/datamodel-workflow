@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { claudeAdapter } from "../../src/config/agentCatalogue.js";
+import { claudeAdapter, neverAskingModeOf } from "../../src/config/agentCatalogue.js";
 import { ConfigurationWriter } from "../../src/config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { temporaryDirectory } from "../support/fixtures.js";
@@ -25,6 +25,20 @@ describe("the agents a connector offers without configuration (F49)", () => {
     expect(agents["claude-code"]?.adapter).toBeUndefined();
     expect(agents["claude-code"]?.command).toEqual(["my-claude-acp"]);
     expect(agents["opencode"]).toBeUndefined();
+  });
+
+  it("still load from a file written before tool approval followed the agent's permission mode (TA-3)", () => {
+    const configuration = parseConfiguration(
+      `[agents.codex]\nrestrictive_mode = "read-only"\n\n[tool_consent]\nmode = "never"\ntrusted_projects = []\n\n[tool_consent.page]\nopen_browser = "never"\n`,
+      "before.toml",
+    );
+    expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
+    expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" } });
+  });
+
+  it("know the one mode of Claude Code and Codex that never asks, and none of an agent run by a command (TA-3)", () => {
+    const { agents } = parseConfiguration("", "empty.toml");
+    expect(["claude-code", "codex", "opencode"].map((agentId) => neverAskingModeOf(agents[agentId] ?? {}))).toEqual(["bypassPermissions", "agent-full-access", null]);
   });
 });
 
@@ -79,6 +93,12 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
     expect(writer.setAgentProgram("codex", "bundled")).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
+  });
+
+  it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
+    const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
+    expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
   });
 
   it("refuses an unknown agent and never edits a file that does not load", () => {

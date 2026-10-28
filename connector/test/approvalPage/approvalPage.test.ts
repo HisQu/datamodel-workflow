@@ -196,7 +196,7 @@ describe("the approval page server", () => {
 
   it("connects the PC's agents only for the owner signed in to the page (F49)", async () => {
     const calls: string[] = [];
-    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null, version: "2.1.311", program_line: null, install_url: null, compatibility: "compatible", compatibility_detail: null, program_path: null, ownership: "user", adapter: null, program: null }];
+    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null, version: "2.1.311", program_line: null, install_url: null, compatibility: "compatible", compatibility_detail: null, program_path: null, ownership: "user", adapter: null, program: null, permission: { chosen: null, modes: [{ value: "default", name: "Manual", description: null }], never_asks: "bypassPermissions" } }];
     const agents: AgentControl = {
       entries: () => entries,
       signIn: (agentId) => { calls.push(`sign-in ${agentId}`); return agentId === "claude-code"; },
@@ -204,6 +204,7 @@ describe("the approval page server", () => {
       checkAgain: () => { calls.push("check again"); },
       setProgram: (agentId, program) => { calls.push(`${agentId} ${program}`); return agentId === "claude-code"; },
       downloadProgram: (agentId) => { calls.push(`download ${agentId}`); return agentId === "claude-code"; },
+      setPermissionMode: (agentId, mode) => { calls.push(`${agentId} mode ${mode}`); return mode === "default"; },
     };
     const { page: target } = await started(agents);
     const json = { "content-type": "application/json", origin: target.origin };
@@ -224,7 +225,10 @@ describe("the approval page server", () => {
     expect((await request(target, "POST", "/api/agents/program", bearer, { agent_id: "claude-code", program: "own" })).status).toBe(200);
     expect((await request(target, "POST", "/api/agents/program", bearer, { agent_id: "claude-code", program: "latest" })).status).toBe(400);
     expect((await request(target, "POST", "/api/agents/download", bearer, { agent_id: "claude-code" })).status).toBe(200);
-    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "download claude-code"]);
+    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "default" })).status).toBe(200);
+    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "not-offered" })).status).toBe(400);
+    expect((await request(target, "POST", "/api/agents/permission-mode", bearer, { agent_id: "claude-code", mode: "" })).status).toBe(400);
+    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "download claude-code", "claude-code mode default", "claude-code mode not-offered"]);
   });
 
   it("shows whether Python tools can run here, and sets them up only for the owner signed in (plan CI-4.6)", async () => {

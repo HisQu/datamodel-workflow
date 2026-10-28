@@ -53,8 +53,12 @@ online. Remove a PC you no longer use.
 ## Tools on your PC {#tool-consent}
 
 Some steps run a reviewed program, a tool, on the host's PC. The first time a tool version
-runs on your PC, the connector asks you to approve it in a terminal. Nobody else can approve
-it for you.
+runs on your PC, the connector asks you to approve it, on your PC's page or in a terminal.
+Nobody else can approve it for you.
+
+Each agent's **Tool approval** on your PC's page is one of that agent's own permission modes,
+as Claude Code and Codex name them. Its turns run in that mode, and tools it runs follow it:
+in a mode that never asks, they run without asking.
 
 When you put a Thread live, keep the permission profile `dmw_tools_only` unless you know you
 need more: the agent may then use DMW's own tools and nothing else on your PC.

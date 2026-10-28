@@ -11,20 +11,20 @@ import { checkOutbound } from "../../src/protocol/validation.js";
 import { CombinedSessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
-import { toolConsentGate } from "../../src/tools/consent/toolConsent.js";
+import { toolConsentGate, type ToolConsentGate } from "../../src/tools/consent/toolConsent.js";
 import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
-import { consentSettings, fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
+import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
-/** The PC owner's consent settings; the tests of other things run every version. */
-const runEveryVersion = consentSettings({ mode: "never" });
+/** The tests of other things run every version, as if its owner had approved it. */
+const runEveryVersion: ToolConsentGate = { check: () => "run" };
 
-function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journal.json"), extraToml = "", consent = runEveryVersion) {
+function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journal.json"), extraToml = "", askOwner = false) {
   const sent: ConnectorToServerMessage[] = [];
   const consentStore = new ToolConsentStore(temporaryDirectory("tool-consent"));
   const consentRequests: ToolConsentRequest[] = [];
@@ -35,7 +35,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const tools = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
-    toolConsent: toolConsentGate(consent, consentStore, { onRequest: (request) => consentRequests.push(request) }),
+    toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }) : runEveryVersion,
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: noAgentRoute, apiKey: noAgentRoute },
@@ -104,7 +104,7 @@ describe("tool turns on the connector", () => {
   });
 
   it("asks the PC owner before a tool version first runs here, and runs it once they approved (security H-1)", async () => {
-    const test = setUp(undefined, "", consentSettings());
+    const test = setUp(undefined, "", true);
     const first = toolTurnStartMessage();
     test.runner.handleTurnStart({ ...first, payload: { ...first.payload, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } } });
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "tool_consent_required" } });
@@ -120,17 +120,12 @@ describe("tool turns on the connector", () => {
     expect(test.toolResults()[0]?.outcome).toBe("completed");
   });
 
-  it("refuses a version the owner declined, and runs a trusted project's versions without asking", async () => {
-    const declined = setUp(undefined, "", consentSettings({ mode: "trusted_projects" }));
+  it("refuses a version the owner declined", () => {
+    const declined = setUp(undefined, "", true);
     const start = toolTurnStartMessage();
     declined.consentStore.answer(start.payload.tool.tool.ref, "fake_tool", "denied", new Date(), "terminal");
     declined.runner.handleTurnStart(start);
     expect(declined.ofType("turn.rejected")[0]?.payload).toMatchObject({ problem: { code: "item_tools_denied" } });
-    const trusting = setUp(undefined, "", consentSettings({ mode: "trusted_projects", trusted_projects: [start.payload.project_id] }));
-    trusting.runner.handleTurnStart(toolTurnStartMessage());
-    expect(trusting.ofType("turn.accepted")).toHaveLength(1);
-    expect(trusting.consentRequests).toEqual([]);
-    await eventually(() => trusting.toolResults().length === 1, 15_000);
   });
 
   it("is refused when its upload URL is not on the paired server's origin (security M-5)", () => {

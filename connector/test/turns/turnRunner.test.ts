@@ -7,8 +7,9 @@ import { silentLogger } from "../../src/logging/logger.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
 import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/protocol/messages.js";
 import { checkOutbound } from "../../src/protocol/validation.js";
-import { CombinedSessionDirectory, type SessionDirectory } from "../../src/routes/sessionDirectory.js";
+import { CombinedSessionDirectory, type LiveSessionSummary, type SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnExecution, TurnRoute } from "../../src/routes/turnRoute.js";
+import type { ApprovalLevel, ToolConsentGate } from "../../src/tools/consent/toolConsent.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
@@ -44,17 +45,22 @@ class ScriptedRoute implements TurnRoute {
 
 const noSessions: SessionDirectory = new CombinedSessionDirectory([]);
 
-function setUp(journalFile = path.join(temporaryDirectory("runner"), "journal.json"), extraToml = "") {
+function setUp(
+  journalFile = path.join(temporaryDirectory("runner"), "journal.json"),
+  extraToml = "",
+  sessions = noSessions,
+  toolConsent: ToolConsentGate = { check: () => "run" },
+) {
   const sent: ConnectorToServerMessage[] = [];
   const route = new ScriptedRoute();
   const journal = TurnJournal.open(journalFile);
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
-    toolConsent: { check: () => "run" },
+    toolConsent,
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: route, apiKey: route },
-    sessions: noSessions,
+    sessions,
     agentIsReady: () => true,
     agentProcessCount: () => 0,
     outbound: { send: (message) => sent.push(message) },
@@ -236,6 +242,33 @@ describe("the turn runner", () => {
     expect(test.ofType("turn.rejected").map((message) => message.payload)).toMatchObject([
       { turn_id: later.payload.turn_id, retriable: true, problem: { code: "connector_busy" } },
     ]);
+    await test.runner.stopAll();
+  });
+
+  it("asks before a run_tool run unless its agent's session is in the agent's mode that never asks (TA-3)", async () => {
+    const levels: ApprovalLevel[] = [];
+    const consent: ToolConsentGate = { check: (_turn, level) => { levels.push(level); return "ask"; } };
+    const parentSessions = new Map<string, LiveSessionSummary>();
+    const sessions: SessionDirectory = { ...noSessions, find: (key) => parentSessions.get(key) };
+    const test = setUp(undefined, "maximum_concurrent_turns = 3", sessions, consent);
+    const neverAsks = [true, false];
+    const parents = neverAsks.map(() => turnStartMessage());
+    for (const parent of parents) test.runner.handleTurnStart(parent);
+    await eventually(() => test.route.runs.length === parents.length);
+    // Each session as it states its mode once its turn runs.
+    parents.forEach((parent, index) => {
+      const key = parent.payload.agent_session.key;
+      parentSessions.set(key, { key, routeKind: "agent", routeId: "fake", profileName: "dmw_tools_only", neverAsks: neverAsks[index] === true, skillServers: [], busy: true });
+    });
+
+    for (const parent of parents) {
+      const run = toolTurnStartMessage();
+      test.runner.handleTurnStart({ ...run, payload: { ...run.payload, called_in: parent.payload.turn_id } });
+    }
+    test.runner.handleTurnStart(toolTurnStartMessage());
+    // A session in its agent's mode that never asks skips the question; another mode, and a run no agent asked for, ask.
+    expect(levels).toEqual(["never_asks", "asks", "asks"]);
+    test.route.finishAll();
     await test.runner.stopAll();
   });
 });

@@ -57,12 +57,12 @@ const configuration = parseConfiguration(
   [agents.claude-code]
   adapter = "@agentclientprotocol/claude-agent-acp"
   profile = "user"
-  restrictive_mode = "default"
+  permission_mode = "default"
 
   [agents.codex]
   adapter = "@agentclientprotocol/codex-acp"
   profile = "user"
-  restrictive_mode = "read-only"
+  permission_mode = "read-only"
   `,
   configurationFile ?? "live.toml",
 );

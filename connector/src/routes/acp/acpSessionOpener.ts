@@ -1,5 +1,6 @@
 import type { McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
 
+import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
@@ -91,6 +92,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
         return opened.configOptionsOf(created.sessionId);
       },
       modes: created.modes ?? null,
+      neverAskingMode: neverAskingModeOf(agent),
       cumulativeCost: undefined,
       busy: false,
     };
@@ -152,4 +154,28 @@ export function offeredModelsOf(options: readonly SessionConfigOption[]): Offere
   const option = modelConfigOption(options);
   if (option === undefined) return [];
   return selectOptionsOf(option).map((choice) => ({ model_id: choice.value, display_name: choice.name }));
+}
+
+/** One of the agent's permission modes, as the agent names and describes it (TA-3). */
+export interface PermissionMode {
+  readonly value: string;
+  readonly name: string;
+  readonly description: string | null;
+}
+
+/** The agent's permission mode choice, if it offers one as a session config option (ACP category `mode`). */
+export function modeConfigOption(options: readonly SessionConfigOption[]): (SessionConfigOption & { type: "select" }) | undefined {
+  return options.find((option): option is SessionConfigOption & { type: "select" } => option.category === "mode" && option.type === "select");
+}
+
+/** The mode the session is in now, as the agent states it, also after the agent changed it itself; `null` without one. */
+export function currentModeOf(options: readonly SessionConfigOption[]): string | null {
+  const value = modeConfigOption(options)?.currentValue;
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+export function offeredPermissionModesOf(options: readonly SessionConfigOption[]): PermissionMode[] {
+  const option = modeConfigOption(options);
+  if (option === undefined) return [];
+  return selectOptionsOf(option).map((choice) => ({ value: choice.value, name: choice.name, description: choice.description ?? null }));
 }

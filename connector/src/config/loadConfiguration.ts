@@ -57,8 +57,31 @@ export function parseConfiguration(tomlText: string, configurationFile: string):
 /** The parsed file with the built-in agents added (F49); anything that is not a table is left to the validator. */
 function withDefaults(raw: unknown): unknown {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
-  const table = raw as Record<string, unknown>;
+  const table = withRetiredKeysRead(raw as Record<string, unknown>);
   return { ...table, agents: withBuiltInAgents(table["agents"]) };
+}
+
+const isTable = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * Keys a connector.toml written before tool approval followed the agent's permission mode
+ * (connector.md TA-3, 28 Oct) may hold, so it still loads: `[agents.<id>] restrictive_mode`
+ * is read as `permission_mode`, and `[tool_consent]` `mode`, `trusted_projects` and
+ * `auto_approve` are dropped, since the mode now decides whether a run asks (a run they let
+ * through unasked is asked again). The one writer never writes them. Remove once no such
+ * file is in use.
+ */
+function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unknown> {
+  const agents = isTable(table["agents"])
+    ? Object.fromEntries(Object.entries(table["agents"]).map(([agentId, agent]) => {
+      if (!isTable(agent) || !("restrictive_mode" in agent)) return [agentId, agent];
+      const { restrictive_mode: retired, ...rest } = agent;
+      return [agentId, { permission_mode: retired, ...rest }];
+    }))
+    : table["agents"];
+  const consent = table["tool_consent"];
+  const toolConsent = isTable(consent) ? Object.fromEntries(Object.entries(consent).filter(([key]) => !["mode", "trusted_projects", "auto_approve"].includes(key))) : consent;
+  return { ...table, ...(agents === undefined ? {} : { agents }), ...(toolConsent === undefined ? {} : { tool_consent: toolConsent }) };
 }
 
 function crossReferenceProblems(configuration: ConnectorConfiguration): string[] {

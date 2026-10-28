@@ -25,7 +25,6 @@ import { ApiTurnRoute } from "../routes/apiKey/apiTurnRoute.js";
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
-import { autoApprovalWarning } from "../tools/consent/autoApproval.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
@@ -56,8 +55,6 @@ export interface ConnectorRuntimeInput {
   readonly logger: Logger;
   /** Tells the person at the terminal that a tool version waits for their approval. */
   readonly onToolConsentRequest?: (request: ToolConsentRequest) => void;
-  /** Tells the person at the terminal that their rule approved a tool version. */
-  readonly onToolAutoApproval?: (request: ToolConsentRequest, rule: string) => void;
   /** Lines for the person at the terminal: the approval page's address and sign-in links. */
   readonly say?: (line: string) => void;
   /** The tray's channel (`run --tray`, plan CI-4.4): the status as it changes, and its requests. */
@@ -114,11 +111,6 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     removeLeftoverRunFolders(input.dataDirectory);
     removeLeftoverProbeFolders(input.dataDirectory);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
-    const approvalWarning = autoApprovalWarning(configuration.tool_consent.auto_approve);
-    if (approvalWarning !== null) {
-      logger.log("warn", "tool_auto_approval_waits_for_signed_reviews", { rule_libraries: configuration.tool_consent.auto_approve.libraries.length });
-      input.say?.(approvalWarning);
-    }
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
     // One uv for GTA and Python tools, also with Python tools off (BA12-04).
@@ -186,15 +178,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     runner = new TurnRunner({
       configuration,
       serverOrigin: input.origin,
-      toolConsent: toolConsentGate(configuration.tool_consent, consentStore, {
+      toolConsent: toolConsentGate(consentStore, {
         onRequest: (request) => {
           logger.log("warn", "tool_consent_requested", { tool_ref: request.tool_ref, project_id: request.project_id });
           input.onToolConsentRequest?.(request);
           page.toolWaits();
-        },
-        onAutoApproval: (request, rule) => {
-          logger.log("info", "tool_consent_auto_approved", { tool_ref: request.tool_ref, project_id: request.project_id, rule });
-          input.onToolAutoApproval?.(request, rule);
         },
       }),
       journal,

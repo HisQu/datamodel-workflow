@@ -23,6 +23,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       agentProgram: () => null,
       agentCompatibility: () => ({ state: "compatible" }),
       agentAdapter: () => null,
+      agentPermissionModes: (agentId: string) => (agentId === "codex" ? [{ value: "read-only", name: "Read-only", description: null }, { value: "agent-full-access", name: "Full access", description: null }] : []),
       onChange: () => undefined,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
@@ -53,6 +54,21 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(control.entries().find((entry) => entry.agent_id === "mine")?.state).toBe("off");
     expect(control.setEnabled("mine", true)).toBe(true);
     expect(configuration.agents["mine"]?.command).toEqual(["my-acp"]);
+
+    // Tool approval (TA-3): only one of the agent's own modes is written, and it applies at once.
+    // The page shows the agent's own description of its mode that never asks beside it, as its warning.
+    expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission).toMatchObject({ chosen: null, never_asks: "agent-full-access" });
+    expect(control.setPermissionMode("codex", "bypassPermissions")).toBe(false);
+    expect(control.setPermissionMode("claude-code", "default")).toBe(false);
+    expect(control.setPermissionMode("codex", "agent-full-access")).toBe(true);
+    expect(configuration.agents["codex"]?.permission_mode).toBe("agent-full-access");
+    expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission?.chosen).toBe("agent-full-access");
+    expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
+
+    // A connector run for another server wrote the same choice first: it still applies here.
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace('permission_mode = "agent-full-access"', 'permission_mode = "read-only"'), "utf8");
+    expect(control.setPermissionMode("codex", "read-only")).toBe(true);
+    expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
   });
 
   it("downloads a bundled program chosen at setup by itself, and leaves one nobody chose for Download (Johannes, 27 Oct)", async () => {
@@ -71,6 +87,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
         agentProgram: notDownloaded,
         agentCompatibility: () => null,
         agentAdapter: () => null,
+        agentPermissionModes: () => [],
         onChange: () => undefined,
         recheckAgent: () => Promise.resolve(),
       } as unknown as CapabilityReporter;
@@ -109,6 +126,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       agentProgram: notDownloaded,
       agentCompatibility: () => null,
       agentAdapter: () => null,
+      agentPermissionModes: () => [],
       onChange: () => undefined,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;

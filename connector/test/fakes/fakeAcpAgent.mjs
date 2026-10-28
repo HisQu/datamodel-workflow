@@ -53,6 +53,19 @@ const modelOption = {
   ],
 };
 
+/** `permission_modes`: the agent's own permission modes, as Claude Code's and Codex's adapters offer theirs. */
+const modeOption = {
+  id: "mode",
+  name: "Mode",
+  category: "mode",
+  type: "select",
+  currentValue: "fake-manual",
+  options: [
+    { value: "fake-manual", name: "Fake manual", description: "Asks before acting" },
+    { value: "fake-full-access", name: "Fake full access" },
+  ],
+};
+
 const update = (client, sessionId, sessionUpdate) =>
   client.notify(methods.client.session.update, { sessionId, update: sessionUpdate });
 
@@ -158,10 +171,12 @@ agent({ name: "fake-acp-agent" })
     const sessionId = `fake-session-${sessions.size + 1}`;
     sessions.set(sessionId, { cwd: context.params.cwd, onCancel: null });
     // An agent that names no model: the turn runs on its default model, ID unknown.
+    if (scenario === "permission_modes") return { sessionId, configOptions: [modelOption, modeOption] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);
+    if (context.params.configId === modeOption.id) return { configOptions: [modelOption, { ...modeOption, currentValue: context.params.value }] };
     if (context.params.configId !== modelOption.id) return { configOptions: [modelOption] };
     // An agent may select the model under an ID of its own, as some resolve aliases.
     const selected = scenario === "model_alias" ? `${context.params.value}-2026-10` : context.params.value;

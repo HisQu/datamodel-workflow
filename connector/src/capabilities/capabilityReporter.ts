@@ -6,7 +6,7 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, ModelCatalogueReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
-import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
+import { offeredModelsOf, offeredPermissionModesOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
@@ -35,6 +35,8 @@ interface AgentState {
   observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
+  /** The permission modes its latest session offered (TA-3), for the PC's own page. */
+  permissionModes: readonly PermissionMode[];
   sessionFacts: readonly CapabilityFact[];
   /** The agent's own model catalogue as last read, at discovery and on refresh. */
   catalogue: ModelCatalogueRead;
@@ -116,6 +118,7 @@ export class CapabilityReporter implements AgentObservations {
       observedStatus: null,
       models: kept?.models ?? [],
       modelsObservedAt: kept?.modelsObservedAt ?? null,
+      permissionModes: kept?.permissionModes ?? [],
       sessionFacts: kept?.sessionFacts ?? [],
       catalogue,
     });
@@ -212,6 +215,8 @@ export class CapabilityReporter implements AgentObservations {
       state.models = models;
       state.modelsObservedAt = protocolTimestamp();
     }
+    const permissionModes = offeredPermissionModesOf(configOptions);
+    if (permissionModes.length > 0) state.permissionModes = permissionModes;
     state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);
     if (changed) this.notifyChange();
   }
@@ -383,6 +388,11 @@ export class CapabilityReporter implements AgentObservations {
   agentAdapter(agentId: string): string | null {
     const adapter = this.agents.get(agentId)?.probe?.adapter ?? null;
     return adapter === null ? null : `${adapter.package}${adapter.version === null ? "" : ` ${adapter.version}`}`;
+  }
+
+  /** The permission modes the agent's latest session offered (TA-3); empty before one was observed. */
+  agentPermissionModes(agentId: string): readonly PermissionMode[] {
+    return this.agents.get(agentId)?.permissionModes ?? [];
   }
 
   /** What the connector found of the agent's program, for the PC's own page and the tray (O-3). */

@@ -241,11 +241,22 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(missing.contact.beforeCalls).toBe(0);
   });
 
-  it("fails before any prompt when the agent does not offer its configured restrictive mode (security M-8)", async () => {
-    const test = setUp("complete", {}, 'restrictive_mode = "read-only"');
+  it("fails before any prompt when the agent does not offer the permission mode chosen for it (security M-8)", async () => {
+    const test = setUp("permission_modes", {}, 'permission_mode = "read-only"');
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
     expect(test.readRecord().prompt).toBeUndefined();
+  });
+
+  it("runs the turn in the permission mode chosen for the agent (TA-3)", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de3" };
+    const test = setUp("permission_modes", { agent_session: session }, 'permission_mode = "fake-full-access"');
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "completed" });
+    expect(test.readRecord().setConfigOption).toMatchObject({ configId: "mode", value: "fake-full-access" });
+    // An agent run by a command has no mode DMW knows never asks, whatever its mode is called: its run_tool runs ask.
+    expect(test.registry.find(session.key)?.neverAsks).toBe(false);
+    await test.registry.close(session.key);
   });
 
   it("cancels through session/cancel when the agent honours it", async () => {

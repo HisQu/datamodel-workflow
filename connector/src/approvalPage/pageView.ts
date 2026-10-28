@@ -1,6 +1,4 @@
-import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { LibraryOffer, ToolConsentAnswer, ToolConsentRecord, ToolConsentRequest, ToolConsentStore } from "../tools/consent/consentStore.js";
-import { describeRule } from "../tools/consent/autoApproval.js";
 import { requestRows, toolRows, vouchOf, type DetailRow } from "../tools/consent/describeTool.js";
 import type { ToolDetails } from "../tools/consent/toolDetails.js";
 
@@ -18,14 +16,11 @@ export interface ApprovalPageView {
   readonly libraries: readonly LibraryOfferView[];
   /** Newest first. */
   readonly answers: readonly ToolConsentRecord[];
-  readonly rule: { readonly on: boolean; readonly summary: string };
-  readonly mode: ToolConsentConfiguration["mode"];
 }
 
-export function approvalPageView(store: ToolConsentStore, settings: ToolConsentConfiguration): ApprovalPageView {
+export function approvalPageView(store: ToolConsentStore): ApprovalPageView {
   const answers = store.answers();
   const answerOf = new Map(answers.map((record) => [record.tool_ref, record.answer]));
-  const rule = settings.auto_approve;
   return {
     waiting: store.openRequests().map((request) => ({ ...request, rows: [...toolRows(request), ...requestRows(request)], vouch: vouchOf(request) })),
     libraries: store.openLibraryOffers().map((offer) => {
@@ -33,8 +28,6 @@ export function approvalPageView(store: ToolConsentStore, settings: ToolConsentC
       return { ...offer, tools, unanswered: tools.filter((tool) => tool.answer === null).length };
     }),
     answers: [...answers].reverse(),
-    rule: { on: rule.libraries.length > 0, summary: describeRule(rule) },
-    mode: settings.mode,
   };
 }
 
