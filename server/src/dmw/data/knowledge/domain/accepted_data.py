@@ -58,10 +58,12 @@ class AcceptedInstanceData:
 
     @property
     def n_triples(self) -> str:
-        """The union of the statements, as canonical N-Triples: the accepted graph."""
+        """The union of the statements, as canonical N-Triples: the accepted graph. Lines end
+        at LF only; a literal may hold another line break, such as U+2028 (Sol F1)."""
         lines = {
-            line
+            f"{line}\n"
             for statement in self.statements
-            for line in statement.n_triples.splitlines(keepends=True)
+            for line in statement.n_triples.split("\n")
+            if line
         }
         return "".join(sorted(lines))

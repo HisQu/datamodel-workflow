@@ -80,7 +80,8 @@ async def _read_as_the_connector(world: World, scope: FrozenScope) -> list[str]:
 
 
 def _union(bodies: list[str]) -> str:
-    return "".join(sorted({line for body in bodies for line in body.splitlines(keepends=True)}))
+    """The bodies' union; lines end at LF only."""
+    return "".join(sorted({f"{line}\n" for body in bodies for line in body.split("\n") if line}))
 
 
 async def test_a_document_with_what_rg_accepted_on_it_starts_its_run(world: World) -> None:
