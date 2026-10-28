@@ -10,8 +10,7 @@
     "artifactTypes": "Artefakttypen",
     "everything": "Alles",
     "filter": "Zeigen",
-    "kinds": "Arten",
-    "mainOnly": "Zeigt die Bibliothek auf main. Vorgeschlagene Elemente erscheinen nach dem Zusammenführen."
+    "kinds": "Arten"
   },
   "noHits": "Nichts gefunden.",
   "searching": "Suche läuft…",

@@ -15,6 +15,7 @@ from dmw.content.search.query import parse_search_query
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+from tests.content.process.test_project_libraries import fictional_library, pinning_project
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -132,3 +133,25 @@ async def test_the_library_search_filters_by_kind_and_content_type(
     with pytest.raises(DmwError) as no_word:
         await discovery.search(version, '""')
     assert no_word.value.code is ErrorCode.INVALID_VALUE
+
+
+@pytest.mark.asyncio
+async def test_the_library_search_finds_the_items_of_the_libraries_a_project_pins(
+    content_module: ContentModule,
+) -> None:
+    """A project uses its pinned libraries' steps and tools (PG-5), so its search finds them
+    beside its own items, with or without words (F67: "Show: Tool" found nothing in RG)."""
+    library, version, step, _flow = await fictional_library(content_module)
+    project, labels = await pinning_project(content_module, library, version)
+    latest = await content_module.project_content.latest_version(project)
+    discovery = content_module.process_discovery
+
+    listed = await discovery.search(latest, "", kinds=[ProjectItemKind.STEP])
+    found = await discovery.search(latest, "annotate", kinds=[ProjectItemKind.STEP])
+    similar = await discovery.find(latest, "Annotate entities", kinds=[ProjectItemKind.STEP])
+    own = await discovery.search(latest, "", kinds=[ProjectItemKind.LABEL_LIST])
+
+    assert step in {str(hit.item.reference) for hit in listed}
+    assert [str(hit.item.reference) for hit in found] == [step]
+    assert step in {str(hit.item.reference) for hit in similar}
+    assert [str(hit.item.reference) for hit in own] == [labels]
