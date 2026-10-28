@@ -35,16 +35,16 @@ export default function AddedToDocumentSection({ projectId, document }: { projec
     const [sets, results, presentation] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
-      loadPresentation(projectId, signal),
+      loadPresentation(projectId, documentId, signal),
     ]);
-    return { ...addedToDocument(sets, results), presentation };
+    return { ...addedToDocument(sets, results), presentation, results };
   }, [projectId, documentId]);
   const { state, reload } = useLoad(load);
   const [showAll, setShowAll] = useState(false);
   if (state.status !== "loaded") {
     return <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} />;
   }
-  const { annotations, statements, presentation } = state.value;
+  const { annotations, statements, presentation, results } = state.value;
   const waiting = [...annotations, ...statements].filter((item) => !isShownFirst(item.state)).length;
   const shownAnnotations = showAll ? annotations : annotations.filter((item) => isShownFirst(item.state));
   const shownStatements = showAll ? statements : statements.filter((item) => isShownFirst(item.state));
@@ -68,7 +68,7 @@ export default function AddedToDocumentSection({ projectId, document }: { projec
           {shownAnnotations.map((item) => <AnnotationItem key={item.key} item={item} shown={shown} />)}
         </div>
       )}
-      {presentation === null ? null : <DocumentPresentation presentation={presentation} />}
+      {presentation === null ? null : <DocumentPresentation projectId={projectId} document={shown} presentation={presentation} results={results} />}
       {shownStatements.length === 0 ? null : (
         <div className="space-y-2">
           <h4 className="app-label text-xs">{t("sources.document.added.statements")}</h4>

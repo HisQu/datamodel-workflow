@@ -87,7 +87,10 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
     case "earlier_results":
       return [access("earlier_step", "earlier_results", "step_input", [], NO_SIZE)];
     case "accepted_instance_data":
-      return [access("knowledge_data", "accepted_instance_data", "whole", [], NO_SIZE)];
+      // Version 2 reads only what was accepted on the Thread's subject document (F84 D-07).
+      return [selector.version === 2
+        ? access("knowledge_data", "accepted_instance_data", "selection", [{ key: "scope", value: "subject" }], NO_SIZE)
+        : access("knowledge_data", "accepted_instance_data", "whole", [], NO_SIZE)];
     case "subject_text":
       return [
         access("corpus", "subject", "whole", [

@@ -119,7 +119,9 @@ They are not installation steps.
 Use the development checkout or obtain the RG package and its tools separately. Follow
 the root README's RG step to prepare `RG_data`, then run
 `just seed-rg ada.curator@example.invalid`. It loads the library first, stages RG's tool
-inputs, imports its sample corpus and bindings, and replays the saved example Threads.
+inputs, imports its sample corpus and bindings, makes the hosted source of Daniel's regest
+viewer from the file the seed carries (no GitHub access needed), and replays the saved example
+Threads.
 `just seed-rg-full` is the explicit full-corpus alternative. Neither runs on installation.
 
 RG builds on Daniel Motz's draft stack; its FCO mapping lives in

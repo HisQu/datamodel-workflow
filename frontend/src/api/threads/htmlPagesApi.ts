@@ -15,23 +15,27 @@ export interface HtmlPage {
   /** The `CollectionVersionRef` of the project content the tool turn read. */
   readonly contentVersion: string;
   readonly workflow: string | null;
+  /** The document or segment the page's Thread worked on, if any. */
+  readonly subject: string | null;
   /** ISO 8601. */
   readonly recordedAt: string;
 }
 
-/** Which pages to list: those made at a model version, by a Workflow version, as a tool output. */
+/** Which pages to list: those made at a model version, by a Workflow version, as a tool output, about a document; each given. */
 export interface HtmlPageFilter {
-  readonly contentVersion: string;
+  readonly contentVersion?: string;
   /** The Workflow `VersionRef` whose Thread made the page. */
-  readonly workflow: string;
-  readonly output: string;
+  readonly workflow?: string;
+  readonly output?: string;
+  /** A document's item ID: pages whose Thread worked on any version of it. */
+  readonly document?: string;
 }
 
 /** The project's pages that fit `filter`, newest first. */
 export function listHtmlPages(projectId: string, filter: HtmlPageFilter, limit: number, signal?: AbortSignal): Promise<readonly HtmlPage[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/html-pages`, { content_version: filter.contentVersion, workflow: filter.workflow, output: filter.output, limit }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/html-pages`, { content_version: filter.contentVersion ?? null, workflow: filter.workflow ?? null, output: filter.output ?? null, document: filter.document ?? null, limit }),
     signal,
     decodeResponse: (value) => readArray(value, "HTML pages", decodeHtmlPage),
   });
@@ -50,6 +54,7 @@ function decodeHtmlPage(value: unknown): HtmlPage {
     title: readString(page, "title"),
     contentVersion: readString(page, "content_version"),
     workflow: readNullableString(page, "workflow"),
+    subject: readNullableString(page, "subject"),
     recordedAt: readString(page, "recorded_at"),
   };
 }
