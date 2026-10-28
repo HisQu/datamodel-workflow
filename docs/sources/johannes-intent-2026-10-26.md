@@ -1312,3 +1312,20 @@ hints and three DMW terms; 9 each package's provisional choices):
 > 8. that sounds reasonable, any impacts that might make this difficult? How does this work in practice
 > 9. please make a full draft and proposal here, i agree with the two chocies already, make sure its sound and reviewed
 > What else is there for me to decide?
+
+On NFR-17 in practice (DMW pins GTA's `dev`, 64 commits ahead of `main`, and MongoDBAPI 28 ahead; "upstream first"
+recommended), on item 8 (view rules), item 9 (the provisional choices; "Run to here" skipping optional steps) and the
+other open decisions (1 MA-C7 the DMW library at 1.0.0; 2 in-place term edits; 3 the ADR-0028 amendment; 4 Daniel's
+viewer; 5 the design proposals' questions; 6 a check of every MVP requirement against the code):
+
+> Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version.
+>
+> for item 8, can you propose a sound industry standard robust design that fits with the philosophy of the DMW all together then i'll accept
+> -> and for item 9 i agree with your assessment too: We want to not do unecessary work
+>
+> 1. yes make it 1.0.0
+> 2. i would have thought that editing usually is a staged and then cicking save somewhere makes the actual change so that the intermediary cahnges are proposed. Did i understand that correctly?
+> 3. yes thats correct
+> 4. we should just make that our own and own it, i ll talk with him about it alter and can give him the authority on working on that code, can you just make sure it makes more sense in the DMW and not just take slop in, we need to make a sound design of the purpose and intent of that and have it work with the mechanisms and already accepted design patterns
+> 5. do i need to be more elaborately informed or can you take charge to just take industry standard as the reference and only elevate whats really important here that is ambigue otherwise, don't want to micromanage this, i think you got it
+> 6. **Optional:** a background check of every MVP requirement against the code. -> do a big SOL sweep just for checking, we don'T need to do all that, and we can maybe try to check also for full spec what is still not there
