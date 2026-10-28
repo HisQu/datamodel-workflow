@@ -14,7 +14,7 @@ with, the team decides or discusses, someone approves, and admins decide who
 ## Responsibility
 
 Record who decided what on which exact change-set head; attach comments and issues to any
-item; compute, for every head, which connected items a model change affects and how much;
+item; compute, for every head, which connected items a data model change affects and how much;
 and save a Thread's path as a Workflow proposal.
 
 ## Satisfies
@@ -134,10 +134,10 @@ show this; nothing stores it.
 Runs on every change-set head right after its check run (same triggers as D-13), and on
 request. It is a pure function of five inputs, gathered by the service:
 
-1. **Term changes.** For every term in a triple that differs between the model graphs (all
+1. **Term changes.** For every term in a triple that differs between the data model graphs (all
    ontology modules, so a triple that only moved between modules is no change) at the diff
    base and at the head, outside the W3C and SKOS vocabularies (D-12's touched terms,
-   model-wide):
+   data model-wide):
    - `removed`: declared at the base, not at the head; `renamed` when a term declared only
      at the head has the same label (ignoring case) — reported with `renamed_to`.
    - `added`: declared at the head only.
@@ -205,7 +205,7 @@ moves to another head.
 ### R-6 · Few-shot examples become an item kind
 
 Content D-8 left their slot open "until their milestone needs them"; M5 does, because
-examples are what a model change conflicts with first (FR-VERSION-5, Johannes's review:
+examples are what a data model change conflicts with first (FR-VERSION-5, Johannes's review:
 "that mostly applies for the fewshot examples").
 
 ```
@@ -234,7 +234,7 @@ few-shot-examples/<shard>/<item id>.json      dmw-few-shot-example/1
   graph's IRIs.
 - **Checked as data:** every example's output graph joins the check request as data
   (D-13's "examples join as data when they exist"), so shapes and competency questions see
-  them, and an example that a model change makes fail shows as a regression.
+  them, and an example that a data model change makes fail shows as a regression.
 - Rendering examples into prompts (a selector) is not built yet (Q-69).
 
 ### R-7 · Comments and issues on any item (FR-VERSION-6)
@@ -247,7 +247,7 @@ A **subject** names what is discussed, in one of five forms:
 | `item` | item ID (any project item or corpus document) | an example, a Workflow, a document |
 | `ontology_term` | IRI | a class, across versions |
 | `thread_entry` | `ThreadEntryRef` | entry 12 of a Thread |
-| `collection_version` | `CollectionVersionRef` | model version 7 |
+| `collection_version` | `CollectionVersionRef` | data model version 7 |
 
 - **Comment:** ID, project, subject, optional issue, optional `at_version` (the
   `VersionRef` or head the author looked at), optional context change set (the review it
@@ -392,9 +392,9 @@ non-Markdown bundled file, checked at both the base and head. Text-only skills r
 ordinary coverage. Review details, lists, recorded approvals and merge use that same
 classification.
 
-- **Server:** `dmw.content.reviews` (model, pure rules), `dmw.content.conflicts` (model,
+- **Server:** `dmw.content.reviews` (domain types, pure rules), `dmw.content.conflicts` (domain types,
   term changes, SPARQL term scan, item usage, findings, the checker),
-  `dmw.content.discussions` (model), services `reviews.py`, `discussions.py`,
+  `dmw.content.discussions` (domain types), services `reviews.py`, `discussions.py`,
   `check_runs.py`; MongoDB adapters in `dmw.content.persistence`; few-shot examples in
   `dmw.content.project.few_shot_example_files`; save as Workflow in
   `dmw.threads.workflow_saving` (pure `planning.py`, `service.py`). Routes:

@@ -48,9 +48,9 @@ Codex reads `~/.codex/AGENTS.md` then project files, nearer ones later
 
 | Concern | What happens with the user's folder | Severity | Handled by |
 |---|---|---|---|
-| **Personal content in project Threads** | The user's `CLAUDE.md`, auto memory and Codex memories enter the model's context. The answer can quote them, and answers are entries every Thread reader sees and saved runs keep. | medium | Opt-in once with a plain warning; the user owns this choice (AUD-18 decision). AP-3 records digests, never text. |
+| **Personal content in project Threads** | The user's `CLAUDE.md`, auto memory and Codex memories enter the LLM's context. The answer can quote them, and answers are entries every Thread reader sees and saved runs keep. | medium | Opt-in once with a plain warning; the user owns this choice (AUD-18 decision). AP-3 records digests, never text. |
 | **Project content leaking out** | Claude Code's auto memory and Codex's memory generation *write* notes from the turn: other members' messages and project data land in the user's personal store, outside DMW's deletion and visibility rules. | **high** | AP-4: memory writing is always off in DMW turns. DMW's own [memory.md](memory.md) replaces it. |
-| **The user's tools acting in DMW turns** | User MCP servers and plugins (mail, GitHub, browser) are available to a model that reads other people's text. Tools the user pre-allowed run without asking; Codex runs MCP tools without asking (RGC-1). | **high** in shared Threads | AP-5: only servers the user ticked load; the rest are switched off where the harness allows. Q-101 (b) already means a person's agent answers only that person's turns. |
+| **The user's tools acting in DMW turns** | User MCP servers and plugins (mail, GitHub, browser) are available to an LLM that reads other people's text. Tools the user pre-allowed run without asking; Codex runs MCP tools without asking (RGC-1). | **high** in shared Threads | AP-5: only servers the user ticked load; the rest are switched off where the harness allows. Q-101 (b) already means a person's agent answers only that person's turns. |
 | **Hooks** | The user's hooks run on DMW turns, as in their own sessions. | low | The user's own code on their own PC. Counted in AP-3. |
 | **Permission prompts** | Requests still come to the connector and are answered by the permission profile (CN-8). Pre-allowed tools never ask. | medium | Unchanged; the honest limit of CN-8 stays. |
 | **Reproducibility of saved runs** | A run depends on files DMW never sees: two hosts running the same step can get different results. | **high** for evaluation and batch runs | AP-3 records the personal layer by names and digests; AP-6 forces `dmw_only` for evaluation and batch steps. |
@@ -63,7 +63,7 @@ Codex reads `~/.codex/AGENTS.md` then project files, nearer ones later
 ## Recommendation
 
 **Make `extend` the default for a person's own turns, with four guard rails.** It follows
-Johannes's intent and T3's model, and the agent is better with its owner's setup (AUD-18:
+Johannes's intent and T3's approach, and the agent is better with its owner's setup (AUD-18:
 "without the connectors capabilities the models might be worse"). The guard rails close
 the two high risks (memory writes, unticked tools) and keep runs explainable.
 

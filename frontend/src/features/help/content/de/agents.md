@@ -23,7 +23,7 @@ oder Abonnement dafür.
   **Download**. Claude Code braucht einen Claude-Tarif Pro, Max, Team oder Enterprise oder ein
   Console-Konto; Codex meldet sich mit ChatGPT an.
 - **OpenCode installieren Sie selbst.** Der Connector startet es als `opencode acp`. Seine
-  kostenlosen Modelle laufen ohne Konto; mit Anmeldung gibt es mehr.
+  kostenlosen LLMs laufen ohne Konto; mit Anmeldung gibt es mehr.
 
 Der Connector installiert, aktualisiert oder meldet nie von sich aus einen Agenten an. Ein
 mitgeliefertes Programm lädt er nur, wenn Sie es gewählt haben: beim Verbinden Ihres PCs oder
@@ -52,7 +52,7 @@ OpenCode, und Claude Code oder Codex mit Ihrer eigenen Installation, gelten als 
 wenn ihr Programm im Programmpfad des PCs liegt. Drücken Sie nach der Installation auf der
 eigenen Seite des PCs **Check again**.
 
-Welche Modelle ein Agent anbietet, ist das, was er in seiner letzten Sitzung auf diesem PC
+Welche LLMs ein Agent anbietet, ist das, was er in seiner letzten Sitzung auf diesem PC
 gezeigt hat.
 
 ## Einen Agenten für DMW anmelden {#sign-in}

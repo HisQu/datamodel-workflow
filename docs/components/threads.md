@@ -87,7 +87,7 @@ a derived `search_text`.
 | `turn_requested` | the frozen turn (T-4) | the runner, or a participant's explicit run |
 | `tool_call` | turn, tool, recorded arguments, outcome or problem, references read, duration | the MCP endpoint ([mcp-endpoint.md](mcp-endpoint.md#what-is-recorded)) |
 | `step_output` | turn, part `result`, kind, validated payload | `submit_annotations` or `propose_change_set` |
-| `turn_finished` | turn, request entry, outcome `completed`/`failed`/`cancelled`, stop reason, agent messages, local tool calls, output entry, usage, agent and model actually used, session `continued`/`fresh`/`isolated`, problem, `provider_contact` | the connector hub |
+| `turn_finished` | turn, request entry, outcome `completed`/`failed`/`cancelled`, stop reason, agent messages, local tool calls, output entry, usage, agent and LLM actually used, session `continued`/`fresh`/`isolated`, problem, `provider_contact` | the connector hub |
 | `human_step_requested` | step key, step `VersionRef`, frozen instructions and inputs | the runner |
 | `human_input` | answers entry, comment, choice, edited `result` | a participant |
 | `settings_changed` | the complete new settings or bindings, previous revision | the host |
@@ -146,7 +146,7 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 | `session` | `{mode: continue, key}`, `{mode: fresh, key}` or `{mode: isolated, key}` |
 | `limits` | timeout, maximum tool rounds |
 
-- Input over `maximum_turn_input_bytes`, a selector that cannot resolve, or a model
+- Input over `maximum_turn_input_bytes`, a selector that cannot resolve, or an LLM
   without a required capability: no turn is requested. A `problem` entry
   (`context_limit_exceeded`, `resource_not_found`, `capability_mismatch` with the missing
   capabilities) says why; the step stays due. Nothing fails silently (NFR-5).
@@ -188,7 +188,7 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 - While a turn is open, nothing new starts. Messages wait and are handed over together
   in the next turn's `pending_messages` block, each with its entry number and author's
   display name. There is no steering into a running turn (ACP v1 has none; Q-19 answer).
-- With the default policy, talk between humans causes no model call.
+- With the default policy, talk between humans causes no LLM call.
 
 ### T-7 · The runner is a pure decision over the log
 
@@ -297,7 +297,7 @@ A participant can always rerun explicitly.
 ### T-12 · Usage (FR-CONN-7)
 
 `turn_finished.usage` holds one `UsageRecord` per provider exchange where the route
-reports them, and a total: route kind, agent name and version, provider if known, model
+reports them, and a total: route kind, agent name and version, provider if known, LLM
 ID, input, output, cached-input and reasoning tokens, cost with currency, and `source`
 (`provider_reported` or `agent_reported`). Unknown values are `null`, never `0` (v1
 V1-K13). Sums per Thread, user and project are queries. Budgets are open (Q-50).
@@ -316,9 +316,9 @@ V1-K13). Sums per Thread, user and project are queries. Budgets are open (Q-50).
 
 `turn_provenance(turn) → TurnProvenance` folds the log into the recorded facts: request
 and result entries, Workflow, step and prompt versions, bindings, every `VersionRef` and
-`SegmentRef` read by selectors and tools, route, agent, model, host and connector, the
+`SegmentRef` read by selectors and tools, route, agent, LLM, host and connector, the
 authors of the covered messages, times, the output entry, and the review decisions once
-M5 adds them. Module D builds PROV-O from this in M6, never from model text.
+M5 adds them. Module D builds PROV-O from this in M6, never from LLM text.
 Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
 `ExtractionFacts` for every completed annotation output and reviewed annotation set
 ([knowledge-data.md K-2](knowledge-data.md#k-2--how-a-thread-output-reaches-module-d)).
@@ -397,7 +397,7 @@ stateDiagram-v2
   `turn_finished` entry, which is the commit point. Startup completes a record whose entry
   exists.
 - `rejected_retriable`: the connector is busy; nothing was contacted, and the same turn
-  is sent again as its next attempt. `rejected_final`: agent, model, profile or session
+  is sent again as its next attempt. `rejected_final`: agent, LLM, profile or session
   unavailable; the turn fails with `provider_contact: none`.
 
 ```mermaid
@@ -486,7 +486,7 @@ endpoint's codes are listed in their documents; `definition_invalid` in
 | `DocumentCollection` | kernel | the six collections above |
 | `EventBus` | kernel (new) | publish and subscribe `ThreadEntryAppended`, `ThreadStateChanged`, `TurnProgress`; in-process for the MVP |
 | `ThreadSearch` | here | index an entry, query; MongoDB text index for the MVP |
-| `ModelCapabilityManifest` | here, a configuration file | capabilities for (route kind, agent, model ID pattern) ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
+| `ModelCapabilityManifest` | here, a configuration file | capabilities for (route kind, agent, LLM ID pattern) ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
 | `Clock` | kernel | |
 
 ## Invariants
@@ -700,7 +700,7 @@ open, or differs, it is listed here.
 ## As built for the web app's gaps (Q-57, Q-60 to Q-65)
 
 - **Thread list (Q-61).** `GET /projects/{p}/threads` and `…/forks` return `ThreadListing`,
-  the same model the live socket sends: title, parent, state, host, last entry number and
+  the same shape the live socket sends: title, parent, state, host, last entry number and
   time, the open turn with its record's state, the open human step, whether the last
   finished turn failed and whether a Workflow step failed. It comes from the projection in
   `threads_threads` and one read of the open turns' records, never from folding a log.
@@ -722,8 +722,8 @@ open, or differs, it is listed here.
   `POST /host-offers/{o}/approve` approves; decline and withdraw serve both ways. No entry is appended for an
   offer: T-2 has no host-offer kind, so that part of Q-60 waits for Johannes.
 - **Route options (Q-63).** `GET /threads/{t}/route-options?connector_id=` takes each
-  route the caller's connector reported (each agent with its default model and each listed
-  model; each API route's models), resolves it from the connector's facts and the project's overrides (each capability with
+  route the caller's connector reported (each agent with its default LLM and each listed
+  LLM; each API route's LLMs), resolves it from the connector's facts and the project's overrides (each capability with
   its source), and names
   per turn of the default route (replies, and each agent step without its own route) the
   capabilities it lacks (`no`) or may lack (`unknown`). It is the same rule as T-4's
@@ -904,7 +904,7 @@ ADR-0022 proposes bounded server jobs and leaves the runtime seam to a spec chan
 Module C checks a human answer before appending it (T-8). A review keeps the input
 slot's output kind, document versions, label-list version and instance-data model
 version; a review without that structured input is refused. Instance data runs
-through B's existing instance-data checker: model terms,
+through B's existing instance-data checker: data model terms,
 triples and the pinned version's SHACL shapes. Evidence must match the quoted text
 and half-open code-point offsets in its frozen document and segment. Annotation
 edits use the existing annotation checker and the same exact-span check.
@@ -920,7 +920,7 @@ an agent's submission does. A human step records no turn's `versions_used`, so t
 segment-level selection anchors of an agent turn are not applied; the allowed sources
 are the reviewed result's frozen document versions. Successful instance statements retain B's canonical
 triples. An unchanged confirmation passes the same checks. A carried correction
-uses the document and model of the explicit frozen review input, not historical
+uses the document and data model of the explicit frozen review input, not historical
 Thread bindings or the project's latest versions.
 
 B returns a check report, but agent submissions currently retain only the checked
@@ -1043,7 +1043,7 @@ the Workflow completed while batch observation counted it as done.
 
 - `legacy/dmw/datamodel-workflow/src/datamodel_workflow/branch_storage.py`
   (`import_latest_branch_examples`) carries each regest's latest annotation and ontology
-  onto another model branch's latest version. It skips what is already there and reports
+  onto another data model branch's latest version. It skips what is already there and reports
   what it imported, skipped, missed or failed. It re-stamps the carried result with the
   new version, so the result no longer says which version made it.
 - `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/pipeline_release.py`
@@ -1098,7 +1098,7 @@ this change, without `retained_steps`, folds as before.
 their documents into it, and a segment keeps its path. A document that version lacks is
 `invalid_value` on `bindings.subject`. Since the material changed, no step is kept by
 default, and the earlier entries stay the parent's. The web app's fork dialog offers the
-corpus's versions beside the newest model and Workflow version. The document version is
+corpus's versions beside the newest data model and Workflow version. The document version is
 not chosen on its own: a Thread's subject must be the document's version in its corpus
 version (T-3), so choosing the corpus version chooses it.
 
@@ -1178,11 +1178,11 @@ retention rule above stays as it is. When an item a kept step read (a project ar
 label list, an ontology module) has another version at the fork's content version, the fork
 records a quiet note instead (`fork_origin.kept_input_changes`,
 `threads/domain/fork_notes.py`). A newer content version alone is no note: only what the
-step read counts, so a fork onto a newer model notes only the steps whose reads changed. The
+step read counts, so a fork onto a newer data model notes only the steps whose reads changed. The
 fork finds them once: from the kept step's last completed agent or tool turn
 (`versions_used`), each item resolved at the fork's content version through module B
 (`process_items.find_item`). A read it cannot compare, such as a document segment or an item
-the model does not hold, and a step whose reads are not recorded, get no note. Human steps
+the data model does not hold, and a step whose reads are not recorded, get no note. Human steps
 read nothing to note. The notes apply also when the fork keeps the progress as it is. The
 web app names the item, never its version IDs: "Made with an older version of *RG core
 labels*" (`ItemReferenceName` without its version; items have no version labels), with the

@@ -56,7 +56,7 @@ A person who may approve and merge change sets of a kind, for example the data m
 
 ## Data model {#data-model}
 
-The project's model of its world: classes, properties, shapes and competency questions, kept
+How the project describes its world: classes, properties, shapes and competency questions, kept
 in modules. Also called the ontology.
 
 ## Document {#document}
@@ -93,7 +93,7 @@ A corpus, its data model and the Workflows a team applies to them.
 ## Provenance {#provenance}
 
 The record of where a result came from: which document version, step, Workflow version and
-model, and who reviewed it. DMW records it; the agent never writes it.
+LLM, and who reviewed it. DMW records it; the agent never writes it.
 
 ## Release {#release}
 

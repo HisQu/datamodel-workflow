@@ -83,25 +83,25 @@ The fields of ADR-0025 §3. In MVP 3:
 
 ## CP-5 · What an edit may be (MVP 3)
 
-Steps run in this order. Classification comes before mapping, because a model term's
-statements live in the release's model graphs, which no extraction result owns (found
+Steps run in this order. Classification comes before mapping, because a data model term's
+statements live in the release's data model graphs, which no extraction result owns (found
 while building, 2026-10-21).
 
-1. **Scratch run.** Load the release's assertion graphs and model graphs (not provenance or
+1. **Scratch run.** Load the release's assertion graphs and data model graphs (not provenance or
    source graphs), as one graph named by the marker, into a scratch store. Run the updates.
    Diff the marker graph. Refuse a change to any other graph,
    `LOAD`/`CLEAR`/`DROP`/`ADD`/`MOVE`/`COPY`/`SERVICE`, and blank nodes in the result.
    An empty diff is `no_change`.
-2. **Classification.** This replaces M3-14's "predicate is a model term" test, as ADR-0025 §5
+2. **Classification.** This replaces M3-14's "predicate is a data model term" test, as ADR-0025 §5
    asks. A changed triple is **modelling** if its subject is a term declared in the
-   release's model graphs, or its predicate is one of `rdfs:subClassOf`,
+   release's data model graphs, or its predicate is one of `rdfs:subClassOf`,
    `rdfs:subPropertyOf`, `rdfs:domain`, `rdfs:range` or `owl:*`, or it is an `rdf:type`
    whose object is a class or property kind. Otherwise it is an **instance correction**,
-   even when its predicate is a model property (`fco:participatingActor`). A capture that
+   even when its predicate is a data model property (`fco:participatingActor`). A capture that
    mixes both kinds is `mixed_edit`.
 3. **Mapping.**
-   - *Modelling.* A deleted triple maps to the model graph that holds it. An added triple maps
-     to the model graph that declares its subject. Several or none: `ambiguous_target`.
+   - *Modelling.* A deleted triple maps to the data model graph that holds it. An added triple maps
+     to the data model graph that declares its subject. Several or none: `ambiguous_target`.
    - *Instance correction.* A deleted triple maps to the one result whose assertion graph holds
      it. An added triple maps to the one result whose assertion graph has its subject as a
      subject. Several or none: `ambiguous_target`. All triples must map to one result lineage
@@ -121,7 +121,7 @@ while building, 2026-10-21).
    Order stays stable, so the result is deterministic.
 5. **Routes.**
    - *Instance correction:* the corrected `InstanceDataSet` answer (CP-2), with document and
-     model version from the base result's facts.
+     data model version from the base result's facts.
    - *Modelling:* starts modelling mode's "Propose the model change", with the captured
      statements and the page as evidence and the historian as participant. No data result
      changes (M3-14).
@@ -202,7 +202,7 @@ These need changes in `data/knowledge/services/` (lane X), proposed in CP-9.
 
 ## CP-11 · Generated pages and forms (M3-6, Q-129, ADR-0025 §5)
 
-`dmw_researchspace.generate` makes one page per class and one read-only page per model
+`dmw_researchspace.generate` makes one page per class and one read-only page per data model
 term. Forms come only from the project's **reviewed SHACL shapes** in the release (named
 shapes graphs). An ontology alone never makes a writable form. No type list is configured.
 
@@ -224,7 +224,7 @@ shapes graphs). An ontology alone never makes a writable form. No type list is c
   IRI>}`. The save is intercepted by the gateway (CP-1). The IRI is the publication marker
   (CP-2).
 - **No reviewed shape.** The class's page shows a "Correct in DMW" link to the subject's
-  DMW IRI and no form. Model term pages keep their read-only page and a "Propose a model
+  DMW IRI and no form. Data model term pages keep their read-only page and a "Propose a model
   change in DMW" link (Q-121).
 - **Coverage manifest** `coverage.json`, per class: shape and shapes graph, editable paths
   (kind, datatype, class or values, cardinality), read-only paths with reasons, the route
@@ -236,12 +236,12 @@ shapes of the factoid, participation and source patterns. That is the RG project
 modelling work (owner: lane X and the RG modellers, for example through the library Workflow
 "Draft shapes"), not this generator's. Fixture shapes test the generator.
 
-## CP-12 · A captured model edit (M3-14, Q-121)
+## CP-12 · A captured data model edit (M3-14, Q-121)
 
 A capture classified `modelling` (CP-5) changes no data result. The API composition
 delivers it through public ports, keyed by the capture ID so a retry adds nothing:
 
-1. **The module.** The quads' graph is a release model graph, which is an item-version IRI
+1. **The module.** The quads' graph is a release data model graph, which is an item-version IRI
    (ID-3). D's IRI resolver gives the ontology module item and the commit the editor saw.
    The quads of more than one module are `mixed_edit` (MVP 3).
 2. **The modelling Thread.** Module C starts a Thread in the publication's project, hosted
@@ -285,7 +285,7 @@ linked account with `propose_change` in the publication's project). Commits:
     graph 200, `GRAPH ?g` deletes 403, and a write without a token 401. ResearchSpace loads
     its 73,366 configuration quads, and the SSO historian reads pages and text search.
 - **Module D (CP-4, CP-5).** `data/knowledge/companion_admissions/`:
-  - the capture and envelope models and the scratch update behind the store port;
+  - the capture and envelope types and the scratch update behind the store port;
   - classification before mapping, and corrected statements in the recorded form;
   - idempotent admission with an explicit state machine (`recorded`, `delivered`,
     `delivery_failed`, `modelling_opening`, `routed_to_modelling`).
@@ -308,10 +308,10 @@ linked account with `propose_change` in the publication's project). Commits:
   `tools/researchspace-config/tests/` (gateway, store policy, identity, forms).
 
 **Findings and departures.**
-- **AL checks.** A label change on an existing model class passes the real term-alignment
+- **AL checks.** A label change on an existing data model class passes the real term-alignment
   checks: they concern new terms. M3-14's "fails AL checks until aligned" holds only for a
   new term. A capture that adds a new class plus its label is `mixed_edit`. ResearchSpace
-  has no form that creates classes (model pages are read-only), so new terms go through
+  has no form that creates classes (data model pages are read-only), so new terms go through
   DMW's modelling surface. Which module receives a new term is the RG modellers' decision.
 - **Module B idempotency** came with c13f2462; CP-12 step 5 now retries automatically.
 - **Real FCO/RGO forms** wait for reviewed RG shapes (CP-11).
@@ -328,7 +328,7 @@ linked account with `propose_change` in the publication's project). Commits:
 Built provisionally, awaiting acceptance: this extends the review-provenance contract
 (demo-correction owner decision, 2026-10-25). A companion correction forks with an
 explicit `correction_base`: the published result key (including `/r<n>`) and its frozen
-instance-data output. `@fork_point` then shows that revision's document, model and
+instance-data output. `@fork_point` then shows that revision's document, data model and
 evidence, rather than the original Thread output. The inherited Thread history and
 bindings remain historical; the frozen review input defines what is corrected.
 
@@ -347,7 +347,7 @@ is not exercised by these regressions.
 ## As built: semantic refusal on correction delivery (2026-10-25)
 
 The correction adapter submits through C's checked human-output admission (ADR-0025).
-Model-term and SHACL violations, changed model/source versions, and quotes or offsets
+Data model term and SHACL violations, changed data model/source versions, and quotes or offsets
 that do not match the frozen source are refused as `output_invalid`, with checker
 findings. The review remains unanswered. The proposal remains durable and reports
 `delivery_failed`, `delivered: false`, and delivery failure `output_invalid`; no

@@ -408,7 +408,7 @@
       "Integer": "Whole number",
       "ItemVersion": "Item",
       "LabelList": "Label list",
-      "ModelRoute": "Model",
+      "ModelRoute": "LLM route",
       "Number": "Number",
       "OntologyModule": "Ontology module",
       "Prompt": "Prompt",

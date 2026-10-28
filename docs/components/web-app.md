@@ -99,7 +99,7 @@ Status: built provisionally, awaiting acceptance (2026-10-21).
 
 Johannes: tool calls and the data passed through should be condensed and accessible in the
 Thread view, "similar to how T3 Code does it … more condensed options, maybe a setting for
-the user if they don't want to see any tool calls, like the usual". A modelling turn used
+the user if they don't want to see any tool calls, like the usual". A data-modelling turn used
 to show 20 to 40 rows of "Tool search_corpus: ok, 63 ms".
 
 - **One block per turn.** Consecutive `tool_call` entries of one turn fold into one block:
@@ -425,7 +425,7 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   `run`, `author`, `edit`, `import`, `batch`, `fork` and `memory`. It carries the project, exact
   versions, subject or entries, a draft or prepared message, and where to return. Features
   supply context; they don't choose Workflows, store first messages or create Threads.
-- **It opens the Thread view beside the context** through WA-10. Opening it calls no model and
+- **It opens the Thread view beside the context** through WA-10. Opening it calls no LLM and
   creates nothing on the server. Start, and only Start, calls the idempotent commands
   (`startThread`, `forkThread`, the batch start), and only this module calls them.
 - **What the view shows.** The header; the context (the document, or the focused segment, F27);

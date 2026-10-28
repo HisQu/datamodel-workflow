@@ -8,9 +8,9 @@ Johannes made this the MVP acceptance criterion: the whole v1 development workfl
 modelled as processes, plus the SHACL and consistency layers, and being able to talk
 with the agent about it and change it as data
 ([2026-10-20](../sources/johannes-intent-2026-10-20.md#verbatim)). This document fixes
-the process model. Related documents:
+the process data model. Related documents:
 [vector-search.md](vector-search.md) (scopes, embedding, few-shot selection),
-[capabilities.md](capabilities.md) (discovered model capabilities),
+[capabilities.md](capabilities.md) (discovered LLM capabilities),
 [v1-workflow-as-processes.md](v1-workflow-as-processes.md) (the v1 workflow as seed data,
 the acceptance target) and [processes-build-plan.md](processes-build-plan.md) (the day
 plan).
@@ -41,7 +41,7 @@ replacement.
 | **Agent step** | An LLM turn on the host's connector (W-3). Unchanged, plus skills (P-9). |
 | **Human step** | A participant's answer (W-11). Unchanged. |
 | **Tool step** | Runs one tool version on frozen inputs, with no agent and no prompt (P-1). |
-| **Tool** | A versioned script with a declared interface: inputs, parameters, outputs, runtime, limits, model use (P-2). An **item tool** lives in project content; a **built-in tool** ships with DMW (P-3). |
+| **Tool** | A versioned script with a declared interface: inputs, parameters, outputs, runtime, limits, embedding model use (P-2). An **item tool** lives in project content; a **built-in tool** ships with DMW (P-3). |
 | **Skill** | A versioned instruction file in the Agent Skills format, with a one-sentence description, bundling tools and artifacts (P-8). |
 | **Artifact** | A curated, versioned file that is not ontology, prompt or step: an annotation guideline, an abbreviation table (P-7). Reviewed like any item. |
 | **Derived data** | Machine-made, rebuildable data such as an embedding index or an expanded text view. Content-addressed, kept on the PC, never reviewed (P-7, ADR-0018). |
@@ -86,7 +86,7 @@ flowchart LR
   `{tool_runtime: "<runtime>"}` for an item tool, `{server: "built_in"}` for a built-in.
   One runner, one log, one way to rerun, fork and record (V1-K1, V1-K2).
 - `automatic` and `on_request` mean what they mean for agent steps (W-7). A tool step that
-  calls no model costs nothing but time, yet the author still chooses, because a tool may
+  calls no LLM costs nothing but time, yet the author still chooses, because a tool may
   run for minutes.
 
 A tool step (`dmw-step/2`):
@@ -99,7 +99,7 @@ A tool step (`dmw-step/2`):
 | `input_slots` | map slot name → `InputSlot` (as W-4), for inputs wired from earlier steps |
 | `parameters` | values for the tool's declared parameters; omitted ones take the tool's declared default, which is part of the pinned tool version |
 | `propose` | optional: `{output, as: {kind, item: ItemSelector or "new", name}, title}`. The server proposes that output as a change set when the run completes (P-7). |
-| `requirements` | capability requirements, used when the tool calls a model ([capabilities.md](capabilities.md)) |
+| `requirements` | capability requirements, used when the tool calls an LLM ([capabilities.md](capabilities.md)) |
 | `limits` | optional overrides below the tool's own limits |
 
 ### P-2 · Tools are versioned items: one script with a declared interface
@@ -152,7 +152,7 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 - **Fields:** `name` (`[a-z][a-z0-9_]{0,62}`, unique among the project's tools at a
   version), `description` (one sentence), `runtime` (must match the file suffix),
   `model_use` (`none` or `embedding`; `completion` is reserved: a tool that writes text with
-  a model is an agent step), `model` (required for `embedding`, absent for `none`: a table
+  an LLM is an agent step), `model` (required for `embedding`, absent for `none`: a table
   with `location` (`local`, or `api`, which is refused until GTA builds it), `id`, `revision`
   (the checkpoint's full commit) and `dimension`; see [As built: local embedding
   tools](#as-built-local-embedding-tools-2026-10-20)), `inputs` (each `accepts` value kinds, `required`),
@@ -199,13 +199,13 @@ on whose PC ran them.
 
 ### P-4 · Where tools run
 
-Johannes delegated this call. Constraints: model calls leave from users' PCs (C-3); the
+Johannes delegated this call. Constraints: LLM calls leave from users' PCs (C-3); the
 server has no GPU and little memory (C-1, C-2); LLM-written code never runs unreviewed;
 runs are reproducible and FAIR; "anything we can do local is better to do local".
 
 | Option | For | Against |
 |---|---|---|
-| **1 Host's connector, restricted subprocess** | Model calls (embeddings) leave from the PC with the PC's keys (C-3). No server CPU or memory (C-1, C-2). Local-first; caches stay where the work is. Same host, journal and resume rules as agent turns. | Only while the host is online. A plain subprocess is not an OS sandbox, so review is the real boundary. Derived data is on one PC. |
+| **1 Host's connector, restricted subprocess** | Embedding calls (embeddings) leave from the PC with the PC's keys (C-3). No server CPU or memory (C-1, C-2). Local-first; caches stay where the work is. Same host, journal and resume rules as agent turns. | Only while the host is online. A plain subprocess is not an OS sandbox, so review is the real boundary. Derived data is on one PC. |
 | 2 Bounded server worker for pure data tools (Q-39 style) | Runs without a host; shared results. | Server memory; user-written code next to every project's data; a second execution path; embedding still needs a PC. |
 | 3 WASM sandbox (WASI; Pyodide or QuickJS) | Strong isolation anywhere; would allow trial runs of unreviewed tools and a server worker. | Heavier, fewer libraries, more work than one day allows. |
 | 4 The agent's own shell (native skill scripts) | Zero work. | Not recorded, no limits, bypasses review and the PC owner's tool setting. |
@@ -275,7 +275,7 @@ sequenceDiagram
 
 - **Run folder:** a new empty folder under the connector's data folder holding
   `request.json` (`dmw-tool-io/1`: tool, parameters, input values or file paths, the
-  model endpoint if any), `inputs/`, the tool file and `dmw-tool-sdk.mjs`. The tool writes
+  inference endpoint if any), `inputs/`, the tool file and `dmw-tool-sdk.mjs`. The tool writes
   `out/result.json` and files under `out/`. Deleted after the outputs are stored.
 - **Node runtime:** the connector's own Node with the permission model on
   (`--permission`, read access to the run folder, write access to `out/` only; no child
@@ -284,15 +284,15 @@ sequenceDiagram
   declaration, and review is the boundary (verify when building; P-4's honest limit).
 - **Environment:** empty except `DMW_RUN_FOLDER` and, for `model_use = "embedding"`,
   `DMW_MODEL_ENDPOINT` and a per-run token. Keys never enter the tool process: the
-  loopback endpoint forwards to the step's model route (CN-6) and counts usage.
+  loopback endpoint forwards to the step's LLM route (CN-6) and counts usage.
 - **Limits:** wall time (process tree killed: `tool_timed_out`), heap, output size
   (`tool_output_too_large`), stderr capped and kept in the local log only.
 - **Result:** `turn_finished` holds per output either the inline value (small) or a
   `derived` manifest and digest (P-7); the runtime identity (runtime kind and version, SDK
-  version); usage of model calls; `memoized: true|false`; `provider_contact` as for agent
+  version); usage of inference calls; `memoized: true|false`; `provider_contact` as for agent
   turns (`none` for `model_use = "none"`).
 - **Memo:** the run digest is SHA-256 over the canonical JSON of tool `VersionRef`,
-  runtime identity, parameters, input digests and, for embedding tools, the model
+  runtime identity, parameters, input digests and, for embedding tools, the embedding model
   identity. A memo hit returns the recorded outputs without running. Built-in tools are
   memoised on the server by the same digest.
 
@@ -318,7 +318,7 @@ sequenceDiagram
   rerun with the same output proposes nothing new (equal blob).
 - **Derived data** (ADR-0018): stored on the host's PC as
   `<data folder>/derived/<digest>/` with `manifest.json`. The manifest names the tool
-  version, runtime identity, input digests and model identity. Its digest is the identity.
+  version, runtime identity, input digests and embedding model identity. Its digest is the identity.
   The bytes are a cache: a PC that lacks them rebuilds them from the manifest's inputs.
   Uploading derived data to a shared server store is later (Q-83).
 
@@ -507,7 +507,7 @@ flowchart LR
   graph, read-only, with a link to its Thread.
 - **Thread overlay:** in a Thread, each node shows its step progress (T-7 states) live;
   clicking opens the entry.
-- **Pure model:** `workflowGraph(workflow, resolved sub-workflows, expanded keys) →
+- **Pure graph model:** `workflowGraph(workflow, resolved sub-workflows, expanded keys) →
   {nodes, edges}` is plain TypeScript with tests; React Flow only renders. Editing in the
   graph comes later; the MVP edits through items and the agent (P-12).
 
@@ -521,7 +521,7 @@ ADR-0007 is accepted; these refine T-5 and CN-5 without changing stored formats.
 |---|---|---|
 | E-1 | Keep the agent session: `continue` while route, profile, skill set and bindings stay the same. The skill set is fixed per session (P-10), so per-step skills do not force new sessions. | T-5; T3: resume the provider's previous thread by default |
 | E-2 | Resume natively before rebuilding: the connector journals each session key's native session ID; after a restart it calls ACP `session/load` when the agent advertises `loadSession`, and only if that fails does the server request `fresh`. | T3 `provider-switching-and-context.md`: full summary into a new thread is the fallback |
-| E-3 | Send the delta, not the history: each agent session record keeps `seen_through_entry`; a continued or resumed turn carries only the entries after it, rendered deterministically (no model-written summary, so provenance stays factual). | T3: "delta first" |
+| E-3 | Send the delta, not the history: each agent session record keeps `seen_through_entry`; a continued or resumed turn carries only the entries after it, rendered deterministically (no LLM-written summary, so provenance stays factual). | T3: "delta first" |
 | E-4 | Stable prefix first: input blocks run from stable to changing (instructions, skill list, label list and guideline, then the subject), so provider prompt caching applies across documents. A prompt whose subject placeholder comes before a long stable one gets a validation warning. | provider prompt caching |
 | E-5 | Isolated steps reuse warm adapter processes from a small pool, never sessions. | CN-5 |
 | E-6 | Health checks never open sessions; probes run only on explicit request. | T3 `providers.md` |
@@ -566,7 +566,7 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
 `dmw-batch-plan/1` and `dmw-abox-batch/1` artifacts as `item` values. Plans retain
 exact document/segment references, context heads, scope digest, parameters, versions
 and digest. Assembly manifests retain final checked Thread output references and
-statement membership; incomplete vitae stay partial. Neither tool calls a model.
+statement membership; incomplete vitae stay partial. Neither tool calls an LLM.
 See W-14's instance-data extraction notes for defaults and adapter limits. Plan
 review/freezing, the unit executor and dependency-aware resume remain engine work.
 
@@ -580,7 +580,7 @@ The single Thread subject remains a navigation reference, not the membership of 
 
 **Corrected 2026-10-21, batching follow-up; schema proposal.** The tool step **Plan
 the batches** emits an `item` with artifact schema **`dmw-batch-plan/1`**. Its content
-records exact source/model/Workflow refs, scope digest, planner/estimator versions and
+records exact source/data model/Workflow refs, scope digest, planner/estimator versions and
 parameters; ordered units with stable local IDs, vita membership, original segment ranges,
 head refs and source-map recipe; size/complexity estimates, budgets and reasons; and
 predecessor-unit/output slots with the renderer and reserved context budget. A unit is
@@ -599,9 +599,9 @@ unit executor, dedicated plan review/freezing and dependency-aware resume are en
 follow-ups; P-13's current static sub-Workflow flattening alone does not implement them.
 
 Reuse the `artifact` item kind with schema **`dmw-abox-batch/1`**, provisionally: a
-manifest of run/plan/unit identity, exact source refs, model/Workflow versions and M3-4
+manifest of run/plan/unit identity, exact source refs, data model/Workflow versions and M3-4
 `instance_data` output refs (including producing step/turn and graph digest). Its
-`derived_from` names source and model versions. The authoritative ABox/evidence remains
+`derived_from` names source and data model versions. The authoritative ABox/evidence remains
 the immutable M3-4 output; the manifest neither copies that graph nor stores it as TBox.
 The runner proposes one manifest per unit, idempotently by run/plan/unit origin, for its
 own review; the extraction agent submits only `instance_data`. The ABox view resolves
@@ -609,7 +609,7 @@ the manifest's exact outputs. **Assemble the vita** produces another manifest of
 same schema: vita identity, required final part/unit output refs, completeness, assertion
 membership, explicit IRI mappings, assembly-tool version and projected graph digest. The vita's graph
 is the deterministic union/projection of those part outputs, with evidence preserved
-and blank nodes scoped by result; this adds no entity matching (Q-118) or paid model call.
+and blank nodes scoped by result; this adds no entity matching (Q-118) or paid LLM call.
 The assembly manifest is separately reviewable and stays partial while a part is missing.
 Keep original source anchors and head source maps through both manifests (W-14).
 Review accepts or returns that unit or vita; corrections make new versions and flag
@@ -631,7 +631,7 @@ format version; `dmw-workflow/2` and `dmw-step/2` stay the formats.
 
 | Field | On | Value | Rule |
 |---|---|---|---|
-| `types` | a Workflow; a step's `definition` | 1 to 20 distinct IRIs, or left out | each is a class of the project's model at the commit, outside DMW's namespace, whose `rdfs:subClassOf` chain in that model reaches `dmwp:Workflow` (a Workflow) or `dmwp:Step` or the step's own kind class (`dmwp:AgentStep` …), and no other step kind |
+| `types` | a Workflow; a step's `definition` | 1 to 20 distinct IRIs, or left out | each is a class of the project's data model at the commit, outside DMW's namespace, whose `rdfs:subClassOf` chain in that data model reaches `dmwp:Workflow` (a Workflow) or `dmwp:Step` or the step's own kind class (`dmwp:AgentStep` …), and no other step kind |
 | `derived_from` | a Workflow | a `ThreadEntryRef` (as before), `null`, or a list of 1 to 20 distinct exact refs, each a Workflow `VersionRef` or a `ThreadEntryRef` | a `VersionRef` names a Workflow version in the repository, not one of this item; a single Thread entry stays a string, so saved Workflows keep their bytes |
 
 - **Process graph:** each type is one more `rdf:type` of the item version. A Workflow
@@ -678,7 +678,7 @@ New error codes: `tool_not_reviewed` (422), `tool_runtime_unavailable` (422),
 
 1. Every item tool that runs is reachable from its project's `main` at the time it runs.
 2. A tool run's turn names the tool version, runtime identity, parameters, input digests
-   and, if it uses a model, the model identity (and usage, once API models exist).
+   and, if it uses an embedding model, the embedding model identity (and usage, once API LLMs exist).
 3. A tool process never sees an API key, a DMW token other than its per-run loopback
    token, or files outside its run folder by declaration.
 4. Equal run digests give equal recorded outputs (memo); derived data is identified by its
@@ -806,7 +806,7 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   setting yet).
 - **Requirements (CAP-5):** keys are checked against today's matching keys (`text`,
   `reasoning`, `tools`, `skills`, `image_input`, `context_tokens`) until the vocabulary is
-  configuration (W2-3). Tools with `model_use = "embedding"` run with a local model since
+  configuration (W2-3). Tools with `model_use = "embedding"` run with a local embedding model since
   2026-10-20 ([As built: local embedding tools](#as-built-local-embedding-tools-2026-10-20));
   over an API they are still refused with `tool_runtime_unavailable`.
 - **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`);
@@ -814,27 +814,27 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
 
 ### As built: local embedding tools (2026-10-20)
 
-Johannes (2026-10-20): a tool with `model_use = "embedding"` that runs the local model from
+Johannes (2026-10-20): a tool with `model_use = "embedding"` that runs the local embedding model from
 `model_folder()` needs no route, no key and no payment, so it may run
 ([vector-search.md V-4](vector-search.md#as-built-local-embedding-tools-and-few_shot_examples1-2026-10-20)).
 Built provisionally, awaiting acceptance of V-4.
 
-- **Header:** an embedding tool names its model in a `[model]` table: `location = "local"`,
-  `id`, `revision` (40 hex digits) and `dimension`. The model is part of the reviewed tool
-  version, so the PC owner's consent and the four-eyes review cover it. Changing the model
+- **Header:** an embedding tool names its embedding model in a `[model]` table: `location = "local"`,
+  `id`, `revision` (40 hex digits) and `dimension`. The embedding model is part of the reviewed tool
+  version, so the PC owner's consent and the four-eyes review cover it. Changing the embedding model
   is a new tool version.
-- **Server:** turn preparation copies the model into the run (`tool_turn_requested.run.model`)
+- **Server:** turn preparation copies the embedding model into the run (`tool_turn_requested.run.model`)
   and into the run digest, so runs with different checkpoints never share a memo entry.
   `location = "api"` is refused with `tool_runtime_unavailable` until API embeddings go
   through GTA (ADR-0020).
-- **Connector:** admission accepts `none` without a model and `embedding` with a local
-  one whose exact checkpoint is in the model folder (`models--<owner>--<name>/snapshots/
+- **Connector:** admission accepts `none` without an embedding model and `embedding` with a local
+  one whose exact checkpoint is in the embedding model folder (`models--<owner>--<name>/snapshots/
   <revision>`); anything else is refused (`protocol_message_invalid`, or `tool_runtime_unavailable`
   for `api`). `request.json` gains `model`; the SDKs read it with `model()` (Python and
   Node). The tool loads exactly that checkpoint from `model_folder()` and has no network.
-  The report's runtime identity carries the model, and `provider_contact` stays `none`.
-  The server fails a run reported with another model (`tool_failed`, `model_mismatch`) and
-  records the model in `tool_turn_finished.runtime.model`.
+  The report's runtime identity carries the embedding model, and `provider_contact` stays `none`.
+  The server fails a run reported with another embedding model (`tool_failed`, `model_mismatch`) and
+  records the embedding model in `tool_turn_finished.runtime.model`.
 - **Not built:** no loopback endpoint, no usage records for embeddings, no API embeddings.
 
 ### Bindings (2026-10-20)
