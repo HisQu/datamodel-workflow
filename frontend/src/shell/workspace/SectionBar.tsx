@@ -17,7 +17,8 @@ function isPlainClick(event: MouseEvent): boolean {
 /**
  * The one section bar (F22, WA-10). A click replaces the pane last worked in. Both open
  * sections are filled; the active pane's is brighter and, in split view, outlined; a small
- * "L" or "R" says which pane shows it.
+ * "L" or "R" says which pane shows it. A divider bounds each section, so a two-word name
+ * reads as one (F65).
  */
 export default function SectionBar({ owner }: { owner: WorkspaceOwner }) {
   const { t } = useTranslation();
@@ -26,7 +27,7 @@ export default function SectionBar({ owner }: { owner: WorkspaceOwner }) {
   const marks = sectionMarks(owner.mainPath, side, active);
 
   return (
-    <nav className="ml-auto mr-2 flex min-w-0 items-center overflow-x-auto" aria-label={t("shell.sectionsNavigation")}>
+    <nav className="flex min-w-0 items-center overflow-x-auto" aria-label={t("shell.sectionsNavigation")}>
       <div className="app-topbar-view-switch">
         {APP_SECTIONS.map((section) => {
           const mark = marks.get(section.id) ?? { left: false, right: false, active: false };
@@ -43,7 +44,7 @@ export default function SectionBar({ owner }: { owner: WorkspaceOwner }) {
               }}
               aria-current={mark.active ? "page" : undefined}
               className={classNames(
-                "app-topbar-nav-button app-topbar-view-button relative",
+                "app-topbar-nav-button app-topbar-view-button app-topbar-section relative",
                 (mark.left || mark.right) && "app-topbar-nav-button-open",
                 mark.active && "app-topbar-nav-button-active",
                 mark.active && splitOpen && "app-topbar-nav-button-active-pane",

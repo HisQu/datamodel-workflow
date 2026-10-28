@@ -69,7 +69,7 @@ export default function AccountMenu({ className }: { className?: string }) {
         </div>
       }
       renderTrigger={(trigger) => (
-        <button {...trigger} type="button" className={classNames("app-topbar-action rounded-full p-0.5 focus:outline-none focus:ring-2 focus:ring-white", glow && "app-connector-glow")}
+        <button {...trigger} type="button" className={classNames("app-topbar-avatar focus:outline-none focus:ring-2 focus:ring-white", glow && "app-connector-glow")}
           aria-label={t("shell.account.open", { name: account.displayName })} title={account.displayName}>
           <PersonAvatar userId={account.userId} name={account.displayName} />
         </button>

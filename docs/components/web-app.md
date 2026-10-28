@@ -37,7 +37,7 @@ three panes are [curation-ui.md CU-1](curation-ui.md#cu-1--one-page-three-panes-
 one owner, one top bar, and no second section bar in the side pane.*
 
 ```
-┌ top bar: sections · project · [split view] [swap] ───────────────────────────────┐
+┌ top bar: project ········ sections | [split view] [swap] ········ ? · avatar ────┐
 ├ sidebar ┬──────── main page (the route) ─────────┬┬──── side page (a route) ──────┤
 │         │ e.g. /reviews/<change set>?unit=…       ││ sections · own sidebar          │
 │         │                                         ││ e.g. /sources/<document>        │
@@ -363,7 +363,9 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   section has an outline and a brighter fill, and a small "L" or "R" sits in the corner of each
   filled section. When both panes show the same section, its button shows both letters. A click
   on a section replaces the pane last worked in; a click or keyboard focus in a pane makes it
-  active.
+  active. A divider in the bar's own colours bounds each section, and the sections sit with
+  the split controls in the middle of the bar (F65). The avatar is round, with no square
+  behind it (F66).
 - **Sections:** Documents, Threads, Workflows, Data model (F19). `/ontology…` redirects to
   `/data-model…`, keeping the rest of the path, the query and the fragment, as WA-7 did.
   Internal names stay `ontology`. Reviews, Memories and Data leave the bar once their jobs have
