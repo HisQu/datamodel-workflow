@@ -19,7 +19,6 @@ from dmw.data.knowledge.domain.release_report_budget import (
     Listed,
     ReportLimits,
     bounded,
-    report_size,
     without_texts,
 )
 from dmw.data.knowledge.domain.result_keys import ResultKeyText
@@ -161,7 +160,8 @@ class ReleaseChecks(KnowledgeModel):
     ) -> ReleaseChecks:
         """The report of these results within `limits` (`release_report_budget`): the
         skeleton counted first, then the texts fitted into what is left, then the whole
-        measured by `report_size`. A skeleton that cannot fit gives `too_large` instead."""
+        measured as its record store keeps it. A skeleton that cannot fit gives `too_large`
+        instead."""
         member_statuses = (member.status.check_status for member in members)
         status = overall_status(
             (
@@ -183,7 +183,7 @@ class ReleaseChecks(KnowledgeModel):
             )
 
         checks = len(shapes.results) + len(consistency.results)
-        skeleton = _report_size(assembled(without_texts(members, (shapes, consistency))))
+        skeleton = _report_size(assembled(without_texts(members, (shapes, consistency))), limits)
         if skeleton > limits.maximum_report_bytes:
             return cls.too_large(
                 content_version, members=len(members), checks=checks, needed=skeleton, limits=limits
@@ -191,7 +191,7 @@ class ReleaseChecks(KnowledgeModel):
         text_bytes = min(limits.maximum_text_bytes, limits.maximum_report_bytes - skeleton)
         for _ in range(_FITTING_ROUNDS):
             report = assembled(bounded(members, (shapes, consistency), text_bytes))
-            over = _report_size(report) - limits.maximum_report_bytes
+            over = _report_size(report, limits) - limits.maximum_report_bytes
             if over <= 0:
                 return report
             text_bytes -= over
@@ -232,7 +232,7 @@ class ReleaseChecks(KnowledgeModel):
             attribution_complete=False,
             shortened=False,
         )
-        needed = _report_size(skeleton)
+        needed = _report_size(skeleton, limits)
         if needed <= limits.maximum_report_bytes:
             return None
         return cls.too_large(
@@ -284,8 +284,8 @@ class ReleaseChecks(KnowledgeModel):
         )
 
 
-def _report_size(report: ReleaseChecks) -> int:
-    return report_size(report.model_dump(mode="json"))
+def _report_size(report: ReleaseChecks, limits: ReportLimits) -> int:
+    return limits.report_size(report.model_dump(mode="json"))
 
 
 def attribution_complete(shapes: CheckReport) -> bool:

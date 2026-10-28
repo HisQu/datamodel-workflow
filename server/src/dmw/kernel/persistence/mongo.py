@@ -6,6 +6,7 @@ import asyncio
 from contextlib import asynccontextmanager, contextmanager, suppress
 from typing import TYPE_CHECKING, Final, final
 
+import bson
 from pymongo import AsyncMongoClient, IndexModel, ReturnDocument, pool_shared
 from pymongo.errors import (
     BulkWriteError,
@@ -259,6 +260,11 @@ class MongoDocumentCollection:
         with self._driver_errors_translated("delete_many"):
             result = await self._collection.delete_many(query)
         return result.deleted_count
+
+    @staticmethod
+    def stored_size(document: Document) -> int:
+        """Its BSON encoding."""
+        return len(bson.encode(document))
 
     @contextmanager
     def _driver_errors_translated(self, operation: str) -> Iterator[None]:

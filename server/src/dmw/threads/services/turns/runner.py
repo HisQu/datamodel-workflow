@@ -19,6 +19,7 @@ from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition, 
 from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
@@ -52,7 +53,6 @@ from dmw.threads.protocol.turns import (
     AgentSetupKind,
     TurnKind,
 )
-from dmw.threads.services.thread_log.locks import KeyedLocks
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import claim_review_subject
 from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -103,7 +103,9 @@ class Runner:
 
     @property
     def locks(self) -> KeyedLocks:
-        """Held while a Thread's log is read and a decision about it is written."""
+        """Held while a Thread's log is read and a decision about it is written, so two tasks
+        in this process rarely race to decide. Correctness does not depend on it: the
+        conditional append makes a decision happen at most once, across processes too (T-7)."""
         return self._locks
 
     async def load(self, thread_id: ThreadId) -> LoadedThread:

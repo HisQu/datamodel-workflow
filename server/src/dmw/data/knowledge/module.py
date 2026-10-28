@@ -104,6 +104,7 @@ def build_knowledge_data(
                 maximum_text_bytes=knowledge.maximum_check_report_text_bytes,
                 maximum_report_bytes=knowledge.maximum_check_report_bytes,
                 maximum_checks_per_run=settings.checks.maximum_checks_per_run,
+                report_size=records.report_size,
             ),
         ),
         now=lambda: recorded_time(now()),

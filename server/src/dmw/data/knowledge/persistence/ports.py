@@ -214,3 +214,8 @@ class KnowledgeRecords(Protocol):
     async def ensure_ready(self) -> None:
         """Prepare storage (indexes) once; cheap after the first call."""
         ...
+
+    def report_size(self, report: dict[str, object]) -> int:
+        """The bytes a release's check report takes in its dataset version's record, as
+        `data.knowledge.maximum_check_report_bytes` counts them (`ReportLimits`). No I/O."""
+        ...

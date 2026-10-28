@@ -1,8 +1,7 @@
 """One asyncio lock per key, kept only while someone holds or waits for it.
 
-Within this process, it serialises the runner per Thread, so two tasks rarely race to
-decide. Correctness does not depend on it: the conditional append is what makes a
-decision happen at most once, across processes too (T-7).
+A lock is never dropped while it has a holder or a waiter, so two callers never hold one key
+at once; a key nobody uses takes no memory.
 """
 
 from __future__ import annotations
