@@ -2212,4 +2212,14 @@ and the R7/R8/R9 syntheses beside it.
 - **Passed on (28 Oct).** The 3.0.0 draft (`.local/vocab-review/v3/`, `run-checks.py` exit 0: 33 passes,
   0 failures, 5 warnings inherited from PROV-O and the datatype map), V1 to V13, VR-1 to VR-10, M-1 to
   M-5, F72 and F73 went to the orchestrator in one brief with F62 to F77. M-6 stays open.
+- **V14, publishing the vocabulary is DMW's own process (decided, 28 Oct).** The published vocabulary
+  (Turtle, HTML documentation, the release under w3id) is the output of DMW's process, not a page an
+  agent made by hand. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-published-vocabulary-is-the-output-of-dmws-own-process-v14)
+  **Proposal for how:** the DMW project's release is a Workflow, as releases are (his decision of 27 Oct
+  morning): it takes the project's vocabulary module at a version, runs the gate (reasoning,
+  consistency, SHACL, CQs), generates the HTML with pyLODE in a tool step, and publishes the release
+  files to `HisQu/hisqu.github.io` (today's PR #23 layout) through the GitHub connection; the run is
+  recorded like every run (V6). The expert's `docs/index.html` is only a preview.
+  **Open:** who may start that release run in the read-only DMW project (ADR-0037 D5 allows only the
+  installation to write it).
 

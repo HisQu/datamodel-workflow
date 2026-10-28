@@ -1172,3 +1172,9 @@ On "Daniel's namespaces (fco:, fcx:, rgo:) belong to Daniel, because he releases
 On "The web pin for standards, as described? I recommend yes." and "Your ORCID: is https://orcid.org/0009-0004-3579-1399 yours?":
 
 > Yes
+
+## The published vocabulary is the output of DMW's own process (V14)
+
+On "The vocabulary as a web page, the way it would be published: docs/index.html. The Turtle file is dmw-process.ttl. Once the orchestrator builds F73, you'll see it in the app, in the DMW project's Data model page.":
+
+> Not as 'a' webpage, it should be the output of the DMW process itself no?
