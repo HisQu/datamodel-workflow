@@ -380,6 +380,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         libraries=project_libraries,
         project_change_sets=project_change_sets,
         change_sets=change_sets,
+        reviews=reviews,
     )
     change_sets.admit_merges_with(process_ontology.require_mergeable)
     if events is not None:

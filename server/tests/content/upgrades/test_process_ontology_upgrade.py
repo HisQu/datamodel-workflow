@@ -21,12 +21,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.api.dmw_library import installation_standing
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState, needs_next_version
 from dmw.content.upgrades.process_ontology_1.upgrade import SYSTEM_CHANGE_TITLE
 from dmw.entry_point import build_application
 from dmw.kernel.errors import DmwError
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient, SeedingFailedError
 from dmw.seeding.loader_change_sets import merge_loader_change_set
 from tests.api.test_dmw_library import _wait_for
@@ -103,16 +105,23 @@ def _stored_by_a_release_2_server(client: TestClient) -> Iterator[None]:
         )
 
 
-def _run(client: TestClient, project_id: str, actor: str) -> ProjectPreflight:
+def _runs(client: TestClient, project_id: str, actor: str) -> dict[ProjectId, ProjectPreflight]:
+    """An installation run over the project, as the installation: the state of each project
+    it moved or found current or held; one it could not move is absent."""
     assert client.portal is not None
-    upgrade = _upgrade(client)
-
-    async def run() -> dict[ProjectId, ProjectPreflight]:
-        return await upgrade.upgrade_installation(
-            [ProjectId.parse(project_id)], actor=UserId.parse(actor), admission=_admit_every_pin
+    return client.portal.call(
+        partial(
+            _upgrade(client).upgrade_installation,
+            [ProjectId.parse(project_id)],
+            actor=UserId.parse(actor),
+            admission=_admit_every_pin,
+            standing=installation_standing,
         )
+    )
 
-    return client.portal.call(run)[ProjectId.parse(project_id)]
+
+def _run(client: TestClient, project_id: str, actor: str) -> ProjectPreflight:
+    return _runs(client, project_id, actor)[ProjectId.parse(project_id)]
 
 
 def _merged(api: DmwApiClient, project_id: str, title: str, edits: list[JsonValue]) -> str:
@@ -227,11 +236,107 @@ def test_a_release_2_project_moves_in_one_system_change(client: TestClient) -> N
     codec = item_file_codec()
     assert not any(needs_next_version(api.item_file(str(new)), codec) for new in changed)
 
+    # The review's merge admitted it, and holds the installation's decision.
+    system = next(change for change in merged if change.title == SYSTEM_CHANGE_TITLE)
+    assert [
+        (decision["kind"], decision["reviewer"])
+        for decision in _decisions(api, system.change_set_id)
+    ] == [("merge", user.id)]
+
     # A second run finds nothing to do.
     assert _run(client, project_id, user.id).state is UpgradeState.CURRENT
     again = api.change_sets(project_id, state="merged")
     assert [change.title for change in again].count(SYSTEM_CHANGE_TITLE) == 1
     assert _latest(api, project_id) == latest
+
+
+def _decisions(api: DmwApiClient, change_set_id: str) -> list[dict[str, JsonValue]]:
+    """The review decisions on the change set, newest first."""
+    review = api.json("GET", f"/content/change-sets/{change_set_id}/review")
+    assert isinstance(review, dict)
+    decisions = review["decisions"]
+    assert isinstance(decisions, list)
+    return [decision for decision in decisions if isinstance(decision, dict)]
+
+
+def _stored_as_it_is(
+    client: TestClient, api: DmwApiClient, project_id: str, actor: str, edits: list[JsonValue]
+) -> None:
+    """Items as a release 2 server stored them, whatever its checks found: merged by the
+    change-set primitive, which no review admits now."""
+    resources: ApplicationResources = client.app_state["application_resources"]
+    assert client.portal is not None
+    proposed = api.propose_change_set(project_id, "Fictional stored items", edits)
+    with _stored_by_a_release_2_server(client):
+        client.portal.call(
+            partial(
+                resources.content.change_sets.merge_change_set,
+                ChangeSetId.parse(proposed.change_set.change_set_id),
+                reviewed_head=GitObjectId.parse(proposed.head),
+                actor=UserId.parse(actor),
+                reason="Fictional stored items",
+            )
+        )
+
+
+INCONSISTENT_MODULE: Final = """@prefix ex: <https://example.invalid/letters#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+ex:Monk a owl:Class . ex:Monastery a owl:Class .
+ex:Monk owl:disjointWith ex:Monastery .
+ex:gerold a ex:Monk , ex:Monastery .
+"""
+_FAILING_QUESTION: Final[JsonValue] = {
+    "kind": "competency_question",
+    "question": "Is there a fictional abbey?",
+    "sparql": "ASK { <https://example.invalid/letters#Abbey> ?p ?o }",
+    "expected_result": {"kind": "boolean", "value": True},
+    "example_answer": "Yes: the abbey of the fictional letters.",
+    "tags": ["fictional"],
+}
+
+
+@pytest.mark.parametrize(
+    "blocker",
+    [
+        {"operation": "create", "content": _FAILING_QUESTION},
+        {
+            "operation": "create",
+            "content": {
+                "kind": "ontology_module",
+                "name": "Letters",
+                "turtle": INCONSISTENT_MODULE,
+            },
+        },
+    ],
+    ids=["unacknowledged-failing-check", "inconsistent-model"],
+)
+def test_a_system_change_its_review_refuses_stays_open_with_its_findings(
+    client: TestClient, blocker: JsonValue
+) -> None:
+    """The review's merge rules hold for the installation too: a check that fails needs a
+    curator's acknowledgement, and an inconsistent data model never merges. The system
+    change stays open for its curators, and the project waits for it."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project_id = _project(api, "Fictional project under review")
+    step: JsonValue = {"operation": "create", "item_id": STEP_ID, "content": content_of(STEP_FILE)}
+    _stored_as_it_is(client, api, project_id, user.id, [step, blocker])
+    before = _latest(api, project_id)
+
+    assert ProjectId.parse(project_id) not in _runs(client, project_id, user.id)
+
+    assert _latest(api, project_id) == before
+    system = [
+        change
+        for change in api.change_sets(project_id, state="open")
+        if change.title == SYSTEM_CHANGE_TITLE
+    ]
+    assert len(system) == 1
+    assert api.review(system[0].change_set_id).open_findings.failing_check_ids
+    assert _decisions(api, system[0].change_set_id) == []
+    assert client.portal is not None
+    with pytest.raises(DmwError, match="waiting for its move"):
+        client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
 
 
 CITATION_ID: Final = "019a1111-0000-7000-8000-000000000021"
@@ -548,6 +653,7 @@ def test_a_library_reached_through_another_holds_by_the_one_pinned(client: TestC
             [ProjectId.parse(p) for p in (library_b, library_a, project)],
             actor=UserId.parse(user.id),
             admission=_admit_every_pin,
+            standing=installation_standing,
         )
     )
     assert {result.state for result in results.values()} == {UpgradeState.CURRENT}

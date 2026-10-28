@@ -1,7 +1,11 @@
 """The move of every project to the DMW process ontology 1.0.0, through DMW's own versioning
 (V13, V15, V21): for each project, one system change by the installation, proposed and
-merged like any change set. The installation merging in a team's project decides who may
-merge, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
+merged like any change set, through the review's one merge (`ReviewService.merge`): the
+consistency refusal no acknowledgement overrides, the exact head and acknowledgements apply
+as to anyone, and a system change those refuse stays open with its findings, for its
+curators. Only the installation's standing to merge it, which module A's composition gives
+(`SystemMergeStanding`), is the installation's; it decides who may merge in a team's
+project, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
 `provisional-builds`).
 
 The order: the DMW library first, then the other libraries, then every other project, so a
@@ -66,12 +70,14 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.edit_planning import PinAdmission
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
+    from dmw.content.services.reviews.reviews import ReviewService
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.events import ChangeSetOutcomeRecorded
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -95,9 +101,23 @@ type AdmissionOf = Callable[[ProjectId], Awaitable[PinAdmission]]
 
 
 @dataclass(frozen=True, slots=True)
+class SystemMergeStanding:
+    """The installation's standing to merge its system change in one project, as module A's
+    composition gives it: what the review's merge takes from a curator (reviews.md R-2)."""
+
+    covered_items: frozenset[ItemLocation]
+    second_reviewer_required: bool
+
+
+type StandingOf = Callable[[ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding]]
+"""The installation's standing for a system change touching these items in one project."""
+
+
+@dataclass(frozen=True, slots=True)
 class _System:
     actor: UserId
     admission: AdmissionOf
+    standing: StandingOf
 
 
 @final
@@ -113,12 +133,13 @@ class ProcessOntologyUpgrade:
         "_preflights",
         "_project_change_sets",
         "_project_content",
+        "_reviews",
         "_running",
         "_system",
         "_system_changes",
     )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the services it composes, by keyword
         self,
         context: ContentContext,
         *,
@@ -126,12 +147,14 @@ class ProcessOntologyUpgrade:
         libraries: ProjectLibraryService,
         project_change_sets: ProjectChangeSetService,
         change_sets: ChangeSetService,
+        reviews: ReviewService,
     ) -> None:
         self._context = context
         self._project_content = project_content
         self._libraries = libraries
         self._project_change_sets = project_change_sets
         self._change_sets = change_sets
+        self._reviews = reviews
         self._system: _System | None = None
         self._running: set[ProjectId] = set()
         self._system_changes = 0
@@ -146,11 +169,17 @@ class ProcessOntologyUpgrade:
         return await self._preflight_at(await self._project_content.latest_version(project_id))
 
     async def upgrade_installation(
-        self, projects: Sequence[ProjectId], *, actor: UserId, admission: AdmissionOf
+        self,
+        projects: Sequence[ProjectId],
+        *,
+        actor: UserId,
+        admission: AdmissionOf,
+        standing: StandingOf,
     ) -> dict[ProjectId, ProjectPreflight]:
         """Move every project, libraries first; what each one's state is afterwards. A
-        project that fails is logged, and its content keeps it held until a later try."""
-        self._system = _System(actor=actor, admission=admission)
+        project that fails, or whose system change its review refuses, is logged, and its
+        content keeps it held until a later try."""
+        self._system = _System(actor=actor, admission=admission, standing=standing)
         changes_before = self._system_changes
         results: dict[ProjectId, ProjectPreflight] = {}
         waiting = await self._library_first(projects)
@@ -312,11 +341,17 @@ class ProcessOntologyUpgrade:
             client_key=f"{_CLIENT_KEY}:{found.version.commit}",
             admit_pins=admission,
         )
-        await self._change_sets.merge_change_set(
-            view.record.change_set_id,
+        change_set_id = view.record.change_set_id
+        touched = await self._project_change_sets.touched_items(change_set_id)
+        standing = await system.standing(project_id, touched)
+        await self._reviews.merge(
+            change_set_id,
             reviewed_head=view.diff.head,
-            actor=system.actor,
+            covered_items=standing.covered_items,
+            acknowledgement=None,
             reason=CHANGE_NOTE,
+            actor=system.actor,
+            second_reviewer_required=standing.second_reviewer_required,
         )
         self._system_changes += 1
         await self._move_open_change_sets(project_id, found, system.actor, admission)
@@ -480,8 +515,9 @@ def _held_error(held: ProjectPreflight, then: str) -> DmwError:
     if held.state is UpgradeState.UPGRADABLE:
         return DmwError(
             ErrorCode.DEFINITION_INVALID,
-            "This project is waiting for its move to the DMW process ontology 1.0.0, which "
-            "the server makes itself. Threads start in it again once it has moved.",
+            "This project is waiting for its move to the DMW process ontology 1.0.0, the "
+            f'change set "{SYSTEM_CHANGE_TITLE}". Threads start in it again once that has '
+            "merged.",
             details={"rule": _HOLD_RULE, "items": _shown(held.named_items)},
         )
     names = [
