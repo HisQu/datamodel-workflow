@@ -32,7 +32,7 @@
     owl:priorVersion <https://w3id.org/hisqu/dmw/process/2> ;
     dcterms:modified "2026-10-28"^^xsd:date ;
     skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ,
-        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1); dmwp:Role is the project data role of PROV qualified usage (V3); Step, StepUse, runs and ModelRoute keep their IRIs with clearer labels (V4)."@en ;
+        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1); dmwp:Role is the project data role of PROV qualified usage (V3); Step, StepUse and runs keep their IRIs with clearer labels (V4)."@en ;
     rdfs:label "DMW process vocabulary" ;
     rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
 
@@ -192,8 +192,8 @@ dmwp:Corpus a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "corpus"@en , "Korpus"@de ;
     rdfs:comment "A corpus version as a whole." .
 dmwp:ModelRoute a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "model execution route"@en , "Modell-Ausführungsweg"@de ;
-    rdfs:comment "The way a step reaches an agent or an API model when it runs: a route, not the model itself." .
+    rdfs:label "model"@en , "Modell"@de ;
+    rdfs:comment "An agent or API route a step runs with." .
 
 dmwp:Memory a owl:Class ;
     rdfs:subClassOf dmwp:Data ;
