@@ -66,6 +66,18 @@ The server's in-process host may run an item tool only when every guard holds:
    runs on the server (C-3 stands).
 2. **Reviewed and signed.** The exact version is reachable from project content's `main` and carries signed reviews,
    the same bar as auto-approval.
+   *Context (28 Oct, rule-context audit R1).* "The same bar as auto-approval" pointed to the
+   connector's 21 Oct condition, "signed reviews before automatic approval", given when he
+   said "Yes to all the recommendations / We move forward" to unblock a run
+   ([verbatim](../sources/johannes-intent-2026-10-21.md)). On the owner's own PC that condition is
+   replaced: approval follows the agent's permission mode, as in Claude Code and Codex (D38,
+   26 Oct; MA-B1 and "Just follow industry leading standards", 28 Oct;
+   [verbatim](../sources/johannes-intent-2026-10-26.md); connector.md TA-3, as the d38-approval
+   package rewrites it). His words of
+   25 Oct for the server stand: "make sure security is still guarded". Signed reviews (H-1
+   fix 4) are not built, so as written this guard keeps every server-run converter from
+   running. Open for Johannes: keep "signed", or read the guard as "reachable from `main`
+   with its reviews", with signing as later hardening and guards 3 and 4 as the trust boundary.
 3. **Opt-in per project, off by default.** A server administrator enables server-run converters per project and per
    tool; the grant names the tool and is recorded with who granted it.
 4. **Trusted accounts only.** Only accounts an administrator approved for tooling may set up a source connection that
