@@ -118,6 +118,7 @@
       "noPage": "{{pc}} has its own page turned off. Run this in a terminal on it:",
       "offline": "{{pc}} went offline. Start the DMW Connector there.",
       "opened": "Opened on {{pc}}.",
+      "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds. Or run this in a terminal on it:",
       "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here. Until then, run this in a terminal on it:"
     },
     "asking": "Asking {{pc}}…"

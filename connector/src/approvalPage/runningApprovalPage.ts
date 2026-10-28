@@ -78,12 +78,19 @@ export async function startApprovalPage(
       if (settings.page.open_browser === "on_request" && unprompted.tryNow()) open(link);
     },
     openSignedIn(section) {
+      const printLink = () => {
+        const link = `${page.signInLink()}&section=${section}`;
+        say(`Sign-in link for this PC's agents and approvals (one use, 10 minutes): ${link}`);
+        return link;
+      };
+      // `never` means no browser opens, asked or not; with nothing to open, nothing waits.
+      if (settings.page.open_browser === "never") {
+        printLink();
+        return "browser_never";
+      }
       if (!requested.tryNow()) return "too_soon";
-      const link = `${page.signInLink()}&section=${section}`;
-      // `never` means no browser opens, asked or not.
-      if (settings.page.open_browser !== "never" && open(link)) return "opened";
-      say(`Sign-in link for this PC's agents and approvals (one use, 10 minutes): ${link}`);
-      return settings.page.open_browser === "never" ? "browser_never" : "no_display";
+      // Printed first, so a browser that fails to start leaves the link in the window.
+      return open(printLink()) ? "opened" : "no_display";
     },
     async stop() {
       removePageAddress(serverDirectory);

@@ -118,6 +118,7 @@
       "noPage": "Auf {{pc}} ist die eigene Seite ausgeschaltet. Führen Sie dies in einem Terminal darauf aus:",
       "offline": "{{pc}} ist offline gegangen. Starten Sie dort den DMW Connector.",
       "opened": "Auf {{pc}} geöffnet.",
+      "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal. Oder führen Sie dies in einem Terminal darauf aus:",
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen. Bis dahin führen Sie dies in einem Terminal darauf aus:"
     },
     "asking": "Frage {{pc}} …"

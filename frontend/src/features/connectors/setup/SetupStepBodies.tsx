@@ -41,7 +41,7 @@ export function ServerAddressStep({ isAdministrator }: { isAdministrator: boolea
 }
 
 /** Steps 2 and 3 together: the server cannot see an installation, only a pairing (F78: get it, open it, enter its code). */
-export function PairStep() {
+export function PairStep({ waiting }: { waiting: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-4">
@@ -56,7 +56,7 @@ export function PairStep() {
         <p className="app-help-text text-xs">{t("connectors.setup.orCommand")}</p>
         <PairCommand />
       </section>
-      <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
+      {waiting ? <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p> : null}
     </div>
   );
 }

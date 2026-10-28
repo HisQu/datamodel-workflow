@@ -93,7 +93,7 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
           <h2 className="app-title text-base font-semibold">{t(`connectors.setup.steps.${shown}`)}</h2>
           {shown === "welcome" ? <WelcomeStep busy={busy} onStart={start} onNotNow={putAway} /> : null}
           {shown === "server_address" ? <ServerAddressStep isAdministrator={isAdministrator} /> : null}
-          {shown === "pair" ? <PairStep /> : null}
+          {shown === "pair" ? <PairStep waiting={view.progress.phase === "needs_pairing"} /> : null}
           {shown === "start" ? <StartStep connectors={view.connectors} /> : null}
           {shown === "agents" ? <AgentsStep connectors={view.connectors} onChecked={onChanged} /> : null}
           {shown === "done" ? <DoneStep /> : null}

@@ -259,10 +259,11 @@ describe("opening the owner's browser (open_browser)", () => {
 
 describe("opening the page when the person asks for it (tray, web app through the server: F85)", () => {
   it.each([
-    ["on_request", true, "opened", 1],
-    ["on_request", false, "no_display", 0],
-    ["never", true, "browser_never", 0],
-  ] as const)("with %s and a browser that can open: %s, it answers %s; a link that did not open is printed", async (openBrowser, canOpen, outcome, opened) => {
+    ["on_request", true, "opened", 1, "too_soon"],
+    ["on_request", false, "no_display", 0, "too_soon"],
+    // Nothing opens with `never`, so asking again soon gets the same truthful answer.
+    ["never", true, "browser_never", 0, "browser_never"],
+  ] as const)("with %s and a browser that can open: %s, it answers %s, and the link is printed", async (openBrowser, canOpen, outcome, opened, again) => {
     const folder = temporaryDirectory("approval-page-asked");
     const lines: string[] = [];
     const openedLinks: string[] = [];
@@ -275,8 +276,8 @@ describe("opening the page when the person asks for it (tray, web app through th
       expect(running.openSignedIn("agents")).toBe(outcome);
       expect(openedLinks).toHaveLength(opened);
       const signInLink = /#unlock=[A-Za-z0-9_-]{43}&section=agents$/;
-      expect([...openedLinks, ...lines].some((line) => signInLink.test(line))).toBe(true);
-      expect(running.openSignedIn("agents")).toBe("too_soon");
+      expect(lines.some((line) => signInLink.test(line))).toBe(true);
+      expect(running.openSignedIn("agents")).toBe(again);
     } finally {
       await running.stop();
     }

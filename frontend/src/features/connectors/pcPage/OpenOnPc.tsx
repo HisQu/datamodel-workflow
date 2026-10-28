@@ -13,7 +13,7 @@ type Answer = ConnectorPageOutcome | "offline";
 /** What each answer tells the person; the ones that opened nothing show the command too. */
 const ANSWER_TEXT: Readonly<Record<Answer, { key: string; withCommand: boolean }>> = {
   opened: { key: "opened", withCommand: false },
-  too_soon: { key: "opened", withCommand: false },
+  too_soon: { key: "tooSoon", withCommand: true },
   browser_never: { key: "noBrowser", withCommand: true },
   no_display: { key: "noBrowser", withCommand: true },
   no_page: { key: "noPage", withCommand: true },
