@@ -73,9 +73,12 @@ Not owned: who curates what (module A, Q-29), how checks run (module D), the Thr
 ### R-2 · Merge needs every touched item's curator
 
 A change set merges only if, at `reviewed_head`, every touched item is covered by an
-approval of one of its curators. The merging curator's own coverage counts: merging is
-their approval. Formally: the union of `covered_items` of `approve` decisions on
-`reviewed_head`, plus the merger's covered items, contains every touched item. Otherwise
+approval of one of its curators. Every touched item needs curator coverage at the current
+head. An author's own coverage counts only when the project's
+[ADR-0028](../adr/0028-who-may-merge-their-own-change.md) policy permits it for that item's
+computed change class. The merger's approval is evaluated by the same rule. Formally: the
+union of `covered_items` of `approve` decisions on `reviewed_head`, plus the merger's covered
+items where that policy lets them count, contains every touched item. Otherwise
 `review_approvals_missing` (409) lists the uncovered items, and nothing is written.
 
 With per-item curators (Q-29), a change set touching two Workflows with different curators
@@ -86,19 +89,16 @@ Q-22).
 Coverage is fixed at decision time. If an assignment is removed later, earlier approvals
 still count; the decision names who approved and what they covered then (Q-67).
 
-**Four eyes on executable items (security review H-1, 2026-10-20).** A tool runs on the
-PC of whoever hosts a Thread, so in a shared project its author must not be its only
-reviewer. Where the project's merge rule for executable changes applies
-([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)), an
-approval or merge by one of the change set's authors (who opened it or committed to it)
-does not cover its executable items; another curator of that kind must approve them on the head.
-The author may still merge once that approval exists. `"when_shared"` (default) applies
-it when the project has more than one member, so a project of one still merges its own
-tools; `"always"` and `"never"` do what they say. `creator_curates` is unchanged for every
-other kind. `review_approvals_missing` then also lists `second_reviewer_items`. Skills with any bundled file other than Markdown (`.md` or `.markdown`, case-insensitive)
-also count as executable. Both sides of the reviewed diff are checked, including deleted
-skills. Text-only skills retain ordinary review coverage. Bundled tools are also reviewed
-as tools themselves.
+**Executable items (security review H-1, 2026-10-20; ADR-0028).** A tool runs on the PC
+of whoever hosts a Thread, so in a shared project its author must not be its only
+reviewer. Executable changes use the executable row of the same project policy.
+Classification uses both sides of the diff (ADR-0028 D2), including deleted skills.
+`creator_curates` assigns curators; it grants no separate self-merge exception. Skills
+with non-Markdown bundled files (anything but `.md` or `.markdown`, case-insensitive)
+remain executable; text-only skills are `process` changes. Bundled tools are also reviewed
+as tools themselves. Where the policy refuses an author's own coverage,
+`review_approvals_missing` also lists `second_reviewer_items`
+([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
 
 ### R-3 · Inconsistency blocks a merge; other open findings need an acknowledgement (Q-40)
 

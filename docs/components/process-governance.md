@@ -420,9 +420,8 @@ Proposal:
 
 **Roles.** Curators per item kind (module A, Q-29) and per module: a library has its own
 curators, a project its own. Four eyes for executable items (R-2) holds in libraries and
-on library bumps. A change that only touches a tool's header text (description, name,
-lifecycle) while its code body is unchanged could skip the second reviewer; proposal for
-later.
+on library bumps. Header-only changes use ADR-0028's classifier; no independent exemption
+is defined here.
 
 **Curation rules like CODEOWNERS.** GitHub's model
 (<https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners>):
