@@ -60,6 +60,7 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import Iri as SyntaxIri
 from dmw.content.reviews.marks import MarkVerdict
 from dmw.content.reviews.model import ReviewDecisionKind
+from dmw.content.search.attached import AttachedKind, AttachedState
 from dmw.kernel.rdf import Iri
 from dmw.threads.domain.lifecycles import StepProgressState
 
@@ -76,9 +77,17 @@ _IS_DEFINED_BY: Final = "http://www.w3.org/2000/01/rdf-schema#isDefinedBy"
 
 _FORMAT_ROOTS: Final = (*PROCESS_CONTENT_TYPES, ProjectBindings)
 """The process item formats, and the bindings artifact's own (PG-5)."""
-_RUNTIME_CONCEPTS: Final = (CapabilityKey, StepProgressState, ReviewDecisionKind, MarkVerdict)
+_RUNTIME_CONCEPTS: Final = (
+    CapabilityKey,
+    StepProgressState,
+    ReviewDecisionKind,
+    MarkVerdict,
+    AttachedKind,
+    AttachedState,
+)
 """Process concepts outside the item formats: what a step requires of a model, a step's
-status in a Thread, and the outcomes of a review."""
+status in a Thread, the outcomes of a review, and the data attached to documents that the
+search filters by (F88)."""
 
 _CODE_ROOTS: Final = ("server/src/dmw", "frontend/src")
 _CODE_SUFFIXES: Final = frozenset({".py", ".ts", ".tsx"})
@@ -121,6 +130,10 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
     _name(ValueKind): _projection({kind: Iri(stored_type(kind).base.value) for kind in ValueKind}),
+    _name(AttachedKind): _projection({kind: kind.iri for kind in AttachedKind}),
+    _name(AttachedState): _projection(
+        {state: state.iri for state in AttachedState}, "AttachmentState"
+    ),
 }
 """A stored value kind is a short name of a base type (`stored_type`), so its term is the
 base type's."""

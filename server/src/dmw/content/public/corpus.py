@@ -35,6 +35,7 @@ from dmw.content.domain.corpus_imports import (
     SourceVersionChange,
 )
 from dmw.content.domain.documents import (
+    AttachedListing,
     CorpusDocument,
     CorpusSearchHit,
     CorpusSearchResult,
@@ -50,11 +51,29 @@ from dmw.content.domain.segmentation import (
     SegmentSource,
     SplitRule,
 )
-from dmw.content.search.ports import SearchEngineDescription, SearchFeature
+from dmw.content.search.attached import (
+    AttachedChoices,
+    AttachedData,
+    AttachedFilter,
+    AttachedKind,
+    AttachedState,
+    AttachedWith,
+    DocumentAttachments,
+    LabelRef,
+    NothingAttached,
+)
+from dmw.content.search.ports import EntryOrder, SearchEngineDescription, SearchFeature
 
 __all__ = [
     "CORPUS_CURATION_KIND",
     "SEGMENTATION_FORMAT",
+    "AttachedChoices",
+    "AttachedData",
+    "AttachedFilter",
+    "AttachedKind",
+    "AttachedListing",
+    "AttachedState",
+    "AttachedWith",
     "ChangeCounts",
     "CorpusDocument",
     "CorpusImportProvenance",
@@ -63,17 +82,21 @@ __all__ = [
     "CorpusScope",
     "CorpusSearchHit",
     "CorpusSearchResult",
+    "DocumentAttachments",
     "DocumentListing",
     "DocumentListingEntry",
     "DocumentVersion",
     "DocumentsScope",
+    "EntryOrder",
     "ExceptScope",
     "ImportMode",
     "ImportedSourceFile",
     "InputSegment",
     "IntersectionScope",
     "ItemsScope",
+    "LabelRef",
     "MetadataScope",
+    "NothingAttached",
     "ResolvedScope",
     "ScopeUnit",
     "SearchEngineDescription",

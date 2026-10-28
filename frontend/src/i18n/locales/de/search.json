@@ -1,4 +1,20 @@
 {
+  "attached": {
+    "acceptedOnly": "Nur angenommene Daten",
+    "anyKind": "Beliebig",
+    "chosen": "Gewählte Labels und Begriffe",
+    "clear": "Filter zurücksetzen",
+    "facets": "Labels und Begriffe",
+    "facetsPlaceholder": "Label oder Begriff finden",
+    "filters": "Filter",
+    "inState": "{{kind}}, {{state}}",
+    "kind": "Angehängte Daten",
+    "label": "Label",
+    "noFacets": "Kein Label und kein Begriff mit diesem Namen.",
+    "nothing": "Nichts angehängt",
+    "remove": "{{name}} entfernen",
+    "term": "Begriff"
+  },
   "corpora": {
     "all": "Alle Korpora werden durchsucht. Entfernen Sie einen Haken, um ein Korpus auszulassen.",
     "field": "Dokumente durchsuchen",

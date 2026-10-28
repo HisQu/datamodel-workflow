@@ -17,6 +17,7 @@ from dmw.content.public.corpus import (
     ImportMode,
     SourceVersionChange,
 )
+from dmw.content.search.ports import EntryOrder
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
 from dmw.content.search.sqlite_files import CorpusIndexFiles
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.domain.documents import DocumentListing
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.refs import CollectionVersionRef
@@ -65,9 +67,17 @@ class UnwritableEntrySummaries:
         query: str,
         offset: int,
         limit: int,
+        restriction: DocumentRestriction | None = None,
+        order: EntryOrder = EntryOrder.CREATION,
     ) -> DocumentListing:
         return self._entries.search_entries(
-            corpus_version, documents, query=query, offset=offset, limit=limit
+            corpus_version,
+            documents,
+            query=query,
+            offset=offset,
+            limit=limit,
+            restriction=restriction,
+            order=order,
         )
 
 

@@ -33,10 +33,16 @@ from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
-from dmw.content.services.context import NO_REQUIRED_LIBRARIES, PACKAGED_CORES, ContentContext
+from dmw.content.services.context import (
+    NO_RECORDED_RESULTS,
+    NO_REQUIRED_LIBRARIES,
+    PACKAGED_CORES,
+    ContentContext,
+)
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.corpus.corpus_search import CorpusSearchService
+from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
@@ -83,7 +89,12 @@ if TYPE_CHECKING:
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
-    from dmw.content.services.context import ModelCores, ProjectCurators, RequiredLibraries
+    from dmw.content.services.context import (
+        ModelCores,
+        ProjectCurators,
+        RecordedResults,
+        RequiredLibraries,
+    )
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
@@ -128,6 +139,8 @@ class ContentModule:
     """A new project's first content: the libraries it pins and their starters (F16)."""
     item_usage: ItemUsageService
     document_annotations: DocumentAnnotationSets
+    document_attachments: DocumentAttachmentsService
+    """What is attached to documents, for the search's and the lists' filters (F88)."""
     ontology: OntologyService
     examples: ExampleEligibility
     """Which accepted examples still count at a version (vector-search.md V-7)."""
@@ -184,6 +197,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     events: EventBus | None = None,
     upstream_credentials: UpstreamCredentials | None = None,
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
+    recorded_results: RecordedResults = NO_RECORDED_RESULTS,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and the configured search,
     checking change sets with `check_engine` (module D's) and definitions against
@@ -191,7 +205,8 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
     `project_curators` (module A's) the curators it names; `upstream_credentials` (A's
     external connections) lets mirrors fetch private repositories, and `required_libraries`
-    (A's) names the DMW library no project may unpin. Does no I/O."""
+    (A's) names the DMW library no project may unpin; `recorded_results` (D's) what
+    knowledge data recorded on documents. Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -214,6 +229,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         events=events,
         upstream_credentials=upstream_credentials,
         required_libraries=required_libraries,
+        recorded_results=recorded_results,
     )
 
 
@@ -263,6 +279,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     events: EventBus | None = None,
     upstream_credentials: UpstreamCredentials | None = None,
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
+    recorded_results: RecordedResults = NO_RECORDED_RESULTS,
     model_cores: ModelCores = PACKAGED_CORES,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
@@ -322,6 +339,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         now=now,
         events=events,
         required_libraries=required_libraries,
+        recorded_results=recorded_results,
         model_cores=model_cores,
     )
     change_sets = ChangeSetService(context)
@@ -372,6 +390,10 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         upstream_credentials=upstream_credentials,
     )
     corpora = CorpusService(context)
+    document_annotations = DocumentAnnotationSets(context, project_content)
+    document_attachments = DocumentAttachmentsService(
+        context, annotation_sets=document_annotations, process_items=process_items, corpora=corpora
+    )
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
@@ -392,7 +414,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         review_history=ReviewHistoryService(context, project_change_sets),
         version_labels=version_labels,
         corpora=corpora,
-        corpus_search=CorpusSearchService(context),
+        corpus_search=CorpusSearchService(context, document_attachments),
         seed_sources=seed_sources,
         source_scopes=SourceScopeService(context),
         collection_versions=CollectionVersionService(context, project_libraries),
@@ -410,7 +432,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_libraries=project_libraries,
         project_starts=ProjectStartService(context, project_content, project_libraries),
         item_usage=ItemUsageService(context, project_content, process_items),
-        document_annotations=DocumentAnnotationSets(context, project_content),
+        document_annotations=document_annotations,
+        document_attachments=document_attachments,
         ontology=ontology,
         examples=ExampleEligibility(context, ontology, version_labels),
         instance_data=InstanceDataService(context, ontology),

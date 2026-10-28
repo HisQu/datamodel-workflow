@@ -6,12 +6,15 @@ live in the corpus's file (`sqlite_files.py`) in both search modes.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.documents import DocumentListing, DocumentListingEntry
+from dmw.content.search.ports import EntryOrder
 from dmw.content.search.sqlite_files import (
     prepare_tables,
     read_transaction,
+    restriction_condition,
     table_names,
     write_transaction,
 )
@@ -22,6 +25,7 @@ if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Callable, Sequence
 
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument
     from dmw.content.search.sqlite_files import CorpusIndexFiles
     from dmw.kernel.refs import CollectionVersionRef
@@ -68,7 +72,7 @@ class SqliteEntryIndex:
                             (str(superseded),),
                         )
 
-    def search_entries(
+    def search_entries(  # noqa: PLR0913 - one version, its reader and the page's terms
         self,
         corpus_version: CollectionVersionRef,
         documents: Callable[[], Sequence[IndexedDocument]],
@@ -76,11 +80,24 @@ class SqliteEntryIndex:
         query: str,
         offset: int,
         limit: int,
+        restriction: DocumentRestriction | None = None,
+        order: EntryOrder = EntryOrder.CREATION,
     ) -> DocumentListing:
+        page = _Page(query=query, restriction=restriction, order=order, offset=offset, limit=limit)
         with self._files.open(corpus_version.collection_id, _prepare_schema) as connection:
-            return _search_entries(
-                connection, corpus_version, documents, query=query, offset=offset, limit=limit
-            )
+            return _search_entries(connection, corpus_version, documents, page)
+
+
+@dataclass(frozen=True, slots=True)
+class _Page:
+    query: str
+    restriction: DocumentRestriction | None
+    order: EntryOrder
+    offset: int
+    limit: int
+
+
+_ORDER_BY: Final = {EntryOrder.CREATION: "s.item_id", EntryOrder.KEY: "s.key_folded, s.item_id"}
 
 
 def _prepare_schema(connection: sqlite3.Connection) -> None:
@@ -105,14 +122,11 @@ def _entry_versions_have_keys(connection: sqlite3.Connection) -> bool:
     return "document_key" in columns
 
 
-def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded query
+def _search_entries(
     connection: sqlite3.Connection,
     version: CollectionVersionRef,
     documents: Callable[[], Sequence[IndexedDocument]],
-    *,
-    query: str,
-    offset: int,
-    limit: int,
+    page: _Page,
 ) -> DocumentListing:
     """Check the version's entries and list them in one snapshot.
 
@@ -123,22 +137,17 @@ def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded qu
     commit = str(version.commit)
     with read_transaction(connection):
         if _entries_are_indexed(connection, commit):
-            return _list_entries(connection, version, query=query, offset=offset, limit=limit)
+            return _list_entries(connection, version, page)
     with write_transaction(connection):
         _index_entries(connection, commit, documents)
-        return _list_entries(connection, version, query=query, offset=offset, limit=limit)
+        return _list_entries(connection, version, page)
 
 
 def _list_entries(
-    connection: sqlite3.Connection,
-    version: CollectionVersionRef,
-    *,
-    query: str,
-    offset: int,
-    limit: int,
+    connection: sqlite3.Connection, version: CollectionVersionRef, page: _Page
 ) -> DocumentListing:
     commit = str(version.commit)
-    literal = query.strip()
+    literal = page.query.strip()
     needle = literal.casefold()
     exact = connection.execute(
         "SELECT 1 FROM version_entries WHERE commit_id = ? AND document_key = ? LIMIT 1",
@@ -152,6 +161,9 @@ def _list_entries(
     elif needle:
         condition += " AND (instr(s.key_folded, ?) > 0 OR instr(s.title_folded, ?) > 0)"
         parameters += (needle, needle)
+    restricted, restriction_parameters = restriction_condition("s.item_id", page.restriction)
+    condition += restricted
+    parameters += restriction_parameters
     selection = (
         " FROM version_entries v JOIN entry_summaries s ON s.blob = v.blob WHERE " + condition
     )
@@ -159,8 +171,8 @@ def _list_entries(
     rows = connection.execute(
         "SELECT s.item_id, s.blob, s.document_key"
         + selection
-        + " ORDER BY s.item_id LIMIT ? OFFSET ?",
-        (*parameters, limit, offset),
+        + f" ORDER BY {_ORDER_BY[page.order]} LIMIT ? OFFSET ?",
+        (*parameters, page.limit, page.offset),
     ).fetchall()
     return DocumentListing(
         version,

@@ -22,7 +22,7 @@ vi.mock("../../../api/content/corporaApi", () => ({
 }));
 vi.mock("../../../api/content/sourcesApi", () => ({
   listSourceDocuments: vi.fn(({ corpusVersion }: { corpusVersion: { collectionId: string; commit: string } }) => Promise.resolve({
-    corpusVersion, totalDocumentCount: 1, documents: [{ ref: { documentId: `${corpusVersion.collectionId}-1`, version: "d1" }, key: `${corpusVersion.collectionId} 1` }],
+    corpusVersion, totalDocumentCount: 1, documents: [{ ref: { documentId: `${corpusVersion.collectionId}-1`, version: "d1" }, key: `${corpusVersion.collectionId} 1`, attached: corpusVersion.collectionId === "letters" ? [ANNOTATED] : [] }],
   })),
   pickRandomDocument: vi.fn(),
 }));
@@ -46,6 +46,7 @@ async function render(start = "/documents") {
   await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: [start] }, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar), createElement(PathProbe)))); await Promise.resolve(); });
   await act(async () => { await Promise.resolve(); });
 }
+const ANNOTATED = { kind: "https://w3id.org/hisqu/dmw/process#Annotation", state: "https://w3id.org/hisqu/dmw/process#Accepted" };
 const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
 
 beforeEach(() => {
@@ -101,6 +102,9 @@ describe("Documents sidebar with several corpora", () => {
     const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
     await act(async () => { random?.click(); await Promise.resolve(); });
     expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
+    // F88 (Sol S3): Random draws from the documents the list keeps, the population its count is of.
+    const listedWith = vi.mocked(sourcesApi.listSourceDocuments).mock.calls.find(([query]) => query.corpusVersion.collectionId === "plays")?.[0].attached;
+    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[2]).toEqual(listedWith);
   });
 
   // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.
@@ -124,9 +128,26 @@ describe("Documents sidebar with several corpora", () => {
     expect(vi.mocked(corporaApi.listCorpora).mock.calls.length).toBe(before + 1);
   });
 
+  // Spec: F88: each listed document shows its most developed form, as the server names it; the
+  // lists ask the server with the search's filter and the chosen order, and never narrow a page themselves (W-02).
+  it("shows each document's most developed form and lists in the chosen order", async () => {
+    await render();
+    const letters = [...host.querySelectorAll("li")].find((item) => item.textContent.includes("letters 1"));
+    expect(letters?.textContent).toContain("Annotation");
+    expect([...host.querySelectorAll("li")].find((item) => item.textContent.includes("plays 1"))?.textContent).toBe("plays 1");
+    expect(vi.mocked(sourcesApi.listSourceDocuments).mock.calls.every(([query]) => query.order === "creation" && query.attached?.kind === "with" && query.attached.kinds.length === 0)).toBe(true);
+
+    const order = host.querySelector<HTMLSelectElement>("select");
+    await act(async () => {
+      if (order !== null) { order.value = "key"; order.dispatchEvent(new Event("change", { bubbles: true })); }
+      await Promise.resolve();
+    });
+    expect(vi.mocked(sourcesApi.listSourceDocuments).mock.calls.filter(([query]) => query.order === "key").map(([query]) => query.corpusVersion.collectionId).sort()).toEqual(["letters", "plays"]);
+  });
+
   // Spec: F20, F31: the one search sits in the Documents sidebar, over the corpora switched on, and a hit opens its document.
   it("searches the shown corpora from the sidebar and opens a hit", async () => {
-    const hit = { corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null, documentKey: "letters 1", snippet: "a [charter]" };
+    const hit = { corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null, documentKey: "letters 1", snippet: "a [charter]", attached: [] };
     vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [hit] });
     window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["plays"]));
     await render();

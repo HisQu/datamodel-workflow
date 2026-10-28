@@ -16,7 +16,7 @@ from dmw.content.services.versions.label_indexes import VersionLabelIndexes
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
     from datetime import datetime
 
     from dmw.content.conflicts.model import ConflictRules
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.content.search.attached import AttachedData
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
     from dmw.content.services.process.model_closure import ModelClosure
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
@@ -72,6 +73,24 @@ class _NoRequiredLibraries:
 
 
 NO_REQUIRED_LIBRARIES: Final[RequiredLibraries] = _NoRequiredLibraries()
+
+
+class RecordedResults(Protocol):
+    """What knowledge data (module D) recorded on a project's documents, injected so B
+    imports nothing of D: its annotation results and extracted statements, accepted or
+    proposed, for the attached-data filters (`search/attached.py`; F88)."""
+
+    async def attached_to_documents(self, project_id: ProjectId) -> Sequence[AttachedData]: ...
+
+
+class _NoRecordedResults:
+    """For compositions without module D, such as tests of module B alone."""
+
+    async def attached_to_documents(self, project_id: ProjectId) -> Sequence[AttachedData]:  # noqa: ARG002 - none recorded
+        return ()
+
+
+NO_RECORDED_RESULTS: Final[RecordedResults] = _NoRecordedResults()
 
 
 class ModelCores(Protocol):
@@ -130,6 +149,7 @@ class ContentContext:
     events: EventBus | None = None
     """Where module B tells others what it recorded (ADR-0026-D4); none in some tests."""
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES
+    recorded_results: RecordedResults = NO_RECORDED_RESULTS
     model_cores: ModelCores = PACKAGED_CORES
 
     async def collection(

@@ -3,10 +3,12 @@ import {
   type CollectionVersionRef,
   type DocumentVersionRef,
 } from "../../shared/references/contentReferences";
+import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 import { readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
 import { listLeafSegments, type DocumentSegment } from "./documentSegments";
+import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
 
 /**
  * Source documents of a project's corpora (FR-CORPUS-1 to 4), read by `ID @ version`.
@@ -19,6 +21,8 @@ export interface SourceDocumentSummary {
   readonly ref: DocumentVersionRef;
   /** The document's name from the import, such as `3/57`. */
   readonly key: string;
+  /** What is attached to it, the most developed form first (F88). */
+  readonly attached: readonly AttachedForm[];
 }
 
 export interface SourceDocumentListPage {
@@ -46,18 +50,30 @@ export interface SegmentVersion {
 export interface DocumentListQuery {
   readonly corpusVersion: CollectionVersionRef;
   readonly query?: string;
+  /** Only the documents the filter keeps (F88); every document without one. */
+  readonly attached?: AttachedFilter;
+  readonly order?: DocumentOrder;
   readonly offset: number;
   readonly limit: number;
 }
 
-/** One page of a corpus version's documents, in creation order. */
+/** `creation`: the order the corpus received them; `key`: by their keys. */
+export type DocumentOrder = ApiSchema<"EntryOrder">;
+
+/** One page of a corpus version's documents, each with what is attached to it. */
 export function listSourceDocuments(query: DocumentListQuery, signal?: AbortSignal): Promise<SourceDocumentListPage> {
   const { corpusVersion, offset, limit } = query;
   return requestJson({
     method: "GET",
     path: withQuery(
       `/corpora/${encodeURIComponent(corpusVersion.collectionId)}/versions/${encodeURIComponent(corpusVersion.commit)}/documents`,
-      { offset, limit, query: query.query ?? null },
+      {
+        offset,
+        limit,
+        query: query.query ?? null,
+        order: query.order ?? null,
+        ...attachedFilterQuery(query.attached ?? ANY_ATTACHED),
+      },
     ),
     signal,
     decodeResponse: (body) => {
@@ -67,7 +83,7 @@ export function listSourceDocuments(query: DocumentListQuery, signal?: AbortSign
         totalDocumentCount: readInteger(listing, "total_document_count"),
         documents: readArray(listing["documents"], "documents", (item) => {
           const entry = readObject(item, "document listing entry");
-          return { ref: readDocumentVersionRef(entry, "reference"), key: readString(entry, "key") };
+          return { ref: readDocumentVersionRef(entry, "reference"), key: readString(entry, "key"), attached: readAttachedForms(entry) };
         }),
       };
     },
@@ -128,15 +144,19 @@ export function findLatestDocumentVersion(documentId: string, signal?: AbortSign
   });
 }
 
-/** A document chosen at random from a corpus version of `totalDocumentCount` documents. */
+/**
+ * A document chosen at random from the `totalDocumentCount` documents of a corpus version that
+ * `attached` keeps: the same population the count was taken from.
+ */
 export async function pickRandomDocument(
   corpusVersion: CollectionVersionRef,
   totalDocumentCount: number,
+  attached: AttachedFilter,
 ): Promise<SourceDocumentSummary | null> {
   if (totalDocumentCount === 0) {
     return null;
   }
   const offset = Math.floor(Math.random() * totalDocumentCount);
-  const page = await listSourceDocuments({ corpusVersion, offset, limit: 1 });
+  const page = await listSourceDocuments({ corpusVersion, attached, offset, limit: 1 });
   return page.documents[0] ?? null;
 }

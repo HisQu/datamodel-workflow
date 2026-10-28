@@ -42,6 +42,7 @@ PROCESS_ONTOLOGY: Final = PROCESS_NAMESPACE.removesuffix("#")
 _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 _VERSION_INFO: Final = "http://www.w3.org/2002/07/owl#versionInfo"
 _LITERAL_TYPE: Final = f"{PROCESS_NAMESPACE}literalType"
+_DEVELOPMENT_STAGE: Final = f"{PROCESS_NAMESPACE}developmentStage"
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +59,9 @@ class ProcessVocabulary:
     """Terms whose format is not built yet → the work package that builds it."""
     literal_types: tuple[str, ...]
     """The XML Schema datatypes whose plain values the runtime holds (`dmwp:literalType`)."""
+    development_stages: Mapping[str, int]
+    """Data classes attached to documents → how developed that data is
+    (`dmwp:developmentStage`); a higher stage is more developed."""
 
     def term(self, name: str) -> Iri:
         if name not in self.declared:
@@ -86,6 +90,7 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
     declared: set[str] = set()
     abstract: set[str] = set()
     reserved: dict[str, str] = {}
+    development_stages: dict[str, int] = {}
     for triple in parsed.triples:
         subject = triple.subject
         predicate = triple.predicate.value
@@ -107,6 +112,8 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
             abstract.add(name)
         elif predicate == f"{PROCESS_NAMESPACE}reservedFor" and isinstance(object_, SyntaxLiteral):
             reserved[name] = object_.lexical_form
+        elif predicate == _DEVELOPMENT_STAGE and isinstance(object_, SyntaxLiteral):
+            development_stages[name] = int(object_.lexical_form)
     if len(versions) != 1:
         message = f"{VOCABULARY_FILE} must name its release once, with owl:versionInfo."
         raise DmwError(ErrorCode.INTERNAL_ERROR, message)
@@ -117,6 +124,7 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
         abstract=frozenset(abstract),
         reserved=reserved,
         literal_types=tuple(sorted(literal_types)),
+        development_stages=development_stages,
     )
 
 

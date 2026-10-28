@@ -1164,6 +1164,92 @@
         "title": "AttachBody",
         "type": "object"
       },
+      "AttachedChoicesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "description": "The most developed first.",
+            "items": {"$ref": "#/components/schemas/AttachedKindCountBody"},
+            "title": "Kinds",
+            "type": "array"
+          },
+          "labels": {
+            "items": {"$ref": "#/components/schemas/AttachedLabelCountBody"},
+            "title": "Labels",
+            "type": "array"
+          },
+          "terms": {
+            "items": {"$ref": "#/components/schemas/AttachedTermCountBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["kinds", "labels", "terms"],
+        "title": "AttachedChoicesBody",
+        "type": "object"
+      },
+      "AttachedFormBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "The data's class in the DMW process ontology.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "description": "Its `dmwp:AttachmentState`: accepted or proposed.",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "state"],
+        "title": "AttachedFormBody",
+        "type": "object"
+      },
+      "AttachedKindCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "description": "Documents with it attached.",
+            "title": "Documents",
+            "type": "integer"
+          },
+          "kind": {"title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "documents"],
+        "title": "AttachedKindCountBody",
+        "type": "object"
+      },
+      "AttachedLabelCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {"title": "Documents", "type": "integer"},
+          "key": {"title": "Key", "type": "string"},
+          "label": {
+            "description": "`<label list item ID>#<key>`, as the `label` filter takes it.",
+            "title": "Label",
+            "type": "string"
+          },
+          "label_list": {
+            "description": "A version (`<item>@<blob>`) of its label list, to name the label by.",
+            "title": "Label List",
+            "type": "string"
+          }
+        },
+        "required": ["label", "label_list", "key", "documents"],
+        "title": "AttachedLabelCountBody",
+        "type": "object"
+      },
+      "AttachedTermCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {"title": "Documents", "type": "integer"},
+          "term": {"description": "The model term's IRI.", "title": "Term", "type": "string"}
+        },
+        "required": ["term", "documents"],
+        "title": "AttachedTermCountBody",
+        "type": "object"
+      },
       "Author": {
         "discriminator": {
           "mapping": {
@@ -4128,6 +4214,12 @@
       "CorpusSearchHitBody": {
         "additionalProperties": false,
         "properties": {
+          "attached": {
+            "description": "Data attached to the document, the most developed first; empty if raw.",
+            "items": {"$ref": "#/components/schemas/AttachedFormBody"},
+            "title": "Attached",
+            "type": "array"
+          },
           "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
           "document_key": {"title": "Document Key", "type": "string"},
@@ -4141,7 +4233,15 @@
           },
           "snippet": {"title": "Snippet", "type": "string"}
         },
-        "required": ["corpus_version", "document", "segment", "document_key", "snippet", "score"],
+        "required": [
+          "corpus_version",
+          "document",
+          "segment",
+          "document_key",
+          "snippet",
+          "score",
+          "attached"
+        ],
         "title": "CorpusSearchHitBody",
         "type": "object"
       },
@@ -5182,10 +5282,16 @@
       "DocumentListingEntryBody": {
         "additionalProperties": false,
         "properties": {
+          "attached": {
+            "description": "Data attached to the document, the most developed first; empty if raw.",
+            "items": {"$ref": "#/components/schemas/AttachedFormBody"},
+            "title": "Attached",
+            "type": "array"
+          },
           "key": {"title": "Key", "type": "string"},
           "reference": {"title": "Reference", "type": "string"}
         },
-        "required": ["key", "reference"],
+        "required": ["key", "reference", "attached"],
         "title": "DocumentListingEntryBody",
         "type": "object"
       },
@@ -5388,6 +5494,12 @@
         "required": ["kind", "entry"],
         "title": "EntryMention",
         "type": "object"
+      },
+      "EntryOrder": {
+        "description": "How a page of entries is ordered.",
+        "enum": ["creation", "key"],
+        "title": "EntryOrder",
+        "type": "string"
       },
       "EntryPayload": {
         "discriminator": {
@@ -29590,6 +29702,54 @@
             "schema": {"title": "Commit", "type": "string"}
           },
           {
+            "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+            "in": "query",
+            "name": "attached",
+            "required": false,
+            "schema": {
+              "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+              "items": {"type": "string"},
+              "title": "Attached",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "items": {"type": "string"},
+              "title": "Label",
+              "type": "array"
+            }
+          },
+          {
+            "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+            "in": "query",
+            "name": "term",
+            "required": false,
+            "schema": {
+              "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+              "items": {"type": "string"},
+              "title": "Term",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Count only accepted data.",
+            "in": "query",
+            "name": "accepted_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count only accepted data.",
+              "title": "Accepted Only",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "offset",
             "required": false,
@@ -29602,6 +29762,7 @@
             "schema": {"default": 50, "minimum": 1, "title": "Limit", "type": "integer"}
           },
           {
+            "description": "Words in the entries' keys or titles.",
             "in": "query",
             "name": "query",
             "required": false,
@@ -29610,7 +29771,19 @@
                 {"type": "string"},
                 {"type": "null"}
               ],
+              "description": "Words in the entries' keys or titles.",
               "title": "Query"
+            }
+          },
+          {
+            "description": "`creation` (the corpus's order) or `key`.",
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/EntryOrder",
+              "default": "creation",
+              "description": "`creation` (the corpus's order) or `key`."
             }
           }
         ],
@@ -29677,7 +29850,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One page of the documents in a corpus version, in creation order",
+        "summary": "One page of the documents in a corpus version, with what is attached to each",
         "tags": ["corpora"]
       }
     },
@@ -31388,6 +31561,84 @@
         },
         "summary": "A project and what the caller may do in it",
         "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/attached-data": {
+      "get": {
+        "operationId": "read_attached_choices_api_projects__project_id__attached_data_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AttachedChoicesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What the attached-data filters can name in the project, with document counts",
+        "tags": ["project content"]
       }
     },
     "/api/projects/{project_id}/batches": {
@@ -38163,6 +38414,54 @@
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+            "in": "query",
+            "name": "attached",
+            "required": false,
+            "schema": {
+              "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+              "items": {"type": "string"},
+              "title": "Attached",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "items": {"type": "string"},
+              "title": "Label",
+              "type": "array"
+            }
+          },
+          {
+            "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+            "in": "query",
+            "name": "term",
+            "required": false,
+            "schema": {
+              "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+              "items": {"type": "string"},
+              "title": "Term",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Count only accepted data.",
+            "in": "query",
+            "name": "accepted_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count only accepted data.",
+              "title": "Accepted Only",
+              "type": "boolean"
+            }
           },
           {
             "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",

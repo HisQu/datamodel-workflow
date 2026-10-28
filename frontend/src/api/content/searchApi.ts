@@ -1,7 +1,7 @@
 import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
@@ -30,11 +30,108 @@ export interface CorpusSearchScope {
 
 export const ALL_CORPORA: CorpusSearchScope = { corpusIds: [], versions: [] };
 
+/**
+ * Which documents a search or a document list keeps by the data attached to them (F88, F91;
+ * Simeon's regest search): every kind, label and model term named, or nothing attached (v1's
+ * raw regests). Kinds are classes of the DMW process ontology, labels `<label list item ID>#<key>`,
+ * terms IRIs of the project's model.
+ */
+export type AttachedFilter =
+  | {
+      readonly kind: "with";
+      readonly kinds: readonly string[];
+      readonly labels: readonly string[];
+      readonly terms: readonly string[];
+      readonly acceptedOnly: boolean;
+    }
+  | { readonly kind: "nothing"; readonly acceptedOnly: boolean };
+
+/** A filter that names what the documents must have attached. */
+export type AttachedWithFilter = Extract<AttachedFilter, { readonly kind: "with" }>;
+
+/** Keeps every document. */
+export const ANY_ATTACHED: AttachedWithFilter = { kind: "with", kinds: [], labels: [], terms: [], acceptedOnly: false };
+
+/** The filter as the search and the document lists take it in their query. */
+export function attachedFilterQuery(filter: AttachedFilter): Readonly<Record<string, readonly string[] | string | null>> {
+  const acceptedOnly = filter.acceptedOnly ? "true" : null;
+  if (filter.kind === "nothing") {
+    return { attached: [NOTHING_ATTACHED], label: [], term: [], accepted_only: acceptedOnly };
+  }
+  return { attached: filter.kinds, label: filter.labels, term: filter.terms, accepted_only: acceptedOnly };
+}
+
+/** The server's `attached=none` (`attached_bodies.py`). */
+const NOTHING_ATTACHED = "none";
+
+/** One kind of data attached to a document, in its state; both are DMW process ontology terms. */
+export interface AttachedForm {
+  readonly kind: string;
+  /** `dmwp:Accepted` or `dmwp:Proposed`. */
+  readonly state: string;
+}
+
+/** What the filters can name in a project, each with how many documents have it. */
+export interface AttachedChoices {
+  /** Documents with each data class attached, the most developed class first. */
+  readonly kinds: readonly { readonly kind: string; readonly documents: number }[];
+  readonly labels: readonly AttachedLabelChoice[];
+  readonly terms: readonly { readonly term: string; readonly documents: number }[];
+}
+
+export interface AttachedLabelChoice {
+  /** As the filter names it: `<label list item ID>#<key>`. */
+  readonly label: string;
+  /** A version of its label list, to read the label's name from. */
+  readonly labelList: string;
+  readonly key: string;
+  readonly documents: number;
+}
+
+/** A document's attached data, the most developed form first; empty for a raw document. */
+export function readAttachedForms(owner: JsonObject): readonly AttachedForm[] {
+  return readArray(owner["attached"], "attached data", (value) => {
+    const form = readObject(value, "attached form");
+    return { kind: readString(form, "kind"), state: readString(form, "state") };
+  });
+}
+
+export function readAttachedChoices(projectId: string, signal?: AbortSignal): Promise<AttachedChoices> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}/attached-data`,
+    signal,
+    decodeResponse: (body) => {
+      const choices = readObject(body, "attached-data choices");
+      return {
+        kinds: readArray(choices["kinds"], "kinds", (value) => {
+          const kind = readObject(value, "kind");
+          return { kind: readString(kind, "kind"), documents: readInteger(kind, "documents") };
+        }),
+        labels: readArray(choices["labels"], "labels", (value) => {
+          const label = readObject(value, "label");
+          return {
+            label: readString(label, "label"),
+            labelList: readString(label, "label_list"),
+            key: readString(label, "key"),
+            documents: readInteger(label, "documents"),
+          };
+        }),
+        terms: readArray(choices["terms"], "terms", (value) => {
+          const term = readObject(value, "term");
+          return { term: readString(term, "term"), documents: readInteger(term, "documents") };
+        }),
+      };
+    },
+  });
+}
+
 export interface CorpusSearchRequest {
   readonly query: string;
   readonly scope: CorpusSearchScope;
   /** Only segments of this type; `null` for every segment. */
   readonly segmentType: string | null;
+  readonly attached: AttachedFilter;
   readonly limit: number;
 }
 
@@ -45,6 +142,7 @@ export interface CorpusSearchHit {
   readonly segmentPath: string | null;
   readonly documentKey: string;
   readonly snippet: string;
+  readonly attached: readonly AttachedForm[];
 }
 
 export interface CorpusSearchResult {
@@ -94,6 +192,7 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
       version: request.scope.versions.map(formatCollectionVersionRef),
       segment_type: request.segmentType,
       limit: request.limit,
+      ...attachedFilterQuery(request.attached),
     }),
     signal,
     decodeResponse: (body) => {
@@ -155,5 +254,6 @@ function decodeHit(hit: JsonObject): CorpusSearchHit {
     segmentPath: decodeSegmentPath(readNullableString(hit, "segment")),
     documentKey: readString(hit, "document_key"),
     snippet: readString(hit, "snippet"),
+    attached: readAttachedForms(hit),
   };
 }

@@ -23,6 +23,7 @@ import asyncio
 import time
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchFeature
 from dmw.content.search.query import FuzzyTerm
 from dmw.content.search.segment_texts import own_segment_texts
@@ -35,6 +36,7 @@ from dmw.kernel.refs import GitObjectId, VersionRef
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument, SearchedCorpus
     from dmw.content.search.query import AllTerms, SearchQuery, SearchTerm
     from dmw.kernel.persistence.documents import Document, DocumentCollection
@@ -63,6 +65,8 @@ SEARCH_INDEX: Final = SearchIndexDefinition(
                 # One array of texts per segment type; types are each corpus's own.
                 "segments_by_type": {"type": "document", "dynamic": True},
                 "version_keys": {"type": "token"},
+                # The attached-data filters name documents (`attached.py`).
+                "item_id": {"type": "token"},
             },
         },
     },
@@ -104,18 +108,23 @@ class MongoCorpusSearch:
         *,
         segment_type: str | None,
         limit: int,
+        restriction: DocumentRestriction | None = None,
     ) -> list[DocumentMatch]:
         await self._ensure_index()
         for corpus in corpora:
             await self._ensure_version(corpus)
         selected = {_version_key(corpus.version): corpus.version for corpus in corpora}
         path = "segments" if segment_type is None else f"segments_by_type.{segment_type}"
-        operator: Document = {
-            "compound": {
-                "must": [_query_operator(query, path)],
-                "filter": [{"in": {"path": "version_keys", "value": list(selected)}}],
-            }
-        }
+        filters: list[object] = [{"in": {"path": "version_keys", "value": list(selected)}}]
+        compound: Document = {"must": [_query_operator(query, path)], "filter": filters}
+        match restriction:
+            case OnlyDocuments(item_ids=item_ids):
+                filters.append(_documents_operator(item_ids))
+            case ExceptDocuments(item_ids=item_ids) if item_ids:
+                compound["mustNot"] = [_documents_operator(item_ids)]
+            case _:
+                pass
+        operator: Document = {"compound": compound}
         found = await self._documents.search(
             SEARCH_INDEX.name, operator, limit=limit, fields=_MATCH_FIELDS
         )
@@ -188,6 +197,10 @@ def _query_operator(query: SearchQuery, path: str) -> Document:
     if len(alternatives) == 1:
         return alternatives[0]
     return {"compound": {"should": alternatives, "minimumShouldMatch": 1}}
+
+
+def _documents_operator(item_ids: frozenset[ItemId]) -> Document:
+    return {"in": {"path": "item_id", "value": sorted(str(item_id) for item_id in item_ids)}}
 
 
 def _all_terms(alternative: AllTerms, path: str) -> Document:
