@@ -43,6 +43,8 @@ nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1"
 # The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
 # Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
 workers := env("CHECK_WORKERS", "")
+# The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (.claude/skills/verify/live_acp_turn.mjs).
+connector_data := env("DMW_CONNECTOR_DATA_DIRECTORY", "")
 
 # List the recipes.
 default:
@@ -241,16 +243,17 @@ check-leaves:
     python scripts/tree_guard.py run -- python scripts/check_leaves.py
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from the connector data folder given second, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py). The whole server suite runs in `just gate`.
-verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=env("DMW_CONNECTOR_DATA_DIRECTORY", ""):
-    python scripts/tree_guard.py run -- just {{ if workers == "" { "" } else { "workers=" + quote(workers) } }} _verify {{quote(tests)}}
+# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from `just connector_data=<folder> verify`, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). It fails if the tree changed during the run (scripts/tree_guard.py). The whole server suite runs in `just gate`.
+verify tests="":
+    python scripts/tree_guard.py run -- just {{ if workers == "" { "" } else { "workers=" + quote(workers) } }} {{ if connector_data == "" { "" } else { "connector_data=" + quote(connector_data) } }} _verify {{quote(tests)}}
 
 [private]
-_verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=env("DMW_CONNECTOR_DATA_DIRECTORY", ""): connector-build (_live-turns DMW_CONNECTOR_DATA_DIRECTORY) check-except-server-tests
+_verify tests="": connector-build _live-turns check-except-server-tests
     {{ if tests == "" { "" } else { "python scripts/mongo_search.py run --owner verify dmw-verify-" + uuid() + " uv run --directory server pytest " + (if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup " }) + tests } }}
 
+# Only the live turns get the variable: the server refuses an unknown DMW_ variable, so the checks must not.
 [private]
-_live-turns $DMW_CONNECTOR_DATA_DIRECTORY:
+_live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 

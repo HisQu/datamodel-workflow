@@ -88,6 +88,17 @@ def test_an_assume_unchanged_file_still_counts(guard: ModuleType, checkout: Path
     assert guard.run_guarded(checkout, python(edit)) == 1
 
 
+# Spec: check-run-guard review round 2: a tracked file an ignore rule matches is still tracked.
+def test_a_tracked_file_an_ignore_rule_matches_still_counts(
+    guard: ModuleType, checkout: Path
+) -> None:
+    (checkout / ".git" / "info").mkdir(exist_ok=True)
+    (checkout / ".git" / "info" / "exclude").write_bytes(b"other.py\n")
+    edit = "from pathlib import Path; Path('other.py').write_bytes(b'other = 2\\n')"
+
+    assert guard.run_guarded(checkout, python(edit)) == 1
+
+
 # Spec: check-run-guard review round 1: a commit during the run names its paths, not only HEAD.
 def test_a_commit_during_the_run_names_its_paths(guard: ModuleType, checkout: Path) -> None:
     before = guard.tree_state(checkout)
