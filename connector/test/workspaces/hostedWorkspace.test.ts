@@ -1,14 +1,16 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 120_000 });
 
 import type { Logger } from "../../src/logging/logger.js";
 import type { WorkspaceChanged, WorkspaceMount } from "../../src/protocol/messages.js";
+import { removeFolder } from "../../src/storage/folderRemoval.js";
 import { GitCli } from "../../src/workspaces/hosted/gitCli.js";
 import { HostedWorkspace } from "../../src/workspaces/hosted/hostedWorkspace.js";
 import { WorkspaceManager } from "../../src/workspaces/hosted/workspaceManager.js";
@@ -25,6 +27,22 @@ const deviceBranch = "users/u1/dev/pc2";
 
 const silent: Logger = { log: () => undefined, child: () => silent };
 
+let bareTemplate = "";
+
+beforeAll(() => {
+  // A suite fixture: afterEach removes the per-test copies, not this shared template.
+  bareTemplate = fs.mkdtempSync(path.join(process.env["DMW_TEST_TEMP_ROOT"] ?? os.tmpdir(), "hosted-bare-template-"));
+  git(bareTemplate, "init", "-q", "--bare");
+  // A file remote starts its own receive-pack: the client's -c does not disable the PC's server hooks.
+  git(bareTemplate, "config", "core.hooksPath", "/dev/null");
+  git(bareTemplate, "config", "uploadpack.allowFilter", "true");
+  git(bareTemplate, "config", "uploadpack.allowAnySHA1InWant", "true");
+});
+
+afterAll(async () => {
+  if (bareTemplate !== "" && !await removeFolder(bareTemplate)) throw new Error(`Temporary bare template remains: ${bareTemplate}`);
+});
+
 function directory(): string {
   return temporaryDirectory("hosted");
 }
@@ -36,10 +54,7 @@ function git(cwd: string, ...args: string[]): string {
 /** A bare repository that serves partial clones, standing for one of the server's. */
 function bare(root: string, name: string): string {
   const location = path.join(root, `${name}.git`);
-  fs.mkdirSync(location, { recursive: true });
-  git(location, "init", "-q", "--bare");
-  git(location, "config", "uploadpack.allowFilter", "true");
-  git(location, "config", "uploadpack.allowAnySHA1InWant", "true");
+  fs.cpSync(bareTemplate, location, { recursive: true });
   return location;
 }
 
