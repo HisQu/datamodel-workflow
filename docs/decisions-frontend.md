@@ -2622,7 +2622,103 @@ mark-and-comment designed in C-B7 (D6) but not built. No selection becomes a cha
 **Why it matters:** it is how he works on his ontology and design; without it, every change goes through the
 agent or a separate review.
 
-## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
+## F97 to F105 · Starting and running the modelling Workflow in a Thread (28 Oct, afternoon)
+
+All his words: [Starting and running the modelling Workflow in a Thread](sources/johannes-intent-2026-10-27-frontend.md#starting-and-running-the-modelling-workflow-in-a-thread-f97-to-f105).
+
+### F97 · The Workflow list: grouped, with favourites, and clear about parts, basis and project
+
+**His finding.** The list is long with generic names, maybe redundant; "there needs to be some better industry
+standard way for ordering and organizing this page"; favourites; and clear marks for "workflows that are parts of
+other workflows", "DMW base workflows" and those "specific to the Project".
+**Evidence.** The DMW library ships 21 Workflows (`server/seed/library/items/workflows/`), RG 2 (`render-the-regests`,
+`update-the-source` in `server/seed/rg-library/`). The chooser lists them flat, parts of others included: Prepare the
+entry, Select similar examples and Match equivalent terms are steps of Modelling mode. Nothing marks basis or project.
+F63 already decided project tooling lives in its project and the DMW basis is inherited.
+
+### F98 · Choosing a Workflow closes the list and moves the focus to its inputs
+
+**His finding.** The chosen Workflow stays highlighted in the open list. "a MUST": the list collapses, and "the focus
+then needs to go to the inputs of their workflow".
+
+### F99 · Inputs: not always documents, and asked where the step needs them
+
+**His finding.** "Works on · Add documents" at the top suggests every Workflow works on documents: "thats wrong". The
+inputs belong to the step that needs them, "with the input cards where we do the workflow itself".
+
+### F100 · The steps: the current one open, the rest collapsed; run step by step like a notebook
+
+**His finding.** Preparation lists every step with prompt, inputs and wiring, "all fully in your face". He expects:
+- the current step, with the others collapsed under it;
+- one step at a time, "like in a jupyter notebook";
+- a button to run the whole Workflow, and "run the workflow to this step" once all inputs are set, defaults chosen
+  and no person's step or input lies before it.
+**Evidence.** The runner already has `automatic` and `on_request` starts (`docs/components/workflows.md:270`); "run to
+here" would be a new control on that.
+
+### F101 · "The step reads the Thread's subject, but the Thread binds none": Start without a required input
+
+**His finding.** After **Start** the Thread shows "Problem · Not found · The step reads the Thread's subject, but the
+Thread binds none." "I don'T udnerstand waht that means".
+**What it means.** He started from New Thread with no document. Step 1 (Expand abbreviations) needs the entry it works
+on, the Thread's "subject", and there was none. The page let him start anyway, and the message speaks the runner's
+terms.
+**What it shows.** P-B: Start must not look possible while a required input is missing, or it asks for it (F99). The
+message names what to do: "Choose the entry to work on."
+
+### F102 · The entry picker doesn't find what Documents shows: a second, separate search
+
+**His finding.** In step 1, "Add documents" finds nothing, while the Threads list shows 10300058. "is this selection
+field by chance not reusing the component … ownership seems to be messed up".
+**Evidence.** The Thread's picker is its own field with its own search
+(`frontend/src/features/threads/prepare/run/DocumentSetField.tsx`, `searchEntries.ts`: the corpus entry index by key
+and title). Its comment says it stays "until the one search (P6, `features/search/`) is there; only `searchEntries`
+changes then". The one search exists now (`features/search/corpus/CorpusSearch.tsx`) and Documents uses it with
+`OpenDocumentForm`; the picker was never moved over. Three ways to find a document, with different results. His
+exact query wasn't reproduced.
+**His direction:** "please let the orchestrator know to search for more bad apples with sol subagents to bring to light
+and correct t o unify in the code, it seems the software has deteriorated and thigns ahve been dublicated all ofver the
+place". A Sol sweep for duplicated components and searches, then one owner each (F80).
+
+### F103 · The Thread as a Workflow instance: which inputs it runs with, including the guideline
+
+**His finding.** No view of "the workflow as a workflow instance that is being done with all the inputs"; he can't see
+which annotation guideline was picked, and has no control for it.
+**Evidence.** The annotate step takes the item with the role `annotation_guideline` from the project's bindings (its
+`guideline` placeholder; RG's `server/seed/rg/items/artifacts/rg-bindings.json`). So the project decides it, not the
+Thread, and the Thread never shows the choice. "Workflow: Modelling mode" in the header links to the definition, not
+to this run.
+
+### F104 · The same annotations twice; the guideline not visible; and nobody tried the runs
+
+**His findings.**
+- "Human step Review the annotations" in the log (#14) and the current step card below show the same annotation
+  view: "a page dublication … why?"
+- The annotation guideline the annotations follow can't be seen: link it "and reviewable in a splitview of some
+  sort", "without fragmanting the Frontend more, and developing more robust UX UI Design patterns".
+- "Nobody seems to actually have verified the runs, i asked for t erra to be used for computer use to do exactly those
+  tasks, getting instrructions what to try in the app, being critical and find problems with the UI/UX".
+**On Terra.** The Lords rule (26 Oct) has Terra only under evaluation, on video reviews compared with Sol; app audits go
+to Opus agents. His 28 Oct question "Computer Use stuff with Terra right?" was not yet recorded as a decision. His
+words now make it his direction: critical computer-use runs of the app, from instructions, finding UI and UX problems.
+Putting Terra in that role is a Lords Command change for the orchestrator to propose. The batch 15 demo's own
+click-through was scripted Playwright checking function (`.local/demo/evidence/batch15/s*.js`), not judgement.
+
+### F105 · Rerun a step with feedback, keeping its context
+
+**His question.** How to rerun the annotation step for better annotations, or give the model feedback on his
+annotations "and keep the cached context for it". He asked for the companion's take.
+**What exists.**
+- **Change step › Run again from…** reruns from a chosen step (`frontend/src/i18n/locales/en/threads.json:71-72`).
+- The annotate step runs `isolated`: each run starts fresh from the rendered prompt, which batch runs need
+  (`docs/components/workflows.md:118`). So a rerun keeps no conversation, and a chat message reaches the Thread's
+  agent, not the isolated step.
+- The review's comment feeds Plan and Propose, not Annotate (the Workflow's bindings).
+**The companion's take, as input for the orchestrator:** keep the annotate step isolated, since that makes it
+reproducible and batchable, and give the rerun a note: "Run again with a note" adds his feedback (and his corrected
+annotations as the starting point) to the step's input, recorded in the Thread. A rerun with the same prompt prefix
+also reuses the provider's prompt cache. A conversational fix-up belongs to a Thread-session step that the Workflow
+offers after the review.
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
