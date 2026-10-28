@@ -2257,4 +2257,18 @@ and the R7/R8/R9 syntheses beside it.
   server's code, not as a module in the DMW project. [His words](sources/johannes-intent-2026-10-27-frontend.md#is-this-not-an-ontology-v18)
   **Proposal (not yet accepted):** call it the "DMW process ontology" everywhere (label en "DMW process
   ontology", de "DMW-Prozessontologie"; docs, UI, the publication), keeping the IRI `…/dmw/process`.
+- **V18 accepted (28 Oct).** "DMW process ontology" (de "DMW-Prozessontologie") everywhere; IRI kept.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#verification-tooling-is-fundamental-v18-v19)
+- **V19, verification tooling for every ontology, DMW's own included (decided, 28 Oct).** DMW must have
+  the verification steps (reasoning, consistency, SHACL, competency questions) and the paths to
+  generate and validate competency questions, as fundamental tooling of an ontology development
+  tool; ask the orchestrator to build out what is missing. [His words](sources/johannes-intent-2026-10-27-frontend.md#verification-tooling-is-fundamental-v18-v19)
+  **What exists** (`docs/components/checks.md`): the check run with `reasonable` (OWL 2 RL), the eight
+  RL contradiction rules as SPARQL, unsatisfiable-class patterns, SHACL and competency questions with
+  expected results; the library Workflows "Draft competency questions" and "Draft shapes"; term
+  alignment checks. **Gaps found:** process checks don't reason first (F72); DMW's own ontologies are
+  not modules of the DMW project and are never checked as ontologies there (F73), and there are two:
+  the process ontology and the DMW terms vocabulary `server/src/dmw/kernel/dmw-terms.ttl` (`dmwt:`,
+  alignment and provenance terms, loaded into every model request), also only in code; full DL waits
+  for NRESE.
 

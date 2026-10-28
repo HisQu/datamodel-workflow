@@ -1211,3 +1211,11 @@ On "Why the expert kept them: you agreed to VR-9 ("keep every old name, deprecat
 On "The DMW project has no vocabulary module so far (F73).":
 
 > What do you mean, is this not an ontology?!
+
+## Verification tooling is fundamental (V18, V19)
+
+On "dmw-process is a real OWL ontology … my sentence meant: the ontology exists, but only as a file inside the server's code … Proposal (V18): we call it the "DMW process ontology" everywhere … Agreed?":
+
+> yes thats the problem then!
+>
+> And the DMW Should absolutely have the tooling for these verification steps, else you can ask that for buildign out as well from the orchestrator, thats fundamental tooling for an ontology development tool, as well as the Competency Question generation and validation paths
