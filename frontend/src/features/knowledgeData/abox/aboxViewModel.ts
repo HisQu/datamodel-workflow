@@ -41,7 +41,7 @@ export function tripleTerms(triple: string): TripleTerms | null {
     subject: terms[1],
     predicate: terms[2],
     object: terms[3],
-    objectClass: `<${terms[2]}>` === RDF_TYPE && objectIri !== undefined ? objectIri : null,
+    objectClass: terms[2] === RDF_TYPE && objectIri !== undefined ? objectIri : null,
   };
 }
 
@@ -90,10 +90,11 @@ export interface StatementDescription {
 
 /**
  * What a statement says, individual by individual, as Daniel's regest viewer shows it (F94):
- * the properties other than its classes and names, an object the data describes as that
- * individual, any other IRI as a model term. `individuals` is `groupIndividuals`' answer.
+ * the properties other than its classes and names; an object the data describes as that
+ * individual, a term of the data model (`isTerm`, the term owner's answer) as the term, and
+ * any other IRI as an individual the data only names. `individuals` is `groupIndividuals`' answer.
  */
-export function describeStatement(statement: InstanceStatement, individuals: readonly Individual[]): StatementDescription[] {
+export function describeStatement(statement: InstanceStatement, individuals: readonly Individual[], isTerm: (iri: string) => boolean): StatementDescription[] {
   const byIri = new Map(individuals.map((individual) => [individual.iri, individual]));
   const descriptions = new Map<string, Map<string, StatementValue[]>>();
   for (const triple of statement.triples) {
@@ -104,10 +105,15 @@ export function describeStatement(statement: InstanceStatement, individuals: rea
     descriptions.set(subject, rows);
     const { predicate, object } = parsed;
     if (predicate === RDF_TYPE || NAME_PREDICATES.has(predicate)) continue;
-    const described = object.kind === "iri" ? byIri.get(`<${object.iri}>`) : undefined;
-    const value: StatementValue = described !== undefined
-      ? { kind: "individual", individual: described }
-      : object.kind === "iri" ? { kind: "term", iri: object.iri } : { kind: "text", text: object.kind === "literal" ? object.text : object.label };
+    let value: StatementValue;
+    if (object.kind !== "iri") {
+      value = { kind: "text", text: object.kind === "literal" ? object.text : object.label };
+    } else {
+      const described = byIri.get(`<${object.iri}>`);
+      value = described !== undefined ? { kind: "individual", individual: described }
+        : isTerm(object.iri) ? { kind: "term", iri: object.iri }
+        : { kind: "individual", individual: { iri: `<${object.iri}>`, name: null, words: null, classes: [], lines: [] } };
+    }
     rows.set(predicate, [...(rows.get(predicate) ?? []), value]);
   }
   return [...descriptions].flatMap(([iri, rows]) => {

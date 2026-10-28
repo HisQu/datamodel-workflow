@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { readableTriple } from "../../../shared/formatting/triples";
-import { describeStatement, groupIndividuals, mostSpecificClasses } from "./aboxViewModel";
+import { describeStatement, groupIndividuals, mostSpecificClasses, tripleTerms } from "./aboxViewModel";
 
 // A fictional entry and model; no real person or source.
 const EX = "http://fictional.example.invalid/model#";
@@ -21,6 +21,7 @@ const statements = [
     line(`${ENTITY}petition`, `${EX}beneficeIn`, `<${ENTITY}sonstwo>`),
     line(`${ENTITY}petition`, `${EX}status`, `<${EX}Granted>`),
     line(`${ENTITY}petition`, `${EX}outcome`, '"granted"'),
+    line(`${ENTITY}petition`, `${EX}witness`, `<${ENTITY}9f57cdd>`),
   ], "Asks for a benefice"),
   statement(3, [line(`${ENTITY}sonstwo`, TYPE, `<${EX}Place>`)], "Sonstwo"),
 ];
@@ -39,14 +40,17 @@ describe("instance data named by labels, not IDs (F94)", () => {
   it("describes a statement by its properties: described individuals, model terms and text", () => {
     // Spec: Daniel's viewer: every field from the triples, the properties under the model's labels.
     const individuals = groupIndividuals(statements, "en");
-    const [petition] = describeStatement(statements[1] ?? statement(0, [], ""), individuals);
+    const [petition] = describeStatement(statements[1] ?? statement(0, [], ""), individuals, (iri) => iri === `${EX}Granted`);
     expect(petition?.individual.classes).toEqual([`${EX}Event`, `${EX}Petition`]);
     expect(petition?.rows.map((row) => [row.property, row.values.map((value) => value.kind === "individual" ? value.individual.name ?? value.individual.words : value.kind === "term" ? value.iri : value.text)])).toEqual([
       [`${EX}petitioner`, ["Ortwin Fabelmann"]],
       [`${EX}beneficeIn`, ["Sonstwo"]],
       [`${EX}status`, [`${EX}Granted`]],
       [`${EX}outcome`, ["granted"]],
+      // Sol R1 S2: an entity the data only names is an unnamed individual, never a model term or its ID.
+      [`${EX}witness`, [null]],
     ]);
+    expect(petition?.rows.at(-1)?.values[0]?.kind).toBe("individual");
     expect(mostSpecificClasses(petition?.individual.classes ?? [], (iri) => (iri === `${EX}Petition` ? [`${EX}Event`] : []))).toEqual([`${EX}Petition`]);
   });
 
@@ -54,5 +58,7 @@ describe("instance data named by labels, not IDs (F94)", () => {
     // Spec: F102 W-07: decide rdf:type by the exact IRI.
     expect(readableTriple(line(`${ENTITY}a`, TYPE, `<${EX}Person>`))).toBe("a a Person");
     expect(readableTriple(line(`${ENTITY}a`, `${EX}type`, '"fictional"'))).toBe('a type "fictional"');
+    // Sol R1 S1: a typing keeps its class, which opens on the Data model.
+    expect(tripleTerms(line(`${ENTITY}a`, TYPE, `<${EX}Person>`))?.objectClass).toBe(`${EX}Person`);
   });
 });

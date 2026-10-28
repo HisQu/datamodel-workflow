@@ -9,6 +9,8 @@ describe("raw identifiers in visible text (P-I)", () => {
     expect(rawIdentifiers("Repertorium Germanicum 01a18288-4765-71a2-9bb1-726088dfb1cf@e38c80493fa8306c6211364ffeae891628733e2e").map((found) => found.kind))
       .toEqual(["uuid", "at-hash"]);
     expect(rawIdentifiers("Version 9f57cdd · result 0c8da6267dd9ea5ed42c · Version 4097318").map((found) => found.kind)).toEqual(["long-hex", "short-hash", "short-hash"]);
+    // Sol R1 S3: the Thread output's model version, `@` and six characters.
+    expect(rawIdentifiers("Data model @9f57cd").map((found) => found.kind)).toEqual(["at-hash"]);
   });
 
   it("leaves labels, words and dates alone", () => {

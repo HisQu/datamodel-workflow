@@ -9,7 +9,8 @@
 export const RAW_IDENTIFIER_KINDS = [
   { kind: "dmw-urn", pattern: /\burn:dmw:[^\s,;)\]]+/gi },
   { kind: "uuid", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
-  { kind: "at-hash", pattern: /@[0-9a-f]{7,}\b/gi },
+  // A version after its item ("…@9f57cd", the Thread output's model version, six characters and up).
+  { kind: "at-hash", pattern: /@[0-9a-f]{6,}\b/gi },
   { kind: "long-hex", pattern: /\b[0-9a-f]{16,}\b/gi },
   // A short commit or a cut ID ("9f57cdd", "4097318", "01a18288-…"): hex with a digit, so words
   // are no hashes; a commit may be all digits.

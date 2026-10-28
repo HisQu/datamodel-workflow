@@ -17,7 +17,7 @@ export default function RegestStatementCard({ placed, individuals }: { placed: P
   const { t } = useTranslation();
   const workspace = useWorkspace();
   const cards = useTermCards(placed.modelCommit);
-  const [main, ...others] = describeStatement(placed.statement, individuals);
+  const [main, ...others] = describeStatement(placed.statement, individuals, (iri) => cards?.has(iri) === true);
   const commit = placed.modelCommit;
   const quoted = placed.quotes.join(" … ");
   return (
