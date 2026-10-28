@@ -218,7 +218,7 @@ class ThreadPlacements:
                 current, PlacementEvent.AUTO_SETTLE, now=self._context.now(), snoozed_until=None
             )
             await repository.save(user_id, thread.project_id, placement)
-            if (await runner.load(thread.thread_id)).view.last_number != loaded.view.last_number:
+            if await self._context.log.last_number(loaded.thread) != loaded.view.last_number:
                 # Announced too, so a list that read the settle meanwhile reads it again.
                 await repository.save(user_id, thread.project_id, current)
         await self._events.publish(

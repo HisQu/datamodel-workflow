@@ -18,7 +18,9 @@ LATER: Final = NOW + timedelta(hours=3)
 PROJECT: Final = ProjectId.generate()
 
 
-def placement_runner(view: object, *, last_entry_at: datetime = NOW) -> SimpleNamespace:
+def placement_runner(
+    view: object, *, last_entry_at: datetime = NOW, first_own_number: int = 1
+) -> SimpleNamespace:
     """Module C's runner as the service uses it: the Thread's lock and its folded log, whose
     newest entry was written at `last_entry_at`."""
 
@@ -28,7 +30,7 @@ def placement_runner(view: object, *, last_entry_at: datetime = NOW) -> SimpleNa
         yield
 
     async def load(thread_id: ThreadId) -> object:
-        del thread_id
-        return SimpleNamespace(view=view, path=(SimpleNamespace(at=last_entry_at),))
+        thread = SimpleNamespace(thread_id=thread_id, first_own_number=first_own_number)
+        return SimpleNamespace(thread=thread, view=view, path=(SimpleNamespace(at=last_entry_at),))
 
     return SimpleNamespace(locks=SimpleNamespace(held=held), load=load)

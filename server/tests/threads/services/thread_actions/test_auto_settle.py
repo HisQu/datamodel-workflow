@@ -6,7 +6,6 @@ the page it reads once on the disposable test MongoDB."""
 from __future__ import annotations
 
 import uuid
-from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
 from types import SimpleNamespace
@@ -30,11 +29,12 @@ from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.threads import QuietPosition, StoredThread
 from dmw.threads.ports import AutoSettlePolicy
 from dmw.threads.services.thread_actions.placements import AUTO_SETTLE_PAGE, ThreadPlacements
+from dmw.threads.services.thread_log.log import ThreadLog
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.threads.services.thread_actions.placement_support import NOW, placement_runner
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Sequence
+    from collections.abc import Sequence
     from datetime import datetime
     from pathlib import Path
 
@@ -159,8 +159,12 @@ def _sweep(
     *,
     view: object = None,
     last_entry_at: datetime = OLD,
-    runner: object = None,
+    own_last: int | None = 1,
+    first_own_number: int = 1,
 ) -> ThreadPlacements:
+    """The sweep over fakes; the log's own last entry number is `own_last` (none in a fork
+    with no entries of its own), read through the real `ThreadLog`."""
+
     async def publish(event: object) -> None:
         memory.announced.append(event)
 
@@ -177,9 +181,24 @@ def _sweep(
         ),
     )
     folded = view if view is not None else _view()
-    runner = runner if runner is not None else placement_runner(folded, last_entry_at=last_entry_at)
+    runner = placement_runner(
+        folded, last_entry_at=last_entry_at, first_own_number=first_own_number
+    )
+
+    async def last_number(thread_id: ThreadId) -> int | None:
+        del thread_id
+        return own_last
+
+    entries = SimpleNamespace(entries=SimpleNamespace(last_number=last_number))
+    log = ThreadLog(
+        cast("ThreadsStorage", entries),
+        events=cast("EventBus", SimpleNamespace(publish=publish)),
+        now=lambda: NOW,
+        retry_limit=1,
+    )
     context = cast(
-        "ServiceContext", SimpleNamespace(storage=storage, now=lambda: NOW, runner=runner)
+        "ServiceContext",
+        SimpleNamespace(storage=storage, now=lambda: NOW, runner=runner, log=log),
     )
     return ThreadPlacements(
         context,
@@ -243,30 +262,30 @@ async def test_a_change_made_after_the_page_was_read_keeps_the_thread_where_it_i
 
 @pytest.mark.asyncio
 async def test_a_message_appended_while_it_settles_puts_the_thread_back() -> None:
-    """Sol round 1, S1: a person's message is appended without the Thread's lock, between the
-    settle's read of the log and its write. The log read again after the write shows it, so
-    the person's placement is put back as it was."""
+    """Sol round 1, S1, and BA14-03: a person's message is appended without the Thread's lock,
+    between the settle's read of the log and its write. The log's own last number, read after
+    the write, shows it, so the person's placement is put back as it was and announced."""
     person, thread = UserId.generate(), ThreadId.generate()
-    loads = iter((_view(last_number=1), _view(last_number=2)))
-
-    @asynccontextmanager
-    async def held(thread_id: ThreadId) -> AsyncIterator[None]:
-        del thread_id
-        yield
-
-    async def load(thread_id: ThreadId) -> object:
-        del thread_id
-        return SimpleNamespace(view=next(loads), path=(SimpleNamespace(at=OLD),))
-
-    runner = SimpleNamespace(locks=SimpleNamespace(held=held), load=load)
     memory = _SweepStorage(quiet=[_record(thread)])
-    await _sweep(memory, [person], runner=runner).settle_inactive()
+    await _sweep(memory, [person], view=_view(last_number=1), own_last=2).settle_inactive()
 
     assert memory.saved == [
         (person, thread, PlacementState.SETTLED),
         (person, thread, PlacementState.ACTIVE),
     ]
     assert len(memory.announced) == 1, "a list that read the settle meanwhile reads it again"
+
+
+@pytest.mark.asyncio
+async def test_a_fork_with_no_entries_of_its_own_stays_settled_when_nothing_was_appended() -> None:
+    """BA14-03: a fork's log has no own entries until it moves on; its last number is the fork
+    point's, as the folded view has it, so nothing is put back."""
+    person, thread = UserId.generate(), ThreadId.generate()
+    memory = _SweepStorage(quiet=[_record(thread)])
+    sweep = _sweep(memory, [person], view=_view(last_number=4), own_last=None, first_own_number=5)
+    await sweep.settle_inactive()
+
+    assert memory.saved == [(person, thread, PlacementState.SETTLED)]
 
 
 @pytest.mark.asyncio
