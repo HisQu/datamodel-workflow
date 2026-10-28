@@ -342,10 +342,11 @@ package-connector:
     npm --prefix connector run package
 
 # Lint, types and tests of the reviewed tools in tools/, one recipe each: the gate runs each as a phase of its own.
-# A tool with its own uv.lock syncs its own environment first, whatever UV_NO_SYNC says (it guards the server's), so a fresh one has its dev tools.
+# A tool with its own uv.lock syncs its environment first, whatever UV_NO_SYNC says, so a fresh one has its dev tools; none of these environments is one a running server uses.
 check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab check-tool-ontology-slice-eval
 
-check-tool-researchspace-config:
+# The server runs this tool from its .venv (scripts/local_setup.py), so its checks sync one of their own.
+check-tool-researchspace-config $UV_PROJECT_ENVIRONMENT=".venv-check":
     uv sync --directory tools/researchspace-config --locked
     uv run --directory tools/researchspace-config ruff check
     uv run --directory tools/researchspace-config ruff format --check

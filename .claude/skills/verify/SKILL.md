@@ -33,8 +33,8 @@ To find every failure in one round, run `CHECK_WORKERS=2 just check-leaves`: eac
 checks once, past any failure, with each one's exit code and a table at the end. Fix them
 all, then run the full recipe once as proof. A background run keeps the real exit code:
 redirect to a log (`> log 2>&1`), with no pipe unless `set -o pipefail`, and nothing after
-the command. `UV_NO_SYNC=1` guards the shared checkout's server environment while a server
-runs from it; a package worktree doesn't need it, and the tool checks sync their own.
+the command. `UV_NO_SYNC=1` guards the environments a server running from the shared checkout
+uses; a package worktree doesn't need it, and the tool checks sync environments of their own.
 
 The connector's checks include:
 

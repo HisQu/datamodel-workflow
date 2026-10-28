@@ -59,6 +59,8 @@ class Phase:
     cpu_seconds: float | None = None
     """The process trees it ran (`run(..., phase=)`), together; None if it ran none, or one
     could not be measured. Containers count apart (watch.py)."""
+    exit_code: int | None = None
+    """The exit code of the last process tree it ran; None before one ended."""
     _trees: list[ProcessTree] = field(default_factory=list, repr=False)
     _measured: bool = field(default=True, repr=False)
     _stopped: bool = field(default=False, repr=False)
@@ -70,6 +72,7 @@ class Phase:
 
     def ended(self, tree: ProcessTree) -> None:
         self._trees.remove(tree)
+        self.exit_code = tree.process.returncode
         self._measured = self._measured and tree.cpu_seconds is not None
         if self._measured and tree.cpu_seconds is not None:
             self.cpu_seconds = (self.cpu_seconds or 0.0) + tree.cpu_seconds
