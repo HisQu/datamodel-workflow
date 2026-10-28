@@ -17,7 +17,6 @@ vi.mock("../../../shell/workspace", () => ({
 }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
-  PROCESS_NAMESPACE: "https://w3id.org/hisqu/dmw/process#",
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
   listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null }] }),
   openProjectContent: vi.fn(),

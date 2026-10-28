@@ -1,8 +1,9 @@
-"""Declared inputs and outputs in `dmw-process@3` (ADR-0032 D6; built provisionally,
+"""Declared inputs and outputs in the process vocabulary (ADR-0032 D6; built provisionally,
 awaiting acceptance). Pure.
 
 A step or Workflow version `wfdesc:hasInput` each input and `wfdesc:hasOutput` each output.
-Each is a `dmwp:Parameter` (a `p-plan:Variable`) typed `wfdesc:Input` or `wfdesc:Output`, with
+Each is a `dmwp:Parameter`, with the classes the vocabulary puts it under, typed
+`wfdesc:Input` or `wfdesc:Output`, with
 its `dmwp:key`, a `dmwp:dataType` for each type it accepts or may give, the item classes a
 change set may hold (`dmwp:holds`) and the segment type it takes (`dmwp:segmentType`),
 `schema:multipleValues` true when one of its types takes many (D6), `dmwp:required` and
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.datatypes.type_model import stated_classes
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
@@ -35,7 +37,7 @@ from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal
-from dmw.kernel.rdf_vocabularies import P_PLAN, RDF_TYPE, SCHEMA, WFDESC, XSD_BOOLEAN
+from dmw.kernel.rdf_vocabularies import RDF_TYPE, SCHEMA, WFDESC, XSD_BOOLEAN
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -99,7 +101,7 @@ def pinned_declaration_statements(
 def _parameter(
     parameter: Iri, name: str, direction: Iri, references: tuple[TypeRef, ...]
 ) -> Iterator[Statement]:
-    for class_ in (DMWP.term("Parameter"), P_PLAN["Variable"], direction):
+    for class_ in (*stated_classes(DMWP.term("Parameter")), direction):
         yield parameter, RDF_TYPE, class_
     yield parameter, DMWP.term("key"), Literal(name)
     for reference in references:

@@ -367,6 +367,28 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
     assert expected <= written, sorted(expected - written)
 
 
+def test_every_node_states_the_classes_the_vocabulary_puts_its_class_under() -> None:
+    """PG-1: a consumer needs no reasoner, and the alignments live only in the file."""
+    typed: dict[str, set[str]] = {}
+    for line in _with_library().decode().splitlines():
+        subject, predicate, object_ = line.removesuffix(" .").split(" ", 2)
+        if predicate == RDF_TYPE:
+            typed.setdefault(subject, set()).add(object_.strip("<>"))
+    for subject, classes in typed.items():
+        for class_ in classes:
+            assert core_types().classes_of(class_) <= classes, (subject, class_)
+    parameter = DMWP.term("Parameter").value
+    assert any(
+        parameter in classes
+        and {
+            "http://purl.org/net/p-plan#Variable",
+            "https://bioschemas.org/terms/FormalParameter",
+        }
+        <= classes
+        for classes in typed.values()
+    )
+
+
 @pytest.mark.asyncio
 async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings) -> None:
     graph = _with_library()

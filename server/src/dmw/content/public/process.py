@@ -91,7 +91,11 @@ from dmw.content.process.graph.dmw_vocabularies import (
     read_dmw_term,
     search_dmw_vocabularies,
 )
-from dmw.content.process.graph.vocabulary import PROCESS_VOCABULARY_VERSION
+from dmw.content.process.graph.vocabulary import (
+    DMWP,
+    PROCESS_VOCABULARY_VERSION,
+    write_process_vocabulary_schema,
+)
 from dmw.content.process.label_lists import Label, LabelListContent
 from dmw.content.process.prompts import (
     LiteralText,
@@ -219,6 +223,7 @@ from dmw.content.process.workflows import (
 __all__ = [
     "ANNOTATION_SET_SCHEMA",
     "BINDINGS_SCHEMA",
+    "DMWP",
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
     "MAXIMUM_LIBRARIES",
@@ -398,4 +403,5 @@ __all__ = [
     "value_fits",
     "value_problems",
     "workflow_defaults_at",
+    "write_process_vocabulary_schema",
 ]

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Annotated, Final
 from pydantic import AfterValidator, Field, StringConstraints
 
 from dmw.content.process.definition_values import is_unset
-from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, RDFS_NAMESPACE, Iri
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -30,10 +30,10 @@ MAXIMUM_TYPES: Final = 20
 MAXIMUM_DERIVATION_SOURCES: Final = 20
 DMW_NAMESPACE_ROOT: Final = "https://w3id.org/hisqu/dmw/"
 """Only DMW's repository mints here (identifiers.md ID-1); a project's types never do."""
-WORKFLOW_CLASS: Final = f"{PROCESS_NAMESPACE}Workflow"
-STEP_CLASS: Final = f"{PROCESS_NAMESPACE}Step"
+WORKFLOW_CLASS: Final = DMWP.term("Workflow").value
+STEP_CLASS: Final = DMWP.term("Step").value
 STEP_KIND_CLASSES: Final = frozenset(
-    f"{PROCESS_NAMESPACE}{name}" for name in ("AgentStep", "HumanStep", "ToolStep")
+    DMWP.term(name).value for name in ("AgentStep", "HumanStep", "ToolStep")
 )
 _CLASS_TYPES: Final = frozenset({Iri(f"{OWL_NAMESPACE}Class"), Iri(f"{RDFS_NAMESPACE}Class")})
 _SUBCLASS_OF: Final = Iri(f"{RDFS_NAMESPACE}subClassOf")

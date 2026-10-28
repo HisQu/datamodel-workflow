@@ -5,9 +5,12 @@
 # ties it to the exporter in both directions. The namespace is fixed and global, like
 # prov:, never under an installation's IRI base.
 #
-# Each DMW class and property is declared once. `dmwp:abstract true` marks a term the
-# exporter never writes itself (a superclass or superproperty); `dmwp:reservedFor` marks a
-# term whose item format is not built yet, with the work package that builds it.
+# Each DMW class and property is declared once, with its alignments: the exporter states
+# every class a node's class is put under here (rdfs:subClassOf), so a consumer needs no
+# reasoner and no alignment is written twice. `dmwp:abstract true` marks a term the exporter
+# never writes itself (a superclass or superproperty, stated only with a subclass);
+# `dmwp:reservedFor` marks a term whose item format is not built yet, with the work package
+# that builds it.
 # The SHACL shapes at the end state the cardinalities. They test the exporter (a graph built
 # from valid items always conforms) and never run as a second validation of definitions.
 

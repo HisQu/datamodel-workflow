@@ -1,10 +1,11 @@
-"""The triples of one process item version in `dmw-process@3` (process-governance.md PG-1,
-PG-2). Pure: they depend only on the version (its reference and parsed content) and the IRI
+"""The triples of one process item version in the process vocabulary (process-governance.md
+PG-1, PG-2). Pure: they depend only on the version (its reference and parsed content) and the IRI
 base, so they are cached per blob and a new commit rebuilds only changed items.
 
 No blank nodes: every node is an IRI built from the version's IRI (K-4), so the bytes are
-canonical without a blank-node algorithm. Each node gets its DMW class and the aligned
-standard classes, so a consumer needs no reasoner. What depends on more than the version
+canonical without a blank-node algorithm. Each node gets its DMW class and every class the
+vocabulary puts it under, the aligned standard classes included, so a consumer needs no
+reasoner. What depends on more than the version
 (the module, curators, the change context) is added by `process_graph.py`. The quads sit
 in the version's own named graph.
 """
@@ -16,6 +17,7 @@ from urllib.parse import quote
 
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import ProjectBindings, project_bindings_of
+from dmw.content.process.datatypes.type_model import stated_classes
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import (
@@ -25,11 +27,7 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import declaration_statements
-from dmw.content.process.graph.item_classes import (
-    ALIGNED_CLASSES,
-    KIND_CLASSES,
-    LIFECYCLE_STATES,
-)
+from dmw.content.process.graph.item_classes import KIND_CLASSES, LIFECYCLE_STATES
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
@@ -96,8 +94,10 @@ class _Triples:
         self.quads.append(Quad(subject, predicate, object_, self._graph))
 
     def types(self, subject: Iri, *classes: Iri) -> None:
-        for class_ in classes:
-            self.add(subject, RDF_TYPE, class_)
+        """Each class with every class the vocabulary puts it under (PG-1)."""
+        stated = {stated.value for class_ in classes for stated in stated_classes(class_)}
+        for class_ in sorted(stated):
+            self.add(subject, RDF_TYPE, Iri(class_))
 
 
 def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
@@ -107,9 +107,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     triples = _Triples(subject)
     item = iris.item(version.reference.item_id)
     content = version.content
-    triples.types(subject, DMWP.term("ItemVersion"), version_class(content))
-    triples.types(subject, *ALIGNED_CLASSES.get(content.item_kind, ()))
-    triples.types(subject, *(Iri(iri) for iri in project_types(content)))
+    triples.types(subject, version_class(content), *(Iri(iri) for iri in project_types(content)))
     triples.add(subject, DMWP.term("versionOf"), item)
     triples.add(subject, SCHEMA["name"], Literal(content.name))
     description = _description(content)
@@ -223,7 +221,7 @@ def _workflow(
     previous: Iri | None = None
     for use in workflow.steps:
         step_use = _step_use(subject, use.key)
-        triples.types(step_use, DMWP.term("StepUse"), P_PLAN["Step"], WFDESC["Process"])
+        triples.types(step_use, DMWP.term("StepUse"))
         triples.add(step_use, P_PLAN["isStepOfPlan"], subject)
         triples.add(step_use, DMWP.term("key"), Literal(use.key))
         if previous is not None:
@@ -281,7 +279,7 @@ def _parameter(
     required: bool | None = None,
 ) -> Iri:
     """An input or output definition; what fills it (a binding, a data link) is not one."""
-    triples.types(parameter, DMWP.term("Parameter"), P_PLAN["Variable"])
+    triples.types(parameter, DMWP.term("Parameter"))
     triples.add(parameter, DMWP.term("key"), Literal(name))
     for kind in value_kinds:
         triples.add(parameter, DMWP.term("valueKind"), Literal(kind.value))

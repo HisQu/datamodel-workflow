@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
-import { coreTypeName, decodeStepListing, decodeWorkflowListing } from "./workflowsApi";
+import { coreTypeName } from "./processTerms";
+import { decodeStepListing, decodeWorkflowListing } from "./workflowsApi";
 
 // A fictional body in the shape of `GET /projects/{project_id}/content/steps`.
 const P = "https://w3id.org/hisqu/dmw/process#";

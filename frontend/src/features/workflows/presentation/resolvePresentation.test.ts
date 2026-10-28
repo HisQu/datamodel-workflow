@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TypeLineage } from "../../../api/content/typeLineage";
-import { PROCESS_NAMESPACE } from "../../../api/content/workflowsApi";
+import { processVocabulary } from "../../../api/generated/processVocabulary";
 import type { Presentation } from "./presentations";
 import { resolvePresentation } from "./resolvePresentation";
 
-const P = PROCESS_NAMESPACE;
+const P = processVocabulary.namespace;
 const EX = "https://example.org/fictional/reports#";
 
 /** As module B gives it: `ex:AnnualReport ⊑ dmwp:Document ⊑ dmwp:CorpusEntry ⊑ dmwp:Data`. */

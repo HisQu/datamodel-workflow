@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { PROCESS_NAMESPACE, type DataTypeRef } from "../../../api/content/workflowsApi";
+import { coreTypeName } from "../../../api/content/processTerms";
+import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import type { SourceItemKind } from "../model/graphSources";
 
 /**
@@ -24,8 +25,8 @@ export function kindsText(kinds: readonly ValueKind[], t: TFunction): string {
 export function typesText(types: readonly DataTypeRef[], t: TFunction): string {
   return unionText(
     types.map((reference) => {
-      const name = reference.type.slice(Math.max(reference.type.lastIndexOf("#"), reference.type.lastIndexOf("/")) + 1);
-      const word = reference.type.startsWith(PROCESS_NAMESPACE) ? t(`workflows.node.dataTypes.${name}`, { defaultValue: spaced(name) }) : className(name);
+      const core = coreTypeName(reference);
+      const word = core !== null ? t(`workflows.node.dataTypes.${core}`, { defaultValue: spaced(core) }) : className(reference.type.slice(Math.max(reference.type.lastIndexOf("#"), reference.type.lastIndexOf("/")) + 1));
       return reference.many ? t("workflows.node.port.many", { type: word }) : word;
     }),
     t,

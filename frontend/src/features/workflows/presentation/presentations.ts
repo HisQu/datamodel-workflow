@@ -1,4 +1,5 @@
-import { PROCESS_NAMESPACE } from "../../../api/content/workflowsApi";
+import { processTerm } from "../../../api/content/processTerms";
+import type { ProcessTerm } from "../../../api/generated/processVocabulary";
 
 /**
  * The views the web app has for data types (ADR-0032 D8, types-tooling R2): the one registry
@@ -37,14 +38,12 @@ export interface Presentation<Operation extends PresentationOperation = Presenta
  */
 export type PresentationPreferences = Readonly<Record<string, string>>;
 
-const core = (name: string) => `${PROCESS_NAMESPACE}${name}`;
-
-function registered<Operation extends PresentationOperation>(operation: Operation, views: Readonly<Record<string, ViewOf[Operation]>>): Presentation<Operation>[] {
-  return Object.entries(views).map(([name, view]) => ({ target: core(name), operation, view }));
+function registered<Operation extends PresentationOperation>(operation: Operation, views: Partial<Readonly<Record<ProcessTerm, ViewOf[Operation]>>>): Presentation<Operation>[] {
+  return (Object.entries(views) as [ProcessTerm, ViewOf[Operation]][]).map(([name, view]) => ({ target: processTerm(name), operation, view }));
 }
 
-const ITEM_CLASSES = ["ItemVersion", "Workflow", "Step", "Prompt", "Tool", "Skill", "Artifact", "LabelList", "OntologyModule", "ShapesGraph", "CompetencyQuestion", "FewShotExample", "CapabilityOverrides"];
-const THREAD_BINDINGS = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion", "ModelRoute"];
+const ITEM_CLASSES: readonly ProcessTerm[] = ["ItemVersion", "Workflow", "Step", "Prompt", "Tool", "Skill", "Artifact", "LabelList", "OntologyModule", "ShapesGraph", "CompetencyQuestion", "FewShotExample", "CapabilityOverrides"];
+const THREAD_BINDINGS: readonly ProcessTerm[] = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion", "ModelRoute"];
 
 export const PRESENTATIONS: readonly Presentation[] = [
   ...registered("edit", { Boolean: "checkbox", Integer: "integer", Number: "number", Text: "text" }),

@@ -1,5 +1,6 @@
-"""The classes the process graph gives each item kind and lifecycle state, and the standard
-classes they align with (process-governance.md PG-1)."""
+"""The classes the process graph gives each item kind and lifecycle state
+(process-governance.md PG-1). The standard classes they align with are the vocabulary's
+`rdfs:subClassOf` statements, which the graph states with each class (`stated_classes`)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,6 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.rdf_vocabularies import P_PLAN, PROV, SCHEMA, WFDESC
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -55,14 +55,4 @@ LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
     LifecycleState.DEPRECATED: DMWP.term("Deprecated"),
     LifecycleState.RETIRED: DMWP.term("Retired"),
     LifecycleState.WITHDRAWN: DMWP.term("Withdrawn"),
-}
-
-ALIGNED_CLASSES: Final[Mapping[ProjectItemKind, tuple[Iri, ...]]] = {
-    ProjectItemKind.WORKFLOW: (P_PLAN["Plan"], WFDESC["Workflow"]),
-    ProjectItemKind.STEP: (DMWP.term("Step"), PROV["Plan"]),
-    ProjectItemKind.PROMPT: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.TOOL: (SCHEMA["SoftwareSourceCode"], WFDESC["ProcessImplementation"]),
-    ProjectItemKind.SKILL: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.ARTIFACT: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.LABEL_LIST: (SCHEMA["CreativeWork"],),
 }

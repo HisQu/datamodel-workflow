@@ -20,6 +20,7 @@ from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.vocabulary_types import ancestors, class_parents
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -118,6 +119,13 @@ def core_types() -> TypeModel:
     """The core vocabulary's classes, read once."""
     parsed = OxigraphRdfSyntax().parse_turtle(DMWP.turtle, maximum_triples=_MAXIMUM_CORE_TRIPLES)
     return TypeModel(parents=class_parents(parsed.triples))
+
+
+def stated_classes(class_: Iri) -> tuple[Iri, ...]:
+    """The class and every class the core vocabulary puts it under, as the process graph
+    states them so a consumer needs no reasoner (process-governance.md PG-1). A class the
+    core does not declare, such as a project's type, stands alone."""
+    return tuple(Iri(iri) for iri in sorted(core_types().classes_of(class_.value)))
 
 
 def item_class(kind: ProjectItemKind) -> str:

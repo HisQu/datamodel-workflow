@@ -7,7 +7,8 @@ and the web app generate their types and validators from those fresh schemas.
 
   server       `dmw-export-schemas`, `dmw-export-openapi`   -> schema/
   connector    `generate-types.mjs protocol | config`  -> connector/src/{protocol,config}/generated/
-  web app      `openapi-typescript`, `generate-live-*`  -> frontend/src/api/generated/
+  web app      `openapi-typescript`, `generate-live-*`,
+               `generate-process-vocabulary`           -> frontend/src/api/generated/
 
 GTA's contract is not checked here: its export needs SSH to the pinned GTA repository.
 
@@ -45,7 +46,7 @@ class GeneratedSet:
 
 SETS: Final = (
     GeneratedSet(
-        "error-code schema",
+        "error-code and process vocabulary schemas",
         "schema",
         "*.schema.json",
         "uv run --directory server dmw-export-schemas ../schema",
@@ -87,6 +88,12 @@ SETS: Final = (
         "npm --prefix frontend run api:types",
     ),
     GeneratedSet(
+        "web app process vocabulary",
+        "frontend/src/api/generated",
+        "processVocabulary.ts",
+        "npm --prefix frontend run vocabulary:types",
+    ),
+    GeneratedSet(
         "web app live types and validators",
         "frontend/src/api/generated/threadLive",
         "*",
@@ -99,6 +106,7 @@ CONNECTOR_CONFIGURATION_SCHEMA: Final = "connector/schema/connector-config.schem
 FRONTEND_SCRIPTS: Final = (
     "frontend/scripts/generate-live-types.mjs",
     "frontend/scripts/generate-live-validators.mjs",
+    "frontend/scripts/generate-process-vocabulary.mjs",
 )
 # The readable JSON layout the generators write embedded schemas in (Q-133).
 GENERATOR_MODULES: Final = (
@@ -202,7 +210,11 @@ def generate(repository: Path, scratch: Path) -> None:
         [node, str(cli), str(scratch / "schema" / "openapi.json"), "--output", str(openapi_types)],
         frontend,
     )
-    for script in ("generate-live-types.mjs", "generate-live-validators.mjs"):
+    for script in (
+        "generate-live-types.mjs",
+        "generate-live-validators.mjs",
+        "generate-process-vocabulary.mjs",
+    ):
         run(script, [node, f"scripts/{script}"], frontend)
 
 

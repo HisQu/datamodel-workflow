@@ -26,6 +26,7 @@ from dmw.content.process.bindings import (
     module_of,
     project_bindings_of,
 )
+from dmw.content.process.datatypes.type_model import stated_classes
 from dmw.content.process.graph.declaration_triples import pinned_declaration_statements
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.vocabulary import DMWP
@@ -81,12 +82,12 @@ def process_graph(
     module = iris.project(graph_input.project_id)
     own_kind = _module_kind(graph_input.versions)
     module_class = "Library" if own_kind is ModuleKind.LIBRARY else "Project"
-    quads: list[Quad] = [Quad(module, RDF_TYPE, DMWP.term(module_class), graph)]
+    quads: list[Quad] = list(_module_class(module, module_class, graph))
     quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
     for library in graph_input.libraries:
         library_module = iris.project(library.project_id)
-        quads.append(Quad(library_module, RDF_TYPE, DMWP.term("Library"), graph))
+        quads.extend(_module_class(library_module, "Library", graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
     quads.extend(
@@ -102,6 +103,11 @@ def process_graph(
         for subject, predicate, object_ in pinned_declaration_statements(closure, iris)
     )
     return canonical_n_triples(quads)
+
+
+def _module_class(module: Iri, class_name: str, graph: Iri) -> Iterable[Quad]:
+    for class_ in stated_classes(DMWP.term(class_name)):
+        yield Quad(module, RDF_TYPE, class_, graph)
 
 
 def _module_items(

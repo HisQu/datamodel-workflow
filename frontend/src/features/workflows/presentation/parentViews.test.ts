@@ -5,7 +5,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { decodeWorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { TypeLineage } from "../../../api/content/typeLineage";
-import { PROCESS_NAMESPACE, type DataTypeRef } from "../../../api/content/workflowsApi";
+import type { DataTypeRef } from "../../../api/content/workflowsApi";
+import { processVocabulary } from "../../../api/generated/processVocabulary";
 import i18n from "../../../i18n";
 import ValueEditor from "../../threads/stepPlans/ValueEditor";
 import { plannedCardFacts } from "../inputCards/inputCardFacts";
@@ -16,7 +17,7 @@ import { plannedCardFacts } from "../inputCards/inputCardFacts";
  * keeps what it does not edit. Fictional types only.
  */
 
-const P = PROCESS_NAMESPACE;
+const P = processVocabulary.namespace;
 const EX = "https://example.org/fictional/reports#";
 const ref = (type: string): DataTypeRef => ({ type, many: false, segmentType: null, holds: [] });
 

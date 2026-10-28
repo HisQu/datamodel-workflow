@@ -21,45 +21,44 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.value_kinds import ValueKind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-_P: Final = PROCESS_NAMESPACE
-DATA_CLASS: Final = f"{_P}Data"
+DATA_CLASS: Final = DMWP.term("Data").value
 """The root of every data type."""
 
 
 class BaseType(StrEnum):
     """The base types, by class IRI."""
 
-    TEXT = f"{_P}Text"
-    CHOICE = f"{_P}Choice"
-    NUMBER = f"{_P}Number"
-    INTEGER = f"{_P}Integer"
-    BOOLEAN = f"{_P}Boolean"
-    ANNOTATION = f"{_P}Annotation"
-    EXTRACTION_RESULT = f"{_P}ExtractionResult"
-    TEXT_UNIT = f"{_P}TextUnit"
-    RANKED_REFERENCE = f"{_P}RankedReference"
-    TERM_CARD = f"{_P}TermCard"
-    CHECK_REPORT = f"{_P}CheckReport"
-    DERIVED_DATA = f"{_P}DerivedData"
-    WORKSPACE_FILE = f"{_P}WorkspaceFile"
-    CORPUS_IMPORT = f"{_P}CorpusImport"
-    RELEASE_REQUEST = f"{_P}ReleaseRequest"
-    RELEASE = f"{_P}Release"
-    HTML_PAGE = f"{_P}HtmlPage"
-    SOURCE_VERSION = f"{_P}SourceVersion"
-    CHANGE_SET = f"{_P}ChangeSet"
-    ITEM_VERSION = f"{_P}ItemVersion"
-    CORPUS_ENTRY = f"{_P}CorpusEntry"
-    DOCUMENT = f"{_P}Document"
-    SEGMENT = f"{_P}Segment"
-    CORPUS = f"{_P}Corpus"
-    MODEL_ROUTE = f"{_P}ModelRoute"
+    TEXT = DMWP.term("Text").value
+    CHOICE = DMWP.term("Choice").value
+    NUMBER = DMWP.term("Number").value
+    INTEGER = DMWP.term("Integer").value
+    BOOLEAN = DMWP.term("Boolean").value
+    ANNOTATION = DMWP.term("Annotation").value
+    EXTRACTION_RESULT = DMWP.term("ExtractionResult").value
+    TEXT_UNIT = DMWP.term("TextUnit").value
+    RANKED_REFERENCE = DMWP.term("RankedReference").value
+    TERM_CARD = DMWP.term("TermCard").value
+    CHECK_REPORT = DMWP.term("CheckReport").value
+    DERIVED_DATA = DMWP.term("DerivedData").value
+    WORKSPACE_FILE = DMWP.term("WorkspaceFile").value
+    CORPUS_IMPORT = DMWP.term("CorpusImport").value
+    RELEASE_REQUEST = DMWP.term("ReleaseRequest").value
+    RELEASE = DMWP.term("Release").value
+    HTML_PAGE = DMWP.term("HtmlPage").value
+    SOURCE_VERSION = DMWP.term("SourceVersion").value
+    CHANGE_SET = DMWP.term("ChangeSet").value
+    ITEM_VERSION = DMWP.term("ItemVersion").value
+    CORPUS_ENTRY = DMWP.term("CorpusEntry").value
+    DOCUMENT = DMWP.term("Document").value
+    SEGMENT = DMWP.term("Segment").value
+    CORPUS = DMWP.term("Corpus").value
+    MODEL_ROUTE = DMWP.term("ModelRoute").value
 
 
 @dataclass(frozen=True, slots=True)
