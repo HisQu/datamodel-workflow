@@ -64,6 +64,9 @@ SOURCE_VERSIONS_FEATURE: Final = "source_versions/1"
 """Tool inputs of kind `source_version`: the connector stages and checks one exact
 commit of a hosted source (processes.md P-6)."""
 SOURCE_INPUTS_FEATURE: Final = "source_inputs/1"
+TOOL_RUNS_IN_TURN_FEATURE: Final = "tool_runs_in_turn/1"
+"""`ToolTurnStart.called_in`: the connector runs an agent's `run_tool` run in its agent turn's
+slot, so agent turns that hold every slot do not starve the runs they wait on (W2-6)."""
 AD_HOC_TOOL_RUN_KEY: Final = "ad_hoc"
 """The step key a `turn.start` names for a run of a tool without a step (W2-6)."""
 
@@ -270,6 +273,9 @@ class ToolTurnStart(ProtocolModel):
     tool: ToolRunRequest
     input_digest: JcsDigest
     """`sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use."""
+    called_in: UuidV7 | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The agent turn on this connector whose `run_tool` call asked for this run: it runs in
+    that turn's slot (feature `tool_runs_in_turn/1`); absent otherwise."""
     output_upload: ToolOutputUpload | None = None
     source_read: ToolOutputUpload | None = Field(
         default=None, exclude_if=lambda value: value is None

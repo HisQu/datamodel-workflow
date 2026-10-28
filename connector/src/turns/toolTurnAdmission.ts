@@ -16,8 +16,11 @@ export interface ToolAdmissionContext {
   readonly modelAvailable: (model: ToolModelIdentity) => boolean;
   /** The PC owner's consent to this tool version; asked last, so only a turn that could run asks. */
   readonly consent: (turn: ToolTurnStart) => ToolConsentDecision;
+  /** Turn slots held: a tool run in its agent turn's slot holds none of its own. */
   readonly runningTurnCount: number;
   readonly runningToolRunCount: number;
+  /** Whether the turn names an agent turn running here (`called_in`), whose slot it takes. */
+  readonly inParentSlot: boolean;
 }
 
 const accept: TurnAdmission = { kind: "accept" };
@@ -95,7 +98,9 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   const modelProblem = modelUseProblem(request, context.modelAvailable);
   if (modelProblem !== null) return reject(modelProblem.code, modelProblem.detail);
 
-  if (context.runningTurnCount >= configuration.limits.maximum_concurrent_turns) {
+  // An agent's `run_tool` run takes its agent turn's slot: agent turns that hold every slot
+  // must not starve the runs they wait on. The tool run limit still holds.
+  if (!context.inParentSlot && context.runningTurnCount >= configuration.limits.maximum_concurrent_turns) {
     return reject("connector_busy", "No free turn slot.", true);
   }
   if (context.runningToolRunCount >= configuration.limits.maximum_concurrent_tool_runs) {

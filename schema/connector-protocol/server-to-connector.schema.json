@@ -1134,6 +1134,18 @@
           "title": "Based On Entry Number",
           "type": "integer"
         },
+        "called_in": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The agent turn on this connector whose `run_tool` call asked for this run: it runs in\nthat turn's slot (feature `tool_runs_in_turn/1`); absent otherwise.",
+          "title": "Called In"
+        },
         "input_digest": {
           "description": "`sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use.",
           "pattern": "^sha256-jcs:[0-9a-f]{64}$",

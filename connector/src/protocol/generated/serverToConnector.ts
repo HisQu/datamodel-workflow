@@ -327,6 +327,11 @@ export type TurnId = string;
 export type Attempt1 = number;
 export type BasedOnEntryNumber1 = number;
 /**
+ * The agent turn on this connector whose `run_tool` call asked for this run: it runs in
+ * that turn's slot (feature `tool_runs_in_turn/1`); absent otherwise.
+ */
+export type CalledIn = string | null;
+/**
  * `sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use.
  */
 export type InputDigest1 = string;
@@ -815,6 +820,7 @@ export interface TurnTools {
 export interface ToolTurnStart {
   attempt: Attempt1;
   based_on_entry_number: BasedOnEntryNumber1;
+  called_in?: CalledIn;
   input_digest: InputDigest1;
   /**
    * The pinned library version the tool version comes from; absent for a project's own

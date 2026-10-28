@@ -472,9 +472,9 @@ acceptance where it departs from processes.md P-10.
   API-key route uses, Codex's `tool_timeout_sec`). A failed or refused run is a tool error
   with the run's own problem (`tool_consent_required` included, so the agent can say what
   the PC owner has to approve); a run still open then is `tool_timed_out`, and its result
-  still arrives in the Thread. A run that waits for a connector slot its own agent turn
-  holds ends the same way (both default slots taken by agent turns that call `run_tool`);
-  reserving a slot for nested runs is the connector's admission, not built.
+  still arrives in the Thread. A connector that speaks `tool_runs_in_turn/1` runs it in
+  its agent turn's slot (`called_in`), so agent turns holding every slot don't starve
+  the runs they wait on ([connector-protocol.md](connector-protocol.md#as-built-tool-runs-without-a-step-w2-6-2026-10-28)).
 - **The turn note** names each tool's declared inputs and parameters, so the agent can call
   it without reading the tool; a reply that may run a tool requires the `tools` capability.
   Save as Workflow keeps the reply's `item_tools` in the saved step.

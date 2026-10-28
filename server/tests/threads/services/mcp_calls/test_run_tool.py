@@ -29,6 +29,7 @@ from dmw.threads.domain.tool_turn_entries import (
 )
 from dmw.threads.domain.turn_entries import StepOutputPayload, TurnRequestedPayload
 from dmw.threads.protocol.tool_turns import AD_HOC_TOOL_RUN_KEY
+from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
 from dmw.threads.protocol.turns import TurnTools
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.support import FakePins, at, each
@@ -199,7 +200,7 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
     given = _units(world, "Br. Ortwin")
     expanded = _units(world, "Brother Ortwin")
 
-    async with connected(world, features=[TOOL_RUNS]) as socket:
+    async with connected(world, features=[TOOL_RUNS, TOOL_RUNS_IN_TURN]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         agent_start = await _tool_start(socket, 1)
         assert at(agent_start, "tools", "dmw") == ["run_tool"], "a step with item tools gets it"
@@ -216,6 +217,7 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
         )
         tool_start = await _tool_start(socket, 2)
         assert at(tool_start, "step_key") == AD_HOC_TOOL_RUN_KEY
+        assert at(tool_start, "called_in") == str(agent_turn), "it runs in its turn's slot"
         assert at(tool_start, "tool", "tool", "ref") == tool, "the pinned version runs"
         assert at(tool_start, "tool", "parameters") == {"case_sensitive": False}
         assert at(tool_start, "tool", "inputs", "units", "digest") == jcs_digest(given)
@@ -403,6 +405,8 @@ async def test_a_run_longer_than_the_wait_is_answered_timed_out_and_still_record
             # The configured second, not the tool's own two-minute timeout.
             await asyncio.wait_for(RunTool().run(context, given), timeout=10)
         tool_start = await _tool_start(socket, 2)
+        assert isinstance(tool_start, dict)
+        assert "called_in" not in tool_start, "a connector without tool_runs_in_turn/1 gets none"
         _finish(
             socket,
             tool_start,

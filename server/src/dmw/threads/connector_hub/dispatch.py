@@ -38,6 +38,7 @@ from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     TOOL_RUNS_FEATURE,
+    TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
     ToolLibrary,
     ToolLibraryTool,
@@ -347,6 +348,9 @@ class TurnSender:
             else None,
             provenance=provenance,
             library=library,
+            called_in=request.called_in
+            if TOOL_RUNS_IN_TURN_FEATURE in connection.features
+            else None,
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))

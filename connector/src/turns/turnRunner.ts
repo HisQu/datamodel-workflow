@@ -58,6 +58,8 @@ interface RunningTurn {
   readonly turn: TurnStartPayload;
   readonly stop: AbortController;
   state: RunningTurnState;
+  /** A tool run in the slot of the agent turn whose `run_tool` call asked for it (W2-6). */
+  readonly inParentSlot: boolean;
 }
 
 /**
@@ -155,7 +157,19 @@ export class TurnRunner {
   }
 
   freeTurnSlots(): number {
-    return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.running.size);
+    return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.slotsHeld());
+  }
+
+  /** Turn slots in use: a tool run in its agent turn's slot holds none of its own. */
+  private slotsHeld(): number {
+    return [...this.running.values()].filter((running) => !running.inParentSlot).length;
+  }
+
+  /** Whether a tool turn names an agent turn running here, whose slot it takes. */
+  private inParentSlot(turn: TurnStartPayload): boolean {
+    if (!isToolTurnStart(turn) || turn.called_in == null) return false;
+    const parent = this.running.get(turn.called_in);
+    return parent !== undefined && !isToolTurnStart(parent.turn);
   }
 
   /**
@@ -182,8 +196,9 @@ export class TurnRunner {
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
         modelAvailable: (model) => tools.hasModel(model),
         consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn),
-        runningTurnCount: this.running.size,
+        runningTurnCount: this.slotsHeld(),
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
+        inParentSlot: this.inParentSlot(turn),
       });
     }
     return admitTurn(turn, {
@@ -191,7 +206,7 @@ export class TurnRunner {
       serverOrigin: this.dependencies.serverOrigin,
       sessions: this.dependencies.sessions,
       agentIsReady: this.dependencies.agentIsReady,
-      runningTurnCount: this.running.size,
+      runningTurnCount: this.slotsHeld(),
       agentProcessCount: this.dependencies.agentProcessCount(),
     });
   }
@@ -225,7 +240,7 @@ export class TurnRunner {
    */
   private async executeToolTurn(turn: ToolTurnStart, startMessageId: string): Promise<void> {
     const { journal, tools, configuration, logger } = this.dependencies;
-    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
+    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted", inParentSlot: this.inParentSlot(turn) };
     this.running.set(turn.turn_id, running);
     const startedAt = new Date();
     logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, runtime: turn.route.runtime });
@@ -265,7 +280,7 @@ export class TurnRunner {
 
   private async execute(turn: TurnStart, startMessageId: string): Promise<void> {
     const { journal, configuration, logger } = this.dependencies;
-    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
+    const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted", inParentSlot: false };
     this.running.set(turn.turn_id, running);
     const result = new TurnResultBuilder(turn);
     const progress = new ProgressBatcher(configuration.limits.progress_flush_milliseconds, (batch) => {
