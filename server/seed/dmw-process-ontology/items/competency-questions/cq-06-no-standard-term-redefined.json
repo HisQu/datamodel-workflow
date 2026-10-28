@@ -2,19 +2,13 @@
   "example_answer": "None: an external term is only declared, labelled, defined (light MIREOT) or said where it is defined.",
   "expected_result": {
     "kind": "solutions",
-    "variables": [
-      "subject",
-      "predicate",
-      "object"
-    ],
-    "rows": []
+    "rows": [],
+    "variables": ["subject", "predicate", "object"]
   },
   "format": "dmw-competency-question/1",
   "inference": "none",
   "item_id": "01a18132-adb8-7616-8db8-d2c167d891cd",
   "question": "CQ-06: Does any statement in the file redefine a standard term?",
   "sparql": "PREFIX obo: <http://purl.obolibrary.org/obo/>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT ?subject ?predicate ?object WHERE {\n    {\n        ?subject a ?declared ; ?predicate ?object .\n        FILTER (?declared IN (owl:Class, owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty, rdfs:Datatype))\n        FILTER (isIRI(?subject) && !STRSTARTS(STR(?subject), \"https://w3id.org/hisqu/dmw/\"))\n        FILTER (?predicate NOT IN (rdfs:label, rdfs:isDefinedBy, obo:IAO_0000115))\n        FILTER (?predicate != rdf:type\n            || ?object NOT IN (owl:Class, owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty, rdfs:Datatype))\n    } UNION {\n        ?subject ?predicate ?object .\n        VALUES ?predicate { owl:equivalentClass owl:equivalentProperty }\n        FILTER (STRSTARTS(STR(?subject), \"https://w3id.org/hisqu/dmw/\") && !STRSTARTS(STR(?object), \"https://w3id.org/hisqu/dmw/\"))\n        FILTER NOT EXISTS { ?subject owl:deprecated true ; <http://purl.org/dc/terms/isReplacedBy> ?object }\n    }\n}\n",
-  "tags": [
-    "ontology-development"
-  ]
+  "tags": ["ontology-development"]
 }

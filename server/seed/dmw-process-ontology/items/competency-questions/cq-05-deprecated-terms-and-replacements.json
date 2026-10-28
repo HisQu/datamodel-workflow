@@ -2,19 +2,13 @@
   "example_answer": "None.",
   "expected_result": {
     "kind": "solutions",
-    "variables": [
-      "term",
-      "replacement",
-      "equivalent"
-    ],
-    "rows": []
+    "rows": [],
+    "variables": ["term", "replacement", "equivalent"]
   },
   "format": "dmw-competency-question/1",
   "inference": "none",
   "item_id": "01a18132-adb7-7539-9af6-cef33fade40f",
   "question": "CQ-05: Which terms of DMW's ontologies are deprecated, what replaces them, and is the replacement an equivalence?",
   "sparql": "PREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nSELECT ?term ?replacement ?equivalent WHERE {\n    ?term owl:deprecated true ; dcterms:isReplacedBy ?replacement .\n    FILTER (STRSTARTS(STR(?term), \"https://w3id.org/hisqu/dmw/\"))\n    BIND (EXISTS { ?term owl:equivalentClass|owl:equivalentProperty ?replacement } AS ?equivalent)\n}\n",
-  "tags": [
-    "ontology-development"
-  ]
+  "tags": ["ontology-development"]
 }

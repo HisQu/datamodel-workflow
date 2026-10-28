@@ -2,18 +2,13 @@
   "example_answer": "None.",
   "expected_result": {
     "kind": "solutions",
-    "variables": [
-      "bindings",
-      "role"
-    ],
-    "rows": []
+    "rows": [],
+    "variables": ["bindings", "role"]
   },
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a18132-adbd-7242-93de-73fb0151b7de",
   "question": "CQ-14: Which roles, read by a step of a Workflow the project binds, does the project leave unfilled?",
   "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT ?bindings ?role WHERE {\n    ?bindings a dmwp:Bindings ; dmwp:bindsWorkflow ?workflowItem .\n    ?workflow dmwp:versionOf ?workflowItem .\n    ?step p-plan:isStepOfPlan ?workflow ; dmwp:usesDefinition ?definition .\n    ?definition dmwp:binds/dmwp:bindsRole ?role .\n    FILTER NOT EXISTS { ?bindings dmwp:binds ?filled . ?filled dmwp:bindsRole ?role ; dmwp:bindsItem ?item }\n}\n",
-  "tags": [
-    "ontology-development"
-  ]
+  "tags": ["ontology-development"]
 }

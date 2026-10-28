@@ -2,12 +2,6 @@
   "example_answer": "1: ex:threads/t5 | ex:items/wf-tag-places/v2 | ex:threads/t5/runs/tag-1 | tag.",
   "expected_result": {
     "kind": "solutions",
-    "variables": [
-      "thread",
-      "plan",
-      "execution",
-      "key"
-    ],
     "rows": [
       [
         "<https://dmw.example.org/threads/t5>",
@@ -15,14 +9,13 @@
         "<https://dmw.example.org/threads/t5/runs/tag-1>",
         "\"tag\""
       ]
-    ]
+    ],
+    "variables": ["thread", "plan", "execution", "key"]
   },
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a18132-adbb-7773-8b3c-e6aa2a284313",
   "question": "CQ-11: Which step executions of which Thread correspond to which workflow step, and which plan did the Thread follow?",
   "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\nPREFIX wfprov: <http://purl.org/wf4ever/wfprov#>\nSELECT ?thread ?plan ?execution ?key WHERE {\n    ?thread prov:qualifiedAssociation/prov:hadPlan ?plan .\n    ?plan a dmwp:Workflow .\n    ?execution wfprov:wasPartOfWorkflowRun ?thread ;\n        p-plan:correspondsToStep ?step .\n    ?step p-plan:isStepOfPlan ?plan ; dmwp:key ?key .\n}\n",
-  "tags": [
-    "ontology-development"
-  ]
+  "tags": ["ontology-development"]
 }
