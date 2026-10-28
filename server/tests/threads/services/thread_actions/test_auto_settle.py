@@ -295,18 +295,18 @@ async def test_a_round_reads_one_bounded_page_per_project_and_the_next_round_goe
 
 def _stored_thread(last_entry_at: datetime, *, open_turn: bool = False) -> StoredThread:
     return StoredThread(
-        thread_id=uuid.uuid4(),
+        thread_id=ThreadId.generate().value,
         project_id=PROJECT.value,
         title="Fictional quiet Thread",
         parent=None,
         parent_thread_id=None,
         first_own_number=1,
         created_at=last_entry_at,
-        created_by=uuid.uuid4(),
+        created_by=UserId.generate().value,
         creation_key=None,
         projected_through=1,
         state=ThreadState.SAVED,
-        host=uuid.uuid4(),
+        host=UserId.generate().value,
         attached_connector=None,
         workflow=None,
         open_turn_id=uuid.uuid4() if open_turn else None,

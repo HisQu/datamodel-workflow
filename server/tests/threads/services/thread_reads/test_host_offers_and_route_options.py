@@ -67,6 +67,7 @@ async def _open_in(world: World, thread_id: ThreadId) -> list[str]:
     return [str(offer.offer_id) for offer in offers]
 
 
+@pytest.mark.asyncio
 async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_next(
     world: World,
 ) -> None:
@@ -96,6 +97,7 @@ async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_ne
     assert await world.threads.storage.last_hosts.find(UserId.generate()) is None
 
 
+@pytest.mark.asyncio
 async def test_of_two_last_hosts_recorded_at_once_the_later_one_stays(world: World) -> None:
     """Sol round 1, S3: the later entry's last host stays, whichever write lands last."""
     office = LastHost(
