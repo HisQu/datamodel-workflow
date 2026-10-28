@@ -2048,6 +2048,8 @@ Threads, with their different views, need not be narrow. The widths must still b
 organized, not chosen page by page. So the frame's categories come from what a page shows; for
 example, a Thread with its views is a wide or full-width category. The orchestrator fits this into
 option c.
+On the two widths (reading about 770 px, wide about 1020 px) he said "Feels too narrow". So the
+orchestrator's widths are to be widened, not only the categories.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#width-follows-the-content-ui-components-sorted-by-meaning-f80)
 
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
