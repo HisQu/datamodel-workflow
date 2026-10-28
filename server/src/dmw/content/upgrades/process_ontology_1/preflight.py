@@ -463,25 +463,29 @@ def _repin_to_fixpoint(
 
 
 def _with_pins(content: AnyItemContent, pins: Mapping[str, str]) -> AnyItemContent:
-    """The item with what it depends on moved as `pins` maps it: a definition's exact pins
-    (`repinned`), and a bindings artifact's library versions through its schema. Prose,
-    code and other artifacts' values stay as they are."""
+    """The item with what it depends on moved as `pins` maps it: its exact pins in structured
+    fields (`repinned`, which `_pins_of` reads), and a bindings artifact's library versions
+    through its schema. Prose, code and an artifact's own `content` stay as they are."""
     if isinstance(content, OntologyModuleContent | ShapesContent):
         return content
     if isinstance(content, ArtifactContent):
-        bindings = project_bindings_of(content)
-        if bindings is None:
-            return content
-        libraries = {
-            library: pins.get(version, version) for library, version in bindings.libraries.items()
-        }
-        if libraries == bindings.libraries:
-            return content
-        moved_bindings = bindings.model_copy(update={"libraries": libraries})
-        return content.model_copy(update={"content": moved_bindings.model_dump(mode="json")})
+        content = _with_library_pins(content, pins)
     fields = content.model_dump(mode="json", by_alias=True)
     moved = repinned(fields, pins)
     return content if moved == fields else type(content).model_validate(moved)
+
+
+def _with_library_pins(artifact: ArtifactContent, pins: Mapping[str, str]) -> ArtifactContent:
+    bindings = project_bindings_of(artifact)
+    if bindings is None:
+        return artifact
+    libraries = {
+        library: pins.get(version, version) for library, version in bindings.libraries.items()
+    }
+    if libraries == bindings.libraries:
+        return artifact
+    moved = bindings.model_copy(update={"libraries": libraries})
+    return artifact.model_copy(update={"content": moved.model_dump(mode="json")})
 
 
 def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the findings

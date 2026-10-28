@@ -340,12 +340,14 @@ def test_a_system_change_its_review_refuses_stays_open_with_its_findings(
 
 
 CITATION_ID: Final = "019a1111-0000-7000-8000-000000000021"
+DERIVED_ID: Final = "019a1111-0000-7000-8000-000000000022"
 
 
 def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClient) -> None:
-    """PG-5: the system change moves the pins a run reads. A description and a value an
-    artifact records that name the replaced version keep it; the artifact gets no next
-    version."""
+    """PG-5: the system change moves the pins a definition's structured fields name, an
+    artifact's `derived_from` among them, so the project is current afterwards. A
+    description and a value an artifact records that name the replaced version keep it; that
+    artifact gets no next version."""
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = _project(api, "Fictional citations")
@@ -378,6 +380,11 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
                     "content": content_of({**workflow_file(step), "description": step}),
                 },
                 {"operation": "create", "item_id": CITATION_ID, "content": citation},
+                {
+                    "operation": "create",
+                    "item_id": DERIVED_ID,
+                    "content": {**citation, "name": "Fictional notes", "derived_from": [step]},
+                },
             ],
         )
     cited = api.item_reference(project_id, CITATION_ID)
@@ -390,6 +397,11 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
     assert moved["steps"][0]["step"] == api.item_reference(project_id, STEP_ID) != step
     assert moved["description"] == step
     assert api.item_reference(project_id, CITATION_ID) == cited
+    derived = api.item_reference(project_id, DERIVED_ID)
+    assert derived is not None
+    assert json.loads(api.item_file(derived))["derived_from"] == [
+        api.item_reference(project_id, STEP_ID)
+    ]
 
 
 def test_a_project_that_needs_judgement_is_held_until_its_repair_merges(
