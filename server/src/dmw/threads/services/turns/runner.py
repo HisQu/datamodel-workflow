@@ -30,7 +30,6 @@ from dmw.threads.domain.entries import (
     ProblemConcern,
     ProblemPayload,
     UserAuthor,
-    WorkflowEventPayload,
     user_author,
 )
 from dmw.threads.domain.path_view import fold_path
@@ -157,19 +156,22 @@ class Runner:
             )
 
     async def advance(self, thread_id: ThreadId) -> None:
-        """Decide and record what is due, run a due built-in tool, then dispatch. Never
-        raises for a decision that could not be made: that is a `problem` entry or a log
-        line."""
+        """Decide and record what is due, run a due built-in tool, then dispatch; a batch of
+        decisions that met its round limit, such as a run's skips, is followed by another.
+        Never raises for a decision that could not be made: a `problem` entry or a log line."""
         for _run in range(MAXIMUM_ROUNDS):
+            more = False
             try:
                 async with self._locks.held(thread_id):
-                    await self._advance_locked(thread_id)
+                    more = await self._advance_locked(thread_id)
             except DmwError as error:
                 _logger.warning(
                     "The runner could not advance a Thread",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
-            if self._server_tools is None or not await self._server_tools.run_queued(thread_id):
+            if not more and (
+                self._server_tools is None or not await self._server_tools.run_queued(thread_id)
+            ):
                 break
         if self._dispatcher is not None:
             await self._dispatcher.dispatch_thread(thread_id)
@@ -187,24 +189,18 @@ class Runner:
             )
         return loaded
 
-    async def _advance_locked(self, thread_id: ThreadId) -> None:
+    async def _advance_locked(self, thread_id: ThreadId) -> bool:
+        """`True` when it stopped at its round limit, with more possibly due."""
         for _round in range(MAXIMUM_ROUNDS):
             loaded = await self.refresh(thread_id)
             serves = await self.route_sharing.serves_participants(loaded.view)
             decision = decide(loaded.view, loaded.outline, serves_participants=serves)
             match decision:
                 case NoDecision():
-                    return
+                    return False
                 case RecordWorkflowEvent():
-                    draft = EntryDraft(
-                        author=SYSTEM_AUTHOR,
-                        payload=WorkflowEventPayload(
-                            kind="workflow_event",
-                            event=decision.event,
-                            step_key=decision.step_key,
-                            workflow=loaded.view.workflow if decision.step_key is None else None,
-                        ),
-                    )
+                    payload = decision.payload(loaded.view.workflow)
+                    draft = EntryDraft(author=SYSTEM_AUTHOR, payload=payload)
                 case RequestHumanStep():
                     plan = self.plan(
                         loaded,
@@ -251,6 +247,7 @@ class Runner:
         _logger.warning(
             "The runner stopped after its round limit", extra=log_fields(thread_id=str(thread_id))
         )
+        return True
 
     async def record(self, loaded: LoadedThread, draft: EntryDraft) -> ThreadEntry:
         """Append a decision on the loaded path; create the turn record of a request. A

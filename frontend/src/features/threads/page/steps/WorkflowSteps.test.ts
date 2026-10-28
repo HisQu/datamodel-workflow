@@ -126,3 +126,18 @@ it("runs a skipped step with the values typed in its row (Sol N1)", async () => 
   await click(button("threads.current.run")[0]);
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess", { note: "Fictional note" });
 });
+
+it("offers Run on a skipped person step in a saved Thread, which needs no connector (Sol R3)", async () => {
+  const saved = { ...context, overview: { ...overview, state: "saved" } } as unknown as ThreadContextValue;
+  const steps = new Map([
+    ["extract", { start: "automatic", step: { kind: "tool" } } as never],
+    ["review", { start: "on_request", step: { kind: "human" } } as never],
+  ]);
+  const focus: StepFocusView = { current: null, steps, plans: new Map(), waitingRequest: null, bindings: null };
+  await act(async () => {
+    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner })));
+    await Promise.resolve();
+  });
+  await click(button("threads.current.run")[0]);
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("review", {});
+});

@@ -69,8 +69,10 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
   const position = current === null ? order.length : current.position - 1;
   const before = order.slice(0, position);
   const after = current === null ? [] : order.slice(current.position);
+  // Whether the viewer may run this step now, by its kind: a person step also in a saved Thread.
+  const mayRunThis = (stepKey: string) => viewerIsHost && mayRunStep(mayWrite, overview.state, steps.get(stepKey)?.step?.kind ?? null);
   // A step a run skipped runs again like a done one (PC-4).
-  const earlier = order.filter((stepKey) => progress[stepKey] === "done" || progress[stepKey] === "skipped");
+  const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
   const runToStep = (target: string) => {
     runner.act("run_to", target, draft.values);
   };
@@ -92,7 +94,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
       stepName={stepName}
       onRunTo={onRunTo}
       runToTitle={skipsTitle(stepKey)}
-      onRun={mayRun && progress[stepKey] === "skipped" ? (values) => { runner.run(stepKey, values); } : null}
+      onRun={progress[stepKey] === "skipped" && mayRunThis(stepKey) ? (values) => { runner.run(stepKey, values); } : null}
       runBusy={submitting || openTurn !== null}
       busy={submitting}
     />
@@ -124,7 +126,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
             </AppButton>
           )}
           {/* With no step current, as when the Workflow is done, earlier steps can still run again. */}
-          {current !== null || !mayRun || earlier.length === 0 ? null : (
+          {current !== null || earlier.length === 0 ? null : (
             <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
           )}
         </span>

@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Final, Literal
 from dmw.content.public.process import StepStart, at_step
 from dmw.kernel.ids import UserId
 from dmw.threads.domain.answering import own_messages, replies
-from dmw.threads.domain.entries import WorkflowEventKind
+from dmw.threads.domain.entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
 from dmw.threads.protocol.turns import TurnKind
 
@@ -81,6 +81,15 @@ class RecordWorkflowEvent:
 
     event: Literal[WorkflowEventKind.COMPLETED, WorkflowEventKind.SKIPPED]
     step_key: str | None = None
+
+    def payload(self, workflow: str | None) -> WorkflowEventPayload:
+        """The entry the runner records: completion names the Workflow, a skip its step."""
+        return WorkflowEventPayload(
+            kind="workflow_event",
+            event=self.event,
+            step_key=self.step_key,
+            workflow=workflow if self.step_key is None else None,
+        )
 
 
 COMPLETE_WORKFLOW: Final = RecordWorkflowEvent(WorkflowEventKind.COMPLETED)
