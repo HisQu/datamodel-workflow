@@ -8,6 +8,7 @@
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bcd4532639",
   "name": "Draft competency questions",
+  "purpose": "draft_questions",
   "steps": [
     {
       "input_bindings": {},

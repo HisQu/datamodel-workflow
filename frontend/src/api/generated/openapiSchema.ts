@@ -15867,7 +15867,7 @@ export interface components {
              * @description Its exports.
              */
             outputs: components["schemas"]["DeclaredOutputBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory` or `review_memories` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories` or `draft_questions` (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -15909,7 +15909,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories";
+        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "draft_questions";
         /**
          * WorkflowRole
          * @enum {string}

@@ -74,6 +74,9 @@ BASICS: Final = {
     "review_memories": "Review memories",
 }
 """The Workflows every version of the DMW library ships, by purpose (ADR-0037 D3)."""
+ENTRY_POINTS: Final = {**BASICS, "draft_questions": "Draft competency questions"}
+"""Every Workflow the web app finds by its purpose: the basics, and the one a modelling
+Thread forks into at its reviewed annotations (D-05)."""
 SHAPES: Final = (
     LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl",
     LIBRARY / "items" / "shapes" / "dmw-process-cardinalities.ttl",
@@ -172,7 +175,7 @@ def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
     purposes = {workflow.purpose.value: workflow.name for workflow in workflows if workflow.purpose}
     retired = {retired.item_id for retired in seed.retired}
 
-    assert purposes == BASICS
+    assert purposes == ENTRY_POINTS
     assert "Ingest text documents" in {workflow.name for workflow in workflows}
     assert {str(item.file.item_id) for item in seed.items}.isdisjoint(retired)
     assert {getattr(item.file.content, "name", None) for item in rg_library.items} >= {

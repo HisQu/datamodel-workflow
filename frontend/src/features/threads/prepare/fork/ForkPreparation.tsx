@@ -24,6 +24,7 @@ import type { PreparationViewProps } from "../preparationView";
 import { startFork } from "../startCommands";
 import type { ForkIntent } from "../threadIntent";
 import { branchPointsOf } from "./branchPoints";
+import { forkOntoQuestions, holdsReviewedAnnotations } from "./questionsFork";
 
 /** At most this many entries are read to offer branch points; a longer Thread still forks at its cited entry. */
 const MAXIMUM_ENTRY_PAGES = 10;
@@ -50,7 +51,9 @@ async function readForkSource(threadId: string, signal: AbortSignal): Promise<Fo
  * point, hosted by the user and saved until they attach a connector; nothing runs at a fork.
  * The branch point is an entry, or the place just before a step's newest attempt ("Branch
  * from a step…", R-7). The fork may run on the newest content and Workflow versions, and on
- * another version of its corpus. The server's fork preview says what is kept and what runs.
+ * another version of its corpus. At a reviewed annotation set it may instead go on with
+ * "Draft competency questions" from those entries (D-05). The server's fork preview says what
+ * is kept and what runs.
  */
 export default function ForkPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ForkIntent>) {
   const { t } = useTranslation();
@@ -87,7 +90,16 @@ function ForkSetup({ intent, requestKey, onStarted, source }: PreparationViewPro
       </Field>
       <LoadStatus state={point} loadingLabel={t("threads.fork.loadingPoint")} onRetry={reload} />
       {point.status === "loaded" ? (
-        <ForkChoices key={atEntry} intent={intent} requestKey={requestKey} onStarted={onStarted} title={source.overview.title} atEntry={atEntry} current={point.value} />
+        <ForkChoices
+          key={atEntry}
+          intent={intent}
+          requestKey={requestKey}
+          onStarted={onStarted}
+          title={source.overview.title}
+          atEntry={atEntry}
+          current={point.value}
+          questionsFromHere={holdsReviewedAnnotations(source.entries.find((entry) => entry.number === atEntry))}
+        />
       ) : null}
     </div>
   );
@@ -98,18 +110,22 @@ interface ForkChoicesProps extends PreparationViewProps<ForkIntent> {
   atEntry: number;
   /** The bindings and Workflow at the fork point. */
   current: ForkVersions;
+  /** Whether the fork point is a reviewed annotation set, which questions can be drafted from. */
+  questionsFromHere: boolean;
 }
 
-function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntry, current }: ForkChoicesProps) {
+function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntry, current, questionsFromHere }: ForkChoicesProps) {
   const { t, i18n } = useTranslation();
   const { threadId, projectId } = intent;
-  const title = t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const [onNewest, setOnNewest] = useState(false);
+  const [toQuestions, setToQuestions] = useState(false);
+  const title = toQuestions ? t("threads.fork.questionsTitle", { title: threadTitle }) : t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: latest } = useLoad(loadLatest);
   const newest = useMemo(() => (latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null), [latest, current]);
   const newerExists = newest !== null && changesVersions(current, newest);
+  const questions = useMemo(() => (questionsFromHere && latest.status === "loaded" ? forkOntoQuestions(current, latest.value) : null), [questionsFromHere, latest, current]);
   const corpusId = boundCorpusId(current);
   const loadCorpusVersions = useCallback(
     (signal: AbortSignal): Promise<readonly CollectionVersionSummary[]> => (corpusId === null ? Promise.resolve([]) : listCorpusVersions(corpusId, signal)),
@@ -132,10 +148,10 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
   const ownCorpusVersionListed = corpusVersions.status !== "loaded" || ownCorpusVersion === null || corpusVersions.value.some((version) => version.reference === ownCorpusVersion);
   // One request for the preview and the fork, so what is shown is what is made (D37).
   const choice = useMemo((): ForkChoice => {
-    const onto = onNewest && newest !== null ? newest : undefined;
+    const onto = toQuestions && questions !== null ? questions : onNewest && newest !== null ? newest : undefined;
     const onCorpus = otherCorpusVersion(current, corpusVersion);
     return { atEntry, ...(onto === undefined ? {} : { onto }), ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }) };
-  }, [atEntry, onNewest, newest, current, corpusVersion]);
+  }, [atEntry, toQuestions, questions, onNewest, newest, current, corpusVersion]);
   const starting = state.status === "submitting" || state.status === "succeeded";
 
   const fork = () => {
@@ -147,7 +163,16 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
 
   return (
     <div className="space-y-4">
-      {newerExists ? (
+      {questions !== null ? (
+        <OptionLabel align="start">
+          <input type="checkbox" className="mt-1" checked={toQuestions} disabled={starting} onChange={(event) => { setToQuestions(event.target.checked); }} />
+          <span>
+            <span className="block">{t("threads.fork.toQuestions")}</span>
+            <span className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.toQuestionsDetail")}</span>
+          </span>
+        </OptionLabel>
+      ) : null}
+      {newerExists && !toQuestions ? (
         <OptionLabel align="start">
           <input type="checkbox" className="mt-1" checked={onNewest} disabled={starting} onChange={(event) => { setOnNewest(event.target.checked); }} />
           <span>
