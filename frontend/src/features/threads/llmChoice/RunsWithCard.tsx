@@ -1,20 +1,64 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import type { TurnRoute } from "../hosting/routeChoices";
+import AppButton from "../../../ui/buttons/AppButton";
+import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
+import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
-import { picksLlm } from "./llmOptions";
+import type { LlmChoice } from "./LlmPicker";
+import { picksLlm, withoutEffort } from "./llmOptions";
 import RunsWithRow from "./RunsWithRow";
-import { settingsWithStepRoute } from "./stepRoutes";
+import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 import { useLlmChoices } from "./useLlmChoices";
 
 /**
- * "Runs with" on an agent step of a Thread (F106, Design C), where the plan has
- * `llmRequirements`. The value is the plan's `runsWith`, from the Thread's settings: the step's
- * own LLM, else the Thread's default. The host changes it in the LLM picker, which writes `step_routes`.
+ * "Runs with" for a Thread (W-07, F106 Design C): its default once, in the header and wherever
+ * the composer or a problem asks for an LLM; on an agent step only where the step has its own.
+ * The host changes it in the one LLM picker, which writes the Thread's settings: `route`, or a
+ * step's `step_routes`. "Runs on" (the hosting line) says only where.
  */
+export function ThreadDefaultRunsWith() {
+  const { t } = useTranslation();
+  const { threadId, overview, viewerIsHost } = useThreadContext();
+  const settings = overview.settings;
+  // Live, its PC's options; else every online PC's, so a saved Thread's host may choose ahead.
+  const connectorId = overview.state === "live" ? overview.attachedConnector : null;
+  const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal), [threadId]);
+  const { state, refresh } = useLlmChoices(!viewerIsHost ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
+  const choices = state.status === "loaded" ? state.value : [];
+  const { state: saving, submit } = useSubmission();
+  const differ = stepsWithOwnRoute(settings);
+  const choose = (choice: LlmChoice) => {
+    const listing = choices.find((candidate) => candidate.connector.connectorId === choice.connectorId)?.listing;
+    const drops = optionOf(listing?.options ?? null, withoutEffort(choice.route))?.dropsDefaultReplyTools ?? false;
+    const changed = settingsWithChoice(settings, { connectorId: choice.connectorId, route: choice.route, permissionProfile: settings.permission_profile, fallbackRoutes: settings.fallback_routes ?? [], dropsDefaultReplyTools: drops });
+    if (changed === null) return;
+    submit(async () => {
+      await changeSettings(threadId, overview.lastEntryNumber, changed, overview.bindings);
+    });
+  };
+
+  return (
+    <RunsWithRow
+      route={settings.route}
+      connectorId={connectorId ?? choices[0]?.connector.connectorId ?? null}
+      note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })}
+      choices={choices}
+      read={state.status === "loaded"}
+      onRefresh={refresh}
+      mayPick={viewerIsHost}
+      own={false}
+      onChoose={(choice) => { if (choice !== null) choose(choice); }}
+      noChoices={<ConnectorSetupButton inline={true} />}
+      busy={saving.status === "submitting"}
+      error={saving.status === "failed" ? saving.error : null}
+    />
+  );
+}
+
+/** A step's own LLM, where it has one; for the host, the way to give it one. */
 export default function RunsWithCard({ plan }: { plan: ThreadStepPlan }) {
   if (plan.llmRequirements === null || plan.runsWith === null) return null;
   return <ThreadRunsWith stepKey={plan.stepKey} route={plan.runsWith.route} own={plan.runsWith.own} picks={picksLlm(plan.llmRequirements)} />;
@@ -23,27 +67,37 @@ export default function RunsWithCard({ plan }: { plan: ThreadStepPlan }) {
 function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean }) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost } = useThreadContext();
+  const [asking, setAsking] = useState(false);
   // Only the host's own PC answers route options for them; a step runs where the Thread runs.
   const connectorId = viewerIsHost ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey), [threadId, stepKey]);
-  const { state, refresh } = useLlmChoices(connectorId === null ? [] : [connectorId], optionsOf);
+  const { state, refresh } = useLlmChoices(connectorId === null || !(own || asking) ? [] : [connectorId], optionsOf);
   const { state: saving, submit } = useSubmission();
   const choose = (chosen: TurnRoute | null) => {
+    setAsking(false);
     submit(async () => {
       await changeSettings(threadId, overview.lastEntryNumber, settingsWithStepRoute(overview.settings, stepKey, chosen), overview.bindings);
     });
   };
+  const mayPick = picks && viewerIsHost;
 
+  // The Thread's default is said once, in the header: a step says nothing more unless it differs.
+  if (!own && !asking) {
+    return mayPick && connectorId !== null ? (
+      <AppButton variant="ghost" size="xs" onClick={() => { setAsking(true); }}>{t("threads.llm.ownForStep")}</AppButton>
+    ) : null;
+  }
   return (
     <RunsWithRow
       route={route}
       connectorId={connectorId}
-      note={own ? null : t("threads.llm.threadDefault")}
+      note={null}
       choices={state.status === "loaded" ? state.value : []}
       read={state.status === "loaded"}
       onRefresh={refresh}
-      mayPick={picks && viewerIsHost}
-      own={own}
+      mayPick={mayPick}
+      own={true}
+      startsPicking={asking}
       onChoose={(choice) => { choose(choice?.route ?? null); }}
       busy={saving.status === "submitting"}
       error={saving.status === "failed" ? saving.error : null}

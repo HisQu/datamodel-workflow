@@ -9,7 +9,6 @@
       "closed": "Dieser Thread ist geschlossen. Forken Sie ihn, um weiterzumachen.",
       "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
-    "chooseAgent": "Agenten wählen",
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
@@ -392,6 +391,7 @@
     "unread": "Neue Einträge"
   },
   "llm": {
+    "choose": "Wählen",
     "chosen": "Gewählt",
     "default": "Standard",
     "defaultNamed": "Standard ({{model}})",
@@ -400,6 +400,7 @@
     "loading": "LLMs werden geladen…",
     "noMatch": "Kein LLM passt.",
     "noStars": "Noch keine LLMs mit Stern. Markieren Sie eins unter Alle.",
+    "ownForStep": "Eigenes LLM für diesen Schritt",
     "notChosen": "Noch kein LLM gewählt",
     "notOffered": "{{pc}} bietet dieses LLM nicht mehr an. Wählen Sie ein anderes.",
     "search": "LLMs suchen",

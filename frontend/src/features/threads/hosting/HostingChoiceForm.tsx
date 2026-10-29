@@ -14,10 +14,9 @@ import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
-import LlmPicker from "../llmChoice/LlmPicker";
 import { offeredOn, withoutEffort } from "../llmChoice/llmOptions";
 import { useLlmChoices } from "../llmChoice/useLlmChoices";
-import { onlineConnectors, opensWorkspaceToTools, optionOf, routeChoicesOf, routeFitOf, routeOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
+import { onlineConnectors, opensWorkspaceToTools, optionOf, routeFitOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
@@ -34,9 +33,10 @@ interface HostingChoiceFormProps {
 }
 
 /**
- * Choose the connector a Thread runs on, and the agent or API route, model and permission
- * profile on it (FR-THREAD-4, FR-CONN-2). Without an online connector it says why nothing
- * can be chosen and how to pair one.
+ * Choose where a Thread runs (W-07, F55): the connector and the permission profile on it
+ * (FR-THREAD-4, FR-CONN-2). What it runs with is the "Runs with" row's (F106): this form says
+ * how the Thread's LLM fits the chosen PC, and never chooses one. Without an online connector
+ * it says why nothing can be chosen and how to pair one.
  */
 export default function HostingChoiceForm(props: HostingChoiceFormProps) {
   return (
@@ -104,7 +104,7 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
   );
 }
 
-/** The LLM, in the one LLM picker (F106), and the profile on one connector; starts over when it changes. */
+/** The profile on one connector, and how the Thread's LLM fits it; starts over when it changes. */
 function RouteFields({ threadId, connector: listed, current, submitLabel, submitting, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
   // The PC's report and the route options, read together with the picker's and renewed with its Refresh.
@@ -112,17 +112,13 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   const { state: optionsState, refresh, reload } = useLlmChoices([listed.connectorId], optionsOf);
   const loaded = optionsState.status === "loaded" ? optionsState.value[0] : undefined;
   const connector = loaded?.connector ?? listed;
-  const choices = routeChoicesOf(connector);
   const options = loaded?.listing.options ?? null;
   const workspaceFileSteps = loaded?.listing.workspaceFileSteps ?? [];
   // The server suggests the profile (Q-81), as it decides the automatic host's (BA12-02);
   // until it has, or if it can't, nothing is chosen for the host.
   const suggestedProfile = loaded?.listing.suggestedPermissionProfile ?? null;
-  // The Thread's route where this PC offers it; else the first usable agent's default or API key's first LLM.
-  const firstUsable = choices.find((choice) => choice.unavailableBecause === null);
-  const [route, setRoute] = useState<TurnRoute | null>(() =>
-    current.route !== null && offeredOn(current.route, connector) ? current.route : firstUsable === undefined ? null : routeOf(firstUsable, firstUsable.kind === "api_key" ? (firstUsable.models[0]?.modelId ?? null) : null),
-  );
+  // The Thread's own LLM: this form shows how it fits the PC and never picks another (W-07).
+  const route = current.route;
   const profiles = connector.status.permissionProfiles;
   // `null` until the host picks one: then the suggestion follows the server's answer.
   const [chosenProfile, setProfile] = useState<string | null>(null);
@@ -133,21 +129,17 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   // Whether the default memory tools come off, and whether any route is needed, are the server's answers.
   const dropsDefaultTools = optionOf(options, offeredRoute)?.dropsDefaultReplyTools ?? false;
   const fit = routeFitOf(options, offeredRoute);
-  const needsRoute = loaded?.listing.needsRoute ?? true;
-  // The PC's report as last read: an LLM a Refresh no longer finds can't be chosen (F106).
+  // The PC's report as last read: an LLM it doesn't offer isn't carried to it (F106).
   const offered = route !== null && offeredOn(route, connector);
-  // The route the choice carries: one offered that doesn't lack what the turns need. With no
-  // agent step left to run, none is needed, so the Thread goes live without one (Sol R1 S2).
+  // The route the choice carries: the Thread's, where it is offered and doesn't lack what the
+  // turns need; else none, and the Thread keeps its own as its setting. Going live never waits
+  // for an LLM: without one, the "Runs with" row asks for it (W-07).
   const sentRoute = route !== null && offered && fit.kind !== "lacks" ? route : null;
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
     <>
-      {optionsState.status === "loaded" ? (
-        <LlmPicker choices={optionsState.value} onRefresh={refresh} value={route === null ? null : { connectorId: connector.connectorId, route }} onChoose={(choice) => { setRoute(choice.route); }} />
-      ) : (
-        <LoadStatus state={optionsState} loadingLabel={t("threads.llm.loading")} onRetry={reload} />
-      )}
+      {optionsState.status === "loaded" ? null : <LoadStatus state={optionsState} loadingLabel={t("threads.llm.loading")} onRetry={reload} />}
       <Field label={t("threads.hosting.profile")}>
         {(control) => (
           <select {...control} className={FORM_SELECT_CLASS} value={profile ?? ""} onChange={(event) => { setProfile(event.target.value); }}>
@@ -174,9 +166,9 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
         <AppButton
           variant="primary"
           size="sm"
-          disabled={submitting || (sentRoute === null && needsRoute) || profile === null}
+          disabled={submitting || profile === null}
           onClick={() => {
-            if ((sentRoute !== null || !needsRoute) && profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
+            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
           }}
         >
           {submitLabel}

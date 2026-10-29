@@ -1321,9 +1321,17 @@ Built provisionally, awaiting acceptance.
 - **Going live without an agent.** Attach is the one place every go-live passes through. A
   Thread with no route takes the automatic choice on that connector (`AutomaticHosting`, next
   bullet) as the host's own logged settings change, before `went_live` (F55). With several or
-  none, the host chooses; the composer and a Problem entry about the missing route offer
-  "Choose an agent". A source update's Thread, started without settings, so gets the route a
-  message needs (F67).
+  none, the host chooses; the composer and a Problem entry about the missing route show the
+  Thread's "Runs with" row with **Choose** (W-07). A source update's Thread, started without
+  settings, so gets the route a message needs (F67).
+- **"Runs on" says where; "Runs with" says with what (W-07, DR-C-02).** The header says
+  "Runs on: ‹PC›", and its Change picks the PC and the profile: the hosting form shows how the
+  Thread's LLM fits that PC, carries it there only where it is offered, and never chooses one.
+  "Runs with: ‹agent · LLM›" is the one name and component for the agent and LLM: the Thread's
+  default once, under the header and wherever the composer or a problem asks for an LLM; on an
+  agent step only where it has its own, which its host may give it. Whether a route can run
+  now is module C's one answer with its reason (`RouteUnavailability`, CP-11), which route
+  options, dispatch, the connector listing, setup and the provider cards all read.
 - **One owner of the automatic host (BA12-02, H-03).** `AutomaticHosting` decides where a
   Thread runs without asking, for attach and for the web app (`GET
   /threads/{t}/automatic-host`): the person's last host if its route runs every turn, else the

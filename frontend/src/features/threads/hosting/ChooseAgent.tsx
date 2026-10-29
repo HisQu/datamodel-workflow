@@ -1,24 +1,17 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import AppButton from "../../../ui/buttons/AppButton";
+import { ThreadDefaultRunsWith } from "../llmChoice/RunsWithCard";
 import { useThreadContext } from "../page/threadPageContext";
-import AttachConnectorDialog from "./AttachConnectorDialog";
 
 /**
- * No agent chosen for the Thread yet (F67): its host chooses one in the hosting form, which
- * also leads to connecting a PC; anyone else reads whose choice it is.
+ * No LLM chosen for the Thread yet (F67): its host sees the Thread's "Runs with" row, with
+ * Choose, the one component and name (W-07), which also leads to connecting a PC; anyone else
+ * reads whose choice it is.
  */
 export default function ChooseAgent() {
   const { t } = useTranslation();
   const { overview, viewerIsHost, nameOf } = useThreadContext();
-  const [choosing, setChoosing] = useState(false);
   if (!viewerIsHost) {
     return <span>{t("threads.composer.hostChoosesAgent", { name: nameOf(overview.host) })}</span>;
   }
-  return (
-    <>
-      <AppButton variant="primary" size="xs" onClick={() => { setChoosing(true); }}>{t("threads.composer.chooseAgent")}</AppButton>
-      {choosing ? <AttachConnectorDialog lastEntryNumber={overview.lastEntryNumber} onClose={() => { setChoosing(false); }} /> : null}
-    </>
-  );
+  return <ThreadDefaultRunsWith />;
 }

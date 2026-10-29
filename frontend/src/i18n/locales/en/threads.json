@@ -9,7 +9,6 @@
       "closed": "This Thread is closed. Fork it to continue.",
       "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
-    "chooseAgent": "Choose an agent",
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
@@ -387,6 +386,7 @@
     "unread": "New entries"
   },
   "llm": {
+    "choose": "Choose",
     "chosen": "Chosen",
     "default": "Default",
     "defaultNamed": "Default ({{model}})",
@@ -395,6 +395,7 @@
     "loading": "Loading LLMs…",
     "noMatch": "No LLM matches.",
     "noStars": "No starred LLMs yet. Star one under All.",
+    "ownForStep": "Own LLM for this step",
     "notChosen": "No LLM chosen yet",
     "notOffered": "{{pc}} no longer offers this LLM. Choose another.",
     "search": "Search LLMs",

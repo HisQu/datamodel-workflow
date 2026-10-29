@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -22,6 +23,14 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
   // The view's overview, at the number the host saw (T-1).
   const thread = { ...overview, lastEntryNumber };
   const { state, submit } = useSubmission();
+  // A failed save is said where the person looks: brought into view and focused (TR-B1b-02).
+  const errorRef = useRef<HTMLDivElement>(null);
+  const failed = state.status === "failed";
+  useEffect(() => {
+    if (!failed) return;
+    errorRef.current?.scrollIntoView({ block: "nearest" });
+    errorRef.current?.focus();
+  }, [failed]);
 
   const apply = (choice: HostingChoice) => {
     submit(async () => {
@@ -33,7 +42,11 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
   return (
     <ModalShell title={t("threads.hosting.attachTitle")} subtitle={t("threads.hosting.attachSubtitle")} onClose={onClose} size="lg">
       <div className="space-y-3">
-        {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+        {state.status === "failed" ? (
+          <div ref={errorRef} tabIndex={-1} className="outline-none">
+            <ErrorNotice error={state.error} />
+          </div>
+        ) : null}
         <HostingChoiceForm
           threadId={threadId}
           current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}

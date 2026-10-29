@@ -28,6 +28,10 @@ interface RunsWithRowProps {
   /** A step's own route that can go back to the Thread's default. */
   own: boolean;
   onChoose: (choice: LlmChoice | null) => void;
+  /** Open the picker at once, as when the host asks for a step's own LLM. */
+  startsPicking?: boolean;
+  /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
+  noChoices?: React.ReactNode;
   busy: boolean;
   error: UiError | null;
 }
@@ -38,9 +42,9 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, startsPicking = false, noChoices = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(startsPicking);
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
   const offered = route === null || !read || connector !== undefined && offeredOn(route, connector);
@@ -62,9 +66,10 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
           {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2`}>{note}</span>}
         </span>
         {canPick && !open ? (
-          <AppButton variant="secondary" size="xs" onClick={() => { setPicking(true); }}>{t("threads.header.change")}</AppButton>
+          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" onClick={() => { setPicking(true); }}>{t(route === null ? "threads.llm.choose" : "threads.header.change")}</AppButton>
         ) : null}
       </div>
+      {mayPick && read && choices.length === 0 ? noChoices : null}
       {!offered ? (
         <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector?.name ?? t("threads.header.yourPc") })}</p>
       ) : gaps !== null ? (

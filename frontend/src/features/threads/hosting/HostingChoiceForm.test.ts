@@ -7,6 +7,7 @@ import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/
 import i18n from "../../../i18n";
 import { changePreferences } from "../../profile/preferences/userPreferences";
 import type { ConnectorOptions } from "../llmChoice/llmOptions";
+import LlmPicker from "../llmChoice/LlmPicker";
 import FallbackRoutesField from "./FallbackRoutesField";
 import HostingChoiceForm from "./HostingChoiceForm";
 import type { HostingChoice } from "./routeChoices";
@@ -66,8 +67,8 @@ it("submits no profile before the server suggests one, then the suggested one", 
   expect(submitted.map((choice) => choice.permissionProfile)).toEqual(["reviewed-b"]);
 });
 
-// Spec: F106 question 3, Sol round 2 S5: an LLM the PC's latest report no longer offers can't be submitted; nothing falls back.
-it("submits no LLM that the PC's newest report no longer lists", async () => {
+// Spec: W-07 with F106 question 3: Change picks where. The Thread's LLM goes along only where the PC's newest report offers it; else the form says so and goes live without it, nothing falls back, and the "Runs with" row asks.
+it("goes live without the Thread's LLM where the PC's newest report no longer lists it", async () => {
   const withModels = (modelIds: readonly string[]) =>
     ({ ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: modelIds.map((modelId) => ({ modelId, displayName: modelId })), reasoningEfforts: [] }] } }) as unknown as ListedConnector;
   // The dialog opened on a report listing model A; the picker's read (and its Refresh) finds only model B.
@@ -83,9 +84,10 @@ it("submits no LLM that the PC's newest report no longer lists", async () => {
   const goLive = [...container.querySelectorAll("button")].find((button) => button.textContent === "Go live");
 
   expect(container.textContent).toContain("no longer offers this LLM");
-  expect(goLive?.disabled).toBe(true);
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+  expect(goLive?.disabled).toBe(false);
   await act(async () => { goLive?.click(); await Promise.resolve(); });
-  expect(submitted).toEqual([]);
+  expect(submitted.map((choice) => [choice.connectorId, choice.route])).toEqual([["pc-b", null]]);
 });
 
 // Spec: the orchestrator's finding on start-route-choice: with no agent step left to run, the server says no route is needed; the Thread goes live without an LLM.
@@ -130,11 +132,8 @@ it("goes live with no route rather than a lacking LLM where no agent step needs 
 // Spec: BA16-04: a star is one membership action, never the whole list rebuilt from this browser, so another device's stars stay.
 it("stars an LLM with one star action", async () => {
   const withModel = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
-  vi.mocked(listConnectors).mockResolvedValue([withModel]);
-  vi.mocked(listRouteOptions).mockResolvedValue(listing);
-  const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+    root.render(createElement(LlmPicker, { choices: [{ connector: withModel, listing }], onRefresh: () => undefined, value: null, onChoose: () => undefined }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });

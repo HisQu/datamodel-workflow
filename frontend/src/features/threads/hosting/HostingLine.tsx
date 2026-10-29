@@ -9,8 +9,6 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { notifyThreadListChanged } from "../data/threadListEvents";
-import { llmLabel } from "../llmChoice/llmOptions";
-import { stepsWithOwnRoute } from "../llmChoice/stepRoutes";
 import { useThreadContext } from "../page/threadPageContext";
 import AttachConnectorDialog from "./AttachConnectorDialog";
 import { runOnOwnConnector } from "./automaticHosting";
@@ -75,14 +73,10 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   const dialog = changing ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setChanging(false); }} /> : null;
 
   if (overview.state === "live") {
-    const route = overview.settings.route;
-    const attached = connectors.find((connector) => connector.connectorId === overview.attachedConnector);
-    const differ = stepsWithOwnRoute(overview.settings);
     return (
       <HostingRow>
-        <span>{t("threads.header.runsOn", { place: route === null ? pcOf(overview.attachedConnector) : `${pcOf(overview.attachedConnector)} · ${llmLabel(route, attached, t)}` })}</span>
+        <span>{t("threads.header.runsOn", { place: pcOf(overview.attachedConnector) })}</span>
         <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t("threads.header.change")}</AppButton>
-        {differ === 0 ? null : <span className="app-help-text">{t("threads.header.stepsDiffer", { count: differ })}</span>}
         {dialog}
       </HostingRow>
     );
@@ -110,7 +104,7 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
             });
           }}
         >
-          {t("threads.header.runOn", { place: host.route === null ? pcOf(host.connectorId) : `${pcOf(host.connectorId)} · ${llmLabel(host.route, connectors.find((connector) => connector.connectorId === host.connectorId), t)}` })}
+          {t("threads.header.runOn", { place: pcOf(host.connectorId) })}
         </AppButton>
       )}
       <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t(host === null ? "threads.header.chooseWhere" : "threads.header.change")}</AppButton>
