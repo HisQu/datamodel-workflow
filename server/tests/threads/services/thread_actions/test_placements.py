@@ -12,6 +12,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.placements import (
@@ -429,7 +430,10 @@ async def test_an_approved_turn_wakes_the_snoozes_begun_before_it_started_howeve
         placements=SimpleNamespace(wake_snoozed=wake_snoozed),
     )
     late = started + timedelta(minutes=1)
-    context = cast("ServiceContext", SimpleNamespace(storage=storage, now=lambda: late))
+    runner = SimpleNamespace(locks=KeyedLocks())
+    context = cast(
+        "ServiceContext", SimpleNamespace(storage=storage, now=lambda: late, runner=runner)
+    )
     service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
     await service.on_approved_turn_started(ApprovedTurnStarted(thread_id=thread_id, at=started))
     (changed,) = published
