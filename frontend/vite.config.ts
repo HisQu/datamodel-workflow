@@ -2,7 +2,8 @@ import react from "@vitejs/plugin-react";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-const FORWARDED_PATH_PREFIXES = ["/api", "/id", "/git"] as const;
+// `/connector/` with its slash: the app's own `/connectors/…` pages stay the app's.
+const FORWARDED_PATH_PREFIXES = ["/api", "/id", "/git", "/connector/"] as const;
 const DEFAULT_DEVELOPMENT_SERVER_URL = "http://127.0.0.1:8000";
 
 /**

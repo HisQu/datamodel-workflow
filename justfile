@@ -387,7 +387,7 @@ check-distribution:
 package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
 
-# Build an unsigned Windows release of the connector (tray and installer) into a folder a server offers (docs/connector-release.md RE-6); Windows warns at install. Copy its version folder and `current` into the server's connector-releases/.
+# Build an unsigned release of the connector for this PC's system into a folder a server offers (docs/connector-release.md RE-6): on Windows the tray and installer, which Windows warns about at install; on Linux or macOS that system's package and the install script (RE-7). Copy its version folder and `current` into the server's connector-releases/.
 connector-release-unsigned folder=(local / "connector-releases"):
     node connector/packaging/tray/scripts/build-unsigned-release.mjs {{quote(folder)}}
 
@@ -434,6 +434,10 @@ check-tray:
 # The release signing, end to end: a throwaway key in a temporary folder, deleted on exit, signs a stand-in installer that is checked as the tray's updater checks it (O-5).
 test-tray-update-signing:
     bash connector/packaging/tray/scripts/test-update-signing.sh
+
+# The Linux install script end to end in disposable containers (docs/connector-release.md RE-7): a fictional server built from this checkout offers `folder`'s Linux release (`just connector-release-unsigned` on Linux), and a fictional person installs, upgrades and removes the connector. Needs Docker; all it makes carries dmw.owner=connector-install-test and goes on exit.
+test-connector-install-linux folder:
+    bash connector/packaging/unix/test-install-linux.sh {{quote(folder)}}
 
 # Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
 package-connector:

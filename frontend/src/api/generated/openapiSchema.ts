@@ -1078,7 +1078,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The offered release's installers per system */
+        /** The offered release's installers and packages per system, and its install script */
         get: operations["downloads_api_connectors_releases_downloads_get"];
         put?: never;
         post?: never;
@@ -1095,7 +1095,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A release file: installer, update or SHA256SUMS */
+        /** A release file: installer, update, package, install script or SHA256SUMS */
         get: operations["release_file_api_connectors_releases_files__version___name__get"];
         put?: never;
         post?: never;
@@ -4546,6 +4546,23 @@ export interface paths {
         put?: never;
         /** Move the mount's pin to the source's current main (answers 'update available') */
         post: operations["move_mount_api_workspaces__workspace_id__mounts__source_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connector/install.sh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The connector's install script for Linux and macOS */
+        get: operations["install_script_connector_install_sh_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -41748,6 +41765,34 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
                 };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    install_script_connector_install_sh_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unexpected server error. */
             500: {

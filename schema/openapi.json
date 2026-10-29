@@ -25781,7 +25781,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The offered release's installers per system",
+        "summary": "The offered release's installers and packages per system, and its install script",
         "tags": ["connectors"]
       }
     },
@@ -25829,7 +25829,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A release file: installer, update or SHA256SUMS",
+        "summary": "A release file: installer, update, package, install script or SHA256SUMS",
         "tags": ["connectors"]
       }
     },
@@ -46206,6 +46206,25 @@
         },
         "summary": "Move the mount's pin to the source's current main (answers 'update available')",
         "tags": ["git host"]
+      }
+    },
+    "/connector/install.sh": {
+      "get": {
+        "operationId": "install_script_connector_install_sh_get",
+        "responses": {
+          "200": {"description": "Successful Response"},
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The connector's install script for Linux and macOS",
+        "tags": ["connectors"]
       }
     },
     "/id/{iri_path}": {

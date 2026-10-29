@@ -62,8 +62,9 @@ export function readPipedLine(): Promise<string> {
   });
 }
 
-export function confirm(question: string): Promise<boolean> {
-  return ask(`${question} [y/N] `).then((answer) => answer === "y");
+/** A yes-or-no question; Enter alone gives `byDefault`, shown in capitals. */
+export function confirm(question: string, byDefault = false): Promise<boolean> {
+  return ask(`${question} ${byDefault ? "[Y/n]" : "[y/N]"} `).then((answer) => (answer === "" ? byDefault : answer === "y" || answer === "yes"));
 }
 
 /** One typed line, trimmed and lowercase. */

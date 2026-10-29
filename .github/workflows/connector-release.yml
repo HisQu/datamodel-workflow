@@ -2,23 +2,34 @@ name: connector-release
 
 # Builds a signed release of the DMW Connector (ADR-0036, O-5; docs/connector-release.md): the
 # single-executable connector with its exact, tested ACP adapters, the Tauri tray and its
-# installer, per system, and the release channel's manifests. The result is one workflow
-# artifact, `connector-release-<version>`, which the operator puts into a DMW server's release
-# folder (threads.connector_hub.release_folder).
+# installer, per system, the Linux and macOS packages with their install script, and the
+# release channel's manifests. The result is one workflow artifact,
+# `connector-release-<version>`, which the operator puts into a DMW server's release folder
+# (threads.connector_hub.release_folder).
 #
-# - Windows x64: per-user NSIS installer, also the update.
-# - macOS Apple Silicon: .dmg for the first download, .app.tar.gz for updates. Unsigned by
-#   Apple (Johannes, O-4): ad-hoc signed only; testers allow it once in System Settings.
+# - The connector executable, built once per system (`executable`, no secrets). On Linux x86_64
+#   and arm64 and on macOS Apple Silicon it is also that system's package, which
+#   `curl -fsSL <server>/connector/install.sh | sh` installs (RE-7).
+# - Windows x64: per-user NSIS installer, also the update (`tray`).
+# - macOS Apple Silicon: .dmg for the first download, .app.tar.gz for updates (`tray`). Unsigned
+#   by Apple (Johannes, O-4): ad-hoc signed only; testers allow it once in System Settings.
 #
 # The version is connector/package.json's; one version names the connector, the tray and the
 # release. Every update is signed with HisQu's updater key (secrets TAURI_SIGNING_PRIVATE_KEY,
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD); the matching public key (variable DMW_UPDATER_PUBLIC_KEY)
-# is built into the tray. Without them the build fails: there are no unsigned releases.
+# is built into the tray. Without them the tray build fails. With `tray` off, the run builds the
+# packages and the install script only, needs no key, and offers them for download only: no
+# latest.json, so no tray is offered an update (as the unsigned local build, RE-6).
 #
 # Started by hand only (ci-on-demand). A later package adds the hourly candidate check and the
 # fleet canary in front of this job; they start it, they don't change it.
 on:
   workflow_dispatch:
+    inputs:
+      tray:
+        description: "Build and sign the tray and its installers (needs the updater key). Off: the Linux and macOS packages only, unsigned."
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -28,7 +39,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  # No secret reaches this job: the executable carries no key.
+  executable:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+          - os: macos-latest
+            platform: darwin-aarch64
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: ubuntu-24.04-arm
+            platform: linux-aarch64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: connector/package-lock.json
+      # Builds the reviewed first-party wheels the connector carries (scripts/tool_wheels.py).
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.9.17"
+      - name: Build the connector executable
+        working-directory: connector
+        run: npm ci && npm run package
+      - name: Pack this system's package and the install script
+        if: runner.os != 'Windows'
+        run: node connector/packaging/unix/pack-unix-package.mjs connector/dist-sea/dmw-connector "release/$(node -p "require('./connector/package.json').version")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: executable-${{ matrix.platform }}
+          path: connector/dist-sea/dmw-connector*
+          if-no-files-found: error
+          retention-days: 7
+      - if: runner.os != 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: connector-package-${{ matrix.platform }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+
+  tray:
+    needs: executable
+    if: inputs.tray
     strategy:
       fail-fast: true
       matrix:
@@ -51,16 +111,10 @@ jobs:
         with:
           node-version: "24.22.1"
           cache: npm
-          cache-dependency-path: |
-            connector/package-lock.json
-            connector/packaging/tray/package-lock.json
+          cache-dependency-path: connector/packaging/tray/package-lock.json
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           targets: ${{ matrix.target }}
-      # Builds the reviewed first-party wheels the connector carries (scripts/tool_wheels.py).
-      - uses: astral-sh/setup-uv@v10.3.0
-        with:
-          version: "0.9.17"
       - name: Require the updater key
         shell: bash
         env:
@@ -73,15 +127,19 @@ jobs:
         id: version
         shell: bash
         run: echo "version=$(node -p "require('./connector/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Build the connector executable
-        working-directory: connector
-        run: npm ci && npm run package
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: executable-${{ matrix.platform }}
+          path: executable/
       - name: Put it where the tray's bundle takes it
         shell: bash
         run: |
           suffix=""; [ "${{ runner.os }}" = "Windows" ] && suffix=".exe"
           mkdir -p connector/packaging/tray/src-tauri/binaries
-          cp "connector/dist-sea/dmw-connector$suffix" "connector/packaging/tray/src-tauri/binaries/dmw-connector-${{ matrix.target }}$suffix"
+          sidecar="connector/packaging/tray/src-tauri/binaries/dmw-connector-${{ matrix.target }}$suffix"
+          cp "executable/dmw-connector$suffix" "$sidecar"
+          # Artifacts keep no file modes.
+          chmod +x "$sidecar"
       - name: Build and sign the tray and its installer
         working-directory: connector/packaging/tray
         shell: bash
@@ -118,7 +176,8 @@ jobs:
 
   # No secret reaches this job: it only arranges what the build jobs signed.
   publish:
-    needs: build
+    needs: [executable, tray]
+    if: ${{ !cancelled() && needs.executable.result == 'success' && (needs.tray.result == 'success' || needs.tray.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -136,8 +195,8 @@ jobs:
         run: |
           version="$(node -p "require('./connector/package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          node connector/packaging/tray/scripts/write-release-manifest.mjs "release/$version" "$version" "DMW Connector $version (${GITHUB_SHA::12})"
-          cat "release/$version/latest.json"
+          node connector/packaging/tray/scripts/write-release-manifest.mjs ${{ !inputs.tray && '--unsigned' || '' }} "release/$version" "$version" "DMW Connector $version (${GITHUB_SHA::12})"
+          cat "release/$version/downloads.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: connector-release-${{ steps.manifests.outputs.version }}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -10,15 +12,21 @@ from fastapi.testclient import TestClient
 
 from dmw.api.problem_responses import register_framework_error_handlers
 from dmw.api.request_context import RequestContextMiddleware
-from dmw.api.routes.connectors.releases import connector_releases_router
+from dmw.api.routes.connectors.releases import (
+    connector_install_router,
+    connector_releases_router,
+)
 from dmw.kernel.json_forms import readable_json_text
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from dmw.kernel.config.threads import ConnectorHubSettings
 
 ORIGIN = "https://dmw.example.invalid"
+# As the release builder writes it: the two head lines, and each blank once.
+INSTALL_SCRIPT = (
+    "#!/bin/sh\n# dmw-connector-install-script/1\n"
+    "server_origin='@DMW_SERVER_ORIGIN@'\nrelease_version='@DMW_CONNECTOR_VERSION@'\n"
+)
 
 
 def _publish(folder: Path, version: str) -> None:
@@ -38,13 +46,21 @@ def _publish(folder: Path, version: str) -> None:
     (release / "downloads.json").write_text(readable_json_text(downloads), encoding="utf-8")
 
 
-def _client(folder: Path | None) -> TestClient:
+def _publish_install_script(folder: Path, version: str, text: str = INSTALL_SCRIPT) -> None:
+    (folder / version / f"dmw-connector-{version}-install.sh").write_text(text, encoding="utf-8")
+
+
+def _client(folder: Path | None, public_origin: str = ORIGIN) -> TestClient:
     app = FastAPI()
     # As the application does: a DmwError becomes a problem response there.
     app.add_middleware(RequestContextMiddleware)
     register_framework_error_handlers(app)
-    hub = SimpleNamespace(release_folder=str(folder) if folder else "", public_origin=ORIGIN)
-    app.include_router(connector_releases_router(cast("ConnectorHubSettings", hub)), prefix="/api")
+    hub = cast(
+        "ConnectorHubSettings",
+        SimpleNamespace(release_folder=str(folder) if folder else "", public_origin=public_origin),
+    )
+    app.include_router(connector_releases_router(hub), prefix="/api")
+    app.include_router(connector_install_router(hub))
     return TestClient(app)
 
 
@@ -100,5 +116,72 @@ def test_serves_only_release_files_and_nothing_without_a_release(tmp_path: Path)
 
     nothing = _client(None)
     assert nothing.get("/api/connectors/releases/latest.json").status_code == 204
-    none_offered: dict[str, object] = {"version": None, "downloads": []}
+    none_offered: dict[str, object] = {"version": None, "downloads": [], "install_script": None}
     assert nothing.get("/api/connectors/releases/downloads").json() == none_offered
+
+
+def test_serves_the_install_script_with_this_server_and_its_release_filled_in(
+    tmp_path: Path,
+) -> None:
+    _publish(tmp_path, "0.2.0")
+    _publish_install_script(tmp_path, "0.2.0")
+    (tmp_path / "current").write_text("0.2.0", encoding="utf-8")
+    client = _client(tmp_path)
+
+    served = client.get("/connector/install.sh")
+    assert served.status_code == 200
+    assert served.headers["content-type"].startswith("text/x-shellscript")
+    assert served.headers["cache-control"] == "no-cache"
+    assert served.text == (
+        "#!/bin/sh\n# dmw-connector-install-script/1\n"
+        f"server_origin='{ORIGIN}'\nrelease_version='0.2.0'\n"
+    )
+    offered = client.get("/api/connectors/releases/downloads").json()
+    assert offered["install_script"] == f"{ORIGIN}/connector/install.sh"
+
+
+def test_a_connector_path_without_a_script_is_404_never_the_web_app(tmp_path: Path) -> None:
+    # `curl -fsSL <origin>/connector/install.sh | sh` once ran the web app's index.html: the
+    # web container forwards /connector/ here, and every miss must stop `curl -f`.
+    _publish(tmp_path, "0.2.0")
+    (tmp_path / "current").write_text("0.2.0", encoding="utf-8")
+    without_script = _client(tmp_path)
+    (tmp_path / "0.1.0").mkdir()
+    _publish_install_script(tmp_path, "0.1.0")
+    for client, path in (
+        (without_script, "/connector/install.sh"),
+        (without_script, "/connector/nothing-here.sh"),
+        (without_script, "/connector/"),
+        (_client(None), "/connector/install.sh"),
+        (_client(tmp_path, public_origin=""), "/connector/install.sh"),
+    ):
+        missing = client.get(path)
+        assert missing.status_code == 404, path
+        assert "html" not in missing.headers.get("content-type", ""), path
+    assert without_script.get("/api/connectors/releases/downloads").json()["install_script"] is None
+
+
+def test_serves_only_the_release_builders_install_script(tmp_path: Path) -> None:
+    _publish(tmp_path, "0.2.0")
+    (tmp_path / "current").write_text("0.2.0", encoding="utf-8")
+    client = _client(tmp_path)
+    head = "#!/bin/sh\n# dmw-connector-install-script/1\n"
+    for text in (
+        "<!doctype html><title>DMW</title>",
+        "#!/bin/sh\necho not ours\n",
+        f"{head}server_origin='@DMW_SERVER_ORIGIN@'\n",
+        f"{head}a='@DMW_SERVER_ORIGIN@' b='@DMW_SERVER_ORIGIN@' c='@DMW_CONNECTOR_VERSION@'\n",
+    ):
+        _publish_install_script(tmp_path, "0.2.0", text)
+        assert client.get("/connector/install.sh").status_code == 404, text
+
+
+def test_the_web_container_forwards_every_connector_path_to_the_server() -> None:
+    nginx = (Path(__file__).resolve().parents[5] / "frontend" / "nginx.conf").read_text(
+        encoding="utf-8"
+    )
+    location = re.search(r"location /connector/ \{([^}]*)\}", nginx)
+    assert location is not None, "the app's page would answer /connector/..."
+    assert location[1].split() == ["proxy_pass", "http://dmw_server;"]
+    # The server's own headers there, as on /api/: no second Cache-Control on the script.
+    assert re.search(r'map \$uri \$app_cache_control \{\s*~\^/\(api\|id\|connector\)/ "";', nginx)

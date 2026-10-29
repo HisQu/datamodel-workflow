@@ -7,14 +7,14 @@ import type { ToolApprovalPageConfiguration } from "../../config/generated/conne
 import { ConfigurationError } from "../../config/loadConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
-import { writeActiveServer } from "../../identity/pairingRecord.js";
+import { readPairingRecord, writeActiveServer } from "../../identity/pairingRecord.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
 import { pairDevice } from "../../pairing/pairDevice.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { printLine, readPipedLine } from "../terminal.js";
 
-const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--ticket-stdin [--look-up]]";
+const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--ticket-stdin [--look-up]] [--if-not-paired] [--no-run-hint]";
 
 /**
  * `dmw-connector pair <server-url>` (connector.md CN-2). With `--program <agent>=bundled|own`,
@@ -22,7 +22,10 @@ const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-bro
  * bundled program downloads when the connector runs. With `--ticket-stdin`, the "Connect
  * this PC" link's ticket comes on the first line of input (F122): `--look-up` prints the
  * account it pairs with as JSON, for the tray to show before the person connects; without
- * it, the ticket approves the pairing.
+ * it, the ticket approves the pairing. With `--if-not-paired`, a PC that holds a pairing and
+ * its key for that server already stays as it is: the install script runs again to upgrade
+ * (docs/connector-release.md RE-7). With `--no-run-hint`, it doesn't say how to start the
+ * connector: its caller starts it, as the install script's service does.
  */
 export async function pairCommand(
   serverUrl: string | undefined,
@@ -32,6 +35,8 @@ export async function pairCommand(
     programs?: readonly string[] | undefined;
     ticketStdin?: boolean | undefined;
     lookUp?: boolean | undefined;
+    ifNotPaired?: boolean | undefined;
+    noRunHint?: boolean | undefined;
   },
 ): Promise<number> {
   if (serverUrl === undefined || (flags.lookUp === true && flags.ticketStdin !== true)) throw new UsageError(usage);
@@ -42,6 +47,14 @@ export async function pairCommand(
   if (pairingTicket === "") throw new UsageError("--ticket-stdin reads the pairing ticket from the first line of input; it was empty.");
   if (flags.lookUp === true && pairingTicket !== undefined) {
     printLine(JSON.stringify({ account: await client.lookUpTicket(pairingTicket) }));
+    return 0;
+  }
+  // The keychain is read before a code is shown: a PC without one can't keep the key (Q-48),
+  // so it stops here, not after the person approved it.
+  const heldKey = context.deviceKeys.read(origin) !== null;
+  const pairing = readPairingRecord(serverDataDirectory(context.paths.dataDirectory, origin));
+  if (flags.ifNotPaired === true && heldKey && pairing?.server_origin === origin) {
+    printLine(`Already paired with ${origin} as ${pairing.connector_id}.`);
     return 0;
   }
   const programs = setupChoicesOf(context.configuration, flags.programs ?? []);
@@ -87,7 +100,7 @@ export async function pairCommand(
         if (!(error instanceof ConfigurationError)) throw error;
         printLine(`The agent programs were not saved: ${error.message}. Choose them on this PC's page.`);
       }
-      printLine(`Start it with: dmw-connector run --server ${origin}`);
+      if (flags.noRunHint !== true) printLine(`Start it with: dmw-connector run --server ${origin}`);
       return 0;
     case "denied":
       printLine("The pairing was denied in the browser.");
