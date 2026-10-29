@@ -8,12 +8,16 @@
  * - `dmw-disclosure-checklist/1`: `{items: [{id, requirement, reference, part_type, labels, xbrl_concept}]}`
  */
 
+import { ANNOTATION_SET_SCHEMA, readAnnotationSetContent } from "../../../api/content/documentAnnotationsApi";
+import { JsonContractError } from "../../../api/http/jsonDecoding";
+import type { AnnotationSet } from "../../../api/threads/liveMessages";
+
 export const GLOSSARY_SCHEMA = "dmw-term-glossary/1";
 export const CHECKLIST_SCHEMA = "dmw-disclosure-checklist/1";
 export const MARKDOWN_SCHEMA = "markdown";
 
 /** The schemas the form has an editor for; any other is edited as JSON. */
-export type ArtifactEditor = "markdown" | "glossary" | "checklist" | "json";
+export type ArtifactEditor = "markdown" | "glossary" | "checklist" | "annotations" | "json";
 
 export function editorOf(mediaType: string, schema: string): ArtifactEditor {
   if (mediaType === "text/markdown") {
@@ -22,7 +26,23 @@ export function editorOf(mediaType: string, schema: string): ArtifactEditor {
   if (schema === GLOSSARY_SCHEMA) {
     return "glossary";
   }
+  if (schema === ANNOTATION_SET_SCHEMA) {
+    return "annotations";
+  }
   return schema === CHECKLIST_SCHEMA ? "checklist" : "json";
+}
+
+/**
+ * A content annotation set (W-15), edited in v1's span view; `null` if its content is not one,
+ * so the form falls back to JSON as for the tables.
+ */
+export function annotationSetOf(content: unknown): AnnotationSet | null {
+  try {
+    return readAnnotationSetContent(content);
+  } catch (caught) {
+    if (caught instanceof JsonContractError) return null;
+    throw caught;
+  }
 }
 
 export interface GlossaryTerm {

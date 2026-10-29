@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
 import type { ArtifactContent } from "../../../api/content/authoring/processContentDecoders";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
-import { checklistRows, editorOf, glossaryRows, wordingsText } from "../../processAuthoring/artifacts/artifactTables";
+import { annotationSetOf, checklistRows, editorOf, glossaryRows, wordingsText } from "../../processAuthoring/artifacts/artifactTables";
+import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import SourceView from "../../../ui/content/source/SourceView";
 
 const CHECKLIST_COLUMNS = ["id", "requirement", "reference", "part_type", "labels", "xbrl_concept"] as const;
 
-/** An artifact's content as people read it: Markdown rendered, known schemas as tables, other JSON as stored. */
+/** An artifact's content as people read it: Markdown rendered, known schemas as tables, an annotation set in the span view, other JSON as stored. */
 export default function ArtifactContentView({ artifact }: { artifact: ArtifactContent }) {
   const { t } = useTranslation();
   const editor = editorOf(artifact.media_type, artifact.schema);
@@ -43,6 +44,10 @@ export default function ArtifactContentView({ artifact }: { artifact: ArtifactCo
         </table>
       </div>
     );
+  }
+  const annotationSet = editor === "annotations" ? annotationSetOf(artifact.content) : null;
+  if (annotationSet !== null) {
+    return <AnnotationSetView output={annotationSet} />;
   }
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   if (checklist !== null) {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { annotationSetContent } from "../../../api/content/documentAnnotationsApi";
 import {
+  annotationSetOf,
   checklistContent,
   checklistHints,
   checklistRows,
@@ -77,5 +79,23 @@ describe("checklist", () => {
       { kind: "unknownLabel", key: "IAS38-118a", label: "accounting_policy" },
       { kind: "unknownLabel", key: "IAS38-118a", label: "accounting_policy" },
     ]);
+  });
+});
+
+// Spec: W-15: a content annotation set is edited in the span view inside the artifact form, the
+// "Edit an item" step's view; it saves the same content it was read from, and anything else that
+// claims the schema falls back to JSON.
+describe("the annotation set editor of the artifact form", () => {
+  it("edits a dmw-annotation-set/1 artifact in the span view and saves the content it read", () => {
+    const content = {
+      document: `doc-1@${"d".repeat(40)}`,
+      label_list: `labels-1@${"b".repeat(40)}`,
+      annotations: [{ segment: `doc-1@${"d".repeat(40)}#head`, start: 0, end: 4, quote: "Anna", label: "person", note: "" }],
+    };
+    expect(editorOf("application/json", "dmw-annotation-set/1")).toBe("annotations");
+    const set = annotationSetOf(content);
+    expect(set?.output_kind).toBe("annotations");
+    expect(set === null ? null : annotationSetContent(set)).toEqual(content);
+    expect(annotationSetOf({ terms: [] })).toBeNull();
   });
 });

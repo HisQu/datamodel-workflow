@@ -1,4 +1,5 @@
 import type { DocumentAnnotationSet } from "../../../../api/content/documentAnnotationsApi";
+import { itemIdOf } from "../../../../api/content/processDefinitions";
 import type { AcceptanceStep, CurationState } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
@@ -14,10 +15,13 @@ import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 export type AddedTarget =
   | { readonly kind: "result"; readonly source: string; readonly review: AcceptanceStep | null }
   | { readonly kind: "review"; readonly changeSetId: string; readonly origin: string | null }
-  | { readonly kind: "item"; readonly reference: string };
+  | { readonly kind: "item"; readonly reference: string; readonly name: string };
 
 export interface AddedAnnotations {
+  /** The version shown, as chat references it. */
   readonly key: string;
+  /** The same set across its versions, so a refresh that brings a newer one keeps its place and an editor open on it (Sol S4). */
+  readonly identity: string;
   readonly state: CurationState;
   readonly set: AnnotationSet;
   readonly target: AddedTarget;
@@ -46,12 +50,14 @@ export function isShownFirst(state: CurationState): boolean {
 export function addedToDocument(sets: readonly DocumentAnnotationSet[], results: readonly DocumentResult[]): AddedToDocument {
   const content = sets.map((set): AddedAnnotations => ({
     key: set.reference,
+    identity: set.changeSetId === null ? itemIdOf(set.reference) : `${set.changeSetId}/${itemIdOf(set.reference)}`,
     state: set.state === "merged" ? "accepted" : "proposed",
     set: set.annotationSet,
-    target: set.changeSetId === null ? { kind: "item", reference: set.reference } : { kind: "review", changeSetId: set.changeSetId, origin: set.origin[0] ?? null },
+    target: set.changeSetId === null ? { kind: "item", reference: set.reference, name: set.name } : { kind: "review", changeSetId: set.changeSetId, origin: set.origin[0] ?? null },
   }));
   const recorded = results.flatMap((result): AddedAnnotations[] => result.annotationSet === null ? [] : [{
     key: result.source,
+    identity: result.source,
     state: result.state,
     set: result.annotationSet,
     target: { kind: "result", source: result.source, review: result.review },
