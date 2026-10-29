@@ -1,5 +1,6 @@
-"""Golden bytes from HEAD before M3-3, renewed once by the Q-133 digest migration (the
-fact's `input_digest` became `sha256-jcs:`); all facts are fictional."""
+"""Golden bytes from HEAD before M3-3, renewed by the Q-133 digest migration (the fact's
+`input_digest` became `sha256-jcs:`) and by W-13 (the graphs write declared `dmwt:` terms and
+the kernel's run IRIs; the facts' bytes stay); all facts are fictional."""
 
 from __future__ import annotations
 
@@ -71,11 +72,11 @@ def test_revision_zero_bytes_match_head_before_m3_3() -> None:
     )
     assert (
         hashlib.sha256(canonical_n_quads([*graphs.assertion, *graphs.provenance])).hexdigest()
-        == "cda9a8dd51e4755cb1583b2f194554532c999d4fa61398cff5b0a5ee5f4e033e"
+        == "3afb37842556d4b095e7183b49cb26c6bed0a3f9998528bcab1d8f23b6f061db"
     )
     assert (
         hashlib.sha256(canonical_n_quads(package_quads(release, [facts]))).hexdigest()
-        == "199b3fe2f3a0f39586072a78eb384f37222036e6b430c96249e36b997a2c4136"
+        == "99605c31d24c92e808ccc0e07b1821a88f31ff83ef905eba5a1c5fa3c7219db4"
     )
     record = ExtractionRecord(
         facts=facts,
@@ -89,5 +90,5 @@ def test_revision_zero_bytes_match_head_before_m3_3() -> None:
     stored = jcs_text(plain).encode()
     assert (
         hashlib.sha256(stored).hexdigest()
-        == "4e3e52ba9615adb2f13d879a1df3c9ab19073cd0c418cf94a9a03740fdb902f5"
+        == "8bef1ae80bdb4189f8ca4571ad68a4bd589f567273d140e4c62b23534c9040b3"
     )

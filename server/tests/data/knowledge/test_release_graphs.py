@@ -10,7 +10,7 @@ from dmw.data.knowledge.graphs.comparison import comparison_digest
 from dmw.data.knowledge.graphs.release_graphs import release_context_quads
 from dmw.kernel.ids import ItemId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
-from dmw.kernel.rdf_vocabularies import DCTERMS, RDF_TYPE
+from dmw.kernel.rdf_vocabularies import DCTERMS, RDF_TYPE, SCHEMA
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 IRIS: Final = KnowledgeIris("http://dmw.example.invalid/id")
@@ -62,7 +62,7 @@ def test_the_model_graph_is_the_module_under_its_item_version_with_skolemised_bl
 def test_the_source_graph_carries_the_full_text_and_every_part_below_its_parent() -> None:
     quads = release_context_quads([], [SOURCE], IRIS)
     graph = IRIS.item_version(DOCUMENT)
-    texts = {quad.subject: quad.object for quad in quads if quad.predicate == IRIS.term("text")}
+    texts = {quad.subject: quad.object for quad in quads if quad.predicate == SCHEMA["text"]}
     sentence = IRIS.segment(SegmentRef.parse(f"{DOCUMENT}#subentry.1/sentence.2"))
     subentry = IRIS.segment(SegmentRef.parse(f"{DOCUMENT}#subentry.1"))
 

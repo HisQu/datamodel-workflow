@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import { stepProgressText } from "../../threads/status/stepStateWords";
 import type { CardWords } from "../model/cardGeometry";
 import type { GraphNode } from "../model/workflowGraph";
 import type { CardInteraction } from "./cardInteraction";
@@ -15,7 +16,7 @@ export function cardWords(node: GraphNode, text: NodeText, state: StepProgressSt
   const { marks } = interaction;
   const chips = [
     text.optional,
-    state === null ? null : t(`threads.workflow.states.${state}`),
+    state === null ? null : stepProgressText(state, t),
     marks?.changed === true ? t("workflows.edit.changedChip") : null,
     marks !== null && marks.problemCount > 0 ? t("workflows.edit.problemChip", { count: marks.problemCount }) : null,
   ].flatMap((chip) => (chip === null ? [] : [chip.length]));

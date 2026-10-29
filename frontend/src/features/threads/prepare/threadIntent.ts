@@ -69,14 +69,17 @@ export interface AuthorIntent extends IntentBase {
 }
 
 /** Open, edit or ask about one item at its exact version: one surface (SB-10, SB-16, ADR-0031 D2). */
+/** How an item is edited: by hand in its editor, or with the agent in a Thread (F116, ADR-0031 D2). */
+export type EditWay = "by_hand" | "with_the_agent";
+
 export interface EditIntent extends IntentBase {
   readonly kind: "edit";
   readonly itemKind: ItemKind;
   /** The item's exact `VersionRef`. */
   readonly item: string;
   readonly name: string;
-  /** The manual way first: an address that opened the item's form or editor before (CP-06). */
-  readonly byHand?: boolean;
+  /** The way the caller asked for (F116); without one, the person chooses it. */
+  readonly way?: EditWay;
   /** A step or sub-workflow `VersionRef` to add to the edited Workflow's draft ("Use in a Workflow"). */
   readonly carry?: string;
 }

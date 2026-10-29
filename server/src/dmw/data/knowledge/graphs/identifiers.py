@@ -8,15 +8,14 @@ A segment that is not a DMW ID (a route or model name, a segment path) is percen
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import TYPE_CHECKING, Final, Literal
 from urllib.parse import quote, unquote
 
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
-from dmw.kernel.instance_iris import LOCAL_ENTITY_NAME, InstanceIris
-from dmw.kernel.rdf import Iri
+from dmw.kernel.instance_iris import DEFAULT_LLM, LOCAL_ENTITY_NAME, InstanceIris
 from dmw.kernel.refs import (
     CollectionVersionRef,
     SegmentPath,
@@ -25,8 +24,13 @@ from dmw.kernel.refs import (
     VersionRef,
 )
 
+if TYPE_CHECKING:
+    from dmw.kernel.dmw_terms import ProvenanceRole
+    from dmw.kernel.rdf import Iri
+
 TERMS_PATH: Final = "terms"
-DEFAULT_MODEL_SEGMENT: Final = "default"
+"""Where DMW's provenance terms were minted before they moved to `dmwt:` (ID-6, W-13); the
+resolver still reads it."""
 type ExtractionPart = Literal[
     "graph",
     "provenance",
@@ -74,6 +78,8 @@ class ItemVersionIri:
     reference: VersionRef
     segment: SegmentRef | None
     label: str | None
+    workflow_step: str | None = None
+    """A step's key in this Workflow version (`InstanceIris.workflow_step`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +92,10 @@ class ThreadIri:
     thread_id: ThreadId
     entry: ThreadEntryRef | None
     turn_id: TurnId | None
+    step_run: tuple[str, int] | None = None
+    """A step's run: its flattened key and the entry that requested it."""
+    answer: ThreadEntryRef | None = None
+    """A person's answer, by the entry that records it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +104,13 @@ class AgentIri:
 
     kind: Literal["user", "connector", "software_agent"]
     identity: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LlmRouteIri:
+    """An LLM route: its kind, its agent or API route, and the LLM it asks for."""
+
+    identity: tuple[str, str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +127,7 @@ type ResolvedIri = (
     | CollectionVersionIri
     | ThreadIri
     | AgentIri
+    | LlmRouteIri
     | TermsIri
 )
 
@@ -130,10 +148,6 @@ class KnowledgeIris(InstanceIris):
         if isinstance(source, ResultKey) and source.revision:
             return graph.child("revisions", str(source.revision))
         return graph
-
-    def human_review(self, source: ResultReference) -> Iri:
-        """The activity of a participant's review that produced the result (W-11)."""
-        return self.extraction(source).child("review")
 
     def provenance_graph(self, source: ResultReference) -> Iri:
         return self.extraction(source).child("provenance")
@@ -178,28 +192,21 @@ class KnowledgeIris(InstanceIris):
     def label(self, label_list: VersionRef, key: str) -> Iri:
         return self.item_version(label_list).child("labels", key)
 
-    def turn(self, thread_id: ThreadId, turn_id: TurnId) -> Iri:
-        return self.thread(thread_id).child("turns", str(turn_id))
-
     def connector(self, connector_id: ConnectorId) -> Iri:
         return self._base.child("connectors", str(connector_id))
 
-    def association(self, activity: Iri, role: str, agent: Iri) -> Iri:
+    def association(self, activity: Iri, role: ProvenanceRole, agent: Iri) -> Iri:
         """`activity`'s qualified association with `agent` in `role` (PROV-O), named by the
         last path segment of the agent's IRI."""
-        return activity.child("associations", role, agent.value.rsplit("/", 1)[-1])
+        return activity.child("associations", role.value, agent.value.rsplit("/", 1)[-1])
 
     def software_agent(self, route_kind: str, route_name: str, model: str | None) -> Iri:
         return self._base.child(
             "software-agents",
             _segment(route_kind),
             _segment(route_name),
-            _segment(model or DEFAULT_MODEL_SEGMENT),
+            _segment(model or DEFAULT_LLM),
         )
-
-    def term(self, name: str) -> Iri:
-        """A term of DMW's provisional vocabulary (Q-77)."""
-        return Iri(f"{self._base.value}/{TERMS_PATH}#{name}")
 
     def resolve(self, path: str) -> ResolvedIri:
         """What the IRI with this path below the base names; `invalid_identifier` for a
@@ -256,12 +263,27 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             _,
         ):
             return ThreadIri(ThreadId.parse(thread), None, TurnId.parse(turn))
+        case ("threads", thread, "steps", key, "runs", entry) if entry.isdecimal():
+            return ThreadIri(ThreadId.parse(thread), None, None, step_run=(key, int(entry)))
+        case ("threads", thread, "answers", entry) | (
+            "threads",
+            thread,
+            "answers",
+            entry,
+            "associations",
+            _,
+            _,
+        ):
+            answer = ThreadEntryRef.parse(f"{thread}#{entry}")
+            return ThreadIri(answer.thread_id, None, None, answer=answer)
         case ("users", user):
             return AgentIri("user", (str(UserId.parse(user)),))
         case ("connectors", connector):
             return AgentIri("connector", (str(ConnectorId.parse(connector)),))
         case ("software-agents", route_kind, route_name, model):
             return AgentIri("software_agent", (route_kind, route_name, model))
+        case ("routes", route_kind, route_name, llm):
+            return LlmRouteIri((route_kind, route_name, llm))
         case (term,) if term == TERMS_PATH:
             return TermsIri()
         case _:
@@ -277,6 +299,7 @@ def _extraction(  # noqa: PLR0911 - one return per IRI form
         case ("provenance",):
             return ExtractionIri(source, "provenance", None)
         case ("review",) | ("review", "associations", _, _):
+            # A person's review before W-13; now an answer (`InstanceIris.answer`).
             return ExtractionIri(source, "review", None)
         case ("carry-forward",) | ("carry-forward", "associations", _, _):
             return ExtractionIri(source, "carry_forward", None)
@@ -320,6 +343,8 @@ def _item_version(reference: VersionRef, rest: tuple[str, ...]) -> ItemVersionIr
             return ItemVersionIri(reference, None, None)
         case ("labels", key):
             return ItemVersionIri(reference, None, key)
+        case ("steps", key):
+            return ItemVersionIri(reference, None, None, workflow_step=key)
         case ("blank-nodes", _):
             return ItemVersionIri(reference, None, None)
         case ("segments", *steps) if steps:

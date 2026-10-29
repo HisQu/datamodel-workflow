@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
-    from dmw.kernel.ids import ThreadId
+    from dmw.kernel.ids import ConnectorId, ThreadId
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
@@ -39,9 +39,14 @@ class HubControl(Protocol):
     async def cancel_turn(self, turn: TurnRecord) -> None: ...
 
     async def close_thread_sessions(
-        self, thread_id: ThreadId, reason: AgentSessionCloseReason
+        self,
+        thread_id: ThreadId,
+        reason: AgentSessionCloseReason,
+        *,
+        on: ConnectorId | None = None,
     ) -> None:
-        """Close the Thread's agent sessions on its connectors and revoke their tokens."""
+        """Close the Thread's agent sessions on its connectors, or on `on` alone, and revoke
+        their tokens."""
         ...
 
 

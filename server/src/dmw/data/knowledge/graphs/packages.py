@@ -19,6 +19,7 @@ from dmw.data.knowledge.graphs.assertions import assertion_quads
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.provenance import provenance_quads
 from dmw.kernel.digests import sha256_digest
+from dmw.kernel.dmw_terms import ACCEPTANCE, PROVENANCE_MAPPING, ProvenanceRole
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import (
     Iri,
@@ -107,7 +108,7 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
         add(graph, PROV["wasRevisionOf"], iris.dataset_version(dataset_id, release.number - 1))
     if release.mapping.core_ontology is not None:
         add(graph, DCTERMS["conformsTo"], Iri(release.mapping.core_ontology.version_iri))
-    add(graph, iris.term("provenanceMapping"), Literal(release.mapping.mapping_version))
+    add(graph, PROVENANCE_MAPPING, Literal(release.mapping.mapping_version))
     for name in release.context.graphs:
         add(graph, DCTERMS["hasPart"], Iri(name))
     for member in release.members:
@@ -119,16 +120,16 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
         activity = iris.curation_decision(CurationDecisionId.parse(decision.decision_id))
         curator = iris.user(UserId.parse(decision.curator))
         add(activity, RDF_TYPE, PROV["Activity"])
-        add(activity, DCTERMS["type"], iris.term("Acceptance"))
+        add(activity, DCTERMS["type"], ACCEPTANCE)
         add(activity, PROV["used"], iris.extraction(ResultKey.parse(decision.extraction)))
         add(activity, PROV["endedAtTime"], date_time_literal(decision.at))
         add(activity, PROV["wasAssociatedWith"], curator)
         add(curator, RDF_TYPE, PROV["Person"])
-        association = iris.association(activity, "curator", curator)
+        association = iris.association(activity, ProvenanceRole.CURATOR, curator)
         add(activity, PROV["qualifiedAssociation"], association)
         add(association, RDF_TYPE, PROV["Association"])
         add(association, PROV["agent"], curator)
-        add(association, PROV["hadRole"], iris.term("curator"))
+        add(association, PROV["hadRole"], ProvenanceRole.CURATOR.iri)
     return quads
 
 

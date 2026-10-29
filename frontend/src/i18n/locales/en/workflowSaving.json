@@ -1,6 +1,6 @@
 {
   "description": "Saved from a Thread.",
-  "kinds": {"human_step": "Human step", "reply_turn": "Reply", "step_turn": "Step"},
+  "kinds": {"reply_turn": "Reply", "step_turn": "Step"},
   "name": "Name of the Workflow",
   "nothing": "This Thread has no completed step or reply yet.",
   "open": "Save as Workflow",

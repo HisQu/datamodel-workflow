@@ -232,7 +232,9 @@ F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-ag
 ### T-8 · Host, live and saved
 
 - The host attaches one of their paired connectors to the Thread. The Thread is `live`
-  while that connector is online and `saved` otherwise (FR-THREAD-4).
+  while that connector is online and `saved` otherwise (FR-THREAD-4). Attaching another of
+  their online connectors moves a live Thread there in one `went_live` entry, when no turn
+  is open; the agent sessions on the PC it leaves close (TR-B1b-02).
 - A connector is offline when its socket closes or it stays silent for
   `missed_heartbeats_before_offline` heartbeat intervals
   ([connector-protocol.md](connector-protocol.md#heartbeat)). After
@@ -381,6 +383,7 @@ stateDiagram-v2
   state "Thread" as T {
     [*] --> saved: start, fork
     saved --> live: attach, connector returned
+    live --> live: attach another of the host's PCs
     live --> saved: detach, connector offline after grace
     live --> live: hand_off_accepted
     saved --> live: hand_off_accepted

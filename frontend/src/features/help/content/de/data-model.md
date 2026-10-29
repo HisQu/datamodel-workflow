@@ -37,6 +37,6 @@ Prüfungen laufen an jedem Änderungssatz, bevor er übernommen wird.
 ## Veröffentlichungen {#releases}
 
 Eine **Veröffentlichung** friert angenommene Ergebnisse als geprüfte, lizenzierte Menge ein,
-die sich nie ändert. Sie wird als Ganzes gegen eine Version des Datenmodells geprüft: die
+die sich nie ändert. Sie wird als Ganzes gegen das Datenmodell einer Inhaltsversion geprüft: die
 Begriffe jedes Ergebnisses, dann die Shapes und die Widerspruchsfreiheit.
 **Veröffentlichungen** im Kopf der Seite listet sie; siehe [Veröffentlichen und exportieren](/help/data#export).

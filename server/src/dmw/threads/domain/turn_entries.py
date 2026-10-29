@@ -141,6 +141,14 @@ class CompactionReport(ThreadsModel):
     """Placeholder → reduction level applied."""
 
 
+class StepPlacement(ThreadsModel):
+    """Where a step of the Thread's Workflow is placed: the Workflow version that places it
+    itself (a sub-workflow's, inside one) and its key there (module B's flattened plan)."""
+
+    workflow: VersionRefText
+    key: KeyName
+
+
 class VersionsUsed(ThreadsModel):
     """Every exact version a turn's input was built from (invariant 6, NFR-16)."""
 
@@ -158,6 +166,9 @@ class VersionsUsed(ThreadsModel):
     """The preamble method, for fresh sessions."""
     compaction: CompactionReport | None
     server_version: str
+    placement: StepPlacement | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The step's placement, for a step's turn; `None` for a reply and in turns recorded
+    before it (W-13)."""
 
 
 class TurnSkill(ThreadsModel):

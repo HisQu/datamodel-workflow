@@ -21,6 +21,7 @@ import AdministrationLayout from "../features/administration/AdministrationLayou
 import GroupsPage from "../features/administration/GroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
+import PreferencesPage from "../features/profile/preferences/PreferencesPage";
 import MyMemoriesPage from "../features/memories/MyMemoriesPage";
 import ImportProposalPage from "../features/importProposals/ImportProposalPage";
 import ItemPage from "../features/items/ItemPage";
@@ -145,6 +146,7 @@ export const TAB_ROUTES: RouteObject[] = [
         handle: asDetour({}),
         children: [
           { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
+          { path: ROUTE_PATTERNS.profilePreferences, element: <PreferencesPage />, handle: helpHandle("preferences") },
           { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
           { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage />, handle: helpHandle("memories") },
         ],

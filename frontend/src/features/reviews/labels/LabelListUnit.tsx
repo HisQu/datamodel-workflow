@@ -14,6 +14,7 @@ import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type L
 import ChangeRow from "../../../ui/content/ChangeRow";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { useConflictTermNames } from "../conflicts/conflictTermNames";
 
 function labelList(version: ItemVersion | null): LabelListContent | null {
   const content = version === null ? null : decodeProcessItemContent("label_list", version.definition);
@@ -35,7 +36,7 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
   const after = labelList(versions?.after ?? null);
   const diff = useMemo(() => labelListDiff(before, after), [before, after]);
   const links = useMemo(() => brokenLinks(after, item.itemId, review.conflictCheck?.findings ?? []), [after, item.itemId, review.conflictCheck]);
-  const labels = review.conflictCheck?.termLabels ?? {};
+  const labels = useConflictTermNames(review.conflictCheck);
   const termName = (iri: string) => labels[iri] ?? iriLocalName(iri);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
   const stored = versions?.after?.definition ?? null;

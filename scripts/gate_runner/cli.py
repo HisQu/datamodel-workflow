@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import os
 import socket
 import subprocess
@@ -26,6 +27,7 @@ from .common import (
     ROOT,
     RUN_LABEL,
     STARTED_LABEL,
+    TEST_TIMEOUT_SECONDS,
     TRACKED_FILES,
     VISIBLE_IDS_RECIPE,
     GateError,
@@ -127,17 +129,37 @@ def main(argv: list[str] | None = None) -> int:
     with fleet.logged_to_job_results() if arguments.fleet_job else contextlib.nullcontext():
         try:
             on_fleet = not (arguments.local or arguments.fleet_job)
-            if on_fleet and (code := fleet_gate(arguments)) is not None:
-                return code
+            # Every run passes here, a fleet job's own included: refused before anything is
+            # queued or claimed, with the options the run would have.
+            refuse_unrunnable_tests(with_target_options(arguments) if on_fleet else arguments)
             if on_fleet:
+                if (code := fleet_gate(arguments)) is not None:
+                    return code
                 # Said aloud to run here instead: the target's own options still apply.
-                parser().parse_args(
-                    list(fleet.TARGETS[arguments.on].gate_options), namespace=arguments
-                )
+                arguments = with_target_options(arguments)
             return local_gate(arguments)
         except GateError as error:
             print(f"\nGATE FAILED: {error}", file=sys.stderr)
             return 1
+
+
+def with_target_options(arguments: argparse.Namespace) -> argparse.Namespace:
+    """The arguments with the fleet target's own gate options added, as its job runs them."""
+    options = list(fleet.TARGETS[arguments.on].gate_options)
+    return parser().parse_args(options, namespace=copy.copy(arguments))
+
+
+def refuse_unrunnable_tests(arguments: argparse.Namespace) -> None:
+    """A database-free gate runs no server tests: named ones are refused, never dropped."""
+    if arguments.static_only and arguments.tests:
+        runners = " or ".join(
+            f"--on {name}" for name, target in fleet.TARGETS.items() if target.focused
+        )
+        message = (
+            "--tests names server tests, and this gate runs only the database-free checks "
+            f"(--static-only, as --on linux does). Run them with {runners} --tests PATH ..."
+        )
+        raise GateError(message)
 
 
 def fleet_gate(arguments: argparse.Namespace) -> int | None:
@@ -198,7 +220,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
         phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
         return run_in_snapshot(
-            arguments, snapshot, results, phases, steps, verdict, run_static_checks
+            arguments, snapshot, results, phases, steps, verdict, run_static_checks, node=True
         )
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
@@ -243,6 +265,8 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         f"--numprocesses={arguments.workers or default_workers()}",
         "--dist=loadgroup",
         "--override-ini=console_output_style=count",
+        f"--override-ini=faulthandler_timeout={TEST_TIMEOUT_SECONDS}",
+        "--override-ini=faulthandler_exit_on_timeout=true",
     ]
     pytest += arguments.tests or []
     pytest += [f"--ignore={name}" for name in exclusions]
@@ -295,7 +319,17 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         else Scope.WITHOUT_EXCHANGE
     )
     phases = PhaseLog(gate_run.run_id, commit, scope)
-    return run_in_snapshot(arguments, snapshot, results, phases, steps, verdict, server_tests)
+    # The static checks beside the tests need the Node packages; named tests alone don't.
+    return run_in_snapshot(
+        arguments,
+        snapshot,
+        results,
+        phases,
+        steps,
+        verdict,
+        server_tests,
+        node=not arguments.tests,
+    )
 
 
 def visible_ids(checkout: Path, docker: str, gate_run: GateRun, phases: PhaseLog) -> None:
@@ -327,10 +361,12 @@ def run_in_snapshot(  # noqa: PLR0913
     steps: list[str],
     verdict: str,
     body: Callable[[Path, PhaseLog], None],
+    *,
+    node: bool,
 ) -> int:
-    """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with its
-    packages installed, write its phases to `results`, then print the summary line, which
-    names the run's scope."""
+    """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with the
+    server's packages installed (and the Node packages when `node`), write its phases to
+    `results`, then print the summary line, which names the run's scope."""
     where = snapshot.relative_to(ROOT).as_posix() if snapshot.is_relative_to(ROOT) else snapshot
     print("Gate plan:")
     plan_steps = [f"snapshot of HEAD {phases.commit} in {where} (installed packages kept)"]
@@ -346,7 +382,7 @@ def run_in_snapshot(  # noqa: PLR0913
             prepare_snapshot(snapshot, phases.commit)
         with phases.phase("server-environment") as phase:
             run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot, phase=phase)
-        if not arguments.tests:
+        if node:
             with phases.phase("node-packages") as phase:
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)

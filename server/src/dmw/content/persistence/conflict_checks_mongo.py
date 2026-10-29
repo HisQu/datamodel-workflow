@@ -24,6 +24,7 @@ from dmw.content.conflicts.model import (
     TermChange,
     TermChangeKind,
 )
+from dmw.content.ontology.model_graph import TermLabel
 from dmw.content.persistence.record_support import require_inserted
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
@@ -44,10 +45,16 @@ class _RulesDocument(StoredDocument):
     unused_term_changed: ConflictLevel
 
 
+class _TermLabelDocument(StoredDocument):
+    text: str
+    language: str | None
+
+
 class _TermChangeDocument(StoredDocument):
     iri: str
     kinds: tuple[TermChangeKind, ...]
-    labels: tuple[str, ...]
+    labels: tuple[_TermLabelDocument | str, ...]
+    """A plain string in runs stored before labels kept their language (R3-1): read as untagged."""
     renamed_to: str | None
 
 
@@ -117,6 +124,12 @@ class MongoConflictCheckRecords:
         return _run(documents[0]) if documents else None
 
 
+def _label(stored: _TermLabelDocument | str) -> TermLabel:
+    if isinstance(stored, str):
+        return TermLabel(text=stored, language=None)
+    return TermLabel(text=stored.text, language=stored.language)
+
+
 def _document(run: ConflictCheckRun) -> _ConflictCheckDocument:
     rules = run.rules
     outcome = run.outcome
@@ -137,7 +150,10 @@ def _document(run: ConflictCheckRun) -> _ConflictCheckDocument:
             _TermChangeDocument(
                 iri=change.iri,
                 kinds=change.kinds,
-                labels=change.labels,
+                labels=tuple(
+                    _TermLabelDocument(text=label.text, language=label.language)
+                    for label in change.labels
+                ),
                 renamed_to=change.renamed_to,
             )
             for change in outcome.term_changes
@@ -191,7 +207,7 @@ def _run(document: Document) -> ConflictCheckRun:
                 TermChange(
                     iri=change.iri,
                     kinds=change.kinds,
-                    labels=change.labels,
+                    labels=tuple(_label(stored_label) for stored_label in change.labels),
                     renamed_to=change.renamed_to,
                 )
                 for change in stored.term_changes

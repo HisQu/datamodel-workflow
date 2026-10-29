@@ -1,6 +1,6 @@
 import { readStringList } from "./contentDecoders";
 import { requestJson } from "../http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readAnnotations } from "../knowledgeData/lensDecoders";
 import type { AnnotationSet } from "../threads/liveMessages";
 
@@ -29,22 +29,36 @@ export function listDocumentAnnotationSets(projectId: string, documentId: string
     signal,
     decodeResponse: (body) => readArray(readObject(body, "annotation sets")["items"], "items", (value) => {
       const item = readObject(value, "annotation set");
-      const content = readObject(item["content"], "annotation set content");
-      const documents = Array.isArray(content["documents"]) ? readStringList(content, "documents") : [];
       return {
         reference: readString(item, "reference"),
         name: readString(item, "name"),
         state: readOneOf(item, "state", STATES),
         changeSetId: readNullableString(item, "change_set_id"),
         origin: readStringList(item, "origin"),
-        annotationSet: {
-          output_kind: "annotations",
-          document: readString(content, "document"),
-          ...(documents.length === 0 ? {} : { documents }),
-          label_list: readString(content, "label_list"),
-          annotations: readAnnotations(content),
-        },
+        annotationSet: readAnnotationSetContent(item["content"]),
       };
     }),
   });
+}
+
+/** The `dmw-annotation-set/1` schema of a content annotation set artifact. */
+export const ANNOTATION_SET_SCHEMA = "dmw-annotation-set/1";
+
+/** A `dmw-annotation-set/1` artifact's content as the span view takes it; throws on another shape. */
+export function readAnnotationSetContent(value: unknown): AnnotationSet {
+  const content = readObject(value, "annotation set content");
+  const documents = Array.isArray(content["documents"]) ? readStringList(content, "documents") : [];
+  return {
+    output_kind: "annotations",
+    document: readString(content, "document"),
+    ...(documents.length === 0 ? {} : { documents }),
+    label_list: readString(content, "label_list"),
+    annotations: readAnnotations(content),
+  };
+}
+
+/** The artifact content an edited set is saved as: the set without the Thread's `output_kind`. */
+export function annotationSetContent(set: AnnotationSet): JsonObject {
+  const { output_kind: _outputKind, ...content } = set;
+  return content;
 }

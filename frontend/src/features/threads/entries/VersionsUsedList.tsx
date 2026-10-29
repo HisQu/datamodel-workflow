@@ -3,6 +3,8 @@ import type { TurnUsage, VersionsUsed } from "../../../api/threads/liveMessages"
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import BoundVersions from "../../versions/labels/BoundVersions";
 import { useThreadContext } from "../page/threadPageContext";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 /**
  * The versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16): Workflow,
@@ -28,7 +30,7 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
         {rows
           .filter((row): row is [string, string] => row[1] !== null)
           .map(([name, value]) => (
-            <DefinitionListItem key={name} term={t(`threads.versions.${name}`)} valueClassName="break-all font-mono">
+            <DefinitionListItem key={name} term={name === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`threads.versions.${name}`)} valueClassName="break-all font-mono">
               {value}
             </DefinitionListItem>
           ))}

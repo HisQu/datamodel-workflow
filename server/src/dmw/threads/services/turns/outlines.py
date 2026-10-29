@@ -29,6 +29,7 @@ from dmw.threads.domain.entries import (
     WorkflowEventPayload,
 )
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
+from dmw.threads.domain.turn_entries import StepPlacement
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -99,7 +100,10 @@ class OutlineReader:
         by_key = {plan.key: plan for plan in plans}
         outline = WorkflowOutline(
             workflow=reference,
-            steps=tuple(_outline_step(step, by_key.get(step.key)) for step in flat.steps),
+            steps=tuple(
+                _outline_step(step, by_key.get(step.key), flat.placement(step))
+                for step in flat.steps
+            ),
         )
         self._cache[key] = outline
         while len(self._cache) > CACHED_OUTLINES:
@@ -116,9 +120,14 @@ def _asks_person(plan: StepPlan) -> frozenset[str]:
     )
 
 
-def _outline_step(step: FlatStep, plan: StepPlan | None = None) -> OutlineStep:
+def _outline_step(
+    step: FlatStep,
+    plan: StepPlan | None = None,
+    placement: tuple[VersionRef, str] | None = None,
+) -> OutlineStep:
     """`plan`: module B's plan of the step before anything ran, which says what a person gives
-    and what an agent step needs of its LLM."""
+    and what an agent step needs of its LLM; `placement`, where module B's flattening places
+    it."""
     definition = step.definition
     kind: StepKind
     match definition:
@@ -149,4 +158,9 @@ def _outline_step(step: FlatStep, plan: StepPlan | None = None) -> OutlineStep:
             else None
         ),
         asks_person=frozenset() if plan is None else _asks_person(plan),
+        placement=(
+            None
+            if placement is None
+            else StepPlacement(workflow=str(placement[0]), key=placement[1])
+        ),
     )

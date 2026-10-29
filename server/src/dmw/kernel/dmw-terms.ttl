@@ -1,6 +1,8 @@
-# DMW's terms vocabulary, dmw-terms 1.0.0 (identifiers.md ID-2): the alignment terms of
-# checks.md TA-3, and the two classes DMW writes into a check run's context graphs. The
-# provenance terms move here with ID-6.
+# DMW's terms vocabulary, the development version after dmw-terms 1.0.0 (identifiers.md ID-2):
+# the alignment terms of checks.md TA-3, the two classes DMW writes into a check run's context
+# graphs, and the terms of knowledge data's provenance and release graphs (ID-6, W-13). Between
+# releases owl:versionInfo names the coming release as a pre-release and the file has no
+# owl:versionIRI (W-12); Johannes's release commit sets both.
 #
 # Developed in the DMW project "DMW process ontology" beside the process ontology, released
 # there by Johannes alone, and shipped here unchanged: `released-ontologies.toml` holds the
@@ -14,22 +16,25 @@
 @prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
 @prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <https://w3id.org/hisqu/dmw/terms> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/terms/1.0.0> ;
-    owl:versionInfo "1.0.0" ;
+    owl:versionInfo "1.1.0-dev" ;
     rdfs:label "DMW terms"@en , "DMW-Begriffe"@de ;
     dcterms:title "DMW terms"@en , "DMW-Begriffe"@de ;
-    dcterms:description "The terms DMW records about a project's own ontology terms: how each aligns with the reference vocabularies, where its trigger forms occur, and what a check run's context graphs say."@en ,
-        "Die Begriffe, die DMW über die eigenen Ontologiebegriffe eines Projekts festhält: wie jeder an den Referenzvokabularen ausgerichtet ist, wo seine Auslöseformen vorkommen und was die Kontextgraphen eines Prüflaufs aussagen."@de ;
+    dcterms:description "The terms DMW records about a project's own ontology terms (how each aligns with the reference vocabularies, where its trigger forms occur, what a check run's context graphs say) and about its knowledge data (the activities, roles and recorded values of its provenance, and the documents a release carries)."@en ,
+        "Die Begriffe, die DMW über die eigenen Ontologiebegriffe eines Projekts festhält (wie jeder an den Referenzvokabularen ausgerichtet ist, wo seine Auslöseformen vorkommen, was die Kontextgraphen eines Prüflaufs aussagen) und über seine Wissensdaten (die Tätigkeiten, Rollen und festgehaltenen Werte ihrer Provenienz und die Dokumente, die eine Veröffentlichung enthält)."@de ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
-    dcterms:bibliographicCitation "DMW terms, release 1.0.0 (dmw-terms 1.0.0). HisQu project, 2026. https://w3id.org/hisqu/dmw/terms/1.0.0" ;
-    skos:changeNote "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
+    dcterms:bibliographicCitation "DMW terms, development version 1.1.0-dev, after release 1.0.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/terms" ;
+    skos:changeNote "1.1.0 (in development): the terms of knowledge data's provenance and release graphs, which were written under each installation's IRI base and declared nowhere (ID-6, W-13): four activity types as concepts, seven roles (the software agent's role is now agent, not model), seven recorded values, and the classes and properties of a released document's graph."@en ,
+        "1.1.0 (in Entwicklung): die Begriffe der Provenienz- und Veröffentlichungsgraphen der Wissensdaten, die unter der IRI-Basis jeder Installation geschrieben und nirgends deklariert wurden (ID-6, W-13): vier Tätigkeitsarten als Konzepte, sieben Rollen (die Rolle des Software-Agenten heißt jetzt agent, nicht model), sieben festgehaltene Werte und die Klassen und Eigenschaften des Graphen eines veröffentlichten Dokuments."@de ,
+        "1.0.0, the first release: every term labelled, defined and exemplified in English and German; the two classes of the check context graphs declared."@en ,
         "1.0.0, die erste Veröffentlichung: jeder Begriff auf Englisch und Deutsch benannt, definiert und mit Beispiel; die beiden Klassen der Prüfkontextgraphen deklariert."@de ;
     vann:preferredNamespacePrefix "dmwt" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/terms#" .
@@ -79,4 +84,279 @@ dmwt:TriggerProperty a owl:Class ;
         "Im Kontextgraphen eines Prüflaufs: eine Eigenschaft, deren Werte die Auslöseformen eines Begriffs sind, wie das Projekt sie bindet."@de ;
     obo:IAO_0000112 "ex:triggerPhrase a dmwt:TriggerProperty ."@en ,
         "ex:triggerPhrase a dmwt:TriggerProperty ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+# ---------------------------------------------------------------- external terms used (light MIREOT)
+
+skos:ConceptScheme a owl:Class ; rdfs:label "Concept scheme (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:Concept a owl:Class ; rdfs:label "Concept (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:inScheme a owl:ObjectProperty ; rdfs:label "is in scheme (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:scopeNote a owl:AnnotationProperty ; rdfs:label "scope note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+prov:Role a owl:Class ; rdfs:label "Role (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+prov:Entity a owl:Class ; rdfs:label "Entity (PROV-O)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+# ---------------------------------------------------------------- provenance: activity types (K-3, ID-6)
+#
+# What a run did is recorded with PROV-O, P-Plan and the kernel's run IRIs (V6: no local run
+# classes). The kind of an activity is one of these concepts, as its dcterms:type.
+
+dmwt:ActivityType a skos:ConceptScheme ;
+    rdfs:label "activity type"@en , "Art der Tätigkeit"@de ;
+    obo:IAO_0000115 "The kinds of activity DMW records in the provenance of its knowledge data, each the dcterms:type of a prov:Activity."@en ,
+        "Die Arten von Tätigkeiten, die DMW in der Provenienz seiner Wissensdaten festhält, jede der dcterms:type einer prov:Activity."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn ."@en ,
+        "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn ."@de ;
+    skos:scopeNote "Concepts, not classes: V6 rules out local run classes, so an activity's class stays prov:Activity or p-plan:Activity."@en ,
+        "Konzepte, keine Klassen: V6 schließt eigene Laufklassen aus, die Klasse einer Tätigkeit bleibt also prov:Activity oder p-plan:Activity."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:AgentTurn a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "agent turn"@en , "Zug eines Agenten"@de ;
+    obo:IAO_0000115 "One turn of an agent in a Thread: it reads the step's input and gives its output."@en ,
+        "Ein Zug eines Agenten in einem Thread: Er liest die Eingabe des Schritts und gibt seine Ausgabe."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn . The tagging agent's turn on letter 3."@en ,
+        "ex:threads/t5/turns/u1 dcterms:type dmwt:AgentTurn . Der Zug des Markierungs-Agenten zu Brief 3."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:HumanReview a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "review by a person"@en , "Prüfung durch eine Person"@de ;
+    obo:IAO_0000115 "A person's answer to a step that reviews an output, which makes the reviewed result."@en ,
+        "Die Antwort einer Person auf einen Schritt, der eine Ausgabe prüft, und die das geprüfte Ergebnis ergibt."@de ;
+    obo:IAO_0000112 "ex:threads/t5/answers/14 dcterms:type dmwt:HumanReview . Anna corrects two tags."@en ,
+        "ex:threads/t5/answers/14 dcterms:type dmwt:HumanReview . Anna korrigiert zwei Markierungen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:CarryForward a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "carry forward"@en , "Übertragung"@de ;
+    obo:IAO_0000115 "Carrying a result onto the new versions of what it was made from, after a curator merged a change set that touched them."@en ,
+        "Das Übertragen eines Ergebnisses auf die neuen Versionen dessen, woraus es gemacht wurde, nachdem eine Kuratorin oder ein Kurator einen Änderungssatz übernommen hat, der sie geändert hat."@de ;
+    obo:IAO_0000112 "ex:extractions/t5/14/revisions/1/carry-forward dcterms:type dmwt:CarryForward . The tags move onto letter 3's corrected text."@en ,
+        "ex:extractions/t5/14/revisions/1/carry-forward dcterms:type dmwt:CarryForward . Die Markierungen wandern auf den korrigierten Text von Brief 3."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:Acceptance a skos:Concept ;
+    skos:inScheme dmwt:ActivityType ;
+    rdfs:label "acceptance"@en , "Annahme"@de ;
+    obo:IAO_0000115 "A curator's decision that accepts a result into the project's knowledge data."@en ,
+        "Die Entscheidung einer Kuratorin oder eines Kurators, ein Ergebnis in die Wissensdaten des Projekts aufzunehmen."@de ;
+    obo:IAO_0000112 "ex:curation-decisions/d1 dcterms:type dmwt:Acceptance . The places of letter 3 are accepted."@en ,
+        "ex:curation-decisions/d1 dcterms:type dmwt:Acceptance . Die Orte von Brief 3 werden angenommen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+# ---------------------------------------------------------------- provenance: roles (K-3, ID-6)
+#
+# The prov:hadRole of a qualified association: who took part in an activity, and as what.
+
+dmwt:AgentRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "agent"@en , "Agent"@de ;
+    obo:IAO_0000115 "The software agent that carried out a turn, such as a coding agent, with the LLM it ran."@en ,
+        "Der Software-Agent, der einen Zug ausgeführt hat, etwa ein Coding-Agent, mit dem LLM, das er nutzte."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1/associations/agent/a1 prov:hadRole dmwt:AgentRole ."@en ,
+        "ex:threads/t5/turns/u1/associations/agent/a1 prov:hadRole dmwt:AgentRole ."@de ;
+    skos:scopeNote "Not the LLM itself, and not \"model\": an agent runs an LLM (D15, D21)."@en ,
+        "Nicht das LLM selbst und nicht „model“: Ein Agent nutzt ein LLM (D15, D21)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:HostRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "host"@en , "Host"@de ;
+    obo:IAO_0000115 "The person whose PC and logins a turn ran with, on whose behalf the agent and the connector acted."@en ,
+        "Die Person, mit deren PC und Anmeldungen ein Zug lief und in deren Auftrag Agent und Connector handelten."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1/associations/host/u7 prov:hadRole dmwt:HostRole ."@en ,
+        "ex:threads/t5/turns/u1/associations/host/u7 prov:hadRole dmwt:HostRole ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:ConnectorRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "connector"@en , "Connector"@de ;
+    obo:IAO_0000115 "The connector on the host's PC that ran a turn."@en ,
+        "Der Connector auf dem PC des Hosts, der einen Zug ausgeführt hat."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1/associations/connector/c2 prov:hadRole dmwt:ConnectorRole ."@en ,
+        "ex:threads/t5/turns/u1/associations/connector/c2 prov:hadRole dmwt:ConnectorRole ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:RequesterRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "requester"@en , "anfragende Person"@de ;
+    obo:IAO_0000115 "The person who started a turn."@en ,
+        "Die Person, die einen Zug gestartet hat."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1/associations/requester/u9 prov:hadRole dmwt:RequesterRole ."@en ,
+        "ex:threads/t5/turns/u1/associations/requester/u9 prov:hadRole dmwt:RequesterRole ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:ParticipantRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "participant"@en , "teilnehmende Person"@de ;
+    obo:IAO_0000115 "A person whose message in the Thread a turn's input covers."@en ,
+        "Eine Person, deren Nachricht im Thread die Eingabe eines Zugs umfasst."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1/associations/participant/u9 prov:hadRole dmwt:ParticipantRole ."@en ,
+        "ex:threads/t5/turns/u1/associations/participant/u9 prov:hadRole dmwt:ParticipantRole ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:ReviewerRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "reviewer"@en , "prüfende Person"@de ;
+    obo:IAO_0000115 "The person who answered a review, following the reviewing step's definition."@en ,
+        "Die Person, die eine Prüfung beantwortet hat, nach der Definition des prüfenden Schritts."@de ;
+    obo:IAO_0000112 "ex:threads/t5/answers/14/associations/reviewer/u7 prov:hadRole dmwt:ReviewerRole ."@en ,
+        "ex:threads/t5/answers/14/associations/reviewer/u7 prov:hadRole dmwt:ReviewerRole ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:CuratorRole a owl:NamedIndividual , prov:Role ;
+    rdfs:label "curator"@en , "Kurator:in"@de ;
+    obo:IAO_0000115 "The curator who accepted a result, or merged the change set that carried it forward."@en ,
+        "Die Kuratorin oder der Kurator, die ein Ergebnis angenommen oder den Änderungssatz übernommen hat, der es übertrug."@de ;
+    obo:IAO_0000112 "ex:curation-decisions/d1/associations/curator/u7 prov:hadRole dmwt:CuratorRole ."@en ,
+        "ex:curation-decisions/d1/associations/curator/u7 prov:hadRole dmwt:CuratorRole ."@de ;
+    skos:scopeNote "A role in one activity, not the permission to curate (dmwp:hasCurator)."@en ,
+        "Eine Rolle in einer Tätigkeit, nicht die Berechtigung zu kuratieren (dmwp:hasCurator)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+# ---------------------------------------------------------------- provenance: recorded values (K-3, ID-6)
+#
+# Plain values a turn, a carry-forward or a dataset version records.
+
+dmwt:inputDigest a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "input digest"@en , "Eingabe-Prüfsumme"@de ;
+    obo:IAO_0000115 "The SHA-256 of a turn's canonical input, so two runs on the same input can be told apart from runs on different ones."@en ,
+        "Die SHA-256-Prüfsumme der kanonischen Eingabe eines Zugs, sodass sich Läufe mit gleicher Eingabe von Läufen mit anderer unterscheiden lassen."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@en ,
+        "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:serverVersion a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "server version"@en , "Serverversion"@de ;
+    obo:IAO_0000115 "The version of the DMW server that recorded a turn."@en ,
+        "Die Version des DMW-Servers, der einen Zug festgehalten hat."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@en ,
+        "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:requestedLlm a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "requested LLM"@en , "angefragtes LLM"@de ;
+    obo:IAO_0000115 "The LLM a turn's route asked for; without it, the agent ran its default LLM."@en ,
+        "Das LLM, das die Route eines Zugs angefragt hat; ohne Angabe nutzte der Agent sein Standard-LLM."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@en ,
+        "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:agentName a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "agent name"@en , "Name des Agenten"@de ;
+    obo:IAO_0000115 "The name the agent that ran a turn reported for itself."@en ,
+        "Der Name, den der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@en ,
+        "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:agentVersion a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "agent version"@en , "Version des Agenten"@de ;
+    obo:IAO_0000115 "The version the agent that ran a turn reported for itself."@en ,
+        "Die Version, die der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
+    obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@en ,
+        "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:changeSetId a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dcterms:identifier ;
+    rdfs:range xsd:string ;
+    rdfs:label "change set ID"@en , "Kennung des Änderungssatzes"@de ;
+    obo:IAO_0000115 "The ID of the merged change set that made a result carry forward."@en ,
+        "Die Kennung des übernommenen Änderungssatzes, wegen dessen ein Ergebnis übertragen wurde."@de ;
+    obo:IAO_0000112 "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@en ,
+        "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:provenanceMapping a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "provenance mapping version"@en , "Version der Provenienz-Abbildung"@de ;
+    obo:IAO_0000115 "The version of the project's provenance mapping a dataset version was released with."@en ,
+        "Die Version der Provenienz-Abbildung des Projekts, mit der eine Datensatzversion veröffentlicht wurde."@de ;
+    obo:IAO_0000112 "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"dmw-standard-provenance@1\" ."@en ,
+        "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"dmw-standard-provenance@1\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a dataset version, a dcat:Dataset this vocabulary does not declare."@en ,
+        "Kein rdfs:domain: Er wird an einer Datensatzversion geschrieben, einem dcat:Dataset, das dieses Vokabular nicht deklariert."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+# ---------------------------------------------------------------- the documents a release carries (K-5)
+#
+# A dataset version carries the exact versions of the documents its results rest on, each a
+# named graph of its text and segments. The text itself is schema:text.
+
+dmwt:DocumentVersion a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "document version"@en , "Dokumentversion"@de ;
+    obo:IAO_0000115 "One version of a document, as a release carries it: its key, its full text and its segments."@en ,
+        "Eine Version eines Dokuments, wie eine Veröffentlichung sie enthält: ihr Schlüssel, ihr ganzer Text und ihre Segmente."@de ;
+    obo:IAO_0000112 "ex:items/doc-3/versions/a1b2 a dmwt:DocumentVersion . Letter 3, as the places were tagged in it."@en ,
+        "ex:items/doc-3/versions/a1b2 a dmwt:DocumentVersion . Brief 3, wie die Orte darin markiert wurden."@de ;
+    skos:scopeNote "Not a dmwp:Document, which is a value a step takes; this is the graph a release ships."@en ,
+        "Kein dmwp:Document, das ein Wert ist, den ein Schritt nimmt; dies ist der Graph, den eine Veröffentlichung ausliefert."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:SegmentVersion a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "segment version"@en , "Segmentversion"@de ;
+    obo:IAO_0000115 "One segment of a document version in a release, with its type, its number among its siblings, its position and its text."@en ,
+        "Ein Segment einer Dokumentversion in einer Veröffentlichung, mit Typ, Nummer unter seinen Geschwistern, Position und Text."@de ;
+    obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 a dmwt:SegmentVersion . Its second paragraph."@en ,
+        "ex:items/doc-3/versions/a1b2/segments/paragraph.2 a dmwt:SegmentVersion . Sein zweiter Absatz."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:segmentType a owl:DatatypeProperty ;
+    rdfs:domain dmwt:SegmentVersion ;
+    rdfs:range xsd:string ;
+    rdfs:label "segment version type"@en , "Typ der Segmentversion"@de ;
+    obo:IAO_0000115 "The segment type, of the corpus, that a segment version is."@en ,
+        "Der Segmenttyp des Korpus, den eine Segmentversion hat."@de ;
+    obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:segmentType \"paragraph\" ."@en ,
+        "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:segmentType \"paragraph\" ."@de ;
+    skos:scopeNote "Not dmwp:segmentType, which says what segment type an input takes."@en ,
+        "Nicht dmwp:segmentType, das sagt, welchen Segmenttyp eine Eingabe nimmt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:ordinal a owl:DatatypeProperty ;
+    rdfs:domain dmwt:SegmentVersion ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "ordinal"@en , "Ordnungszahl"@de ;
+    obo:IAO_0000115 "A segment's number among its siblings of the same type, counting from 1 in text order."@en ,
+        "Die Nummer eines Segments unter seinen Geschwistern desselben Typs, ab 1 in Textreihenfolge gezählt."@de ;
+    obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:ordinal 2 ."@en ,
+        "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:ordinal 2 ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:start a owl:DatatypeProperty ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "start"@en , "Anfang"@de ;
+    obo:IAO_0000115 "Where a document version's or a segment's text starts in the document's text, in characters from 0."@en ,
+        "Wo der Text einer Dokumentversion oder eines Segments im Text des Dokuments beginnt, in Zeichen ab 0."@de ;
+    obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:start 212 ."@en ,
+        "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:start 212 ."@de ;
+    skos:scopeNote "No rdfs:domain: its subject is a document version or a segment version, which share no narrower class than prov:Entity. Not oa:start, whose subject is a text position selector; here the subject is the document or segment itself."@en ,
+        "Kein rdfs:domain: Sein Subjekt ist eine Dokumentversion oder eine Segmentversion, die keine engere gemeinsame Klasse als prov:Entity haben. Nicht oa:start, dessen Subjekt ein Textpositions-Selektor ist; hier ist das Subjekt das Dokument oder Segment selbst."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:end a owl:DatatypeProperty ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "end"@en , "Ende"@de ;
+    obo:IAO_0000115 "Where a document version's or a segment's text ends in the document's text, in characters from 0, exclusive."@en ,
+        "Wo der Text einer Dokumentversion oder eines Segments im Text des Dokuments endet, in Zeichen ab 0, ausschließlich."@de ;
+    obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:end 498 ."@en ,
+        "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:end 498 ."@de ;
+    skos:scopeNote "No rdfs:domain, as for dmwt:start. Not oa:end, as for dmwt:start."@en ,
+        "Kein rdfs:domain, wie bei dmwt:start. Nicht oa:end, wie bei dmwt:start."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .

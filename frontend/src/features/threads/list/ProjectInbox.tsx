@@ -4,7 +4,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import KnowledgeDataSection from "../../reviews/inbox/KnowledgeDataSection";
 import { InboxRows } from "../../reviews/inbox/InboxView";
 import { myOpenCount, waitingCount } from "../../reviews/inbox/inboxCounts";
-import { refreshReviewInbox, useReviewInbox } from "../../reviews/inbox/reviewInbox";
+import { refreshReviewInbox, useReviewInbox } from "../../reviews/inbox/useReviewInbox";
 import SidebarShelf from "./SidebarShelf";
 
 /**

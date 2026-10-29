@@ -31,6 +31,8 @@ export interface SubmissionHandle {
   readonly state: SubmissionState;
   /** Runs `action` unless a submission is already running. */
   readonly submit: (action: () => Promise<void>) => void;
+  /** `submit` for a caller that waits on the outcome: whether `action` ran and succeeded. */
+  readonly run: (action: () => Promise<void>) => Promise<boolean>;
   /** Forget a failure once what was sent has changed, so its error no longer shows. */
   readonly reset: () => void;
 }
@@ -41,29 +43,32 @@ export function useSubmission(): SubmissionHandle {
   // double click or an effect that runs twice in development.
   const runningRef = useRef(false);
 
-  const submit = useCallback((action: () => Promise<void>) => {
+  const run = useCallback((action: () => Promise<void>) => {
     if (runningRef.current) {
-      return;
+      return Promise.resolve(false);
     }
     runningRef.current = true;
     dispatch({ type: "started" });
-    action().then(
+    return action().then(
       () => {
         runningRef.current = false;
         dispatch({ type: "succeeded" });
+        return true;
       },
       (caught: unknown) => {
         runningRef.current = false;
         const error = toUiError(caught);
         reportUiError(error);
         dispatch({ type: "failed", error });
+        return false;
       },
     );
   }, []);
+  const submit = useCallback((action: () => Promise<void>) => { void run(action); }, [run]);
 
   const reset = useCallback(() => {
     dispatch({ type: "reset" });
   }, []);
 
-  return { state, submit, reset };
+  return { state, submit, run, reset };
 }

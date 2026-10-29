@@ -38,8 +38,8 @@ function button(label: string): HTMLButtonElement {
   return found;
 }
 
-it("puts running first, then editing; asking the agent is part of the edit Thread (F51)", () => {
-  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.open"]);
+it("puts running first, then the two ways of editing (F116)", () => {
+  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.open", "workflows.edit.inThread"]);
 });
 
 it("runs the Workflow by preparing a run of this exact version, beside this page, with no document", async () => {
@@ -54,7 +54,8 @@ it("runs the Workflow by preparing a run of this exact version, beside this page
   });
 });
 
-it("edits by preparing the edit Thread on this Workflow version, never a modal", async () => {
+// Spec: F116 "Bearbeiten …", F51: the editor fills the Thread view; its Save runs the edit step (ADR-0031 D2).
+it("edits by preparing this Workflow version's edit by hand, the editor in the Thread view, never a modal", async () => {
   await act(async () => { button("workflows.edit.open").click(); await Promise.resolve(); });
   expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
     kind: "edit",
@@ -63,5 +64,19 @@ it("edits by preparing the edit Thread on this Workflow version, never a modal",
     itemKind: "workflow",
     item: REFERENCE,
     name: "Fictional Workflow",
+    way: "by_hand",
+  });
+});
+
+it("edits in a Thread by preparing the agent's Thread on this Workflow version (F116)", async () => {
+  await act(async () => { button("workflows.edit.inThread").click(); await Promise.resolve(); });
+  expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
+    kind: "edit",
+    projectId: "fictional-project",
+    returnTo: `/workflows/${REFERENCE}`,
+    itemKind: "workflow",
+    item: REFERENCE,
+    name: "Fictional Workflow",
+    way: "with_the_agent",
   });
 });

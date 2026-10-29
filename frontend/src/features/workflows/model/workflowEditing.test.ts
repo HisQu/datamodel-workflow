@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { workflowChanges, workflowGraphDiff } from "./workflowChanges";
-import { keyFromName, workflowDraft, type WorkflowDraftAction } from "./workflowDraft";
+import { keyFromName, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
+import { connectionAllowed } from "../graph/canvasEditing";
+import { portHandle } from "./graphPorts";
 import { bindableSources, bindRefusal, forwardBindings, inputsAccepting, stepPorts, subWorkflowPorts, unboundRequiredInputs, type PortCatalogue } from "./workflowPorts";
 
 /**
@@ -128,6 +130,15 @@ describe("workflowPorts", () => {
     expect(bindRefusal(withFind, PORTS, "decide_links", "links", { from_step: "find", part: "change_set" })).toBe("kindsDoNotFit");
     expect(inputsAccepting(withFind, PORTS, ["change_set"])).toEqual([]);
     expect(bindRefusal(withFind, PORTS, "gather_links", "annotations", { from_step: "find", part: "annotations" })).toBeNull();
+  });
+
+  // Spec: F113: a line drawn on the canvas snaps only where the output may fill the input.
+  it("lets a drawn line land only where the editor's rule binds it", () => {
+    const editing = { canBind: (key: string, slot: string, from: Binding) => bindRefusal(withFind, PORTS, key, slot, from) === null };
+    const line = (part: string, key: string, slot: string) => ({ source: "find", target: key, sourceHandle: portHandle.output(part), targetHandle: portHandle.input(slot) });
+    expect(connectionAllowed(line("annotations", "gather_links", "annotations"), editing)).toBe(true);
+    expect(connectionAllowed(line("change_set", "decide_links", "links"), editing)).toBe(false);
+    expect(connectionAllowed({ source: "find", target: "gather_links", sourceHandle: portHandle.input("annotations"), targetHandle: portHandle.input("annotations") }, editing)).toBe(false);
   });
 
   it("refuses later sources, the step itself and unknown slots", () => {

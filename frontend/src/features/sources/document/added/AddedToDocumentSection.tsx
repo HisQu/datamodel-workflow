@@ -21,7 +21,10 @@ import DocumentVersionName from "../DocumentVersionName";
 import DocumentRegest from "../regest/DocumentRegest";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
+import { chosenProjectPermits, useProjects } from "../../../../projects/projectContext";
+import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
+import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
 
 interface AddedToDocumentSectionProps {
@@ -61,6 +64,7 @@ export default function AddedToDocumentSection({ projectId, document, segments }
     refresh();
   }, [activity, refresh]);
   const [showAll, setShowAll] = useState(false);
+  const mayPropose = chosenProjectPermits(useProjects(), "propose_change");
   if (state.status !== "loaded") {
     return <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} />;
   }
@@ -71,6 +75,8 @@ export default function AddedToDocumentSection({ projectId, document, segments }
   const waiting = [...annotations, ...statements].filter((item) => !isShownFirst(item.state)).length;
   const shownAnnotations = showAll ? annotations : annotations.filter((item) => isShownFirst(item.state));
   const shownStatements = showAll ? statements : statements.filter((item) => isShownFirst(item.state));
+  // Nothing added, and nothing the reader could add: no empty section (P-B, DR-C-11).
+  if (annotations.length === 0 && statements.length === 0 && accepted.length === 0 && !mayPropose) return null;
   return (
     <section className="space-y-3" aria-labelledby="added-to-document">
       <div className="flex flex-wrap items-center gap-2 px-4 sm:px-0">
@@ -87,7 +93,7 @@ export default function AddedToDocumentSection({ projectId, document, segments }
       {shownAnnotations.length === 0 ? null : (
         <div className="space-y-3">
           <h4 className="app-label text-xs">{t("sources.document.added.annotations")}</h4>
-          {shownAnnotations.map((item) => <AnnotationItem key={item.key} projectId={projectId} item={item} shown={shown} />)}
+          {shownAnnotations.map((item) => <AnnotationItem key={item.identity} projectId={projectId} item={item} shown={shown} />)}
         </div>
       )}
       {accepted.length === 0 && shownStatements.length === 0 ? null : (
@@ -105,10 +111,19 @@ export default function AddedToDocumentSection({ projectId, document, segments }
   );
 }
 
-/** One annotation set; selecting text in it asks the agent about the set by its reference, and in one segment about that segment (F96). */
+/**
+ * One annotation set; selecting text in it asks the agent about the set by its reference, and in
+ * one segment about that segment (F96). A merged content set is edited here in place (W-15); a
+ * proposal is edited in its review, a recorded result in its acceptance step. The editor keeps the
+ * version it opened on, so a refresh never changes what its unsaved edits are based on (Sol S4).
+ */
 function AnnotationItem({ projectId, item, shown }: { projectId: string; item: AddedAnnotations; shown: string }) {
   const { t } = useTranslation();
-  const subject = { reference: item.key, name: t("chatReferences.annotations") };
+  const projects = useProjects();
+  const [opened, setOpened] = useState<{ readonly reference: string; readonly name: string; readonly set: AnnotationSet } | null>(null);
+  // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).
+  const subject = { reference: opened?.reference ?? item.key, name: t("chatReferences.annotations") };
+  const editable = item.target.kind === "item" && chosenProjectPermits(projects, "propose_change") ? item.target : null;
   return (
     <SelectionToChat projectId={projectId} subject={subject}>
       <article className="app-card space-y-2 p-3">
@@ -118,8 +133,13 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
           <TargetLink target={item.target} />
           {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
           <AskInChatButton projectId={projectId} subject={subject} />
+          {editable === null || opened !== null ? null : (
+            <AppButton size="xs" variant="ghost" onClick={() => { setOpened({ reference: editable.reference, name: editable.name, set: item.set }); }}>{t("sources.document.added.edit")}</AppButton>
+          )}
         </p>
-        <AnnotationSetView output={item.set} askInProject={projectId} />
+        {opened === null
+          ? <AnnotationSetView output={item.set} askInProject={projectId} />
+          : <AnnotationSetEdit projectId={projectId} {...opened} onClose={() => { setOpened(null); }} />}
       </article>
     </SelectionToChat>
   );

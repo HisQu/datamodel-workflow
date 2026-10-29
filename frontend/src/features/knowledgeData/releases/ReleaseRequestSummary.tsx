@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { ReleaseRequest } from "./releaseRequest";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 /** A release request as the steps after it read it: what, the metadata and where, so far. */
 export default function ReleaseRequestSummary({ request }: { request: ReleaseRequest }) {
@@ -7,7 +9,7 @@ export default function ReleaseRequestSummary({ request }: { request: ReleaseReq
   const { metadata, publish_to_researchspace: publish } = request;
   return (
     <dl className="app-surface-muted grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 rounded p-2 text-sm">
-      <dt className="app-text-muted">{t("data.release.modelVersion")}</dt>
+      <dt className="app-text-muted">{classText(processTerm("ContentVersion"), t)}</dt>
       <dd className="font-mono text-xs">{request.model_version.slice(0, 12)}</dd>
       <dt className="app-text-muted">{t("data.release.results")}</dt>
       <dd>{t("data.release.step.members", { count: request.members.length })}</dd>

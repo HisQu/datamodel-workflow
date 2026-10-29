@@ -1,13 +1,12 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
+import { WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS, type WorkflowGraphDensity, type WorkflowGraphLayout } from "../../../api/userPreferencesApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../threads/prepare";
-import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import type { LoadedProcess } from "../data/processCatalogue";
-import DensityControl from "../graph/DensityControl";
+import GraphViewChoice from "../graph/GraphViewChoice";
 import GraphLegend from "../graph/GraphLegend";
 import type { CanvasSizing } from "../graph/WorkflowCanvas";
 import { GraphActionsContext, type GraphActions } from "../graph/graphActions";
@@ -23,6 +22,9 @@ interface ProcessViewProps {
   /** How much the cards show: the view's own choice (F76). */
   density: WorkflowGraphDensity;
   onDensityChange: (density: WorkflowGraphDensity) => void;
+  /** Which way the steps run: the view's own choice too (F59, as F76). */
+  layout: WorkflowGraphLayout;
+  onLayoutChange: (layout: WorkflowGraphLayout) => void;
   /** A Thread's step progress by flattened key, for the live overlay; `null` outside a Thread. */
   progress: Readonly<Record<string, StepProgressState>> | null;
   /** In a Thread: the address of a step's latest entry, or `null` while it has none. */
@@ -48,9 +50,8 @@ const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
  * every input open at the detailed density. The user opens inputs one by one, or all at
  * once, opens a card on its settings, and can switch to the list view.
  */
-export default function ProcessView({ process, display, onDisplayChange, density, onDensityChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
+export default function ProcessView({ process, display, onDisplayChange, density, onDensityChange, layout: orientation, onLayoutChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
   const { t } = useTranslation();
-  const orientation = useUserPreferences().preferences.workflowGraphLayout;
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
   // Until the user opens or closes an input, the density decides: all open when detailed.
@@ -122,7 +123,8 @@ export default function ProcessView({ process, display, onDisplayChange, density
               {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
             </AppButton>
           )}
-          {display === "graph" ? <DensityControl density={density} onChange={onDensityChange} /> : null}
+          {display === "graph" ? <GraphViewChoice kind="density" choices={WORKFLOW_GRAPH_DENSITIES} value={density} onChange={onDensityChange} /> : null}
+          {display === "graph" ? <GraphViewChoice kind="layout" choices={WORKFLOW_GRAPH_LAYOUTS} value={orientation} onChange={onLayoutChange} /> : null}
           {display === "graph" ? <GraphLegend /> : null}
         </div>
         {display === "graph" ? (

@@ -13,8 +13,8 @@ it("makes a new item by hand in its form, and a form's draft goes back to its fo
 
 it("opens an old form address as the edit by hand, with what it adds to a Workflow", () => {
   const item = { itemKind: "workflow", reference: "wf-1@a", name: "Model" } as const;
-  expect(editIntent("fictional-project", item, null)).not.toHaveProperty("byHand");
-  expect(editIntent("fictional-project", item, null, { carry: "step-1@b" })).toMatchObject({ kind: "edit", item: "wf-1@a", byHand: true, carry: "step-1@b" });
+  expect(editIntent("fictional-project", item, null)).not.toHaveProperty("way");
+  expect(editIntent("fictional-project", item, null, { way: "by_hand", carry: "step-1@b" })).toMatchObject({ kind: "edit", item: "wf-1@a", way: "by_hand", carry: "step-1@b" });
 });
 
 it("names the item at its exact version, or carries the draft", () => {

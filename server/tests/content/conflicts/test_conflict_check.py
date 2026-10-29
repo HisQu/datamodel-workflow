@@ -3,12 +3,21 @@ pure parts it rests on. Fictional ontologies, examples and questions only."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
 from dmw.content.conflicts.findings import CheckRegression, conflict_outcome
-from dmw.content.conflicts.model import ConflictRules, FindingItem
+from dmw.content.conflicts.model import (
+    ConflictCheckId,
+    ConflictCheckRun,
+    ConflictRules,
+    FindingItem,
+    TermChange,
+)
+from dmw.content.ontology.model_graph import TermLabel
+from dmw.content.persistence.conflict_checks_mongo import _document, _run
 from dmw.content.public.project import (
     CompetencyQuestionContent,
     CreateItem,
@@ -19,14 +28,14 @@ from dmw.content.public.project import (
 )
 from dmw.content.public.reviews import ConflictLevel, FindingKind, TermChangeKind
 from dmw.content.rdf.sparql_terms import sparql_terms
-from dmw.kernel.ids import ItemId, ProjectId, UserId
-from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.content.public.reviews import ConflictCheckRun, ConflictFinding
+    from dmw.content.public.reviews import ConflictFinding
     from tests.content.in_memory_records import InMemoryContentRecords
 
 AUTHOR: Final = UserId.generate()
@@ -242,3 +251,53 @@ def test_findings_on_items_of_every_kind_are_ordered_few_shot_examples_first() -
     kinds = [finding.item.kind for finding in outcome.findings if finding.item is not None]
     assert sorted(kinds) == sorted(ProjectItemKind)
     assert kinds[0] is ProjectItemKind.FEW_SHOT_EXAMPLE
+
+
+@pytest.mark.asyncio
+async def test_a_changed_term_keeps_each_label_with_its_language(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    # R3-1: a review names the term in its reader's language, so the run keeps every label's.
+    changed = CORE.replace(
+        'ex:Monk a owl:Class ; rdfs:label "Monk"@en ;',
+        'ex:Monk a owl:Class ; rdfs:label "Mönch"@de , "Monk"@en ;',
+    )
+
+    run = await _conflicts_of(content_module, content_records, changed)
+
+    monk = next(change for change in run.outcome.term_changes if change.iri == f"{EX}Monk")
+    assert set(monk.labels) == {TermLabel("Mönch", "de"), TermLabel("Monk", "en")}
+
+
+def test_a_run_stored_before_labels_kept_their_language_reads_them_untagged() -> None:
+    rules = ConflictRules(
+        rules_version="1",
+        term_levels=dict.fromkeys(TermChangeKind, ConflictLevel.CHECK),
+        check_regressed=ConflictLevel.CHECK,
+        unused_term_changed=ConflictLevel.INFO,
+    )
+    changes = [
+        TermChange(
+            iri=f"{EX}Monk",
+            kinds=(TermChangeKind.ADDED,),
+            labels=(TermLabel("Monk", "en"),),
+            renamed_to=None,
+        )
+    ]
+    run = ConflictCheckRun(
+        conflict_check_id=ConflictCheckId.generate(),
+        change_set_id=ChangeSetId.generate(),
+        version=CollectionVersionRef(
+            collection_id=CollectionId.generate(), commit=GitObjectId.parse("1" * 40)
+        ),
+        base_commit=GitObjectId.parse("2" * 40),
+        ran_at=datetime(2026, 10, 29, tzinfo=UTC),
+        rules=rules,
+        outcome=conflict_outcome(changes, [], [], rules=rules, maximum_listed=100),
+        base_checked=False,
+    )
+    document = _document(run).to_document()
+    stored_changes = cast("list[dict[str, object]]", document["term_changes"])
+    stored_changes[0]["labels"] = ["Monk"]
+
+    assert _run(document).outcome.term_changes[0].labels == (TermLabel("Monk", None),)

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useProjects } from "../../../projects/projectContext";
 import Chip from "../../../ui/feedback/Chip";
 import { waitingCount } from "./inboxCounts";
-import { useReviewInbox } from "./reviewInbox";
+import { useReviewInbox } from "./useReviewInbox";
 
 /**
  * How much waits for the user to answer, on the Threads tab, counted from the same snapshot

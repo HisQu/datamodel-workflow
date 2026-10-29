@@ -1,8 +1,8 @@
 {
   "changes": {
-    "bindingAdded": "binding {{target}} ← {{source}}",
-    "bindingChanged": "binding {{target}}: {{before}} → {{after}}",
-    "bindingRemoved": "binding {{target}} ← {{source}}",
+    "bindingAdded": "link {{target}} ← {{source}}",
+    "bindingChanged": "link {{target}}: {{before}} → {{after}}",
+    "bindingRemoved": "link {{target}} ← {{source}}",
     "exportAdded": "export {{name}} ← {{source}}",
     "exportChanged": "export {{name}}: {{before}} → {{after}}",
     "exportRemoved": "export {{name}} ← {{source}}",
@@ -266,6 +266,7 @@
     "exports": "Exports of this Workflow",
     "forwardBinding": "Input {{slot}} is bound to a step that is not earlier.",
     "graphLabel": "Workflow graph, edit mode",
+    "inThread": "Edit in a Thread…",
     "inputs": "Inputs",
     "invalidBinding": "{{source}} (does not fit)",
     "key": "Key {{key}}",
@@ -278,7 +279,7 @@
     "noSources": "No earlier output fits this input.",
     "notSaved": "not saved",
     "nothingToAdd": "The draft has no changes yet.",
-    "open": "Edit",
+    "open": "Edit…",
     "openSubWorkflow": "Open the sub-workflow",
     "paletteHint": "Drag onto the main row or the inputs lane above it, or use the buttons. A Workflow becomes a sub-workflow.",
     "picker": {
@@ -346,7 +347,13 @@
     "version": "Version {{version}}"
   },
   "layout": {
-    "options": {"horizontal": "Horizontal", "vertical": "Vertical"}
+    "help": {
+      "horizontal": "The steps run left to right",
+      "vertical": "The steps run top to bottom"
+    },
+    "label": "Which way the steps run",
+    "options": {"horizontal": "Horizontal", "vertical": "Vertical"},
+    "short": "Direction:"
   },
   "legend": {
     "help": "What each mark means",

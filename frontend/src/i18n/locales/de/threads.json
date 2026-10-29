@@ -70,12 +70,6 @@
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "skip": "Überspringen",
-    "states": {
-      "failed": "Fehlgeschlagen",
-      "running": "Läuft",
-      "waitingForApproval": "Wartet auf Freigabe",
-      "waitingForYou": "Eingabe"
-    },
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
   },
@@ -331,7 +325,7 @@
     "editedResult": "hat das geprüfte Ergebnis bearbeitet",
     "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
     "input": "Eingabe {{slot}}",
-    "requested": "Schritt {{step}} fragt eine beteiligte Person:",
+    "requested": "Fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
     "reviewHint": "Bestätigen Sie das Ergebnis von {{input}} so, wie es ist, bei Bedarf mit Kommentar.",
     "send": "Antworten",
@@ -339,7 +333,7 @@
     "sentSet": "Annotationen, wie gesendet",
     "submitEdited": "Änderungen senden",
     "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
-    "title": "Menschlicher Schritt {{step}}",
+    "title": "{{kind}} {{step}}",
     "workspaceFile": "Pfad der Datei in Ihrem Arbeitsordner ({{suffixes}})",
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
@@ -429,8 +423,8 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
-    "instanceData_one": "{{count}} Aussage der Instanzdaten zu <document/> nach dem Datenmodell <model/>",
-    "instanceData_other": "{{count}} Aussagen der Instanzdaten zu <document/> nach dem Datenmodell <model/>",
+    "instanceData_one": "{{count}} Aussage zu <document/> nach dem Datenmodell <model/>",
+    "instanceData_other": "{{count}} Aussagen zu <document/> nach dem Datenmodell <model/>",
     "openReview": "Review öffnen",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
@@ -537,7 +531,6 @@
       "chooseEntry": "Wählen Sie den Eintrag, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
-      "contentVersion": "Inhaltsversion",
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
@@ -639,6 +632,16 @@
       "label": "Gespeichert"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
+  },
+  "stepStates": {
+    "done": "Erledigt",
+    "failed": "Fehlgeschlagen",
+    "input": "Eingabe",
+    "ready": "Bereit",
+    "running": "Läuft",
+    "skipped": "Übersprungen",
+    "upcoming": "Anstehend",
+    "waitingForApproval": "Wartet auf Freigabe"
   },
   "steps": {
     "before_one": "{{count}} Schritt davor",
@@ -853,7 +856,6 @@
   },
   "versions": {
     "compaction": "Gekürzt",
-    "contentVersion": "Inhaltsversion",
     "corpusVersion": "Korpusversion",
     "historyPreamble": "Verlaufsmethode",
     "inputEntries": "Eingabe-Einträge",
@@ -867,14 +869,6 @@
     "completed": "Abgeschlossen",
     "leave": "Workflow verlassen",
     "left": "Verlassen",
-    "resume": "Workflow fortsetzen",
-    "states": {
-      "done": "Erledigt",
-      "due": "Fällig",
-      "failed": "Fehlgeschlagen",
-      "in_progress": "Läuft",
-      "not_due": "Nicht fällig",
-      "skipped": "Übersprungen"
-    }
+    "resume": "Workflow fortsetzen"
   }
 }

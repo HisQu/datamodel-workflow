@@ -16,16 +16,16 @@ import { settingsWithChoice, type HostingChoice } from "./routeChoices";
  */
 
 /**
- * The host's choice applied (T-8): a changed route or profile is a logged settings change,
- * then the Thread goes live on the connector. The server keeps it as the last used.
+ * The host's choice applied (T-8): a changed route or profile is a logged settings change.
+ * Going live, or moving to another PC, the server writes it and the go-live as one step, so
+ * nothing starts on the PC it leaves in between (TR-B1b-02). The server keeps it as the last used.
  */
 export async function applyHostingChoice(thread: ThreadOverview, choice: HostingChoice): Promise<void> {
   const changed = settingsWithChoice(thread.settings, choice);
-  if (changed !== null) {
-    await changeThreadSettings(thread.threadId, thread.lastEntryNumber, changed, thread.bindings);
-  }
   if (thread.attachedConnector !== choice.connectorId || thread.state !== "live") {
-    await attachConnector(thread.threadId, choice.connectorId);
+    await attachConnector(thread.threadId, choice.connectorId, changed === null ? null : { settings: changed, lastEntryNumber: thread.lastEntryNumber });
+  } else if (changed !== null) {
+    await changeThreadSettings(thread.threadId, thread.lastEntryNumber, changed, thread.bindings);
   }
 }
 
@@ -37,10 +37,8 @@ export async function applyHostingChoice(thread: ThreadOverview, choice: Hosting
 export async function runOnOwnConnector(threadId: string, connectorId: string | null = null): Promise<boolean> {
   const [thread, host] = await Promise.all([readThread(threadId), readAutomaticHost(threadId, undefined, connectorId)]);
   if (thread.state !== "saved" || host === null) return false;
-  if (host.settings !== null) {
-    await changeThreadSettings(thread.threadId, thread.lastEntryNumber, host.settings, thread.bindings);
-  }
-  await attachConnector(thread.threadId, host.connectorId);
+  // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live.
+  await attachConnector(thread.threadId, host.connectorId, host.settings === null ? null : { settings: host.settings, lastEntryNumber: thread.lastEntryNumber });
   return true;
 }
 

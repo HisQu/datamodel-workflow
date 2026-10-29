@@ -3,13 +3,16 @@ import { isAbortError } from "../../../api/http/httpClient";
 import { getInbox, type Inbox } from "../../../api/content/reviewCollaborationApi";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import type { LoadState } from "../../../shared/loading/useLoad";
+import { onChangeSetsChanged } from "../../changeSets/changeSetEvents";
 
 /**
- * A project's review inbox (CU-10, ADR-0031 D4) as one snapshot for the Threads sidebar, which
- * is the inbox (F108), and the badge on the Threads tab, so both always show the same. As the
- * host offers' inbox (`incomingHostOffers`): read while shown, again every two minutes while
- * the window is visible and when it gets the focus back. A failed re-read keeps what was
- * read; only a first read that fails shows the failure.
+ * The project's review inbox (CU-10's sections, ADR-0031 D4), the one reader of it for every
+ * view that shows it: the Threads sidebar, which is the inbox (F108), and the badge on the
+ * Threads tab, so both always show the same snapshot. As the host offers' inbox
+ * (`incomingHostOffers`): read while shown, again every two minutes while the window is
+ * visible and when it gets the focus back, and whenever a change set changes here or in the
+ * other pane, so "My open proposals" shows a proposal as soon as it is saved (TR-B3-04). A
+ * failed re-read keeps what was read; only a first read that fails shows the failure.
  */
 
 const READ_EVERY_MILLISECONDS = 120_000;
@@ -18,8 +21,7 @@ interface ProjectInboxEntry {
   state: LoadState<Inbox>;
   readonly listeners: Set<() => void>;
   reading: AbortController | null;
-  timer: ReturnType<typeof setInterval> | null;
-  readonly onFocus: () => void;
+  stop: (() => void) | null;
 }
 
 const LOADING: LoadState<Inbox> = { status: "loading" };
@@ -57,24 +59,29 @@ export function refreshReviewInbox(projectId: string): void {
 function subscribeTo(projectId: string, listener: () => void): () => void {
   let entry = inboxes.get(projectId);
   if (entry === undefined) {
-    const onFocus = () => { read(projectId); };
-    entry = { state: LOADING, listeners: new Set(), reading: null, timer: null, onFocus };
+    entry = { state: LOADING, listeners: new Set(), reading: null, stop: null };
     inboxes.set(projectId, entry);
   }
   const shown = entry;
   shown.listeners.add(listener);
   if (shown.listeners.size === 1) {
-    read(projectId);
-    shown.timer = setInterval(() => { if (!document.hidden) read(projectId); }, READ_EVERY_MILLISECONDS);
-    window.addEventListener("focus", shown.onFocus);
+    const again = () => { read(projectId); };
+    const timer = setInterval(() => { if (!document.hidden) again(); }, READ_EVERY_MILLISECONDS);
+    window.addEventListener("focus", again);
+    const unsubscribe = onChangeSetsChanged(again);
+    shown.stop = () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", again);
+      unsubscribe();
+    };
+    again();
   }
   return () => {
     shown.listeners.delete(listener);
     if (shown.listeners.size > 0) return;
     // Nobody shows this project's inbox any more: forget it.
     shown.reading?.abort();
-    if (shown.timer !== null) clearInterval(shown.timer);
-    window.removeEventListener("focus", shown.onFocus);
+    shown.stop?.();
     inboxes.delete(projectId);
   };
 }
