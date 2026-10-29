@@ -1,6 +1,7 @@
 /*
- * The legend beside the graph's toolbar: each entry is a sample, drawn by the canvas's own
- * port and edge components, and its words; one rule beneath, the meanings on request.
+ * The legend beside the graph's toolbar: each entry is a mark, drawn by the canvas's own
+ * components, and its words. Opened, each entry shows its meaning beside its mark, one per
+ * row, and the rule beneath (F112).
  */
 .app-flow-legend-block {
   font-size: var(--app-font-size-xs);
@@ -14,10 +15,30 @@
   gap: 0.25rem 1rem;
 }
 
-.app-flow-legend li {
+.app-flow-legend li,
+.app-flow-legend-mark {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+}
+
+/* Opened: one entry per row, its mark in a column of its own and its meaning beside it. */
+.app-flow-legend-open {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+}
+
+.app-flow-legend-open li {
+  display: contents;
+}
+
+.app-flow-legend-meaning {
+  color: var(--app-text);
+}
+
+.app-flow-legend-toggle {
+  margin-top: 0.25rem;
 }
 
 /* A sample: its ports and cards placed on a 64 × 22 px strip (`GraphLegend`), its line drawn over them. */
@@ -53,9 +74,3 @@
   margin-top: 0.25rem;
 }
 
-.app-flow-legend-help dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.2rem 0.75rem;
-  padding-top: 0.25rem;
-}

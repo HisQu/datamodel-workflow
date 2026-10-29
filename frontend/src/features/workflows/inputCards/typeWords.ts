@@ -67,6 +67,12 @@ export function stepKindText(kind: string, t: TFunction): string {
   return iri === null ? sentenceCase(spaced(kind)) : classText(iri, t);
 }
 
+/** What a kind of step is, as the process ontology defines its class; `null` without a definition. */
+export function stepKindMeaning(kind: string, t: TFunction): string | null {
+  const iri = stepKindClass(kind);
+  return iri === null ? null : termDefinition(iri, t);
+}
+
 /** A class or property of the ontology by its label; without one, by its local name in words. */
 export function classText(iri: string, t: TFunction): string {
   return sentenceCase(termLabel(iri, t) ?? className(iriLocalName(iri)));
