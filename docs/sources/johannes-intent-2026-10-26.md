@@ -1780,3 +1780,7 @@ To the orchestrator, 29 Oct, about 23:36, quoting its "What I'll do now, unless 
 To the orchestrator, 29 Oct, about 23:37, quoting its note "You said 'no sub-orchestrators' this morning, but tonight you asked for one by name. I've recorded it as an exception for this one job.":
 
 > Yes we are after the demo i ll allow it for this soecific purpose
+
+To the orchestrator, 29 Oct, about 23:38, quoting its package table (PK-2: "Embedding steps fail on every installed connector, because it can't download its model. The fix: after the person consents to the tool, the connector fetches the pinned model once …"):
+
+> What does downloading a model mean here be more precise
