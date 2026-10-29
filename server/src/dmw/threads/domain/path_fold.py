@@ -216,7 +216,10 @@ class _Fold:
         header.workflow_active = payload.workflow is not None
         header.end_run_to()  # a branch starts nothing by itself
         if not same_workflow:
+            # What the start gave fits its Workflow version: the values and the outputs a
+            # switch carried in (F126) stay with it; the other version asks for its own.
             header.start_values = MappingProxyType({})
+            self.made.carried.clear()
         if payload.retained_steps is not None or not same_workflow:
             # Only on the same Workflow without a recorded continuation does a waiting human
             # request stay answerable on this branch.

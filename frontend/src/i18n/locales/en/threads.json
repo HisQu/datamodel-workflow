@@ -114,6 +114,7 @@
     "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
+    "withSomeWorkflow": "with a Workflow.",
     "withWorkflow": "with Workflow “{{workflow}}”.",
     "workflow": {
       "completed": "Workflow completed.",

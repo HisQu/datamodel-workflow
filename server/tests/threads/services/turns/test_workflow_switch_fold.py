@@ -14,7 +14,7 @@ import pytest
 
 from dmw.content.public.process import OutputPartName, StepStart, WorkflowRole
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, TurnId
+from dmw.kernel.ids import ItemId, ThreadId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -172,6 +172,25 @@ def test_the_named_output_fills_the_input_of_the_workflow_switched_to() -> None:
     running = fold_path(log.entries, OTHER, first_own_number=1)
     decision = decide(running, OTHER, serves_participants=False)
     assert getattr(decision, "step_key", None) == "check"
+
+
+def test_a_branch_onto_another_version_drops_the_carried_outputs_as_it_drops_start_values() -> None:
+    # The carry fits the version switched to; another version may wire or type that slot
+    # otherwise, so its step asks for its own input (Sol S10).
+    log = LogBuilder().started(workflow=True)
+    reviewed = _reviewed(log)
+    _switch(
+        log,
+        carried=(CarriedOutput(destination="check.annotations", entry=reviewed, part="result"),),
+    )
+    revised = VersionRef(item_id=SWITCHED_TO.item_id, version=GitObjectId("5" * 40))
+
+    for workflow, carried in ((SWITCHED_TO, frozenset({"annotations"})), (revised, frozenset())):
+        fork = LogBuilder(thread_id=ThreadId.generate(), first=log.first + len(log.entries))
+        fork.forked(f"{log.thread_id}#{fork.first - 1}", workflow=workflow)
+        outline = WorkflowOutline(workflow=workflow, steps=OTHER.steps)
+        view = fold_path([*log.entries, *fork.entries], outline, first_own_number=fork.first)
+        assert view.carried_slots("check") == carried
 
 
 def test_switching_back_starts_the_first_workflow_afresh_with_everything_made_kept() -> None:

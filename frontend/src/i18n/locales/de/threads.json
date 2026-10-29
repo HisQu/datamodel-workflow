@@ -119,6 +119,7 @@
     "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
+    "withSomeWorkflow": "Mit einem Workflow.",
     "withWorkflow": "Workflow {{workflow}}.",
     "workflow": {
       "completed": "Workflow abgeschlossen.",

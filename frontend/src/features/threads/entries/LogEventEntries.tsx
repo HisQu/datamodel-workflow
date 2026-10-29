@@ -36,13 +36,14 @@ import { routeLabel } from "./routeLabels";
 
 export function ThreadStartedBody({ payload }: { payload: ThreadStartedPayload }) {
   const { t } = useTranslation();
-  const { overview, workflowName } = useThreadContext();
-  // The Thread's own Workflow by name; another (a fork's origin) by its reference.
-  const workflow = payload.workflow !== null && payload.workflow === overview.workflow && workflowName !== null ? workflowName : payload.workflow;
+  const { overview, workflowName, workflowNameOf } = useThreadContext();
+  // A Workflow by its name, never its version reference (P-F): the Thread's own, or another,
+  // such as one left by a switch (F126), among the content version's Workflows.
+  const name = payload.workflow === null ? null : ((payload.workflow === overview.workflow ? workflowName : null) ?? workflowNameOf(payload.workflow));
+  const workflow = name === null ? t("threads.events.withSomeWorkflow") : t("threads.events.withWorkflow", { workflow: name });
   return (
     <>
-      {t("threads.events.started", { title: payload.title })}
-      {workflow === null ? ` ${t("threads.events.free")}` : ` ${t("threads.events.withWorkflow", { workflow })}`}
+      {t("threads.events.started", { title: payload.title })} {payload.workflow === null ? t("threads.events.free") : workflow}
     </>
   );
 }

@@ -1482,7 +1482,8 @@ in the same Thread, as F105's "the same agent thread" asks.
   `PathView.earlier_outputs`, `carried` holds the outputs the switch named by destination, and
   `departures` each Workflow left with the step it was left after, which the view's log line and
   step names read (`ThreadBody.departures`). Each output records the step version that made it
-  (`PartOutput.step`). The new first step is due and starts nothing by itself.
+  (`PartOutput.step`). The new first step is due and starts nothing by itself. A branch onto
+  another version of the Workflow drops the carried outputs, as it drops the start values.
 - **Plans and runs** read a carried output where the slot has no wired one
   (`turn_inputs.wired_or_carried`), as `carried_output` (`ValueSource.CARRIED_OUTPUT`).
 - **Options** (`POST /threads/{t}/workflow-switch`, writes nothing): the outputs made so far,

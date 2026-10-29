@@ -50,7 +50,8 @@ don't show).
    - `supersedes`: the waiting human request the switch withdraws (RF-03, as a rerun's).
 2. **The fold.** The left Workflow's latest step outputs move aside (`earlier_outputs`), so
    the new Workflow's steps never read them under a key they share. The carried outputs
-   fill its slots (`carried`). Progress restarts on the new Workflow: its first step is due
+   fill its slots (`carried`); a branch onto another version of it drops them, as it drops
+   the start's values (T-10). Progress restarts on the new Workflow: its first step is due
    and nothing runs by itself, as at a fork (T-7). The Workflows left are kept in order, each
    with the step it was left after (`departures`); the view reads them to word the switches and
    to name the steps of earlier entries. A switch that names a Workflow
