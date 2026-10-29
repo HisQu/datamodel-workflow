@@ -184,7 +184,9 @@ describe("the approval page server", () => {
     const bearer = { ...json, authorization: `Bearer ${session}` };
 
     const view = await request(target, "GET", "/api/view", { authorization: `Bearer ${session}` });
-    expect(JSON.parse(view.body)).toMatchObject({ waiting: [{ tool_name: "fake_tool", author: "Fictional author" }] });
+    expect(JSON.parse(view.body)).toMatchObject({ waiting: [{ tool_name: "fake_tool", author: "Fictional author", vouch: { text: expect.stringMatching(/^Written by/) as unknown } }] });
+    const german = await request(target, "GET", "/api/view?lang=de", { authorization: `Bearer ${session}` });
+    expect(JSON.parse(german.body)).toMatchObject({ waiting: [{ vouch: { text: expect.stringMatching(/^Geschrieben von/) as unknown }, rows: expect.arrayContaining([["Laufzeit", expect.any(String)]]) as unknown }] });
     expect((await request(target, "POST", "/api/answer", { ...bearer, origin: "http://127.0.0.1:5173" }, answer)).status).toBe(403);
     expect((await request(target, "POST", "/api/answer", { ...bearer, "content-type": "text/plain" }, answer)).status).toBe(403);
     expect(store.answerFor(start.tool.tool.ref)).toBeNull();

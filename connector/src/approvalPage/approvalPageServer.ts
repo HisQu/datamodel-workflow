@@ -8,6 +8,7 @@ import { agentPageActionOf, applyAgentPageAction, type AgentControl, type AgentP
 import { apiKeyActionOf, type ApiKeyControl, type ApiKeyPageEntry } from "./apiKeyControl.js";
 import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
 import { pageAssets } from "./pageAssets.js";
+import { pageLanguageOf, type PageLanguage } from "./pageTexts.js";
 import { applyPageAction, approvalPageView, pageActionOf, type ApprovalPageView } from "./pageView.js";
 import { refusalPageHtml } from "./refusalPage.js";
 import { toolRuntimeActionOf, type ToolRuntimeControl, type ToolRuntimePageEntry } from "./toolRuntimeControl.js";
@@ -134,7 +135,7 @@ export class ApprovalPageServer {
         return;
       }
       if (path === "/api/view" && this.access.authorizes(request.headers.authorization)) {
-        this.send(response, 200, this.view());
+        this.send(response, 200, this.view(languageOf(request)));
         return;
       }
     }
@@ -147,10 +148,10 @@ export class ApprovalPageServer {
       this.send(response, 400, { problem: "The body is not JSON of at most 16 KB." });
       return;
     }
-    await this.write(path, body, request.headers.authorization, response);
+    await this.write(path, body, request.headers.authorization, languageOf(request), response);
   }
 
-  private async write(path: string, body: unknown, authorization: string | undefined, response: http.ServerResponse): Promise<void> {
+  private async write(path: string, body: unknown, authorization: string | undefined, language: PageLanguage, response: http.ServerResponse): Promise<void> {
     if (path === "/api/session") {
       const token = (body as { token?: unknown } | null)?.token;
       const session = typeof token === "string" ? this.access.redeem(token) : null;
@@ -178,7 +179,7 @@ export class ApprovalPageServer {
         return;
       }
       this.options.logger.log("info", "approval_page_agent_action", { action: agentAction.kind, agent_id: "agent_id" in agentAction ? agentAction.agent_id : null });
-      this.send(response, 200, this.view());
+      this.send(response, 200, this.view(language));
       return;
     }
     const keyAction = this.options.apiKeys === undefined ? null : apiKeyActionOf(path, body);
@@ -187,7 +188,7 @@ export class ApprovalPageServer {
       const saving = await this.options.apiKeys.save(keyAction.key_name, keyAction.key);
       if (saving === null) this.send(response, 400, { problem: "No API route on this PC uses that key." });
       else if (saving.outcome === "refused") this.send(response, 422, { problem: "The provider did not accept this key. Nothing was stored. " + saving.detail });
-      else this.send(response, 200, this.view());
+      else this.send(response, 200, this.view(language));
       return;
     }
     const runtimeAction = this.options.toolRuntimes === undefined ? null : toolRuntimeActionOf(path, body);
@@ -197,7 +198,7 @@ export class ApprovalPageServer {
         return;
       }
       this.options.logger.log("info", "approval_page_tool_runtime_download", { runtime: runtimeAction.runtime });
-      this.send(response, 200, this.view());
+      this.send(response, 200, this.view(language));
       return;
     }
     const action = pageActionOf(path, body);
@@ -206,12 +207,12 @@ export class ApprovalPageServer {
       return;
     }
     this.options.logger.log("info", "approval_page_answer", { action: action.kind, tool_ref: "tool_ref" in action ? action.tool_ref : null });
-    this.send(response, 200, this.view());
+    this.send(response, 200, this.view(language));
   }
 
-  /** Everything the signed-in page shows: tool approvals, the PC's agents (F49) and its tool runtimes. */
-  private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
-    return { ...approvalPageView(this.options.store, this.options.webAppOrigin), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [], api_keys: this.options.apiKeys?.entries() ?? [] };
+  /** Everything the signed-in page shows, in its language: tool approvals, the PC's agents (F49) and its tool runtimes. */
+  private view(language: PageLanguage): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
+    return { ...approvalPageView(this.options.store, this.options.webAppOrigin, language), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [], api_keys: this.options.apiKeys?.entries() ?? [] };
   }
 
   /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */
@@ -239,6 +240,12 @@ export class ApprovalPageServer {
 function pathOf(request: http.IncomingMessage): string | null {
   const target = request.url ?? "/";
   return URL.canParse(target, "http://page") ? new URL(target, "http://page").pathname : null;
+}
+
+/** The language the page's script asks in (`?lang=`); English when it names none or another. */
+function languageOf(request: http.IncomingMessage): PageLanguage {
+  const target = request.url ?? "/";
+  return URL.canParse(target, "http://page") ? pageLanguageOf(new URL(target, "http://page").searchParams.get("lang")) : "en";
 }
 
 /**
