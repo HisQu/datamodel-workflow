@@ -80,6 +80,20 @@ export const DESCRIBED_PROBLEM_CODES = [
   "tool_call_limit_exceeded",
   "tool_consent_required",
   "tool_failed",
+  // Thread and tool turns (live round, 29 Oct): a plain sentence, the next action, details folded.
+  "connector_revoked",
+  "skill_server_unavailable",
+  "provider_authentication_failed",
+  "provider_insufficient_credits",
+  "tool_not_reviewed",
+  "tool_runtime_unavailable",
+  "tool_timed_out",
+  "tool_output_too_large",
+  "item_tools_denied",
+  "workspace_access_denied",
+  "tool_input_unavailable",
+  "tool_environment_failed",
+  "tool_output_upload_failed",
 ] as const satisfies readonly ServerProblemCode[];
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
@@ -101,20 +115,6 @@ export const UNDESCRIBED_PROBLEM_CODES = [
   "turn_input_digest_mismatch",
   "no_active_turn",
   "permission_answer_impossible",
-  // Thread and tool turns: shown in a step's block, wording still to write (live round, 29 Oct).
-  "connector_revoked",
-  "skill_server_unavailable",
-  "provider_authentication_failed",
-  "provider_insufficient_credits",
-  "tool_not_reviewed",
-  "tool_runtime_unavailable",
-  "tool_timed_out",
-  "tool_output_too_large",
-  "item_tools_denied",
-  "workspace_access_denied",
-  "tool_input_unavailable",
-  "tool_environment_failed",
-  "tool_output_upload_failed",
   // Content and data model changes, still to word with their pages.
   "capture_conflict",
   "companion_edit_unsupported",
@@ -175,10 +175,23 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "tool_consent_required",
   // The tool's own message (F-2): technical, so it is folded behind Details.
   "tool_failed",
+  // What the connector or tool says went wrong: named in the text, folded behind Details.
+  "tool_environment_failed",
+  "tool_input_unavailable",
+  "tool_output_too_large",
+  "tool_output_upload_failed",
+  "tool_runtime_unavailable",
 ]);
 
 /** Codes whose server explanation is technical: shown folded behind Details, not in the main text. */
-const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>(["tool_failed"]);
+const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
+  "tool_failed",
+  "tool_environment_failed",
+  "tool_input_unavailable",
+  "tool_output_too_large",
+  "tool_output_upload_failed",
+  "tool_runtime_unavailable",
+]);
 
 /** Codes where trying again can help: the cause is temporary or on the server's side. */
 const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCode>([
@@ -187,6 +200,8 @@ const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCod
   "thread_log_conflict",
   "connector_busy",
   "provider_rate_limited",
+  "skill_server_unavailable",
+  "tool_output_upload_failed",
 ]);
 
 export interface UiErrorDescription {
