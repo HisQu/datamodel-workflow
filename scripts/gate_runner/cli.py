@@ -227,7 +227,15 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             verdict = "static checks and Linux packaged install; the full server suite did not run"
         phases = PhaseLog(gate_run.run_id, commit, scope)
         return run_in_snapshot(
-            arguments, snapshot, results, phases, steps, verdict, run_static_checks, node=True
+            arguments,
+            snapshot,
+            results,
+            phases,
+            steps,
+            verdict,
+            run_static_checks,
+            node=True,
+            gate_run=gate_run,
         )
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
@@ -336,6 +344,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         verdict,
         server_tests,
         node=not arguments.tests,
+        gate_run=gate_run,
     )
 
 
@@ -370,6 +379,7 @@ def run_in_snapshot(  # noqa: PLR0913
     body: Callable[[Path, PhaseLog], None],
     *,
     node: bool,
+    gate_run: GateRun,
 ) -> int:
     """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with the
     server's packages installed (and the Node packages when `node`), write its phases to
@@ -405,7 +415,9 @@ def run_in_snapshot(  # noqa: PLR0913
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)
         if not arguments.tests:
-            packaged_install.check(snapshot, phases, selected=arguments.packaged_install == "run")
+            packaged_install.check(
+                snapshot, phases, gate_run, selected=arguments.packaged_install == "run"
+            )
         failure = None
     except GateError as error:
         failure = str(error)

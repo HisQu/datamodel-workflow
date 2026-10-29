@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 packaged_install = importlib.import_module("gate_runner.packaged_install")
 common = importlib.import_module("gate_runner.common")
 phase_models = importlib.import_module("gate_runner.phases")
+sample_run = importlib.import_module("gate_runner.runs").GateRun("dmw-gate-test", 1)
 
 
 @pytest.mark.parametrize(
@@ -48,7 +49,10 @@ def test_unrelated_work_states_why_it_runs_no_install(
 
     monkeypatch.setattr(packaged_install, "run", unexpected)
     packaged_install.check(
-        tmp_path, phase_models.PhaseLog("test", "head", phase_models.Scope.FULL), selected=False
+        tmp_path,
+        phase_models.PhaseLog("test", "head", phase_models.Scope.FULL),
+        sample_run,
+        selected=False,
     )
     assert "SKIP test-connector-install-linux: no connector" in capsys.readouterr().out
 
@@ -62,10 +66,48 @@ def test_a_failed_installed_tool_fails_the_gate_phase(
 
     monkeypatch.setattr(packaged_install, "run", failed)
     monkeypatch.setattr(packaged_install, "tool", lambda name: name)
+    monkeypatch.setattr(packaged_install, "remove_run", lambda *_args: [])
+    monkeypatch.setattr(packaged_install, "docker_lines", lambda *_args: [])
     phases = phase_models.PhaseLog("test", "head", phase_models.Scope.FULL)
     with pytest.raises(common.GateError, match="installed Python unavailable"):
-        packaged_install.check(tmp_path, phases, selected=True)
+        packaged_install.check(tmp_path, phases, sample_run, selected=True)
     assert phases.phases[-1].status is phase_models.PhaseStatus.FAILED
+
+
+def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_trap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands: list[list[str]] = []
+    cleaned: list[str] = []
+    image_commands: list[tuple[str, ...]] = []
+
+    def interrupted(argv: list[str], *_args: object, **_kwargs: object) -> None:
+        commands.append(argv)
+        raise KeyboardInterrupt
+
+    def cleanup(_docker: str, run_id: str) -> list[str]:
+        cleaned.append(run_id)
+        return []
+
+    def images(_docker: str, *argv: str) -> list[str]:
+        image_commands.append(argv)
+        return ["owned-image"] if argv[:2] == ("image", "ls") else []
+
+    monkeypatch.setattr(packaged_install, "run", interrupted)
+    monkeypatch.setattr(packaged_install, "tool", lambda name: name)
+    monkeypatch.setattr(packaged_install, "remove_run", cleanup)
+    monkeypatch.setattr(packaged_install, "docker_lines", images)
+    with pytest.raises(KeyboardInterrupt):
+        packaged_install.check(
+            tmp_path,
+            phase_models.PhaseLog("test", "head", phase_models.Scope.FULL),
+            sample_run,
+            selected=True,
+        )
+    assert "dmw.gate-run=dmw-gate-test" in commands[0][1]
+    assert cleaned == ["dmw-gate-test"]
+    assert "label=dmw.gate-run=dmw-gate-test" in image_commands[0]
+    assert image_commands[-1] == ("image", "rm", "owned-image")
 
 
 def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(

@@ -8,13 +8,22 @@
 #   3. removes it all with --uninstall.
 # It also checks that a connector path the server doesn't know is a 404, never the web app's page.
 #
-# Usage: bash connector/packaging/unix/test-install-linux.sh [release folder]
+# Usage: bash connector/packaging/unix/test-install-linux.sh [--label name=value ...] [release folder]
 #   Without a folder, build the committed checkout's Linux release in a limited container.
 #   <release folder>: `current` and `<version>/` with a linux-x86_64 package and the install
 #   script, as `just connector-release-unsigned` writes them on Linux.
-# Every container, the network and the test images carry dmw.owner=connector-install-test
-# and the run's ID, and go on every exit.
+# Standalone resources carry dmw.owner=connector-install-test and the run's ID; the
+# gate adds its ownership labels. They go on every exit.
 set -euo pipefail
+
+# The gate passes its existing stack_labels here, so it can clean up even when its
+# process supervisor terminates Bash before EXIT traps can run.
+extra_labels=()
+while [ "${1:-}" = --label ]; do
+    [ $# -ge 2 ] || { echo "--label needs name=value" >&2; exit 2; }
+    extra_labels+=(--label "$2")
+    shift 2
+done
 
 [ $# -le 1 ] || { echo "Usage: $0 [release folder]" >&2; exit 2; }
 release_folder=${1:-}
@@ -24,7 +33,7 @@ if [ -n "$release_folder" ]; then
 fi
 repository=$(cd "$(dirname "$0")/../../.." && pwd)
 run="dmw-install-test-$(date +%s)"
-label=(--label dmw.owner=connector-install-test --label "dmw.run=$run")
+label=(--label dmw.owner=connector-install-test --label "dmw.run=$run" "${extra_labels[@]}")
 work=$(mktemp -d)
 started=$SECONDS
 origin=http://127.0.0.1:8080

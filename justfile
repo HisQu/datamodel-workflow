@@ -436,7 +436,7 @@ test-tray-update-signing:
 
 # The Linux packaged connector end to end (RE-7): build HEAD's release in a limited container (or use `folder`), install and pair on a clean PC, run a real library Python tool through its own runtime, upgrade and remove it. Needs Docker; owned resources go on exit; time and cgroup memory peaks are printed.
 test-connector-install-linux folder="":
-    bash connector/packaging/unix/test-install-linux.sh {{ if folder == "" { "" } else { quote(folder) } }}
+    bash connector/packaging/unix/test-install-linux.sh {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} {{ if folder == "" { "" } else { quote(folder) } }}
 
 # Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
 package-connector:
