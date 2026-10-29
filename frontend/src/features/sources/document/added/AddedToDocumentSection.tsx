@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useId, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
@@ -44,6 +44,7 @@ interface AddedToDocumentSectionProps {
  */
 export default function AddedToDocumentSection({ projectId, document, segments }: AddedToDocumentSectionProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   const { documentId } = document;
   const shown = formatDocumentVersionRef(document);
   const load = useCallback(async (signal: AbortSignal) => {
@@ -78,9 +79,9 @@ export default function AddedToDocumentSection({ projectId, document, segments }
   // Nothing added, and nothing the reader could add: no empty section (P-B, DR-C-11).
   if (annotations.length === 0 && statements.length === 0 && accepted.length === 0 && !mayPropose) return null;
   return (
-    <section className="space-y-3" aria-labelledby="added-to-document">
+    <section className="space-y-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center gap-2 px-4 sm:px-0">
-        <h3 id="added-to-document" className="app-title text-base font-semibold">{t("sources.document.added.title")}</h3>
+        <h3 id={headingId} className="app-title text-base font-semibold">{t("sources.document.added.title")}</h3>
         {waiting === 0 ? null : (
           <AppButton size="sm" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
             {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers", { count: waiting })}

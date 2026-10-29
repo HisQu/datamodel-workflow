@@ -13,6 +13,11 @@ export interface DeviceAuthorizationRequest {
   readonly connector_version: string;
 }
 
+/** The account a pairing link's ticket pairs with, which the person sees before connecting (F122): its email, which no other account can have. */
+export interface PairingTicketHolder {
+  readonly email: string;
+}
+
 export interface DeviceAuthorization {
   readonly device_code: string;
   readonly user_code: string;
@@ -39,20 +44,38 @@ export class DeviceAuthorizationClient {
   ) {}
 
   async start(request: DeviceAuthorizationRequest): Promise<DeviceAuthorization> {
-    const body = await this.post("/connectors/device-authorizations", request);
-    if (!isDeviceAuthorization(body)) {
-      throw new PairingRequestError("The server's device authorization has an unexpected shape.");
-    }
-    return body;
+    return authorizationOf(await this.post(startPath, request));
+  }
+
+  /**
+   * Starts it approved, with the "Connect this PC" link's ticket, once the person confirmed
+   * its server and account here (F122); `ticket_refused` when the ticket no longer counts,
+   * and nothing started.
+   */
+  async startWithTicket(request: DeviceAuthorizationRequest, ticket: string): Promise<DeviceAuthorization | "ticket_refused"> {
+    const answer = await this.post(startPath, { ...request, pairing_ticket: ticket });
+    if (answer.status === 404 && resourceKindOf(answer.body) === "pairing_ticket") return "ticket_refused";
+    return authorizationOf(answer);
   }
 
   async poll(deviceCode: string): Promise<DeviceAuthorizationPoll> {
-    const body = await this.post("/connectors/device-authorizations/poll", { device_code: deviceCode });
+    const routePath = "/connectors/device-authorizations/poll";
+    const body = okBody(await this.post(routePath, { device_code: deviceCode }), routePath);
     if (!isDeviceAuthorizationPoll(body)) throw new PairingRequestError("The server's poll answer has an unexpected shape.");
     return { status: body.status, connector_id: body.connector_id ?? null };
   }
 
-  private async post(routePath: string, body: unknown): Promise<unknown> {
+  /** The account a ticket pairs with; `null` when the server knows no valid ticket like it. */
+  async lookUpTicket(ticket: string): Promise<PairingTicketHolder | null> {
+    const routePath = "/connectors/pairing-tickets/look-up";
+    const answer = await this.post(routePath, { ticket });
+    if (answer.status === 404) return null;
+    const body = okBody(answer, routePath);
+    if (!isPairingTicketHolder(body)) throw new PairingRequestError("The server's pairing ticket answer has an unexpected shape.");
+    return { email: body.email };
+  }
+
+  private async post(routePath: string, body: unknown): Promise<{ readonly status: number; readonly body: unknown }> {
     let response: Response;
     try {
       response = await this.fetchFunction(apiUrl(this.origin, routePath), {
@@ -66,9 +89,35 @@ export class DeviceAuthorizationClient {
     } catch (error) {
       throw new PairingRequestError(`Could not reach ${this.origin}: ${(error as Error).message}`);
     }
-    if (!response.ok) throw new PairingRequestError(`The server answered ${response.status} to ${routePath}.`);
-    return await response.json();
+    return { status: response.status, body: await response.json().catch(() => null) };
   }
+}
+
+const startPath = "/connectors/device-authorizations";
+
+function authorizationOf(answer: { readonly status: number; readonly body: unknown }): DeviceAuthorization {
+  const body = okBody(answer, startPath);
+  if (!isDeviceAuthorization(body)) throw new PairingRequestError("The server's device authorization has an unexpected shape.");
+  return body;
+}
+
+/** A successful answer's body; any other answer is an error that says what the server said. */
+function okBody(answer: { readonly status: number; readonly body: unknown }, routePath: string): unknown {
+  if (answer.status >= 200 && answer.status < 300) return answer.body;
+  const detail = answer.body !== null && typeof answer.body === "object" ? (answer.body as Record<string, unknown>)["detail"] : undefined;
+  throw new PairingRequestError(`The server answered ${String(answer.status)} to ${routePath}${typeof detail === "string" ? `: ${detail}` : "."}`);
+}
+
+/** The kind of record a problem says was not found. */
+function resourceKindOf(body: unknown): unknown {
+  const details = body !== null && typeof body === "object" ? (body as Record<string, unknown>)["details"] : undefined;
+  return details !== null && typeof details === "object" ? (details as Record<string, unknown>)["resource_kind"] : undefined;
+}
+
+function isPairingTicketHolder(value: unknown): value is PairingTicketHolder {
+  if (value === null || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return typeof record["email"] === "string";
 }
 
 function isDeviceAuthorization(value: unknown): value is DeviceAuthorization {

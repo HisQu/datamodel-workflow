@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
@@ -38,13 +38,14 @@ interface WorkflowChoiceProps {
  */
 export default function WorkflowChoice({ listing, pending, fitted, workflow, cameWithWorkflow, requestKey, disabled, onPick }: WorkflowChoiceProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   const [listOpen, setListOpen] = useState(false);
 
   if (workflow !== null && !listOpen) {
     const takes = workflowInputsText(workflow.inputs, t);
     return (
-      <section className="space-y-2" aria-labelledby={`${requestKey}-workflow`}>
-        <h3 id={`${requestKey}-workflow`} className="app-title text-sm font-semibold">{t("threads.prepare.run.workflow")}</h3>
+      <section className="space-y-2" aria-labelledby={headingId}>
+        <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.run.workflow")}</h3>
         <div className="app-choice-card app-choice-card-selected flex items-start gap-3 p-3">
           <span className="min-w-0 space-y-0.5">
             <span className="app-choice-title block text-sm">{`${workflow.name} · ${t("threads.prepare.run.steps", { count: workflow.stepCount })}`}</span>

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useId, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getImportProposal, mergeImportProposal, scrapImportProposal, type ImportProposal } from "../../api/content/importProposalsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -20,6 +20,7 @@ type DecisionState = { readonly status: "working" | "reconciling" | "uncertain" 
 /** Timed-out writes are followed only by reads. Persist the guard across page reloads. */
 export default function CorpusImpactReview({ value, onDecided }: { value: ImportProposal; onDecided: () => void }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const id = value.changeSet.changeSetId;
   const load = useCallback((signal: AbortSignal) => getImpactReport(id, signal), [id]);
   const { state: loaded, reload } = useLoad(load);
@@ -105,8 +106,8 @@ export default function CorpusImpactReview({ value, onDecided }: { value: Import
     })();
   };
 
-  return <section className="app-card space-y-3 p-3" aria-labelledby="corpus-impact">
-    <h3 id="corpus-impact" className="app-title text-base font-semibold">{t("importProposals.impact.title")}</h3>
+  return <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
+    <h3 id={headingId} className="app-title text-base font-semibold">{t("importProposals.impact.title")}</h3>
     {loaded.status === "loading" && report === null ? <ReviewWorking /> : null}
     {loaded.status === "failed" && report === null ? <ErrorNotice error={loaded.error} onRetry={reload} /> : null}
     {impact === null ? null : <ImpactReportView report={impact} />}

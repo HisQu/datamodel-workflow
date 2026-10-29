@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useId, useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandidateListing, MarkVerdict } from "../../../api/content/curationApi";
 import type { Discussion } from "../../../api/content/discussionsApi";
@@ -70,6 +70,7 @@ export default function FocusPane({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const termNames = useConflictTermNames(review.conflictCheck);
   const [note, setNote] = useState<string | null>(null);
   // `x` asks for the note; open it once per request (state adjusted while rendering).
@@ -87,10 +88,10 @@ export default function FocusPane({
   const id = unit.key.slice(unit.key.indexOf(":") + 1);
   const editedItem = editing === null ? undefined : review.items.find((item) => item.itemId === editing);
   return (
-    <section className="space-y-4" aria-labelledby="focus-title">
+    <section className="space-y-4" aria-labelledby={headingId}>
       <header className="space-y-0.5">
         <p className="app-text-muted text-xs uppercase tracking-wide">{t(`reviews.curation.outline.groups.${row.group}`)}</p>
-        <h3 id="focus-title" className="app-title text-lg font-semibold">
+        <h3 id={headingId} className="app-title text-lg font-semibold">
           {unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : row.name}
         </h3>
         {othersHere.length > 0 ? <p className="app-status-text-warning text-xs">{t("reviews.collaboration.presence.isHere", { names: othersHere.join(", ") })}</p> : null}

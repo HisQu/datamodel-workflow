@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { decodeProcessItemContent, type LabelListContent } from "../../../api/content/authoring/processContentDecoders";
 import { commitItemEdits } from "../../../api/content/changeSetsApi";
@@ -30,6 +30,9 @@ function labelList(version: ItemVersion | null): LabelListContent | null {
  */
 export default function LabelListUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
+  const diffHeadingId = useId();
+  const decideHeadingId = useId();
+  const rulesHeadingId = useId();
   const { state, reload } = useItemVersionPair(item);
   const versions = state.status === "loaded" ? state.value : null;
   const before = labelList(versions?.before ?? null);
@@ -42,8 +45,8 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
   const stored = versions?.after?.definition ?? null;
   return (
     <div className="space-y-4">
-      <section className="space-y-2" aria-labelledby="labels-diff">
-        <h4 id="labels-diff" className="app-subsection-title text-sm">
+      <section className="space-y-2" aria-labelledby={diffHeadingId}>
+        <h4 id={diffHeadingId} className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.labels")}
         </h4>
         {diff.added.length + diff.removed.length + diff.changed.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.noLabelChange")}</p> : null}
@@ -76,8 +79,8 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
         </ul>
         {diff.unchangedCount > 0 ? <p className="app-text-muted text-xs">{t("reviews.collaboration.labels.unchanged", { count: diff.unchangedCount })}</p> : null}
       </section>
-      <section className="space-y-2" aria-labelledby="labels-decide">
-        <h4 id="labels-decide" className="app-subsection-title text-sm">
+      <section className="space-y-2" aria-labelledby={decideHeadingId}>
+        <h4 id={decideHeadingId} className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.decide")}
         </h4>
         {links.length === 0 ? <EmptyState>{t("reviews.collaboration.labels.nothingToDecide")}</EmptyState> : null}
@@ -102,8 +105,8 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
           ))}
         </ul>
       </section>
-      <section className="space-y-1" aria-labelledby="labels-rules">
-        <h4 id="labels-rules" className="app-subsection-title text-sm">
+      <section className="space-y-1" aria-labelledby={rulesHeadingId}>
+        <h4 id={rulesHeadingId} className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.rules")}
         </h4>
         <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.byHand")}</p>

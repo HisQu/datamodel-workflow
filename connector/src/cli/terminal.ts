@@ -45,6 +45,23 @@ export function promptHidden(question: string): Promise<string> {
     input.on("data", onData);
   });
 }
+
+/**
+ * The first line the DMW Connector app writes to this command's input, such as a pairing
+ * link's ticket: a secret never goes in an argument, which other programs can read.
+ */
+export function readPipedLine(): Promise<string> {
+  const lines = readline.createInterface({ input: process.stdin, terminal: false });
+  return new Promise((resolve) => {
+    let line = "";
+    lines.once("line", (first) => {
+      line = first;
+      lines.close();
+    });
+    lines.once("close", () => { resolve(line.trim()); });
+  });
+}
+
 /** A yes-or-no question; Enter alone gives `byDefault`, shown in capitals. */
 export function confirm(question: string, byDefault = false): Promise<boolean> {
   return ask(`${question} ${byDefault ? "[Y/n]" : "[y/N]"} `).then((answer) => (answer === "" ? byDefault : answer === "y" || answer === "yes"));

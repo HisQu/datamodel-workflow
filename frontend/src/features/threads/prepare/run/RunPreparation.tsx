@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useId, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
@@ -109,6 +109,7 @@ interface RunSetupProps extends PreparationViewProps<RunIntent> {
 function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionChange, entries, entryCorpus, onEntriesChange, pickedItem, onPick }: RunSetupProps) {
   const commit = version?.commit ?? null;
   const { t } = useTranslation();
+  const headingId = useId();
   const { projectId } = intent;
   const { corpora, selectedCorpus } = useCorpusSelection();
   const loadWorkflows = useCallback(
@@ -240,8 +241,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       />
       <div ref={inputsRef} tabIndex={-1} className="space-y-5 outline-none">
         {takesEntries ? (
-          <section className="space-y-2" aria-labelledby={`${requestKey}-documents`}>
-            <h3 id={`${requestKey}-documents`} className="app-title text-sm font-semibold">{t("threads.prepare.run.worksOn")}</h3>
+          <section className="space-y-2" aria-labelledby={headingId}>
+            <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.run.worksOn")}</h3>
             {runCorpus === null ? (
               <p className={FORM_HELP_TEXT_CLASS}>{entries.length === 0 ? t("threads.prepare.run.noCorpus") : entries.map((entry) => entry.label).join(", ")}</p>
             ) : (

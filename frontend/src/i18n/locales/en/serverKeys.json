@@ -33,6 +33,9 @@
   "revokeKeyConfirm": "Revoke this key? Its stored copy is deleted at once. Revoke it at the provider too.",
   "revoked": "Revoked",
   "routeName": "Route name",
+  "routeNameHelp": "Enter a name, such as Anthropic Server. Spaces become hyphens.",
+  "routeNameInvalid": "Use a name that starts with a letter (A–Z) or digit (0–9).",
+  "routeNameSavedAs": "Saved as: {{routeId}}",
   "saveBudget": "Save budget",
   "spend": {
     "limit": "Monthly limit: {{amount}}",

@@ -44,7 +44,7 @@ export default function RenameTerm({ review, term, onChanged }: { review: Review
         });
       }}
     >
-      <Field id="rename-term" label={t("reviews.curation.rename.label")} hint={t("reviews.curation.rename.explain")} className="text-xs">
+      <Field label={t("reviews.curation.rename.label")} hint={t("reviews.curation.rename.explain")} className="text-xs">
         {(control) => (
           <div className="flex flex-wrap gap-2">
             <input

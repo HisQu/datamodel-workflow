@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { SignedInAccount } from "../../../api/accountsApi";
 import type { DeviceAuthorization } from "../../../api/connectorsApi";
@@ -31,11 +32,12 @@ export default function PairingRequestPanel({
   onDecide,
 }: PairingRequestPanelProps) {
   const { t, i18n } = useTranslation();
+  const headingId = useId();
   const deciding = pendingDecision !== null;
 
   return (
-    <section className="space-y-4" aria-labelledby="pairing-request-title">
-      <h2 id="pairing-request-title" className="app-title text-lg font-semibold">
+    <section className="space-y-4" aria-labelledby={headingId}>
+      <h2 id={headingId} className="app-title text-lg font-semibold">
         {t("connectors.pairing.requestTitle")}
       </h2>
       <ConnectorDeviceDetails

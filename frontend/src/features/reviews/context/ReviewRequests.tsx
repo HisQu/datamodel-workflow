@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useId, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewUnit } from "../../../api/content/curationApi";
 import { askForReview, declineReviewRequest, withdrawReviewRequest, type ReviewRequest } from "../../../api/content/reviewCollaborationApi";
@@ -52,13 +52,14 @@ export default function ReviewRequests({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const [asking, setAsking] = useState(false);
   const shown = orderedRequests(requestsForUnit(requests, unit));
   if (shown.length === 0 && !canAsk) return null;
   return (
-    <section className="space-y-2" aria-labelledby="context-requests">
+    <section className="space-y-2" aria-labelledby={headingId}>
       <div className="flex items-center gap-2">
-        <h4 id="context-requests" className="app-subsection-title flex-1 text-sm">
+        <h4 id={headingId} className="app-subsection-title flex-1 text-sm">
           {t("reviews.collaboration.requests.title")}
         </h4>
         {canAsk && !asking ? (

@@ -30,6 +30,8 @@ export const statementUnitsFeature = "statement_units/1";
 export const workspacesFeature = "workspaces/1";
 /** Opening the connector's own page on its PC when the person asks in the web app (F85). */
 export const pagesFeature = "pages/1";
+/** Starting one agent's own sign-in on this PC when the person asks in the web app (F122). */
+export const agentSignInFeature = "agent_sign_in/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {
@@ -104,5 +106,7 @@ export type AgentSessionClosedReason = ToServer.AgentSessionClosedReason;
 export type SessionUse = ToServer.SessionUse;
 /** What came of a request to open the connector's page signed in. */
 export type PageOpening = ToServer.PageOpening;
+/** What came of a request to start an agent's sign-in here. */
+export type AgentSignInStart = ToServer.AgentSignInStart;
 export type Problem = ToServer.Problem;
 export type ProblemCode = ToServer.Problem["code"];

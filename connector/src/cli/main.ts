@@ -1,20 +1,17 @@
 #!/usr/bin/env node
-import { isInternalCommand, runInternalCommand } from "../packaged/internalCommands.js";
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Emits createRequire for older Node and embeds the manifest in SEA.
+import manifest = require("../../package.json");
 
-/**
- * The connector's entry. An internal command (the connector starting itself as an adapter or
- * a Node tool, plan CI-2.2) is dispatched before the command line loads; everything else is
- * the command line.
- */
-const [command, ...rest] = process.argv.slice(2);
-if (isInternalCommand(command)) {
-  runInternalCommand(command, rest).then(
-    (exitCode) => { if (exitCode !== null) process.exitCode = exitCode; },
-    (error: unknown) => {
-      process.stderr.write(`${error instanceof Error ? error.message : "the internal command failed"}\n`);
-      process.exitCode = 70;
-    },
-  );
+// Importing commands can itself fail on older Node (for example node:sea exports).
+// The manifest import is also embedded by esbuild in the single executable.
+const minimumNode = /^>=(\d+\.\d+\.\d+)$/.exec(manifest.engines.node)?.[1];
+if (minimumNode === undefined) throw new Error("The connector's Node engine must be a minimum version.");
+const currentParts = process.versions.node.split(".").map(Number);
+const difference = minimumNode.split(".").map((part, index) => (currentParts[index] ?? 0) - Number(part))
+  .find((part) => part !== 0) ?? 0;
+if (difference < 0) {
+  process.stderr.write(`DMW Connector needs Node ${minimumNode} or newer; this is Node ${process.versions.node}. Install Node ${minimumNode} (for example with nvm) and run the command again.\n`);
+  process.exitCode = 1;
 } else {
-  void import("./commandLine.js").then((commandLine) => commandLine.runCommandLine(process.argv.slice(2)));
+  void import("./dispatch.js");
 }

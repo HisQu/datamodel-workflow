@@ -302,6 +302,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
               hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
             });
             return;
+          case "agent_sign_in.start": {
+            // The same login the page's Sign in starts (F122); the person finishes it here.
+            const outcome = agentControl?.signIn(message.payload.agent_id) ?? "not_available";
+            logger.log("info", "agent_sign_in_requested", { agent_id: message.payload.agent_id, outcome });
+            hub.send(buildConnectorMessage("agent_sign_in.started", { outcome }, message.message_id));
+            return;
+          }
           default:
             return;
         }

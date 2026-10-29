@@ -27,6 +27,7 @@ class ResourceKindName(StrEnum):
     MEMBERSHIP = "membership"
     CURATOR_ASSIGNMENT = "curator_assignment"
     DEVICE_AUTHORIZATION = "device_authorization"
+    PAIRING_TICKET = "pairing_ticket"
     CONNECTOR = "connector"
     COMPANION_APP = "companion_app"
     COMPANION_LINK = "companion_link"

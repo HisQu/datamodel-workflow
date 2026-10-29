@@ -1,3 +1,5 @@
+import type { ProgramMissing } from "../agentPrograms/agentPrograms.js";
+import type { AgentSignInStart } from "../protocol/messages.js";
 import type { PermissionMode } from "../routes/acp/acpSessionOpener.js";
 
 /**
@@ -39,8 +41,8 @@ export interface AgentPageEntry {
   readonly hint: string | null;
   /** The agent program's version, as it printed it (O-3); `null` when unknown. */
   readonly version: string | null;
-  /** The one line about the program when it is missing, and its install page (O-3). */
-  readonly program_line: string | null;
+  /** Why its program is missing, which the page says in its language, and its install page (O-3). */
+  readonly program_missing: ProgramMissing | null;
   readonly install_url: string | null;
   /** Whether it can run DMW turns, as discovered (provider-updates report §4); `null` when not installed or off. */
   readonly compatibility: "compatible" | "incompatible" | "unknown" | null;
@@ -63,13 +65,14 @@ export interface AgentPageEntry {
 
 /**
  * What the page may do with the PC's agents (F49): sign one in, through its own login, and
- * turn one on or off. Only the PC owner, signed in to this page, does this; the server and
- * the web app never take part (as for tool approvals, TA-1).
+ * turn one on or off. Only the PC owner, signed in to this page, does this. The server may
+ * ask to start a sign-in, when the person asks in the web app (F122); only the person at
+ * this PC completes it, in the agent's own login, and no credential reaches the server.
  */
 export interface AgentControl {
   entries(): readonly AgentPageEntry[];
-  /** Starts the agent's login in the background; whether it started. */
-  signIn(agentId: string): boolean;
+  /** Starts the agent's login in the background, for the page or the server's request. */
+  signIn(agentId: string): AgentSignInStart;
   /** Writes the change to connector.toml; whether that agent exists. */
   setEnabled(agentId: string, enabled: boolean): boolean;
   /** "Check again" (O-3): looks for every agent's program again and probes it, in the background. */
@@ -113,7 +116,7 @@ export function applyAgentPageAction(control: AgentControl, action: AgentPageAct
       control.checkAgain();
       return true;
     case "agent_sign_in":
-      return control.signIn(action.agent_id);
+      return control.signIn(action.agent_id) === "started";
     case "agent_enabled":
       return control.setEnabled(action.agent_id, action.enabled);
     case "agent_program":

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectorDownload, ConnectorDownloads } from "../../api/connectorReleasesApi";
-import { readConnectorServerAddress } from "../../api/connectorsApi";
+import { issuePairingTicket, readConnectorServerAddress } from "../../api/connectorsApi";
 import { useSession } from "../../session/sessionContext";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -10,6 +10,7 @@ import ButtonLink from "../../ui/buttons/ButtonLink";
 import CopyButton from "../../ui/content/CopyButton";
 import CommandLine from "./CommandLine";
 import { browserSystem, connectorPairingLink, installCommand, offerFor, otherSystemsInstallers } from "./connectorLinks";
+import { writePairingTicketId } from "./thisPc/thisPc";
 
 const SYSTEM_NAMES: Readonly<Record<string, string>> = { windows: "Windows", darwin: "macOS", linux: "Linux" };
 
@@ -111,9 +112,12 @@ function CommandWithCopy({ command }: { command: string }) {
 
 /**
  * Before pairing, no connection to the PC exists to ask through (F85), so "Open DMW Connector"
- * tries the app's link. Whether an app answered can't be known; a page that keeps the focus
- * for two seconds only adds the other ways, as Zoom, Slack and Teams do. It never claims the
- * app is there. Without a server address to pair with, there is nothing to offer.
+ * tries the app's link, with a new ticket of this account in it (F122): the app shows the
+ * server and this account, and once the person connects there, the PC pairs without another
+ * approval here. Without a ticket, such as when making one failed, the link still pairs, with
+ * the approval in the browser. Whether an app answered can't be known; a page that keeps the
+ * focus for two seconds only adds the other ways, as Zoom, Slack and Teams do. It never claims
+ * the app is there. Without a server address to pair with, there is nothing to offer.
  */
 export function ConnectThisPc() {
   const loadAddress = useCallback((signal: AbortSignal) => readConnectorServerAddress(signal), []);
@@ -123,17 +127,25 @@ export function ConnectThisPc() {
 
 function ConnectThisPcButton({ origin }: { origin: string }) {
   const { t } = useTranslation();
+  const { session } = useSession();
+  const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const [nothingOpened, setNothingOpened] = useState(false);
+  const [making, setMaking] = useState(false);
   const waiting = useRef<number | null>(null);
   useEffect(() => () => {
     if (waiting.current !== null) window.clearTimeout(waiting.current);
   }, []);
-  const tryApp = () => {
+  const tryApp = async () => {
     setNothingOpened(false);
+    setMaking(true);
+    // The click's own activation still lets the browser open the app after this short request.
+    const issued = await issuePairingTicket().catch(() => null);
+    setMaking(false);
+    if (issued !== null && userId !== null) writePairingTicketId(userId, issued.ticketId);
     let left = false;
     const leave = () => { left = true; };
     window.addEventListener("blur", leave, { once: true });
-    window.location.assign(connectorPairingLink(origin));
+    window.location.assign(connectorPairingLink(origin, issued?.ticket ?? null));
     if (waiting.current !== null) window.clearTimeout(waiting.current);
     waiting.current = window.setTimeout(() => {
       window.removeEventListener("blur", leave);
@@ -142,7 +154,7 @@ function ConnectThisPcButton({ origin }: { origin: string }) {
   };
   return (
     <>
-      <AppButton type="button" variant="secondary" size="sm" onClick={tryApp}>{t("connectors.download.connect")}</AppButton>
+      <AppButton type="button" variant="secondary" size="sm" disabled={making} onClick={() => { void tryApp(); }}>{t("connectors.download.connect")}</AppButton>
       {nothingOpened ? <p role="status" className="app-help-text text-xs">{t("connectors.download.nothingOpened")}</p> : null}
     </>
   );

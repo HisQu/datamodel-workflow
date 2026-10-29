@@ -1,3 +1,4 @@
+import { programLineOf } from "../agentPrograms/agentPrograms.js";
 import type { AgentPageEntry } from "../approvalPage/agentControl.js";
 import type { HubConnectionState } from "../hubClient/connectionStates.js";
 
@@ -17,11 +18,11 @@ export interface StatusSummary {
   readonly detail: string | null;
 }
 
-/** An agent as the tray lists it: the PC's own page's entry, without what only the page needs. */
+/** An agent as the tray lists it: the PC's own page's entry, without what only the page needs, and its program's line in English. */
 export type StatusAgent = Pick<
   AgentPageEntry,
-  "agent_id" | "title" | "state" | "version" | "program_line" | "install_url" | "compatibility" | "compatibility_detail" | "program_path" | "ownership" | "adapter"
->;
+  "agent_id" | "title" | "state" | "version" | "install_url" | "compatibility" | "compatibility_detail" | "program_path" | "ownership" | "adapter"
+> & { readonly program_line: string | null };
 
 /** The connector's status for the tray (`run --tray`), never a secret and never a path to a key. */
 export interface ConnectorStatus {
@@ -92,7 +93,8 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
 }
 
 function statusAgent(agent: AgentPageEntry): StatusAgent {
-  const { agent_id, title, state, version, program_line, install_url, compatibility, compatibility_detail, program_path, ownership, adapter } = agent;
+  const { agent_id, title, state, version, install_url, compatibility, compatibility_detail, program_path, ownership, adapter } = agent;
+  const program_line = programLineOf(agent.program_missing, install_url);
   return { agent_id, title, state, version, program_line, install_url, compatibility, compatibility_detail, program_path, ownership, adapter };
 }
 

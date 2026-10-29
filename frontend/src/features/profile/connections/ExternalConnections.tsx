@@ -26,6 +26,7 @@ interface DisconnectReport {
 
 export default function ExternalConnections() {
   const { t } = useTranslation();
+  const headingId = useId();
   const load = useCallback((signal: AbortSignal) => listExternalConnections(signal), []);
   const { state, reload, refresh } = useLoad(load);
   // The section, not the row, keeps what the last disconnect reported: the rows go when the
@@ -33,9 +34,9 @@ export default function ExternalConnections() {
   const [report, setReport] = useState<DisconnectReport | null>(null);
   const disconnected = (next: DisconnectReport) => { setReport(next); refresh(); };
   return (
-    <section aria-labelledby="profile-connections-title" className="mt-8 border-t pt-6">
+    <section aria-labelledby={headingId} className="mt-8 border-t pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id="profile-connections-title" className="app-title text-lg font-semibold">{t("profile.connections.title")}</h2>
+        <h2 id={headingId} className="app-title text-lg font-semibold">{t("profile.connections.title")}</h2>
         <HelpArticleLink article="githubConnection" />
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} className="mt-3" /> : null}

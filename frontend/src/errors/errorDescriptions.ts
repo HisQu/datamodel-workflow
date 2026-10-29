@@ -155,6 +155,8 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "
 const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
   // The title is generic; the server names the service: the database, the sign-in engine, B's checks.
   "dependency_unavailable",
+  // The server names the conflict and its remedy, such as revoking an existing server key (F124).
+  "resource_already_exists",
   "invalid_value",
   "request_validation_failed",
   "corpus_import_invalid",

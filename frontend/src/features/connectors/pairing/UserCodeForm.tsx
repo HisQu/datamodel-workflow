@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
@@ -13,6 +13,7 @@ interface UserCodeFormProps {
 /** The field for the code the connector shows. Says what is wrong before anything is sent. */
 export default function UserCodeForm({ initialText, onSubmit }: UserCodeFormProps) {
   const { t } = useTranslation();
+  const helpId = useId();
   const [text, setText] = useState(initialText);
   const [showProblem, setShowProblem] = useState(initialText !== "");
   const parsed = parseUserCode(text);
@@ -31,7 +32,7 @@ export default function UserCodeForm({ initialText, onSubmit }: UserCodeFormProp
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate={true}>
       <div>
-        <Field id="connector-user-code" label={t("connectors.pairing.codeLabel")}>
+        <Field label={t("connectors.pairing.codeLabel")}>
           {(control) => (
             <input
               {...control}
@@ -49,11 +50,11 @@ export default function UserCodeForm({ initialText, onSubmit }: UserCodeFormProp
               spellCheck={false}
               maxLength={16}
               aria-invalid={problem !== null}
-              aria-describedby="connector-user-code-help"
+              aria-describedby={helpId}
             />
           )}
         </Field>
-        <p id="connector-user-code-help" className={problem === null ? FORM_HELP_TEXT_CLASS : FORM_ERROR_TEXT_CLASS}>
+        <p id={helpId} className={problem === null ? FORM_HELP_TEXT_CLASS : FORM_ERROR_TEXT_CLASS}>
           {problem ?? t("connectors.pairing.codeHelp")}
         </p>
       </div>

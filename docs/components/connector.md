@@ -97,6 +97,13 @@ Q-6: "i just need the barebones functionality really"):
   verification page; the user, logged in in the browser, sees the device and the code
   and approves; the connector polls until approved, denied or expired. Details:
   [connector-protocol.md](connector-protocol.md#pairing-http).
+- **From the web app's link (F122, 29 Oct; built provisionally, awaiting acceptance):** the
+  link carries a ticket the signed-in page made. The tray asks the connector which account
+  it names (`pair <server> --ticket-stdin --look-up`), shows "Connect this PC to ‹server› as
+  ‹email›?", and on **Connect** runs `pair <server> --ticket-stdin`, which starts the
+  authorization approved; no approval page opens. A ticket that no longer counts pairs the
+  browser's way above. The person's Connect on the PC is the one confirmation; the browser's
+  "open the app?" prompt is the browser's own.
 - From then on the connector proves itself on every connection by signing the server's
   challenge ([connector-protocol.md](connector-protocol.md#authentication)). The server
   stores only the public key, so a server breach gives no usable credential, and nothing
@@ -899,7 +906,9 @@ user: an agent is connected on its card, never by editing `connector.toml`.
 - **The PC's own page** (TA-1's page, now "DMW on this PC") lists the agents with their
   status, **Sign in** (in the background, no window; the status is checked again when the
   login ends) and **Turn on** / **Turn off**. Like tool approvals, only the PC owner signed in
-  to the page can do this; the server and the web app never take part. Turning an agent on
+  to the page can do this. The one exception is starting a sign-in: the server may ask for
+  that when the person asks in the web app (TA-5, F122), and only the person at the PC
+  completes it, in the agent's own login; no credential reaches the server. Turning an agent on
   or off writes `connector.toml` and applies at once: the running connector's configuration
   takes the agent as the file now says, and the report follows. A session already open with
   an agent turned off ends with its Thread. `dmw-connector agents list | enable | disable |
@@ -1099,6 +1108,13 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   **Set up on ‹PC›** and **Sign in on ‹PC›** finish an agent's setup from the web app while
   the PC is online; there is no separate setup section, so the choice keeps one place.
 - Opening the page approves nothing: tool approval stays on the page itself (D38).
+- **Sign in on ‹PC›** starts the agent's own login there directly (F122, 29 Oct; built
+  provisionally, awaiting acceptance): `POST /connectors/{id}/agents/{agent_id}/sign-in`, and
+  the hub sends `agent_sign_in.start` (feature `agent_sign_in/1`), which the connector hands
+  to the same sign-in as the page's **Sign in** and `agents login`. It answers `started`,
+  `already_open` or `not_available`; for `not_available` and `update_needed` (a connector
+  without the feature, such as 0.1.1) the web app opens the `agents` section as before. One
+  click instead of two: the page in between is gone.
 - Before pairing there is no connection to ask through, so **Connect this PC** beside a
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";

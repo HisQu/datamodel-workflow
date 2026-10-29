@@ -27,6 +27,10 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
                                                       records the setup's choice of program;
                                                       --if-not-paired keeps a pairing it holds;
                                                       --no-run-hint: the caller starts it
+  dmw-connector pair <server-url> --ticket-stdin [--look-up]
+                                                      the DMW Connector app's: pair with its link's
+                                                      ticket, read from input; --look-up prints the
+                                                      account it pairs with
   dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
                                                       DMW Connector app, status on stdout, requests on stdin
   dmw-connector status                                pairings, agents, routes, journal
@@ -75,6 +79,8 @@ async function main(argv: readonly string[]): Promise<number> {
       "no-browser": { type: "boolean" },
       "dmw-only": { type: "boolean" },
       program: { type: "string", multiple: true },
+      "ticket-stdin": { type: "boolean" },
+      "look-up": { type: "boolean" },
       tray: { type: "boolean" },
       "if-not-paired": { type: "boolean" },
       "no-run-hint": { type: "boolean" },
@@ -86,7 +92,16 @@ async function main(argv: readonly string[]): Promise<number> {
   const flags = { config: values.config, server: values.server };
   switch (command) {
     case "pair":
-      return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"], programs: values.program, ifNotPaired: values["if-not-paired"], noRunHint: values["no-run-hint"] });
+      return await pairCommand(positionals[0], {
+        ...flags,
+        label: values.label,
+        noBrowser: values["no-browser"],
+        programs: values.program,
+        ticketStdin: values["ticket-stdin"],
+        lookUp: values["look-up"],
+        ifNotPaired: values["if-not-paired"],
+        noRunHint: values["no-run-hint"],
+      });
     case "run":
       return await runCommand({ ...flags, tray: values.tray });
     case "status":

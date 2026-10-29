@@ -128,6 +128,8 @@
       "noPage": "Auf {{pc}} ist die eigene Seite ausgeschaltet.",
       "offline": "{{pc}} ist offline gegangen. Starten Sie dort den DMW Connector.",
       "opened": "Auf {{pc}} geöffnet.",
+      "signInOpen": "Auf {{pc}} ist schon eine Anmeldung offen. Schließen Sie sie dort im Browser ab.",
+      "signInStarted": "Die Anmeldung ist auf {{pc}} geöffnet. Schließen Sie sie dort im Browser ab.",
       "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal.",
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen."
     },

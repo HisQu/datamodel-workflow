@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContentVersion } from "../../../api/content/workflowsApi";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
@@ -27,6 +28,7 @@ export function WhatStep({
   choices: readonly AcceptedChoice[];
 }) {
   const { t, i18n } = useTranslation();
+  const headingId = useId();
   if (versions.length === 0) {
     return <EmptyState size="small">{t("data.release.noModelVersion")}</EmptyState>;
   }
@@ -48,8 +50,8 @@ export function WhatStep({
           </select>
         )}
       </Field>
-      <section className="space-y-1" aria-labelledby="release-results">
-        <h4 id="release-results" className="app-subsection-title text-sm">{t("data.release.results")}</h4>
+      <section className="space-y-1" aria-labelledby={headingId}>
+        <h4 id={headingId} className="app-subsection-title text-sm">{t("data.release.results")}</h4>
         <AcceptedResultsPicker choices={choices} overrides={draft.overrides} onChange={(overrides) => { onChange({ overrides }); }} />
       </section>
     </div>

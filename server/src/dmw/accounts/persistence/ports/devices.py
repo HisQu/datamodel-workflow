@@ -17,9 +17,10 @@ if TYPE_CHECKING:
         ConnectorDevice,
         DeviceAuthorization,
         DeviceAuthorizationState,
+        PairingTicket,
     )
     from dmw.accounts.domain.credentials import TokenDigest
-    from dmw.accounts.domain.identifiers import DeviceAuthorizationId
+    from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
     from dmw.kernel.ids import ConnectorId, UserId
 
 
@@ -55,6 +56,26 @@ class DeviceAuthorizationRecords(Protocol):
     ) -> bool:
         """Store an approval or denial, conditional on the authorization being pending and
         unexpired. Of concurrent decisions, at most one succeeds."""
+        ...
+
+
+class PairingTicketRecords(Protocol):
+    async def replace_pending(
+        self, ticket: PairingTicket, ticket_digest: TokenDigest, *, now: datetime
+    ) -> None:
+        """Store the account's new pending ticket and end its older ones; at most one stays
+        pending, also when two are made at once."""
+        ...
+
+    async def find_by_digest(self, ticket_digest: TokenDigest) -> PairingTicket | None: ...
+
+    async def find_by_id(self, ticket_id: PairingTicketId) -> PairingTicket | None: ...
+
+    async def use(
+        self, ticket_id: PairingTicketId, *, connector_id: ConnectorId, now: datetime
+    ) -> bool:
+        """Mark the ticket used for the connector it pairs, conditional on it being pending
+        and unexpired. Of concurrent uses, at most one succeeds."""
         ...
 
 

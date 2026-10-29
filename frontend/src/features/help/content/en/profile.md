@@ -18,7 +18,6 @@ the same four pages as the menu, as tabs.
 |---|---|
 | Language | English or German, for the app and the help. |
 | Theme | Light, Dark, Retro or Neon. |
-| Sidebars in split view | A sidebar in each side, or only in the side you work in. |
 | Thread view | How the agent's tool calls show. |
 | Workflow graph | How much each card shows. |
 | Help | Whether help opens in a new tab. |
