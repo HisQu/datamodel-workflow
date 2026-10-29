@@ -3174,6 +3174,41 @@ the orchestrator's commit `346126d7`**).** The map is updated.
   on F94 and F95", 28 Oct). From now on, I check his words and v1 before listing a point as open; the map's "How to
   use it" says so.
 
+**Conflict pre-sort (29 Oct, the orchestrator's request).** Of the map's 18 remaining open points, nine are answered
+by his recorded words. They are settled in the map, and the losing reading is superseded:
+1. **"Zuletzt übernommen" (F108)** goes with the overview page: "I am not sure why there even is any such overview
+   page … at all", and "The sidebar IS the Inbox". *Superseded:* CU-10's "recently merged" section on /threads.
+2. **The DMW core's Threads area (F107 addendum)** says why nothing starts there and where it can: his "for now just
+   read only", and P-B.
+3. **F101 against F99 and W-7.** Inputs a later step needs are asked at that step: W-7 option B, which he accepted on
+   27 Oct, and F99's "asked where the step needs them". Only an input the first step needs blocks Start, with a
+   message saying what to do. *Superseded:* the companion's reading of F101 as "block Start while any required input
+   is missing".
+4. **F105, "the same agent thread"** is his intent, restated in the LLM answer: "context handoff for the same thread"
+   (`sources/johannes-intent-2026-10-26.md:1528`). *Superseded:* the annotate step's isolation, where a talk step
+   follows it.
+5. **F111's groups.** His two groups (DMW's own, and the project's) match the built grouping. Favourites and parts
+   come from F97. No conflict.
+6. **F95's "definition"** goes from the cards ("Then fix that :)"). V4's "step definition" stays the class's label
+   wherever terms are shown. No conflict.
+7. **V16 against V14.** V14's later answer, R1 (b) of 28 Oct night, settles releasing: later, a release Workflow.
+   *Superseded:* V16's "the release run in a Thread" for now. V16's checks still run as a Thread.
+8. **F1.** Settings were reached from the project menu "as proposed", so the proposal's menu layout is accepted.
+9. **F6.** J-02 (a), 29 Oct (`sources/johannes-intent-2026-10-26.md:1421`): the checkpoint download and the backup to
+   the owner's account are in the MVP, and write-back comes after it. *Superseded:* F6's "out of scope for now".
+
+Eight went to the orchestrator for it to settle by v1 or practice, or to bring to him:
+- the tab titles;
+- F103's guideline control;
+- the artifact search's home (F38);
+- F59's graph direction;
+- one owner of the ABox;
+- the Data model page's questions;
+- where F72's OWL 2 profile is set;
+- F18's group ownership.
+
+M-6 isn't a conflict: it waits for Daniel's answer.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

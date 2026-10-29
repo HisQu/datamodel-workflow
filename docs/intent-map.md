@@ -114,8 +114,12 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the auto-settle time is a user setting.
 - **State names** as in T3 Code: Input (Eingabe) and the rest ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code)).
 - **Rows.** Small buttons clear of the title, and renaming ([F68](decisions-frontend.md#f68--threads-list-smaller-row-buttons-and-renaming)).
+- **No overview page beside the sidebar,** and so no "Zuletzt übernommen" (recently merged) section: "I am not sure
+  why there even is any such overview page on the threads page with these things … at all" ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar); settled with
+  "The sidebar IS the Inbox", `sources/johannes-intent-2026-10-26.md:1526`).
 - **New Thread,** at the top left of the sidebar, is the main entry ([F107](decisions-frontend.md#f107--the-new-thread-button-is-gone), 29 Oct). It is never hidden without
-  saying why.
+  saying why. In the read-only DMW core, the Threads area says why nothing starts there and where it can (P-B; "for
+  now just read only", [F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
 - **Choosing a Workflow** for a new Thread keeps you in the Thread view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), 29 Oct). There is one entry
   function for starting a Thread.
 - **The sidebar is the inbox:** "The sidebar IS the Inbox" (ADR-0031 D4, answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1526`).
@@ -123,9 +127,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - There is no separate inbox page, and the Reviews page is gone.
 
 **Open**
-- "Zuletzt übernommen" (recently merged) comes from the curation spec CU-10, not from him. With the inbox page gone,
-  does it go too, or does it move somewhere? ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar))
-- In the read-only DMW core, what does the Threads area say while nothing can be started there? ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later))
 
 **Journeys:**
 - start a new Thread from the sidebar;
@@ -153,7 +154,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - choosing one closes the list and moves the focus to its inputs ([F98](decisions-frontend.md#f98--choosing-a-workflow-closes-the-list-and-moves-the-focus-to-its-inputs)).
 - **Inputs:**
   - inputs are asked at the step that needs them; a person may give a required input there (W-7 option B, [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them));
-  - Start never looks possible while a required input is missing ([F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input)).
+  - Start never looks possible while an input the first step needs is missing, and says what to do ([F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input)).
+    Inputs a later step needs don't block Start; they are asked at that step (W-7 option B, accepted by him
+    27 Oct; [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them)).
 - **Starting from a document with earlier runs:** start fresh, or resume at a step, as a tree ([F30](decisions-frontend.md#f30--starting-from-a-document-that-already-has-runs-fresh-or-resume-as-a-tree)).
 
 **Running**
@@ -170,7 +173,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **What the agents made:**
   - select it to reference it in the chat, or edit it in place, then Save or Discard ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard));
   - a "talk with agent" step after any review step feeds the changes and a prompt back to the same agent thread
-    ([F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context)).
+    ([F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context)). "To the same agent thread" is his intent, restated with the LLM answer ("context handoff for the same
+    thread", `sources/johannes-intent-2026-10-26.md:1528`); a step's isolation yields to it. How is the orchestrator's design.
 - **Where it runs:**
   - your own Thread runs on its own ("Runs on … Change"); someone else's needs Take over, or Fork ([F55](decisions-frontend.md#f55--going-live-happens-on-its-own), [F58](decisions-frontend.md#f58--fork-with-githubs-fork-icon));
   - without an agent, a connect button, not a message ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission), [F67](decisions-frontend.md#f67--the-thread-view-round-3));
@@ -183,8 +187,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 
 **Open**
 - [F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline): "a control for" the guideline: a choice per Thread, or a way to the project's binding?
-- [F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input) against [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them) and W-7: block Start, or ask at the step?
-- [F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context): "the same agent thread" against the annotate step running isolated.
 
 **Journeys:**
 - start a Thread from a document;
@@ -201,7 +203,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 
 **Reference:** "some better industry standard way for ordering and organizing" ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)).
 - **The grouping.** Grouped, with favourites (stars), and marks for parts of other Workflows, the DMW basis and the
-  project ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)).
+  project ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)). His two groups are DMW's ("supplied by the DMW and … used for DMW internal stuff") and the
+  project's ("for the Project", [F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists)); the built ones (favourites, project, DMW basis, parts) match them.
 - **One design for every list of Workflows:** the Workflows sidebar and the chooser in the Thread view ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists),
   29 Oct).
 - **Where items live:**
@@ -213,8 +216,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   ADR-0032 D7; [ADR-0038](adr/0038-items-are-kinds-of-items.md)).
 
 **Open**
-- His groups are "supplied by the DMW and … used for DMW internal stuff" and "for the Project" ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists)). The built ones
-  are favourites, project, basis, and parts. Do they match?
 - With the Library page gone ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step)), where does the artifact search live ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type))?
 
 **Journeys:**
@@ -241,7 +242,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - each meaning shown with its mark;
   - the step-kind icons included.
 - **Cards** ([F61](decisions-frontend.md#f61--card-kinds-in-the-graph-three-step-kinds-one-typed-input-card), [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen)):
-  - three step kinds (person, agent, tool), told apart by icon and colour, without a "definition" prefix;
+  - three step kinds (person, agent, tool), told apart by icon and colour, without a "definition" prefix ("Then
+    fix that :)", [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen)); V4's "step definition" is the class's label where terms are shown, not a card's;
   - a sub-workflow is a collapsible group;
   - one typed input card;
   - steps that run only on request read as optional.
@@ -254,7 +256,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Labels and fields** come from the process ontology (V1, V4, V22).
 
 **Open**
-- [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen) drops "definition" on screen, while V4 labels `Step` "step definition". Which applies on screen?
 - [F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs): is the direction a preference or set per view?
 
 **Journeys:**
@@ -322,7 +323,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - one navigation level, a tree that fills the page with the details beside it, and release numbers.
 - **Releasing** ([F2](decisions-frontend.md#f2--releasing-and-exporting-move-to-the-ontology-page), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), V14):
   - release and export are a button on this page, with their own permission;
-  - only he releases the process ontology; later, through a release Workflow.
+  - only he releases the process ontology; later, through a release Workflow (V14, R1 (b), 28 Oct, night). That
+    later answer supersedes V16's "the release run in a Thread" for now; V16's checks still run as a Thread.
 - **The process ontology** ([F73](decisions-frontend.md#f73--the-dmw-project-is-realized-its-own-data-model-the-process-vocabulary), V15):
   - the DMW project carries it, every term labelled in English and German with a definition, updated with the update
     button;
@@ -339,7 +341,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - What a check is; whether Instances is the ABox; how this page avoids overlapping with the regest viewer (open item,
   [vocabulary section](decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).
 - [F72](decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions): where is the OWL 2 profile set?
-- V16 (the checks and the release run as a Thread) against V14 (no release from the app for now).
 
 **Journeys:**
 - browse the tree and open a term;
@@ -403,7 +404,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 
 ## IM-PROJECTS · Projects, settings, members, permissions
 
-- **The project menu** holds managing and creating projects. Settings have their own page ([F1](decisions-frontend.md#f1--where-manage-projects-lives)).
+- **The project menu** holds managing and creating projects. Settings have their own page, reached from the project
+  menu "as proposed" ([F1](decisions-frontend.md#f1--where-manage-projects-lives)): the proposal's menu layout is accepted.
 - **The DMW core** is greyed out, for administrators, and protected ([F62](decisions-frontend.md#f62--the-dmw-core-project-is-protected-greyed-out-and-for-administrators),
   [ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md) D5). It is read-only for now; administrators develop it later
   ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
@@ -417,14 +419,15 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the last administrator's controls are greyed out, with the reason;
   - one member field, with suggestions.
 - **ResearchSpace:** one per installation; each project switches publishing on ([F5](decisions-frontend.md#f5--a-researchspace-for-the-project-started-from-its-settings)).
-- **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source)).
+- **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source); J-02 (a), 29 Oct, `sources/johannes-intent-2026-10-26.md:1421`):
+  - the project checkpoint download and the backup to the owner's own account are in the MVP;
+  - writing corrections back to a cloud source follows after the MVP.
 - **Namespaces** are a project setting (M-1, M-2).
 
 **Open**
-- [F1](decisions-frontend.md#f1--where-manage-projects-lives): did he accept the whole menu layout, or only the separate settings page?
 - [F18](decisions-frontend.md#f18--permission-groups): are groups owned by projects, or installation groups limited to some projects?
-- [F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account): "out of scope for now" against "I would like github auth connection".
-- M-6: the one project for FCO and RGO is read as RG. Waits for Daniel.
+- M-6: the one project for FCO and RGO is read as RG. Not a conflict: it waits for Daniel's answer (he asks him on
+  29 Oct).
 
 **Journeys:**
 - switch projects;
