@@ -11,7 +11,7 @@ import { HubClient } from "../hubClient/hubClient.js";
 import { openWebSocket } from "../hubClient/hubSocket.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
 import { DeviceIdentity } from "../identity/deviceIdentity.js";
-import type { PairingRecord } from "../identity/pairingRecord.js";
+import { removePairingRecord, type PairingRecord } from "../identity/pairingRecord.js";
 import { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
@@ -354,6 +354,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // A stop asked for while the connector started (such as the tray's, before an update) holds too.
     if (stopSignal.aborted) hub.stop("shutdown");
     const reason = await hub.stopped();
+    if (reason === "authentication_refused" || reason === "revoked") removePairingRecord(input.serverDirectory);
     stopPublishingStatus();
     stopWatchingFacts();
     stopWatchingPrograms();

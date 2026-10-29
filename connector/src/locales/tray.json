@@ -1,0 +1,28 @@
+{
+  "de": {
+    "cancel": "Abbrechen",
+    "confirmAccount": "Diesen PC als {account} mit {server} verbinden?",
+    "confirmBrowser": "Diesen PC mit {server} verbinden? Geben Sie ihn im Browser frei.",
+    "connect": "Verbinden",
+    "download": "Herunterladen",
+    "downloadAgent": "{agent}{size} herunterladen?",
+    "pairAgain": "Erneut verbinden",
+    "pairTitle": "Diesen PC mit DMW verbinden",
+    "revoked": "Der Zugriff für diesen PC wurde widerrufen",
+    "serverForgotPc": "Der Server kennt diesen PC nicht mehr",
+    "skipDownload": "Download überspringen"
+  },
+  "en": {
+    "cancel": "Cancel",
+    "confirmAccount": "Connect this PC to {server} as {account}?",
+    "confirmBrowser": "Connect this PC to {server}? Approve it in your browser.",
+    "connect": "Connect",
+    "download": "Download",
+    "downloadAgent": "Download {agent}{size}?",
+    "pairAgain": "Pair again",
+    "pairTitle": "Connect this PC to DMW",
+    "revoked": "Access for this PC was revoked",
+    "serverForgotPc": "The server no longer knows this PC",
+    "skipDownload": "Skip download"
+  }
+}

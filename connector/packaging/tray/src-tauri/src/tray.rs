@@ -9,6 +9,7 @@ use tauri_plugin_notification::NotificationExt as _;
 use tauri_plugin_opener::OpenerExt as _;
 
 use crate::connector::{self, Connector};
+use crate::status::Action;
 use crate::tray_state::{TrayIcon, TrayState};
 use crate::update_state::UpdateState;
 use tauri::Manager;
@@ -65,10 +66,17 @@ fn menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
     };
     items.push(Box::new(item(app, "approvals", &approvals, matches!(state, TrayState::Running(_)))?));
     items.push(Box::new(PredefinedMenuItem::separator(app)?));
-    items.push(Box::new(item(app, "open-dmw", "Open DMW", status.and_then(|status| status.server.as_ref()).is_some())?));
+    let pair_again = status.is_some_and(|status| status.summary.action == Some(Action::PairAgain));
+    if pair_again {
+        items.push(Box::new(item(app, "pair-again", crate::texts::text("pairAgain"), true)?));
+    } else {
+        items.push(Box::new(item(app, "open-dmw", "Open DMW", status.and_then(|status| status.server.as_ref()).is_some())?));
+    }
     let paused = *state == TrayState::Paused;
     let stopped = matches!(state, TrayState::Stopped { .. });
-    items.push(Box::new(item(app, "pause", if paused || stopped { "Start the connector" } else { "Pause" }, !matches!(state, TrayState::Pairing { .. }))?));
+    if !pair_again {
+        items.push(Box::new(item(app, "pause", if paused || stopped { "Start the connector" } else { "Pause" }, !matches!(state, TrayState::Pairing { .. }))?));
+    }
     let autostart = app.autolaunch().is_enabled().unwrap_or(false);
     items.push(Box::new(CheckMenuItem::with_id(app, "autostart", "Start at sign-in", true, autostart, None::<&str>)?));
     items.push(Box::new(item(app, "logs", "Show logs", status.is_some())?));
@@ -138,6 +146,11 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
         "approvals" => connector::open_page(app, "approvals"),
         "agents-page" => connector::open_page(app, "agents"),
         "agents-check" => connector::check_agents(app),
+        "pair-again" => {
+            if let Some(server) = status.and_then(|status| status.server) {
+                connector::pair(app, server, None);
+            }
+        }
         "open-dmw" => {
             if let Some(server) = status.and_then(|status| status.server) {
                 let _ = app.opener().open_url(server, None::<&str>);

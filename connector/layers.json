@@ -21,7 +21,7 @@
     ["tools"],
     ["identity", "journal", "mcp", "workspaces", "packaged"],
     ["config", "protocol", "secrets"],
-    ["childProcess", "jsonSchema", "logging", "stateMachine", "storage", "timing"]
+    ["childProcess", "jsonSchema", "locales", "logging", "stateMachine", "storage", "timing"]
   ],
   "siblings": "independent",
   "sourceRoot": "src"

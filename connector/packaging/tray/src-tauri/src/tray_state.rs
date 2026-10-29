@@ -47,7 +47,7 @@ impl TrayState {
             (TrayState::Pairing { server }, TrayEvent::Exited { .. }) => TrayState::Pairing { server: server.clone() },
             (_, TrayEvent::Spawned) => TrayState::Starting,
             (_, TrayEvent::SpawnFailed(reason)) => TrayState::Stopped {
-                summary: Summary { level: Level::Error, label: "The connector could not start".into(), detail: Some(reason) },
+                summary: Summary { level: Level::Error, label: "The connector could not start".into(), detail: Some(reason), action: None },
                 last: None,
             },
             (_, TrayEvent::Reported(status)) => TrayState::Running(status),
@@ -61,9 +61,10 @@ impl TrayState {
                     return TrayState::Stopped { summary: status.summary.clone(), last };
                 }
                 let summary = match code {
-                    Some(0) => Summary { level: Level::Starting, label: "Stopped".into(), detail: None },
+                    Some(0) => Summary { level: Level::Starting, label: "Stopped".into(), detail: None, action: None },
                     _ => Summary {
                         level: Level::Error,
+                        action: None,
                         label: "The connector stopped unexpectedly".into(),
                         detail: Some(last_error.unwrap_or_else(|| format!("Exit code {}.", code.map_or("none".into(), |code| code.to_string())))),
                     },
@@ -124,7 +125,7 @@ mod tests {
 
     fn status(level: Level, label: &str) -> ConnectorStatus {
         ConnectorStatus {
-            summary: Summary { level, label: label.into(), detail: None },
+            summary: Summary { level, label: label.into(), detail: None, action: None },
             server: Some("https://dmw.example.invalid".into()),
             turns_running: 0,
             approvals_waiting: 0,

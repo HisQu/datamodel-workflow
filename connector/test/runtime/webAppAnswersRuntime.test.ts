@@ -7,11 +7,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
+import { readPairingRecord, writePairingRecord } from "../../src/identity/pairingRecord.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { PendingToolApproval, ToolTurnStart } from "../../src/protocol/messages.js";
 import { runConnector } from "../../src/runtime/connectorRuntime.js";
 import { FakeHubServer } from "../fakes/fakeHubServer.js";
-import { builtInAgentsOffToml, eventually, temporaryDirectory } from "../support/fixtures.js";
+import { builtInAgentsOffToml, eventually, protocolExamplesDirectory, temporaryDirectory } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
@@ -38,6 +39,7 @@ async function runningConnector() {
   const configuration = parseConfiguration(`[tool_consent.page]\nopen_browser = "never"\n\n${builtInAgentsOffToml}`, "walk.toml");
   const said: string[] = [];
   const stop = new AbortController();
+  writePairingRecord(serverDirectory, { server_origin: origin, connector_id: connectorId, public_key: identity.publicKeyBase64Url(), paired_at: "2026-10-29T13:00:00.000Z" });
   const stopped = runConnector(
     {
       configuration,
@@ -59,7 +61,7 @@ async function runningConnector() {
     await hub.stop();
   });
   await eventually(() => hub.messagesOfType("connector.hello.ack").length > 0 || hub.messagesOfType("connector.hello").length > 0, 20_000);
-  return { hub, said, serverDirectory };
+  return { hub, said, serverDirectory, stopped };
 }
 
 type Hub = Awaited<ReturnType<typeof runningConnector>>["hub"];
@@ -96,6 +98,19 @@ function post(url: string, body: unknown, headers: Record<string, string> = {}):
 }
 
 describe("a waiting tool version answered in the web app, through the running connector (connector.md TA-6)", () => {
+  // Spec: papercuts 1/3: a refused or revoked credential stops retries and drops the dead pairing.
+  it.each(["authentication_refused", "revoked"] as const)("forgets the pairing after %s and never reconnects", async (reason) => {
+    const { hub, serverDirectory, stopped } = await runningConnector();
+    if (reason === "revoked") hub.send("connector.revoked", {});
+    else {
+      const refused = JSON.parse(fs.readFileSync(path.join(protocolExamplesDirectory, "connection.rejected.json"), "utf8")) as { payload: object };
+      hub.send("connection.rejected", refused.payload);
+    }
+    await expect(stopped).resolves.toBe(reason);
+    expect(readPairingRecord(serverDirectory)).toBeNull();
+    expect(hub.connections).toBe(1);
+  });
+
   it("records the owner's approval and runs the step, records a decline, and lets an answer on the PC's page win", async () => {
     const { hub, said } = await runningConnector();
 

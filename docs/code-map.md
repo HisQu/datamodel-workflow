@@ -157,6 +157,7 @@ Owner: Connector.
 - **`identity/`** This PC's device key pair in the OS keychain, and the local pairing record.
 - **`journal/`** The durable record of accepted turns and undelivered results, used to resume after a crash or a reconnect.
 - **`jsonSchema/`** The one JSON Schema validator (Ajv), shared by configuration and protocol checks.
+- **`locales/`** The connector's language selection and shared English and German tray texts. TypeScript imports the JSON; the Rust tray embeds the same file. Each surface picks the PC's language.
 - **`logging/`** The local structured log, with secrets and paths redacted.
 - **`mcp/`** The MCP client for DMW's tools (API-key routes), and the stdio bridge for agents without HTTP MCP.
 - **`packaged/`** The connector as one executable (F47, plan CI-4.1, CI-4.2): how it starts itself again for an adapter, a Node tool or the MCP bridge, and the files it carries inside (tool SDKs, the keyring add-on, the adapters, the versions file and the reviewed first-party wheels). In development the same calls use the source tree. What it doesn't carry, it downloads when needed, each archive checked against its pin before it is unpacked (`pinnedDownloads.ts`, plan CI-5): the bundled agent programs and uv.
@@ -263,7 +264,7 @@ The connector's top-level folders under src/, highest layer first. A folder impo
 | 4 | `tools/` |
 | 3 | `identity/`, `journal/`, `mcp/`, `workspaces/`, `packaged/` |
 | 2 | `config/`, `protocol/`, `secrets/` |
-| 1 | `childProcess/`, `jsonSchema/`, `logging/`, `stateMachine/`, `storage/`, `timing/` |
+| 1 | `childProcess/`, `jsonSchema/`, `locales/`, `logging/`, `stateMachine/`, `storage/`, `timing/` |
 
 Baseline: 2 imports against the order, each with its reason. It only shrinks.
 

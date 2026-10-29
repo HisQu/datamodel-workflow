@@ -85,7 +85,7 @@ export async function pairCommand(
   });
   switch (outcome.kind) {
     case "paired":
-      context.logger.log("info", "paired", { connector_id: outcome.record.connector_id });
+      context.logger.log("info", "paired", { server: origin, connector_id: outcome.record.connector_id });
       printLine(`Paired. Connector ID ${outcome.record.connector_id}.`);
       // The connector records its own server (F57): nothing to add by hand.
       if (new ConfigurationWriter(context.paths.configurationFile).addServer(origin) === "changed") {
