@@ -4,30 +4,22 @@ import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
-import type { LibraryTab } from "../workflows/library/libraryTabs";
 import { useAuthoringOptions, type AuthoringOptions } from "./draft/authoringOptions";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface AuthoringPageProps {
-  /** The library tab the breadcrumb leads back to. */
-  tab: LibraryTab;
   title: string;
   intro: string;
   /** The form, once the project's items and the step catalogue are read. */
   children: (projectId: string, options: AuthoringOptions) => ReactNode;
 }
 
-/** The frame of every authoring form: breadcrumb, title, what the item is, then the form. */
-export default function AuthoringPage({ tab, title, intro, children }: AuthoringPageProps) {
+/** The frame of every authoring form, a detour that the one Back leaves (F87, W-11): title, what the item is, then the form. */
+export default function AuthoringPage({ title, intro, children }: AuthoringPageProps) {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   return (
     <div className="mx-auto max-w-7xl space-y-4 py-4">
-      <nav className="text-xs" aria-label={t("authoring.breadcrumb")}>
-        <Link to={appPaths.workflows(tab)} className="app-link underline">{t("authoring.library.title")}</Link>
-        {" › "}
-        <Link to={appPaths.workflows(tab)} className="app-link underline">{t(`authoring.library.tabs.${tab}`)}</Link>
-      </nav>
       <header className="space-y-1">
         <h2 className="app-title text-xl font-bold">{title}</h2>
         <p className="app-text-muted max-w-3xl text-sm">{intro}</p>
