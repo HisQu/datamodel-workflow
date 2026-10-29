@@ -346,7 +346,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
 
 
 def visible_ids(checkout: Path, docker: str, gate_run: GateRun, phases: PhaseLog) -> None:
-    """P-I's check as a phase of its own, after the server tests' stack is gone: it starts a
+    """P-I's check as a phase of its own, before the server tests' stack starts: it starts a
     MongoDB of its own. That stack carries the run's labels, and whatever of it is left on any
     exit, an interrupt that ends its launcher at once included, goes like the run's others."""
     labels = f"{RUN_LABEL}={gate_run.run_id} {STARTED_LABEL}={gate_run.started}"
