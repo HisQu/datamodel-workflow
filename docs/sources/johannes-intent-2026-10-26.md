@@ -1671,3 +1671,10 @@ On the open decisions the orchestrator listed (F122's pairing ticket, the connec
 builds, the one-command install's provisional choices, F126 withdrawing a waiting review on a switch, F123's work areas):
 
 > accept all the recommendations yes
+
+To the orchestrator, 29 Oct, about 14:05 to 14:25, during the live demo:
+
+> connector seems not connecting, i disconnected the one at home at khaleesi so i can use the one here, because the tool approval didn't work for me because it opened at home on khaleesi while i am at kraris gptler :/
+> can you do a fix for the connector connecting here now live i am in the demo and then still fix the underlying problem
+
+> the people can still not use their connector and the connector here on my PC is also still not working ?
