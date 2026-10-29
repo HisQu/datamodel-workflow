@@ -137,6 +137,7 @@ api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$cod
 wait "$installer" || { cat "$work/install.log"; fail "the install script failed"; }
 cat "$work/install.log"
 grep -q '^The connector runs now' "$work/install.log" || fail "the service didn't start"
+if grep -q 'Start it with' "$work/install.log"; then fail "pair told ada to start the connector the script starts"; fi
 as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-connector.service isn't active"
 as_ada test -L /home/ada/.local/bin/dmw-connector || fail "no dmw-connector in ada's .local/bin"
 as_ada grep -q 'added by the DMW Connector' /home/ada/.profile || fail "ada's .local/bin isn't added to PATH"

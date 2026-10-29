@@ -19,13 +19,14 @@ import { printLine } from "../terminal.js";
  * the setup's answers (the tray asks them): written once the PC is paired, so a chosen
  * bundled program downloads when the connector runs. With `--if-not-paired`, a PC that holds
  * a pairing and its key for that server already stays as it is: the install script runs
- * again to upgrade (docs/connector-release.md RE-7).
+ * again to upgrade (docs/connector-release.md RE-7). With `--no-run-hint`, it doesn't say how
+ * to start the connector: its caller starts it, as the install script's service does.
  */
 export async function pairCommand(
   serverUrl: string | undefined,
-  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined; programs?: readonly string[] | undefined; ifNotPaired?: boolean | undefined },
+  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined; programs?: readonly string[] | undefined; ifNotPaired?: boolean | undefined; noRunHint?: boolean | undefined },
 ): Promise<number> {
-  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--if-not-paired]");
+  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--if-not-paired] [--no-run-hint]");
   const context = createCommandContext(flags);
   const origin = parseServerOrigin(serverUrl);
   // The keychain is read before a code is shown: a PC without one can't keep the key (Q-48),
@@ -77,7 +78,7 @@ export async function pairCommand(
         if (!(error instanceof ConfigurationError)) throw error;
         printLine(`The agent programs were not saved: ${error.message}. Choose them on this PC's page.`);
       }
-      printLine(`Start it with: dmw-connector run --server ${origin}`);
+      if (flags.noRunHint !== true) printLine(`Start it with: dmw-connector run --server ${origin}`);
       return 0;
     case "denied":
       printLine("The pairing was denied in the browser.");

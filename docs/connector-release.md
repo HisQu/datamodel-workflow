@@ -155,8 +155,8 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
   4. writes the service that starts the connector at sign-in: a systemd user unit
      (`dmw-connector.service`; not restarted after exit 1 or 2, revoked or not paired) or a
      launchd LaunchAgent (`de.hisqu.dmw.connector.agent`, log in `~/Library/Logs/DMW/`);
-  5. runs `dmw-connector pair <origin> --if-not-paired`: the browser opens where there is one,
-     otherwise it shows the code to enter on the Connectors page;
+  5. runs `dmw-connector pair <origin> --if-not-paired --no-run-hint`: the browser opens where
+     there is one, otherwise it shows the code to enter on the Connectors page;
   6. runs `dmw-connector agents setup`, the setup's look-up and questions for Claude Code and
      Codex (CN-3, F117), in the terminal;
   7. starts the service and checks that it keeps running.

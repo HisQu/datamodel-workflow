@@ -189,7 +189,7 @@ install_connector() {
     register_service
     say ""
     say "Connecting this PC to $server_origin"
-    if ! connector pair "$server_origin" --if-not-paired; then
+    if ! connector pair "$server_origin" --if-not-paired --no-run-hint; then
         say ""
         say "This PC isn't connected yet. Run the same command again to connect it."
         exit 1

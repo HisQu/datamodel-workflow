@@ -111,7 +111,8 @@ Q-6: "i just need the barebones functionality really"):
 - **Before the code (29 Oct):** `pair` reads the keychain before it asks the server for a
   code, so a PC without one (Q-48) stops before anyone approves it. `--if-not-paired` keeps a
   pairing the PC holds with its key and exits 0: the install script runs `pair` every time,
-  and a second run upgrades without pairing again.
+  and a second run upgrades without pairing again. `--no-run-hint` leaves out "Start it with":
+  the script starts the connector's service itself, as the tray starts its connector.
 - **Opening the browser (2026-10-26):** `pair` opens the verification page in the default
   browser only if it is on the server being paired. It only prints the link with
   `--no-browser`, or with `[tool_consent.page] open_browser = "never"`, the setting that
