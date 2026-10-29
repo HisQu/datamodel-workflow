@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
-import { readStartAutomaticHost } from "../../../../api/threads/threadHostingApi";
+import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import RunPreparation from "./RunPreparation";
@@ -51,6 +51,11 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
+// "Connect this PC", as a marker: its own rule of when to show is the connectors feature's.
+vi.mock("../../../connectors/setup/ConnectorSetupButton", async () => {
+  const { createElement: element } = await import("react");
+  return { default: () => element("a", { "data-testid": "connect-this-pc" }, "Connect this PC") };
+});
 /** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step and answers whether the start needs one. */
 const agentStep = vi.hoisted(() => ({ runsWith: false }));
 vi.mock("../../../../api/threads/routeOptions", async (original) => ({
@@ -184,15 +189,28 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
 it("holds Start until the start's PCs are read when a step runs with an LLM", async () => {
   agentStep.runsWith = true;
   // Automatic hosting's choice for this start, the first LLM the form shows (Sol round 3 R1).
-  let answer: (host: null) => void = () => undefined;
+  let answer: (host: AutomaticHost) => void = () => undefined;
   vi.mocked(readStartAutomaticHost).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   // The server finds the start ready: only the LLM choice can hold it.
   vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
   await choose("Fictional annotation");
 
   expect(startButton().disabled).toBe(true);
-  await act(async () => { answer(null); await settle(); });
+  await act(async () => { answer({ connectorId: "pc-a", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, settings: null }); await settle(); });
   expect(startButton().disabled).toBe(false);
+});
+
+// Spec: TR-B5-01 with F101: a start that needs an LLM, with none chosen and no PC to choose one on, doesn't offer Start; it names what is missing and the next action beside it.
+it("offers no Start without an LLM where one is needed, and names connecting a PC beside it", async () => {
+  agentStep.runsWith = true;
+  vi.mocked(readStartAutomaticHost).mockResolvedValue(null);
+  vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
+  await choose("Fictional annotation");
+  await act(async () => { await settle(); });
+
+  expect(startButton().disabled).toBe(true);
+  expect(container.textContent).toContain("threads.prepare.run.missingLlm");
+  expect(container.querySelector('[data-testid="connect-this-pc"]')).not.toBeNull();
 });
 
 // Spec: the orchestrator's finding on start-route-choice: tool and person steps run without an LLM, so their start asks for none.
