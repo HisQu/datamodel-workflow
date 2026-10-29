@@ -1,11 +1,14 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
+import { onSignOut } from "../../../session/signOutCleanups";
 import { readStoredString, writeStoredString } from "../../../shared/storage/storedString";
 
 /**
  * Which paired PC this browser is on (F78, F86; W-06 design B, signed off 29 Oct): the browser
  * the connector opened for pairing marks itself (`on_this_pc=1` on the pairing page), and the
- * person can say it themselves. The mark lives in this browser only, per account; the server
- * learns nothing, and the mark never authorises anything: every action still names its PC.
+ * person can say it themselves. The mark lives in this browser only, keyed to the signed-in
+ * account, so a shared browser never shows one person's PC as another's, and it goes when that
+ * account signs out here. The server learns nothing, and the mark never authorises anything:
+ * every action still names its PC.
  */
 
 /** A paired PC's ID, or `none` once the person said this browser is on none of them (IDs are UUIDs, never "none"). */
@@ -47,3 +50,5 @@ export function readThisPcMark(userId: string): ThisPcMark {
 export function writeThisPcMark(userId: string, mark: ThisPcMark): void {
   writeStoredString(storageKeyOf(userId), mark);
 }
+
+onSignOut((userId) => { writeThisPcMark(userId, null); });

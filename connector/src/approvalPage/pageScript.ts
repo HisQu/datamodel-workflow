@@ -137,8 +137,12 @@ function waitingSlip(request) {
   );
 }
 
-/** A library's other tools at once: a second choice, folded away, after the single request (TR-B1b-03). */
-function librarySlip(offer) {
+/**
+ * A library's other tools at once: a second choice, folded away, after the single request
+ * (TR-B1b-03). Approving them answers a waiting request too, so the notice keeps its way back.
+ */
+function librarySlip(offer, waiting) {
+  const answered = waiting.find((request) => offer.tools.some((tool) => tool.tool_ref === request.tool_ref));
   const tools = offer.tools.map((tool) => el("details", {},
     el("summary", {}, el("strong", {}, tool.description || tool.tool_name), " ", el("span", { class: "state" }, tool.answer === null ? "waiting" : tool.answer === "approved" ? "already approved" : "declined; stays declined")),
     vouch(tool),
@@ -150,7 +154,7 @@ function librarySlip(offer) {
     el("p", {}, "Each is recorded on its own. Library version ", el("span", { class: "ref" }, offer.version), "."),
     tools,
     el("div", { class: "actions" },
-      el("button", { class: "later", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ".") }, "Approve all " + versions),
+      el("button", { class: "later", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ".", answered ? answered.back_url : null) }, "Approve all " + versions),
     ),
   );
 }
@@ -313,7 +317,7 @@ function render(view) {
     waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here.") : null,
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
-    view.libraries.length > 0 ? view.libraries.map(librarySlip) : null,
+    view.libraries.length > 0 ? view.libraries.map((offer) => librarySlip(offer, view.waiting)) : null,
     agentsSection(view),
     keysSection(view),
     toolRuntimesSection(view),
