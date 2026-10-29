@@ -28,7 +28,7 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0020](0020-llm-api-access-through-gta.md) | LLM API calls go through GTA, run by the connector as a pinned sidecar; DMW's TypeScript API clients are removed | accepted | 2026-10-20 |
 | [0021](0021-the-process-library-is-a-governed-data-model.md) | The process library is a governed data model: one vocabulary, a derived process graph, reviewed shapes, library pins with role bindings, and a lifecycle | accepted | 2026-10-20 |
 | [0022](0022-hosted-workspaces-and-a-source-control-port.md) | Sources and workspaces live on DMW's own Git host, behind a source-control port DMW owns | accepted | 2026-10-21 |
-| [0023](0023-server-side-api-key-routes.md) | The server may call providers through administrator-held API keys, for users an administrator approved, within budgets | proposed | 2026-10-21 |
+| [0023](0023-server-side-api-key-routes.md) | The server calls providers only with administrator-held API keys, for the groups administrators approve and projects name, within each key's budget | Accepted | 2026-10-28 |
 | [0024](0024-identity-for-companion-apps.md) | Companion apps such as ResearchSpace sign users in through an OpenID Connect provider backed by DMW accounts | accepted | 2026-10-21 |
 | [0025](0025-write-back-from-companion-apps.md) | Edits in companion apps enter DMW as attributable proposals against a published revision, reviewed in DMW | accepted | 2026-10-21 |
 | [0026](0026-reviews-and-server-actions-as-process-steps.md) | Every action that changes the data model is a process step (revision 2) | Accepted | 2026-10-26 |
@@ -43,5 +43,5 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0035](0035-external-connections-and-a-github-app.md) | External connections behind a provider port, GitHub App first; the server's one vault in the kernel | Proposed | 2026-10-27 |
 | [0036](0036-connector-tray-and-installer-in-rust-with-tauri.md) | The connector's tray and installer are a thin Rust app on Tauri 2 | Accepted | 2026-10-27 |
 | [0037](0037-the-dmw-library-is-part-of-dmw.md) | The DMW library is part of DMW: it installs itself, every project pins it, updates are reviewed | Accepted | 2026-10-27 |
-| [0038](0038-items-are-kinds-of-items.md) | An item can be a more specific kind of another item: `rdfs:subClassOf` between items | Proposed | 2026-10-28 |
-| [0039](0039-work-tabs-a-router-per-tab-one-docking-component.md) | Work tabs: a router per tab, one pinned docking component behind the workspace owner | Proposed | 2026-10-28 |
+| [0038](0038-items-are-kinds-of-items.md) | An item can be a more specific kind of another item: `rdfs:subClassOf` between items | Accepted | 2026-10-28 |
+| [0039](0039-work-tabs-a-router-per-tab-one-docking-component.md) | Work tabs: a router per tab, one pinned docking component behind the workspace owner | Accepted | 2026-10-28 |

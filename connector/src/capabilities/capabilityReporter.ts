@@ -4,7 +4,7 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
+import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -19,7 +19,7 @@ import { sessionConfigFacts } from "./facts/acpFacts.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
 import { observedWindowFact } from "./facts/observedWindows.js";
 import { isValidCapabilityFact, reportFactLimit } from "../protocol/validation.js";
-import { assembleReportFacts, type AssembledFacts, type CatalogueBudget, type OverflowingOverride, type RoutedOverride } from "./reportFacts.js";
+import { assembleReportFacts, withBudget, type AssembledFacts, type CatalogueBudget, type RoutedOverride } from "./reportFacts.js";
 import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
 import { hostOverrideExpansions } from "./facts/hostOverrides.js";
@@ -183,7 +183,7 @@ export class CapabilityReporter implements AgentObservations {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
       if (state !== undefined) state.observedStatus = null;
-      this.observeSession(id, refreshed.configOptions);
+      this.observeFreshSession(id, refreshed.configOptions);
     } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
     else this.observeStatus(id, "failed", refreshed.detail);
   }
@@ -207,29 +207,48 @@ export class CapabilityReporter implements AgentObservations {
     if (this.apiRoutes.summary() !== before) this.notifyChange();
   }
 
+  /**
+   * What any open session shows: the models it offers, the permission modes and the
+   * model-keyed facts. Its current model is that session's own, perhaps a resumed one's, so it
+   * says nothing about the model a new session starts with (BA16-05).
+   */
   observeSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
     const state = this.agents.get(agentId);
+    if (state !== undefined && this.recordSession(agentId, state, configOptions, false)) this.notifyChange();
+  }
+
+  /**
+   * The fresh probe's session (`refreshAgentModels`): besides what any session shows, the model
+   * a new session starts with and that model's efforts. The only writer of those (BA16-05).
+   */
+  private observeFreshSession(agentId: string, configOptions: readonly SessionConfigOption[]): void {
+    const state = this.agents.get(agentId);
     if (state === undefined) return;
-    const models = offeredModelsOf(configOptions);
     const defaultModelId = currentModelIdOf(configOptions);
     const reasoningEfforts = offeredReasoningEffortsOf(configOptions);
-    const sessionFacts = factsOf("agent", agentId, sessionConfigFacts(configOptions), "reported");
+    const changedDefault = state.defaultModelId !== defaultModelId || JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts);
+    state.defaultModelId = defaultModelId;
+    state.reasoningEfforts = reasoningEfforts;
+    if (this.recordSession(agentId, state, configOptions, true) || changedDefault) this.notifyChange();
+  }
+
+  /** Records what a session shows, the default route's claims only from a `fresh` one; whether the report changed. */
+  private recordSession(agentId: string, state: AgentState, configOptions: readonly SessionConfigOption[], fresh: boolean): boolean {
+    const models = offeredModelsOf(configOptions);
+    const found = sessionConfigFacts(configOptions).filter((fact) => fresh || fact.modelId !== null);
+    const sessionFacts = factsOf("agent", agentId, found, "reported");
     const changed =
       JSON.stringify(state.models) !== JSON.stringify(models) ||
-      state.defaultModelId !== defaultModelId ||
-      JSON.stringify(state.reasoningEfforts) !== JSON.stringify(reasoningEfforts) ||
       JSON.stringify(state.sessionFacts.map((fact) => [fact.subject, fact.key, fact.value])) !==
         JSON.stringify(sessionFacts.map((fact) => [fact.subject, fact.key, fact.value]));
     if (models.length > 0) {
       state.models = models;
       state.modelsObservedAt = protocolTimestamp();
     }
-    state.defaultModelId = defaultModelId;
-    state.reasoningEfforts = reasoningEfforts;
     const permissionModes = offeredPermissionModesOf(configOptions);
     if (permissionModes.length > 0) state.permissionModes = permissionModes;
     state.sessionFacts = mergeFacts(state.sessionFacts, sessionFacts);
-    if (changed) this.notifyChange();
+    return changed;
   }
 
   observeStatus(agentId: string, status: Exclude<AgentReport["status"], "ready">, detail: string): void {
@@ -460,35 +479,4 @@ export class CapabilityReporter implements AgentObservations {
   private notifyChange(): void {
     for (const listener of this.changeListeners) listener();
   }
-}
-
-/**
- * What the report's shared limit did to a route. Its optional facts left out are counted
- * in `omitted_facts`, a diagnostic that never blocks (R4-2). If its own host overrides did
- * not all fit, a known negative would turn unknown, so the route is reported failed, as a
- * configuration problem that names each override entry, its key and model pattern and what
- * it expanded to (R3-4, R4-3).
- */
-function withBudget<T extends AgentReport | ApiRouteReport>(route: T, assembled: AssembledFacts, key: string, reportMessageId: string, details: Record<string, string>): T {
-  const counted = { ...route, omitted_facts: assembled.omitted.get(key) ?? 0 };
-  const overflowing = assembled.overflowingOverrides.get(key);
-  if (overflowing === undefined || overflowing.length === 0) return counted;
-  const problem = reportedProblem({ code: "configuration_invalid", detail: overflowDetail(overflowing) }, reportMessageId, details);
-  return { ...counted, status: "failed", problem };
-}
-
-/** Names at most a few entries: owner-written keys and patterns, shortened, never a provider's rows. */
-function overflowDetail(overflowing: readonly OverflowingOverride[]): string {
-  const shown = overflowing.slice(0, 5).map(
-    (override) => `entry ${String(override.entry)} (key ${shortened(override.key)}, model "${shortened(override.model)}"): ${String(override.expanded)} facts, ${String(override.omitted)} left out`,
-  );
-  const more = overflowing.length > shown.length ? `; and ${String(overflowing.length - shown.length)} more entries` : "";
-  return `Its capability_overrides do not fit the report's limit of ${String(reportFactLimit)} facts, shared by every route of this PC: ${shown.join("; ")}${more}. Narrow these model patterns.`;
-}
-
-/** The owner's text without control characters, at most 60 of them. */
-function shortened(text: string): string {
-  let printable = "";
-  for (const character of text) if (character >= " ") printable += character;
-  return printable.length > 60 ? `${printable.slice(0, 59)}…` : printable;
 }

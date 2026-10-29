@@ -10,11 +10,11 @@ from fastapi import APIRouter
 from pydantic import Field, StringConstraints
 
 from dmw.accounts import (
-    MAXIMUM_STARRED_LLMS,
     AutoSettleAfter,
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
     StarredLlm,
+    StarredLlmChange,
     StarredRouteKind,
     UserPreferences,
     UserPreferencesChange,
@@ -87,6 +87,11 @@ class FavouriteWorkflowChangeBody(RequestBody):
     favourite: bool = Field(description="`true` stars it, `false` unstars it.")
 
 
+class StarredLlmChangeBody(RequestBody):
+    llm: StarredLlmBody
+    starred: bool = Field(description="`true` stars it, after the others; `false` unstars it.")
+
+
 class UserPreferencesChangeBody(RequestBody):
     """The settings to change; a setting left out stays as it is."""
 
@@ -98,10 +103,8 @@ class UserPreferencesChangeBody(RequestBody):
     favourite_workflow: FavouriteWorkflowChangeBody | None = Field(
         default=None, description="Star or unstar one Workflow; the others stay as they are."
     )
-    starred_llms: list[StarredLlmBody] | None = Field(
-        default=None,
-        max_length=MAXIMUM_STARRED_LLMS,
-        description="The whole list of starred LLMs, replacing the stored one.",
+    starred_llm: StarredLlmChangeBody | None = Field(
+        default=None, description="Star or unstar one LLM; the others stay as they are."
     )
 
 
@@ -130,8 +133,8 @@ async def change_preferences(
                 favourite=body.favourite_workflow.favourite,
             )
         ),
-        starred_llms=None
-        if body.starred_llms is None
-        else tuple(star.domain() for star in body.starred_llms),
+        starred_llm=None
+        if body.starred_llm is None
+        else StarredLlmChange(body.starred_llm.llm.domain(), body.starred_llm.starred),
     )
     return UserPreferencesBody.of(await accounts.preferences.change(principal, change))

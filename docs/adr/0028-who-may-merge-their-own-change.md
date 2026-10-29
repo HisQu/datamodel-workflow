@@ -102,7 +102,8 @@ An item's class is the highest that applies; an added or deleted item is never
 | `knowledge_data` | Accepting a proposed result into shared knowledge data (K-9a) | accept one's own extraction |
 
 Line counts play no part: a one-line change can remove a class. The class is computed per
-head and shown in the review.
+head and shown in the review. Amended 28 Oct (night) for display hints and translation
+entries ([below](#amendment-28-oct-night-display-hints-and-translation-entries-are-editorial)).
 
 ### ADR-0028-D3 · The project's self-merge policy
 
@@ -219,6 +220,27 @@ status ends with this ADR. Whose review a seeded item carries stays Q-138.
   reviews, knowledge-data).
 - Later, if wanted: per-assignment exceptions (G-c), and PG-8's curation rules as a
   reviewed item, which could also hold this table (S-b).
+
+## Amendment (28 Oct, night): display hints and translation entries are editorial
+
+- Status: Accepted by Johannes, 28 Oct (night): "3. yes thats correct"
+  ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
+  `:1328`). Proposed with PF-8 and PF-12 (`.local/design-proposals/2026-10-28-planned-features.md`).
+- D2's `editorial` row gains two cases:
+  - **Display hints.** A shapes change whose triple diff touches only display hints:
+    `sh:name`, `sh:description`, `sh:order`, `sh:group`, the declaration, labels and comments
+    of an `sh:PropertyGroup`, `dash:viewer` and `dash:editor`, besides D2's annotation triples.
+    SHACL processors ignore them ([SHACL §2.3.2](https://www.w3.org/TR/shacl/#nonValidation)),
+    and DMW runs no SHACL rules, so they never change what is checked.
+  - **Translation entries.** A translation catalogue change that only adds or edits entries
+    whose source digest matches the current source text (PF-8), as D2's own example "add a
+    German label".
+- Who may merge an editorial change stays the project's policy (D3).
+- Built: display hints in `change_class`
+  (`server/src/dmw/content/versions/item_changes.py`, `_is_display_triple`), so such a change
+  is also a patch version (ADR-0033 D3). Translation entries are classified when PF-8's
+  catalogue exists; no item holds them yet. DMW's own view terms (PF-12) join the list with
+  the views-as-data ADR.
 
 ## Decisions for Johannes
 

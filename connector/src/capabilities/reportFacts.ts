@@ -1,4 +1,6 @@
-import type { CapabilityFact } from "../protocol/messages.js";
+import type { AgentReport, ApiRouteReport, CapabilityFact } from "../protocol/messages.js";
+import { reportFactLimit } from "../protocol/validation.js";
+import { reportedProblem } from "./reportedProblem.js";
 import { factIdentity } from "./facts/capabilityFacts.js";
 
 /** What became of one agent's catalogue rows in a report: counts only, never a row. */
@@ -129,4 +131,35 @@ function preferred(candidate: CapabilityFact, held: CapabilityFact): boolean {
   const heldStated = (held.provenance ?? "stated") === "stated";
   if (candidateStated !== heldStated) return candidateStated;
   return candidate.observed_at > held.observed_at;
+}
+
+/**
+ * What the report's shared limit did to a route. Its optional facts left out are counted
+ * in `omitted_facts`, a diagnostic that never blocks (R4-2). If its own host overrides did
+ * not all fit, a known negative would turn unknown, so the route is reported failed, as a
+ * configuration problem that names each override entry, its key and model pattern and what
+ * it expanded to (R3-4, R4-3).
+ */
+export function withBudget<T extends AgentReport | ApiRouteReport>(route: T, assembled: AssembledFacts, key: string, reportMessageId: string, details: Record<string, string>): T {
+  const counted = { ...route, omitted_facts: assembled.omitted.get(key) ?? 0 };
+  const overflowing = assembled.overflowingOverrides.get(key);
+  if (overflowing === undefined || overflowing.length === 0) return counted;
+  const problem = reportedProblem({ code: "configuration_invalid", detail: overflowDetail(overflowing) }, reportMessageId, details);
+  return { ...counted, status: "failed", problem };
+}
+
+/** Names at most a few entries: owner-written keys and patterns, shortened, never a provider's rows. */
+function overflowDetail(overflowing: readonly OverflowingOverride[]): string {
+  const shown = overflowing.slice(0, 5).map(
+    (override) => `entry ${String(override.entry)} (key ${shortened(override.key)}, model "${shortened(override.model)}"): ${String(override.expanded)} facts, ${String(override.omitted)} left out`,
+  );
+  const more = overflowing.length > shown.length ? `; and ${String(overflowing.length - shown.length)} more entries` : "";
+  return `Its capability_overrides do not fit the report's limit of ${String(reportFactLimit)} facts, shared by every route of this PC: ${shown.join("; ")}${more}. Narrow these model patterns.`;
+}
+
+/** The owner's text without control characters, at most 60 of them. */
+function shortened(text: string): string {
+  let printable = "";
+  for (const character of text) if (character >= " ") printable += character;
+  return printable.length > 60 ? `${printable.slice(0, 59)}…` : printable;
 }

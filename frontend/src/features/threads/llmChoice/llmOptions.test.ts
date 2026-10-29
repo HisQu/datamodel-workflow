@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
-import { isStarred, llmOptionsOf, matchesSearch, offeredOn, toggledStar, withEffort, withoutEffort } from "./llmOptions";
+import { isStarred, llmOptionsOf, matchesSearch, offeredOn, withEffort, withoutEffort } from "./llmOptions";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 
 function pc(connectorId: string, label: string): ListedConnector {
@@ -71,11 +71,10 @@ describe("what the LLM picker offers (F106, Design C)", () => {
   // Spec: F106 question 4: a star follows the LLM on its route (agent or provider), not the PC.
   it("stars an LLM on its route, so the same agent's LLM is starred on every PC", () => {
     const [onA, onB] = [pc("pc-a", "Anna's PC"), pc("pc-b", "Office PC")].map((connector) => llmOptionsOf([{ connector, listing: listing() }]).find((option) => option.route.model_id === "fictional-large"));
-    const stars = toggledStar([], onA?.star ?? { routeKind: "agent", route: "", modelId: "" });
+    const stars = onA?.star === null || onA === undefined ? [] : [onA.star];
 
     expect(onA?.star).toEqual({ routeKind: "agent", route: "codex", modelId: "fictional-large" });
     expect(isStarred(stars, onB?.star ?? null)).toBe(true);
-    expect(toggledStar(stars, { routeKind: "agent", route: "codex", modelId: "fictional-large" })).toEqual([]);
     const api = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing() }]).find((option) => option.route.kind === "api_key");
     expect(api?.star).toEqual({ routeKind: "api_key", route: "api.example.invalid", modelId: "fictional-api" });
   });
