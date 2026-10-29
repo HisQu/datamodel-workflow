@@ -613,9 +613,8 @@
     "titleMatch": "Titel"
   },
   "start": {
-    "coreReadOnly": "Der DMW-Kern ist vorerst nur lesbar, deshalb lässt sich hier nichts starten. Arbeit beginnt in einem Projekt.",
-    "notPermitted": "Für einen neuen Thread braucht Ihre Rolle in diesem Projekt das Recht, Änderungen vorzuschlagen. Eine Projektadministration kann Ihre Rolle ändern.",
-    "toProjects": "Ein Projekt wählen"
+    "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>.",
+    "notPermitted": "Für einen neuen Thread braucht Ihre Rolle in diesem Projekt das Recht, Änderungen vorzuschlagen. Eine Projektadministration kann Ihre Rolle ändern."
   },
   "status": {
     "approval": {

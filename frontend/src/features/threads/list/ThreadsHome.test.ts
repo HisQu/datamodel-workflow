@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -9,7 +9,13 @@ import ThreadsHome from "./ThreadsHome";
 
 const { chosen } = vi.hoisted(() => ({ chosen: { core: false } }));
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", async () => {
+  const { createElement: element } = await import("react");
+  return {
+    useTranslation: () => ({ t: (key: string) => key }),
+    Trans: ({ i18nKey, components }: { i18nKey: string; components?: Record<string, ReactNode> }) => element("span", null, i18nKey, ...Object.values(components ?? {})),
+  };
+});
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({
     selectedProjectId: "project",
