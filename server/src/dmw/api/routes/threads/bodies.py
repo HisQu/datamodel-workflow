@@ -320,6 +320,9 @@ class ThreadBody(_Body):
     attached_connector: str | None
     connector_online: bool
     workflow: str | None
+    earlier_workflows: list[str] = Field(default_factory=list)
+    """The Workflows the Thread followed before it switched (F126), in the order it left them:
+    what names the steps of its earlier entries."""
     workflow_active: bool
     workflow_completed: bool
     workflow_progress: dict[str, StepProgressState]
@@ -363,6 +366,7 @@ class ThreadBody(_Body):
             attached_connector=view.attached_connector,
             connector_online=overview.connector_online,
             workflow=view.workflow,
+            earlier_workflows=list(view.left_workflows),
             workflow_active=view.workflow_active,
             workflow_completed=view.workflow_completed,
             workflow_progress={key: p.state for key, p in view.step_progress.items()},

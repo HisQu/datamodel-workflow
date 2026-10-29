@@ -15442,6 +15442,8 @@ export interface components {
             bindings: components["schemas"]["ThreadBindings"];
             /** Connector Online */
             connector_online: boolean;
+            /** Earlier Workflows */
+            earlier_workflows?: string[];
             /** First Own Number */
             first_own_number: number;
             /** Host */

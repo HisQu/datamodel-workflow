@@ -172,6 +172,8 @@ def test_switching_back_starts_the_first_workflow_afresh_with_everything_made_ke
     assert view.step_progress["annotate"].state is StepProgressState.DUE
     assert view.step_progress["review"].state is StepProgressState.NOT_DUE
     assert dict(view.carried) == {}
+    # The Workflows left name the steps of the earlier entries, each once.
+    assert view.left_workflows == (str(WORKFLOW), str(SWITCHED_TO))
 
 
 def test_a_switch_withdraws_the_waiting_human_request_and_a_late_answer_settles_nothing() -> None:

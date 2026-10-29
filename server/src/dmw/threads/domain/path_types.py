@@ -193,6 +193,9 @@ class PathView:
     carried: Mapping[str, EarlierOutput] = field(default_factory=lambda: MappingProxyType({}))
     """The outputs a switch to the Workflow followed now carried into its step inputs, by
     destination (`<flat step key>.<input>`, F126)."""
+    left_workflows: tuple[str, ...] = ()
+    """The Workflow versions the Thread switched away from, each once, in the order it left
+    them (F126)."""
     superseded_requests: frozenset[int] = frozenset()
     kept_input_changes: tuple[KeptInputChange, ...] = ()
     """Notes on kept steps the path's latest fork recorded, for the steps that have not run

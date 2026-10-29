@@ -45,6 +45,8 @@ class PathOutputs:
     """What the Workflows the Thread followed before made, oldest first."""
     carried: dict[str, EarlierOutput] = field(default_factory=dict)
     """Destination → the output the latest switch carried into it."""
+    left: list[str] = field(default_factory=list)
+    """The Workflows switched away from, each once, in the order they were left."""
 
     def requested(self, request: str | int, step: str | None) -> None:
         """A turn (by ID) or a human step (by request entry) runs the step version `step`."""
@@ -121,6 +123,8 @@ class PathOutputs:
         """The Thread left the Workflow `left` (none on a free Thread) for another: what its
         steps made moves aside, and the outputs named are carried into the new one."""
         if left is not None:
+            if left not in self.left:
+                self.left.append(left)
             moved = step_outputs_of(self.latest, left)
             self.earlier.extend(moved)
             for made in moved:

@@ -461,6 +461,7 @@ class _Fold:
             blocked_candidates=frozenset(self.blocked),
             earlier_outputs=tuple(self.made.earlier),
             carried=MappingProxyType(dict(self.made.carried)),
+            left_workflows=tuple(self.made.left),
             superseded_requests=frozenset(self.superseded),
             kept_input_changes=tuple(
                 change for changes in self.kept_notes.values() for change in changes
