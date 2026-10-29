@@ -122,7 +122,7 @@ TARGETS: Final = {
     # ram_gb 4 to 5, the fleet owner's sizing of the same checks for its proofs on four hosts.
     "linux": Target(
         kind="dmw.gate",
-        where="a Linux test host, database-free checks only",
+        where="a Linux test host, static checks and the scoped packaged install",
         cores=4,
         ram_gb=5,
         est_min=6,
@@ -171,6 +171,11 @@ def job(
         argv.append("--gta-from-fleet-input")
     argv += ["--workers", str(workers or target.cores)]
     step = ["sh", "-c", LINUX_STEP, "gate", *argv] if target.linux else ["python", *argv]
+    requirements: dict[str, object] = {
+        **target.requires,
+        "cores": target.cores,
+        "ram_gb": target.ram_gb,
+    }
     spec: dict[str, object] = {
         "id": f"dmw-gate-{target_name}-{commit[:8]}-{secrets.token_hex(2)}",
         "group": GROUP,
@@ -179,9 +184,22 @@ def job(
         "priority_reason": PRIORITY_REASON,
         "est_min": target.est_min,
         "steps": [step],
-        "requires": {**target.requires, "cores": target.cores, "ram_gb": target.ram_gb},
+        "requires": requirements,
         "inputs": inputs,
     }
+    if (
+        "--packaged-install" in gate_options
+        and gate_options[gate_options.index("--packaged-install") + 1] == "run"
+        and not target.focused
+    ):
+        # Serialized after the other checks. Initial bounded ask; replace from the proof's
+        # elapsed time and cgroup peaks before accepting this stage.
+        spec["requires"] = {
+            **requirements,
+            "has": ["docker"],
+            "ram_gb": max(target.ram_gb, 8),
+        }
+        spec["est_min"] = target.est_min + 10
     if target.prefer:
         spec["prefer"] = list(target.prefer)
     if owner := os.environ.get("FLEET_OWNER"):

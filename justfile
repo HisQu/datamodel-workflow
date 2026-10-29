@@ -435,9 +435,9 @@ check-tray:
 test-tray-update-signing:
     bash connector/packaging/tray/scripts/test-update-signing.sh
 
-# The Linux install script end to end in disposable containers (docs/connector-release.md RE-7): a fictional server built from this checkout offers `folder`'s Linux release (`just connector-release-unsigned` on Linux), and a fictional person installs, upgrades and removes the connector. Needs Docker; all it makes carries dmw.owner=connector-install-test and goes on exit.
-test-connector-install-linux folder:
-    bash connector/packaging/unix/test-install-linux.sh {{quote(folder)}}
+# The Linux packaged connector end to end (RE-7): build HEAD's release in a limited container (or use `folder`), install and pair on a clean PC, run a real library Python tool through its own runtime, upgrade and remove it. Needs Docker; owned resources go on exit; time and cgroup memory peaks are printed.
+test-connector-install-linux folder="":
+    bash connector/packaging/unix/test-install-linux.sh {{ if folder == "" { "" } else { quote(folder) } }}
 
 # Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
 package-connector:

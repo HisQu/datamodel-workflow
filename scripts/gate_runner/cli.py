@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import mongo_search
 import pinned_versions
 
-from . import fleet, gta_input
+from . import fleet, gta_input, packaged_install
 from .common import (
     CHECK_RECIPE,
     EXCHANGE_TEST,
@@ -120,12 +120,15 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument("--exchange-if-built", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--static-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--gta-from-fleet-input", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--packaged-install", choices=("run", "skip"), help=argparse.SUPPRESS)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     arguments = parser().parse_args(argv)
+    if arguments.packaged_install is None:
+        arguments.packaged_install = "run" if packaged_install.needed() else "skip"
     with fleet.logged_to_job_results() if arguments.fleet_job else contextlib.nullcontext():
         try:
             on_fleet = not (arguments.local or arguments.fleet_job)
@@ -182,7 +185,7 @@ def fleet_gate(arguments: argparse.Namespace) -> int | None:
 
 def forwarded(arguments: argparse.Namespace) -> list[str]:
     """The options the fleet job's gate repeats (the job sets --workers itself)."""
-    argv = []
+    argv = ["--packaged-install", arguments.packaged_install]
     if arguments.only_mongo:
         argv.append("--only-mongo")
     if arguments.clean:
@@ -218,7 +221,11 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
     if arguments.static_only:
         steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
         verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
-        phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
+        scope = Scope.STATIC_ONLY
+        if arguments.packaged_install == "run":
+            scope = Scope.STATIC_AND_PACKAGED
+            verdict = "static checks and Linux packaged install; the full server suite did not run"
+        phases = PhaseLog(gate_run.run_id, commit, scope)
         return run_in_snapshot(
             arguments, snapshot, results, phases, steps, verdict, run_static_checks, node=True
         )
@@ -371,6 +378,17 @@ def run_in_snapshot(  # noqa: PLR0913
     print("Gate plan:")
     plan_steps = [f"snapshot of HEAD {phases.commit} in {where} (installed packages kept)"]
     plan_steps += steps
+    if not arguments.tests:
+        plan_steps.append(
+            f"{packaged_install.RECIPE}: "
+            + (
+                "build, install, pair and run a library Python tool"
+                if arguments.packaged_install == "run"
+                else "SKIP (no connector, packaging, pins or library-tool changes)"
+            )
+        )
+    else:
+        plan_steps.append(f"SKIP {packaged_install.RECIPE}: --tests runs only named server tests")
     plan_steps.append(f"phase timings, container samples and the JUnit report into {results}")
     for number, step in enumerate(plan_steps, start=1):
         print(f"  {number}. {step}")
@@ -386,6 +404,8 @@ def run_in_snapshot(  # noqa: PLR0913
             with phases.phase("node-packages") as phase:
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)
+        if not arguments.tests:
+            packaged_install.check(snapshot, phases, selected=arguments.packaged_install == "run")
         failure = None
     except GateError as error:
         failure = str(error)

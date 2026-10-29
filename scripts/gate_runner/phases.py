@@ -39,6 +39,8 @@ class Scope(StrEnum):
     """Only the named server test paths (`--tests`)."""
     STATIC_ONLY = "static-only"
     """Only the database-free checks (`--static-only`)."""
+    STATIC_AND_PACKAGED = "static-and-packaged"
+    """Static checks and the scoped Linux install check, including its fictional server."""
 
 
 class PhaseStatus(StrEnum):
