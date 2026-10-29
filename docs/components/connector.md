@@ -513,7 +513,7 @@ live, and the app said the agent was working (X-2, the workflow walks of 29 Oct)
   `maximum_agent_processes`.
 - **Installed connectors 0.1.2 to 0.1.4** never evict and never send `evicted`. A turn they
   refuse as busy waits in the server's queue and is offered again every few seconds; the Thread
-  says it waits for a free agent slot on that PC, and it starts by itself once one is free, for
+  says it waits for a free slot on that PC, and it starts by itself once one is free, for
   example when another Thread is saved or closed.
 
 ## States and lifecycle

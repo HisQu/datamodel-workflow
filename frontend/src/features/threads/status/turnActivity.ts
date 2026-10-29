@@ -13,11 +13,12 @@ export function formatElapsed(milliseconds: number): string {
  * How the open turn is worded: by its state, and while it runs by who runs it, as the server
  * states it (`executor`). No agent works on a tool step (F67), one waiting for its tool's
  * approval on the host's PC waits (TR-B1-01), and so does one the host's PC has no free slot
- * for yet (X-2); those two keys take the PC's name as `pc`.
+ * for yet (X-2); those two keys take the PC's name as `pc`. A busy connector doesn't say which
+ * of its limits is full, so the slot is named no further (Sol r3 S2).
  */
 export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "awaitingApproval" | "waitingForSlotSince">): string {
   if (turn.awaitingApproval) return "threads.turnActivity.awaitingApproval";
-  if (turn.waitingForSlotSince !== null) return turn.executor === "tool" ? "threads.turnActivity.waitingForToolSlot" : "threads.turnActivity.waitingForAgentSlot";
+  if (turn.waitingForSlotSince !== null) return "threads.turnActivity.waitingForSlot";
   const state = turn.state ?? "queued";
   return state === "running" && turn.executor === "tool" ? "threads.turnActivity.toolRunning" : `threads.turnStates.${state}`;
 }

@@ -63,7 +63,7 @@ live (X-2, the workflow walks of 29 Oct).
   and none is free, the least recently used idle session closes and is reported
   `agent_session.closed`, reason `evicted`, under the new protocol feature
   `agent_session_eviction/1`. A busy session never gives way; with every slot busy, the turn
-  waits in the server's queue, shown as waiting for a free agent slot on that PC. Detail:
+  waits in the server's queue, shown as waiting for a free slot on that PC. Detail:
   [connector.md CN-14](../components/connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct),
   [threads.md T-5](../components/threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth).
 - **Options weighed.** (1) Server-side eviction with the existing `agent_session.close`: works

@@ -52,16 +52,16 @@ it("leaves the answer to the host when another participant sees the activity", (
   expect(markup).not.toContain(">Decline<");
 });
 
-// Spec: X-2. A turn the host's PC has no free agent slot for waits, says where, and can be cancelled.
-it("says a turn waiting for a free agent slot waits on the host's PC, never that the agent works", () => {
+// Spec: X-2. A turn the host's PC has no free slot for waits, says where, and can be cancelled.
+it("says a turn waiting for a free slot waits on the host's PC, never that the agent works", () => {
   context.runApprovals = new Map();
   context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, awaitingApproval: false, waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
-  expect(markup).toContain("Waiting for a free agent slot on Desk PC");
+  expect(markup).toContain("Waiting for a free slot on Desk PC");
   expect(markup).not.toContain("Agent working");
   expect(markup).not.toContain("animate-spin");
   expect(markup).toContain(">Cancel<");
 
   context.viewerIsHost = false;
-  expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for a free agent slot on the host&#x27;s PC");
+  expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for a free slot on the host&#x27;s PC");
 });

@@ -18,9 +18,9 @@ describe("turnActivityKey", () => {
 
   it("says a turn the host's PC has no free slot for waits for one, never that the agent works (X-2)", () => {
     const since = "2026-10-29T14:34:51Z";
-    expect(turnActivityKey({ executor: "agent", state: "queued", awaitingApproval: false, waitingForSlotSince: since })).toBe("threads.turnActivity.waitingForAgentSlot");
-    expect(turnActivityKey({ executor: "agent", state: "dispatched", awaitingApproval: false, waitingForSlotSince: since })).toBe("threads.turnActivity.waitingForAgentSlot");
-    expect(turnActivityKey({ executor: "tool", state: "queued", awaitingApproval: false, waitingForSlotSince: since })).toBe("threads.turnActivity.waitingForToolSlot");
+    expect(turnActivityKey({ executor: "agent", state: "queued", awaitingApproval: false, waitingForSlotSince: since })).toBe("threads.turnActivity.waitingForSlot");
+    expect(turnActivityKey({ executor: "agent", state: "dispatched", awaitingApproval: false, waitingForSlotSince: since })).toBe("threads.turnActivity.waitingForSlot");
+    expect(turnActivityKey({ executor: "tool", state: "queued", awaitingApproval: false, waitingForSlotSince: since })).toBe("threads.turnActivity.waitingForSlot");
   });
 });
 

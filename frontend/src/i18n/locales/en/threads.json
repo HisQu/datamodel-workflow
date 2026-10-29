@@ -13,7 +13,7 @@
     "label": "Message",
     "outlook": {
       "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
-      "joinsAfterSlot": "The turn waits for a free agent slot on the host's PC and starts by itself. Your message waits and is handed over with the turn after it.",
+      "joinsAfterSlot": "The turn waits for a free slot on the host's PC and starts by itself. Your message waits and is handed over with the turn after it.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
       "runsWhenYouHost": "Runs on your own agent once you take over this Thread.",
       "waitsForHost": "The agent answers once the host's connector is online."
@@ -630,7 +630,7 @@
       "label": "Saved"
     },
     "waiting": {
-      "explanation": "Its turn waits for a free agent slot on the host's PC and starts by itself once one is free.",
+      "explanation": "Its turn waits for a free slot on the host's PC and starts by itself once one is free.",
       "label": "Waiting"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
@@ -889,8 +889,7 @@
   "turnActivity": {
     "awaitingApproval": "Waiting for its tool's approval",
     "toolRunning": "Tool running",
-    "waitingForAgentSlot": "Waiting for a free agent slot on {{pc}}",
-    "waitingForToolSlot": "Waiting for a free slot on {{pc}}",
+    "waitingForSlot": "Waiting for a free slot on {{pc}}",
     "workDone": "{{done}} of {{total}}"
   },
   "turnStates": {
