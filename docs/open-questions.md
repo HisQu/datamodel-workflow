@@ -496,7 +496,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   searched, found and referenced by other models or agents through skills, or by
   mentions. There is no separate memory item.
 - **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: [components/memory.md](components/memory.md), revised for accepted ADR-0031. Sharing memories in a library (F83) was proposed and withdrawn on 28 October: memories keep this design ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
-- **Revised 2026-10-29** (J-01 (a), [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1420`): "Yes a": memories are personal only; what the whole project should know becomes a reviewed project item, a skill or an artifact. The requirement text follows with the CP-06 package.
+- **Revised 2026-10-29** (J-01 (a), [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1420`): "Yes a": memories are personal only; what the whole project should know becomes a reviewed project item, a skill or an artifact. The requirement text is FR-THREAD-10's proposed row ([requirements §6.5](requirements.md#65-threads-thread)).
 
 ### Q-21 · What one review covers
 
@@ -639,6 +639,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
   [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-26-hand-off-and-the-host-role-same-day-verbatim)):**
   both possible, so option (c).
 - **Status:** answered.
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): the host role is also passed
+  or asked for on a saved Thread, which then continues in place ([FR-THREAD-4 and
+  6](requirements.md#65-threads-thread)). The answer above is kept as history.
 
 ### Q-27 · Measurable quality targets and sign-off
 
@@ -655,7 +658,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
 - **Status:** partly answered 2026-10-20: at most 50 users, 10 working at once for now; corpora up to a million entries (RG: about 160,000 regests in about 80,000 petitioner entries). The MVP is signed off by Johannes and Patrick together on 2026-10-21. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
-- **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). Its remainders went to their own owners: v2's acceptance scenarios to Q-141, public resolution of IRIs (the FAIR details) to Q-34, and the provenance ontology's version to A-5, which points to the RG seed's pin; NFR-2's FAIR details stay open in its row. **Closed.**
+- **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). Its remainders went to their own owners: v2's acceptance scenarios to Q-141, public resolution of IRIs (the FAIR details) to Q-34, and the provenance ontology's version to A-5, which points to the RG seed's pin; NFR-2's FAIR details to Q-142. **Closed.**
 
 ### Q-28 · How much of the existing frontend may change in the MVP
 
@@ -816,6 +819,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) changes nothing in A. A reader could then ask the host's agent for a change set they could not propose themselves; it still needs review, and each turn records whose messages it covered. Participants' messages, with their display names, go to the host's provider; the web app should say so in every shared Thread.
 - **Proposal:** (a) for M4. While a Thread is saved only the host writes (threads T-8, from the Q-19 answer). A per-Thread "invited participants only" setting later, if teams need it.
 - **Status:** decided 2026-10-20: as built (writing needs comment rights; starting, forking and hosting need propose rights; the agent acts with the host's rights). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): whose connector and subscription run
+  each turn is now [FR-THREAD-4](requirements.md#65-threads-thread) as accepted, its shared routes included, built in [threads.md T-6](components/threads.md#t-6--whose-messages-the-agent-answers). Who may
+  write, start, fork and host stays as above; the account of whose agent runs a turn is history.
 
 ### Q-43 · Where accepted annotations live
 
@@ -988,6 +994,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (b): one rule in one place, and the dialog can grey out models with the missing capabilities named.
 - **As built:** (b), carrying (a)'s answer too: `GET /threads/{t}/route-options?connector_id=` lists each reported route with the manifest's capabilities and, per turn of the default route, what it lacks or may lack. The dialog marks such models and does not put them live. Unknown counts as missing until Q-45 is decided.
 - **Status:** resolved by implementation
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): how an unknown capability is treated
+  is now [FR-CONN-6](requirements.md#66-model-access-and-connector-conn) as amended; [CAP-3](components/capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server) owns the matching rule. The
+  account above is kept as history.
 
 ### Q-64 · The agent mention in the browser
 
@@ -1379,6 +1388,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (b) follows C-3 (each user makes their own requests) and Johannes's expectation. The Slack integrations of Anthropic and OpenAI also have each user connect their own account. (b) means a participant without a running connector gets no answer; the turn waits and says so. It touches Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
 - **Proposal:** (b). Nothing is built until Johannes confirms.
 - **Status:** decided 2026-10-20: (b) ([statement](sources/johannes-intent-2026-10-20.md#answers-on-shared-threads-and-vocabulary-hosting-same-day-verbatim)). Not built yet; it changes Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
+- **Built, and accepted 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): option (b) is [FR-THREAD-4](requirements.md#65-threads-thread),
+  built in [threads.md T-6](components/threads.md#t-6--whose-messages-the-agent-answers). "Not built yet" above is history.
 
 ### Q-102 · Gemini over ACP on a personal Google login
 
@@ -1651,4 +1662,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** the consolidation's W-42 ("live acceptance at one commit") runs one scripted round per
   wave; NFR-1's live rounds already script connect a PC, start a Workflow on an entry, review and
   accept.
+- **Status:** open
+
+### Q-142 · The FAIR details of NFR-2
+
+- **Context:** NFR-2 asks that the whole process follow FAIR: every version, Workflow, Thread
+  and dataset has a persistent identifier, metadata and a licence, and is retrievable. Its
+  details sat in Q-27, which closed on 2026-10-29 with the quality targets only (J-03); the
+  FAIR details were not part of them. Public resolution of IRIs is Q-34's own question.
+- **Open:** which metadata each kind carries, under which licence by default, and how a
+  version stays retrievable once its project is archived.
 - **Status:** open
