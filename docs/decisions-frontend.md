@@ -2898,6 +2898,45 @@ through the marks themselves. I explained it in the chat on 29 Oct.
 - Reconcile F51 (Edit opens a Thread) with "native ability".
 - Connections that only snap where the types fit, from the vocabulary (V22's grounding).
 
+## F114 and F115 · The deployed server: the profile picture, and RG missing (29 Oct)
+
+**Collected, not passed on.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#administrator-the-profile-picture-and-the-missing-rg-project-f114-f115-29-oct)
+
+### F114 · Setting a profile picture fails on the server, for any picture
+
+**His finding.** Choosing a JPEG gives "Diese Datei ist kein Bild, das Ihr Browser öffnen kann."
+**Evidence (the cause, from the code; not reproduced on the server).**
+- The crop editor shows the picture through a `blob:` URL (`URL.createObjectURL`,
+  `frontend/src/features/profile/avatar/AvatarCropEditor.tsx:129-139`). Any failure to decode shows that message
+  (`:44-47`).
+- The deployed web server's Content Security Policy allows images only from `'self'` and `data:`, not `blob:`
+  (`frontend/nginx.conf:36`). So the browser refuses to load every chosen picture, not only his.
+- The dev server (Vite) sends no such policy, which is why local demos worked. A deploy-only defect: the end-to-end
+  checks ran against the dev server, not the nginx build.
+- The fix belongs in one place: the policy, or the editor reading the file as a `data:` URL. That's the orchestrator's
+  call.
+- His file wasn't opened (it's personal).
+
+### F115 · The server has only the DMW project; RG was never loaded
+
+**His question.** "i thought i was administrator?" He expected RG to come with the deployment: "Deployed should be
+the full version with just the RG project and the DMW project" (`sources/johannes-intent-2026-10-26.md:1406`).
+**Evidence.**
+- **He is an administrator.**
+  - The core project DMW is shown only to administrators (F62).
+  - Administrators see every project (`server/src/dmw/accounts/services/projects.py:151-155`).
+  - So with only DMW listed, RG doesn't exist on the server.
+  - Even administrators may only read the core (F107).
+- **Loading a project is a separate step from deploying.** The runbook's D-7 runs `seed-rg-full` from a PC with the
+  development checkout, against the server's API, signed in as the administrator (it asks for the password;
+  `docs/deploy.md:167-186`). The provenance mapping is then copied to the server and the server restarted. Neither
+  happened. The deploy reached D-6 and stopped, or D-7 was left to him without saying so.
+- The seeding code hasn't changed since the deploy merge `ef8089f8` (`git diff --stat` over `server/seed`,
+  `server/src/dmw/seeding`, `tools/rg`, `justfile`: empty). That assumes the server runs that merge, which the
+  companion didn't check.
+- **Gap in the deploy's acceptance:** nobody signed in as a user and looked at what the projects page holds (P-I, P-J).
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

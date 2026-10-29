@@ -1593,6 +1593,16 @@ His screenshot: the Workflow graph's expanded "Was jedes Zeichen bedeutet" (name
 >
 > also when i click edit workflow i want to have the native abiity to edit it by adding nodes, connecting them with arrows if their output and input types maatch, selecting those nodes from steps, using the given vocabulary for the DMW this should be easily implemented already
 
+## Administrator, the profile picture and the missing RG project (F114, F115, 29 Oct)
+
+His screenshots: the Projects page lists only "DMW · Geschützte Basis · gewählt"; the Profile page's picture field shows "Diese Datei ist kein Bild, das Ihr Browser öffnen kann." after he chose a JPEG.
+
+> Ah ok i thought i was administrator?
+>
+> Just checked profile and when trying to set my picture i got an error 8mensa_johannes.jpg or so, the latest one in downloads)
+>
+> Ok help me set up the RG project from the seed, i thought that woudl have been deployed with the deployment?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
