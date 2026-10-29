@@ -19,7 +19,7 @@ from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from dmw.seeding.document_versions import RecordedDocument
+from dmw.seeding.document_versions import RecordedDocument, with_loaded_documents
 from dmw.seeding.process_seed import SeedItem, SeedLayer
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
@@ -27,6 +27,7 @@ from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTranspor
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
+RG_SEED = SEED_DIRECTORY.parent / "rg"
 RECORDED = f"{ItemId.generate()}@{'a' * 40}"
 """The document's version in the corpus the seed was made on."""
 
@@ -115,3 +116,21 @@ def test_a_seeded_annotation_set_names_the_loaded_document_of_its_key(
     else:
         assert listed["items"] == []
         assert RECORDED in named
+
+
+def test_every_annotation_set_the_rg_seed_ships_has_a_recorded_document() -> None:
+    """Each shipped set names a document the seed records by key: in its saved runs, or in its
+    document records when no run records that version."""
+    seed = read_process_seed(RG_SEED, without_saved_runs=True)
+    loaded = {d.version: f"{d.version.split('@')[0]}@{'f' * 40}" for d in seed.recorded_documents}
+
+    mapped = with_loaded_documents(seed, loaded)
+
+    sets = [
+        (item, after)
+        for layer, mapped_layer in zip(seed.layers, mapped.layers, strict=True)
+        for item, after in zip(layer.items, mapped_layer.items, strict=True)
+        if b"dmw-annotation-set/1" in item.content
+    ]
+    assert len(sets) == 4
+    assert all(item.content != after.content for item, after in sets)

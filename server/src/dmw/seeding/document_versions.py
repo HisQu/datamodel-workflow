@@ -3,8 +3,9 @@
 A seed's files name the document versions of the corpus they were made on; a load imports
 that corpus anew, and its documents get new versions. A seed's saved runs record every
 document they name with its key, its version there and its text's digest
-(`dmw-thread-recording/1`), so the load finds each one's loaded version by key: one listing
-query per key, never a scan of the corpus. A document whose loaded text differs, or that the
+(`dmw-thread-recording/1`); a seed's document records (`dmw-seed-document-records/1`) add those
+its items name that no run records. The load finds each one's loaded version by key: one
+listing query per key, never a scan of the corpus. A document whose loaded text differs, or that the
 corpus lacks, keeps no loaded version: offsets into its recorded text would point elsewhere.
 
 Saved runs import their recordings with these versions (saved_run_seeding.py); the seed's
@@ -16,7 +17,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, Literal
+
+from pydantic import BaseModel, ConfigDict
 
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.public.project import read_item_file
@@ -30,6 +33,8 @@ if TYPE_CHECKING:
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.process_seed import ProcessSeed, SeedItem
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
+
+DOCUMENT_RECORDS_FORMAT: Final = "dmw-seed-document-records/1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +75,31 @@ def recorded_documents(run_files: Iterable[bytes]) -> tuple[RecordedDocument, ..
     return tuple(found)
 
 
+class _Record(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    key: str
+    version: str
+    text_sha256: str
+
+
+class _DocumentRecords(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    format: Literal["dmw-seed-document-records/1"]
+    description: str
+    """Where the records come from."""
+    documents: tuple[_Record, ...]
+
+
+def read_document_records(content: bytes, *, shown_as: str) -> tuple[RecordedDocument, ...]:
+    """A seed's records of documents its items name that no saved run records."""
+    try:
+        records = _DocumentRecords.model_validate_json(content)
+    except ValueError as error:  # a ValidationError is a ValueError
+        message = f"{shown_as} is not a {DOCUMENT_RECORDS_FORMAT} file: {error}"
+        raise SeedingFailedError(message) from error
+    return tuple(RecordedDocument(r.key, r.version, r.text_sha256) for r in records.documents)
+
+
 def documents_of(thread: Mapping[str, object]) -> tuple[RecordedDocument, ...]:
     """The documents a recorded Thread names (`dmw-thread-recording/1`)."""
     recorded = thread.get("documents")
@@ -85,24 +115,34 @@ def load_documents(
     api: DmwApiClient, corpus_version: str, recorded: Iterable[RecordedDocument]
 ) -> LoadedDocuments:
     """The loaded version of each recorded document whose text is unchanged; the reasons of
-    the others."""
+    the others. Each key is looked up and opened once."""
     corpus_id, commit = corpus_version.split("@")
     versions: dict[RecordedDocument, str] = {}
     reasons: dict[RecordedDocument, str] = {}
+    loaded_by_key: dict[str, tuple[str, str] | None] = {}
     for document in recorded:
-        own = _version_of_key(api, corpus_id, commit, document.key)
-        if own is None:
+        if document.key not in loaded_by_key:
+            loaded_by_key[document.key] = _loaded(api, corpus_id, commit, document.key)
+        loaded = loaded_by_key[document.key]
+        if loaded is None:
             reasons[document] = f"{document.key}: missing from the imported corpus"
-            continue
-        opened = api.json("GET", f"/content/documents/{own}")
-        if not isinstance(opened, dict) or not isinstance(opened.get("text"), str):
-            message = f"The server returned no text for corpus document {document.key}."
-            raise SeedingFailedError(message)
-        if sha256_digest(str(opened["text"]).encode()) == document.text_sha256:
-            versions[document] = own
+        elif loaded[1] == document.text_sha256:
+            versions[document] = loaded[0]
         else:
             reasons[document] = f"{document.key}: recorded text differs from the imported corpus"
     return LoadedDocuments(corpus_id=corpus_id, versions=versions, reasons=reasons)
+
+
+def _loaded(api: DmwApiClient, corpus_id: str, commit: str, key: str) -> tuple[str, str] | None:
+    """The corpus version's document with exactly this key, and its text's digest."""
+    own = _version_of_key(api, corpus_id, commit, key)
+    if own is None:
+        return None
+    opened = api.json("GET", f"/content/documents/{own}")
+    if not isinstance(opened, dict) or not isinstance(opened.get("text"), str):
+        message = f"The server returned no text for corpus document {key}."
+        raise SeedingFailedError(message)
+    return own, sha256_digest(str(opened["text"]).encode())
 
 
 def _version_of_key(api: DmwApiClient, corpus_id: str, commit: str, key: str) -> str | None:

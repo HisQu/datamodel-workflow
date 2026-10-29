@@ -1,5 +1,6 @@
 {
   "corpus_source": "corpus/source.json",
+  "document_records": "document-records.json",
   "format": "dmw-seed/2",
   "history": "rg-derived/history",
   "hosted_sources": [

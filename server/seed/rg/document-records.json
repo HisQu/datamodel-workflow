@@ -1,0 +1,16 @@
+{
+  "description": "The document versions two of the RG campaign's annotation sets name (annotations-of-10700441 and annotations-of-10905046, made on the campaign's first corpus build) that no saved run records: the runs record these keys only at the later build. Key: the document key the server named each set after (Annotations of <key>). Digest: the later build's recording of the same key; the text did not change between the two builds (all 7 keys recorded at both have equal digests). A load maps a set only where the loaded text has this digest (document_versions.py, TR-B4-04).",
+  "documents": [
+    {
+      "key": "10700441",
+      "text_sha256": "sha256:26f71a8a405888fc8e2fdf2bf1af8f6c02a5c920af34cff46f387fb2150cdfbb",
+      "version": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d"
+    },
+    {
+      "key": "10905046",
+      "text_sha256": "sha256:f297dd60ff377e87c1ef7ce9126c298df704bc41319770b5ffb3fb974d38f735",
+      "version": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd"
+    }
+  ],
+  "format": "dmw-seed-document-records/1"
+}
