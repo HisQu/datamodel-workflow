@@ -22,7 +22,7 @@ import SourceView from "../../../ui/content/source/SourceView";
 import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../../sources/document/documentNames";
-import { useTermName } from "../../ontology/terms/termNames";
+import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 
 /**
@@ -171,9 +171,11 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
 
 /** Term names come from the model the Thread runs against; the output's JSON retains IRIs. */
 function RankedTermName({ iri }: { iri: string }) {
+  const { i18n } = useTranslation();
   const { overview } = useThreadContext();
   const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;
-  return <>{useTermName(iri, commit)}</>;
+  const cards = useProjectTermCards(overview.projectId, commit);
+  return <>{termName(iri, cards, i18n.resolvedLanguage ?? "en")}</>;
 }
 
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */

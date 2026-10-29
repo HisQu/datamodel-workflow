@@ -6,7 +6,7 @@ import i18n from "../../../i18n";
 import { ToolValueBody } from "./ToolTurnEntries";
 
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ overview: { bindings: { content_version: "project@model" } } }) }));
-vi.mock("../../ontology/terms/termNames", () => ({ useTermName: () => "Fictional benefice" }));
+vi.mock("../../ontology/terms/termNames", () => ({ useProjectTermCards: () => null, termName: () => "Fictional benefice" }));
 beforeEach(async () => { await i18n.changeLanguage("en"); });
 
 // Spec: PK-8 label half: term results use labels, with exact IRIs retained only behind the output's Details.
