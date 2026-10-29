@@ -9,17 +9,19 @@ T-7; F126; ADR-0040, built provisionally, awaiting acceptance).
 - **Switch** (`switch`, the host): one `workflow_event: started` entry that names the
   Workflow left and its furthest settled step, the outputs carried into the new one's
   inputs, the values given, and the waiting human request it withdraws (RF-03). Nothing
-  runs by itself (T-7). Refused while a turn is open (`thread_busy`), and in a batch item's
-  Thread, which follows its batch's Workflow (D3; a follow-up).
+  runs by itself (T-7). Refused while a turn is open (`thread_busy`), in a batch item's
+  Thread, which follows its batch's Workflow (D3; a follow-up), and while the first step of
+  the Workflow switched to lacks a required input (ADR-0040 D5); a later step's are asked
+  when it is due (W-7 B).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import DisabledCode, ValueSource
+from dmw.content.public.process import DESTINATION_SEPARATOR, DisabledCode, ValueSource
 from dmw.content.public.services import MadeOutput, PrepareIntent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -39,6 +41,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.public.process import StepPlan
     from dmw.content.public.services import Preparation
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
@@ -179,6 +182,7 @@ class WorkflowSwitches:
                 "The output chosen for an input does not fit it.",
                 details={"field": f"carried.{unfit.input}", "rule": "output_does_not_fit"},
             )
+        _require_first_step_inputs(prepared.steps)
         waiting = view.open_human_step
         appended = await self._context.log.append(
             loaded.thread,
@@ -258,6 +262,38 @@ class WorkflowSwitches:
 
     async def _refusal(self, thread_id: ThreadId) -> SwitchRefusal | None:
         return SwitchRefusal.BATCH_ITEM if await self._runs_in_batch(thread_id) else None
+
+
+def _require_first_step_inputs(plans: tuple[StepPlan, ...]) -> None:
+    """The first step of the Workflow switched to has every required input it takes: carried,
+    given, or filled by the Thread (ADR-0040 D5); a later step's are asked when it is due
+    (W-7 B). `invalid_value` naming the first one missing, as a start's value problems do."""
+    first = plans[0] if plans else None
+    missing = (
+        ()
+        if first is None
+        else tuple(reason for reason in first.reasons if reason.code in _MISSING)
+    )
+    if first is None or not missing:
+        return
+    fields = [
+        f"input_values.{first.key}{DESTINATION_SEPARATOR}{reason.input}" for reason in missing
+    ]
+    raise DmwError(
+        ErrorCode.INVALID_VALUE,
+        "The Workflow's first step still needs a value: give it here, or carry an output in.",
+        details={
+            "field": fields[0],
+            "rule": missing[0].code.value,
+            "problems": [
+                {"field": field, "rule": reason.code.value}
+                for field, reason in zip(fields, missing, strict=True)
+            ],
+        },
+    )
+
+
+_MISSING: Final = frozenset({DisabledCode.MISSING_INPUT, DisabledCode.MISSING_CONTEXT})
 
 
 def _index_of(made: tuple[EarlierOutput, ...], destination: str, choice: OutputChoice) -> int:

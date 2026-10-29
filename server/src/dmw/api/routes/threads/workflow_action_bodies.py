@@ -48,7 +48,6 @@ class WorkflowActionBody(BaseModel):
     name or destination, as a start's."""
     carried: dict[str, OutputChoiceBody] | None = Field(
         default=None,
-        max_length=60,
         description="With `started`: the output made so far chosen for an input of the "
         "Workflow, by destination; an input it can fill that is not named takes the newest "
         "output that fits (F126).",
@@ -66,7 +65,7 @@ class WorkflowSwitchBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     workflow: VersionRefText | None = None
-    carried: dict[str, OutputChoiceBody] = Field(default_factory=dict, max_length=60)
+    carried: dict[str, OutputChoiceBody] = Field(default_factory=dict)
     input_values: dict[str, JsonValue] = Field(default_factory=dict, max_length=60)
 
     def carried_choices(self) -> dict[str, OutputChoice]:

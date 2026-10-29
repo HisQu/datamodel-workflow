@@ -74,10 +74,9 @@ class WorkflowEventPayload(ThreadsModel):
     Workflow was only ever attached to a free Thread."""
     after_step: StepKey | None = Field(default=None, exclude_if=lambda value: value is None)
     """With `from_workflow`: the step of it that settled last, as the switch was made."""
-    carried: tuple[CarriedOutput, ...] = Field(
-        default=(), max_length=60, exclude_if=lambda value: not value
-    )
-    """With `started`: the outputs made so far that fill inputs of the Workflow started."""
+    carried: tuple[CarriedOutput, ...] = Field(default=(), exclude_if=lambda value: not value)
+    """With `started`: the outputs made so far that fill inputs of the Workflow started; at
+    most one for each of its step inputs, which the definition limits bound."""
     input_values: dict[str, JsonValue] = Field(
         default_factory=dict, max_length=60, exclude_if=lambda value: not value
     )

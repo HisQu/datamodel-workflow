@@ -815,9 +815,8 @@ export type Destination = string;
 export type Entry1 = number;
 export type Part2 = string;
 /**
- * With `started`: the outputs made so far that fill inputs of the Workflow started.
- *
- * @maxItems 60
+ * With `started`: the outputs made so far that fill inputs of the Workflow started; at
+ * most one for each of its step inputs, which the definition limits bound.
  */
 export type Carried = CarriedOutput[];
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";

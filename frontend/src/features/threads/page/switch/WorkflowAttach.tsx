@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import AppButton from "../../../../ui/buttons/AppButton";
-import { mayRunStep } from "../currentStep/stepRunPermission";
 import { useThreadContext } from "../threadPageContext";
 import { useSwitchOptions } from "./useWorkflowSwitch";
 import WorkflowSwitch from "./WorkflowSwitch";
@@ -20,10 +19,11 @@ interface WorkflowAttachProps {
  */
 export default function WorkflowAttach({ listing, lastEntryNumber }: WorkflowAttachProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite } = useThreadContext();
+  const { threadId, viewerIsHost, mayWrite } = useThreadContext();
   const [open, setOpen] = useState(false);
   const options = useSwitchOptions(threadId, open ? "open" : null);
-  if (!viewerIsHost || !mayRunStep(mayWrite, overview.state, null)) return null;
+  // The host's entry in the log, as in a saved Thread too; it runs nothing.
+  if (!viewerIsHost || !mayWrite) return null;
   if (!open) {
     return (
       <div className="flex justify-end">

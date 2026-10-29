@@ -156,7 +156,8 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           {current !== null || earlier.length === 0 ? null : (
             <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
           )}
-          {mayRun && !switching ? (
+          {/* A switch is the host's entry in the log, as in a saved Thread too; it runs nothing. */}
+          {viewerIsHost && mayWrite && !switching ? (
             <AppButton variant="ghost" size="xs" onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
           ) : null}
         </span>

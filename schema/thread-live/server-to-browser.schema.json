@@ -3625,9 +3625,8 @@
         },
         "carried": {
           "default": [],
-          "description": "With `started`: the outputs made so far that fill inputs of the Workflow started.",
+          "description": "With `started`: the outputs made so far that fill inputs of the Workflow started; at\nmost one for each of its step inputs, which the definition limits bound.",
           "items": {"$ref": "#/$defs/CarriedOutput"},
-          "maxItems": 60,
           "title": "Carried",
           "type": "array"
         },

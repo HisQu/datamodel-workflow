@@ -18883,7 +18883,7 @@ function validate126(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate126.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema174 = { "additionalProperties": false, "properties": { "after_step": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "default": null, "description": "With `from_workflow`: the step of it that settled last, as the switch was made.", "title": "After Step" }, "carried": { "default": [], "description": "With `started`: the outputs made so far that fill inputs of the Workflow started.", "items": { "$ref": "#/$defs/CarriedOutput" }, "maxItems": 60, "title": "Carried", "type": "array" }, "event": { "$ref": "#/$defs/WorkflowEventKind" }, "from_workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "With `started` on a Thread that followed a Workflow: that Workflow, which the Thread\nleaves for `workflow` (F126). Absent on a free Thread, and in older logs, where a\nWorkflow was only ever attached to a free Thread.", "title": "From Workflow" }, "input_values": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "description": "With `started`: the values given the Workflow's step inputs, by destination, as a\nstart's `input_values`; each step run of that Workflow takes its own.", "maxProperties": 60, "title": "Input Values", "type": "object" }, "kind": { "const": "workflow_event", "title": "Kind", "type": "string" }, "run_values": { "anyOf": [{ "$ref": "#/$defs/RunValues" }, { "type": "null" }], "default": null, "description": "With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);\nabsent without them, and in older logs." }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "With `started`: the waiting human step request the switch withdraws (RF-03).", "title": "Supersedes" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["kind", "event", "step_key", "workflow"], "title": "WorkflowEventPayload", "type": "object" };
+var schema174 = { "additionalProperties": false, "properties": { "after_step": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "default": null, "description": "With `from_workflow`: the step of it that settled last, as the switch was made.", "title": "After Step" }, "carried": { "default": [], "description": "With `started`: the outputs made so far that fill inputs of the Workflow started; at\nmost one for each of its step inputs, which the definition limits bound.", "items": { "$ref": "#/$defs/CarriedOutput" }, "title": "Carried", "type": "array" }, "event": { "$ref": "#/$defs/WorkflowEventKind" }, "from_workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "description": "With `started` on a Thread that followed a Workflow: that Workflow, which the Thread\nleaves for `workflow` (F126). Absent on a free Thread, and in older logs, where a\nWorkflow was only ever attached to a free Thread.", "title": "From Workflow" }, "input_values": { "additionalProperties": { "$ref": "#/$defs/JsonValue" }, "description": "With `started`: the values given the Workflow's step inputs, by destination, as a\nstart's `input_values`; each step run of that Workflow takes its own.", "maxProperties": 60, "title": "Input Values", "type": "object" }, "kind": { "const": "workflow_event", "title": "Kind", "type": "string" }, "run_values": { "anyOf": [{ "$ref": "#/$defs/RunValues" }, { "type": "null" }], "default": null, "description": "With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);\nabsent without them, and in older logs." }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "With `started`: the waiting human step request the switch withdraws (RF-03).", "title": "Supersedes" }, "workflow": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Workflow" } }, "required": ["kind", "event", "step_key", "workflow"], "title": "WorkflowEventPayload", "type": "object" };
 var schema176 = { "enum": ["started", "skipped", "left", "resumed", "completed", "run_to"], "title": "WorkflowEventKind", "type": "string" };
 function validate130(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -19059,107 +19059,102 @@ function validate129(data, { instancePath = "", parentData, parentDataProperty, 
               const _errs8 = errors;
               if (errors === _errs8) {
                 if (Array.isArray(data1)) {
-                  if (data1.length > 60) {
-                    validate129.errors = [{ instancePath: instancePath + "/carried", schemaPath: "#/properties/carried/maxItems", keyword: "maxItems", params: { limit: 60 }, message: "must NOT have more than 60 items" }];
-                    return false;
-                  } else {
-                    var valid2 = true;
-                    const len0 = data1.length;
-                    for (let i0 = 0; i0 < len0; i0++) {
-                      let data2 = data1[i0];
-                      const _errs10 = errors;
-                      const _errs11 = errors;
-                      if (errors === _errs11) {
-                        if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
-                          let missing1;
-                          if (data2.destination === void 0 && (missing1 = "destination") || data2.entry === void 0 && (missing1 = "entry") || data2.part === void 0 && (missing1 = "part")) {
-                            validate129.errors = [{ instancePath: instancePath + "/carried/" + i0, schemaPath: "#/$defs/CarriedOutput/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
-                            return false;
-                          } else {
-                            const _errs13 = errors;
-                            for (const key1 in data2) {
-                              if (!(key1 === "destination" || key1 === "entry" || key1 === "part")) {
-                                validate129.errors = [{ instancePath: instancePath + "/carried/" + i0, schemaPath: "#/$defs/CarriedOutput/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
-                                return false;
-                                break;
-                              }
+                  var valid2 = true;
+                  const len0 = data1.length;
+                  for (let i0 = 0; i0 < len0; i0++) {
+                    let data2 = data1[i0];
+                    const _errs10 = errors;
+                    const _errs11 = errors;
+                    if (errors === _errs11) {
+                      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+                        let missing1;
+                        if (data2.destination === void 0 && (missing1 = "destination") || data2.entry === void 0 && (missing1 = "entry") || data2.part === void 0 && (missing1 = "part")) {
+                          validate129.errors = [{ instancePath: instancePath + "/carried/" + i0, schemaPath: "#/$defs/CarriedOutput/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                          return false;
+                        } else {
+                          const _errs13 = errors;
+                          for (const key1 in data2) {
+                            if (!(key1 === "destination" || key1 === "entry" || key1 === "part")) {
+                              validate129.errors = [{ instancePath: instancePath + "/carried/" + i0, schemaPath: "#/$defs/CarriedOutput/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
+                              return false;
+                              break;
                             }
-                            if (_errs13 === errors) {
-                              if (data2.destination !== void 0) {
-                                let data3 = data2.destination;
-                                const _errs14 = errors;
-                                if (errors === _errs14) {
-                                  if (typeof data3 === "string") {
-                                    if (func2(data3) > 700) {
-                                      validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/destination", schemaPath: "#/$defs/CarriedOutput/properties/destination/maxLength", keyword: "maxLength", params: { limit: 700 }, message: "must NOT have more than 700 characters" }];
-                                      return false;
-                                    } else {
-                                      if (func2(data3) < 3) {
-                                        validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/destination", schemaPath: "#/$defs/CarriedOutput/properties/destination/minLength", keyword: "minLength", params: { limit: 3 }, message: "must NOT have fewer than 3 characters" }];
-                                        return false;
-                                      }
-                                    }
-                                  } else {
-                                    validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/destination", schemaPath: "#/$defs/CarriedOutput/properties/destination/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          }
+                          if (_errs13 === errors) {
+                            if (data2.destination !== void 0) {
+                              let data3 = data2.destination;
+                              const _errs14 = errors;
+                              if (errors === _errs14) {
+                                if (typeof data3 === "string") {
+                                  if (func2(data3) > 700) {
+                                    validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/destination", schemaPath: "#/$defs/CarriedOutput/properties/destination/maxLength", keyword: "maxLength", params: { limit: 700 }, message: "must NOT have more than 700 characters" }];
                                     return false;
+                                  } else {
+                                    if (func2(data3) < 3) {
+                                      validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/destination", schemaPath: "#/$defs/CarriedOutput/properties/destination/minLength", keyword: "minLength", params: { limit: 3 }, message: "must NOT have fewer than 3 characters" }];
+                                      return false;
+                                    }
+                                  }
+                                } else {
+                                  validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/destination", schemaPath: "#/$defs/CarriedOutput/properties/destination/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  return false;
+                                }
+                              }
+                              var valid4 = _errs14 === errors;
+                            } else {
+                              var valid4 = true;
+                            }
+                            if (valid4) {
+                              if (data2.entry !== void 0) {
+                                let data4 = data2.entry;
+                                const _errs16 = errors;
+                                if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)))) {
+                                  validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/entry", schemaPath: "#/$defs/CarriedOutput/properties/entry/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                  return false;
+                                }
+                                if (errors === _errs16) {
+                                  if (typeof data4 == "number") {
+                                    if (data4 < 1 || isNaN(data4)) {
+                                      validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/entry", schemaPath: "#/$defs/CarriedOutput/properties/entry/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                                      return false;
+                                    }
                                   }
                                 }
-                                var valid4 = _errs14 === errors;
+                                var valid4 = _errs16 === errors;
                               } else {
                                 var valid4 = true;
                               }
                               if (valid4) {
-                                if (data2.entry !== void 0) {
-                                  let data4 = data2.entry;
-                                  const _errs16 = errors;
-                                  if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)))) {
-                                    validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/entry", schemaPath: "#/$defs/CarriedOutput/properties/entry/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
-                                    return false;
-                                  }
-                                  if (errors === _errs16) {
-                                    if (typeof data4 == "number") {
-                                      if (data4 < 1 || isNaN(data4)) {
-                                        validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/entry", schemaPath: "#/$defs/CarriedOutput/properties/entry/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                                if (data2.part !== void 0) {
+                                  let data5 = data2.part;
+                                  const _errs18 = errors;
+                                  if (errors === _errs18) {
+                                    if (typeof data5 === "string") {
+                                      if (!pattern8.test(data5)) {
+                                        validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/part", schemaPath: "#/$defs/CarriedOutput/properties/part/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
                                         return false;
                                       }
+                                    } else {
+                                      validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/part", schemaPath: "#/$defs/CarriedOutput/properties/part/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      return false;
                                     }
                                   }
-                                  var valid4 = _errs16 === errors;
+                                  var valid4 = _errs18 === errors;
                                 } else {
                                   var valid4 = true;
-                                }
-                                if (valid4) {
-                                  if (data2.part !== void 0) {
-                                    let data5 = data2.part;
-                                    const _errs18 = errors;
-                                    if (errors === _errs18) {
-                                      if (typeof data5 === "string") {
-                                        if (!pattern8.test(data5)) {
-                                          validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/part", schemaPath: "#/$defs/CarriedOutput/properties/part/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
-                                          return false;
-                                        }
-                                      } else {
-                                        validate129.errors = [{ instancePath: instancePath + "/carried/" + i0 + "/part", schemaPath: "#/$defs/CarriedOutput/properties/part/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                        return false;
-                                      }
-                                    }
-                                    var valid4 = _errs18 === errors;
-                                  } else {
-                                    var valid4 = true;
-                                  }
                                 }
                               }
                             }
                           }
-                        } else {
-                          validate129.errors = [{ instancePath: instancePath + "/carried/" + i0, schemaPath: "#/$defs/CarriedOutput/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
-                          return false;
                         }
+                      } else {
+                        validate129.errors = [{ instancePath: instancePath + "/carried/" + i0, schemaPath: "#/$defs/CarriedOutput/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                        return false;
                       }
-                      var valid2 = _errs10 === errors;
-                      if (!valid2) {
-                        break;
-                      }
+                    }
+                    var valid2 = _errs10 === errors;
+                    if (!valid2) {
+                      break;
                     }
                   }
                 } else {

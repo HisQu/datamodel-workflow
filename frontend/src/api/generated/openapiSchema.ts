@@ -17154,7 +17154,8 @@ export interface components {
             after_step?: string | null;
             /**
              * Carried
-             * @description With `started`: the outputs made so far that fill inputs of the Workflow started.
+             * @description With `started`: the outputs made so far that fill inputs of the Workflow started; at
+             *     most one for each of its step inputs, which the definition limits bound.
              * @default []
              */
             carried: components["schemas"]["CarriedOutput"][];

@@ -20713,7 +20713,6 @@
             "anyOf": [
               {
                 "additionalProperties": {"$ref": "#/components/schemas/OutputChoiceBody"},
-                "maxProperties": 60,
                 "type": "object"
               },
               {"type": "null"}
@@ -20923,9 +20922,8 @@
           },
           "carried": {
             "default": [],
-            "description": "With `started`: the outputs made so far that fill inputs of the Workflow started.",
+            "description": "With `started`: the outputs made so far that fill inputs of the Workflow started; at\nmost one for each of its step inputs, which the definition limits bound.",
             "items": {"$ref": "#/components/schemas/CarriedOutput"},
-            "maxItems": 60,
             "title": "Carried",
             "type": "array"
           },
@@ -21218,7 +21216,6 @@
         "properties": {
           "carried": {
             "additionalProperties": {"$ref": "#/components/schemas/OutputChoiceBody"},
-            "maxProperties": 60,
             "title": "Carried",
             "type": "object"
           },

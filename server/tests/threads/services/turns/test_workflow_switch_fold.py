@@ -34,7 +34,9 @@ SWITCHED_TO: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId(_
 DOCUMENT: Final = "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40
 
 
-def _step(key: str, kind: str, start: StepStart) -> OutlineStep:
+def _step(
+    key: str, kind: str, start: StepStart, asks_person: frozenset[str] = frozenset()
+) -> OutlineStep:
     return OutlineStep(
         key=key,
         step=VersionRef(item_id=ItemId.generate(), version=GitObjectId(_BLOB)),
@@ -44,15 +46,16 @@ def _step(key: str, kind: str, start: StepStart) -> OutlineStep:
         runs_on_server=False,
         input_bindings=MappingProxyType({}),
         requirements=None,
+        asks_person=asks_person,
     )
 
 
-# The Workflow switched to checks what it is given first, then annotates under a key the
-# first Workflow also uses.
+# The Workflow switched to checks what it is given first, which a person gives unless an
+# output is carried in, then annotates under a key the first Workflow also uses.
 OTHER: Final = WorkflowOutline(
     workflow=SWITCHED_TO,
     steps=(
-        _step("check", "human", StepStart.AUTOMATIC),
+        _step("check", "human", StepStart.AUTOMATIC, frozenset({"annotations"})),
         _step("annotate", "agent", StepStart.ON_REQUEST),
     ),
 )
@@ -154,6 +157,19 @@ def test_the_named_output_fills_the_input_of_the_workflow_switched_to() -> None:
     assert isinstance(carried.output.structured, InstanceDataSet)
     assert view.carried_slots("check") == frozenset({"annotations"})
     assert view.carried_slots("annotate") == frozenset()
+
+    # The carried output is the input a person would give: a run to the step asks it.
+    log.appended(
+        WorkflowEventPayload(
+            kind="workflow_event",
+            event=WorkflowEventKind.RUN_TO,
+            step_key="check",
+            workflow=None,
+        )
+    )
+    running = fold_path(log.entries, OTHER, first_own_number=1)
+    decision = decide(running, OTHER, serves_participants=False)
+    assert getattr(decision, "step_key", None) == "check"
 
 
 def test_switching_back_starts_the_first_workflow_afresh_with_everything_made_kept() -> None:

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { DisabledReason } from "../../../../api/content/stepPlans";
+import type { DisabledReason, StepPlan } from "../../../../api/content/stepPlans";
 import type { MadeOutput, SwitchWorkflow } from "../../../../api/threads/workflowSwitchApi";
 import { kindsText } from "../../../workflows/inputCards/typeWords";
 import { namesText, reasonText } from "../../stepPlans/planText";
@@ -7,7 +7,7 @@ import { namesText, reasonText } from "../../stepPlans/planText";
 /**
  * What a Workflow a Thread can switch to does with what the Thread has (F126), in words: the
  * outputs it uses, the inputs its first step still misses, and those a later step asks for
- * when it is due (W-7 B). The server decides all of it; this words it.
+ * when it is due (W-7 B). The server's step plans decide all of it; this words it.
  */
 export interface SwitchSummary {
   /** The outputs made so far it carries, each named once: "Text from “Write notes”". */
@@ -26,28 +26,23 @@ export function madeText(made: MadeOutput, t: TFunction): string {
   return made.stepName === null ? kind : t("threads.switch.madeBy", { kind, step: made.stepName });
 }
 
+/**
+ * What the server's preparation says of the Workflow: what it carries, the missing inputs of
+ * its first step's plan and of its later steps' plans (the server holds the switch on the
+ * first's, ADR-0040 D5), and its other reasons, such as a value that doesn't fit.
+ */
 export function switchSummary(workflow: SwitchWorkflow, made: readonly MadeOutput[], t: TFunction): SwitchSummary {
-  const firstStep = workflow.steps[0]?.stepKey ?? null;
+  const [first, ...later] = workflow.steps;
   const exposed = new Map(workflow.inputs.map((input) => [input.name, input]));
   const asked = new Map(workflow.asked.map((input) => [input.destination, input]));
   const labelOf = (input: string) => exposed.get(input)?.label ?? asked.get(input)?.label ?? input;
-  const stepOf = (input: string) => stepOfDestination(exposed.get(input)?.destination ?? input);
-  const missingNow: string[] = [];
-  const neededLater: string[] = [];
-  const problems: string[] = [];
-  for (const reason of workflow.reasons) {
-    if (isMissing(reason) && reason.input !== null) {
-      (stepOf(reason.input) === firstStep ? missingNow : neededLater).push(labelOf(reason.input));
-    } else {
-      problems.push(reasonText(reason, t, labelOf));
-    }
-  }
+  const missingIn = (plan: StepPlan) => plan.reasons.filter(isMissing).map((reason) => plan.inputs.find((input) => input.name === reason.input)?.label ?? reason.input ?? "");
   const used = [...new Set(workflow.carried.map((carried) => carried.output))];
   return {
     uses: used.flatMap((index) => (made[index] === undefined ? [] : [madeText(made[index], t)])),
-    missingNow: unique(missingNow),
-    neededLater: unique(neededLater),
-    problems,
+    missingNow: first === undefined ? [] : unique(missingIn(first)),
+    neededLater: unique(later.flatMap(missingIn)),
+    problems: workflow.reasons.filter((reason) => !isMissing(reason)).map((reason) => reasonText(reason, t, labelOf)),
   };
 }
 

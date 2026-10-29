@@ -28,8 +28,11 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread
+    from dmw.threads.domain.entries import ThreadEntry
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -206,27 +209,39 @@ async def test_a_thread_switches_to_a_compatible_workflow_that_reads_the_output_
     )
 
 
-async def test_a_switch_withdraws_the_request_waiting_for_an_answer(
+async def test_the_first_steps_input_is_given_at_the_switch_which_withdraws_a_waiting_request(
     processes_world: World,
 ) -> None:
+    """Nothing was made yet, so nothing is carried: the first step's notes are given at the
+    switch (ADR-0040 D5), and without them the switch writes nothing."""
     world = processes_world
     drafting, reviewing, _, version = await _workflows(world)
     thread_id = (await _started(world, drafting, version)).thread.thread_id
     waiting = await _asked(world, thread_id, "write")
-
     last = (await world.threads.runner.load(thread_id)).view.last_number
-    switched = await world.threads.switches.switch(
-        thread_id,
-        workflow=VersionRef.parse(reviewing),
-        carried={},
-        values={},
-        expected_last_entry=last,
-        actor=world.host,
-    )
+
+    async def switch(values: dict[str, JsonValue]) -> ThreadEntry:
+        return await world.threads.switches.switch(
+            thread_id,
+            workflow=VersionRef.parse(reviewing),
+            carried={},
+            values=values,
+            expected_last_entry=last,
+            actor=world.host,
+        )
+
+    with pytest.raises(DmwError) as missing:
+        await switch({})
+    assert missing.value.code is ErrorCode.INVALID_VALUE
+    assert missing.value.details["field"] == "input_values.review.notes"
+    assert (await world.threads.runner.load(thread_id)).view.last_number == last
+
+    switched = await switch({"notes": "Notes typed at the switch"})
 
     assert isinstance(switched.payload, WorkflowEventPayload)
     assert switched.payload.supersedes == waiting
     assert switched.payload.carried == ()
+    assert switched.payload.input_values == {"review.notes": "Notes typed at the switch"}
     view = (await world.threads.runner.load(thread_id)).view
     assert view.open_human_step is None
     assert waiting in view.superseded_requests
