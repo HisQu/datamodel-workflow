@@ -45,6 +45,14 @@ PING: Final = "db.runCommand({ping: 1}).ok"
 READY_TIMEOUT_SECONDS: Final = 240
 """mongot takes up to a minute to report SERVING on a busy PC; a gate's host is busier."""
 
+MONGO_CONTAINER_LIMITS: Final = (
+    "--ulimit", "nofile=64000:64000",
+    "--log-driver", "json-file",
+    "--log-opt", "max-size=50m",
+    "--log-opt", "max-file=3",
+)  # fmt: skip
+"""F39: MongoDB's recommended open-file limit and bounded logs for both containers."""
+
 MONGOD_COMMAND: Final = (
     "mongod",
     "--bind_ip_all",
@@ -193,6 +201,7 @@ def start_mongot(  # noqa: PLR0913
     _checked(
         [
             docker, "run", "--detach", "--rm", "--name", stack.mongot,
+            *MONGO_CONTAINER_LIMITS,
             *label_arguments(labels),
             "--network", stack.network, "--network-alias", MONGOT_ALIAS,
             "--memory", memory, *(["--cpus", cpus] if cpus else []),
@@ -251,6 +260,7 @@ def start_disposable(
     _checked(
         [
             docker, "run", "--detach", "--rm", "--name", stack.mongo,
+            *MONGO_CONTAINER_LIMITS,
             *label_arguments(labels), *mongo_network_arguments(stack),
             "--tmpfs", "/data/db", "--tmpfs", "/data/configdb",
             "--memory", profile.mongod_memory, "--cpus", profile.cpus,
