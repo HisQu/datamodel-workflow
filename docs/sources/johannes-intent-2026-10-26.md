@@ -1788,3 +1788,7 @@ To the orchestrator, 29 Oct, about 23:38, quoting its package table (PK-2: "Embe
 To the orchestrator, 29 Oct, about 23:42, quoting its "What I'd change: next, put weight on the enablers (S2, W-04 (a), W-22), then PK-6 and PK-4 for the loop, with PK-2 beside them. The ontology design patterns would fit into PK-6 later as library items. That moves the effort from plumbing back to the historians' loop.":
 
 > Agreed
+
+To the orchestrator, 29 Oct, about 23:43, answering its question whether to raise the limit to 5 or 6 agents:
+
+> no keep the opus limit at 3 subagents and only exeptions a forth one for immediate tasks that take priority
