@@ -34,11 +34,7 @@ function setUp({ evictionAgreed = true } = {}) {
   const configuration = testConfiguration("maximum_agent_processes = 2\nmaximum_concurrent_turns = 4");
   const sent: ConnectorToServerMessage[] = [];
   let runner: TurnRunner | null = null;
-  const registry = new AcpSessionRegistry((key, reason) => runner?.reportSessionClosed(key, reason), {
-    maximumProcesses: configuration.limits.maximum_agent_processes,
-    closeAnswerMilliseconds: configuration.limits.cancel_grace_seconds * 1000,
-    mayEvict: () => evictionAgreed,
-  });
+  const registry = new AcpSessionRegistry((key, reason) => runner?.reportSessionClosed(key, reason), configuration.limits, () => evictionAgreed);
   const journal = TurnJournal.open(path.join(directory, "journal.json"));
   const route = new AcpTurnRoute({
     configuration,
@@ -152,6 +148,30 @@ describe("agent process slots (X-2)", () => {
     expect(test.ofType("agent_session.closed").map((message) => message.payload.session_key)).toEqual([second.payload.agent_session.key]);
     await eventually(() => test.registry.find(third.payload.agent_session.key) !== undefined);
     expect(test.registry.find(first.payload.agent_session.key)?.busy).toBe(false);
+  });
+
+  it("counts an adapter that gave way until it has ended, even when the turn it gave way to never opened (Sol r1 S1)", async () => {
+    const test = setUp();
+    cleanUp = test.stop;
+    const first = test.freshTurn(1);
+    const second = test.freshTurn(2);
+    await test.runToIdle(first);
+    await test.runToIdle(second);
+    let mostProcesses = 0;
+    const sampler = setInterval(() => { mostProcesses = Math.max(mostProcesses, test.registry.processCount); }, 1);
+    // A talk whose earlier session this PC never ran: Thread 1's session gives way, then the turn fails unstarted.
+    const talk = turnStartMessage({ thread_id: "0192f0d0-3333-7000-8000-00000000000e", agent_session: { mode: "resume", key: "0192f0d0-5555-7000-8000-0000000a000e", resumes: "0192f0d0-5555-7000-8000-0000000a0ee1" } });
+    test.runner.handleTurnStart(talk);
+    expect(test.answerTo(talk)?.type).toBe("turn.accepted");
+    await eventually(() => test.finished(talk) !== undefined);
+    // Right after it, a fresh turn: it waits for an adapter to end, never starts a third.
+    const third = test.freshTurn(3);
+    test.runner.handleTurnStart(third);
+    expect(test.answerTo(third)?.type).toBe("turn.accepted");
+    await eventually(() => test.registry.find(third.payload.agent_session.key)?.busy === true);
+    clearInterval(sampler);
+    expect(mostProcesses).toBe(2);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload.session_key)).toEqual([first.payload.agent_session.key, second.payload.agent_session.key]);
   });
 
   it("keeps every idle session where the server did not agree to eviction: the turn waits as before", async () => {

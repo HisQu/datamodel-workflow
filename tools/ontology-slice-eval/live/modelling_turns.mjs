@@ -107,7 +107,7 @@ try {
     connectorVersion: "0.0.0-evaluation",
     mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
     skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
-    registry: new AcpSessionRegistry(() => undefined),
+    registry: new AcpSessionRegistry(() => undefined, configuration.limits, () => false),
     agentObservations: { observeSession: () => undefined, observeStatus: () => undefined, observeAgentVersion: () => undefined },
     logger: silentLogger,
   });

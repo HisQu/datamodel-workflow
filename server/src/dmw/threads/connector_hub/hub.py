@@ -36,26 +36,18 @@ from dmw.threads.protocol.codec import (
     decode_connector_frame,
 )
 from dmw.threads.protocol.connector_messages import (
-    AGENT_SESSION_EVICTION_FEATURE,
     AgentSignInStartedMessage,
     AuthResponseMessage,
     PageOpenedMessage,
     ToolApprovalAnsweredMessage,
 )
+from dmw.threads.protocol.features import SERVER_FEATURES
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.server_messages import (
     AgentSessionCloseReason,
     ClosingReason,
     ConnectionWelcome,
     TurnCancelReason,
-)
-from dmw.threads.protocol.tool_approval_messages import TOOL_APPROVALS_FEATURE
-from dmw.threads.protocol.tool_turns import (
-    SOURCE_INPUTS_FEATURE,
-    SOURCE_VERSIONS_FEATURE,
-    STATEMENT_UNITS_FEATURE,
-    TOOL_RUNS_FEATURE,
-    TOOL_RUNS_IN_TURN_FEATURE,
 )
 from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
@@ -84,21 +76,6 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
-SERVER_FEATURES: Final = frozenset(
-    {
-        TOOL_RUNS_FEATURE,
-        TOOL_RUNS_IN_TURN_FEATURE,
-        SOURCE_INPUTS_FEATURE,
-        SOURCE_VERSIONS_FEATURE,
-        STATEMENT_UNITS_FEATURE,
-        WORKSPACES_FEATURE,
-        PAGES_FEATURE,
-        AGENT_SIGN_IN_FEATURE,
-        TOOL_APPROVALS_FEATURE,
-        AGENT_SESSION_EVICTION_FEATURE,
-    }
-)
-"""Features this server speaks; a connection agrees to those both sides list."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

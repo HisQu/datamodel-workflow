@@ -1,5 +1,6 @@
 import type { SessionConfigOption, SessionModeState } from "@agentclientprotocol/sdk";
 
+import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { AgentSetupRecord, UsageCost } from "../../protocol/messages.js";
 import { withTimeout } from "../../timing/timeouts.js";
 import { releaseWorkingFolder, type WorkingFolder } from "../../workspaces/workingFolders.js";
@@ -34,13 +35,10 @@ export interface AcpLiveSession {
   busy: boolean;
 }
 
-export interface AgentSlotLimits {
-  /** `maximum_agent_processes`. */
-  readonly maximumProcesses: number;
-  /** How long a closing session's adapter may take to answer `session/close` before it is ended anyway (AUD-22). */
-  readonly closeAnswerMilliseconds: number;
-  /** Whether an idle session may give way to a new one: the server agreed to `agent_session_eviction/1`. */
-  readonly mayEvict: () => boolean;
+/** A slot claimed for a new session's key: free once the session giving way to it, if any, has ended. */
+interface SlotClaim {
+  readonly ready: Promise<void>;
+  readonly givingWay: string | null;
 }
 
 /**
@@ -52,14 +50,18 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   private readonly sessions = new Map<string, AcpLiveSession>();
   /** Sessions being ended, each with its end. */
   private readonly closing = new Map<string, Promise<void>>();
-  /** Slots claimed for new sessions' keys, each ready once the session that gave way to it has ended. */
-  private readonly claims = new Map<string, Promise<void>>();
-  /** Closing sessions whose slot a claim holds already. */
-  private readonly givingWay = new Set<string>();
+  /** Slots claimed for new sessions' keys. */
+  private readonly claims = new Map<string, SlotClaim>();
 
+  /**
+   * `limits`: `maximum_agent_processes`, and `cancel_grace_seconds` for how long a closing
+   * adapter may take to answer `session/close` before it is ended anyway (AUD-22). `mayEvict`:
+   * whether an idle session may give way, as the server agreed to `agent_session_eviction/1`.
+   */
   constructor(
     private readonly onSessionLost: SessionClosedListener,
-    private readonly limits: AgentSlotLimits,
+    private readonly limits: ConnectorConfiguration["limits"],
+    private readonly mayEvict: () => boolean,
   ) {}
 
   /** Adapter processes running, closing ones included. */
@@ -114,20 +116,19 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
   }
 
   available(inUse: ReadonlySet<string>): boolean {
-    return this.slotsHeld() < this.limits.maximumProcesses || this.givesWayNext(inUse) !== undefined;
+    return this.slotsHeld() < this.limits.maximum_agent_processes || this.givesWayNext(inUse) !== undefined;
   }
 
   claim(sessionKey: string, inUse: ReadonlySet<string>): void {
-    if (this.slotsHeld() < this.limits.maximumProcesses) {
-      this.claims.set(sessionKey, Promise.resolve());
+    if (this.slotsHeld() < this.limits.maximum_agent_processes) {
+      this.claims.set(sessionKey, { ready: Promise.resolve(), givingWay: null });
       return;
     }
     const idle = this.givesWayNext(inUse);
     if (idle === undefined) throw new Error("No agent process slot can be claimed.");
-    this.givingWay.add(idle.key);
     // The server stops continuing it at once; its Thread's next turn starts fresh (T-5).
     this.onSessionLost(idle.key, "evicted");
-    this.claims.set(sessionKey, this.end(idle, { askToClose: true }));
+    this.claims.set(sessionKey, { ready: this.end(idle, { askToClose: true }), givingWay: idle.key });
   }
 
   release(sessionKey: string): void {
@@ -136,7 +137,7 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
 
   /** Resolves once the slot claimed for this key is free: the session that gave way to it has ended. */
   slotReady(sessionKey: string): Promise<void> {
-    return this.claims.get(sessionKey) ?? Promise.resolve();
+    return this.claims.get(sessionKey)?.ready ?? Promise.resolve();
   }
 
   /** Closes a session the connector or server no longer needs; no notification is sent. */
@@ -159,14 +160,18 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
     await Promise.all([...this.sessions.values()].map((session) => this.end(session, { askToClose: true })));
   }
 
-  /** Live sessions not giving way, and sessions being opened. */
+  /**
+   * Every adapter until it has ended, closing ones too, and every claim but one whose slot is
+   * still the adapter giving way to it, so a claim given back early leaves that adapter counted.
+   */
   private slotsHeld(): number {
-    return [...this.sessions.keys()].filter((key) => !this.givingWay.has(key)).length + this.claims.size;
+    const stillGivingWay = [...this.claims.values()].filter((claim) => claim.givingWay !== null && this.sessions.has(claim.givingWay)).length;
+    return this.sessions.size + this.claims.size - stillGivingWay;
   }
 
   /** The idle session that gives way first, the least recently used; none while eviction is not agreed. */
   private givesWayNext(inUse: ReadonlySet<string>): AcpLiveSession | undefined {
-    if (!this.limits.mayEvict()) return undefined;
+    if (!this.mayEvict()) return undefined;
     for (const session of this.sessions.values()) {
       if (!session.busy && !inUse.has(session.key) && !this.closing.has(session.key)) return session;
     }
@@ -183,7 +188,7 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
     const ended = (async () => {
       try {
         if (askToClose) {
-          await withTimeout(session.connection.closeSession(session.acpSessionId), this.limits.closeAnswerMilliseconds, () => new Error("The agent did not answer session/close.")).catch(() => undefined);
+          await withTimeout(session.connection.closeSession(session.acpSessionId), this.limits.cancel_grace_seconds * 1000, () => new Error("The agent did not answer session/close.")).catch(() => undefined);
         }
         await session.connection.terminate().catch(() => undefined);
       } finally {
@@ -198,7 +203,6 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
 
   private async forget(session: AcpLiveSession): Promise<void> {
     this.sessions.delete(session.key);
-    this.givingWay.delete(session.key);
     await releaseWorkingFolder(session.workingFolder);
   }
 }

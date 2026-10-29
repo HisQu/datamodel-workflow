@@ -193,11 +193,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "hub" }),
     });
     let runner: TurnRunner | null = null;
-    const acpSessions = new AcpSessionRegistry((sessionKey, reason) => runner?.reportSessionClosed(sessionKey, reason), {
-      maximumProcesses: configuration.limits.maximum_agent_processes,
-      closeAnswerMilliseconds: configuration.limits.cancel_grace_seconds * 1000,
-      mayEvict: () => hub.agrees(agentSessionEvictionFeature),
-    });
+    const acpSessions = new AcpSessionRegistry((sessionKey, reason) => runner?.reportSessionClosed(sessionKey, reason), configuration.limits, () => hub.agrees(agentSessionEvictionFeature));
     const apiSessions = new ApiSessionStore();
     const sessions = new CombinedSessionDirectory([acpSessions, apiSessions]);
     runner = new TurnRunner({
