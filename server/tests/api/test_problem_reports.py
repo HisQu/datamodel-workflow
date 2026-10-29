@@ -30,6 +30,16 @@ def test_anyone_signed_in_reports_a_problem_and_the_administrators_read_it(tmp_p
             dmw = str(library["id"])
             # The member may not open the DMW project, and still reports.
             assert client.get(f"/api/projects/{dmw}/issues", headers=member).status_code == 403
+            # A description over the comment limit is refused and leaves no issue behind.
+            too_long = client.post(
+                "/api/problem-reports",
+                json={
+                    "title": "Too long",
+                    "body": "x" * (settings.content.maximum_comment_characters + 1),
+                },
+                headers=member,
+            )
+            assert too_long.status_code == 422, too_long.text
             reported = client.post(
                 "/api/problem-reports",
                 json={"title": "Start stays grey", "body": "Reference fictional-request-1."},
