@@ -1729,6 +1729,15 @@ words). Then a screenshot of the form with "The server's GTA could not be starte
 
 > would be nice if that is priority fixed before next update
 
+## Switching Workflow at any step, with the outputs so far as inputs (F126, 29 Oct)
+
+> really important is really that
+> - you can at any step in your thread deviate from the selected workflow by choosing a different workflow with the respective input artefacts that we have at that step as outputs from the previous steps
+> - Be able to make sure the threaad knows this context and shows which workflows are compatible, and which inputs are missing and which outputs are currently produced
+> This is very important to get right also from the presentation to be aesy to udnerstand and guide the user please make sure thats done send that off
+>
+> I ll go to the office now
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

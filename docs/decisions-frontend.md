@@ -3279,6 +3279,32 @@ nicht verfügbar … The server's GTA could not be started." Reference `01a186dd
   `gta_command` set.
 **Also:** the page offered the form, so server keys are on (vault set), but the GTA they need wasn't proven at deploy.
 
+## F126 · At any step of a Thread: switch to another Workflow, fed by the outputs so far (29 Oct)
+
+**Passed on 29 Oct as a priority**, on his word "please make sure thats done send that off".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#switching-workflow-at-any-step-with-the-outputs-so-far-as-inputs-f126-29-oct)
+**His decision.** "really important":
+1. At any step, a person can deviate from the selected Workflow and choose a different one. The artefacts the
+   previous steps produced become its inputs.
+2. The Thread knows this context and shows it:
+   - which Workflows are compatible;
+   - which of their inputs are missing;
+   - which outputs exist so far.
+3. The presentation must be easy to understand and guide the user: "very important to get right".
+
+**How it relates to what is decided and built.**
+- F28 decided, for the start, that inputs decide which Workflows are offered. F126 extends that to every step:
+  the compatible set is computed from the outputs produced so far, and F123's missing filter is the same gap.
+- F99 and W-7 (B): inputs a later step needs are asked at that step. The "missing inputs" here are shown the same way.
+- F105: the context goes "to the same agent thread". Switching Workflow keeps the Thread and its history.
+- Built today: a fork with **another version of the same** Workflow continues at its first changed step
+  (`threads.md` T-10; `server/src/dmw/threads/domain/fork_continuation.py`). Switching to a **different** Workflow,
+  with the outputs so far bound to its inputs, isn't built or designed.
+- ADR-0032 (typed inputs and outputs) gives the types to match outputs with inputs.
+
+How the switch is recorded (same Thread, or a fork that names its origin) and how the view presents it is the
+orchestrator's design, against this intent and P-A to P-K.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
