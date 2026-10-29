@@ -1650,6 +1650,8 @@ dmwp:ReviewChangeSetResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "Kurator:innen prüfen den Änderungssatz, den eine Eingabe nennt: Jede Person genehmigt ihn, fordert Änderungen an, verwirft ihn oder führt ihn bei seinem genauen Stand zusammen."@de ;
     obo:IAO_0000112 "ex:items/step-review-change/v1 dmwp:responseKind dmwp:ReviewChangeSetResponse . The curators decide on prompt v4."@en ,
         "ex:items/step-review-change/v1 dmwp:responseKind dmwp:ReviewChangeSetResponse . Die Kurator:innen entscheiden über Prompt v4."@de ;
+    skos:scopeNote "A merge is refused while the model at the head is logically inconsistent, or its shapes find a violation the change set's base does not have; no acknowledgement overrides that. The curators send it back: the step that produced the change set is due again, with their comment."@en ,
+        "Das Zusammenführen wird abgelehnt, solange das Modell beim Stand logisch widersprüchlich ist oder seine Shapes eine Verletzung finden, die die Basis des Änderungssatzes nicht hat; keine Bestätigung hebt das auf. Die Kurator:innen senden ihn zurück: Der Schritt, der den Änderungssatz erzeugt hat, ist mit ihrem Kommentar wieder fällig."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:DecideResultsResponse a owl:NamedIndividual , dmwp:ResponseKind ;

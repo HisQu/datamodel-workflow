@@ -169,6 +169,10 @@
       "message": "Die App hat etwas gesendet, das der Server nicht lesen konnte. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "title": "Die Anfrage war nicht lesbar"
     },
+    "merge_blocked_by_shape_violations": {
+      "message": "Die Prüfungen finden Shapes-Verletzungen, die die Version vor dieser Änderung nicht hatte. Das lässt sich nicht bestätigen: Senden Sie die Änderung zurück, damit ihr Datenmodell oder ihre Shapes überarbeitet werden.",
+      "title": "Die Änderung bringt neue Shapes-Verletzungen"
+    },
     "method_not_allowed": {
       "message": "App und Server passen womöglich nicht zusammen. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "title": "Der Server erlaubt diese Aktion nicht"

@@ -19,7 +19,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.triple_diff import diff_graphs
-from dmw.content.services.change_sets.check_runs import run_checks_at
+from dmw.content.services.change_sets.check_runs import base_check_run
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -132,15 +132,12 @@ class ConflictChecker:
     ) -> tuple[tuple[CheckRegression, ...], bool]:
         if head_check_run is None or not any(item.kind in MODEL_ITEM_KINDS for item in touched):
             return (), False
-        base_run = await self._context.records.check_runs.latest_for(change_set_id, base)
-        if base_run is None:
-            base_run = await run_checks_at(
-                self._context,
-                change_set_id=change_set_id,
-                collection_id=collection_id,
-                commit=base,
-                change=None,
-            )
+        base_run = await base_check_run(
+            self._context,
+            change_set_id=change_set_id,
+            base=CollectionVersionRef(collection_id=collection_id, commit=base),
+            project_id=None,
+        )
         store = self._context.open_store(collection_id)
         codec = self._context.item_files
 

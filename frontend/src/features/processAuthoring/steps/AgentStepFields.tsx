@@ -78,7 +78,8 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
   const reference = prompt.kind === "existing" ? prompt.reference : "";
   const load = useCallback((signal: AbortSignal) => (reference === "" ? Promise.resolve(null) : readAuthoredItem(reference, signal)), [reference]);
   const { state } = useLoad(load);
-  const shownText = prompt.kind === "new" ? prompt.text : state.status === "loaded" && state.value?.content?.kind === "prompt" ? state.value.content.definition.text : null;
+  const storedPrompt = state.status === "loaded" && state.value?.content?.kind === "prompt" ? state.value.content.definition : null;
+  const shownText = prompt.kind === "new" ? prompt.text : storedPrompt?.text ?? null;
 
   // Choosing a prompt reads its text, and its placeholders become the step's rows.
   const choosePrompt = (chosen: string) => {
@@ -117,7 +118,7 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
             checked={prompt.kind === "new"}
             onChange={() => {
               const text = shownText ?? "";
-              onChange(withPlaceholdersOf({ ...step, prompt: "" }, text), { kind: "new", itemId: newItemId(), name: step.name, text });
+              onChange(withPlaceholdersOf({ ...step, prompt: "" }, text), { kind: "new", itemId: newItemId(), name: step.name, description: storedPrompt?.description ?? "", text });
             }}
           />
           {t("authoring.step.agent.newPrompt")}
@@ -145,6 +146,11 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
           <Field label={t("authoring.step.agent.promptName")}>
             {(control) => (
               <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={prompt.name} maxLength={200} onChange={(event) => { onChange(step, { ...prompt, name: event.target.value }); }} />
+            )}
+          </Field>
+          <Field label={t("authoring.step.agent.promptDescription")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={prompt.description} onChange={(event) => { onChange(step, { ...prompt, description: event.target.value }); }} />
             )}
           </Field>
           <Field label={t("authoring.step.agent.promptText")}>

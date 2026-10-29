@@ -207,7 +207,7 @@ step's run takes no input values yet; the header format is unchanged.
 | MVP set | `run_checks@1` (SHACL, competency questions, consistency, unsatisfiable classes over a change-set head or content version, through D's check contract) | the seed tools of [v1-workflow-as-processes.md](v1-workflow-as-processes.md) |
 
 Checks stay built-in on purpose: they decide what may be merged (Q-40: inconsistency
-blocks), they need the server's repositories and engine, and their result must not depend
+and new shapes violations block), they need the server's repositories and engine, and their result must not depend
 on whose PC ran them.
 
 ### P-4 · Where tools run
@@ -934,7 +934,8 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   configuration (W2-3). Tools with `model_use = "embedding"` run with a local embedding model since
   2026-10-20 ([As built: local embedding tools](#as-built-local-embedding-tools-2026-10-20));
   over an API they are still refused with `tool_runtime_unavailable`.
-- **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`);
+- **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`),
+  and since 29 Oct a shapes violation the change brings (`merge_blocked_by_shape_violations`);
   other open findings still need the acknowledgement.
 
 ### As built: local embedding tools (2026-10-20)

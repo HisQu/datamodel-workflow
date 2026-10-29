@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetEvent
+from dmw.content.reviews.shape_violations import NO_SHAPE_VIOLATIONS
 from dmw.kernel.ids import TypedIdentifier
 
 if TYPE_CHECKING:
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.reviews.subjects import ReviewSubject
     from dmw.content.versions.semantic_versions import VersionBump
     from dmw.kernel.checks import CheckStatus
@@ -82,6 +84,24 @@ class OpenFindings:
             or bool(self.not_runnable_check_ids)
             or self.conflict_finding_count > 0
         )
+
+
+@dataclass(frozen=True, slots=True)
+class MergeBlocks:
+    """What no acknowledgement merges at a head (R-3): a logically inconsistent model (Q-40,
+    2026-10-20) and shapes violations the change introduces (Q-40 revised, 2026-10-29)."""
+
+    inconsistency_check_ids: tuple[str, ...]
+    shape_violations: ShapeViolations
+
+    @property
+    def any(self) -> bool:
+        return bool(self.inconsistency_check_ids) or self.shape_violations.blocks
+
+
+NO_MERGE_BLOCKS: Final = MergeBlocks(
+    inconsistency_check_ids=(), shape_violations=NO_SHAPE_VIOLATIONS
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,8 +198,13 @@ class ReviewView:
     """Every decision, newest first."""
     summary: ReviewSummary
     open_findings: OpenFindings
+    maximum_comment_characters: int
+    """The longest comment or reason a decision takes (`content.maximum_comment_characters`)."""
     subject: ReviewSubject | None = None
     """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""
+    merge_blocks: MergeBlocks | None = NO_MERGE_BLOCKS
+    """What blocks a merge of the head; nothing once the change set no longer merges;
+    `None` when the reader asked without (`ReviewService.review_view`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +214,10 @@ class AcknowledgementRequest:
     check_run_id: CheckRunId | None
     conflict_check_id: ConflictCheckId | None
     note: str
+    replays_recorded_history: bool = False
+    """A seed's replay of a merge its history records (ADR-0027): its shapes violations are
+    acknowledged as the recorded merge accepted them, since the replay checks recorded
+    versions on today's process graph. Only who may restore recorded reviews says so."""
 
 
 class ReviewListView(StrEnum):

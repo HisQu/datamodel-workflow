@@ -62,6 +62,25 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       openCandidateCount: 0,
       needsAcknowledgement: true,
     },
+    maximumCommentCharacters: 10000,
+    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] } },
     ...overrides,
   };
+}
+
+/** R-3: a new violation blocks; the base's violation is retained separately. */
+export function fictionalBlockedReview(): Review {
+  const violation = {
+    checkId: "shapes@b", checkTitle: "Fictional shapes",
+    finding: { message: "Name a diocese.", focus: `<${EX}Benefice>`, rule: null, severity: "violation" as const },
+  };
+  return fictionalReview({ mergeBlocks: {
+    blocked: true, inconsistencyCheckIds: ["consistency"],
+    shapeViolations: {
+      introduced: [violation],
+      preExisting: [{ ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } }],
+      unlistedIntroduced: 2,
+      uncomparedCheckIds: [],
+    },
+  } });
 }

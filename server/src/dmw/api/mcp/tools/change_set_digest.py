@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         Comment,
         ConflictCheckRun,
         Discussion,
+        MergeBlocks,
         ReviewUnit,
         ReviewView,
     )
@@ -35,6 +36,7 @@ TEXT_EXCERPT_CHARACTERS: Final = 500
 LISTED_COMMENTS: Final = 20
 LISTED_CONFLICT_FINDINGS: Final = 10
 LISTED_CANDIDATES: Final = 20
+LISTED_VIOLATIONS: Final = 20
 
 
 class HistoryEntry(McpToolSchema):
@@ -104,6 +106,28 @@ class OpenFindingsSummary(McpToolSchema):
     failing_check_ids: list[str]
     conflict_finding_count: int
     open_candidate_count: int
+
+
+class ViolationLine(McpToolSchema):
+    check_id: str
+    focus: str | None
+    rule: str | None
+    message: str
+
+
+class MergeBlocksSummary(McpToolSchema):
+    """What no acknowledgement merges (reviews.md R-3): the change set is revised first."""
+
+    blocked: bool
+    inconsistency_check_ids: list[str]
+    introduced_violations: list[ViolationLine]
+    """Shapes violations the change brings that its base does not have; at most
+    `LISTED_VIOLATIONS`, `introduced_count` counts them all."""
+    introduced_count: int
+    pre_existing_count: int
+    """Violations the base already has: they do not block."""
+    uncompared_check_ids: list[str]
+    """Checks that list only part of their violations: not compared with the base."""
 
 
 class CandidateLine(McpToolSchema):
@@ -182,6 +206,7 @@ class ChangeSetDigest(McpToolSchema):
     decisions: list[DecisionLine]
     """Each reviewer's newest decision, newest first."""
     open_findings: OpenFindingsSummary
+    merge_blocks: MergeBlocksSummary | None
     candidates: list[CandidateLine]
     discussion: DiscussionSummary
     total_units: int
@@ -252,6 +277,7 @@ def change_set_digest(reads: ChangeSetReads, page: DigestPage) -> ChangeSetDiges
             conflict_finding_count=reads.review.open_findings.conflict_finding_count,
             open_candidate_count=reads.review.open_findings.open_candidate_count,
         ),
+        merge_blocks=_merge_blocks(reads.review.merge_blocks),
         candidates=[
             CandidateLine(
                 candidate_id=str(view.candidate.candidate_id),
@@ -428,4 +454,26 @@ def _unit_card(unit: ReviewUnit, marks: list[MarkLine], page: DigestPage) -> Uni
         added=list(unit.added_triples[: page.triples_per_unit]),
         removed=list(unit.removed_triples[: page.triples_per_unit]),
         marks=marks,
+    )
+
+
+def _merge_blocks(blocks: MergeBlocks | None) -> MergeBlocksSummary | None:
+    if blocks is None:
+        return None
+    violations = blocks.shape_violations
+    return MergeBlocksSummary(
+        blocked=blocks.any,
+        inconsistency_check_ids=list(blocks.inconsistency_check_ids),
+        introduced_violations=[
+            ViolationLine(
+                check_id=violation.check_id,
+                focus=violation.finding.focus,
+                rule=violation.finding.rule,
+                message=excerpt(violation.finding.message, TEXT_EXCERPT_CHARACTERS),
+            )
+            for violation in violations.introduced[:LISTED_VIOLATIONS]
+        ],
+        introduced_count=len(violations.introduced) + violations.unlisted_introduced,
+        uncompared_check_ids=list(violations.uncompared_check_ids),
+        pre_existing_count=len(violations.pre_existing),
     )

@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff, NothingToChange
     from dmw.content.public.services import VersionChecks
     from dmw.content.public.versioning import ChangeSetRecord
-    from dmw.kernel.checks import CheckReport, CheckResult
+    from dmw.kernel.checks import CheckFinding, CheckReport, CheckResult
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -197,6 +197,19 @@ class CheckFindingBody(_Body):
     rule: str | None
     involved_triples: list[InvolvedTripleBody]
 
+    @classmethod
+    def of(cls, finding: CheckFinding) -> Self:
+        return cls(
+            message=finding.message,
+            severity=finding.severity,
+            focus=finding.focus,
+            rule=finding.rule,
+            involved_triples=[
+                InvolvedTripleBody(n_triples=triple.n_triples, asserted=triple.asserted)
+                for triple in finding.involved_triples
+            ],
+        )
+
 
 class RuleSetBody(_Body):
     name: str = Field(description="The engine's name for the rules, such as `OWL 2 RL subset`.")
@@ -234,19 +247,7 @@ class CheckResultBody(_Body):
             cannot_run_reason=result.cannot_run_reason,
             finding_count=result.finding_count,
             solution_count=result.solution_count,
-            findings=[
-                CheckFindingBody(
-                    message=finding.message,
-                    severity=finding.severity,
-                    focus=finding.focus,
-                    rule=finding.rule,
-                    involved_triples=[
-                        InvolvedTripleBody(n_triples=triple.n_triples, asserted=triple.asserted)
-                        for triple in finding.involved_triples
-                    ],
-                )
-                for finding in result.findings
-            ],
+            findings=[CheckFindingBody.of(finding) for finding in result.findings],
             rule_set=(
                 RuleSetBody(name=result.rule_set.name, rules=list(result.rule_set.rules))
                 if result.rule_set is not None

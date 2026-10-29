@@ -10,9 +10,12 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
+import { readFindingMessage, readMergeBlocks, type MergeBlocks } from "./mergeBlockDecoders";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
 import { readItemBumps, readNullableVersionBump, type VersionBump } from "./versionDecoders";
+
+export type { CheckFinding, MergeBlocks, ShapeViolation, ShapeViolations } from "./mergeBlockDecoders";
 
 /**
  * The review of a change set as the server sends it (`server/src/dmw/api/routes/content/
@@ -171,6 +174,7 @@ export interface OpenFindings {
   readonly needsAcknowledgement: boolean;
 }
 
+
 export interface Decision {
   readonly decisionId: string;
   readonly kind: DecisionKind;
@@ -222,6 +226,9 @@ export interface Review {
   readonly decisions: readonly Decision[];
   readonly summary: ReviewSummary;
   readonly openFindings: OpenFindings;
+  /** The longest comment or reason a decision takes: the server's `content.maximum_comment_characters`. */
+  readonly maximumCommentCharacters: number;
+  readonly mergeBlocks: MergeBlocks;
 }
 
 export function readItemLocation(value: unknown): ItemLocation {
@@ -305,9 +312,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       status: readOneOf(result, "status", CHECK_STATUSES),
       title: result["title"] === undefined ? null : readNullableString(result, "title"),
       summary: readString(result, "summary"),
-      findingMessages: readArray(result["findings"], "findings", (finding) =>
-        readString(readObject(finding, "finding"), "message"),
-      ),
+      findingMessages: readArray(result["findings"], "findings", readFindingMessage),
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),
     };
@@ -425,6 +430,8 @@ export function readReview(value: unknown): Review {
       callerCanMerge: readBoolean(summary, "caller_can_merge"),
     },
     openFindings: readOpenFindings(body["open_findings"]),
+    maximumCommentCharacters: readInteger(body, "maximum_comment_characters"),
+    mergeBlocks: readMergeBlocks(body["merge_blocks"]),
   };
 }
 

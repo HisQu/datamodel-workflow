@@ -197,6 +197,11 @@ class ErrorCode(Enum):
     MERGE_BLOCKED_BY_INCONSISTENCY = ErrorCodeSpecification(
         "merge_blocked_by_inconsistency", HTTPStatus.CONFLICT, "Merge blocked by inconsistency"
     )
+    MERGE_BLOCKED_BY_SHAPE_VIOLATIONS = ErrorCodeSpecification(
+        "merge_blocked_by_shape_violations",
+        HTTPStatus.CONFLICT,
+        "Merge blocked by shape violations",
+    )
     # Steps and Workflows (module B, docs/components/workflows.md W-12).
     DEFINITION_INVALID = ErrorCodeSpecification(
         "definition_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid definition"

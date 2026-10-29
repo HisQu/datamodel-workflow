@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter, ValidationError
 
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import module_of
-from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
+from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, parse_definition
 from dmw.content.process.definition_rules import (
     DefinitionContext,
     DefinitionProblem,
@@ -26,6 +27,7 @@ from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import ontology_module_files
 from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,7 +42,7 @@ if TYPE_CHECKING:
     from dmw.content.services.process.project_libraries import SearchedModules
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import GitObjectId, VersionRef
+    from dmw.kernel.refs import GitObjectId
 
 MAXIMUM_REVIEWED_HISTORY: Final = 100_000
 """Commits of `main` searched for a version; beyond it a version counts as not reviewed."""
@@ -137,6 +139,26 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         model_classes=lambda: _own_model_classes(modules, codec) if modules else {},
     )
     return definition_problems(content, "content", context, item_id=item_id)
+
+
+def draft_version(
+    raw_content: JsonValue,
+    *,
+    item_id: ItemId,
+    codec: ItemFileCodec,
+    blob_id_of: Callable[[bytes], GitObjectId],
+) -> ProcessItemVersion | None:
+    """The process item version a draft would be saved as, read back as the process graph
+    reads a stored file; `None` for an item of another kind. Only for a draft that
+    `validation_problems` found nothing in."""
+    content = _ITEM_CONTENT_ADAPTER.validate_python(raw_content)
+    if not isinstance(content, PROCESS_CONTENT_TYPES):
+        return None
+    stored = codec.serialise(item_id, content)
+    return ProcessItemVersion(
+        reference=VersionRef(item_id=item_id, version=blob_id_of(stored)),
+        content=parse_definition(stored).content,
+    )
 
 
 def _own_model_classes(modules: SearchedModules, codec: ItemFileCodec) -> ClassParents:

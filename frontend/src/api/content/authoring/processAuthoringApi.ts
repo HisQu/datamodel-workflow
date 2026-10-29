@@ -1,6 +1,7 @@
 import type { ApiSchema } from "../../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
 import { readArray, readInteger, readObject, readOneOf, readString } from "../../http/jsonDecoding";
+import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { toUiError } from "../../../errors/uiError";
 import { decodeProcessItemContent, type ProcessItemContent } from "./processContentDecoders";
@@ -135,27 +136,39 @@ async function readProjectItemPages(projectId: string, commit: string | null, si
 /** The process kinds a definition check reads (W-12). */
 export type ProcessContentBody = ApiSchema<"ProcessDefinitionBody">;
 
+/** The server's verdict on a draft: what a commit would refuse, and on request what the review's shapes say. */
+export interface DefinitionValidation {
+  readonly problems: readonly DefinitionProblem[];
+  /** With `checkShapes`, for a process item without problems; `null` otherwise (reviews.md R-3). */
+  readonly shapes: ShapeViolations | null;
+}
+
 /**
  * Every problem saving `content` as item `itemId` (a new one with `null`) on top of `main`
- * would report; empty if none. Commits nothing (AU-3, AU-9).
+ * would report; empty if none. With `checkShapes`, a draft without problems is also checked
+ * with the shapes the review runs, split as a merge splits them. Commits nothing (AU-3, AU-9).
  */
 export function validateDefinition(
   projectId: string,
   content: ProcessContentBody,
   itemId: string | null,
-  signal?: AbortSignal,
-): Promise<readonly DefinitionProblem[]> {
+  { checkShapes = false, signal }: { readonly checkShapes?: boolean; readonly signal?: AbortSignal } = {},
+): Promise<DefinitionValidation> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/definitions/validate`,
-    body: jsonBody({ content, item_id: itemId } satisfies ApiSchema<"DefinitionValidationBody">),
+    body: jsonBody({ content, item_id: itemId, check_shapes: checkShapes } satisfies ApiSchema<"DefinitionValidationBody">),
     signal,
     decodeResponse: (body) => {
       const result = readObject(body, "validation result");
-      return readArray(result["problems"], "problems", (value) => {
-        const problem = readObject(value, "problem");
-        return { path: readString(problem, "path"), message: readString(problem, "message") };
-      });
+      const shapes = result["shapes"];
+      return {
+        problems: readArray(result["problems"], "problems", (value) => {
+          const problem = readObject(value, "problem");
+          return { path: readString(problem, "path"), message: readString(problem, "message") };
+        }),
+        shapes: shapes === undefined || shapes === null ? null : readShapeViolations(shapes),
+      };
     },
   });
 }

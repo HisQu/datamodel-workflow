@@ -2674,7 +2674,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check a process item draft as saving it on top of main would, without saving */
+        /** Check a process item draft as saving it on top of main would, and on request as the review's shapes would, without saving */
         post: operations["validate_definition_api_projects__project_id__content_definitions_validate_post"];
         delete?: never;
         options?: never;
@@ -4885,6 +4885,12 @@ export interface components {
             conflict_check_id: string | null;
             /** Note */
             note: string;
+            /**
+             * Replays Recorded History
+             * @description A seed's replay of a merge its history records (ADR-0027): shapes violations are acknowledged as that merge accepted them. Needs `manage_accounts`.
+             * @default false
+             */
+            replays_recorded_history: boolean;
         };
         /** AcknowledgementRecordBody */
         AcknowledgementRecordBody: {
@@ -6456,6 +6462,13 @@ export interface components {
              *     or test data's name. `None` for the engine's own checks, which their kind names.
              */
             title?: string | null;
+            /**
+             * Violation Count
+             * @description For a check that ran to the end: how many of its findings are violations, all of them
+             *     where `findings` is cut, so a review can compare a head with its base (reviews.md R-3).
+             *     `None` where unknown.
+             */
+            violation_count?: number | null;
         };
         /** CheckResultBody */
         CheckResultBody: {
@@ -7812,6 +7825,12 @@ export interface components {
         };
         /** DefinitionValidationBody */
         DefinitionValidationBody: {
+            /**
+             * Check Shapes
+             * @description Also run the review's process shapes on the draft, if it has no problems: the violations a merge would block, and those `main` already has.
+             * @default false
+             */
+            check_shapes: boolean;
             /** @description The item content as a change set takes it, with its `kind` (`prompt`, `label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …). */
             content: components["schemas"]["JsonValue"];
             /**
@@ -7824,6 +7843,8 @@ export interface components {
         DefinitionValidationResultBody: {
             /** Problems */
             problems: components["schemas"]["DefinitionProblemBody"][];
+            /** @description With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3). */
+            shapes?: components["schemas"]["ShapeViolationsBody"] | null;
             /** Valid */
             valid: boolean;
         };
@@ -11038,6 +11059,20 @@ export interface components {
             /** Note */
             note: string;
         };
+        /**
+         * MergeBlocksBody
+         * @description What no acknowledgement merges (R-3): send the change set back to be revised.
+         */
+        MergeBlocksBody: {
+            /** Blocked */
+            blocked: boolean;
+            /**
+             * Inconsistency Check Ids
+             * @description Failing consistency checks of the model at the head.
+             */
+            inconsistency_check_ids: string[];
+            shape_violations: components["schemas"]["ShapeViolationsBody"];
+        };
         /** MergeFactsBody */
         MergeFactsBody: {
             /** Change Set Head */
@@ -12153,7 +12188,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -13927,6 +13962,13 @@ export interface components {
              */
             decisions: components["schemas"]["DecisionBody"][];
             historical_review?: components["schemas"]["ImportedReviewBody"] | null;
+            /**
+             * Maximum Comment Characters
+             * @description The longest comment or reason a decision takes, in characters.
+             */
+            maximum_comment_characters: number;
+            /** @description What blocks a merge of the head; null when the reader asked without. */
+            merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
@@ -14564,6 +14606,43 @@ export interface components {
             /** Previous Entry */
             previous_entry: number;
             settings: components["schemas"]["ThreadSettings"];
+        };
+        /** ShapeViolationBody */
+        ShapeViolationBody: {
+            /**
+             * Check Id
+             * @description The shapes item's version reference.
+             */
+            check_id: string;
+            /**
+             * Check Title
+             * @description The shapes item's name.
+             */
+            check_title: string | null;
+            finding: components["schemas"]["CheckFindingBody"];
+        };
+        /** ShapeViolationsBody */
+        ShapeViolationsBody: {
+            /**
+             * Introduced
+             * @description Violations the change brings, which its base does not have: they block the merge until the change set is revised (its model or its shapes).
+             */
+            introduced: components["schemas"]["ShapeViolationBody"][];
+            /**
+             * Pre Existing
+             * @description Violations the base already has: listed, never blocking.
+             */
+            pre_existing: components["schemas"]["ShapeViolationBody"][];
+            /**
+             * Uncompared Check Ids
+             * @description Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.
+             */
+            uncompared_check_ids: string[];
+            /**
+             * Unlisted Introduced
+             * @description New violations the engine's counts prove beyond the listed ones: they block the merge too.
+             */
+            unlisted_introduced: number;
         };
         /** ShapesContent */
         ShapesContent: {
@@ -25040,7 +25119,10 @@ export interface operations {
     };
     read_review_api_content_change_sets__change_set_id__review_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3). */
+                merge_blocks?: boolean;
+            };
             header?: never;
             path: {
                 change_set_id: string;

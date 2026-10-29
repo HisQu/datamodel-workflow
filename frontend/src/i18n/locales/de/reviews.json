@@ -27,7 +27,7 @@
     },
     "notRun": "Diese Version wurde nicht geprüft.",
     "process": "Prozessprüfungen",
-    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung müssen Sie beim Übernehmen bestätigen.",
+    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
     "questionCoverage_one": "{{count}} Frage: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
     "questionCoverage_other": "{{count}} Fragen: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
     "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel ({{rules}}). Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
@@ -359,11 +359,7 @@
   },
   "decisions": {
     "acknowledged": "bestätigt: {{note}}",
-    "actions": {
-      "approve": "Freigeben",
-      "request_changes": "Änderungen erbitten",
-      "scrap": "Verwerfen"
-    },
+    "actions": {"approve": "Freigeben", "request_changes": "Zurücksenden", "scrap": "Verwerfen"},
     "barLabel": "Ihre Entscheidung",
     "by": "von {{name}} {{time}}",
     "byYou": "von Ihnen {{time}}",
@@ -475,6 +471,19 @@
     "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
     "waiting_one": "{{count}} Element braucht noch die Freigabe seiner Kuratorin oder seines Kurators.",
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
+  },
+  "mergeBlocks": {
+    "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell oder seine Shapes. Senden Sie diese Version mit den folgenden Befunden zurück.",
+    "inconsistent": "Widersprüchliche Prüfungen:",
+    "introduced": "Neue Shapes-Verletzungen:",
+    "more_one": "und {{count}} weitere",
+    "more_other": "und {{count}} weitere",
+    "noFocus": "Kein Bezug angegeben",
+    "preExisting": "Bereits in der Ausgangsversion; diese Befunde verhindern das Übernehmen nicht:",
+    "preExistingCount_one": "{{count}} Verletzung war schon in der Ausgangsversion; sie verhindert das Übernehmen nicht.",
+    "preExistingCount_other": "{{count}} Verletzungen waren schon in der Ausgangsversion; sie verhindern das Übernehmen nicht.",
+    "title": "Diese Version kann nicht übernommen werden",
+    "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}"
   },
   "page": {
     "changes_one": "{{count}} geändertes Element",

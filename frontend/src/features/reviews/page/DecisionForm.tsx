@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from "react";
+import { useContext, useEffect, useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { decideOnReview, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
@@ -11,6 +11,9 @@ import { useVersionPlan } from "../../versions/merge/useVersionPlan";
 import { confirmedBumps, NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
 import { actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
+import { decisionComment } from "../state/mergeBlockReport";
+import { unnamedItemVersions } from "../checks/checkFindings";
+import { ItemNameContext } from "../../items/itemNameContext";
 import { ACTION_LABEL_KEYS, changedItemName } from "./decisionLabels";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 
@@ -42,19 +45,38 @@ export default function DecisionForm({
   onCancel: () => void;
   onSent: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? "en";
   const [input, setInput] = useState<DecisionInput>({
-    comment: action === "request_changes" ? prefill : "",
+    comment: decisionComment(action, review, prefill, t, language),
     note: "",
     changeLine: review.changeSet.title,
     bumps: NO_CHANGED_BUMPS,
   });
+  const itemNames = useContext(ItemNameContext);
+  // The report names items the review does not list once the item name cache has read them, unless the person has started editing it.
+  useEffect(() => {
+    const shapes = review.mergeBlocks.shapeViolations;
+    const unnamed = unnamedItemVersions(review.items, [...shapes.introduced, ...shapes.preExisting]);
+    if (itemNames === null || unnamed.length === 0 || action !== "request_changes") return;
+    let current = true;
+    void Promise.all(unnamed.map(({ iri, reference }) => itemNames.nameOf(reference).then((name) => [iri, name] as const))).then((found) => {
+      if (!current) return;
+      const named = Object.fromEntries(found.flatMap(([iri, name]) => (name === null ? [] : [[iri, name] as const])));
+      const first = decisionComment(action, review, prefill, t, language);
+      setInput((previous) => (previous.comment === first ? { ...previous, comment: decisionComment(action, review, prefill, t, language, named) } : previous));
+    });
+    return () => {
+      current = false;
+    };
+  }, [action, itemNames, language, prefill, review, t]);
   const plan = useVersionPlan(action === "merge" ? review.changeSet.changeSetId : null, review.head);
-  const needsNote = action === "merge" && review.openFindings.needsAcknowledgement;
+  const needsNote = action === "merge" && !review.mergeBlocks.blocked && review.openFindings.needsAcknowledgement;
   const busy = submission.state.status === "submitting";
   // A merge waits for the plan, so the person sees what DMW proposes; without one, the proposal stands unconfirmed.
   const planPending = action === "merge" && plan.state.status === "loading";
   const send = () => {
+    if (!actionReady(action, review, state, input)) return;
     const versionPlan = plan.state.status === "loaded" ? plan.state.value : null;
     submission.submit(async () => {
       await sendDecision(action, review, input, versionPlan, { resubmitReason: t("reviews.decisions.resubmitReason") });
@@ -154,7 +176,7 @@ function sendDecision(
         reviewedHead: review.head,
         // The curator's own reason, required (FR-VERSION-3); never a default that states who approved.
         reason: comment,
-        acknowledgement: review.openFindings.needsAcknowledgement
+        acknowledgement: !review.mergeBlocks.blocked && review.openFindings.needsAcknowledgement
           ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
           : null,
         changeLine: input.changeLine.trim(),

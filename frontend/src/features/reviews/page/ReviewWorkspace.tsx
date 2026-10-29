@@ -27,6 +27,7 @@ import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
+import MergeBlocksNotice from "./MergeBlocksNotice";
 import ReviewHeader from "./ReviewHeader";
 import { chipClassName } from "../../../ui/styles/chipStyles";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
@@ -321,6 +322,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
           </dl>
         </section>
       ) : null}
+      <MergeBlocksNotice review={value} technical={page.technical} />
       <DecisionBar
         review={value}
         state={page}

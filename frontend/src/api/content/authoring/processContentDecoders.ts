@@ -8,19 +8,24 @@ import {
   readString,
   type JsonObject,
 } from "../../http/jsonDecoding";
-import { decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
+import { decodeItemSelector, decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
 import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
 import { WORK_AREAS, WORKFLOW_PURPOSES } from "../workflowsApi";
+import { keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
+import { decodeInputDeclaration } from "./declarationDecoders";
+import { decodeToolParameter } from "./toolParameterDecoders";
+export { decodeToolParameter } from "./toolParameterDecoders";
 
 /**
  * The process items the authoring forms start from (processes.md P-1): a step, a
  * Workflow, an artifact or a prompt whole; a tool's declared interface without its code;
- * a skill's name and description; a label list whole.
+ * a skill or a label list whole.
  */
 
 export type WorkflowContent = ApiSchema<"WorkflowContent">;
 export type ArtifactContent = ApiSchema<"ArtifactContent">;
 export type PromptContent = ApiSchema<"PromptContent">;
+export type SkillContent = ApiSchema<"SkillContent">;
 export type CapabilityOverridesContent = ApiSchema<"CapabilityOverridesContent">;
 export type ToolParameter = ApiSchema<"ToolParameter">;
 
@@ -41,7 +46,7 @@ export type ProcessItemContent =
   | { readonly kind: "artifact"; readonly definition: ArtifactContent }
   | { readonly kind: "prompt"; readonly definition: PromptContent }
   | { readonly kind: "tool"; readonly definition: ToolInterface }
-  | { readonly kind: "skill"; readonly definition: { readonly name: string; readonly description: string } }
+  | { readonly kind: "skill"; readonly definition: SkillContent }
   | { readonly kind: "label_list"; readonly definition: LabelListContent }
   | { readonly kind: "capability_overrides"; readonly definition: CapabilityOverridesContent };
 
@@ -63,11 +68,11 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
     case "artifact":
       return { kind, definition: decodeArtifactContent(content) };
     case "prompt":
-      return { kind, definition: { kind: "prompt", name: readString(content, "name"), text: readString(content, "text") } };
+      return { kind, definition: { kind, name: readString(content, "name"), text: readString(content, "text"), ...keptMembers(content, { ...PROCESS_MEMBERS, description: (description) => readString({ description }, "description") }) } };
     case "tool":
       return { kind, definition: decodeToolInterface(content) };
     case "skill":
-      return { kind, definition: { name: readString(content, "name"), description: readString(content, "description") } };
+      return { kind, definition: decodeSkillContent(content) };
     case "capability_overrides":
       return { kind, definition: decodeCapabilityOverrides(content) };
     case "label_list":
@@ -77,6 +82,7 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
           kind: "label_list",
           name: readString(content, "name"),
           description: readString(content, "description"),
+          ...keptMembers(content, PROCESS_MEMBERS),
           labels: readArray(content["labels"], "labels", (label) => {
             const entry = readObject(label, "label");
             return {
@@ -97,7 +103,6 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
 
 export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
   const derivedFrom = content["derived_from"];
-  const types = content["types"];
   // A list of sources and project types (processes.md P-18) stay, so saving the Workflow again keeps them.
   return {
     kind: "workflow",
@@ -107,41 +112,20 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
     steps: readArray(content["steps"], "Workflow steps", decodeWorkflowStep),
     exports: decodeRecord(content["exports"], "exports", decodeBinding),
     derived_from: typeof derivedFrom === "string" ? derivedFrom : Array.isArray(derivedFrom) ? readStrings(derivedFrom, "derived from") : null,
-    ...(types === undefined || types === null ? {} : { types: readStrings(types, "types") }),
-    ...keptWorkflowMembers(content),
-  };
-}
-
-/**
- * The members the Workflow editor does not edit, kept as the server sent them so saving the
- * Workflow again keeps them (ADR-0032 D8: an editor keeps what it does not edit): its
- * lifecycle, its declared inputs (D3), its purpose (ADR-0031 D3), its work area and its
- * translations (processes.md P-20, P-21). The server checks the whole content when it is saved;
- * here only their shape is.
- */
-function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecycle" | "declared_inputs" | "purpose" | "theme" | "translations"> {
-  const lifecycle = content["lifecycle"];
-  const declared = content["declared_inputs"];
-  const purpose = content["purpose"];
-  const theme = content["theme"];
-  const translations = content["translations"];
-  return {
-    ...(lifecycle === undefined || lifecycle === null ? {} : { lifecycle: readObject(lifecycle, "lifecycle") as WorkflowContent["lifecycle"] }),
-    ...(declared === undefined || declared === null
-      ? {}
-      : { declared_inputs: readArray(declared, "declared inputs", (item) => readObject(item, "declared input")) as WorkflowContent["declared_inputs"] }),
-    ...(purpose === undefined || purpose === null ? {} : { purpose: readOneOf(content, "purpose", WORKFLOW_PURPOSES) }),
-    ...(theme === undefined || theme === null ? {} : { theme: readOneOf(content, "theme", WORK_AREAS) }),
-    ...(translations === undefined || translations === null
-      ? {}
-      : {
-          translations: Object.fromEntries(
-            Object.entries(readObject(translations, "translations")).map(([language, value]) => {
-              const translation = readObject(value, "translation");
-              return [language, { name: readString(translation, "name"), description: readString(translation, "description") }];
-            }),
-          ),
-        }),
+    ...keptMembers(content, {
+      ...PROCESS_MEMBERS,
+      types: (types) => readStrings(types, "types"),
+      declared_inputs: (declared) => readArray(declared, "declared inputs", (value): ApiSchema<"WorkflowInputDeclaration"> => {
+        const declaration = readObject(value, "Workflow input declaration");
+        return { ...decodeInputDeclaration(declaration), destination: readString(declaration, "destination") };
+      }),
+      purpose: (purpose) => readOneOf({ purpose }, "purpose", WORKFLOW_PURPOSES),
+      theme: (theme) => readOneOf({ theme }, "theme", WORK_AREAS),
+      translations: (translations) => Object.fromEntries(Object.entries(readObject(translations, "translations")).map(([language, value]) => {
+        const translation = readObject(value, "translation");
+        return [language, { name: readString(translation, "name"), description: readString(translation, "description") }];
+      })),
+    }),
   };
 }
 
@@ -197,6 +181,7 @@ export function decodeArtifactContent(content: JsonObject): ArtifactContent {
     kind: "artifact",
     name: readString(content, "name"),
     media_type: readOneOf(content, "media_type", MEDIA_TYPES),
+    ...keptMembers(content, { ...PROCESS_MEMBERS, description: (description) => readString({ description }, "description") }),
     schema: readString(content, "schema"),
     derived_from: content["derived_from"] === null || content["derived_from"] === undefined ? [] : readStrings(content["derived_from"], "derived from"),
     content: content["content"],
@@ -223,29 +208,23 @@ function decodeToolInterface(content: JsonObject): ToolInterface {
   };
 }
 
-export function decodeToolParameter(value: unknown): ToolParameter {
-  const parameter = readObject(value, "tool parameter");
-  const description = optionalText(parameter["description"]);
-  const type = readString(parameter, "type");
-  switch (type) {
-    case "boolean":
-      return { type, default: typeof parameter["default"] === "boolean" ? parameter["default"] : null, description };
-    case "integer":
-    case "number":
-      return { type, minimum: optionalNumber(parameter["minimum"]), maximum: optionalNumber(parameter["maximum"]), default: optionalNumber(parameter["default"]), description };
-    case "string":
-      return { type, pattern: optionalText(parameter["pattern"]), default: optionalText(parameter["default"]), description };
-    case "enum":
-      return { type, values: readStrings(parameter["values"], "enum values"), default: optionalText(parameter["default"]), description };
-    default:
-      throw new JsonContractError(`Unknown tool parameter type "${type}".`);
-  }
+function decodeSkillContent(content: JsonObject): SkillContent {
+  return {
+    kind: "skill",
+    name: readString(content, "name"),
+    description: readString(content, "description"),
+    body: readString(content, "body"),
+    files: readArray(content["files"], "bundled files", (value) => {
+      const file = readObject(value, "bundled file");
+      const path = readString(file, "path");
+      return file["tool"] === undefined
+        ? { path, artifact: decodeItemSelector(file["artifact"], "bundled artifact") }
+        : { path, tool: readString(file, "tool") };
+    }),
+    ...keptMembers(content, PROCESS_MEMBERS),
+  };
 }
 
 function optionalText(value: unknown): string | null {
   return typeof value === "string" ? value : null;
-}
-
-function optionalNumber(value: unknown): number | null {
-  return typeof value === "number" ? value : null;
 }

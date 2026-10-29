@@ -67,6 +67,8 @@ class _ResultDocument(StoredDocument):
     """Absent in runs stored before the engine named its rules."""
     title: str | None = None
     """Absent in runs stored before results carried a title (H-01)."""
+    violation_count: int | None = None
+    """Absent in runs stored before the engine counted violations (reviews.md R-3)."""
 
 
 class _ReportDocument(StoredDocument):
@@ -176,6 +178,7 @@ def _report_document(report: CheckReport) -> _ReportDocument:
                     else None
                 ),
                 title=result.title,
+                violation_count=result.violation_count,
             )
             for result in report.results
         ),
@@ -229,6 +232,7 @@ def _report(stored: _ReportDocument) -> CheckReport:
                     else None
                 ),
                 title=result.title,
+                violation_count=result.violation_count,
             )
             for result in stored.results
         ),

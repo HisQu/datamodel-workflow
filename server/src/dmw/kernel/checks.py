@@ -274,6 +274,10 @@ class CheckResult:
     title: str | None = None
     """What the check is, in words: a competency question's text (H-01), a shapes item's
     or test data's name. `None` for the engine's own checks, which their kind names."""
+    violation_count: int | None = None
+    """For a check that ran to the end: how many of its findings are violations, all of them
+    where `findings` is cut, so a review can compare a head with its base (reviews.md R-3).
+    `None` where unknown."""
 
 
 @dataclass(frozen=True, slots=True)

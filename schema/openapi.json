@@ -229,7 +229,13 @@
             "description": "The latest conflict check they saw.",
             "title": "Conflict Check Id"
           },
-          "note": {"maxLength": 2000, "minLength": 1, "title": "Note", "type": "string"}
+          "note": {"maxLength": 2000, "minLength": 1, "title": "Note", "type": "string"},
+          "replays_recorded_history": {
+            "default": false,
+            "description": "A seed's replay of a merge its history records (ADR-0027): shapes violations are acknowledged as that merge accepted them. Needs `manage_accounts`.",
+            "title": "Replays Recorded History",
+            "type": "boolean"
+          }
         },
         "required": ["check_run_id", "conflict_check_id", "note"],
         "title": "AcknowledgementBody",
@@ -3008,6 +3014,14 @@
             ],
             "description": "What the check is, in words: a competency question's text (H-01), a shapes item's\nor test data's name. `None` for the engine's own checks, which their kind names.",
             "title": "Title"
+          },
+          "violation_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "For a check that ran to the end: how many of its findings are violations, all of them\nwhere `findings` is cut, so a review can compare a head with its base (reviews.md R-3).\n`None` where unknown.",
+            "title": "Violation Count"
           }
         },
         "required": [
@@ -5144,6 +5158,12 @@
       "DefinitionValidationBody": {
         "additionalProperties": false,
         "properties": {
+          "check_shapes": {
+            "default": false,
+            "description": "Also run the review's process shapes on the draft, if it has no problems: the violations a merge would block, and those `main` already has.",
+            "title": "Check Shapes",
+            "type": "boolean"
+          },
           "content": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The item content as a change set takes it, with its `kind` (`prompt`, `label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …)."
@@ -5168,6 +5188,13 @@
             "items": {"$ref": "#/components/schemas/DefinitionProblemBody"},
             "title": "Problems",
             "type": "array"
+          },
+          "shapes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ShapeViolationsBody"},
+              {"type": "null"}
+            ],
+            "description": "With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3)."
           },
           "valid": {"title": "Valid", "type": "boolean"}
         },
@@ -10285,6 +10312,23 @@
         "title": "MergeAcknowledgementAnswer",
         "type": "object"
       },
+      "MergeBlocksBody": {
+        "additionalProperties": false,
+        "description": "What no acknowledgement merges (R-3): send the change set back to be revised.",
+        "properties": {
+          "blocked": {"title": "Blocked", "type": "boolean"},
+          "inconsistency_check_ids": {
+            "description": "Failing consistency checks of the model at the head.",
+            "items": {"type": "string"},
+            "title": "Inconsistency Check Ids",
+            "type": "array"
+          },
+          "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
+        },
+        "required": ["blocked", "inconsistency_check_ids", "shape_violations"],
+        "title": "MergeBlocksBody",
+        "type": "object"
+      },
       "MergeFactsBody": {
         "additionalProperties": false,
         "properties": {
@@ -12067,6 +12111,7 @@
               "review_approvals_missing",
               "review_acknowledgement_required",
               "merge_blocked_by_inconsistency",
+              "merge_blocked_by_shape_violations",
               "definition_invalid",
               "connector_limit_reached",
               "thread_log_conflict",
@@ -14812,6 +14857,18 @@
               {"type": "null"}
             ]
           },
+          "maximum_comment_characters": {
+            "description": "The longest comment or reason a decision takes, in characters.",
+            "title": "Maximum Comment Characters",
+            "type": "integer"
+          },
+          "merge_blocks": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeBlocksBody"},
+              {"type": "null"}
+            ],
+            "description": "What blocks a merge of the head; null when the reader asked without."
+          },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
           "review_subject": {
@@ -14822,7 +14879,15 @@
           },
           "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"}
         },
-        "required": ["review", "conflict_check", "decisions", "summary", "open_findings"],
+        "required": [
+          "review",
+          "conflict_check",
+          "decisions",
+          "summary",
+          "open_findings",
+          "maximum_comment_characters",
+          "merge_blocks"
+        ],
         "title": "ReviewViewBody",
         "type": "object"
       },
@@ -15887,6 +15952,59 @@
         },
         "required": ["kind", "settings", "bindings", "previous_entry"],
         "title": "SettingsChangedPayload",
+        "type": "object"
+      },
+      "ShapeViolationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "check_id": {
+            "description": "The shapes item's version reference.",
+            "title": "Check Id",
+            "type": "string"
+          },
+          "check_title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The shapes item's name.",
+            "title": "Check Title"
+          },
+          "finding": {"$ref": "#/components/schemas/CheckFindingBody"}
+        },
+        "required": ["check_id", "check_title", "finding"],
+        "title": "ShapeViolationBody",
+        "type": "object"
+      },
+      "ShapeViolationsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "introduced": {
+            "description": "Violations the change brings, which its base does not have: they block the merge until the change set is revised (its model or its shapes).",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Introduced",
+            "type": "array"
+          },
+          "pre_existing": {
+            "description": "Violations the base already has: listed, never blocking.",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Pre Existing",
+            "type": "array"
+          },
+          "uncompared_check_ids": {
+            "description": "Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.",
+            "items": {"type": "string"},
+            "title": "Uncompared Check Ids",
+            "type": "array"
+          },
+          "unlisted_introduced": {
+            "description": "New violations the engine's counts prove beyond the listed ones: they block the merge too.",
+            "title": "Unlisted Introduced",
+            "type": "integer"
+          }
+        },
+        "required": ["introduced", "pre_existing", "unlisted_introduced", "uncompared_check_ids"],
+        "title": "ShapeViolationsBody",
         "type": "object"
       },
       "ShapesContent": {
@@ -28804,6 +28922,18 @@
             "name": "change_set_id",
             "required": true,
             "schema": {"title": "Change Set Id", "type": "string"}
+          },
+          {
+            "description": "False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3).",
+            "in": "query",
+            "name": "merge_blocks",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3).",
+              "title": "Merge Blocks",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -35251,7 +35381,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Check a process item draft as saving it on top of main would, without saving",
+        "summary": "Check a process item draft as saving it on top of main would, and on request as the review's shapes would, without saving",
         "tags": ["process authoring"]
       }
     },

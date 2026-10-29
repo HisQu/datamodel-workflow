@@ -12,21 +12,25 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.conflicts.model import ConflictLevel
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.reviews.model import (
+    NO_MERGE_BLOCKS,
     ItemCoverage,
+    MergeBlocks,
     OpenFindings,
     ReviewDecisionKind,
     ReviewSummary,
 )
+from dmw.content.reviews.shape_violations import shape_violations
 from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
+    from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -59,17 +63,44 @@ def open_findings(
     )
 
 
-def inconsistency_check_ids(check_run: CheckRun | None) -> tuple[str, ...]:
-    """Failing consistency checks at a head: a logically inconsistent model, which blocks a
-    merge outright (Q-40, decided 2026-10-20). Other open findings need an
-    acknowledgement, failing process checks among them (process-governance.md PG-3)."""
+def merge_blocks(
+    check_run: CheckRun | None,
+    base_run: CheckRun | None,
+    *,
+    same_item: Callable[[str], str],
+) -> MergeBlocks:
+    """What blocks a merge of the head outright, whatever is acknowledged (R-3): failing
+    consistency checks of the model (Q-40, decided 2026-10-20), and shapes violations of the
+    model or the process graph that the base `base_run` did not have (Q-40 revised
+    2026-10-29); `None` for it compares with an empty base. Other open findings need an
+    acknowledgement, failing process consistency checks among them (PG-3). No check run
+    blocks nothing here: it needs the acknowledgement."""
     if check_run is None:
-        return ()
-    return tuple(
-        result.check_id
-        for result in check_run.report.results
-        if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED
+        return NO_MERGE_BLOCKS
+    return MergeBlocks(
+        inconsistency_check_ids=tuple(
+            result.check_id
+            for result in check_run.report.results
+            if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED
+        ),
+        # Each report against the same report at the base: a base report that stopped as a
+        # whole leaves only its own checks uncompared.
+        shape_violations=shape_violations(
+            check_run.report.results,
+            base_run.report.results if base_run is not None else (),
+            same_item=same_item,
+        )
+        + shape_violations(
+            _process_results(check_run),
+            _process_results(base_run),
+            same_item=same_item,
+        ),
     )
+
+
+def _process_results(run: CheckRun | None) -> tuple[CheckResult, ...]:
+    report = run.process_report if run is not None else None
+    return report.results if report is not None else ()
 
 
 @dataclass(frozen=True, slots=True)

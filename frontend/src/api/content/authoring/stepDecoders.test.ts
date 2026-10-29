@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import { decodeStepDefinition } from "./stepDecoders";
+import { newStepDefinition, stepContentOf } from "../../../features/processAuthoring/steps/stepDefinitions";
+import { itemEditAt } from "../../../features/processAuthoring/draft/itemEdits";
 
 // A fictional human step in the server's shape (`server/src/dmw/content/process/steps.py`).
 const humanStep = (response: Record<string, unknown>) => ({
@@ -9,6 +11,21 @@ const humanStep = (response: Record<string, unknown>) => ({
   instructions: "",
   inputs: {},
   response,
+});
+
+// Spec: ADR-0032 D8: step edits keep lifecycle, vocabulary types and explicit declarations.
+it.each(["agent", "human", "tool", "talk"] as const)("keeps the whole %s step when saving a description edit", async (kind) => {
+  const stored = {
+    ...newStepDefinition(kind, "Fictional step", "Stored description."),
+    lifecycle: { state: "deprecated", replaced_by: "none", reason: "Fictional reason. " },
+    kind_of: "general-step@1",
+    types: ["urn:fictional:SpecialStep"],
+    declared_inputs: [{ name: "letters", label: "Letters", description: "Fictional letters.", accepts: [{ type: "urn:fictional:Letter", many: true, holds: [], segment_type: null }], required: true, default: { lines: ["A", "B"] }, parameter: { type: "string", default: "A", pattern: "^[AB]$" } }],
+    declared_outputs: [{ name: "result", produces: [{ type: "urn:fictional:Text" }] }],
+  };
+  const content = stepContentOf({ ...decodeStepDefinition(stored), description: "Changed description." });
+  const edit = await itemEditAt("fictional-project", null, { itemId: "fictional-step", base: null }, content);
+  expect(edit).toEqual({ operation: "create", item_id: "fictional-step", content: { kind: "step", definition: { ...stored, description: "Changed description." } } });
 });
 
 it("reads the memory steps the DMW library ships (ADR-0031 D5)", () => {
