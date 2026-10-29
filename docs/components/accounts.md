@@ -721,8 +721,10 @@ GitLab's delayed deletion.
   Threads start nothing; all of it waits for a restore. Mirrors and workspace pins keep
   refreshing files nobody can open; they skip nothing yet.
 - **Durable record:** each move (`ProjectTransition`: event, actor, time) is pushed onto the
-  project's record in the same conditional write as the state, so who and when survive a
-  history line that failed to write.
+  project's record in the same conditional write as the state. A then publishes
+  `ProjectLifecycleChanged` and writes the history line at the move's own time; a line that
+  failed to write is written at the next start from the record
+  (`reconcile_project_lifecycles`, matched by change, actor and time, so never twice).
 - **Purgers still to build** (`UNPURGED_PROJECT_DATA` at the composition root; a purge
   refuses with `project_purge_unavailable` before it starts while any is listed, and the
   list only shrinks). Each module provides one idempotent `ProjectDataPurger` that erases,

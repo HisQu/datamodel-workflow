@@ -20,7 +20,8 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None:
     loaded = await _workflow_thread(world)
     thread_id = loaded.thread.thread_id
-    world.removed_projects.removed.add(world.project_id)
+    removed = world.removed_projects.removed
+    removed.add(world.project_id)
 
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -28,6 +29,17 @@ async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None
         await asyncio.sleep(0.3)
         assert socket.of_type("turn.start") == [], "nothing goes to the connector"
 
-        world.removed_projects.removed.clear()
+        removed.clear()
         await world.threads.runner.advance(thread_id)
         await socket.wait_for("turn.start")
+
+    # The turn was sent but never accepted: a reconnect sends it again, unless the project
+    # was deleted meanwhile.
+    removed.add(world.project_id)
+    async with connected(world) as again:
+        await asyncio.sleep(0.3)
+        assert again.of_type("turn.start") == [], "no resend for a deleted project"
+
+    removed.clear()
+    async with connected(world) as restored:
+        await restored.wait_for("turn.start")

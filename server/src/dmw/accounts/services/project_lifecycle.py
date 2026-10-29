@@ -20,7 +20,6 @@ import logging
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts.domain.permission_history import PermissionChange
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import (
     PROJECT_STATE_MACHINE,
@@ -118,7 +117,7 @@ class ProjectLifecycle:
             ),
             principal,
         )
-        await self._announce(project_id, PermissionChange.PROJECT_DELETED, principal)
+        await self._announce(deleted)
         return deleted
 
     async def deleted_projects(self, principal: Principal) -> list[Project]:
@@ -135,7 +134,7 @@ class ProjectLifecycle:
         )
         project = await existing_project(self._storage.projects, project_id)
         restored = await self._move(project, ProjectEvent.RESTORE, None, principal)
-        await self._announce(project_id, PermissionChange.PROJECT_RESTORED, principal)
+        await self._announce(restored)
         return restored
 
     async def purge(
@@ -179,7 +178,7 @@ class ProjectLifecycle:
             ),
             principal,
         )
-        await self._announce(project_id, PermissionChange.PROJECT_PURGED, principal)
+        await self._announce(purged)
         return purged
 
     async def _start_purge(self, principal: Principal, project: Project) -> Project:
@@ -221,13 +220,12 @@ class ProjectLifecycle:
         await storage.scoped_tokens.delete_all_in(project_id)
         await storage.external_connections.delete_bindings_in(project_id)
 
-    async def _announce(
-        self, project_id: ProjectId, change: PermissionChange, principal: Principal
-    ) -> None:
-        """The move's line in the project's history, then the event other modules follow:
-        module D takes a deleted project's pages out of ResearchSpace."""
-        await self._history.project_lifecycle_recorded(project_id, change, actor=principal.user_id)
-        await self._events.publish(ProjectLifecycleChanged(project_id=project_id))
+    async def _announce(self, moved: Project) -> None:
+        """The event other modules follow (module D takes a deleted project's pages out of
+        ResearchSpace), then the move's line in the project's history. A line that fails to
+        write is written at the next start from the record's transitions."""
+        await self._events.publish(ProjectLifecycleChanged(project_id=moved.id))
+        await self._history.project_lifecycle_recorded(moved.id, moved.transitions[-1])
 
     async def _move(
         self,

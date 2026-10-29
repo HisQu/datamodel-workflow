@@ -12,6 +12,7 @@ Earlier role changes and removals are not known.
 from __future__ import annotations
 
 import logging
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.identifiers import PermissionEventId
@@ -26,6 +27,7 @@ from dmw.accounts.domain.permission_history import (
     permissions_at,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
+from dmw.accounts.domain.project_lifecycle import ProjectEvent, ProjectState
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
@@ -33,6 +35,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.project_lifecycle import ProjectTransition
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
@@ -42,6 +45,15 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)
+
+_LIFECYCLE_CHANGES: Final = MappingProxyType(
+    {
+        ProjectEvent.DELETE: PermissionChange.PROJECT_DELETED,
+        ProjectEvent.RESTORE: PermissionChange.PROJECT_RESTORED,
+        ProjectEvent.FINISH_PURGE: PermissionChange.PROJECT_PURGED,
+    }
+)
+"""The lifecycle moves the history shows (F121); starting a purge shows only as its end."""
 
 
 @final
@@ -141,10 +153,33 @@ class PermissionHistoryService:
         await self._record(project_id, change, None, group=group, actor=actor)
 
     async def project_lifecycle_recorded(
-        self, project_id: ProjectId, change: PermissionChange, *, actor: UserId
+        self, project_id: ProjectId, transition: ProjectTransition
     ) -> None:
-        """A project was deleted, restored or purged (F121); it concerns everyone."""
-        await self._record(project_id, change, None, actor=actor)
+        """A project was deleted, restored or purged (F121); it concerns everyone. The line
+        carries the move's own time, so `reconcile_project_lifecycles` knows it is there."""
+        change = _LIFECYCLE_CHANGES.get(transition.event)
+        if change is not None:
+            await self._record(project_id, change, None, actor=transition.actor, at=transition.at)
+
+    async def reconcile_project_lifecycles(self) -> int:
+        """At each start: a line for every move a project's record kept whose line failed to
+        write, matched by change, actor and time, so a second run writes none. Returns how
+        many it wrote."""
+        written = 0
+        for project in await self._storage.projects.list_in_states(set(ProjectState)):
+            if not project.transitions:
+                continue
+            events = await self._storage.permission_events.list_for(project.id, limit=None)
+            recorded = {(event.change, event.actor, event.at) for event in events}
+            for transition in project.transitions:
+                change = _LIFECYCLE_CHANGES.get(transition.event)
+                if change is None or (change, transition.actor, transition.at) in recorded:
+                    continue
+                await self._record(
+                    project.id, change, None, actor=transition.actor, at=transition.at
+                )
+                written += 1
+        return written
 
     async def settings_recorded(
         self, project_id: ProjectId, change: ProjectSettingsChange, *, actor: UserId | None
@@ -222,6 +257,7 @@ class PermissionHistoryService:
         curation: CurationGrant | None = None,
         settings: ProjectSettingsChange | None = None,
         group: GroupRoleRecord | None = None,
+        at: datetime | None = None,
     ) -> None:
         event = PermissionEvent(
             id=PermissionEventId.generate(),
@@ -232,7 +268,7 @@ class PermissionHistoryService:
             curation=curation,
             settings=settings,
             actor=actor,
-            at=self._clock.now(),
+            at=self._clock.now() if at is None else at,
             reconstructed=actor is None,
             group=group,
         )

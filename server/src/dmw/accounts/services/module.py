@@ -424,9 +424,10 @@ def _configured_sender(settings: EmailSettings) -> EmailSender:
 
 
 class _OneTimePreparation:
-    """Indexes first (invariant 9), then the permission history of older records and the
-    email proof it records, then the first start's installation settings and the rules of
-    projects older than rules (ST-1); all once. A failure is tried again by the next
+    """Indexes first (invariant 9), then the permission history of older records, the email
+    proof it records and the project lifecycle lines a failed write left out (F121), then the
+    first start's installation settings and the rules of projects older than rules (ST-1);
+    all once. A failure is tried again by the next
     request."""
 
     __slots__ = ("_done", "_history", "_installed", "_lock", "_project_settings", "_storage")
@@ -454,6 +455,7 @@ class _OneTimePreparation:
                 await self._storage.ensure_ready()
                 await self._history.reconstruct_if_empty()
                 await self._history.backfill_email_proof()
+                await self._history.reconcile_project_lifecycles()
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()
                 self._done = True
