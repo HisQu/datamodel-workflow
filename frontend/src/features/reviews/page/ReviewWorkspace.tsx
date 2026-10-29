@@ -1,3 +1,4 @@
+import { ReviewCommentLimitContext } from "../state/reviewCommentLimit";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -282,6 +283,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
     entry.unit.items.flatMap((item) => value.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? []).map((userId) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId)));
 
   return (
+    <ReviewCommentLimitContext.Provider value={value.maximumCommentCharacters}>
     <div className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
@@ -439,5 +441,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
         </div>
       )}
     </div>
+    </ReviewCommentLimitContext.Provider>
   );
 }

@@ -1,3 +1,4 @@
+import { useReviewCommentLimit } from "../state/reviewCommentLimit";
 import { useId, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dismissCandidate, proposeCandidate, resolveCandidate, type CandidateView, type ResolutionKind } from "../../../api/content/curationApi";
@@ -49,6 +50,7 @@ export default function CandidateBlock({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const maximumCommentCharacters = useReviewCommentLimit();
   const headingId = useId();
   const submission = useSubmission();
   const open = views.filter((view) => view.candidate.state === "open");
@@ -194,7 +196,7 @@ export default function CandidateBlock({
                 aria-label={t("reviews.curation.candidates.reason")}
                 placeholder={t("reviews.curation.candidates.reason")}
                 value={draft.reason}
-                maxLength={2000}
+                maxLength={maximumCommentCharacters}
                 onChange={(event) => {
                   setDraft({ ...draft, reason: event.target.value });
                 }}
@@ -279,6 +281,7 @@ function ScoreBreakdown({ view }: { view: CandidateView }) {
 
 function DismissForm({ busy, onSend }: { busy: boolean; onSend: (reason: string) => void }) {
   const { t } = useTranslation();
+  const maximumCommentCharacters = useReviewCommentLimit();
   const [reason, setReason] = useState("");
   return (
     <div className="flex flex-wrap gap-2">
@@ -287,7 +290,7 @@ function DismissForm({ busy, onSend }: { busy: boolean; onSend: (reason: string)
         aria-label={t("reviews.curation.candidates.dismissReason")}
         placeholder={t("reviews.curation.candidates.dismissReason")}
         value={reason}
-        maxLength={2000}
+        maxLength={maximumCommentCharacters}
         onChange={(event) => {
           setReason(event.target.value);
         }}

@@ -170,7 +170,7 @@ export default function FocusPane({
               aria-label={t("reviews.curation.marks.note")}
               placeholder={t("reviews.curation.marks.note")}
               value={note}
-              maxLength={2000}
+              maxLength={review.maximumCommentCharacters}
               onChange={(event) => {
                 setNote(event.target.value);
               }}
