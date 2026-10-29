@@ -18,5 +18,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Sucht im gebundenen Korpus jede Auslöserphrase der Begriffe der Ontologie und listet die nie gefundenen auf, damit eine Person den Auslöser, die Abkürzungstabelle oder nichts korrigiert.",
+      "name": "Auslöser-Abdeckung prüfen"
+    }
+  }
 }

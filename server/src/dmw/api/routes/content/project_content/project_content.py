@@ -17,6 +17,7 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
     Caller,
+    RequestLanguage,
 )
 from dmw.api.routes.content.project_content.document_annotation_bodies import (
     DocumentAnnotationSetBody,
@@ -117,10 +118,12 @@ async def list_items(
     summary="The exact item version a reference names",
     responses=CONTENT_READ_RESPONSES,
 )
-async def open_item(reference: str, caller: Caller, request: Request) -> ItemVersionBody:
+async def open_item(
+    reference: str, caller: Caller, request: Request, language: RequestLanguage
+) -> ItemVersionBody:
     version_reference = VersionRef.parse(reference)
     await caller.require_readable_item(version_reference)
-    return await _item_version_body(version_reference, caller, request)
+    return await _item_version_body(version_reference, caller, request, language)
 
 
 @project_content_router.get(
@@ -147,11 +150,12 @@ async def read_item_file(reference: str, caller: Caller) -> Response:
     summary="An item of any kind at a model version (the latest if none is named), by ID",
     responses=CONTENT_READ_RESPONSES,
 )
-async def open_item_by_id(
+async def open_item_by_id(  # noqa: PLR0913, PLR0917 - the route, its version and language
     project_id: str,
     item_id: str,
     caller: Caller,
     request: Request,
+    language: RequestLanguage,
     version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
 ) -> ItemVersionBody:
     """Resolves a floating `ItemSelector` (`{item: <id>}`) the way a Thread would."""
@@ -159,7 +163,7 @@ async def open_item_by_id(
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     reference = await caller.content.process_items.find_item(model_version, ItemId.parse(item_id))
-    return await _item_version_body(reference, caller, request)
+    return await _item_version_body(reference, caller, request, language)
 
 
 @project_content_router.get(
@@ -206,9 +210,9 @@ async def list_document_annotation_sets(
 
 
 async def _item_version_body(
-    reference: VersionRef, caller: Caller, request: Request
+    reference: VersionRef, caller: Caller, request: Request, language: str | None
 ) -> ItemVersionBody:
-    body = ItemVersionBody.of(await caller.content.project_content.open_item(reference))
+    body = ItemVersionBody.of(await caller.content.project_content.open_item(reference), language)
     if body.kind is not ProjectItemKind.ARTIFACT:
         return body
     return body.model_copy(update={"made_by": await _made_by(reference, caller, request)})

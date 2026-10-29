@@ -19,6 +19,7 @@ const FULL_WORKFLOW: JsonObject = {
   declared_inputs: [{ name: "passages", label: "Passages", description: "The passages to keep.", destination: "keep.passages", required: true, accepts: [] }],
   purpose: "keep_memory",
   theme: "memories",
+  translations: { de: { name: "Fiktiv festhalten", description: "Hält fiktive Textstellen fest." } },
 };
 
 describe("decodeWorkflowContent", () => {

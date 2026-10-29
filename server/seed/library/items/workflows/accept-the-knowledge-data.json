@@ -31,5 +31,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "knowledge_data"
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Kuratorinnen und Kuratoren nehmen ein Wissensdaten-Ergebnis an oder lehnen es ab, über das kein eigener Schritt eines Workflows entscheidet (ADR-0026, Teil 3a).",
+      "name": "Die Wissensdaten annehmen"
+    }
+  }
 }

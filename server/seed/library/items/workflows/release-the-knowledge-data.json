@@ -64,5 +64,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "knowledge_data"
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Wählt, was veröffentlicht wird, beschreibt es und sein Ziel, lässt es prüfen, und dann prüft und veröffentlicht DMW es und gibt es auf Wunsch an ResearchSpace.",
+      "name": "Die Wissensdaten veröffentlichen"
+    }
+  }
 }

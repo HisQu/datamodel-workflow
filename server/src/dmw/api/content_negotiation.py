@@ -1,7 +1,8 @@
-"""Choosing a representation from an `Accept` header (RFC 9110 §12.5.1): media ranges with
-q-values. The most specific range that matches a media type gives its quality (`type/subtype`
-before `type/*` before `*/*`); `q=0` excludes it. No library the server already ships offers
-this (Starlette has no negotiation), so the parser `prefers_html` used is the one place.
+"""Choosing a representation from an `Accept` header (RFC 9110 §12.5.1), and a language from
+an `Accept-Language` header (§12.5.4): ranges with q-values. The most specific range that
+matches a media type gives its quality (`type/subtype` before `type/*` before `*/*`); `q=0`
+excludes it. No library the server already ships offers this (Starlette has no negotiation),
+so the parser `prefers_html` used is the one place.
 """
 
 from __future__ import annotations
@@ -67,3 +68,14 @@ def preferred(accept: str, offered: Sequence[str]) -> str | None:
         if given is not None and given > 0 and (best is None or given > best[0]):
             best = (given, media_type)
     return best[1] if best is not None else None
+
+
+def preferred_language(accept_language: str | None) -> str | None:
+    """The language an `Accept-Language` header (RFC 9110 §12.5.4) asks for first: its range
+    of the highest quality above 0, the first on a tie, lower case, such as `de` or `de-at`;
+    `None` without a header, or for `*` alone. Its ranges read as `media_ranges` reads them."""
+    if not accept_language:
+        return None
+    ranges = [r for r in media_ranges(accept_language) if r.quality > 0 and r.media_type != "*"]
+    best = max(ranges, key=lambda r: r.quality, default=None)
+    return None if best is None else best.media_type

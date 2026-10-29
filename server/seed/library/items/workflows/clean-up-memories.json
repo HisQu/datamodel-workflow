@@ -50,5 +50,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "memories"
+  "theme": "memories",
+  "translations": {
+    "de": {
+      "description": "Markiert ungenutzte Erinnerungen, lässt ihre Eigentümer sie behalten oder stilllegen und legt sie dann nach der Frist jedes Schritts still, lässt sie ablaufen und löscht sie.",
+      "name": "Erinnerungen aufräumen"
+    }
+  }
 }

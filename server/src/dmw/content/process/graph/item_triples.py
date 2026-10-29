@@ -300,6 +300,11 @@ def _workflow(
 ) -> None:
     if workflow.theme is not None:
         triples.add(subject, DCAT["theme"], WORK_AREAS[workflow.theme])
+    for language, translation in (workflow.translations or {}).items():
+        triples.add(subject, SCHEMA["name"], Literal(translation.name, language=language))
+        triples.add(
+            subject, SCHEMA["description"], Literal(translation.description, language=language)
+        )
     previous: Iri | None = None
     for use in workflow.steps:
         step_use = workflow_step_of(subject, use.key)

@@ -27,6 +27,7 @@ from dmw.content.process.graph.item_triples import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.translations import every_text
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.translations import Translation
     from dmw.content.process.workflow_purposes import WorkflowPurpose
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import SearchedModules
@@ -79,6 +81,8 @@ class GeneralItem:
     reference: VersionRef
     name: str | None
     """Its name at the pinned version; `None` where the pin does not resolve here."""
+    translations: Mapping[str, Translation] = MappingProxyType({})
+    """Its name in more languages, where it is a Workflow that has them (P-21)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +123,8 @@ class WorkflowListingEntry:
     theme: str | None = None
     """What it is for: the IRI of the `dmwp:WorkArea` its `theme` names (P-20); `None` for
     none."""
+    translations: Mapping[str, Translation] = MappingProxyType({})
+    """Its name and description in more languages, by language (P-21)."""
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
@@ -135,6 +141,8 @@ class ParentWorkflow:
 
     reference: VersionRef
     name: str
+    translations: Mapping[str, Translation] = MappingProxyType({})
+    """Its name in more languages (P-21)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,7 +185,11 @@ def listed_definitions(
 
 
 def _matches(needle: str, name: str, description: str) -> bool:
-    return not needle or needle in f"{name}\n{description}".casefold()
+    return _matches_any(needle, (name, description))
+
+
+def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
+    return not needle or needle in "\n".join(texts).casefold()
 
 
 def workflow_entries(
@@ -194,7 +206,9 @@ def workflow_entries(
     parents = _parents([(reference, workflow) for _, reference, workflow in listed])
     entries: list[WorkflowListingEntry] = []
     for module, reference, workflow in listed:
-        if not _matches(needle, workflow.name, workflow.description):
+        if not _matches_any(
+            needle, every_text(workflow.name, workflow.description, workflow.translations)
+        ):
             continue
         entries.append(
             workflow_entry(
@@ -218,7 +232,11 @@ def _parents(
     """Each listed Workflow's item ID → the listed Workflows with a step that runs it."""
     found: dict[str, list[ParentWorkflow]] = {}
     for reference, workflow in listed:
-        parent = ParentWorkflow(reference=reference, name=workflow.name)
+        parent = ParentWorkflow(
+            reference=reference,
+            name=workflow.name,
+            translations=MappingProxyType(dict(workflow.translations or {})),
+        )
         children = {
             str(VersionRef.parse(step.workflow).item_id)
             for step in workflow.steps
@@ -264,6 +282,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         kind_class=version_class(workflow).value,
         kind_of=_general_item(workflow.kind_of, read),
         theme=None if workflow.theme is None else WORK_AREAS[workflow.theme].value,
+        translations=MappingProxyType(dict(workflow.translations or {})),
     )
 
 
@@ -272,7 +291,12 @@ def _general_item(kind_of: str | None, read: DefinitionReader) -> GeneralItem | 
         return None
     reference = VersionRef.parse(kind_of)
     general = read(reference)
-    return GeneralItem(reference=reference, name=None if general is None else general.name)
+    translations = general.translations if isinstance(general, WorkflowContent) else None
+    return GeneralItem(
+        reference=reference,
+        name=None if general is None else general.name,
+        translations=MappingProxyType(dict(translations or {})),
+    )
 
 
 def step_entries(

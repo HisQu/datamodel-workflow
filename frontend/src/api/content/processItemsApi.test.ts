@@ -18,7 +18,7 @@ describe("decodeProcessItem", () => {
         structure: { kind: "sequence" },
         steps: [{ key: "annotate", step: STEP_REFERENCE, start: "automatic", input_bindings: {} }],
         derived_from: null,
-      }),
+      }, { name: "Old" }),
     );
     expect(item).toEqual({
       kind: "workflow",
@@ -30,6 +30,13 @@ describe("decodeProcessItem", () => {
         steps: [{ kind: "step", key: "annotate", role: "main", step: STEP_REFERENCE, start: "automatic", inputBindings: {} }],
       },
     });
+  });
+
+  // Spec: P-21 (Sol German names S-detail): the view shows the name and description the server gives in the person's language; the definition keeps its own words.
+  it("shows a Workflow's name and description in the person's language", () => {
+    const definition = { kind: "workflow", name: "Fictional ingest", description: "Ingests fictional texts.", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null };
+    const item = decodeProcessItem(itemBody("workflow", definition, { name: "Fiktiv einlesen", description: "Liest fiktive Texte ein." }));
+    expect(item.kind === "workflow" ? [item.workflow.name, item.workflow.description] : null).toEqual(["Fiktiv einlesen", "Liest fiktive Texte ein."]);
   });
 
   it("reads a dmw-workflow/2 with roles, a sub-workflow and exports", () => {

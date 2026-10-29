@@ -19,7 +19,11 @@ from pydantic import Field, JsonValue
 from dmw.accounts import Action
 from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.resources import resources_of
-from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.dependencies import (
+    CONTENT_READ_RESPONSES,
+    Caller,
+    RequestLanguage,
+)
 from dmw.api.routes.content.project_content.declaration_bodies import (
     AskedInputBody,
     Body,
@@ -38,6 +42,8 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WorkflowPurpose,
+    translated,
+    translated_name,
 )
 from dmw.content.public.services import (
     Preparation,
@@ -161,16 +167,23 @@ class WorkflowListingEntryBody(Body):
     )
 
     @classmethod
-    def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None) -> Self:
+    def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
+        """`language`: the name and description in it where the Workflow has them (P-21)."""
+        name, description = translated(
+            entry.name, entry.description, dict(entry.translations), language
+        )
         return cls(
             reference=str(entry.reference),
-            name=entry.name,
-            description=entry.description,
+            name=name,
+            description=description,
             step_count=entry.step_count,
             library=None if entry.library is None else str(entry.library),
             from_basis=basis is not None and entry.library == basis,
             part_of=[
-                ParentWorkflowBody(reference=str(parent.reference), name=parent.name)
+                ParentWorkflowBody(
+                    reference=str(parent.reference),
+                    name=translated_name(parent.name, parent.translations, language),
+                )
                 for parent in entry.part_of
             ],
             reads_source_version=entry.reads_source_version,
@@ -185,7 +198,14 @@ class WorkflowListingEntryBody(Body):
                 None
                 if entry.kind_of is None
                 else GeneralItemBody(
-                    reference=str(entry.kind_of.reference), name=entry.kind_of.name
+                    reference=str(entry.kind_of.reference),
+                    name=(
+                        None
+                        if entry.kind_of.name is None
+                        else translated_name(
+                            entry.kind_of.name, entry.kind_of.translations, language
+                        )
+                    ),
                 )
             ),
             theme=entry.theme,
@@ -197,11 +217,13 @@ class WorkflowListingBody(Body):
     workflows: list[WorkflowListingEntryBody]
 
     @classmethod
-    def of(cls, listing: WorkflowListing, basis: ProjectId | None) -> Self:
+    def of(cls, listing: WorkflowListing, basis: ProjectId | None, language: str | None) -> Self:
         """`basis`: the installed DMW library's project, `None` while it loads."""
         return cls(
             version=str(listing.version),
-            workflows=[WorkflowListingEntryBody.of(entry, basis) for entry in listing.workflows],
+            workflows=[
+                WorkflowListingEntryBody.of(entry, basis, language) for entry in listing.workflows
+            ],
         )
 
 
@@ -309,10 +331,11 @@ class PreparationBody(Body):
     summary="The Workflows of a model version (the latest if none is named): the library",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_workflows(
+async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query filters
     project_id: str,
     caller: Caller,
     request: Request,
+    language: RequestLanguage,
     version: VersionQuery = None,
     query: TextQuery = None,
 ) -> WorkflowListingBody:
@@ -322,7 +345,8 @@ async def list_workflows(
     listing = await caller.content.process_contracts.list_workflows(
         model_version, text_filter=query
     )
-    return WorkflowListingBody.of(listing, installed_dmw_library(resources_of(request)))
+    basis = installed_dmw_library(resources_of(request))
+    return WorkflowListingBody.of(listing, basis, language)
 
 
 @process_contracts_router.get(

@@ -27,5 +27,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "corpus"
+  "theme": "corpus",
+  "translations": {
+    "de": {
+      "description": "Wählt eine Datei mit Dokumentdatensätzen im Arbeitsbereich und schlägt einen vollständigen Ersatz des gebundenen Korpus zur Prüfung unter Prüfungen vor.",
+      "name": "Das Korpus aus Dokumentdatensätzen aktualisieren"
+    }
+  }
 }

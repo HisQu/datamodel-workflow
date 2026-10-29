@@ -8,7 +8,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Final, Protocol
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 
 from dmw.accounts import (
     AccountsModule,
@@ -18,6 +18,7 @@ from dmw.accounts import (
     Principal,
     ProjectResource,
 )
+from dmw.api.content_negotiation import preferred_language
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
@@ -225,3 +226,12 @@ async def content_caller(
 
 
 Caller = Annotated[ContentCaller, Depends(content_caller)]
+
+
+def request_language(accept_language: Annotated[str | None, Header()] = None) -> str | None:
+    """The person's language, as the request's `Accept-Language` asks for it first: what a
+    content read gives names and descriptions in (processes.md P-21)."""
+    return preferred_language(accept_language)
+
+
+RequestLanguage = Annotated[str | None, Depends(request_language)]

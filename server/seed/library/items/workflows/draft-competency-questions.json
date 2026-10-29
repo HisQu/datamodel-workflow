@@ -56,5 +56,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Macht aus dem, was die Fachperson beantwortet haben will, und den geprüften Einträgen der Abzweigung Fragen mit erwarteten Antworten und Testdaten, prüft sie und lässt sie übernehmen.",
+      "name": "Kompetenzfragen entwerfen"
+    }
+  }
 }

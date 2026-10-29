@@ -43,5 +43,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Ordnet vorhandene Begriffe der Ontologie nach dichter und lexikalischer Ähnlichkeit zum Eintrag und gibt die zusammengeführten Kandidaten zur Prüfung auf Dubletten aus.",
+      "name": "Gleichwertige Begriffe finden"
+    }
+  }
 }

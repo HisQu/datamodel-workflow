@@ -10105,12 +10105,20 @@ export interface components {
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
             /** @description Set for prompts, label lists, steps, Workflows, tools, skills and artifacts. */
             definition: components["schemas"]["ProcessDefinitionBody"] | null;
+            /**
+             * Description
+             * @description A Workflow's description, in the person's language where it has one (P-21); null for other items.
+             */
+            description?: string | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
             kind: components["schemas"]["ProjectItemKind"];
             /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
-            /** Name */
+            /**
+             * Name
+             * @description Its name, a Workflow's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.
+             */
             name: string;
             /** @description Set for ontology modules and shapes. */
             rdf: components["schemas"]["RdfItemBody"] | null;
@@ -16328,6 +16336,12 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Translation */
+        Translation: {
+            /** Description */
+            description: string;
+            name: components["schemas"]["ItemName"];
+        };
         /** TriggerEvidenceBody */
         TriggerEvidenceBody: {
             /**
@@ -17113,6 +17127,10 @@ export interface components {
             steps: components["schemas"]["WorkflowStep"][];
             structure: components["schemas"]["SequenceStructure"];
             theme?: components["schemas"]["WorkArea"] | null;
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -25997,7 +26015,9 @@ export interface operations {
     open_item_api_content_items__reference__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 reference: string;
             };
@@ -30497,7 +30517,9 @@ export interface operations {
                 /** @description Commit ID of the model version. */
                 version?: string | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
                 item_id: string;
@@ -31688,7 +31710,9 @@ export interface operations {
                 /** @description Text in the name or description. */
                 query?: string | null;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };

@@ -50,5 +50,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "process"
+  "theme": "process",
+  "translations": {
+    "de": {
+      "description": "Eine Person bearbeitet eine Elementversion in ihrem Editor, und die Kuration prüft und übernimmt die Änderung (ADR-0031 D2).",
+      "name": "Ein Element bearbeiten"
+    }
+  }
 }

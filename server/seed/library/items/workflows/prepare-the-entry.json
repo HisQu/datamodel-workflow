@@ -17,5 +17,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Schreibt die Abkürzungen des bearbeiteten Eintrags aus, für die Schritte, die ihn lesen.",
+      "name": "Den Eintrag vorbereiten"
+    }
+  }
 }

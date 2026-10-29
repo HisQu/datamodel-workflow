@@ -9146,6 +9146,14 @@
             ],
             "description": "Set for prompts, label lists, steps, Workflows, tools, skills and artifacts."
           },
+          "description": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A Workflow's description, in the person's language where it has one (P-21); null for other items.",
+            "title": "Description"
+          },
           "few_shot_example": {
             "anyOf": [
               {"$ref": "#/components/schemas/FewShotExampleContent"},
@@ -9161,7 +9169,11 @@
             ],
             "description": "Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread."
           },
-          "name": {"title": "Name", "type": "string"},
+          "name": {
+            "description": "Its name, a Workflow's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
+            "title": "Name",
+            "type": "string"
+          },
           "rdf": {
             "anyOf": [
               {"$ref": "#/components/schemas/RdfItemBody"},
@@ -19332,6 +19344,16 @@
         "title": "TransitionBody",
         "type": "object"
       },
+      "Translation": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "name": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["name", "description"],
+        "title": "Translation",
+        "type": "object"
+      },
       "TriggerEvidenceBody": {
         "additionalProperties": false,
         "properties": {
@@ -20825,6 +20847,19 @@
               {"$ref": "#/components/schemas/WorkArea"},
               {"type": "null"}
             ]
+          },
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
           },
           "types": {
             "anyOf": [
@@ -29837,6 +29872,18 @@
             "name": "reference",
             "required": true,
             "schema": {"title": "Reference", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {
@@ -34511,6 +34558,18 @@
               "description": "Commit ID of the model version.",
               "title": "Version"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {
@@ -35910,6 +35969,18 @@
               ],
               "description": "Text in the name or description.",
               "title": "Query"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
             }
           }
         ],

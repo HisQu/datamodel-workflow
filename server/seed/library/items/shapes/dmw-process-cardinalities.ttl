@@ -74,7 +74,11 @@ dmwpc:EndedItemMirrorsDeprecation a sh:NodeShape ;
 dmwpc:ItemVersionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:property [ sh:path dmwp:versionOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Item ] ,
-        [ sh:path schema:name ; sh:maxCount 1 ] ,
+        # One name of its own, untagged, and at most one in each language it is translated
+        # into (processes.md P-21).
+        [ sh:path schema:name ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ;
+            sh:qualifiedMaxCount 1 ] ,
+        [ sh:path schema:name ; sh:uniqueLang true ] ,
         [ sh:path dmwp:contentDigest ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path dmwp:touchedIn ; sh:class dmwp:ContentVersion ] ,
         [ sh:path dmwp:pins ; sh:class dmwp:ItemVersion ] .
