@@ -1,4 +1,4 @@
-/** S1 regression: the real annotation label beneath a tooltip's gap still receives clicks.
+/** S1/S2 regressions: real annotation-label clicks and fractional-coordinate gap traversal.
  * Run with `node scripts/check-tooltip-hoverable.mjs`; needs Playwright's headless Chromium.
  * Fictional components only, bundled in memory, with no server or browser profile.
  */
@@ -27,7 +27,7 @@ if (!window.probeOnly) root.render(<AnnotationTextEditor text="Ada Curator of So
   onSelectAnnotation={id => { window.selected = id; }} />);
 function Probe() {
   const tooltip = useAnchoredTooltip();
-  return <><button id="anchor" style={{position:"absolute",left:100,top:100,width:120,height:30}}
+  return <><button id="anchor" style={{position:"absolute",left:100,top:window.anchorTop,width:120,height:30}}
     {...tooltip.hoverProps()} {...tooltip.focusProps()}>Fictional anchor</button>
     {tooltip.shown && <AnchoredTooltip anchor={tooltip.shown.anchor}>Fictional <strong>tooltip</strong></AnchoredTooltip>}</>;
 }
@@ -49,11 +49,14 @@ const browser = await chromium.launch({
   ...(process.env.CHECK_CHROMIUM ? { executablePath: process.env.CHECK_CHROMIUM } : {}),
 });
 try {
-  const openPage = async (probeOnly) => {
-    const page = await browser.newPage();
+  const openPage = async (probeOnly, deviceScaleFactor = 1, anchorTop = 100) => {
+    const page = await browser.newPage({ deviceScaleFactor });
     page.setDefaultTimeout(5000);
     await page.setContent('<html><body style="margin:40px;font-family:Arial,sans-serif"><div id="root"></div></body></html>');
-    await page.evaluate((value) => { globalThis.probeOnly = value; }, probeOnly);
+    await page.evaluate(({ probeOnly, anchorTop }) => {
+      globalThis.probeOnly = probeOnly;
+      globalThis.anchorTop = anchorTop;
+    }, { probeOnly, anchorTop });
     await page.addStyleTag({ content: `${utilities.css}\n${styles.join("\n")}` });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     return page;
@@ -106,6 +109,31 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(await tooltip.count(), 0, "Escape dismisses the hovered tooltip");
   console.log("PASS: S1 real annotation-label click, gap traversal both ways, leaving the gap and Escape");
+  await page.close();
+  for (const scale of [1, 2]) {
+    // S2's demonstrated half-pixel boundary, using native browser pointer movement.
+    page = await openPage(true, scale, 105.5);
+    tooltip = page.locator(".app-anchored-tooltip");
+    await page.locator("#anchor").waitFor();
+    await page.mouse.move(160, 125.5);
+    await tooltip.waitFor();
+    assert.equal((await tooltip.boundingBox()).y, 135.5);
+    for (let y = 134.5; y <= 145.5; y += 0.5) {
+      await page.mouse.move(160, y);
+      await page.evaluate(() => new Promise(globalThis.requestAnimationFrame));
+      assert.equal(await tooltip.count(), 1, `S2: fractional traversal at y=${y}, DPR ${scale}`);
+    }
+    for (let y = 145.5; y >= 134.5; y -= 0.5) {
+      await page.mouse.move(160, y);
+      await page.evaluate(() => new Promise(globalThis.requestAnimationFrame));
+      assert.equal(await tooltip.count(), 1, `S2: fractional return at y=${y}, DPR ${scale}`);
+    }
+    await page.mouse.move(400, 137.5);
+    await page.evaluate(() => new Promise(globalThis.requestAnimationFrame));
+    assert.equal(await tooltip.count(), 0, "Leaving the fractional gap closes the tooltip");
+    console.log(`PASS: S2 fractional boundary, traversal both ways and gap exit at DPR ${scale}`);
+    await page.close();
+  }
 } finally {
   await browser.close();
 }

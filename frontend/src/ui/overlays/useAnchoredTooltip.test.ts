@@ -28,10 +28,20 @@ const tooltipElement = () => {
   if (found === null) throw new Error("Missing tooltip");
   return found;
 };
-const move = async (from: Element, to: Element) => {
+const move = async (from: Element, to: Element, point = { clientX: 0, clientY: 0 }) => {
   await step(() => {
-    from.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: to }));
-    to.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: from }));
+    from.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: to, ...point }));
+    to.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, relatedTarget: from, ...point }));
+    // S2: native compatibility mouse events truncate the fractional pointer coordinates.
+    const mousePoint = { clientX: Math.floor(point.clientX), clientY: Math.floor(point.clientY) };
+    from.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: to, ...mousePoint }));
+    to.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: from, ...mousePoint }));
+  });
+};
+const track = async (target: Element, point: { clientX: number; clientY: number }) => {
+  await step(() => {
+    target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, ...point }));
+    target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: Math.floor(point.clientX), clientY: Math.floor(point.clientY) }));
   });
 };
 
@@ -53,7 +63,7 @@ it("shows hover over focus, and keeps the focused note when the pointer leaves",
   expect(shown()).toBe("focused note");
   await step(() => { element("hovered").dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
   expect(shown()).toBe("hovered note");
-  await step(() => { element("hovered").dispatchEvent(new MouseEvent("mouseout", { bubbles: true })); });
+  await move(element("hovered"), document.body);
   expect(shown()).toBe("focused note");
 });
 
@@ -129,11 +139,31 @@ it("keeps hover through a hit-test-free gap and closes when the pointer leaves t
   if (surface === null) throw new Error("Missing tooltip surface");
   vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 20, 100, 34));
   vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 24, 100, 30));
-  await step(() => {
-    anchor.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body, clientX: 50, clientY: 22 }));
-    document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 50, clientY: 22 }));
-  });
+  await move(anchor, document.body, { clientX: 50, clientY: 22 });
+  await track(document.body, { clientX: 50, clientY: 22 });
   expect(shown()).toBe("hovered note");
-  await step(() => { document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 200, clientY: 22 })); });
+  await track(document.body, { clientX: 200, clientY: 22 });
+  expect(shown()).toBe("none");
+});
+
+// Spec: S2's real provider link ends at y=135.5; WCAG 1.4.13 requires traversal
+// despite compatibility MouseEvents reporting y=135 at that boundary.
+it("preserves fractional pointer coordinates when leaving the anchor and tracking through the gap", async () => {
+  const anchor = element("hovered");
+  await move(document.body, anchor);
+  const tooltip = tooltipElement();
+  const surface = tooltip.firstElementChild;
+  if (surface === null) throw new Error("Missing tooltip surface");
+  vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(921.640625, 135.5, 210.25, 34));
+  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(921.640625, 139.5, 210.25, 30));
+  const point = { clientX: 1027, clientY: 135.5 };
+  await move(anchor, document.body, point);
+  expect(shown()).toBe("hovered note");
+  await track(document.body, point);
+  expect(shown()).toBe("hovered note");
+  await move(document.body, surface, { clientX: 1027, clientY: 140.5 });
+  await move(surface, document.body, point);
+  expect(shown()).toBe("hovered note");
+  await track(document.body, { clientX: 1200, clientY: 135.5 });
   expect(shown()).toBe("none");
 });

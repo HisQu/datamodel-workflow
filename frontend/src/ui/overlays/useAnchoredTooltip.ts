@@ -1,4 +1,4 @@
-import { useEffect, useId, useReducer, useState, type FocusEvent, type MouseEvent } from "react";
+import { useEffect, useId, useReducer, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
 
 function isHoverTarget(target: EventTarget | null, point: { clientX: number; clientY: number }, owner: string): boolean {
   if (target === null) return false;
@@ -66,23 +66,24 @@ export function useAnchoredTooltip<T = void>() {
         setFocused(null);
       }
     };
-    const leaveHoverArea = (event: globalThis.MouseEvent) => {
-      const target = event.type === "mouseout" ? event.relatedTarget : event.target;
+    // Pointer events retain fractional CSS coordinates; compatibility mouse events don't.
+    const leaveHoverArea = (event: globalThis.PointerEvent) => {
+      const target = event.type === "pointerout" ? event.relatedTarget : event.target;
       if (!isHoverTarget(target, event, owner)) {
         setHovered(null);
       }
     };
     // The tooltip is portalled; its pointer events don't pass through the anchor.
-    document.addEventListener("mouseout", leaveHoverArea);
-    document.addEventListener("mousemove", leaveHoverArea);
+    document.addEventListener("pointerout", leaveHoverArea);
+    document.addEventListener("pointermove", leaveHoverArea);
     // Capture, so scrolling any pane moves it along, not only the window.
     window.addEventListener("scroll", follow, true);
     window.addEventListener("resize", follow);
     // Capture too, so the tooltip has Escape before window-wide keys do.
     window.addEventListener("keydown", closeOnEscape, true);
     return () => {
-      document.removeEventListener("mouseout", leaveHoverArea);
-      document.removeEventListener("mousemove", leaveHoverArea);
+      document.removeEventListener("pointerout", leaveHoverArea);
+      document.removeEventListener("pointermove", leaveHoverArea);
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
       window.removeEventListener("keydown", closeOnEscape, true);
@@ -94,7 +95,7 @@ export function useAnchoredTooltip<T = void>() {
     hoverProps: (content: T) => ({
       "data-tooltip-owner": owner,
       onMouseEnter: (event: MouseEvent) => { setHovered({ content, anchor: event.currentTarget }); },
-      onMouseLeave: (event: MouseEvent) => {
+      onPointerLeave: (event: PointerEvent) => {
         if (!isHoverTarget(event.relatedTarget, event, owner)) setHovered(null);
       },
     }),
