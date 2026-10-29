@@ -138,8 +138,7 @@ export interface UiErrorDescription {
   readonly technicalDetail: string | null;
 }
 
-/** What the user is told about an error, as i18n keys. `featureUnavailable` is shown by
- * `ComingInMilestone` instead, but is described too so every kind has a text. */
+/** What the user is told about an error, as i18n keys. */
 export function describeUiError(error: UiError): UiErrorDescription {
   switch (error.kind) {
     case "problem": {
@@ -165,16 +164,6 @@ export function describeUiError(error: UiError): UiErrorDescription {
     case "appOutdated":
       // Retrying can't help; `ErrorNotice` offers the reload instead.
       return simpleDescription("appOutdated", "warning", false);
-    case "featureUnavailable":
-      return error.schedule === "unscheduled"
-        ? {
-            ...simpleDescription("featureUnavailable", "warning", false),
-            messageKey: "errors.featureUnavailable.unscheduledMessage",
-          }
-        : {
-            ...simpleDescription("featureUnavailable", "warning", false),
-            messageValues: { milestone: error.schedule },
-          };
     case "invalidAddress":
       return {
         ...simpleDescription("invalidAddress", "warning", false),

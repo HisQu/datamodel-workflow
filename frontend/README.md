@@ -72,7 +72,6 @@ src/
                 generated OpenAPI schema; http/ holds the client, CSRF header, problem-details
                 parsing; threads/liveMessages.ts checks live messages against schema/thread-live/
   errors/       the one error type (UiError), its texts, and ErrorNotice, the one error display
-  milestones/   which feature arrives in which milestone, and the "coming in Mx" views
   session/      cookie session: state machine (signed in, signed out, expired) and provider
   projects/     the chosen project (kept in the browser), the project picker and projects page
   connection/   server readiness check and the top bar indicator
@@ -110,10 +109,6 @@ src/
 - **Errors.** Every failure is a `UiError` and is shown by `ErrorNotice`. Server errors are
   read from RFC 9457 problem details in one place (`api/problemResponses.ts`) and texts
   are chosen by problem code, never by matching message text. Unexpected errors are logged.
-- **Not yet served.** An operation whose v2 endpoint does not exist yet rejects with
-  `featureUnavailable`; the page then says "coming in milestone Mx", or "not scheduled yet"
-  while an open question decides it. The schedule of each feature is set once, in
-  `milestones/plannedFeatures.ts`. No placeholder data.
 - **Accounts.** Sign-in, registration (`/register`), email verification (`/verify`) and
   password reset (`/forgot`, `/reset`) follow v1's screens (Q-36). Administrators approve
   registrations under Profile → Registrations; the Projects page shows the chosen

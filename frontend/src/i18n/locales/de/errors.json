@@ -3,11 +3,6 @@
     "message": "Laden Sie die Seite neu, um mit der neuen Version weiterzuarbeiten.",
     "title": "DMW wurde aktualisiert"
   },
-  "featureUnavailable": {
-    "message": "Das kommt mit Meilenstein {{milestone}}.",
-    "title": "Noch nicht verfügbar",
-    "unscheduledMessage": "Dafür ist noch kein Meilenstein festgelegt."
-  },
   "invalidAddress": {
     "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben.",
     "title": "Unter dieser Adresse gibt es nichts zu öffnen"
