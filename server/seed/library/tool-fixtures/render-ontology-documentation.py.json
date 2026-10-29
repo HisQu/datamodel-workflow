@@ -1,0 +1,18 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "parameters": {},
+  "inputs": {
+    "module": {
+      "kind": "item",
+      "value": {
+        "ref": "0192f0e2-0000-7000-8000-000000000006@6666666666666666666666666666666666666666",
+        "kind": "ontology_module",
+        "content": {
+          "kind": "ontology_module",
+          "name": "Fictional core",
+          "turtle": "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n<https://fictional.example/core> a owl:Ontology ; rdfs:label \"Fictional core\"@en .\n<https://fictional.example/core#Provision> a owl:Class ; rdfs:label \"Provision\"@en ;\n    skos:definition \"A fictional grant of a benefice.\"@en .\n<https://fictional.example/core#grants> a owl:ObjectProperty ; rdfs:label \"grants\"@en ; rdfs:domain <https://fictional.example/core#Provision> .\n"
+        }
+      }
+    }
+  }
+}

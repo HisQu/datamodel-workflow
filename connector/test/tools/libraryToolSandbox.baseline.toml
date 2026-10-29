@@ -1,0 +1,23 @@
+# The library tools the sandbox check (libraryToolSandbox.test.ts) does not run yet, each with why
+# and what lifts it. This list only shrinks: give the tool a fixture in
+# server/seed/<library>/tool-fixtures/<tool file>.json and remove its entry here.
+
+[[tools]]
+path = "library/embed-units.py"
+reason = "Pins embedding[encode,faiss]==0.5.0, built by `just tool-wheels` from HisQu/Embedding over the user's SSH, and runs a model whose files `just embedding-model-fetch` puts in the model folder; a test host has neither, and the CPU torch stack is gigabytes. Lifts when the check gets a provisioned wheel and model folder (the opt-in DMW_TEST_NUMERIC path of pythonNumericRuntime.test.ts)."
+
+[[tools]]
+path = "library/vector-query.py"
+reason = "As embed-units: the Embedding package and model files, plus the index embed-units derives. Lifts with embed-units."
+
+[[tools]]
+path = "library/convert-text-documents.py"
+reason = "Pins dmw-text-corpus==0.2.0, a package of this repository that reaches tools only as the wheel `just tool-wheels` builds into the connector's find_links folder (scripts/tool_wheels.toml); the check's runner has none. Lifts when the check builds the repository's tool wheels first, with fixtures for its documents and rules."
+
+[[tools]]
+path = "rg-library/convert-rg-source.py"
+reason = "Pins dmw-rg==0.1.0 (tools/rg), a wheel `just tool-wheels` builds, as convert-text-documents; its source fixture is an RG_data checkout. Lifts with convert-text-documents."
+
+[[tools]]
+path = "rg-library/render-regests.py"
+reason = "Runs Daniel Motz's viewer from its pinned commit and checks the viewer file's digest; a fixture needs those bytes, which live in his repository, not in DMW. Lifts when the check may fetch the pinned viewer, or the viewer is vendored with its licence."

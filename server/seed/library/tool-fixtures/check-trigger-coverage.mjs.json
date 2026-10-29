@@ -1,0 +1,81 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "parameters": {
+    "maximum_examples": 3
+  },
+  "inputs": {
+    "terms": {
+      "kind": "term_cards",
+      "value": [
+        {
+          "iri": "https://fictional.example/core#Provision",
+          "kind": "class",
+          "labels": [
+            {
+              "text": "Provision",
+              "language": "en"
+            }
+          ],
+          "definitions": [
+            {
+              "text": "A fictional grant of a benefice.",
+              "language": "en"
+            }
+          ],
+          "annotations": {
+            "http://www.w3.org/2004/02/skos/core#altLabel": [
+              {
+                "text": "prov.",
+                "language": null
+              }
+            ]
+          },
+          "parents": []
+        }
+      ]
+    },
+    "properties": {
+      "kind": "item",
+      "value": {
+        "ref": "0192f0e2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111",
+        "kind": "artifact",
+        "content": {
+          "kind": "artifact",
+          "name": "Term properties",
+          "description": "The fictional term properties.",
+          "media_type": "application/json",
+          "schema": "dmw-term-properties/1",
+          "derived_from": [],
+          "content": {
+            "roles": {
+              "trigger": [
+                "http://www.w3.org/2004/02/skos/core#altLabel"
+              ],
+              "example": [],
+              "note": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "scopes": {
+    "corpus": {
+      "scope": {
+        "corpus": "bound"
+      },
+      "units": [
+        {
+          "unit": "0192f0e2-0000-7000-8000-000000000020@0000000000000000000000000000000000000000",
+          "kind": "document",
+          "text": "Ortwin Fabelmann cler. Nirg. dioc. prov. de par. eccl. s. Petri."
+        },
+        {
+          "unit": "0192f0e2-0000-7000-8000-000000000021@1111111111111111111111111111111111111111",
+          "kind": "document",
+          "text": "Johannes Erdacht presb. disp. sup. def. nat."
+        }
+      ]
+    }
+  }
+}
