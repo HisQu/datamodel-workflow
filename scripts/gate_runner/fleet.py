@@ -274,7 +274,7 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
             print(f"  {job_id}: the coordinator is not answering; waiting again.", flush=True)
         else:
             print(f"  {job_id}: `fleet wait` gave no answer ({unread}); waiting again.", flush=True)
-        time.sleep(RETRY_SECONDS)
+        time.sleep(max(0.0, min(RETRY_SECONDS, deadline - time.monotonic())))
     message = (
         f"fleet job {job_id} did not end before the deadline. It keeps its place: "
         f"`fleet wait {job_id}`, then `fleet results {job_id}`; or `fleet cancel {job_id}`."

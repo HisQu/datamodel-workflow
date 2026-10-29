@@ -190,6 +190,9 @@ class FakeWaiter:
     def __exit__(self, *_exception: object) -> None:
         return None
 
+    def kill(self) -> None:
+        """Called when the deadline passes before this waiter answers."""
+
     def communicate(self, timeout: float) -> tuple[str, None]:
         if self.slices:
             self.slices -= 1
@@ -232,6 +235,7 @@ def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_de
     monkeypatch.setattr(
         fleet.subprocess, "Popen", lambda *_args, **_kwargs: FakeWaiter(0, *next(answers))
     )
+    pause = fleet.RETRY_SECONDS
     monkeypatch.setattr(fleet, "RETRY_SECONDS", 0)
 
     assert fleet.wait("fleet", "j", fleet.time.monotonic() + 60)["state"] == "done"
@@ -253,6 +257,18 @@ def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_de
     )
     with pytest.raises(fleet.GateError, match=r"could not be read \(exit 4, output ''\)"):
         fleet.wait("fleet", "j", fleet.time.monotonic() + 0.05)
+
+    # The retry pause ends at the deadline: the gate fails then, not a full pause later.
+    monkeypatch.setattr(fleet, "RETRY_SECONDS", pause)
+    monkeypatch.setattr(
+        fleet.subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: FakeWaiter(0, fleet.COORDINATOR_UNREACHABLE, ""),
+    )
+    started = fleet.time.monotonic()
+    with pytest.raises(fleet.GateError):
+        fleet.wait("fleet", "j", started + 0.2)
+    assert fleet.time.monotonic() - started < pause / 2
 
 
 @pytest.mark.parametrize(
