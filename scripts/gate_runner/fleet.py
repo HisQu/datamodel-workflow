@@ -83,16 +83,18 @@ class Target:
 TARGETS: Final = {
     # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
     # est_min: 7.3 min measured (dmw-gate-this-pc-db301be9-e680, 26 Oct 2026, a fresh host-cache
-    # snapshot), plus a third for a host shared with other work. ram_gb: 17.4 GB peak rise in a
-    # full gate (dmw-gate-this-pc-060bfd15-d3d5-re1, 29 Oct 2026: 35.0 GB available at the start,
-    # 17.7 GB at the lowest), above the 8.4 and 8.0 GB of 27 Oct (dmw-gate-this-pc-36698b18-acad,
-    # dmw-gate-this-pc-44f404b7-f0c2); plus this PC's 4 GB eviction floor, plus about a fifth of
-    # the peak for spikes between samples: 25.
+    # snapshot), plus a third for a host shared with other work. ram_gb, provisional: 8.1 GB peak
+    # rise in the full gate at 6209f1491 (dmw-gate-4b385287, 29 Oct 2026 05:03-05:25: 25.3 GB
+    # available at the start, 17.2 GB at the lowest) and 8.0 GB at 067f607e5, as 8.4 and 8.0 GB on
+    # 27 Oct (dmw-gate-this-pc-36698b18-acad, dmw-gate-this-pc-44f404b7-f0c2); plus this PC's 4 GB
+    # eviction floor, plus about a fifth of the peak for spikes between samples: 14. The 17.4 GB
+    # of dmw-gate-this-pc-060bfd15-d3d5-re1 is the outlier, to be measured again; at 25 the job
+    # can't be admitted while about 26 GB are available.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=25,
+        ram_gb=14,
         est_min=10,
         linux=sys.platform != "win32",
     ),
