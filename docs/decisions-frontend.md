@@ -2847,6 +2847,57 @@ same organisation, in one design.
 
 No check compared the screens with "do what T3 Code does" (P-I).
 
+## F112 and F113 · The Workflow graph: the legend and editing (29 Oct)
+
+**Collected, not passed on.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-workflow-graph-the-legend-and-editing-f112-f113-29-oct)
+
+### F112 · The expandable legend is useless; the marks were never explained to him
+
+**His finding.**
+- "This legend is compeltely useless."
+- The strip above it at least has "some icons and names"; the expandable part lacks them.
+- The companion never explained the marks to him.
+
+**Evidence.**
+- One component draws both (`frontend/src/features/workflows/graph/GraphLegend.tsx:25-56`).
+- The strip shows each mark, drawn by the canvas's own parts, with a short name. Its meaning appears only as a hover
+  title.
+- The expandable "Was jedes Zeichen bedeutet" repeats the names with sentences but without the marks (`:44-54`), so
+  the sentences and the marks they describe never appear together.
+- The legend leaves out the step-kind icons (person, agent, tool; `StepKindMark.tsx:8-12`), the marks a reader
+  meets first.
+- F60 asked for a shorter legend, "said once each".
+
+**Companion lesson.** Reviewing the graph (F40, F60, F95), I discussed the legend's wording but never walked him
+through the marks themselves. I explained it in the chat on 29 Oct.
+
+### F113 · "Edit Workflow" should open a native graph editor with type-checked connections
+
+**His intent.** Clicking Edit Workflow should let him edit the graph directly:
+- add nodes, chosen from the steps;
+- connect them with arrows where output and input types match;
+- use the DMW vocabulary.
+
+"This should be easily implemented already".
+
+**Evidence.**
+- Most of this exists, behind a detour.
+  - The editor (authoring-ui.md AU-6, `features/workflows/edit/WorkflowEditor.tsx:59-63`) has a step picker grouped
+    by origin, which searches by type and lets you drag steps onto the canvas (`StepPicker.tsx:24-31`).
+  - Ports can be drawn into connections (`WorkflowCanvas.tsx:235`, `:270-274`).
+  - It has an inspector, and the server checks the draft.
+- **Edit Workflow doesn't open it** (`WorkflowActions.tsx:16-17`, `:26`). It opens the edit Thread, which offers the
+  agent or the manual way, and the manual way embeds the editor (`EditStepView.tsx:96`). That follows F51 and F36.
+- **Connections aren't checked by type while drawing.** The canvas has no connection check (no `isValidConnection`).
+  `connect` binds any output to any input (`WorkflowCanvas.tsx:270-274`), and a mismatch shows only afterwards, as
+  a problem from the server's check.
+- What he saw after clicking wasn't checked: his screenshot shows only the legend, and the demo is offline.
+
+**For the orchestrator, when passed on.**
+- Reconcile F51 (Edit opens a Thread) with "native ability".
+- Connections that only snap where the types fit, from the vocabulary (V22's grounding).
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are

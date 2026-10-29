@@ -1584,6 +1584,15 @@ On datamodel.hisqu.de, project "DMW" chosen. His screenshots: the Threads page (
 >
 > But the main problem is, we are not in the tThreadview anymore. 8so sidebar of workflows needs to also use the organization and sorting, unified design) and a thread view for a new thread that should have been startable just like before, should still contain the thigns. WHy this drifted? Can you find an explanation?
 
+## The Workflow graph: the legend and editing (F112, F113, 29 Oct)
+
+His screenshot: the Workflow graph's expanded "Was jedes Zeichen bedeutet" (names and sentences, no marks; "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht."). Collect only.
+
+> This legend is compeltely useless
+> And i think the main problem is that you never really explained the legend of the actual icons to me that is above that has at least some icons and names which is missing in the legend thats expandable
+>
+> also when i click edit workflow i want to have the native abiity to edit it by adding nodes, connecting them with arrows if their output and input types maatch, selecting those nodes from steps, using the given vocabulary for the DMW this should be easily implemented already
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
