@@ -1383,3 +1383,7 @@ annotations?"), and on restarting the PC (29 Oct, about 02:05):
 
 > Just the useraccounts, the threads and annotations and so on stay in the old datamodel workflow, we will not carry them over v2 is not compatible here, v2 is agnostic on another level and has a more first principle design philosophy
 > can i already restart the PC? Did you properly lay out how to pick up all the opus subagents and all the work again?
+
+On S-0, copying `s0-mongo-peers.sh` and `s2-v1-dump.sh` into a new folder `/root/dmw-switch/` on the v1 server, and on starting Docker Desktop for the deploy gate (29 Oct, about 02:25):
+
+> Ok and docker desktop is starting
