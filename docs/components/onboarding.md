@@ -565,7 +565,7 @@ placeholders: file them under the next free numbers.
 
 ## Not in this sketch
 
-The account keychain (M4), workspaces and permission profiles beyond the default (Q-46
+The account keychain (after the MVP), workspaces and permission profiles beyond the default (Q-46
 is decided: DMW tools only until the PC owner allows more), tool consent, and running the
 connector as a background service.
 
@@ -604,8 +604,9 @@ The rest of C-A1 is still a proposal; only what F32 needs is built.
 - **Glow.** `useConnectorSetupGlow()` (exported from `features/connectors/setup/`): true while the
   guide is `active` and no PC connector is online. Class `app-connector-glow`
   (`theme/base/components.css`), still under reduced motion.
-- **Not your PC.** `GET /connectors` marks the "DMW server" host of a key-use grant
-  (`hosted_by_server`, ADR-0023 PR-1). It never counts as this PC.
+- **Not your PC.** `GET /connectors` marks a person's "DMW server" host, paired once a
+  project's settings let them use the server's keys (`hosted_by_server`, ADR-0023 PR-1). It
+  never counts as this PC.
 
 **Deviations from this sketch**
 

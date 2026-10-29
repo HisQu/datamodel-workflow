@@ -1408,8 +1408,10 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   serves_participants=…)` uses it, and the guard `require_own_route` refuses a participant's
   explicit agent run on the host's PC. `services/turns/route_sharing.py` answers whether the
   attached connector serves participants, asking server keys (`ParticipantRoutes`, connected
-  by `build_server_keys`): a connector is a server host when a key-use grant names it, a fact
-  the server holds, never the connector's own report. Without server keys, none does.
+  by `build_server_keys`): a connector is a server host when the server holds a server-host
+  record for it (`server_keys/service.py`, `serves_participants`; one per person a project's
+  `server_key_groups` admits, ADR-0023), never the connector's own report. Without server
+  keys, none does.
 - **Overview.** `GET /threads/{t}` names `serves_participants` and `waiting_for_sender` (entry
   numbers). The web app marks a waiting message ("Waits until you take over…") and says so in
   the composer for a participant who doesn't hold the Thread.

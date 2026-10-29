@@ -10,7 +10,8 @@ diff; checks on change sets through module D's check contract ([checks.md](check
 change-set routes. Built (M3, first half): prompts, label lists, steps and Workflows
 ([workflows.md](workflows.md), D-14); ontology term and slice reads (D-15); corpus search
 (D-16); edits based on a version, and triple patches (D-17). Built (M5): review decisions,
-the merge rule with acknowledgements, the conflict check, comments and issues, few-shot
+the merge rule with acknowledgements, the conflict check over project items and pinned
+processes (saved annotation results are not scanned yet, FR-VERSION-5), comments and issues, few-shot
 examples, and save as Workflow: specified in [reviews.md](reviews.md). Open: a triple-level
 merge (Q-41).
 

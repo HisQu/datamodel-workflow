@@ -309,6 +309,14 @@ Statements a target added outside DMW's graphs are listed, never merged. Nothing
 blocks this: results are keyed by origin, receipts keep per-graph digests, and the
 generation union has room for a third kind.
 
+*As built (spec sweep, 29 Oct).* One narrower path back is built: a supported ResearchSpace
+save becomes a proposed correction against a published version and is answered in a
+correction Workflow ([companion-proposals.md](companion-proposals.md), ADR-0025;
+`server/src/dmw/data/knowledge/companion_admissions/service.py`). It refuses new entities and
+additions without inherited evidence. The general `DatasetImporter` above (ADR-0014) is not
+built, so QLever and NRESE graphs are not read back. No live ResearchSpace round trip has been
+verified.
+
 ### K-9 · Instance data: a second kind of extraction result (M3-4, Q-113, Q-118)
 
 An extraction step may ask for **instance data** instead of annotations: an ABox about the
