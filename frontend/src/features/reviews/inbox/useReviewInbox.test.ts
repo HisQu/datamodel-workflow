@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Inbox } from "../../../api/content/reviewCollaborationApi";
 import { notifyChangeSetsChanged } from "../../changeSets/changeSetEvents";
-import { refreshReviewInbox, useReviewInbox } from "./useReviewInbox";
+import { refreshReviewInbox, revalidateReviewInbox, useReviewInbox } from "./useReviewInbox";
 
 /** The one reader of a project's review inbox, for the sidebar and the badge alike (TR-B3-04, F108). Fictional data only. */
 
@@ -54,4 +54,15 @@ it("reads once for every place that shows it, and a refresh reaches them all (F1
   expect(host.textContent).toBe("00");
   await act(async () => { refreshReviewInbox("project"); await Promise.resolve(); });
   expect(host.textContent).toBe("11");
+});
+
+it("reads once when a view asks again while the first read is on its way, and again once it is back (Sol r2b M2)", async () => {
+  let answer: (inbox: Inbox) => void = () => undefined;
+  getInbox.mockImplementationOnce(() => new Promise<Inbox>((resolve) => { answer = resolve; }));
+  await act(async () => { root.render(createElement(Shows, { name: "sidebar" })); await Promise.resolve(); });
+  revalidateReviewInbox("project");
+  expect(getInbox).toHaveBeenCalledOnce();
+  await act(async () => { answer(inboxWith(0)); await Promise.resolve(); });
+  revalidateReviewInbox("project");
+  expect(getInbox).toHaveBeenCalledTimes(2);
 });

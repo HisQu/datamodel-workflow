@@ -40,10 +40,13 @@ function read(projectId: string): void {
   entry.reading = controller;
   getInbox(projectId, controller.signal).then(
     (value) => {
-      if (!controller.signal.aborted) notify(entry, { status: "loaded", value });
+      if (controller.signal.aborted) return;
+      entry.reading = null;
+      notify(entry, { status: "loaded", value });
     },
     (caught: unknown) => {
       if (controller.signal.aborted || isAbortError(caught)) return;
+      entry.reading = null;
       const error = toUiError(caught);
       reportUiError(error);
       if (entry.state.status !== "loaded") notify(entry, { status: "failed", error });
@@ -54,6 +57,11 @@ function read(projectId: string): void {
 /** Read the project's inbox again now, for every place that shows it. */
 export function refreshReviewInbox(projectId: string): void {
   read(projectId);
+}
+
+/** Read it again as a view shows it, unless a read is already on its way (the first one, say). */
+export function revalidateReviewInbox(projectId: string): void {
+  if (inboxes.get(projectId)?.reading === null) read(projectId);
 }
 
 function subscribeTo(projectId: string, listener: () => void): () => void {
