@@ -287,9 +287,10 @@ off) and `previous_key_encryption_key_files`.
 | 5 | Tests listed above | 0.5 |
 
 About 2.75 agent-days. After the slice: the connector moves onto `completion.tool_loop`
-(0.5); GTA in the server's Docker image (0.25); batches hold through `RouteBudget` at a
-grant's reset (0.25); grant events in the permission history, Q-67 (0.25); trial
-invitations (0.5); per-key installation caps (0.25).
+(0.5); GTA in the server's Docker image (0.25); per-key installation caps (0.25). The
+grant follow-ups planned here (batches holding at a grant's reset, grant events in the
+permission history, trial invitations) went with grants, retired on 28 Oct (above: who may
+use the keys, and budgets on keys).
 
 ## Proposed requirement text
 
