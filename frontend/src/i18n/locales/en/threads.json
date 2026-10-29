@@ -489,7 +489,6 @@
       "newTitle": "New: {{name}}",
       "openForm": "Open the form"
     },
-    "close": "Close without starting",
     "documents": {
       "chosen_one": "{{count}} document",
       "chosen_other": "{{count}} documents",

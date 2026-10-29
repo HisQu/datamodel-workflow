@@ -494,7 +494,6 @@
       "newTitle": "Neu: {{name}}",
       "openForm": "Formular öffnen"
     },
-    "close": "Schließen, ohne zu starten",
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",

@@ -4,7 +4,6 @@ import { Link } from "react-router";
 import type { DocumentSegment } from "../../../api/content/sourcesApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
-import { classNames } from "../../../ui/styles/classNames";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "./pageMap";
 import SegmentPages from "./SegmentPages";
@@ -13,14 +12,12 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 interface DocumentSegmentsProps {
   document: DocumentVersionRef;
   segments: readonly DocumentSegment[];
-  /** The segment the address names; it is marked in the list. */
-  focusedSegmentPath: string | null;
   /** The document's metadata, for its page map and source PDF (ingestion.md IN-6). */
   metadata: Readonly<Record<string, string>>;
 }
 
 /** The document's segments, each linkable. What was added to the document shows above them. */
-export default function DocumentSegments({ document, segments, focusedSegmentPath, metadata }: DocumentSegmentsProps) {
+export default function DocumentSegments({ document, segments, metadata }: DocumentSegmentsProps) {
   const { t } = useTranslation();
   const pages = useMemo(() => pageMapOf(metadata), [metadata]);
   return (
@@ -36,11 +33,7 @@ export default function DocumentSegments({ document, segments, focusedSegmentPat
               key={segment.segmentPath}
               term={
                 <>
-                <Link
-                  to={appPaths.sourceDocument(document, segment.segmentPath)}
-                  className="app-link"
-                  aria-current={segment.segmentPath === focusedSegmentPath ? "location" : undefined}
-                >
+                <Link to={appPaths.sourceDocument(document, segment.segmentPath)} className="app-link">
                   {t("sources.document.segment", { segmentPath: segment.segmentPath })}
                 </Link>
                 <span className="block">
@@ -52,7 +45,7 @@ export default function DocumentSegments({ document, segments, focusedSegmentPat
                 </span>
                 </>
               }
-              className={classNames("px-4 py-6 sm:px-2", segment.segmentPath === focusedSegmentPath && "app-card-muted")}
+              className="px-4 py-6 sm:px-2"
               termClassName="app-title"
               valueClassName="app-detail-value-muted"
             >

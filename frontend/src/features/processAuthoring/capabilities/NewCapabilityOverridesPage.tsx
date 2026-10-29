@@ -14,7 +14,7 @@ export default function NewCapabilityOverridesPage() {
   const [searchParams] = useSearchParams();
   const [initial] = useState(() => draftOfQuery(searchParams));
   return (
-    <AuthoringPage tab="capabilities" title={t("authoring.capabilities.newTitle")} intro={t("authoring.capabilities.intro")}>
+    <AuthoringPage title={t("authoring.capabilities.newTitle")} intro={t("authoring.capabilities.intro")}>
       {(projectId) => <CapabilityOverridesForm projectId={projectId} base={null} initial={initial} />}
     </AuthoringPage>
   );
