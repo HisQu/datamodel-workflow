@@ -15,13 +15,15 @@ from dmw.accounts import AccountRole, AccountState, PasswordCredentials, Session
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.domain.credentials import Password, PasswordHash
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
+from dmw.accounts.services.permission_history import PermissionHistoryService
 from dmw.accounts.services.v1_accounts_import import Refusal
 from dmw.import_v1_accounts import describe, read_v1_users
 from tests.accounts.support import CLIENT_ADDRESS, email
 
 if TYPE_CHECKING:
-    from dmw.accounts import AccountsModule
+    from dmw.accounts import AccountsModule, User
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.ids import UserId
 
 V1_PASSWORD = "fictional v1 password"  # noqa: S105 - fictional
 CREATED = datetime(2026, 3, 1, 10, 0)  # noqa: DTZ001 - v1 stored naive UTC
@@ -89,6 +91,39 @@ async def test_a_second_run_imports_nothing_twice(accounts: AccountsModule) -> N
 
     assert (first.imported, first.already_here) == (2, 0)
     assert (second.imported, second.already_here) == (0, 2)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_an_account_whose_history_fails_is_taken_back_so_a_rerun_completes_it(
+    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    v1_users = [_v1_user("ada.curator"), _v1_user("bob.historian")]
+    record = PermissionHistoryService.account_changed
+    calls = 0
+
+    async def failing_second(
+        history: PermissionHistoryService,
+        user: User,
+        previous: AccountState | None,
+        *,
+        actor: UserId,
+    ) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise ConnectionError
+        await record(history, user, previous, actor=actor)
+
+    # The service has __slots__, so its method is replaced on the class.
+    monkeypatch.setattr(PermissionHistoryService, "account_changed", failing_second)
+    with pytest.raises(ConnectionError):
+        await accounts.v1_accounts.run(v1_users)
+    monkeypatch.undo()
+
+    rerun = await accounts.v1_accounts.run(v1_users)
+
+    assert (rerun.imported, rerun.already_here) == (1, 1)
 
 
 @pytest.mark.mongo_integration

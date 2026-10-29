@@ -78,9 +78,15 @@ class V1AccountsImport:
             if outcome is AccountInsert.EMAIL_TAKEN:
                 counts.already_here += 1
                 continue
-            counts.imported += 1
             actor = installation.id if installation is not None else user.id
-            await self._history.account_changed(user, None, actor=actor)
+            try:
+                await self._history.account_changed(user, None, actor=actor)
+            except BaseException:
+                # The account and its history go in together: without its event, the account
+                # this run made goes again, so a rerun imports it whole.
+                await self._users.delete(user.id)
+                raise
+            counts.imported += 1
         return counts
 
     def _account_of(self, v1_user: Mapping[str, object]) -> tuple[User, PasswordHash] | Refusal:
