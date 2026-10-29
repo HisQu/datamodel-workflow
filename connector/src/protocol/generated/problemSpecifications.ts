@@ -64,6 +64,7 @@ export const problemCodeSpecifications = {
   "permission_profile_unknown": {"status": 422, "title": "Unknown permission profile"},
   "project_creation_not_allowed": {"status": 403, "title": "Project creation not allowed"},
   "project_limit_reached": {"status": 409, "title": "Project limit reached"},
+  "project_purge_unavailable": {"status": 409, "title": "Purge not available yet"},
   "project_restore_period_running": {"status": 409, "title": "Restore period still running"},
   "protocol_message_invalid": {"status": 400, "title": "Invalid protocol message"},
   "protocol_version_unsupported": {"status": 426, "title": "Protocol version unsupported"},

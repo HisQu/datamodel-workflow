@@ -709,6 +709,24 @@ GitLab's delayed deletion.
   what it holds, and A erases its memberships, curators, group grants, the project's groups,
   invitations, scoped tokens and repository bindings. Then `purged`. A purge cut off stays
   `purging` and is finished by purging again; every purger is idempotent.
+- **Work nobody asked for:** module C asks A through its `RemovedProjects` port, so a deleted
+  project's batch rounds and source-update Threads start nothing and wait for a restore.
+  Mirrors and workspace pins keep refreshing files nobody can open; they skip nothing yet.
+- **Purgers still to build** (`UNPURGED_PROJECT_DATA` at the composition root; a purge
+  refuses with `project_purge_unavailable` before it starts while any is listed, and the
+  list only shrinks). Each module provides one idempotent `ProjectDataPurger` that erases,
+  through its own records:
+  - **C, Threads:** the project's Threads and their entries, turns, claim tokens, agent
+    sessions, host offers, connector reports, imports, HTML pages, placements, pin orders,
+    last hosts and due presentations; its batches with their items and chunks; its project
+    memories and memory policies; their files on disk (frozen scopes, tool uploads).
+  - **D, knowledge data:** the project's datasets, versions, exports, extractions, companion
+    admissions and ResearchSpace publications, and their graphs in the knowledge store.
+  - **B, content:** the project's collections with their Git repositories, mirrors, uploads
+    and quarantine; their change sets with checks, conflict checks, reviews, marks,
+    requests, subjects, impact decisions and term candidates; comments, issues, item
+    locations and search documents. B refuses while another project that isn't purged pins
+    one of the project's library versions.
 - **What stays:** the project record (name, who deleted and purged it, when) and its
   permission history, append-only as ever: `project_deleted`, `project_restored` and
   `project_purged`, each with its actor.

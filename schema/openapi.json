@@ -5095,6 +5095,11 @@
           "deleted_by": {"$ref": "#/components/schemas/PersonBody"},
           "id": {"title": "Id", "type": "string"},
           "name": {"title": "Name", "type": "string"},
+          "purge_available": {
+            "description": "False while some module can't purge a project's data yet; a purge then refuses with `project_purge_unavailable`, and the project stays restorable.",
+            "title": "Purge Available",
+            "type": "boolean"
+          },
           "purgeable_from": {
             "description": "From then on an administrator may purge it; until it is purged, it can be restored.",
             "format": "date-time",
@@ -5126,7 +5131,8 @@
           "deleted_at",
           "purgeable_from",
           "purged_by",
-          "purged_at"
+          "purged_at",
+          "purge_available"
         ],
         "title": "DeletedProjectBody",
         "type": "object"
@@ -11775,6 +11781,7 @@
               "project_creation_not_allowed",
               "project_limit_reached",
               "project_restore_period_running",
+              "project_purge_unavailable",
               "content_version_conflict",
               "change_set_merge_conflict",
               "corpus_import_invalid",
@@ -31614,7 +31621,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`project_restore_period_running`: it can still be restored; `illegal_state_transition`: it isn't deleted."
+            "description": "`project_restore_period_running`: it can still be restored; `project_purge_unavailable`: some of its data can't be purged yet; `illegal_state_transition`: it isn't deleted."
           },
           "422": {
             "content": {

@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { decodePerson, type HistoryPerson } from "./people";
 
 /**
@@ -25,6 +25,8 @@ export interface DeletedProject {
   readonly purgeableFrom: string;
   readonly purgedBy: HistoryPerson | null;
   readonly purgedAt: string | null;
+  /** False while some module can't purge a project's data yet: the project stays restorable. */
+  readonly purgeAvailable: boolean;
 }
 
 /** Deletes the project; `typedName` is its name as the person typed it once more. */
@@ -80,5 +82,6 @@ function decodeDeletedProject(project: JsonObject): DeletedProject {
     purgeableFrom: readString(project, "purgeable_from"),
     purgedBy: purgedBy === null || purgedBy === undefined ? null : decodePerson(readObject(purgedBy, "purged by")),
     purgedAt: readNullableString(project, "purged_at"),
+    purgeAvailable: readBoolean(project, "purge_available"),
   };
 }

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.installation_settings import InstallationSettingName
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.domain.project_lifecycle import ProjectState
+from dmw.accounts.domain.project_lifecycle import REMOVED_PROJECT_STATES, ProjectState
 from dmw.accounts.domain.projects import CurationScope, Membership, Project, ProjectRole
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.shared_lookups import existing_project
@@ -161,6 +161,12 @@ class ProjectService:
         return await self._storage.projects.list_in_states(
             active, list(dict.fromkeys(own + through_groups))
         )
+
+    async def is_removed(self, project_id: ProjectId) -> bool:
+        """Whether the project is deleted, being purged or purged (F121), for work other
+        modules do unasked. Needs no permission."""
+        project = await self._storage.projects.find_by_id(project_id)
+        return project is not None and project.state in REMOVED_PROJECT_STATES
 
     async def names(self, project_ids: Iterable[ProjectId]) -> dict[ProjectId, str]:
         """Names of existing projects, for naming a library to a PC owner before its tools

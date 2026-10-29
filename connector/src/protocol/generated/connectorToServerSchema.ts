@@ -1221,6 +1221,7 @@ export const connectorToServerSchema: object = {
             "project_creation_not_allowed",
             "project_limit_reached",
             "project_restore_period_running",
+            "project_purge_unavailable",
             "content_version_conflict",
             "change_set_merge_conflict",
             "corpus_import_invalid",

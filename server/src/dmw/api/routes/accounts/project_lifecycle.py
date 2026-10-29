@@ -57,6 +57,10 @@ class DeletedProjectBody(ResponseBody):
     )
     purged_by: PersonBody | None = Field(description="Who started the purge, once someone did.")
     purged_at: datetime | None = Field(description="When the purge finished.")
+    purge_available: bool = Field(
+        description="False while some module can't purge a project's data yet; a purge then "
+        "refuses with `project_purge_unavailable`, and the project stays restorable."
+    )
 
 
 @project_deletion_router.post(
@@ -130,6 +134,7 @@ async def restore_project(
         404: problem_response_documentation("`resource_not_found`: no such project."),
         409: problem_response_documentation(
             "`project_restore_period_running`: it can still be restored; "
+            "`project_purge_unavailable`: some of its data can't be purged yet; "
             "`illegal_state_transition`: it isn't deleted."
         ),
         422: _TYPED_NAME,
@@ -152,10 +157,13 @@ async def _deleted_bodies(accounts: Accounts, projects: list[Project]) -> list[D
             if project.deletion.purged_by is not None:
                 people.append(project.deletion.purged_by)
     names = await display_names(accounts, people)
-    return [_deleted_body(project, names) for project in projects]
+    available = accounts.project_lifecycle.purge_available
+    return [_deleted_body(project, names, purge_available=available) for project in projects]
 
 
-def _deleted_body(project: Project, names: dict[UserId, str]) -> DeletedProjectBody:
+def _deleted_body(
+    project: Project, names: dict[UserId, str], *, purge_available: bool
+) -> DeletedProjectBody:
     deletion = project.deletion
     if deletion is None:
         raise DmwError(
@@ -172,4 +180,5 @@ def _deleted_body(project: Project, names: dict[UserId, str]) -> DeletedProjectB
         purgeable_from=deletion.purgeable_from,
         purged_by=None if deletion.purged_by is None else person_body(deletion.purged_by, names),
         purged_at=deletion.purged_at,
+        purge_available=purge_available,
     )

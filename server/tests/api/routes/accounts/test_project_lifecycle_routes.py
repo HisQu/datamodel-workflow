@@ -56,7 +56,10 @@ def _delete_and_restore(client: TestClient) -> None:
         )
     _assert_problem(client.get("/api/deleted-projects", headers=reader), 403, "permission_denied")
     listed = client.get("/api/deleted-projects", headers=administrator)
-    assert [project["id"] for project in listed.json()] == [project_id], listed.text
+    assert [(project["id"], project["purge_available"]) for project in listed.json()] == [
+        (project_id, False)
+    ], listed.text
+    # Threads, content and knowledge data have no purger yet: the purge refuses up front.
     _assert_problem(
         client.post(
             f"/api/deleted-projects/{project_id}/purge",
@@ -64,7 +67,7 @@ def _delete_and_restore(client: TestClient) -> None:
             json={"typed_name": "Fictional project"},
         ),
         409,
-        "project_restore_period_running",
+        "project_purge_unavailable",
     )
 
     restored = client.post(f"/api/deleted-projects/{project_id}/restore", headers=administrator)

@@ -17,6 +17,7 @@
     "none": "Es wurde noch kein Projekt gelöscht.",
     "purge": "Endgültig löschen",
     "purgeMessage": "Alles, was das Projekt enthält, wird gelöscht und lässt sich nicht zurückholen. Nur sein Name und wer es gelöscht hat, bleiben in dieser Liste.",
+    "purgeNotBuilt": "Das Löschen der Threads, Inhalte und Wissensdaten eines Projekts ist noch nicht gebaut. Das Projekt bleibt wiederherstellbar.",
     "purgeNotYet": "Es kann noch wiederhergestellt werden. Endgültig löschen lässt es sich ab {{time}}.",
     "purgeTitle": "{{project}} endgültig löschen?",
     "purgeableFrom": "Kann ab {{time}} endgültig gelöscht werden",

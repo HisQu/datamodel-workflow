@@ -95,6 +95,7 @@ if TYPE_CHECKING:
         PersonStepAudience,
         ReleasePermission,
         ReleasePublisher,
+        RemovedProjects,
         ResultCuration,
         SessionTokens,
         ToolUploadTokens,
@@ -129,6 +130,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     release_permission: ReleasePermission | None = None,
     release_publisher: ReleasePublisher | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
+    removed_projects: RemovedProjects | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -237,6 +239,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             settings, default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else ()
         ),
         now=now,
+        removed_projects=removed_projects,
     )
     starts = ThreadStarts(context)
     automatic_hosting = AutomaticHosting(context, options := RouteOptions(context, capabilities))
@@ -412,6 +415,11 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         change_set_reviews=change_set_reviews,
         review_outcomes=review_outcomes,
         source_updates=SourceUpdates(
-            content=content, starts=starts, hosting=hosting, runner=runner, presence=presence
+            content=content,
+            starts=starts,
+            hosting=hosting,
+            runner=runner,
+            presence=presence,
+            removed_projects=removed_projects,
         ),
     )

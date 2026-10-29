@@ -154,6 +154,9 @@ class ErrorCode(Enum):
     PROJECT_RESTORE_PERIOD_RUNNING = ErrorCodeSpecification(
         "project_restore_period_running", HTTPStatus.CONFLICT, "Restore period still running"
     )
+    PROJECT_PURGE_UNAVAILABLE = ErrorCodeSpecification(
+        "project_purge_unavailable", HTTPStatus.CONFLICT, "Purge not available yet"
+    )
     # Project content (module B).
     CONTENT_VERSION_CONFLICT = ErrorCodeSpecification(
         "content_version_conflict", HTTPStatus.CONFLICT, "Content version conflict"

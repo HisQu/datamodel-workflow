@@ -201,6 +201,10 @@
       "message": "You have created as many projects as this installation allows. Ask an administrator to create another one for you.",
       "title": "Project limit reached"
     },
+    "project_purge_unavailable": {
+      "message": "Erasing some of a project's data isn't built yet. The project stays deleted and can be restored.",
+      "title": "Purging not available yet"
+    },
     "project_restore_period_running": {
       "message": "This project can still be restored. It can be purged once its restore period is over.",
       "title": "Still restorable"

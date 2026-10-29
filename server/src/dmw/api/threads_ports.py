@@ -243,6 +243,19 @@ class AccountsAutoSettlePolicies:
 
 
 @final
+class AccountsRemovedProjects:
+    """Module A's deleted projects, for the work module C does unasked (F121)."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def is_removed(self, project_id: ProjectId) -> bool:
+        return await self._accounts.projects.is_removed(project_id)
+
+
+@final
 class AccountsPersonStepAudience:
     """Module A's facts for who may answer a person step, as the answer routes ask them:
     comment rights, and curating a change set review's items (ADR-0026-D7)."""

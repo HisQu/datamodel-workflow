@@ -51,7 +51,15 @@ _logger: Final = logging.getLogger(__name__)
 
 @final
 class ProjectLifecycle:
-    __slots__ = ("_access", "_clock", "_history", "_installed", "_purgers", "_storage")
+    __slots__ = (
+        "_access",
+        "_clock",
+        "_history",
+        "_installed",
+        "_purgers",
+        "_storage",
+        "_unpurged",
+    )
 
     def __init__(
         self,
@@ -68,10 +76,21 @@ class ProjectLifecycle:
         self._history = history
         self._installed = installed
         self._purgers: tuple[ProjectDataPurger, ...] = ()
+        self._unpurged: tuple[str, ...] = ()
 
-    def attach_purgers(self, purgers: Sequence[ProjectDataPurger]) -> None:
-        """The other modules' purgers, at composition: A is built before them."""
+    def attach_purgers(
+        self, purgers: Sequence[ProjectDataPurger], *, unpurged: Sequence[str] = ()
+    ) -> None:
+        """The other modules' purgers, at composition: A is built before them. `unpurged`
+        names the data a module holds for a project with no purger yet; while any is named,
+        a purge refuses before it starts, so no project counts as purged with data left."""
         self._purgers = tuple(purgers)
+        self._unpurged = tuple(unpurged)
+
+    @property
+    def purge_available(self) -> bool:
+        """Whether every module that holds project data can purge it."""
+        return not self._unpurged
 
     async def delete(
         self, principal: Principal, project_id: ProjectId, *, typed_name: str
@@ -127,6 +146,12 @@ class ProjectLifecycle:
         )
         project = await existing_project(self._storage.projects, project_id)
         _require_typed_name(project, typed_name)
+        if self._unpurged:
+            raise DmwError(
+                ErrorCode.PROJECT_PURGE_UNAVAILABLE,
+                "Purging isn't built yet for some of the project's data; it stays restorable.",
+                details={"data": list(self._unpurged)},
+            )
         if project.state is not ProjectState.PURGING:
             project = await self._start_purge(principal, project)
         for purger in self._purgers:

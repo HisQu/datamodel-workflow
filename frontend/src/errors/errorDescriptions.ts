@@ -36,6 +36,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "project_creation_not_allowed",
   "project_limit_reached",
   "project_restore_period_running",
+  "project_purge_unavailable",
   "rate_limited",
   "content_version_conflict",
   "corpus_import_invalid",

@@ -49,6 +49,12 @@ function DeletedProjectRow({ project, onChanged }: { project: DeletedProject; on
   const [shownAt] = useState(() => Date.now());
   const purgeDue = Date.parse(project.purgeableFrom) <= shownAt;
   const when = (time: string) => formatDateTime(time, i18n.language);
+  let purgeUnavailable: string | undefined;
+  if (!project.purgeAvailable) {
+    purgeUnavailable = t("administration.deletedProjects.purgeNotBuilt");
+  } else if (!purgeDue && project.state === "deleted") {
+    purgeUnavailable = t("administration.deletedProjects.purgeNotYet", { time: when(project.purgeableFrom) });
+  }
 
   return (
     <li className="space-y-2 py-3">
@@ -84,8 +90,7 @@ function DeletedProjectRow({ project, onChanged }: { project: DeletedProject; on
                 {t("administration.deletedProjects.restore")}
               </AppButton>
             ) : null}
-            <AppButton size="sm" variant="dangerSolid" disabled={state.status === "submitting"}
-              unavailable={purgeDue || project.state === "purging" ? undefined : t("administration.deletedProjects.purgeNotYet", { time: when(project.purgeableFrom) })}
+            <AppButton size="sm" variant="dangerSolid" disabled={state.status === "submitting"} unavailable={purgeUnavailable}
               onClick={() => { setPurging(true); }}>
               {t("administration.deletedProjects.purge")}
             </AppButton>

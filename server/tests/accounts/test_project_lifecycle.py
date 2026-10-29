@@ -159,6 +159,28 @@ async def test_the_installations_own_project_is_never_deleted(accounts: Accounts
     )
 
 
+async def test_a_purge_refuses_up_front_while_some_data_has_no_purger(
+    accounts: AccountsModule, clock: ControlledClock
+) -> None:
+    """No project counts as purged while a module's data of it would stay."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, NAME)
+    lifecycle = accounts.project_lifecycle
+    lifecycle.attach_purgers([], unpurged=["Threads"])
+    await lifecycle.delete(admin, project.id, typed_name=NAME)
+    clock.advance(timedelta(days=30))
+
+    assert not lifecycle.purge_available
+    assert (
+        await _refused(lifecycle.purge(admin, project.id, typed_name=NAME))
+        is ErrorCode.PROJECT_PURGE_UNAVAILABLE
+    )
+    [still] = await lifecycle.deleted_projects(admin)
+    assert still.state is ProjectState.DELETED
+    assert (await lifecycle.restore(admin, project.id)).state is ProjectState.ACTIVE
+
+
 class _RecordingPurger:
     """A module's purger that fails once, as a purge cut off by a crash would."""
 
