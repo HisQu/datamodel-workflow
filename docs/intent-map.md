@@ -207,7 +207,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
     ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step));
   - project items live in their project, and the DMW basis is inherited ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
 - **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)),
-  where they are listed: the sidebar's Artifacts list, with the type filter beside it (settled by the orchestrator (practice), 29 Oct, reversible).
+  in one place: the existing "Find an artifact" in the Workflow view's context panel gets the type filter, so there is
+  one artifact search (settled by the orchestrator (practice), 29 Oct, corrected; reversible).
 - **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct;
   ADR-0032 D7; [ADR-0038](adr/0038-items-are-kinds-of-items.md)).
 
@@ -401,6 +402,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   [ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md) D5). It is read-only for now; administrators develop it later
   ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
 - **A project's own items** live in it. The DMW basis is inherited by default, shown, and swappable ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
+  There is no "RG library" project; a library project holds only what several projects share. Built on 29 Oct
+  (`e3c404cb`); live with the morning update's fresh RG load ([F120](decisions-frontend.md#f120--rg-library-on-the-server-f63-built-tonight-not-yet-deployed-29-oct)).
 - **Permissions** ([F10](decisions-frontend.md#f10--permissions-on-screen), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), [F18](decisions-frontend.md#f18--permission-groups)):
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
@@ -411,6 +414,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the last administrator's controls are greyed out, with the reason;
   - one member field, with suggestions.
 - **ResearchSpace:** one per installation; each project switches publishing on ([F5](decisions-frontend.md#f5--a-researchspace-for-the-project-started-from-its-settings)).
+- **Deleting a project:** for administrators, in a danger zone of its settings. The button is red, and the
+  administrator types the project's name once more before deleting. The DMW core can't be deleted ([F121](decisions-frontend.md#f121--deleting-a-project-a-danger-zone-for-administrators-29-oct), 29 Oct).
 - **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source); J-02 (a), 29 Oct, `sources/johannes-intent-2026-10-26.md:1421`):
   - the project checkpoint download and the backup to the owner's own account are in the MVP;
   - writing corrections back to a cloud source follows after the MVP.

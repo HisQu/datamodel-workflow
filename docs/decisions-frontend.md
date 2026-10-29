@@ -3091,6 +3091,76 @@ The orchestrator decides.
 - A condensed form would be one line per service, with its status and its one action, such as "Verbinden". That's
   the orchestrator's design.
 
+## F120 · "RG library" on the server: F63 built tonight, not yet deployed (29 Oct)
+
+**Passed on 29 Oct**, with F119's "pass the remaining" and because the morning update reloads RG.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#rg-library-on-the-server-f63-isnt-built-f120-29-oct)
+**His finding.** The project menu shows "RG library" beside RG and DMW: "obvously its not. there is the RG Library so
+this is wrong".
+**Evidence.**
+- F63 was decided on 28 Oct and passed on the same day. RG's own items move into the RG project, and a library
+  project exists only for items several projects share. ADR-0037 D4 was changed accordingly.
+- The shared checkout, and with it the server, is still at the pushed `060bfd15`. There the RG seed creates the
+  separate project (`server/seed/rg/seed.json:25`), and the load ran from it.
+- **Correction (the orchestrator, 29 Oct).** I wrote "F63 isn't built" from that checkout. In fact F63 was built
+  tonight: the builder's commit `e3c404cb` (03:14), merged into batch 17 as `5817eccc` (03:29). It is part of the
+  06:00 build, whose final gate was running.
+- **The gap was timing, not a missing build.** F63 was decided on 28 Oct and built on 29 Oct, after the deploy. The
+  orchestrator told him at about 04:50 that the load creates "RG library" and that the morning update's fresh
+  database removes it.
+- **Status:** built (F63, `e3c404cb`). It goes live with the morning update's fresh RG load, which runs from the
+  morning commit, so RG comes back without "RG library".
+- **Companion lesson.** Before calling a passed-on decision "not built", check the integration branch, not only the
+  shared checkout.
+
+**His direction (29 Oct).** "ok let's wat for the orchestrator to do it right, just remove those two projects there RG
+and RG library and i ll wait until the orchestrator has actually set it up properly".
+- The companion stopped its RG load at about 04:55 Berlin, by PID, and deleted the one-use credential files.
+- The server keeps a partial "RG" and an "RG library" until the orchestrator removes them. The API has no project
+  delete route.
+- The deploy then sets RG up properly, with F63 built first. Passed on.
+
+**His answer on the fresh database (29 Oct).** "if database including the other projects is fine then we don'T need to
+worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and
+RG project then it is fine".
+- No separate removal is needed: the morning update's fresh database replaces both projects.
+- **His acceptance of it:**
+  - the accounts are kept (the ones migrated from v1 included);
+  - DMW and a fully loaded RG are there;
+  - there is no "RG library".
+- Passed on.
+
+**The orchestrator's plan (29 Oct).** At the 06:00 update, the server starts with a fresh database, from the re-gated
+commit that carries F63. That removes the partial "RG" and "RG library" without anyone touching the database by hand.
+- The deploy builder then sets up his administrator and loads RG itself. His credentials go only through T3's secret
+  card.
+- D-7 (the provenance mapping) and the accounts follow.
+- He only fills in the secret card, at about 05:35.
+- To check against his acceptance: the accounts migrated from v1 are back after the reload.
+
+## F121 · Deleting a project: a danger zone for administrators (29 Oct)
+
+**Passed on 29 Oct.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#deleting-a-project-a-danger-zone-for-administrators-f121-29-oct)
+**His decision.** Administrators can delete a project:
+- the action sits in a danger zone of the project's settings;
+- its button is red;
+- before deleting, the administrator types the project's name once more.
+
+This is GitHub's pattern for deleting a repository.
+**Evidence.**
+- There is no way to delete a project today. The project routes remove members and curator assignments only
+  (`server/src/dmw/api/routes/accounts/projects.py`), so the partial RG and "RG library" on the server could only go
+  through the database (F120).
+- Deleting can't be undone, so the orchestrator decides what it removes and how it is recorded:
+  - the project's repositories, knowledge data, Threads and memories;
+  - whether an archive or backup comes first (F6's checkpoint download);
+  - an audit record.
+
+  Under `provisional-builds`, a default that decides who may do it is built provisionally. Here that is "account
+  administrators", as he said.
+- The DMW core can't be deleted (F62, ADR-0037).
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
@@ -3220,8 +3290,9 @@ reversible. They're in the map:
 2. **F103's guideline** is one of the Thread's inputs, prefilled from the project's binding with that source named
    (ADR-0032 D4), and changeable per Thread. *Superseded:* the guideline as a project binding only, hidden from the
    Thread.
-3. **The artifact search** sits where the artifacts are listed: the sidebar's Artifacts list, with the type filter
-   beside it. *Superseded:* F38's "Library › Artifacts".
+3. **The artifact search,** corrected by the orchestrator, 29 Oct (there is no sidebar artifact list): the existing
+   "Find an artifact" in the Workflow view's context panel gets the type filter, so there is one artifact search.
+   *Superseded:* F38's "Library › Artifacts", and the first settlement's "sidebar's Artifacts list".
 4. **F59's direction** follows F76's rule: the view owns it, and the default is in the preferences. *Superseded:* the
    direction as a preference only.
 5. **One owner of instance data** (module D), with two lenses that don't repeat each other:

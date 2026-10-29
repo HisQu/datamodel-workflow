@@ -1546,3 +1546,11 @@ On the process changes adopted after his review, relayed by DMW Grilling (29 Oct
 On F117 and F118, the connector setup, relayed by DMW Grilling (record F118, 67f90a37):
 
 > I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
+
+On the 06:00 deployment (29 Oct, about 05:05):
+
+> I want 6:00 be the time where the server deployment is done and thigns are all in, what doesn't hit the cut is not in, and you let me know what you think you can'T hit so i can decide if its worth to swait for
+
+Relayed by DMW Grilling, on stopping tonight's RG load (about 04:55):
+
+> ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly

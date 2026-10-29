@@ -1669,6 +1669,26 @@ His screenshot, marked with red arrows: the Account page's "Verbindungen" (an ex
 
 > i would like the personal preferences to be higher up and the connection thing that seems kinda useless more condensed, so it is clearer and on the bottom of that page for the aaccount
 
+## "RG library" on the server: F63 isn't built (F120, 29 Oct)
+
+His screenshot: the project menu during the RG load lists "DMW" (locked), "RG library" and "RG". Said after the companion relayed the orchestrator's note that the loader also creates "RG library" because F63 isn't live yet:
+
+> obvously its not. there is the RG Library so this is wrong
+
+On the RG load still running:
+
+> ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
+
+On the orchestrator's fresh database at the morning update:
+
+> if database including the other projects is fine then we don'T need to worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and RG project then it is fine
+
+## Deleting a project: a danger zone for administrators (F121, 29 Oct)
+
+On the companion's "The server has no way to delete a project through its normal interface":
+
+> Then for admins there needs to be a button to remove it and its in a danger zone where you have the button be red and type the porjects name once more when you remove it first
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
