@@ -129,6 +129,11 @@ def main(argv: list[str] | None = None) -> int:
             on_fleet = not (arguments.local or arguments.fleet_job)
             if on_fleet and (code := fleet_gate(arguments)) is not None:
                 return code
+            if on_fleet:
+                # Said aloud to run here instead: the target's own options still apply.
+                parser().parse_args(
+                    list(fleet.TARGETS[arguments.on].gate_options), namespace=arguments
+                )
             return local_gate(arguments)
         except GateError as error:
             print(f"\nGATE FAILED: {error}", file=sys.stderr)

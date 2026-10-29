@@ -102,6 +102,23 @@ def test_a_focused_target_without_named_tests_is_refused_before_any_job(
         cli.fleet_gate(cli.parser().parse_args(["--on", "docker-pytest"]))
 
 
+@pytest.mark.usefixtures("fleet")
+@pytest.mark.parametrize(
+    ("target", "option"), [("docker-pytest", "only_mongo"), ("linux", "static_only")]
+)
+def test_a_gate_that_runs_here_instead_keeps_its_targets_options(
+    monkeypatch: pytest.MonkeyPatch, target: str, option: str
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    ran = []
+    monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: None)
+    monkeypatch.setattr(cli, "local_gate", lambda arguments: ran.append(arguments) or 0)
+
+    assert cli.main(["--on", target, "--tests", "tests/api"]) == 0
+    assert getattr(ran[0], option)
+    assert ran[0].tests == ["tests/api"]
+
+
 def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
