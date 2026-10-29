@@ -3046,6 +3046,17 @@ only the server origins were.
 4. **`forget` removes the key and the pairing record but not the `[[servers]]` entry**, so it can't clear the
    refusal either (`forgetCommand`).
 
+**His direction (29 Oct): no workarounds.** He refused the companion's workaround for F117 (a PATH entry, or a second
+download): "I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup
+it won'T work for the historians either later because i will forget to check again".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#no-workarounds-the-real-setup-has-to-work-f117-f118-29-oct)
+- F117 and F118 are fixed in the product: the installer, tray and connector, shipped as a connector release on the
+  server.
+- He then verifies them through the normal setup, as a historian would. Hand-edits of his `connector.toml` and PATH
+  changes are off the table too.
+- **Companion lesson.** I offered him workarounds that bypass the path he is testing. Don't: a workaround hides the
+  defect from the one check that would find it. Fix the product, then he verifies through the real path.
+
 **Likely owner.** The connector and tray:
 - the tray runs the server it just paired, or the connector serves every paired server;
 - the installer puts the command on `PATH`;

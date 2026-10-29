@@ -1657,6 +1657,12 @@ On the companion's five proposals to the orchestrator (an intent map by screen; 
 
 > Ok is that overkill? I wuld just like loose guidance tso the agents can find the relvant information for this, and we should make sure the itnents are non-conflicting
 
+## No workarounds: the real setup has to work (F117, F118, 29 Oct)
+
+On the companion's workaround for F117 (add `%USERPROFILE%\.local\bin` to the user PATH, restart the tray, set up the agents again; or download a second Claude Code):
+
+> I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
