@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMatches } from "react-router";
 import { HOME_PATH } from "../../shared/routing/appPaths";
 import { useWorkspace } from "../workspace";
-import { detourOfMatches } from "./detourRoutes";
+import { detourOfMatches, detourReturnOfMatches } from "./detourRoutes";
 
 /** Where Escape belongs to something else: typing, an open menu or dialog. */
 const ESCAPE_OWNERS = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
@@ -18,9 +18,9 @@ const ESCAPE_OWNERS = 'input, textarea, select, [contenteditable="true"], [role=
  */
 export default function DetourBack() {
   const { t } = useTranslation();
-  const detourHandle = detourOfMatches(useMatches());
-  const detour = detourHandle !== null;
-  const returnTo = detourHandle?.returnTo ?? HOME_PATH;
+  const matches = useMatches();
+  const detour = detourOfMatches(matches) !== null;
+  const returnTo = detourReturnOfMatches(matches) ?? HOME_PATH;
   const workspace = useWorkspace();
   const { isActive } = workspace;
 
