@@ -103,7 +103,7 @@ read_manifest() {
         BEGIN { split("name version url sha256 checksum_source bin", keys, " ") }
         /^[ \t]*(#.*)?$/ { next }
         /^\[\[tool\]\][ \t]*$/ { flush(); in_tool = 1; skip = 0; next }
-        # Images, CI actions and the connector's downloads are pinned in the same file; this script does not use them.
+        # Images, CI actions and the connector downloads are pinned in the same file; this script does not use them.
         /^\[\[(image|action|connector_tool)\]\][ \t]*$/ { flush(); in_tool = 0; skip = 1; next }
         skip { next }
         {
