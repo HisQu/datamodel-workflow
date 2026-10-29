@@ -1,13 +1,15 @@
 import { useEffect } from "react";
-import { readPairingTicket } from "../../../api/connectorsApi";
+import { readPairingTicket, type ListedConnector } from "../../../api/connectorsApi";
 import { readPairingTicketId, writePairingTicketId } from "./thisPc";
 
 /**
  * The PC this browser's "Connect this PC" link paired with its ticket (F122) is the one it is
- * on (W-06): once the server says which, `onPaired` marks it, also over an older mark. A ticket
+ * on (W-06): once the server says which, `onPaired` marks it, also over an older mark. It asks
+ * when the page shows its PCs and again whenever they change, as when that PC appears. A ticket
  * that paired nothing and never will is forgotten; one still waiting is asked about next time.
  */
-export function usePairedHere(userId: string, onPaired: (connectorId: string) => void): void {
+export function usePairedHere(userId: string, pcs: readonly ListedConnector[], onPaired: (connectorId: string) => void): void {
+  const pcIds = pcs.map((pc) => pc.connectorId).join(" ");
   useEffect(() => {
     const ticketId = readPairingTicketId(userId);
     if (ticketId === null) return undefined;
@@ -22,5 +24,5 @@ export function usePairedHere(userId: string, onPaired: (connectorId: string) =>
       () => undefined,
     );
     return () => { controller.abort(); };
-  }, [userId, onPaired]);
+  }, [userId, pcIds, onPaired]);
 }

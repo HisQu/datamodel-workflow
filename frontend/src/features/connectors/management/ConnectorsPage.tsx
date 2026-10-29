@@ -5,7 +5,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "../setup/ConnectSteps";
-import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
+import { GUIDE_STARTS_AT_PAIRING, WAITING_POLL_MILLISECONDS, useRefreshWhile } from "../setup/useConnectorSetup";
 import { pcConnectorsOf } from "../setup/setupProgress";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -26,7 +26,9 @@ import HelpArticleLink from "../../help/HelpArticleLink";
 export default function ConnectorsPage() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
-  const { state, reload } = useLoad(load);
+  const { state, reload, refresh } = useLoad(load);
+  // The first PC pairs from the connector app, with no page coming back here (F122).
+  useRefreshWhile(state.status === "loaded" && pcConnectorsOf(state.value).length === 0, WAITING_POLL_MILLISECONDS, refresh);
 
   return (
     <div className="w-full max-w-3xl space-y-6">
@@ -47,8 +49,8 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   const userId = session.status === "signedIn" ? session.session.account.userId : "";
   const [mark, setMark] = useState<ThisPcMark>(() => readThisPcMark(userId));
   const remember = useCallback((next: ThisPcMark) => { writeThisPcMark(userId, next); setMark(next); }, [userId]);
-  usePairedHere(userId, remember);
   const pcs = pcConnectorsOf(connectors);
+  usePairedHere(userId, pcs, remember);
   // A "DMW server" host a key-use grant paired is not a PC: never this one, listed after the PCs.
   const hosts = connectors.filter((connector) => connector.state === "active" && connector.hostedByServer);
   const view = thisPcViewOf(pcs, mark);

@@ -6,7 +6,7 @@ import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { setupProgressOf, type SetupProgress } from "./setupProgress";
 
 /** Every 3 seconds while the guide waits for the PC (pairing, first report), 15 otherwise (OB-2). */
-const WAITING_POLL_MILLISECONDS = 3_000;
+export const WAITING_POLL_MILLISECONDS = 3_000;
 const IDLE_POLL_MILLISECONDS = 15_000;
 
 export interface ConnectorSetupView {
@@ -38,18 +38,26 @@ export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
   const handle = useLoad(load);
   const phase = handle.state.status === "loaded" ? handle.state.value.progress.phase : null;
   const active = handle.state.status === "loaded" && handle.state.value.guide.state === "active";
-  const { refresh } = handle;
+  const waiting = phase === "needs_pairing" || phase === "needs_first_report";
+  useRefreshWhile(active, waiting ? WAITING_POLL_MILLISECONDS : IDLE_POLL_MILLISECONDS, handle.refresh);
+  return handle;
+}
+
+/**
+ * Asks again every `milliseconds` while `active` and the tab is visible: the setup guide while
+ * it is active, and the Connectors page while it waits for the first PC, which pairs from the
+ * connector app without another click here (F122).
+ */
+export function useRefreshWhile(active: boolean, milliseconds: number, refresh: () => void): void {
   useEffect(() => {
     if (!active) return undefined;
-    const waiting = phase === "needs_pairing" || phase === "needs_first_report";
     const timer = window.setInterval(() => {
       if (!document.hidden) refresh();
-    }, waiting ? WAITING_POLL_MILLISECONDS : IDLE_POLL_MILLISECONDS);
+    }, milliseconds);
     return () => {
       window.clearInterval(timer);
     };
-  }, [active, phase, refresh]);
-  return handle;
+  }, [active, milliseconds, refresh]);
 }
 
 /**
