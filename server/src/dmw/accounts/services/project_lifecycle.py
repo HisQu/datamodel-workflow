@@ -28,10 +28,12 @@ from dmw.accounts.domain.project_lifecycle import (
     ProjectDeletion,
     ProjectEvent,
     ProjectState,
+    ProjectTransition,
 )
 from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.services.shared_lookups import existing_project, lost_transition_error
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ProjectLifecycleChanged
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -44,6 +46,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId
 
 _logger: Final = logging.getLogger(__name__)
@@ -54,6 +57,7 @@ class ProjectLifecycle:
     __slots__ = (
         "_access",
         "_clock",
+        "_events",
         "_history",
         "_installed",
         "_purgers",
@@ -61,7 +65,7 @@ class ProjectLifecycle:
         "_unpurged",
     )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
         storage: AccountRecords,
@@ -69,7 +73,9 @@ class ProjectLifecycle:
         clock: Clock,
         history: PermissionHistoryService,
         installed: InstalledSettings,
+        events: EventBus,
     ) -> None:
+        self._events = events
         self._storage = storage
         self._access = access
         self._clock = clock
@@ -110,10 +116,9 @@ class ProjectLifecycle:
                 deleted_at=now,
                 purgeable_from=now + timedelta(days=restore_days),
             ),
+            principal,
         )
-        await self._history.project_lifecycle_recorded(
-            project_id, PermissionChange.PROJECT_DELETED, actor=principal.user_id
-        )
+        await self._announce(project_id, PermissionChange.PROJECT_DELETED, principal)
         return deleted
 
     async def deleted_projects(self, principal: Principal) -> list[Project]:
@@ -129,10 +134,8 @@ class ProjectLifecycle:
             principal, Action.MANAGE_DELETED_PROJECTS, InstallationResource()
         )
         project = await existing_project(self._storage.projects, project_id)
-        restored = await self._move(project, ProjectEvent.RESTORE, None)
-        await self._history.project_lifecycle_recorded(
-            project_id, PermissionChange.PROJECT_RESTORED, actor=principal.user_id
-        )
+        restored = await self._move(project, ProjectEvent.RESTORE, None, principal)
+        await self._announce(project_id, PermissionChange.PROJECT_RESTORED, principal)
         return restored
 
     async def purge(
@@ -174,10 +177,9 @@ class ProjectLifecycle:
                 purged_by=deletion.purged_by,
                 purged_at=self._clock.now(),
             ),
+            principal,
         )
-        await self._history.project_lifecycle_recorded(
-            project_id, PermissionChange.PROJECT_PURGED, actor=principal.user_id
-        )
+        await self._announce(project_id, PermissionChange.PROJECT_PURGED, principal)
         return purged
 
     async def _start_purge(self, principal: Principal, project: Project) -> Project:
@@ -203,6 +205,7 @@ class ProjectLifecycle:
                 purgeable_from=deletion.purgeable_from,
                 purged_by=principal.user_id,
             ),
+            principal,
         )
 
     async def _purge_own_records(self, project_id: ProjectId) -> None:
@@ -218,14 +221,33 @@ class ProjectLifecycle:
         await storage.scoped_tokens.delete_all_in(project_id)
         await storage.external_connections.delete_bindings_in(project_id)
 
+    async def _announce(
+        self, project_id: ProjectId, change: PermissionChange, principal: Principal
+    ) -> None:
+        """The move's line in the project's history, then the event other modules follow:
+        module D takes a deleted project's pages out of ResearchSpace."""
+        await self._history.project_lifecycle_recorded(project_id, change, actor=principal.user_id)
+        await self._events.publish(ProjectLifecycleChanged(project_id=project_id))
+
     async def _move(
-        self, project: Project, event: ProjectEvent, deletion: ProjectDeletion | None
+        self,
+        project: Project,
+        event: ProjectEvent,
+        deletion: ProjectDeletion | None,
+        principal: Principal,
     ) -> Project:
-        """One conditional write; if someone moved the project first, the transition error
-        its state now explains."""
+        """One conditional write, which keeps the move with who and when in the project's
+        record; if someone moved the project first, the transition error its state now
+        explains."""
         target = PROJECT_STATE_MACHINE.apply(project.state, event)
         moved = await self._storage.projects.change_state(
-            project.id, expected=project.state, target=target, deletion=deletion
+            project.id,
+            expected=project.state,
+            target=target,
+            deletion=deletion,
+            transition=ProjectTransition(
+                event=event, actor=principal.user_id, at=self._clock.now()
+            ),
         )
         if moved is not None:
             return moved

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ParticipantDirectory
+    from dmw.threads.ports import ParticipantDirectory, RemovedProjects
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -74,3 +74,5 @@ class RunnerParts:
     session_policy: SessionPolicy
     events: EventBus
     now: Callable[[], datetime]
+    removed_projects: RemovedProjects | None = None
+    """Module A's deleted projects (F121): their Threads decide, run and send nothing."""

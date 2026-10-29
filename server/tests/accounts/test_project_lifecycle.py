@@ -16,7 +16,9 @@ from dmw.accounts import (
     ProjectResource,
     ProjectRole,
     ProjectState,
+    TokenScope,
 )
+from dmw.accounts.domain.project_lifecycle import ProjectEvent
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.accounts.persistence.projects import (
     MEMBERSHIPS_COLLECTION_NAME,
@@ -104,11 +106,22 @@ async def test_project_administrators_delete_and_administrators_restore(
         is ErrorCode.INVALID_VALUE
     )
 
+    # A tool's token, issued before the deletion, as module C issues one per turn.
+    issued = await accounts.scoped_tokens.issue(
+        user_id=contributor.user_id,
+        project_id=project.id,
+        scope=TokenScope(kind="tool_output_upload", attributes={"turn_id": "fictional"}),
+        lifetime=timedelta(hours=1),
+    )
     deleted = await lifecycle.delete(owner, project.id, typed_name=NAME)
     assert deleted.state is ProjectState.DELETED
     assert deleted.deletion is not None
     assert deleted.deletion.deleted_by == owner.user_id
     assert deleted.deletion.purgeable_from == clock.now() + timedelta(days=30)
+    assert (
+        await _refused(accounts.scoped_tokens.authenticate(issued.token))
+        is ErrorCode.AUTHENTICATION_REQUIRED
+    )
 
     for person in (admin, owner, contributor):
         assert project.id not in [
@@ -130,6 +143,12 @@ async def test_project_administrators_delete_and_administrators_restore(
 
     restored = await lifecycle.restore(admin, project.id)
     assert (restored.state, restored.deletion) == (ProjectState.ACTIVE, None)
+    # The record keeps each move with who did it, whatever the history's second write does.
+    assert [(move.event, move.actor) for move in restored.transitions] == [
+        (ProjectEvent.DELETE, owner.user_id),
+        (ProjectEvent.RESTORE, admin.user_id),
+    ]
+    assert (await accounts.scoped_tokens.authenticate(issued.token)).project_id == project.id
     assert await lifecycle.deleted_projects(admin) == []
     assert await accounts.access.can(contributor, Action.PROPOSE_CHANGE, resource)
     assert project.id in [shown.id for shown in await accounts.projects.list_visible(contributor)]

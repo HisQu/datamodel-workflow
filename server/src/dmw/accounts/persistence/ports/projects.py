@@ -9,7 +9,11 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.groups import Group, GroupGrant, GroupMember
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId
-    from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
+    from dmw.accounts.domain.project_lifecycle import (
+        ProjectDeletion,
+        ProjectState,
+        ProjectTransition,
+    )
     from dmw.accounts.domain.projects import (
         CuratorAssignment,
         Membership,
@@ -44,9 +48,10 @@ class ProjectRecords(Protocol):
         expected: ProjectState,
         target: ProjectState,
         deletion: ProjectDeletion | None,
+        transition: ProjectTransition,
     ) -> Project | None:
-        """Move from `expected` to `target` with `deletion`, in one conditional write; None
-        if the project is not in `expected` now."""
+        """Move from `expected` to `target` with `deletion`, keeping `transition` with it, in
+        one conditional write; None if the project is not in `expected` now."""
         ...
 
     async def find_installation_owned(self) -> Project | None:

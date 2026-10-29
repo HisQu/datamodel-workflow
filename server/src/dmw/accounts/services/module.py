@@ -323,7 +323,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         avatars=AvatarService(avatars=storage.avatars, clock=clock),
         projects=projects,
         project_lifecycle=ProjectLifecycle(
-            storage=storage, access=access, clock=clock, history=history, installed=installed
+            storage=storage,
+            access=access,
+            clock=clock,
+            history=history,
+            installed=installed,
+            events=events,
         ),
         installation=InstallationService(
             storage=storage, sessions=sessions, projects=projects, history=history, clock=clock

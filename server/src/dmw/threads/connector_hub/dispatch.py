@@ -68,7 +68,12 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.tool_offers import ToolFiles
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
+    from dmw.threads.ports import (
+        ParticipantDirectory,
+        RemovedProjects,
+        SessionTokens,
+        ToolUploadTokens,
+    )
     from dmw.threads.services.turns.turn_results import TurnResults
 
 
@@ -85,6 +90,7 @@ class TurnSender:
         "_not_before",
         "_now",
         "_offers",
+        "_removed_projects",
         "_results",
         "_storage",
         "_tokens",
@@ -107,7 +113,9 @@ class TurnSender:
         maximum_upload_bytes: int,
         results: TurnResults,
         now: Callable[[], datetime],
+        removed_projects: RemovedProjects | None = None,
     ) -> None:
+        self._removed_projects = removed_projects
         self._hub = hub
         self._storage = storage
         self._tokens = tokens
@@ -130,6 +138,10 @@ class TurnSender:
         to, except a tool run an agent turn called, which goes to that turn's connector."""
         thread = await self._storage.threads.find(thread_id)
         if thread is None or thread.state is not ThreadState.LIVE:
+            return
+        # A deleted project's queued turns stay queued until a restore (F121).
+        removed = self._removed_projects
+        if removed is not None and await removed.is_removed(thread.project_id):
             return
         attached = (
             self._hub.connection(thread.attached_connector)

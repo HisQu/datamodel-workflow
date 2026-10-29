@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.accounts.domain.identifiers import MembershipId
-from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
+from dmw.accounts.domain.project_lifecycle import (
+    ProjectDeletion,
+    ProjectEvent,
+    ProjectState,
+    ProjectTransition,
+)
 from dmw.accounts.domain.projects import Membership, Project, ProjectRole
 from dmw.accounts.domain.values import ProjectName
 from dmw.kernel.ids import ProjectId, UserId
@@ -72,6 +77,19 @@ class _ProjectDeletionDocument(StoredDocument):
         )
 
 
+class _ProjectTransitionDocument(StoredDocument):
+    event: ProjectEvent
+    actor: uuid.UUID
+    at: datetime
+
+    @classmethod
+    def of(cls, transition: ProjectTransition) -> _ProjectTransitionDocument:
+        return cls(event=transition.event, actor=transition.actor.value, at=transition.at)
+
+    def domain(self) -> ProjectTransition:
+        return ProjectTransition(event=self.event, actor=UserId(self.actor), at=self.at)
+
+
 class _ProjectDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     name: str
@@ -84,6 +102,7 @@ class _ProjectDocument(StoredDocument):
     # Added with deleting (F121); older records are active and were never deleted.
     state: ProjectState = ProjectState.ACTIVE
     deletion: _ProjectDeletionDocument | None = None
+    transitions: list[_ProjectTransitionDocument] = Field(default_factory=list)
 
 
 def _in_states(states: Collection[ProjectState]) -> Document:
@@ -114,6 +133,7 @@ def _project_from(document: Document) -> Project:
         starts_with_dmw_library=stored.starts_with_dmw_library,
         state=stored.state,
         deletion=None if stored.deletion is None else stored.deletion.domain(),
+        transitions=tuple(transition.domain() for transition in stored.transitions),
     )
 
 
@@ -146,6 +166,9 @@ class ProjectRepository:
             deletion=None
             if project.deletion is None
             else _ProjectDeletionDocument.of(project.deletion),
+            transitions=[
+                _ProjectTransitionDocument.of(transition) for transition in project.transitions
+            ],
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
@@ -184,9 +207,10 @@ class ProjectRepository:
         expected: ProjectState,
         target: ProjectState,
         deletion: ProjectDeletion | None,
+        transition: ProjectTransition,
     ) -> Project | None:
-        """Move from `expected` to `target` with `deletion`; None if the project is not in
-        `expected` now."""
+        """Move from `expected` to `target` with `deletion`, keeping `transition` with it;
+        None if the project is not in `expected` now."""
         document = await self._collection.find_one_and_update(
             {"_id": project_id.value, **_in_states({expected})},
             {
@@ -195,7 +219,8 @@ class ProjectRepository:
                     "deletion": None
                     if deletion is None
                     else _ProjectDeletionDocument.of(deletion).to_document(),
-                }
+                },
+                "$push": {"transitions": _ProjectTransitionDocument.of(transition).to_document()},
             },
         )
         return _project_from(document) if document is not None else None

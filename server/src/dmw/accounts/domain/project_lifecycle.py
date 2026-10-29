@@ -56,6 +56,16 @@ REMOVED_PROJECT_STATES: Final = frozenset(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectTransition:
+    """One move of the project's lifecycle. The project's record keeps it in the same write
+    as the move, so who did it and when outlive a history line that failed to write."""
+
+    event: ProjectEvent
+    actor: UserId
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectDeletion:
     """Who deleted the project and when, from when it may be purged, and who purged it."""
 

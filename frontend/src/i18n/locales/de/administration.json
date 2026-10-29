@@ -52,7 +52,7 @@
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
     "deletedProjectRestoreDays": "Tage, die ein gelöschtes Projekt wiederherstellbar bleibt",
-    "deletedProjectRestoreDaysHint": "1 bis 365. Erst danach lässt sich ein gelöschtes Projekt endgültig löschen. Eine Änderung gilt für später gelöschte Projekte.",
+    "deletedProjectRestoreDaysHint": "Erst danach lässt sich ein gelöschtes Projekt endgültig löschen. Eine Änderung gilt für später gelöschte Projekte.",
     "firstStart": "Beim ersten Start aus der Konfigurationsdatei übernommen",
     "hint": "Was Mitglieder über ihre Projektrollen hinaus dürfen, und mit welchen Regeln neue Projekte beginnen. Jedes Projekt wählt dann innerhalb davon. Jede Änderung braucht eine Begründung.",
     "history": "Änderungen",

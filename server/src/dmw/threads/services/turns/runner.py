@@ -20,7 +20,7 @@ from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.services import RunScope
 from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ThreadId, TurnId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
@@ -137,7 +137,12 @@ class Runner:
         if self._server_tools is None:
             return
         for turn in await self._server_tools.expired():
-            self.recoveries.start(self._take_over(turn))
+            if not await self._project_removed(turn.project_id):
+                self.recoveries.start(self._take_over(turn))
+
+    async def _project_removed(self, project_id: ProjectId) -> bool:
+        removed = self._parts.removed_projects
+        return removed is not None and await removed.is_removed(project_id)
 
     async def _take_over(self, turn: TurnRecord) -> None:
         """Finish the turn from its recovery, then let its Thread go on."""
@@ -158,7 +163,11 @@ class Runner:
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch; a batch of
         decisions that met its round limit, such as a run's skips, is followed by another.
-        Never raises for a decision that could not be made: a `problem` entry or a log line."""
+        Never raises for a decision that could not be made: a `problem` entry or a log line.
+        A deleted project's Thread stays as it is until a restore (F121)."""
+        thread = await self._parts.storage.threads.find(thread_id)
+        if thread is not None and await self._project_removed(thread.project_id):
+            return
         for _run in range(MAXIMUM_ROUNDS):
             more = False
             try:

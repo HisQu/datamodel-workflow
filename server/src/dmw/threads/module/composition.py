@@ -188,6 +188,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             ),
             events=events,
             now=now,
+            removed_projects=removed_projects,
         )
     )
     results = TurnResults(storage, log, screening, now=now)
@@ -276,6 +277,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_upload_bytes=settings.tools.maximum_upload_bytes,
         results=results,
         now=now,
+        removed_projects=removed_projects,
     )
     hub.connect(
         MessageHandlers(

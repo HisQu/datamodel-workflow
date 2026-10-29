@@ -698,7 +698,13 @@ GitLab's delayed deletion.
 - **Deleted:** `ProjectState.DELETED`. The project leaves every list and grants nobody
   anything: `can()` is false for every action, and `require` answers `resource_not_found`.
   People, connectors' Git access, agents' tool calls and turns on the server's keys stop
-  there, since they all ask `AccessControl`. Nothing is erased.
+  there, since they all ask `AccessControl`; scoped tokens bound to the project stop
+  authenticating, so a running tool can't read sources or upload either. ResearchSpace drops
+  its pages (`publishes` is false; A announces `ProjectLifecycleChanged`, and D applies its
+  configuration again). Nothing is erased, and a restore brings all of it back. A library
+  version another project pins stays readable through that project, as the DMW core's does
+  (JD-2): deleting a library never breaks its users; only a purge would, and content's purger
+  refuses while it is pinned.
 - **Restore period:** the installation setting `deleted_project_restore_days` (1 to 365,
   default 30; older records read the default). The deletion stores `purgeable_from`, so a
   later change moves no date already shown.
@@ -710,8 +716,13 @@ GitLab's delayed deletion.
   invitations, scoped tokens and repository bindings. Then `purged`. A purge cut off stays
   `purging` and is finished by purging again; every purger is idempotent.
 - **Work nobody asked for:** module C asks A through its `RemovedProjects` port, so a deleted
-  project's batch rounds and source-update Threads start nothing and wait for a restore.
-  Mirrors and workspace pins keep refreshing files nobody can open; they skip nothing yet.
+  project's Threads decide, run and send nothing (the runner's `advance`, the dispatch of
+  queued turns, the take-over of built-in turns), and its batch rounds and source-update
+  Threads start nothing; all of it waits for a restore. Mirrors and workspace pins keep
+  refreshing files nobody can open; they skip nothing yet.
+- **Durable record:** each move (`ProjectTransition`: event, actor, time) is pushed onto the
+  project's record in the same conditional write as the state, so who and when survive a
+  history line that failed to write.
 - **Purgers still to build** (`UNPURGED_PROJECT_DATA` at the composition root; a purge
   refuses with `project_purge_unavailable` before it starts while any is listed, and the
   list only shrinks). Each module provides one idempotent `ProjectDataPurger` that erases,

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId
-    from dmw.accounts.domain.project_lifecycle import ProjectDeletion
+    from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectTransition
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import ItemKindName, ProjectName
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -41,6 +41,8 @@ class Project:
     """Moved only by `PROJECT_STATE_MACHINE` (F121)."""
     deletion: ProjectDeletion | None = None
     """Set while the project is deleted, being purged or purged; a restore clears it."""
+    transitions: tuple[ProjectTransition, ...] = ()
+    """Every lifecycle move so far, oldest first; a restore keeps them."""
 
     @property
     def deletable(self) -> bool:

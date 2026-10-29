@@ -102,7 +102,7 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
 function DaysInput({ control, days, disabled, onChange }: { control: FieldControlProps; days: number; disabled: boolean; onChange: (days: number) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
   return (
-    <input {...control} type="number" min={1} max={365} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`} disabled={disabled}
+    <input {...control} type="number" className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`} disabled={disabled}
       value={typed ?? String(days)}
       onBlur={() => { setTyped(null); }}
       onChange={(event) => {
