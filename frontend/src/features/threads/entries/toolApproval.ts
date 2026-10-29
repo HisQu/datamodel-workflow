@@ -2,7 +2,7 @@
  * A tool version runs on a PC only after its owner approves it there (security review H-1,
  * connector.md "Consent to each tool version"). The connector refuses the turn with this
  * code; the step's block then says what to approve and how (web-app.md WA-3). Nothing here
- * approves anything: approval stays a typed answer in a terminal on that PC. Pure.
+ * approves anything: approval stays on that PC, on its approval page or in its terminal. Pure.
  */
 export const TOOL_CONSENT_REQUIRED = "tool_consent_required";
 
@@ -12,8 +12,6 @@ export interface ToolApproval {
   readonly toolReference: string;
   /** In a terminal on the host's PC, naming this server (connector.md, consent to each tool version). */
   readonly connectorCommand: string;
-  /** The same in a DMW checkout whose connector `just` runs. */
-  readonly approveCommand: string;
 }
 
 /** What the host's PC must approve before the step can run, for a refusal of this kind. */
@@ -25,6 +23,5 @@ export function toolApprovalOf(problemCode: string, tool: { readonly reference: 
     toolName: tool.name,
     toolReference: tool.reference,
     connectorCommand: `dmw-connector tools approve --server ${serverOrigin}`,
-    approveCommand: "just connector-approve-tool",
   };
 }

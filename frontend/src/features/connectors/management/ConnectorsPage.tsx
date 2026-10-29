@@ -30,7 +30,8 @@ export default function ConnectorsPage() {
         <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
         <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
       </div>
-      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
+      {/* The server may well have answered: the list is what failed (TR-B5-04). */}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} failedTitle={t("connectors.list.loadFailed")} />
       {state.status === "loaded" ? <ConnectorsOverview connectors={state.value} onRevoked={reload} /> : null}
     </div>
   );
