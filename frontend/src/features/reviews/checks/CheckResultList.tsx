@@ -28,7 +28,11 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
         </p>
       ) : null}
       <ul className="space-y-1">
-        {results.map((result) => (
+        {results.map((result) => {
+          // Several focus nodes can violate the same rule; the message-only list groups them.
+          const messages = [...new Set(result.findingMessages)];
+          const shown = Math.min(messages.length, SHOWN_FINDINGS);
+          return (
           <li key={result.checkId} className="flex flex-wrap items-start gap-2">
             <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
@@ -42,16 +46,15 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
               ) : null}
               {result.findingMessages.length > 0 ? (
                 <ul className="app-text-muted list-disc pl-5 text-xs">
-                  {result.findingMessages.slice(0, SHOWN_FINDINGS).map((message, index) => (
-                    // A check may report the same message for several focus nodes.
-                    <li key={`${String(index)}:${message}`}><CheckFindingView finding={{ message }} /></li>
+                  {messages.slice(0, SHOWN_FINDINGS).map((message) => (
+                    <li key={message}><CheckFindingView finding={{ message }} /></li>
                   ))}
                 </ul>
               ) : null}
-              {result.findingCount > Math.min(result.findingMessages.length, SHOWN_FINDINGS) ? (
+              {result.findingCount > shown ? (
                 <span className="app-text-muted block text-xs">
                   {t("reviews.checks.findingCounts", {
-                    shown: Math.min(result.findingMessages.length, SHOWN_FINDINGS),
+                    shown,
                     listed: result.findingMessages.length,
                     total: result.findingCount,
                   })}
@@ -59,7 +62,8 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
               ) : null}
             </span>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );
