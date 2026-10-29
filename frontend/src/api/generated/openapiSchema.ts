@@ -7605,6 +7605,13 @@ export interface components {
              * @description Oldest first.
              */
             issues: components["schemas"]["IssueBody"][];
+            /**
+             * Names
+             * @description The display name of each person who wrote, opened or changed something in it, by user ID, members or not: a problem report's author need not be a member of the project that reads it (W-08c).
+             */
+            names: {
+                [key: string]: string;
+            };
         };
         /** DismissCandidateBody */
         DismissCandidateBody: {
