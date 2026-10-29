@@ -18,6 +18,7 @@ const phrases = {
     written: (author: string, reviewed: string) => `Written by ${author}, ${reviewed}.`,
     nodeOnly: "none (Node's built-in modules only)",
     none: "none",
+    noModel: "none",
     localEmbedding: "a local embedding model",
     apiEmbedding: "an embedding model over an API",
     serverDefaults: "the server's defaults",
@@ -41,6 +42,7 @@ const phrases = {
     written: (author: string, reviewed: string) => `Geschrieben von ${author}, ${reviewed}.`,
     nodeOnly: "keine (nur die eingebauten Module von Node)",
     none: "keine",
+    noModel: "keins",
     localEmbedding: "ein lokales Embedding-Modell",
     apiEmbedding: "ein Embedding-Modell über eine API",
     serverDefaults: "die Vorgaben des Servers",
@@ -84,7 +86,7 @@ export function toolRows(tool: ToolDetails, language: DescriptionLanguage = "en"
   const runtime = tool.runtime === "python" ? `Python ${tool.requires_python ?? ""}`.trim() : tool.runtime === "node" ? "Node" : tool.runtime;
   const dependencies = tool.dependencies.length > 0 ? tool.dependencies.join(", ") : tool.runtime === "node" ? words.nodeOnly : words.none;
   const modelUse = tool.model_use === "none"
-    ? words.none
+    ? words.noModel
     : `${tool.model_use === "local_embedding" ? words.localEmbedding : words.apiEmbedding}${tool.model === null ? "" : `, ${tool.model}`}`;
   const limits = tool.limits === null
     ? words.serverDefaults

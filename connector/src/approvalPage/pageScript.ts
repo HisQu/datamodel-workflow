@@ -11,6 +11,7 @@ export const pageScript = `"use strict";
 const texts = ${JSON.stringify(pageTexts)};
 const lang = /^de\\b/i.test(navigator.language || "") ? "de" : "en";
 document.documentElement.lang = lang;
+document.title = texts[lang].title;
 /** One text of the page, its {placeholders} filled in as text. */
 function t(key, values) {
   return (texts[lang][key] || texts.en[key]).replace(/\\{(\\w+)\\}/g, (all, name) => (values && name in values ? String(values[name]) : all));
@@ -159,13 +160,14 @@ function librarySlip(offer, waiting) {
     vouch(tool),
     technicalDetails(tool),
   ));
-  const versions = offer.unanswered === 1 ? t("toolsOne") : t("toolsMany", { count: offer.unanswered });
+  const one = offer.unanswered === 1;
+  const counted = { count: offer.unanswered, library: offer.name };
   return el("details", { class: "slip library", "aria-label": offer.name },
-    el("summary", {}, t("approveAllAtOnce", { tools: versions, library: offer.name })),
+    el("summary", {}, t(one ? "approveOneOf" : "approveManyOf", counted)),
     el("p", {}, t("eachRecorded", { version: offer.version })),
     tools,
     el("div", { class: "actions" },
-      el("button", { class: "later", type: "button", onclick: () => act("/api/library", { version: offer.version }, t("approvedAll", { tools: versions, library: offer.name }), answered ? answered.back_url : null) }, t("approveAll", { tools: versions })),
+      el("button", { class: "later", type: "button", onclick: () => act("/api/library", { version: offer.version }, t(one ? "approvedOne" : "approvedMany", counted), answered ? answered.back_url : null) }, t(one ? "approveOne" : "approveMany", counted)),
     ),
   );
 }

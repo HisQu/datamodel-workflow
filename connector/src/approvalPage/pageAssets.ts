@@ -13,7 +13,7 @@ const pageHtml = `<!doctype html>
 <script src="/page.js" defer></script>
 </head>
 <body>
-<main id="app"><noscript>This page needs JavaScript. Use <code>dmw-connector tools approve</code> in a terminal instead.</noscript></main>
+<main id="app"><noscript><p lang="en">This page needs JavaScript. Use <code>dmw-connector tools approve</code> in a terminal instead.</p><p lang="de">Diese Seite braucht JavaScript. Verwenden Sie stattdessen <code>dmw-connector tools approve</code> in einem Terminal.</p></noscript></main>
 </body>
 </html>
 `;
