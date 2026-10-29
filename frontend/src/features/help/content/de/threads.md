@@ -37,9 +37,7 @@ abzweigen.
 
 ## Schritte und Ihre Prüfung {#steps}
 
-Die Schritte eines Workflows laufen der Reihe nach. Ein **Agentenschritt** gibt dem Agenten
-eine Aufgabe; ein **Werkzeugschritt** führt ein geprüftes Programm aus; ein
-**Personenschritt** bittet Sie, zu antworten, zu prüfen oder zu entscheiden. Jedes Werkzeug,
+Die [Schritte](/help/glossary#step) eines Workflows laufen der Reihe nach. Jedes Werkzeug,
 das der Agent nutzt, erscheint als Zeile, und sein Ergebnis listet, was es erzeugt hat.
 
 Lesen Sie bei jedem Personenschritt die Arbeit des Agenten, kommentieren Sie, wenn das Team

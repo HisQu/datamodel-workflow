@@ -4,9 +4,15 @@
 // included. A step kind's meaning is said for historians, never the ontology's formal text.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import GraphLegend from "./GraphLegend";
+
+// Spec: G-S2: editing the Help glossary changes the legend's explanation too.
+vi.mock("../../help/content/en/glossary.md?raw", async (importOriginal) => {
+  const source = await importOriginal<{ default: string }>();
+  return { default: source.default.replace("Gives the agent a task.", "Updated glossary agent explanation.") };
+});
 
 let container: HTMLDivElement;
 let root: Root;
@@ -27,7 +33,7 @@ afterEach(async () => {
   container.remove();
 });
 
-const entries = () => [...container.querySelectorAll(".app-flow-legend li")];
+const entries = () => [...container.querySelectorAll<HTMLLIElement>(".app-flow-legend li")];
 const open = async () => {
   const toggle = container.querySelector<HTMLButtonElement>(".app-flow-legend-toggle");
   await act(async () => { toggle?.click(); await Promise.resolve(); });
@@ -46,10 +52,20 @@ describe("the Workflow graph's legend (F112)", () => {
       expect(entry.querySelector(".app-flow-legend-mark")).not.toBeNull();
       expect(entry.querySelector(".app-flow-legend-meaning")).not.toBeNull();
     }
-    expect(entries()[1]?.textContent).toContain(i18n.t("workflows.legend.meanings.agent"));
+    expect(entries()[1]?.textContent).toContain("Updated glossary agent explanation.");
     expect(container.textContent).not.toContain("dmwp:");
     expect(entries().find((entry) => entry.textContent.includes(i18n.t("workflows.legend.samples.then")))?.textContent)
       .toContain(i18n.t("workflows.legend.meanings.then"));
     expect(container.querySelectorAll("ul, dl")).toHaveLength(1);
+  });
+
+  it.each([
+    { language: "en", meanings: ["Asks someone to answer, check or decide.", "Updated glossary agent explanation.", "Runs a reviewed program."] },
+    { language: "de", meanings: ["Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden.", "Gibt dem Agenten eine Aufgabe.", "Führt ein geprüftes Programm aus."] },
+  ])("uses the $language glossary in both the collapsed and expanded legend", async ({ language, meanings }) => {
+    await act(async () => { await i18n.changeLanguage(language); });
+    expect(entries().slice(0, 3).map((entry) => entry.title)).toEqual(meanings);
+    await open();
+    expect(entries().slice(0, 3).map((entry) => entry.querySelector(".app-flow-legend-meaning")?.textContent)).toEqual(meanings);
   });
 });

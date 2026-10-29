@@ -11,11 +11,8 @@ Werkzeuge, Skills, Artefakte und Labellisten.
 rechts; gestrichelte Linien bringen Eingaben herein, etwa eine Annotationsrichtlinie oder eine
 Labelliste.
 
-Jede Karte ist ein Schritt, seine Art steht über seinem Namen:
-
-- ein **Agentenschritt** gibt dem Agenten eine Aufgabe;
-- ein **Personenschritt** bittet jemanden, zu antworten, zu prüfen oder zu entscheiden;
-- ein **Werkzeugschritt** führt ein geprüftes Programm aus, ohne Agenten.
+Jede Karte ist ein Schritt, seine Art steht über seinem Namen. Der
+[Glossareintrag Schritt](/help/glossary#step) erklärt die einzelnen Arten.
 
 **Alle Eingaben aufklappen** öffnet die Eingaben; **Liste** zeigt dasselbe als Text. Wie viel
 jede Karte zeigt, wählen Sie in der Werkzeugleiste des Graphen oder in den

@@ -34,9 +34,8 @@ When you go offline, the Thread is saved again. Others can still read it and for
 
 ## Steps and your checks {#steps}
 
-A Workflow's steps run in order. An **agent step** gives the agent a task; a **tool step**
-runs a reviewed program; a **person step** asks you to answer, check or decide. Each tool
-the agent uses shows as a line, and its result lists what it produced.
+A Workflow's [steps](/help/glossary#step) run in order. Each tool the agent uses shows as a
+line, and its result lists what it produced.
 
 Read the agent's work at each person step, add a comment if the team should know
 something, and confirm. You never have to follow the Workflow: write freely, **Skip** a

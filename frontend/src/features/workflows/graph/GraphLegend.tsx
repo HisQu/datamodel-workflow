@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { helpSection } from "../../help/content/helpContent";
+import { helpLanguageOf } from "../../help/content/helpLanguage";
 import { CARD } from "../model/cardGeometry";
 import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
@@ -16,7 +18,7 @@ import type { StepDefinitionKind } from "./stepKind";
  * mark is drawn by the canvas's own components (`StepKindMark`, `EdgeLine`, `PortMark`,
  * `InputTab`, `PortType`), so the legend shows exactly what the canvas does; a step kind's
  * word comes from the process ontology, as on its cards, and its meaning is said in the
- * legend's words, as the help's glossary says it (IM-RULES P-F). One list: opening it
+ * Help glossary's own words (IM-RULES P-F). One list: opening it
  * shows each meaning beside its own mark, and the rule for crossings beneath (F112). The
  * read view and the editor show the same legend.
  */
@@ -38,7 +40,8 @@ const STEP_KINDS: readonly StepDefinitionKind[] = ["human", "agent", "tool"];
 const STRIP = { width: 64, height: 22, from: 6, to: 58 } as const;
 
 export default function GraphLegend() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = helpLanguageOf(i18n.resolvedLanguage);
   const [open, setOpen] = useState(false);
   const sampled = (key: SampleKey, sample: ReactNode): LegendEntry => ({
     key,
@@ -46,7 +49,7 @@ export default function GraphLegend() {
     meaning: t(`workflows.legend.meanings.${key}`),
   });
   const entries: readonly LegendEntry[] = [
-    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: t(`workflows.legend.meanings.${kind}`) })),
+    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: helpSection(language, "glossary", `step-${kind}`).body })),
     ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
     sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
     sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
