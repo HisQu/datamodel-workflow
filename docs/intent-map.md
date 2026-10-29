@@ -14,7 +14,6 @@ and his words differ, his words win; report the difference to the companion.
 - **Open** points are his to decide. Build on one reading only after asking him through the orchestrator.
 - **Status words:**
   - *decided* and *passed on* are his decisions, with the orchestrator.
-  - *collected* means he said it on 29 Oct and it isn't passed on yet. It is still his intent.
   - *withdrawn* and *superseded* items are left out, unless a later item points back to them.
 
 **Sections:**
@@ -106,17 +105,17 @@ and his words differ, his words win; report the difference to the companion.
 like in t3 code on the left by category" (`sources/johannes-intent-2026-10-26.md:789`); "we already agreed we take T3
 as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend.md:935`).
 - **Organising.** Organisation and filtering live in the sidebar, by category: pinned, active, working, snoozed,
-  settled ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar) collected).
-- **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), collected).
+  settled ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar) 29 Oct).
+- **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), 29 Oct).
 - **Settle, snooze and wake** as in T3 Code ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go)):
   - settling replaces Close;
   - a snoozed Thread shows a "Woke" badge when it wakes;
   - the auto-settle time is a user setting.
 - **State names** as in T3 Code: Input (Eingabe) and the rest ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code)).
 - **Rows.** Small buttons clear of the title, and renaming ([F68](decisions-frontend.md#f68--threads-list-smaller-row-buttons-and-renaming)).
-- **New Thread,** at the top left of the sidebar, is the main entry ([F107](decisions-frontend.md#f107--the-new-thread-button-is-gone), collected). It is never hidden without
+- **New Thread,** at the top left of the sidebar, is the main entry ([F107](decisions-frontend.md#f107--the-new-thread-button-is-gone), 29 Oct). It is never hidden without
   saying why.
-- **Choosing a Workflow** for a new Thread keeps you in the Thread view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), collected). There is one entry
+- **Choosing a Workflow** for a new Thread keeps you in the Thread view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), 29 Oct). There is one entry
   function for starting a Thread.
 - **Reviews** waiting for you show in the Threads list's Input group. The Reviews page is gone
   ([ADR-0031](adr/0031-work-happens-in-threads.md) D4).
@@ -179,7 +178,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - an agent step's LLM is chosen from a dropdown with starred models ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it)).
 - **Search:** the entry picker uses the one shared search ([F102](decisions-frontend.md#f102--the-entry-picker-doesnt-find-what-documents-shows-a-second-separate-search)).
 - **Editing an item in a Thread:** the Thread view is filled by the edit page, with no "Wie" choice before it ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct),
-  collected; ADR-0031 D2).
+  29 Oct; ADR-0031 D2).
 
 **Open**
 - [F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it): is the LLM chosen per agent step (his words) or per Thread (as built)?
@@ -204,13 +203,13 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **The grouping.** Grouped, with favourites (stars), and marks for parts of other Workflows, the DMW basis and the
   project ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)).
 - **One design for every list of Workflows:** the Workflows sidebar and the chooser in the Thread view ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists),
-  collected).
+  29 Oct).
 - **Where items live:**
   - there is no Library page; steps and resources are seen from the Workflows, those of pinned libraries included
     ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step));
   - project items live in their project, and the DMW basis is inherited ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
 - **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)).
-- **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), collected;
+- **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct;
   ADR-0032 D7; [ADR-0038](adr/0038-items-are-kinds-of-items.md)).
 
 **Open**
@@ -227,17 +226,17 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 ## IM-WORKFLOW-EDITOR · The Workflow graph, its legend and editing
 
 - **Viewing first.** Every card has an Edit for that one element ([F51](decisions-frontend.md#f51--the-workflow-graph-view-first-edit-on-every-card-opens-a-thread)).
-- **Edit is two buttons** ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), collected):
+- **Edit is two buttons** ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct):
   - **"Bearbeiten …"** fills the Thread view with the edit page: the native graph editor, with Save in the button's
     place. The edit step is recorded for provenance (ADR-0031 D2, ADR-0032 D12).
   - **"Bearbeiten im Thread"** opens a Thread with the Workflow preselected as the input, and offers the fitting
     steps, the most specific first.
-- **The native editor** ([F113](decisions-frontend.md#f113--edit-workflow-should-open-a-native-graph-editor-with-type-checked-connections), collected):
+- **The native editor** ([F113](decisions-frontend.md#f113--edit-workflow-should-open-a-native-graph-editor-with-type-checked-connections), 29 Oct):
   - add nodes chosen from the steps;
   - connect them where the output and input types match, in DMW's vocabulary;
   - a mismatch doesn't connect.
 - **Ports:** they carry types; required is solid, optional dotted ([F40](decisions-frontend.md#f40--the-workflow-graph-typed-ports-required-or-optional-and-a-clear-legend)).
-- **The legend** ([F60](decisions-frontend.md#f60--a-shorter-legend), [F112](decisions-frontend.md#f112--the-expandable-legend-is-useless-the-marks-were-never-explained-to-him) collected):
+- **The legend** ([F60](decisions-frontend.md#f60--a-shorter-legend), [F112](decisions-frontend.md#f112--the-expandable-legend-is-useless-the-marks-were-never-explained-to-him) 29 Oct):
   - short, each mark said once;
   - each meaning shown with its mark;
   - the step-kind icons included.
@@ -362,9 +361,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - no badge claims more than is true.
 - **Pairing** writes the configuration and starts the connector ([F57](decisions-frontend.md#f57--the-connector-flow-and-the-demos-revoked-connectors)). A tray icon keeps it in the user's control
   ([F50](decisions-frontend.md#f50--the-connector-in-the-tray-always-visible-in-the-users-control)).
-- **Your own Claude Code and Codex** are found and offered, never downloaded again ([F117](decisions-frontend.md#f117--the-connector-offers-to-download-claude-code-he-already-has-29-oct), collected).
+- **Your own Claude Code and Codex** are found and offered, never downloaded again ([F117](decisions-frontend.md#f117--the-connector-offers-to-download-claude-code-he-already-has-29-oct), 29 Oct).
 - **"One click to connect":** after pairing, the connector runs and connects by itself. There is no console step
-  in the main path. The console is a backup whose command works ([F118](decisions-frontend.md#f118--after-pairing-the-connector-doesnt-start-and-the-console-backup-isnt-found-29-oct), collected).
+  in the main path. The console is a backup whose command works ([F118](decisions-frontend.md#f118--after-pairing-the-connector-doesnt-start-and-the-console-backup-isnt-found-29-oct), 29 Oct).
 - **Choosing a model:**
   - while nothing is connected, every model picker offers to connect;
   - cloud models without a connector need an administrator's permission ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).
@@ -380,7 +379,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the avatar menu and the profile tabs are one list, with the same names;
   - a way back at the top left.
 - **The picture** is generated, or uploaded up to 2 MB, and has no square frame ([F14](decisions-frontend.md#f14--avatars-generated-uploadable-shown-in-threads), [F66](decisions-frontend.md#f66--the-avatar-without-a-square-frame)). Uploading works on the
-  server ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture), collected).
+  server ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture), 29 Oct).
 - **Preferences** ([F71](decisions-frontend.md#f71--user-settings-as-short-option-cards), [F81](decisions-frontend.md#f81--personal-preferences-as-compact-option-cards-not-radio-lists-with-paragraphs), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go), [F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer), [F76](decisions-frontend.md#f76--view-density-owned-by-the-view-default-in-preferences), [F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs)):
   - short option cards, with hints on hover;
   - the sidebar layout, language, theme, auto-settle time, the split choice, the default density and the graph
@@ -435,7 +434,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the full search and the full corpus;
   - no test-made PCs.
 - **What the server holds:** "the full version with just the RG project and the DMW project"
-  (`sources/johannes-intent-2026-10-26.md:1406`, [F115](decisions-frontend.md#f115--the-server-has-only-the-dmw-project-rg-was-never-loaded) collected).
+  (`sources/johannes-intent-2026-10-26.md:1406`, [F115](decisions-frontend.md#f115--the-server-has-only-the-dmw-project-rg-was-never-loaded) 29 Oct).
 - **Connectors:** people install their own and use the server ([F93](decisions-frontend.md#f93--a-full-demo-on-the-server-tomorrow-how-to-set-it-up)).
 - **What a deploy is accepted on** (the orchestrator, 29 Oct):
   - checks run on the deployed build, its CSP included ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture));
