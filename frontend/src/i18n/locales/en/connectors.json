@@ -6,8 +6,11 @@
     "ready": "ready"
   },
   "connect": {
+    "approve": "Approve this PC",
+    "approveNote": "The command opens DMW in your browser to approve this PC. Without a browser, it shows a code: enter it here.",
     "download": "Download and install the DMW Connector",
     "enterCode": "Enter the code it shows",
+    "installByCommand": "Install the DMW Connector with one command",
     "open": "Open it",
     "useCommand": "Use a command instead"
   },
@@ -19,7 +22,10 @@
   },
   "download": {
     "button": "Download DMW Connector {{version}} for {{system}} ({{size}} MB)",
+    "commandElsewhere": "On Linux or macOS, in a terminal there:",
+    "commandNote": "Paste it into a terminal on this PC (on a Mac, the Terminal app). It installs the DMW Connector for you alone, without administrator rights, and starts it whenever you sign in.",
     "connect": "Open DMW Connector",
+    "copyCommand": "Copy command",
     "linuxNote": "After downloading, allow the file to run as a program.",
     "macNote": "Not signed by Apple: macOS blocks it the first time. Open System Settings › Privacy & Security and choose Open Anyway.",
     "none": "This server offers no installer yet.",

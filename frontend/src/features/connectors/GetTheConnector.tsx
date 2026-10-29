@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { readConnectorDownloads } from "../../api/connectorReleasesApi";
+import type { ConnectorDownload, ConnectorDownloads } from "../../api/connectorReleasesApi";
 import { readConnectorServerAddress } from "../../api/connectorsApi";
 import { useSession } from "../../session/sessionContext";
-import { useLoad } from "../../shared/loading/useLoad";
+import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
-import { browserSystem, connectorPairingLink, downloadFor } from "./connectorLinks";
+import CopyButton from "../../ui/content/CopyButton";
+import CommandLine from "./CommandLine";
+import { browserSystem, connectorPairingLink, installCommand, offerFor } from "./connectorLinks";
 
 const SYSTEM_NAMES: Readonly<Record<string, string>> = { windows: "Windows", darwin: "macOS", linux: "Linux" };
 
@@ -19,25 +21,19 @@ function systemName(os: string, arch: string): string {
 const APP_LINK_WAIT_MILLISECONDS = 2_000;
 
 /**
- * Getting the connector without a console (F47, O-5): the installer for this browser's system
- * from this server's release channel (`threads.connector_hub.release_folder`, its links on the
- * server's public address). Its SHA-256 waits behind Details (trust on first use, CI-9; P-I), and the
- * one warning an unsigned build meets on that system. Without a release, it says so in one line
- * with the next step, the administrator's (D-03, TR-A1-01); a list that couldn't be read says
- * that, never an empty step.
+ * Getting the connector without a console (F47, O-5) from this server's release channel
+ * (`threads.connector_hub.release_folder`, its links on the server's public address): this
+ * browser's system's installer, its SHA-256 behind Details (trust on first use, CI-9; P-I) and
+ * the one warning an unsigned build meets there; or, on Linux and macOS, the one line that
+ * installs it (RE-7). Without a release, it says so in one line with the next step, the
+ * administrator's (D-03, TR-A1-01); a list that couldn't be read says that, never an empty step.
  */
-export default function GetTheConnector() {
+export default function GetTheConnector({ downloads, reload }: { downloads: LoadState<ConnectorDownloads>; reload: () => void }) {
   const { t } = useTranslation();
   const { session } = useSession();
-  const loadDownloads = useCallback((signal: AbortSignal) => readConnectorDownloads(signal), []);
-  const { state: downloads, reload } = useLoad(loadDownloads);
   if (downloads.status !== "loaded") return <LoadStatus state={downloads} loadingLabel={t("common.loading")} onRetry={reload} compact />;
-  const { version } = downloads.value;
+  const { version, installScript } = downloads.value;
   const offered = downloads.value.downloads;
-  const system = browserSystem(navigator.userAgent);
-  const chosen = downloadFor(offered, system);
-  const others = offered.filter((download) => download !== chosen);
-
   if (version === null || offered.length === 0) {
     const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
     return (
@@ -46,22 +42,14 @@ export default function GetTheConnector() {
       </p>
     );
   }
+  const offer = offerFor(downloads.value, browserSystem(navigator.userAgent));
+  const others = offered.filter((download) => download.kind === "installer" && (offer.kind !== "installer" || download !== offer.download));
+  const commandElsewhere = offer.kind !== "command" && installScript !== null && offered.some((download) => download.kind === "package");
   return (
     <div className="space-y-3">
-      {chosen === null ? (
-        <p className="app-text text-sm">{t("connectors.download.noneForSystem")}</p>
-      ) : (
-        <div className="space-y-1">
-          <ButtonLink href={chosen.url} download={chosen.file} variant="primary">
-            {t("connectors.download.button", { system: systemName(chosen.os, chosen.arch), version, size: Math.max(1, Math.round(chosen.size / 1e6)) })}
-          </ButtonLink>
-          <p className="app-help-text text-xs">{t(chosen.os === "darwin" ? "connectors.download.macNote" : chosen.os === "windows" ? "connectors.download.windowsNote" : "connectors.download.linuxNote")}</p>
-          <details className="app-text-muted text-xs">
-            <summary className="cursor-pointer">{t("connectors.list.details")}</summary>
-            <p className="mt-1 break-all">SHA-256 <code className="font-mono">{chosen.sha256}</code></p>
-          </details>
-        </div>
-      )}
+      {offer.kind === "command" ? <InstallCommand command={offer.command} />
+        : offer.kind === "installer" ? <Installer download={offer.download} version={version} />
+        : <p className="app-text text-sm">{t("connectors.download.noneForSystem")}</p>}
       {others.length === 0 ? null : (
         <p className="app-text-muted text-xs">
           {t("connectors.download.otherSystems")}{" "}
@@ -73,6 +61,49 @@ export default function GetTheConnector() {
           ))}
         </p>
       )}
+      {commandElsewhere ? (
+        <div className="app-text-muted space-y-1 text-xs">
+          <p>{t("connectors.download.commandElsewhere")}</p>
+          <CommandWithCopy command={installCommand(installScript)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Installer({ download, version }: { download: ConnectorDownload; version: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-1">
+      <ButtonLink href={download.url} download={download.file} variant="primary">
+        {t("connectors.download.button", { system: systemName(download.os, download.arch), version, size: Math.max(1, Math.round(download.size / 1e6)) })}
+      </ButtonLink>
+      <p className="app-help-text text-xs">{t(download.os === "darwin" ? "connectors.download.macNote" : download.os === "windows" ? "connectors.download.windowsNote" : "connectors.download.linuxNote")}</p>
+      <details className="app-text-muted text-xs">
+        <summary className="cursor-pointer">{t("connectors.list.details")}</summary>
+        <p className="mt-1 break-all">SHA-256 <code className="font-mono">{download.sha256}</code></p>
+      </details>
+    </div>
+  );
+}
+
+/** The line that installs, starts and pairs the connector on Linux and macOS, to copy into a terminal. */
+function InstallCommand({ command }: { command: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-1">
+      <CommandWithCopy command={command} />
+      <p className="app-help-text text-xs">{t("connectors.download.commandNote")}</p>
+    </div>
+  );
+}
+
+function CommandWithCopy({ command }: { command: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <CommandLine command={command} className="max-w-full break-all" />
+      <CopyButton value={command}>{t("connectors.download.copyCommand")}</CopyButton>
     </div>
   );
 }
