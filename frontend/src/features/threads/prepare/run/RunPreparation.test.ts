@@ -41,6 +41,7 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
+vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
   listThreads: vi.fn().mockResolvedValue([]),
@@ -97,6 +98,8 @@ const settle = (milliseconds = 400) => new Promise((resolve) => { setTimeout(res
 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // Spec: this preparation test uses fictional API answers only; it must never contact a server.
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unmocked preparation request")));
   vi.clearAllMocks();
   starred.clear();
   starred.add("guideline");
@@ -124,6 +127,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   container.remove();
+  expect(fetch).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });
 
