@@ -82,6 +82,14 @@ export interface OpenTurn {
 }
 
 /** `GET /threads/{id}`: everything the page header and the composer need. */
+/** A switch away from a Workflow (F126), as its entry recorded it. */
+export interface Departure {
+  /** The Workflow version left. */
+  readonly workflow: string;
+  /** Its furthest step that was done or skipped; `null` when none was. */
+  readonly afterStep: string | null;
+}
+
 export interface ThreadOverview {
   readonly threadId: string;
   readonly projectId: string;
@@ -96,8 +104,8 @@ export interface ThreadOverview {
   readonly connectorOnline: boolean;
   /** The Workflow `VersionRef`, or `null` for a free Thread. */
   readonly workflow: string | null;
-  /** The Workflows the Thread switched away from, in the order it left them (F126): what names its earlier entries' steps. */
-  readonly earlierWorkflows: readonly string[];
+  /** Each switch away from a Workflow, in order, as its entry recorded it (F126): what the Thread followed before. */
+  readonly departures: readonly Departure[];
   readonly workflowActive: boolean;
   readonly workflowCompleted: boolean;
   readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
@@ -234,7 +242,10 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     attachedConnector: readNullableString(thread, "attached_connector"),
     connectorOnline: readBoolean(thread, "connector_online"),
     workflow: readNullableString(thread, "workflow"),
-    earlierWorkflows: thread["earlier_workflows"] === undefined ? [] : readArray(thread["earlier_workflows"], "earlier Workflows", (item) => readString({ item }, "item")),
+    departures: thread["departures"] === undefined ? [] : readArray(thread["departures"], "departures", (item) => {
+      const departure = readObject(item, "departure");
+      return { workflow: readString(departure, "workflow"), afterStep: readNullableString(departure, "after_step") };
+    }),
     workflowActive: readBoolean(thread, "workflow_active"),
     workflowCompleted: readBoolean(thread, "workflow_completed"),
     workflowProgress: readStepProgress(thread["workflow_progress"]),

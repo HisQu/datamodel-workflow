@@ -40,6 +40,7 @@ from dmw.threads.domain.path_rules import (
     session_was_gone,
 )
 from dmw.threads.domain.path_types import (
+    Departure,
     OpenHumanStep,
     OpenTurn,
     PartOutput,
@@ -91,6 +92,8 @@ class _Fold:
     """Step key → the curator's comment of the latest send-back to it, until it runs again."""
     called_runs: dict[str, int] = field(default_factory=dict)
     """Turn ID → request entry of each agent `run_tool` run not finished yet (W2-6)."""
+    departures: list[Departure] = field(default_factory=list)
+    """Each switch away from a Workflow, as recorded (F126)."""
 
     def __post_init__(self) -> None:
         self.progress = WorkflowProgress(outline=self.outline)
@@ -411,6 +414,8 @@ class _Fold:
             )
         if payload.supersedes is not None:
             self._superseded(payload.supersedes)
+        if header.workflow is not None:
+            self.departures.append(Departure(header.workflow, payload.after_step))
         self.made.switched(header.workflow, payload.carried)
         self.kept_notes = {}
         self.sent_back.clear()
@@ -461,7 +466,7 @@ class _Fold:
             blocked_candidates=frozenset(self.blocked),
             earlier_outputs=tuple(self.made.earlier),
             carried=MappingProxyType(dict(self.made.carried)),
-            left_workflows=tuple(self.made.left),
+            departures=tuple(self.departures),
             superseded_requests=frozenset(self.superseded),
             kept_input_changes=tuple(
                 change for changes in self.kept_notes.values() for change in changes

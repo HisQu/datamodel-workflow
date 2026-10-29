@@ -663,6 +663,7 @@
     "earlier": "“{{workflow}}”, left after “{{step}}”",
     "earlierUnsettled": "“{{workflow}}”, left",
     "madeBy": "{{kind}} from “{{step}}”",
+    "madeChoice": "{{made}} · #{{entry}}: {{preview}}",
     "made_one": "Output so far · {{count}}",
     "made_other": "Outputs so far · {{count}}",
     "missingNow": "Missing now: {{inputs}}",

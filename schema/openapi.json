@@ -5133,6 +5133,28 @@
         "title": "DefinitionValidationResultBody",
         "type": "object"
       },
+      "DepartureBody": {
+        "additionalProperties": false,
+        "description": "A switch away from a Workflow (F126), as its entry recorded it.",
+        "properties": {
+          "after_step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its furthest step that was done or skipped; `null` when none was.",
+            "title": "After Step"
+          },
+          "workflow": {
+            "description": "The Workflow version left.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["workflow", "after_step"],
+        "title": "DepartureBody",
+        "type": "object"
+      },
       "DeviceAuthorizationBody": {
         "additionalProperties": false,
         "properties": {
@@ -17747,9 +17769,9 @@
           },
           "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
           "connector_online": {"title": "Connector Online", "type": "boolean"},
-          "earlier_workflows": {
-            "items": {"type": "string"},
-            "title": "Earlier Workflows",
+          "departures": {
+            "items": {"$ref": "#/components/schemas/DepartureBody"},
+            "title": "Departures",
             "type": "array"
           },
           "first_own_number": {"title": "First Own Number", "type": "integer"},

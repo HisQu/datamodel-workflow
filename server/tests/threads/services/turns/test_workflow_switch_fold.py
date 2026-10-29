@@ -18,7 +18,7 @@ from dmw.kernel.ids import ItemId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
+from dmw.threads.domain.path_types import Departure, OutlineStep, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import NOTHING, decide
 from dmw.threads.domain.turn_entries import InstanceDataSet, InstanceEvidence, InstanceStatement
@@ -104,6 +104,7 @@ def _switch(
     *,
     to: VersionRef = SWITCHED_TO,
     left: VersionRef | None = WORKFLOW,
+    after_step: str | None = None,
     carried: tuple[CarriedOutput, ...] = (),
     supersedes: int | None = None,
 ) -> int:
@@ -114,6 +115,7 @@ def _switch(
             step_key=None,
             workflow=str(to),
             from_workflow=None if left is None else str(left),
+            after_step=after_step,
             carried=carried,
             supersedes=supersedes,
         )
@@ -175,7 +177,7 @@ def test_the_named_output_fills_the_input_of_the_workflow_switched_to() -> None:
 def test_switching_back_starts_the_first_workflow_afresh_with_everything_made_kept() -> None:
     log = LogBuilder().started(workflow=True)
     first = _annotated(log)
-    _switch(log)
+    _switch(log, after_step="review")
     _switch(log, to=WORKFLOW, left=SWITCHED_TO)
 
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
@@ -188,8 +190,12 @@ def test_switching_back_starts_the_first_workflow_afresh_with_everything_made_ke
     assert view.step_progress["annotate"].state is StepProgressState.DUE
     assert view.step_progress["review"].state is StepProgressState.NOT_DUE
     assert dict(view.carried) == {}
-    # The Workflows left name the steps of the earlier entries, each once.
-    assert view.left_workflows == (str(WORKFLOW), str(SWITCHED_TO))
+    # Each departure as its entry recorded it, also one after a step that made nothing
+    # (a skipped `review`) or before any step settled.
+    assert view.departures == (
+        Departure(str(WORKFLOW), "review"),
+        Departure(str(SWITCHED_TO), None),
+    )
 
 
 def test_a_switch_withdraws_the_waiting_human_request_and_a_late_answer_settles_nothing() -> None:

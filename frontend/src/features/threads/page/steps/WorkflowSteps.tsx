@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
-import type { MadeOutput } from "../../../../api/threads/workflowSwitchApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../../shell/workspace";
@@ -47,7 +46,7 @@ interface WorkflowStepsProps {
  */
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName, workflowNameOf } = useThreadContext();
+  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
   const [switching, setSwitching] = useState(false);
   const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
@@ -162,13 +161,16 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           ) : null}
         </span>
       </header>
-      {leftWorkflows(switchOptions.options?.made ?? [], workflow).map(({ left, lastStep }) => (
-        <p key={left} className="app-text-muted text-xs">
-          {lastStep === null
-            ? t("threads.switch.earlierUnsettled", { workflow: workflowNameOf(left) ?? t("threads.switch.someWorkflow") })
-            : t("threads.switch.earlier", { workflow: workflowNameOf(left) ?? t("threads.switch.someWorkflow"), step: lastStep })}
-        </p>
-      ))}
+      {/* Each Workflow left, as its switch recorded it (F126). */}
+      {overview.departures.map((departure, index) => {
+        const left = workflowNameOf(departure.workflow) ?? t("threads.switch.someWorkflow");
+        const after = departure.afterStep === null ? null : stepNameIn(departure.workflow, departure.afterStep);
+        return (
+          <p key={`${String(index)}:${departure.workflow}`} className="app-text-muted text-xs">
+            {after === null ? t("threads.switch.earlierUnsettled", { workflow: left }) : t("threads.switch.earlier", { workflow: left, step: after })}
+          </p>
+        );
+      })}
       {switching ? (
         switchOptions.options === null ? (
           switchOptions.error === null ? <p className="app-text-muted text-xs">{t("threads.prepare.run.loadingWorkflows")}</p> : <ErrorNotice error={switchOptions.error} compact={true} />
@@ -194,13 +196,4 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
       <OutputsSoFar made={switchOptions.options?.made ?? []} />
     </section>
   );
-}
-
-/** Each Workflow the Thread left, in the order its steps made something, with the name of its last step that did. */
-function leftWorkflows(made: readonly MadeOutput[], current: string): { readonly left: string; readonly lastStep: string | null }[] {
-  const left = new Map<string, string | null>();
-  for (const output of made) {
-    if (output.workflow !== current) left.set(output.workflow, output.stepName);
-  }
-  return [...left].map(([workflow, lastStep]) => ({ left: workflow, lastStep }));
 }

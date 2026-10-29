@@ -12,7 +12,8 @@ import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/
 import StartPlan from "../../prepare/run/StartPlan";
 import WorkflowChoice from "../../prepare/run/WorkflowChoice";
 import { useThreadContext } from "../threadPageContext";
-import { inputLabel, madeText, switchBlocker, switchSummary, switchSummaryLines } from "./switchWords";
+import { useFocusOnInputs } from "../../prepare/run/useFocusOnInputs";
+import { inputLabel, madeChoiceText, switchBlocker, switchSummary, switchSummaryLines } from "./switchWords";
 import { usePreparedSwitch } from "./useWorkflowSwitch";
 
 const NO_CHOICES: Readonly<Record<string, OutputChoice>> = {};
@@ -46,6 +47,8 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
   const chosen = summaries.find((summary) => itemIdOf(summary.reference) === picked) ?? null;
   const prepared = usePreparedSwitch({ threadId, workflow: chosen?.reference ?? null, carried, values, lastEntryNumber });
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
+  // A pick moves the focus to the Workflow's first input once it is prepared, as at a start (F98).
+  const { inputsRef, picked: focusInputs } = useFocusOnInputs(prepared.status === "loaded");
 
   if (options.refused === "batch_item") {
     return <StatusMessage tone="info"><p>{t("threads.switch.batchItem")}</p></StatusMessage>;
@@ -55,10 +58,13 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
   const blocker = plan === null ? null : switchBlocker(switchSummary(plan, options.made, t), t);
   const ready = chosen !== null && prepared.status === "loaded" && blocker === null && !busy;
   const missing = busy ? t("threads.switch.busy") : blocker;
+  // The chosen Workflow is worded from its own preparation with the person's choices; the
+  // others from the list's, each with what it would carry.
   const detailOf = (reference: string) => {
-    const workflow = compatible.get(reference);
+    const isChosen = chosen !== null && reference === chosen.reference && plan !== null;
+    const workflow = isChosen ? plan : compatible.get(reference);
     if (workflow === undefined) return null;
-    return switchSummaryLines(switchSummary(workflow, options.made, t), t).map((line) => <span key={line} className="block">{line}</span>);
+    return switchSummaryLines(switchSummary(workflow, options.made, t), t, !isChosen).map((line) => <span key={line} className="block">{line}</span>);
   };
 
   const switchNow = () => {
@@ -80,13 +86,15 @@ export default function WorkflowSwitch({ options, listing, lastEntryNumber, onCl
         cameWithWorkflow={false}
         requestKey={requestKey}
         disabled={switching}
-        onPick={(item) => { setPicked(item); setCarried(NO_CHOICES); setValues(NO_VALUES); }}
+        onPick={(item) => { setPicked(item); setCarried(NO_CHOICES); setValues(NO_VALUES); focusInputs(); }}
         detailOf={(candidate) => detailOf(candidate.reference)}
         offersFree={false}
         emptyText={t("threads.switch.none")}
       />
-      {plan === null ? null : <CarriedChoices workflow={plan} made={options.made} chosen={carried} disabled={switching} onChoose={setCarried} />}
-      {chosen === null ? null : <StartPlan state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
+      <div ref={inputsRef} tabIndex={-1} className="space-y-4 outline-none">
+        {plan === null ? null : <CarriedChoices workflow={plan} made={options.made} chosen={carried} disabled={switching} onChoose={setCarried} />}
+        {chosen === null ? null : <StartPlan state={prepared} values={values} onValuesChange={setValues} disabled={switching} />}
+      </div>
       {chosen !== null && openHumanStepEntry !== null ? (
         <StatusMessage tone="warning"><p>{t("threads.switch.withdraws")}</p></StatusMessage>
       ) : null}
@@ -134,7 +142,7 @@ function CarriedChoices({ workflow, made, chosen, disabled, onChoose }: CarriedC
             >
               {carried.candidates.map((index) => {
                 const output = made[index];
-                return output === undefined ? null : <option key={index} value={index}>{madeText(output, t)}</option>;
+                return output === undefined ? null : <option key={index} value={index} title={output.preview}>{madeChoiceText(output, t)}</option>;
               })}
             </select>
           )}

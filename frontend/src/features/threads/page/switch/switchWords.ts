@@ -46,13 +46,25 @@ export function switchSummary(workflow: SwitchWorkflow, made: readonly MadeOutpu
   };
 }
 
-/** The summary as the lines under a Workflow's card. */
-export function switchSummaryLines(summary: SwitchSummary, t: TFunction): string[] {
+/**
+ * The summary as the lines under a Workflow's card. The chosen Workflow's card leaves out what
+ * is missing now: its inputs show beside it, and the sentence by Switch names what holds it.
+ */
+export function switchSummaryLines(summary: SwitchSummary, t: TFunction, withMissingNow = true): string[] {
   return [
     ...(summary.uses.length === 0 ? [] : [t("threads.switch.uses", { outputs: namesText(summary.uses, t) })]),
-    ...(summary.missingNow.length === 0 ? [] : [t("threads.switch.missingNow", { inputs: quoted(summary.missingNow, t) })]),
+    ...(!withMissingNow || summary.missingNow.length === 0 ? [] : [t("threads.switch.missingNow", { inputs: quoted(summary.missingNow, t) })]),
     ...(summary.neededLater.length === 0 ? [] : [t("threads.switch.neededLater", { inputs: quoted(summary.neededLater, t) })]),
   ];
+}
+
+/** How much of an output a choice between outputs shows; the whole preview is its hint. */
+const CHOICE_PREVIEW_CHARACTERS = 60;
+
+/** An output among several that fit an input: its kind and step, its entry, and how it begins. */
+export function madeChoiceText(made: MadeOutput, t: TFunction): string {
+  const preview = made.preview.length <= CHOICE_PREVIEW_CHARACTERS ? made.preview : `${made.preview.slice(0, CHOICE_PREVIEW_CHARACTERS)}…`;
+  return t("threads.switch.madeChoice", { made: madeText(made, t), entry: made.entry, preview });
 }
 
 /** Why the switch can't be made yet, in one sentence; `null` when it can. */

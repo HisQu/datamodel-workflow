@@ -7611,6 +7611,22 @@ export interface components {
             /** Valid */
             valid: boolean;
         };
+        /**
+         * DepartureBody
+         * @description A switch away from a Workflow (F126), as its entry recorded it.
+         */
+        DepartureBody: {
+            /**
+             * After Step
+             * @description Its furthest step that was done or skipped; `null` when none was.
+             */
+            after_step: string | null;
+            /**
+             * Workflow
+             * @description The Workflow version left.
+             */
+            workflow: string;
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /**
@@ -15450,8 +15466,8 @@ export interface components {
             bindings: components["schemas"]["ThreadBindings"];
             /** Connector Online */
             connector_online: boolean;
-            /** Earlier Workflows */
-            earlier_workflows?: string[];
+            /** Departures */
+            departures?: components["schemas"]["DepartureBody"][];
             /** First Own Number */
             first_own_number: number;
             /** Host */

@@ -87,7 +87,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     [listing],
   );
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
-  const earlierProcesses = useEarlierProcesses(overview.earlierWorkflows, overview.projectId, commit);
+  const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
+  const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);
   const stepNames = useMemo(
     () => withEarlierNames(loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess), [...earlierProcesses.values()].map(stepNamesOf)),
     [loadedProcess, earlierProcesses],

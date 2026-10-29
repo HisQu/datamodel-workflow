@@ -151,6 +151,17 @@ class PartOutput:
 
 
 @dataclass(frozen=True, slots=True)
+class Departure:
+    """A switch away from a Workflow the Thread followed (F126), as its `started` entry
+    recorded it."""
+
+    workflow: str
+    """The Workflow version left."""
+    after_step: str | None
+    """Its furthest step that was done or skipped, if any."""
+
+
+@dataclass(frozen=True, slots=True)
 class EarlierOutput:
     """An output a step of a Workflow the Thread followed before made: the latest of its step
     part when the Thread switched Workflow (F126)."""
@@ -193,9 +204,8 @@ class PathView:
     carried: Mapping[str, EarlierOutput] = field(default_factory=lambda: MappingProxyType({}))
     """The outputs a switch to the Workflow followed now carried into its step inputs, by
     destination (`<flat step key>.<input>`, F126)."""
-    left_workflows: tuple[str, ...] = ()
-    """The Workflow versions the Thread switched away from, each once, in the order it left
-    them (F126)."""
+    departures: tuple[Departure, ...] = ()
+    """Each switch away from a Workflow, in order, as its entry recorded it (F126)."""
     superseded_requests: frozenset[int] = frozenset()
     kept_input_changes: tuple[KeptInputChange, ...] = ()
     """Notes on kept steps the path's latest fork recorded, for the steps that have not run

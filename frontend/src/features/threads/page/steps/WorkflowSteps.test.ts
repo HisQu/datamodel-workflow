@@ -26,7 +26,7 @@ vi.mock("../currentStep/useRunDraft", () => ({
 }));
 
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
-const overview = { workflow: "workflow@1", workflowActive: true, workflowCompleted: false, state: "live", projectId: "fictional-project", lastEntryNumber: 9, workflowRunSkips: {} } as unknown as ThreadOverview;
+const overview = { workflow: "workflow@1", departures: [], workflowActive: true, workflowCompleted: false, state: "live", projectId: "fictional-project", lastEntryNumber: 9, workflowRunSkips: {} } as unknown as ThreadOverview;
 const context = {
   threadId: "thread-1",
   overview,

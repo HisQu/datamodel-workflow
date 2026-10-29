@@ -50,8 +50,9 @@ don't show).
 2. **The fold.** The left Workflow's latest step outputs move aside (`earlier_outputs`), so
    the new Workflow's steps never read them under a key they share. The carried outputs
    fill its slots (`carried`). Progress restarts on the new Workflow: its first step is due
-   and nothing runs by itself, as at a fork (T-7). The Workflows left are kept in order
-   (`left_workflows`) and name the steps of earlier entries. A switch that names a Workflow
+   and nothing runs by itself, as at a fork (T-7). The Workflows left are kept in order, each
+   with the step it was left after (`departures`); the view reads them to word the switches and
+   to name the steps of earlier entries. A switch that names a Workflow
    other than the one followed, or an output not made, is `thread_log_invalid`.
 3. **The match has one owner** (`content/process/declarations/fitting.py`). F123's
    `started_from` becomes `begins_with`: what an eligible Workflow's first step must take one
@@ -73,7 +74,10 @@ don't show).
    says why.
 7. **The view.** "Switch Workflow…" in the steps card opens the start's chooser inline, listing
    the compatible Workflows, each with "Uses / Missing now / Needed later". Choosing one shows
-   its inputs as the start does, with the carried outputs filled in. "Outputs so far" folds at
+   its inputs as the start does, with the carried outputs filled in, and moves the focus to them
+   (F98); its card then words the person's choices, and the sentence by Switch says what still
+   holds it. Where several outputs fit an input, each choice names its step, entry and how it
+   begins. "Outputs so far" folds at
    the card's foot. The log says "Switched from A to B after ‹step›". A free Thread gets the
    same switch as "Choose a Workflow…".
 

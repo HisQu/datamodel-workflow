@@ -668,6 +668,7 @@
     "earlier": "„{{workflow}}“, verlassen nach „{{step}}“",
     "earlierUnsettled": "„{{workflow}}“, verlassen",
     "madeBy": "{{kind}} aus „{{step}}“",
+    "madeChoice": "{{made}} · #{{entry}}: {{preview}}",
     "made_one": "Bisheriges Ergebnis · {{count}}",
     "made_other": "Bisherige Ergebnisse · {{count}}",
     "missingNow": "Jetzt fehlt: {{inputs}}",

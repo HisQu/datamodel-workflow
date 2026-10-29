@@ -1480,7 +1480,8 @@ in the same Thread, as F105's "the same agent thread" asks.
 - **The fold** (`domain/path_outputs.py`, split out of the fold as `path_progress.py` was; the
   rule in `domain/workflow_switch.py`). The left Workflow's latest outputs move to
   `PathView.earlier_outputs`, `carried` holds the outputs the switch named by destination, and
-  `left_workflows` the Workflows left. Each output records the step version that made it
+  `departures` each Workflow left with the step it was left after, which the view's log line and
+  step names read (`ThreadBody.departures`). Each output records the step version that made it
   (`PartOutput.step`). The new first step is due and starts nothing by itself.
 - **Plans and runs** read a carried output where the slot has no wired one
   (`turn_inputs.wired_or_carried`), as `carried_output` (`ValueSource.CARRIED_OUTPUT`).
