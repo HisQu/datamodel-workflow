@@ -184,9 +184,7 @@ class FakeUploadTokens:
         )
 
 
-ALL_MEMORY_RIGHTS: Final = MemoryRights(
-    read=True, keep=True, edit=True, approve=True, administer=True
-)
+ALL_MEMORY_RIGHTS: Final = MemoryRights(read=True, administer=True)
 
 
 @dataclass

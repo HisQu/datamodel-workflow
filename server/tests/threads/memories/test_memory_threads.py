@@ -1,7 +1,7 @@
 """Each memory's own small Thread (ADR-0031 D5; built provisionally, awaiting acceptance):
-a person keeps passages in a "Keep a memory" run, and the project's policy decides whether
-its review step follows; an agent's proposal waits in a Thread of its own; a Thread lists
-the memories kept from it; edits keep MEM-5's states. Fictional data only."""
+a person keeps passages in a "Keep a memory" run, as their own memory at once; an agent's
+proposal waits for its host alone in a Thread of its own (J-01 (a)); a Thread lists the
+memories kept from it; edits keep MEM-5's states. Fictional data only."""
 
 from __future__ import annotations
 
@@ -15,11 +15,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import (
-    AgentMemoryPolicy,
     KeepMemoryAnswer,
     MemoryEvent,
-    MemoryRights,
-    MemoryScope,
     MemoryState,
     PassageAnswer,
     ThreadState,
@@ -70,7 +67,7 @@ def _human(name: str, inputs: dict[str, object], response: dict[str, object]) ->
 
 
 async def _keep_workflow(world: World) -> tuple[VersionRef, str]:
-    """A fictional "Keep a memory": the keep step, then the review step on its result."""
+    """A fictional "Keep a memory", as the library ships it: one keep step."""
     proposal = Proposal(world)
     keep = await proposal.add(
         _human(
@@ -82,19 +79,7 @@ async def _keep_workflow(world: World) -> tuple[VersionRef, str]:
             {"kind": "keep_memory", "origin": "origin"},
         )
     )
-    review = await proposal.add(
-        _human(
-            "Review the memory",
-            {"memory": {"accepts": ["text"], "required": True}},
-            {"kind": "review_memory", "input": "memory"},
-        )
-    )
-    shipped = workflow(
-        [
-            use("keep", keep, start="on_request"),
-            use("review", review, {"memory": {"from_step": "keep", "part": "result"}}),
-        ]
-    ).model_copy(
+    shipped = workflow([use("keep", keep, start="on_request")]).model_copy(
         update={"purpose": WorkflowPurpose.KEEP_MEMORY, "declared_inputs": (_PASSAGES_INPUT,)}
     )
     pipeline = await proposal.add(shipped)
@@ -144,7 +129,6 @@ async def _keep_run(world: World, pipeline: VersionRef, version: str) -> LoadedT
 
 def _answer(entry: ThreadEntryRef) -> KeepMemoryAnswer:
     return KeepMemoryAnswer(
-        scope="project",
         title="Petitioner is a role",
         note=None,
         passages=(PassageAnswer(entry=entry, quote=QUOTE, occurrence=1),),
@@ -186,76 +170,16 @@ async def test_a_keep_run_waits_for_its_passages_instead_of_logging_a_problem(
     assert asked.view.open_human_step.step_key == "keep"
 
 
-async def test_the_project_policy_decides_whether_a_kept_memory_waits_for_review(
+async def test_a_kept_memory_is_its_keepers_at_once_and_ends_the_workflow(
     world: World,
 ) -> None:
+    """Keeping needs no review (J-01 (a)): the memory is active, kept in this Thread and
+    attached to its origin, and the Workflow completes."""
     memories = world.threads.memories.memories
     origin = await _thread(world)
     entry = await _passage(world, origin)
     pipeline, version = await _keep_workflow(world)
-
-    # `confirm` (the default) and a keeper who may not approve: proposed, and the review
-    # step waits for an approver.
-    world.memory_permissions.rights_of[world.host] = MemoryRights(
-        read=True, keep=True, edit=False, approve=False, administer=False
-    )
-    waiting = await _keep_run(world, pipeline, version)
-    request = await _request(world, waiting)
-    await world.threads.conversation.record_human_input(
-        waiting.thread.thread_id,
-        answers_entry=request,
-        comment=None,
-        choice=None,
-        result=None,
-        memory=_answer(entry),
-        client_key="keep-answer",
-        actor=world.host,
-    )
-    loaded = await world.threads.runner.load(waiting.thread.thread_id)
-    (kept,) = await memories.catalogue(
-        world.project_id, world.host, states=[MemoryState.PROPOSED], scope=None
-    )
-    assert kept.memory.kept_in == waiting.thread.thread_id
-    assert kept.memory.attached_to is not None
-    assert kept.memory.attached_to.thread_id == waiting.thread.thread_id
-    assert loaded.view.open_human_step is not None
-    assert loaded.view.open_human_step.step_key == "review"
-    del world.memory_permissions.rights_of[world.host]
-    with pytest.raises(DmwError) as wrong:
-        await world.threads.conversation.record_human_input(
-            waiting.thread.thread_id,
-            answers_entry=loaded.view.open_human_step.request_entry,
-            comment=None,
-            choice="maybe",
-            result=None,
-            client_key="review-maybe",
-            actor=world.host,
-        )
-    assert wrong.value.code is ErrorCode.OUTPUT_INVALID
-    await world.threads.conversation.record_human_input(
-        waiting.thread.thread_id,
-        answers_entry=loaded.view.open_human_step.request_entry,
-        comment=None,
-        choice="confirm",
-        result=None,
-        client_key="review-confirm",
-        actor=world.host,
-    )
-    confirmed = await memories.visible(kept.memory.memory_id, world.host)
-    assert confirmed.state is MemoryState.ACTIVE
-    assert (await world.threads.runner.load(waiting.thread.thread_id)).view.workflow_completed
-
-    # `keep`: active at once, so no review follows and the Workflow completes.
-    await memories.set_policy(world.project_id, AgentMemoryPolicy.KEEP, world.host)
-    direct = await world.threads.starts.start(
-        project_id=world.project_id,
-        title="Keep another fictional memory",
-        workflow=pipeline,
-        bindings=world.bindings.model_copy(update={"content_version": version}),
-        settings=world.settings(),
-        actor=world.host,
-        client_key="keep-direct",
-    )
+    direct = await _keep_run(world, pipeline, version)
     request = await _request(world, direct)
     await world.threads.conversation.record_human_input(
         direct.thread.thread_id,
@@ -269,27 +193,21 @@ async def test_the_project_policy_decides_whether_a_kept_memory_waits_for_review
     )
     done = await world.threads.runner.load(direct.thread.thread_id)
     assert done.view.workflow_completed
-    assert not any(
-        isinstance(item.payload, HumanStepRequestedPayload) and item.payload.step_key == "review"
-        for item in done.path
-    )
+    assert done.view.open_human_step is None
 
+    (kept,) = await memories.catalogue(
+        world.project_id, world.host, states=list(MemoryState), kept_in=direct.thread.thread_id
+    )
+    assert (kept.memory.state, kept.memory.owner_user_id) == (MemoryState.ACTIVE, world.host)
+    assert kept.memory.attached_to is not None
+    assert kept.memory.attached_to.thread_id == direct.thread.thread_id
     attached = await memories.catalogue(
         world.project_id,
         world.host,
         states=[MemoryState.ACTIVE],
-        scope=None,
         attached_to=direct.thread.thread_id,
     )
     assert [reading.memory.kept_in for reading in attached] == [direct.thread.thread_id]
-    (own,) = await memories.catalogue(
-        world.project_id,
-        world.host,
-        states=list(MemoryState),
-        scope=None,
-        kept_in=direct.thread.thread_id,
-    )
-    assert own.memory.kept_in == direct.thread.thread_id
 
 
 async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> None:
@@ -299,7 +217,8 @@ async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> 
     entry = await _passage(world, origin)
     await _review_workflow(world)
 
-    proposal = await _save(world, entry, MemoryScope.PROJECT)
+    world.memory_permissions.personal_policies[world.host] = "confirm"
+    proposal = await _save(world, entry)
     assert proposal.state is MemoryState.PROPOSED
     kept = await world.threads.memory_threads.ensure_keep_thread(proposal)
     assert kept.kept_in is not None
@@ -311,6 +230,7 @@ async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> 
     request = next(item for item in loaded.path if item.number == waiting.request_entry)
     assert isinstance(request.payload, HumanStepRequestedPayload)
     assert request.payload.inputs[0].text == str(proposal.memory_id)
+    assert loaded.thread.title == "A personal memory", "its title stays out of the Thread"
 
     edited = await memories.edit(
         proposal.memory_id, title="Petitioner: a role", note="Reworded.", actor=world.host
@@ -320,44 +240,49 @@ async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> 
         "Reworded.",
         MemoryState.PROPOSED,
     )
-    kept_at_once = await _save(world, entry, MemoryScope.PERSONAL)
+    world.memory_permissions.personal_policies[world.host] = "keep"
+    kept_at_once = await _save(world, entry)
     completed = await world.threads.memory_threads.ensure_keep_thread(kept_at_once)
     assert completed.kept_in is not None
     assert (await world.threads.runner.load(completed.kept_in)).view.workflow_completed
 
-    # Another member answers the review in the saved Thread, if they may approve (ADR-0031
-    # D5, as curators answer change set reviews, ADR-0026 D2); the host's writer rule
-    # does not apply.
+    # Only its owner answers the review, also in the saved Thread; nobody else learns of
+    # the memory (J-01 (a)).
     colleague = UserId.generate()
     assert loaded.view.state is not ThreadState.LIVE
-    world.memory_permissions.rights_of[colleague] = MemoryRights(
-        read=True, keep=True, edit=False, approve=False, administer=False
-    )
-    with pytest.raises(DmwError) as not_approver:
+    with pytest.raises(DmwError) as not_theirs:
         await world.threads.conversation.record_human_input(
             kept.kept_in,
             answers_entry=waiting.request_entry,
             comment=None,
             choice="confirm",
             result=None,
-            client_key="review-not-approver",
+            client_key="review-colleague",
             actor=colleague,
         )
-    assert not_approver.value.code is ErrorCode.PERMISSION_DENIED
-    world.memory_permissions.rights_of[colleague] = MemoryRights(
-        read=True, keep=True, edit=False, approve=True, administer=False
-    )
+    assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    with pytest.raises(DmwError) as wrong:
+        await world.threads.conversation.record_human_input(
+            kept.kept_in,
+            answers_entry=waiting.request_entry,
+            comment=None,
+            choice="maybe",
+            result=None,
+            client_key="review-maybe",
+            actor=world.host,
+        )
+    assert wrong.value.code is ErrorCode.OUTPUT_INVALID
     await world.threads.conversation.record_human_input(
         kept.kept_in,
         answers_entry=waiting.request_entry,
         comment=None,
         choice="confirm",
         result=None,
-        client_key="review-approver",
-        actor=colleague,
+        client_key="review-owner",
+        actor=world.host,
     )
     confirmed = await memories.visible(proposal.memory_id, world.host)
-    assert (confirmed.state, confirmed.confirmed_by) == (MemoryState.ACTIVE, colleague)
+    assert (confirmed.state, confirmed.confirmed_by) == (MemoryState.ACTIVE, world.host)
     assert (await world.threads.runner.load(kept.kept_in)).view.workflow_completed
 
     await memories.change(proposal.memory_id, MemoryEvent.RETIRE, world.host)
@@ -375,10 +300,9 @@ async def test_decisions_from_outside_settle_the_review_step_and_answers_stay_au
     memories = world.threads.memories.memories
     entry = await _passage(world, await _thread(world))
     await _review_workflow(world)
+    world.memory_permissions.personal_policies[world.host] = "confirm"
 
-    discarded = await world.threads.memory_threads.ensure_keep_thread(
-        await _save(world, entry, MemoryScope.PROJECT)
-    )
+    discarded = await world.threads.memory_threads.ensure_keep_thread(await _save(world, entry))
     assert discarded.kept_in is not None
     decided = await world.threads.memory_threads.decide(
         discarded.memory_id, MemoryEvent.DISCARD, world.host
@@ -406,18 +330,13 @@ async def test_decisions_from_outside_settle_the_review_step_and_answers_stay_au
         for item in after_rerun.path
     )
 
-    confirmed = await world.threads.memory_threads.ensure_keep_thread(
-        await _save(world, entry, MemoryScope.PROJECT)
-    )
+    confirmed = await world.threads.memory_threads.ensure_keep_thread(await _save(world, entry))
     assert confirmed.kept_in is not None
     waiting = (await world.threads.runner.load(confirmed.kept_in)).view.open_human_step
     assert waiting is not None
-    # Decided directly, so the step still waits: a reader may not settle it by answering.
+    # Decided directly, so the step still waits: another reader may not settle it.
     await memories.change(confirmed.memory_id, MemoryEvent.CONFIRM, world.host)
     reader = UserId.generate()
-    world.memory_permissions.rights_of[reader] = MemoryRights(
-        read=True, keep=True, edit=False, approve=False, administer=False
-    )
     with pytest.raises(DmwError) as refused:
         await world.threads.conversation.record_human_input(
             confirmed.kept_in,
@@ -428,7 +347,7 @@ async def test_decisions_from_outside_settle_the_review_step_and_answers_stay_au
             client_key="reader-confirm",
             actor=reader,
         )
-    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
 async def test_a_retried_keep_answer_keeps_one_memory(world: World) -> None:
@@ -453,7 +372,6 @@ async def test_a_retried_keep_answer_keeps_one_memory(world: World) -> None:
         world.project_id,
         world.host,
         states=list(MemoryState),
-        scope=None,
         attached_to=loaded.thread.thread_id,
     )
     assert len(kept) == 1

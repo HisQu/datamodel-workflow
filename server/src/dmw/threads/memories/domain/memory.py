@@ -1,5 +1,7 @@
 """What a memory is (memory.md MEM-1, MEM-2): a title, an optional note, and the exact
-Thread passages it rests on. The passages are spans of immutable entries, never copies."""
+Thread passages it rests on. The passages are spans of immutable entries, never copies.
+Every memory is its owner's alone (J-01 (a), 29 Oct: "Yes a"): only they see it, and only
+turns their agent runs read it."""
 
 from __future__ import annotations
 
@@ -20,29 +22,21 @@ MAXIMUM_REASON_CHARACTERS: Final = 300
 MAXIMUM_SOURCES: Final = 5
 
 
-class MemoryScope(StrEnum):
-    PROJECT = "project"
-    """Every project reader sees it; every turn in the project that reads memories gets it."""
-    PERSONAL = "personal"
-    """Only its owner sees it, and only turns the owner's agent runs get it."""
-
-
 class OriginKind(StrEnum):
     PERSON = "person"
     AGENT = "agent"
 
 
 class AgentMemoryPolicy(StrEnum):
-    """What becomes of a memory an agent saves (MEM-2): for project scope the project's
-    setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
-    awaiting acceptance."""
+    """What becomes of a memory an agent saves (MEM-2): the host's own setting, in their
+    profile (ADR-0031 D5). Built provisionally, awaiting acceptance."""
 
     KEEP = "keep"
     """Active at once, as Claude Code and Copilot keep what the agent saves in a turn."""
     CONFIRM = "confirm"
     """Proposed, until a person confirms or discards it."""
     OFF = "off"
-    """Agents may not save memories of this scope."""
+    """The host's agents may not save memories."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +71,6 @@ class MemoryAttachment:
 class Memory:
     memory_id: MemoryId
     project_id: ProjectId
-    scope: MemoryScope
     owner_user_id: UserId
     title: str
     note: str | None
@@ -101,8 +94,8 @@ class Memory:
     """Its origin: the Thread, and step, it was kept from; `None` if not known."""
 
     def visible_to(self, reader: UserId) -> bool:
-        """Personal memories are their owner's alone (invariant 3)."""
-        return self.scope is MemoryScope.PROJECT or self.owner_user_id == reader
+        """A memory is its owner's alone (invariant 3)."""
+        return self.owner_user_id == reader
 
     @property
     def last_activity_at(self) -> datetime:

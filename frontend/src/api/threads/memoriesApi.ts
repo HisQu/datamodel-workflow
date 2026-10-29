@@ -12,19 +12,16 @@ import {
 
 /**
  * Memories (`docs/components/memory.md`): a title, an optional note and the exact Thread
- * passages they rest on, kept by people or saved by agents. Routes:
+ * passages they rest on, kept by people or saved by agents. Each is its owner's alone
+ * (J-01 (a)): the routes list and show only the caller's own. Routes:
  * `server/src/dmw/api/routes/threads/memories.py`. Built provisionally, awaiting acceptance.
  */
 
 export type MemoryState = "proposed" | "active" | "stale" | "retired" | "discarded";
-export type MemoryScope = "project" | "personal";
-export type AgentMemoryPolicy = "keep" | "confirm" | "off";
 /** What a person does to a memory by hand. */
 export type MemoryAction = "confirm" | "discard" | "keep" | "retire" | "restore";
 
 export const MEMORY_STATES = enumMembers<MemoryState>({ proposed: true, active: true, stale: true, retired: true, discarded: true });
-export const MEMORY_SCOPES = enumMembers<MemoryScope>({ project: true, personal: true });
-export const AGENT_MEMORY_POLICIES = enumMembers<AgentMemoryPolicy>({ keep: true, confirm: true, off: true });
 const ORIGIN_KINDS = ["person", "agent"] as const;
 
 export interface MemorySource {
@@ -36,7 +33,6 @@ export interface MemorySource {
 
 export interface Memory {
   readonly memoryId: string;
-  readonly scope: MemoryScope;
   readonly ownerUserId: string;
   readonly title: string;
   readonly note: string | null;
@@ -56,13 +52,6 @@ export interface Memory {
   readonly attachedTo: { readonly threadId: string; readonly stepKey: string | null } | null;
 }
 
-/** The project's agent memory policy for project memories; the personal one is each person's own (ADR-0031 D5). */
-export interface MemoryPolicy {
-  readonly project: AgentMemoryPolicy;
-  /** The caller may change it. */
-  readonly mayChange: boolean;
-}
-
 function decodeSource(value: unknown): MemorySource {
   const object = readObject(value, "memory source");
   return { entry: readString(object, "entry"), threadTitle: readString(object, "thread_title"), text: readString(object, "text") };
@@ -72,7 +61,6 @@ export function decodeMemory(value: unknown): Memory {
   const object = readObject(value, "memory");
   return {
     memoryId: readString(object, "memory_id"),
-    scope: readOneOf(object, "scope", MEMORY_SCOPES),
     ownerUserId: readString(object, "owner_user_id"),
     title: readString(object, "title"),
     note: readNullableString(object, "note"),
@@ -95,16 +83,7 @@ function decodeAttachment(value: unknown): Memory["attachedTo"] {
   return { threadId: readString(attachment, "thread_id"), stepKey: readNullableString(attachment, "step_key") };
 }
 
-function decodePolicy(value: unknown): MemoryPolicy {
-  const object = readObject(value, "memory policy");
-  return {
-    project: readOneOf(object, "project", AGENT_MEMORY_POLICIES),
-    mayChange: readBoolean(object, "may_change"),
-  };
-}
-
 const memoriesPath = (projectId: string, rest = ""): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memories${rest}`;
-const policyPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memory-policy`;
 
 /** Which Thread's memories: those kept from it (`attachedTo`), or the one it keeps (`keptIn`, its own small Thread). */
 export interface MemoryThreadFilter {
@@ -112,11 +91,11 @@ export interface MemoryThreadFilter {
   readonly keptIn?: string;
 }
 
-/** The catalogue: by state and scope, or one Thread's memories. */
-export function listMemories(projectId: string, state: MemoryState | null, scope: MemoryScope | null, signal?: AbortSignal, thread: MemoryThreadFilter = {}): Promise<readonly Memory[]> {
+/** The catalogue: by state, or one Thread's memories. */
+export function listMemories(projectId: string, state: MemoryState | null, signal?: AbortSignal, thread: MemoryThreadFilter = {}): Promise<readonly Memory[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(memoriesPath(projectId), { state, scope, attached_to: thread.attachedTo ?? null, kept_in: thread.keptIn ?? null }),
+    path: withQuery(memoriesPath(projectId), { state, attached_to: thread.attachedTo ?? null, kept_in: thread.keptIn ?? null }),
     signal,
     decodeResponse: (body) => readArray(body, "memories", decodeMemory),
   });
@@ -131,7 +110,6 @@ export interface MemorySourceDraft {
 }
 
 export interface MemoryDraft {
-  readonly scope: MemoryScope;
   readonly title: string;
   readonly note: string | null;
   readonly sources: readonly MemorySourceDraft[];
@@ -153,12 +131,4 @@ export function changeMemory(projectId: string, memoryId: string, action: Memory
 
 export function deleteMemory(projectId: string, memoryId: string): Promise<void> {
   return requestWithoutContent({ method: "DELETE", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`) });
-}
-
-export function readMemoryPolicy(projectId: string, signal?: AbortSignal): Promise<MemoryPolicy> {
-  return requestJson({ method: "GET", path: policyPath(projectId), signal, decodeResponse: decodePolicy });
-}
-
-export function setMemoryPolicy(projectId: string, project: AgentMemoryPolicy): Promise<MemoryPolicy> {
-  return requestJson({ method: "PUT", path: policyPath(projectId), body: jsonBody({ project }), decodeResponse: decodePolicy });
 }

@@ -1,6 +1,6 @@
 """Memories over HTTP (memory.md MEM-7): keeping a passage, the catalogue each person sees,
-retiring, restoring and deleting, the agent memory policy and **Run cleanup now**, with
-who may do what. Fictional people and texts only."""
+retiring, restoring and deleting, and **Run cleanup now**, with who may do what. Every
+memory is its owner's alone (J-01 (a)). Fictional people and texts only."""
 
 from __future__ import annotations
 
@@ -76,12 +76,11 @@ def _entry(world: ApiWorld) -> str:
     return f"{world.thread_id}#{posted['number']}"
 
 
-def _keep(world: ApiWorld, headers: dict[str, str], entry: str, scope: str, title: str) -> Response:
+def _keep(world: ApiWorld, headers: dict[str, str], entry: str, title: str) -> Response:
     return world.client.post(
         f"/api/projects/{world.project_id}/memories",
         headers=headers,
         json={
-            "scope": scope,
             "title": title,
             "note": "Convert to Gregorian only on export.",
             "sources": [{"entry": entry, "quote": QUOTE}],
@@ -98,45 +97,40 @@ def _catalogue(world: ApiWorld, headers: dict[str, str], query: str = "") -> lis
     return body
 
 
-def test_each_person_sees_project_memories_and_only_their_own_personal_ones(
-    api_world: ApiWorld,
-) -> None:
+def test_each_person_sees_and_changes_only_their_own_memories(api_world: ApiWorld) -> None:
     world = api_world
     entry = _entry(world)
-    shared = _ok(_keep(world, world.headers, entry, "project", "Julian dates"), 201)
-    mine = _ok(_keep(world, world.headers, entry, "personal", "My reminder"), 201)
-    assert at(shared, "sources", 0, "text") == QUOTE
-    assert (at(shared, "state"), at(shared, "origin", "kind")) == ("active", "person")
-    assert {at(memory, "title") for memory in _catalogue(world, world.headers)} == {
-        "Julian dates",
-        "My reminder",
-    }
+    mine = _ok(_keep(world, world.headers, entry, "Julian dates"), 201)
+    assert at(mine, "sources", 0, "text") == QUOTE
+    assert (at(mine, "state"), at(mine, "origin", "kind")) == ("active", "person")
+    assert (at(mine, "may_change"), at(mine, "may_confirm")) == (True, False)
+    assert "scope" not in mine
+    assert [at(memory, "title") for memory in _catalogue(world, world.headers)] == ["Julian dates"]
+    old_shape = world.client.post(
+        f"/api/projects/{world.project_id}/memories",
+        headers=world.headers,
+        json={"scope": "project", "title": "Shared", "sources": [{"entry": entry, "quote": QUOTE}]},
+    )
+    assert old_shape.status_code == 422
 
     reader, _ = _member(
         world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
     )
-    (seen,) = _catalogue(world, reader)
-    assert (at(seen, "title"), at(seen, "may_change")) == ("Julian dates", False)
-    # One memory by ID, under the catalogue's rule: a personal one only for its owner.
-    memories_path = f"/api/projects/{world.project_id}/memories"
-    one = _ok(world.client.get(f"{memories_path}/{shared['memory_id']}", headers=reader))
-    assert at(one, "title") == "Julian dates"
-    assert (
-        world.client.get(f"{memories_path}/{mine['memory_id']}", headers=reader).status_code == 404
-    )
-    # Every member may keep (`memory_keep_roles`). A reader may not approve, so under the
-    # default `confirm` their project memory waits for review (ADR-0031 D5).
-    waiting = _ok(_keep(world, reader, entry, "project", "A reader's project memory"), 201)
-    assert (at(waiting, "state"), at(waiting, "may_confirm")) == ("proposed", False)
-    _ok(_keep(world, reader, entry, "personal", "A reader's own reminder"), 201)
-    assert len(_catalogue(world, reader)) == 3
-    assert len(_catalogue(world, world.headers)) == 3, "the reader's personal memory is theirs"
+    assert _catalogue(world, reader) == []
+    # A reader keeps their own, active at once: no project rule or review decides it.
+    theirs = _ok(_keep(world, reader, entry, "A reader's reminder"), 201)
+    assert at(theirs, "state") == "active"
+    assert [at(memory, "title") for memory in _catalogue(world, reader)] == ["A reader's reminder"]
+    assert len(_catalogue(world, world.headers)) == 1, "the reader's memory is theirs"
 
-    path = f"/api/projects/{world.project_id}/memories/{shared['memory_id']}"
-    deleting = world.client.delete(path, headers=reader)
-    assert (deleting.status_code, deleting.json()["code"]) == (403, "permission_denied")
-    retiring = world.client.post(f"{path}/retire", headers=reader)
-    assert retiring.status_code == 403
+    path = f"/api/projects/{world.project_id}/memories/{mine['memory_id']}"
+    for attempt in (
+        world.client.get(path, headers=reader),
+        world.client.patch(path, headers=reader, json={"title": "Taken over"}),
+        world.client.post(f"{path}/retire", headers=reader),
+        world.client.delete(path, headers=reader),
+    ):
+        assert (attempt.status_code, attempt.json()["code"]) == (404, "resource_not_found")
     outsider, _ = _member(world, "cy.outsider@example.invalid", None)
     hidden = world.client.get(f"/api/projects/{world.project_id}/memories", headers=outsider)
     assert hidden.status_code == 403
@@ -144,7 +138,7 @@ def test_each_person_sees_project_memories_and_only_their_own_personal_ones(
 
 def test_the_owner_retires_restores_and_deletes_a_memory(api_world: ApiWorld) -> None:
     world = api_world
-    kept = _ok(_keep(world, world.headers, _entry(world), "project", "Julian dates"), 201)
+    kept = _ok(_keep(world, world.headers, _entry(world), "Julian dates"), 201)
     path = f"/api/projects/{world.project_id}/memories/{kept['memory_id']}"
     retired = _ok(world.client.post(f"{path}/retire", headers=world.headers))
     assert at(retired, "state") == "retired"
@@ -157,27 +151,15 @@ def test_the_owner_retires_restores_and_deletes_a_memory(api_world: ApiWorld) ->
     assert world.client.post(f"{path}/retire", headers=world.headers).status_code == 404
 
 
-def test_administrators_set_the_agent_memory_policy_and_run_the_cleanup(
+def test_administrators_run_the_cleanup_and_no_project_policy_is_left(
     api_world: ApiWorld,
 ) -> None:
     world = api_world
     policy_path = f"/api/projects/{world.project_id}/memory-policy"
-    default = _ok(world.client.get(policy_path, headers=world.headers))
-    # Project memories only: personal ones follow each person's own setting (ADR-0031 D5).
-    assert default == {"project": "confirm", "may_change": True}
-    changed = _ok(world.client.put(policy_path, headers=world.headers, json={"project": "off"}))
-    assert changed["project"] == "off"
-    old_shape = world.client.put(
-        policy_path, headers=world.headers, json={"personal": "confirm", "project": "off"}
-    )
-    assert old_shape.status_code == 422
-
+    assert world.client.get(policy_path, headers=world.headers).status_code == 404
     reader, _ = _member(
         world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
     )
-    assert at(_ok(world.client.get(policy_path, headers=reader)), "may_change") is False
-    refused = world.client.put(policy_path, headers=reader, json={"project": "keep"})
-    assert refused.status_code == 403
     cleanup_path = f"/api/projects/{world.project_id}/memories/cleanup"
     assert world.client.post(cleanup_path, headers=reader).status_code == 403
     report = _ok(world.client.post(cleanup_path, headers=world.headers))
@@ -210,14 +192,8 @@ def test_cleanup_tools_use_the_catalogues_current_permission_rule(
     rights = world.client.portal.call(
         permission.rights, ProjectId.parse(world.project_id), UserId.parse(user_id)
     )
-    # The shipped memory rules (ADR-0031 D5): every member keeps, contributors and
-    # administrators approve, administrators edit any project memory.
-    assert (rights.keep, rights.approve, rights.edit) == {
-        "reader": (True, False, False),
-        "contributor": (True, True, False),
-        "project_administrator": (True, True, True),
-        None: (False, False, False),
-    }[role]
+    # Every member keeps their own memories; nobody else is asked (J-01 (a)).
+    assert rights.read is (role is not None)
     assert not world.client.portal.call(
         _administers, permission, ProjectId.generate(), UserId.parse(user_id)
     ), "administration of another project grants no rights here"

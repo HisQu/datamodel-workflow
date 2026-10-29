@@ -33,8 +33,8 @@ export default function ThreadMemories({ projectId, threadId, revision, reviewed
   const load = useCallback(
     async (signal: AbortSignal): Promise<ThreadMemoryLists & { readonly revision: number }> => {
       const [keptHere, keptFromHere] = await Promise.all([
-        listMemories(projectId, null, null, signal, { keptIn: threadId }),
-        listMemories(projectId, null, null, signal, { attachedTo: threadId }),
+        listMemories(projectId, null, signal, { keptIn: threadId }),
+        listMemories(projectId, null, signal, { attachedTo: threadId }),
       ]);
       // Only this Thread's own memory, whatever the catalogue returns for the filter.
       return { keptHere: keptHere.filter((memory) => memory.keptIn === threadId), keptFromHere, revision };

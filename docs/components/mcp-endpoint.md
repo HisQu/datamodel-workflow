@@ -144,9 +144,9 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `read_data_type` | `iri`, `limit?` (1–50, default 20) | `content_version`, `core_vocabularies`, `ontology_modules` read; `iri`, `status` (`usable`, `no_single_base`, `not_a_data_type`, `unknown`), `defined_in`, `term` or null; `base`, `lineage` (the type and each data type it extends, more specific first, with labels); `representation`; `filled_inputs` and `giving_outputs` (step and Workflow ports with every alternative, versions, tool) with totals; `extension` ([Data types](#data-types)) | `read_project` |
 | `search_threads` | `query`, `limit?`, `include_this_thread?` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
 | `read_thread_entries` | `entry` (`ThreadEntryRef`), `before?`, `after?` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
-| `search_memories` | `query`, `limit?` (≤ 20) | `hits: [{memory_id, title, note snippet, scope, last_used_at}]` | `read_project` |
-| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, scope, sources: [{entry, thread_title, text}]}]` | `read_project` |
-| `save_memory` | `title`, `note?`, `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces?` | `memory_id`, `state` (`active` or `proposed`) | project: `keep_project_memory`; personal: `read_project`, owner scope; see MEM-2 (provisional permission defaults) |
+| `search_memories` | `query`, `limit?` (≤ 20) | `hits: [{memory_id, title, note snippet, last_used_at}]` | `read_project` |
+| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, sources: [{entry, thread_title, text}]}]` | `read_project` |
+| `save_memory` | `title`, `note?`, `reason`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces?` | `memory_id`, `state` (`active` or `proposed`) | `read_project`; the memory is the host's alone (MEM-2, J-01 (a)) |
 | `list_skills` | none | the step's `skills: [{name, description, use, skill}]` | `read_project`; only the turn's skills (processes.md P-10) |
 | `read_skill` | `name` | `skill` version, `digest`, `skill_md`, `files` | `read_project`; only the turn's skills |
 | `read_skill_file` | `name`, `path` | `text` of one bundled file | `read_project`; only the turn's skills |

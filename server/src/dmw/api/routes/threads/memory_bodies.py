@@ -10,13 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import (
-    AgentMemoryPolicy,
     CleanupReport,
     KeepMemoryAnswer,
     MemoryDraft,
     MemoryEvent,
     MemoryReading,
-    MemoryScope,
     MemoryState,
     OriginKind,
     PassageAnswer,
@@ -40,20 +38,18 @@ class MemorySourceRequestBody(_Body):
 
 
 class KeepMemoryBody(_Body):
-    scope: MemoryScope
+    """A memory to keep: it is the keeper's alone (J-01 (a))."""
+
     title: Annotated[str, Field(min_length=1, max_length=120)]
     note: Annotated[str | None, Field(max_length=1000)] = None
     sources: Annotated[list[MemorySourceRequestBody], Field(min_length=1, max_length=5)]
 
     def draft(self) -> MemoryDraft:
-        return MemoryDraft(
-            scope=self.scope, title=self.title, note=self.note, sources=self._sources()
-        )
+        return MemoryDraft(title=self.title, note=self.note, sources=self._sources())
 
     def answer(self) -> KeepMemoryAnswer:
         """As the answer to a "Keep a memory" step."""
         return KeepMemoryAnswer(
-            scope="project" if self.scope is MemoryScope.PROJECT else "personal",
             title=self.title,
             note=self.note,
             passages=tuple(
@@ -98,12 +94,6 @@ class MemoryAction(StrEnum):
         return MemoryEvent(self.value)
 
 
-class MemoryPolicyBody(_Body):
-    project: AgentMemoryPolicy
-    """What becomes of a project memory an agent saves. A personal memory follows its
-    owner's own setting (`/accounts/users/me/preferences`, ADR-0031 D5)."""
-
-
 # ---------------------------------------------------------------- responses
 
 
@@ -130,7 +120,6 @@ class MemoryAttachmentBody(_Body):
 class MemoryBody(_Body):
     memory_id: str
     project_id: str
-    scope: MemoryScope
     owner_user_id: str
     title: str
     note: str | None
@@ -155,11 +144,9 @@ class MemoryBody(_Body):
         "memories with `?attached_to=<thread id>`."
     )
     may_change: bool
-    """The caller may edit, keep, retire, restore and delete it: its owner, or for a project
-    memory a role the project's rule `memory_edit_roles` names."""
+    """The caller may edit, keep, retire, restore and delete it: its owner."""
     may_confirm: bool
-    """It is proposed and the caller may confirm or discard it: its owner, or for a project
-    memory a role the project's rule `memory_approve_roles` names."""
+    """It is proposed and the caller, its owner, may confirm or discard it."""
 
     @classmethod
     def of(cls, reading: MemoryReading, *, may_change: bool, may_confirm: bool) -> Self:
@@ -167,7 +154,6 @@ class MemoryBody(_Body):
         return cls(
             memory_id=str(memory.memory_id),
             project_id=str(memory.project_id),
-            scope=memory.scope,
             owner_user_id=str(memory.owner_user_id),
             title=memory.title,
             note=memory.note,
@@ -208,12 +194,6 @@ class MemoryBody(_Body):
             may_change=may_change,
             may_confirm=may_confirm,
         )
-
-
-class MemoryPolicyViewBody(_Body):
-    project: AgentMemoryPolicy
-    may_change: bool
-    """The caller administers the project. Built provisionally, awaiting acceptance."""
 
 
 class CleanupReportBody(_Body):

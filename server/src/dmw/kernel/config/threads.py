@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final, Literal, Self
+from typing import Final, Self
 
 from pydantic import Field, PositiveInt, field_validator, model_validator
 
@@ -79,18 +79,13 @@ class BatchRunSettings(SettingsSection):
     problem."""
 
 
-type AgentMemoryPolicyName = Literal["keep", "confirm", "off"]
-
-
 class MemorySettings(SettingsSection):
     """Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9)."""
 
     enabled: bool
-    project_agent_policy: AgentMemoryPolicyName
-    """What becomes of a project memory an agent saves, unless the project says otherwise.
-    Personal memories follow each person's own setting in their profile (ADR-0031 D5)."""
+    """What becomes of a memory an agent saves is each person's own setting in their profile
+    (ADR-0031 D5); every memory is its owner's alone (J-01 (a))."""
     maximum_span_characters: PositiveInt
-    maximum_active_memories_per_project: PositiveInt
     maximum_active_personal_memories: PositiveInt
     """Per user and project."""
     memory_index_budget_tokens: PositiveInt

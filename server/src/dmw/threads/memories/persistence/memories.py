@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, Literal, final
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,7 +26,6 @@ from dmw.threads.memories.domain.memory import (
     Memory,
     MemoryAttachment,
     MemoryOrigin,
-    MemoryScope,
     MemorySource,
     OriginKind,
 )
@@ -67,7 +66,9 @@ class StoredAttachment(_Part):
 class StoredMemory(StoredDocument):
     memory_id: uuid.UUID = Field(alias="_id")
     project_id: uuid.UUID
-    scope: MemoryScope
+    scope: Literal["project", "personal"] | None = Field(default=None, exclude=True)
+    """Retired (J-01 (a)): every memory is its owner's. Memories stored before hold it; it is
+    read and ignored, never written, and `upgrades/personal_only.py` removes it."""
     owner_user_id: uuid.UUID
     title: str
     note: str | None
@@ -93,7 +94,6 @@ class StoredMemory(StoredDocument):
         return cls(
             memory_id=memory.memory_id.value,
             project_id=memory.project_id.value,
-            scope=memory.scope,
             owner_user_id=memory.owner_user_id.value,
             title=memory.title,
             note=memory.note,
@@ -132,7 +132,6 @@ class StoredMemory(StoredDocument):
         return Memory(
             memory_id=MemoryId(self.memory_id),
             project_id=ProjectId(self.project_id),
-            scope=self.scope,
             owner_user_id=UserId(self.owner_user_id),
             title=self.title,
             note=self.note,
@@ -174,11 +173,8 @@ def _memory(document: Document) -> Memory:
 
 
 def visible_to(project_id: ProjectId, reader: UserId) -> Document:
-    """The project's memories `reader` may see: project scope, and their own personal ones."""
-    return {
-        "project_id": project_id.value,
-        "$or": [{"scope": MemoryScope.PROJECT.value}, {"owner_user_id": reader.value}],
-    }
+    """The project's memories `reader` may see: their own (invariant 3)."""
+    return {"project_id": project_id.value, "owner_user_id": reader.value}
 
 
 @final
@@ -236,13 +232,12 @@ class MemoryRepository:
         )
         return [_memory(document) for document in found]
 
-    async def list_visible(  # noqa: PLR0913 - the reader, then keyword-only filters
+    async def list_visible(
         self,
         project_id: ProjectId,
         reader: UserId,
         *,
         states: Sequence[MemoryState],
-        scope: MemoryScope | None = None,
         attached_to: ThreadId | None = None,
         kept_in: ThreadId | None = None,
     ) -> list[Memory]:
@@ -250,8 +245,6 @@ class MemoryRepository:
         the one kept in that Thread."""
         query = visible_to(project_id, reader)
         query["state"] = {"$in": [state.value for state in states]}
-        if scope is not None:
-            query["scope"] = scope.value
         if attached_to is not None:
             query["attached_to.thread_id"] = attached_to.value
         if kept_in is not None:
@@ -270,17 +263,10 @@ class MemoryRepository:
         found = await self._collection.find_text(text, query, limit=limit)
         return [_memory(document) for document in found]
 
-    async def count_active(
-        self, project_id: ProjectId, scope: MemoryScope, owner: UserId | None
-    ) -> int:
-        """Offered and proposed memories of a scope; of one owner for personal scope."""
-        query: Document = {
-            "project_id": project_id.value,
-            "scope": scope.value,
-            "state": {"$in": [state.value for state in (*OFFERED_STATES, MemoryState.PROPOSED)]},
-        }
-        if owner is not None:
-            query["owner_user_id"] = owner.value
+    async def count_active(self, project_id: ProjectId, owner: UserId) -> int:
+        """The owner's offered and proposed memories in the project."""
+        query = visible_to(project_id, owner)
+        query["state"] = {"$in": [state.value for state in (*OFFERED_STATES, MemoryState.PROPOSED)]}
         return await self._collection.count(query)
 
     async def count_saved_in_turn(self, turn_id: TurnId) -> int:

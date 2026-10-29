@@ -24,7 +24,7 @@
     }
   ],
   "derived_from": null,
-  "description": "A person keeps exact Thread passages as a memory; the project's memory policy decides whether a review follows (ADR-0031 D5).",
+  "description": "A person keeps exact Thread passages as a memory of their own, active at once (ADR-0031 D5; memories are personal, J-01).",
   "exports": {
     "memory": {"from_step": "keep", "part": "result"}
   },
@@ -38,23 +38,14 @@
       "key": "keep",
       "role": "main",
       "start": "on_request",
-      "step": "01a17d13-e087-7305-8655-07636867070f@1ae94e362092be88766c4d43eeb41833edb81bef"
-    },
-    {
-      "input_bindings": {
-        "memory": {"from_step": "keep", "part": "result"}
-      },
-      "key": "review",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0764b6c33b76@7cedc57222a56ffe38dd4c3a6fe1b8657670e66d"
+      "step": "01a17d13-e087-7305-8655-07636867070f@75763e4ed432d19616bdc2df6e1585d1e5a07a3d"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "memories",
   "translations": {
     "de": {
-      "description": "Eine Person hält genaue Textstellen eines Threads als Erinnerung fest, und die Erinnerungsregel des Projekts entscheidet, ob eine Prüfung folgt (ADR-0031 D5).",
+      "description": "Eine Person hält genaue Textstellen eines Threads als eigene Erinnerung fest, die sofort gilt (ADR-0031 D5; Erinnerungen sind persönlich, J-01).",
       "name": "Eine Erinnerung festhalten"
     }
   }

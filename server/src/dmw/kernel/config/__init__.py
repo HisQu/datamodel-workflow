@@ -94,7 +94,6 @@ from dmw.kernel.config.server import (
 )
 from dmw.kernel.config.threads import (
     FRAME_HEADROOM_BYTES,
-    AgentMemoryPolicyName,
     BatchRunSettings,
     ConnectorHubSettings,
     LiveUpdatesSettings,
@@ -118,7 +117,6 @@ __all__ = [
     "NON_SETTING_ENVIRONMENT_VARIABLES",
     "TEST_MONGO_URL_ENVIRONMENT_VARIABLE",
     "AccountsSettings",
-    "AgentMemoryPolicyName",
     "BatchRunSettings",
     "CandidateFieldAction",
     "CandidateSettings",
