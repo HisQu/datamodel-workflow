@@ -3087,7 +3087,7 @@ The orchestrator decides.
 - A condensed form would be one line per service, with its status and its one action, such as "Verbinden". That's
   the orchestrator's design.
 
-## F120 · "RG library" on the server: F63 isn't built (29 Oct)
+## F120 · "RG library" on the server: F63 built tonight, not yet deployed (29 Oct)
 
 **Passed on 29 Oct**, with F119's "pass the remaining" and because the morning update reloads RG.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#rg-library-on-the-server-f63-isnt-built-f120-29-oct)
@@ -3096,13 +3096,18 @@ this is wrong".
 **Evidence.**
 - F63 was decided on 28 Oct and passed on the same day. RG's own items move into the RG project, and a library
   project exists only for items several projects share. ADR-0037 D4 was changed accordingly.
-- At HEAD, the RG seed still creates the separate project: `server/seed/rg/seed.json:25`,
-  `{"project": "RG library", "seed": "../rg-library"}`. The rg-library items are still developed there, the last
-  change on 28 Oct, 18:01.
-- So a decision passed on 28 Oct isn't in the build that was deployed on 29 Oct, and nothing told him. This is the
-  drift of the process feedback again, and P-J (the demo shows DMW as decided, or says where it doesn't).
-- The orchestrator has proposed to him a fresh database at the morning update. F63 has to be built before that
-  reload, or RG library comes back.
+- The shared checkout, and with it the server, is still at the pushed `060bfd15`. There the RG seed creates the
+  separate project (`server/seed/rg/seed.json:25`), and the load ran from it.
+- **Correction (the orchestrator, 29 Oct).** I wrote "F63 isn't built" from that checkout. In fact F63 was built
+  tonight: the builder's commit `e3c404cb` (03:14), merged into batch 17 as `5817eccc` (03:29). It is part of the
+  06:00 build, whose final gate was running.
+- **The gap was timing, not a missing build.** F63 was decided on 28 Oct and built on 29 Oct, after the deploy. The
+  orchestrator told him at about 04:50 that the load creates "RG library" and that the morning update's fresh
+  database removes it.
+- **Status:** built (F63, `e3c404cb`). It goes live with the morning update's fresh RG load, which runs from the
+  morning commit, so RG comes back without "RG library".
+- **Companion lesson.** Before calling a passed-on decision "not built", check the integration branch, not only the
+  shared checkout.
 
 **His direction (29 Oct).** "ok let's wat for the orchestrator to do it right, just remove those two projects there RG
 and RG library and i ll wait until the orchestrator has actually set it up properly".

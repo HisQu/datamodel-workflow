@@ -401,8 +401,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   [ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md) D5). It is read-only for now; administrators develop it later
   ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
 - **A project's own items** live in it. The DMW basis is inherited by default, shown, and swappable ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
-  There is no "RG library" project; a library project holds only what several projects share. The deployed build
-  still creates one ([F120](decisions-frontend.md#f120--rg-library-on-the-server-f63-isnt-built-29-oct), 29 Oct).
+  There is no "RG library" project; a library project holds only what several projects share. Built on 29 Oct
+  (`e3c404cb`); live with the morning update's fresh RG load ([F120](decisions-frontend.md#f120--rg-library-on-the-server-f63-built-tonight-not-yet-deployed-29-oct)).
 - **Permissions** ([F10](decisions-frontend.md#f10--permissions-on-screen), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), [F18](decisions-frontend.md#f18--permission-groups)):
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
