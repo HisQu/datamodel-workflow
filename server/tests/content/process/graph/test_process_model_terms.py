@@ -9,8 +9,10 @@ Both directions, as a ratchet:
   concept in `_RUNTIME_CONCEPTS`, maps each of its values to a term of the ontology through
   the one mapping that owns it (`_PROJECTIONS`). Where the ontology has a class for exactly
   those values, the terms under that class are the mapping's terms, no more and no fewer.
-- Every `dmwp:` term has a meaning in code: a server or web app module that reads the
-  ontology names it, or it is the class or the super-term of a term that is named.
+- Every `dmwp:` term has a meaning in code: server or web app code names it through
+  `DMWP.term("X")`, `processTerm("X")` or the namespace, a mapping in `_PROJECTIONS` gives it
+  to a value, or it is the class or the super-term of such a term. A quoted word alone is no
+  meaning (DR-B-09).
 
 Today's gaps are in `process_model_terms_baseline.toml`, each with a reason. A listed concept
 may not gain a value, and an entry that is closed or gone must be removed, so the list only
@@ -37,6 +39,8 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel
 
+from dmw.content.corpus.import_input import ImportMode
+from dmw.content.process.artifacts import ArtifactMediaType
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
 from dmw.content.process.capability_overrides import OverrideRouteKind
 from dmw.content.process.datatypes.base_types import stored_type
@@ -50,11 +54,20 @@ from dmw.content.process.graph.item_classes import (
     STEP_KIND_CLASSES,
     WORKFLOW_PURPOSE_CLASSES,
 )
-from dmw.content.process.graph.item_triples import START_MODES, STEP_ROLES
+from dmw.content.process.graph.item_triples import (
+    ANNOTATION_DESTINATION_CLASSES,
+    IMPORT_MODES,
+    MEDIA_TYPES,
+    RESPONSE_KINDS,
+    SESSION_MODES,
+    START_MODES,
+    STEP_ROLES,
+)
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
-from dmw.content.process.steps import StepDefinition
+from dmw.content.process.step_responses import HumanResponse
+from dmw.content.process.steps import AnnotationDestination, SessionMode, StepDefinition
 from dmw.content.process.tool_steps import AnyProposalTarget
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflow_purposes import WorkflowPurpose
@@ -97,11 +110,9 @@ _CODE_ROOTS: Final = ("server/src/dmw", "frontend/src")
 _CODE_SUFFIXES: Final = frozenset({".py", ".ts", ".tsx"})
 _SKIPPED_FOLDERS: Final = frozenset({"node_modules", "__pycache__", "generated", "upgrades"})
 """The generated vocabulary lists every term, and the first-start upgrade holds old names."""
-_READS_THE_ONTOLOGY: Final = re.compile(
-    r"\b(?:DMWP|PROCESS_NAMESPACE|processTerm|processVocabulary)\b"
-)
 _NAMED_TERM: Final = re.compile(
-    r"""["'`]([A-Za-z][A-Za-z0-9]*)["'`]|PROCESS_NAMESPACE\}([A-Za-z][A-Za-z0-9]*)"""
+    r"""\b(?:DMWP\.term|processTerm)\(\s*["'`]([A-Za-z][A-Za-z0-9]*)["'`]"""
+    r"""|PROCESS_NAMESPACE\}([A-Za-z][A-Za-z0-9]*)"""
 )
 
 
@@ -132,6 +143,11 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(LifecycleState): _projection(LIFECYCLE_STATES, "LifecycleState"),
     _name(StepStart): _projection(START_MODES, "StartMode"),
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
+    _name(SessionMode): _projection(SESSION_MODES, "SessionMode"),
+    _name(HumanResponse): _projection(RESPONSE_KINDS, "ResponseKind"),
+    _name(ImportMode): _projection(IMPORT_MODES, "ImportMode"),
+    _name(AnnotationDestination): _projection(ANNOTATION_DESTINATION_CLASSES),
+    _name(ArtifactMediaType): _projection(MEDIA_TYPES),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
     _name(WorkflowPurpose): _projection(WORKFLOW_PURPOSE_CLASSES, "Workflow"),
     _name(OverrideRouteKind): _projection(ROUTE_KIND_CLASSES, "LlmRoute"),
@@ -321,7 +337,7 @@ def test_every_term_has_a_meaning_in_code() -> None:
 
 
 def _named_in_code() -> Iterator[str]:
-    """Names quoted in the modules that read the ontology, or put after its namespace."""
+    """Names code passes to `DMWP.term` or `processTerm`, or puts after the namespace."""
     for root in _CODE_ROOTS:
         for path in sorted((REPOSITORY / root).rglob("*")):
             if (
@@ -331,6 +347,5 @@ def _named_in_code() -> Iterator[str]:
             ):
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
-            if _READS_THE_ONTOLOGY.search(text):
-                for match in _NAMED_TERM.finditer(text):
-                    yield match.group(1) or match.group(2)
+            for match in _NAMED_TERM.finditer(text):
+                yield match.group(1) or match.group(2)

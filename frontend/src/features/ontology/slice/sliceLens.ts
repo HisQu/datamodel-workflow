@@ -23,7 +23,7 @@ export interface SliceLens extends SliceAddress {
   readonly iris: ReadonlySet<string>;
   /** The commit of the model version the Thread runs at, where the slice was read. */
   readonly baseCommit: string | null;
-  /** The change set the run proposed after the slice, with its current head: the data model as it would be once merged. */
+  /** The change set the run proposed after the slice, with its current head: the data model as it proposes it. */
   readonly proposed: { readonly changeSetId: string; readonly head: string } | null;
 }
 
@@ -85,7 +85,7 @@ export async function readSliceLens(address: SliceAddress, signal: AbortSignal):
   const [thread, entries] = await Promise.all([readThread(address.threadId, signal), entriesFrom(address, signal)]);
   const slice = sliceOfEntries(address, entries);
   if (slice === null) return null;
-  // Edits in its review move the change set's head: "As merged" shows it as it is now.
+  // Edits in its review move the change set's head: "As proposed" shows it as it is now.
   const proposed = slice.proposed === null ? null : { ...slice.proposed, head: await readChangeSetHead(slice.proposed.changeSetId, signal) };
   return { ...address, iris: slice.iris, proposed, title: thread.title, baseCommit: parseCollectionVersionRef(thread.bindings.content_version)?.commit ?? null };
 }

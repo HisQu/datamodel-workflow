@@ -10,7 +10,7 @@ DMW's connector runs an AI agent on your PC for your Threads. It can use **Claud
   whether to **Download** it with the connector. **Download** is the first choice. If one is
   already installed on your PC, the app doesn't ask and DMW uses yours.
 - **You can change this later,** for each one, on the PC's own page: press **Set up on ‹PC›**
-  or **Sign in on ‹PC›** on the agent's card on the **Connectors** page, and it opens on that
+  or **Sign in on ‹PC›** on the agent's card on the **Connect this PC** page, and it opens on that
   PC (or use the app's menu there: **Agents › Set up agents on this PC**). It shows both side
   by side:
   - **Bundled**: the version the connector was released and tested with. Choosing it
@@ -43,7 +43,7 @@ Bash.
 ## How DMW finds them {#discovery}
 
 When the connector starts, and when its settings change, it asks each agent who it is,
-without opening a session. It reports each one to DMW, and the **Connectors** page shows a
+without opening a session. It reports each one to DMW, and the **Connect this PC** page shows a
 card per agent: **Ready**, **Sign-in needed**, **Not installed**, **Not working** or
 **PC offline**.
 
@@ -61,7 +61,7 @@ its global configuration from your user folder.
 
 Sign each agent in once for DMW:
 
-- on the **Connectors** page, press **Sign in on ‹PC›** on the agent's card: its page opens
+- on the **Connect this PC** page, press **Sign in on ‹PC›** on the agent's card: its page opens
   on that PC, and the card says if it couldn't; or
 - in a terminal on the PC: `dmw-connector agents login claude-code` (or `codex`,
   `opencode`).

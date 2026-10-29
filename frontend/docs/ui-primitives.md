@@ -21,7 +21,6 @@ Which job each one owns, and the lint check that keeps hand-built copies out, is
 `shared-components.json` (rule `dmw-ui/shared-components`).
 
 Errors are shown with `ErrorNotice` (`src/errors/`), never with a hand-made `StatusMessage`.
-Views that arrive later use `ComingInMilestone` (`src/milestones/`).
 
 ## Button rules
 

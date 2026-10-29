@@ -23,9 +23,9 @@ export default function ItemEditPage() {
   const item = state.value;
   const kind = item.content?.kind;
   if (hasEditForm(kind)) {
-    const { tab, texts } = EDIT_FORMS[kind];
+    const { texts } = EDIT_FORMS[kind];
     return (
-      <AuthoringPage key={item.reference} tab={tab} title={t(`${texts}.editPageTitle`, { name: item.name })} intro={t(`${texts}.intro`)}>
+      <AuthoringPage key={item.reference} title={t(`${texts}.editPageTitle`, { name: item.name })} intro={t(`${texts}.intro`)}>
         {(projectId, options) => <ItemEditForm item={item} projectId={projectId} options={options} />}
       </AuthoringPage>
     );

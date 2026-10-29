@@ -125,7 +125,10 @@
       "completed": "Workflow abgeschlossen.",
       "left": "Workflow verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Workflow.",
+      "runToStopped": "Lauf bis zu einem Schritt angehalten.",
+      "run_to": "Der Workflow läuft bis „{{step}}“.",
       "skipped": "Schritt {{step}} übersprungen.",
+      "skippedOnTheWay": "„{{step}}“ unterwegs übersprungen: der Lauf braucht ihn nicht.",
       "started": "Workflow {{workflow}} gestartet."
     }
   },
@@ -491,7 +494,6 @@
       "newTitle": "Neu: {{name}}",
       "openForm": "Formular öffnen"
     },
-    "close": "Schließen, ohne zu starten",
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",
@@ -646,6 +648,7 @@
     "runAll": "Alle ausführen",
     "runToHere": "Bis hier ausführen",
     "runningTo": "Läuft bis {{step}}",
+    "skips": "Überspringt {{steps}}",
     "stop": "Anhalten"
   },
   "takeOver": {
@@ -654,9 +657,17 @@
     "title": "Von {{host}} übernehmen?"
   },
   "talk": {
+    "answered": "Der Agent antwortete:",
+    "asked": "Ihre Frage:",
     "cancel": "Abbrechen",
+    "noAnswer": "Der Agent gab keine Antwort.",
     "open": "Mit dem Agenten sprechen",
-    "request": "Was soll der Agent ändern?",
+    "renews": {
+      "annotations": "Der Agent antwortet und kann die Annotationen überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu.",
+      "instance_data": "Der Agent antwortet und kann die Instanzdaten überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu.",
+      "result": "Der Agent antwortet und kann das Ergebnis überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu."
+    },
+    "request": "Ihre Frage oder Bitte an den Agenten",
     "send": "An den Agenten senden"
   },
   "toolApproval": {

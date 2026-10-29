@@ -25,8 +25,8 @@ vi.mock("./useSourceDocument", () => ({
 vi.mock("./DocumentHeader", () => ({
   default: ({ onStartThread }: { onStartThread: (() => void) | null }) => createElement("button", { type: "button", disabled: onStartThread === null, onClick: onStartThread ?? undefined }, "start"),
 }));
-vi.mock("./DocumentView", () => ({ default: () => null }));
-vi.mock("./SegmentFocus", () => ({ default: () => null }));
+vi.mock("./DocumentView", () => ({ default: () => createElement("p", null, "whole document") }));
+vi.mock("./SegmentFocus", () => ({ default: () => createElement("p", null, "focused segment") }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -46,4 +46,12 @@ it("starts work on a document with the corpus that holds it, not the corpus work
   await act(async () => { root.render(createElement(DocumentAtVersion, { reference: PLAY, segmentPath: null })); await Promise.resolve(); });
   await act(async () => { host.querySelector("button")?.click(); await Promise.resolve(); });
   expect(prepare).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ entries: [expect.objectContaining({ document: PLAY })], corpusVersion: "plays@c1" }));
+});
+
+it("shows a focused segment alone, not the whole document under it (F27, W-09)", async () => {
+  await act(async () => { root.render(createElement(DocumentAtVersion, { reference: PLAY, segmentPath: "act.1" })); await Promise.resolve(); });
+  expect(host.textContent).toContain("focused segment");
+  expect(host.textContent).not.toContain("whole document");
+  await act(async () => { root.render(createElement(DocumentAtVersion, { reference: PLAY, segmentPath: null })); await Promise.resolve(); });
+  expect(host.textContent).toContain("whole document");
 });

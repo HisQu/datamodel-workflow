@@ -133,7 +133,6 @@ Owner: Web app.
 - **`errors/`** The app's error model (`UiError`), the text that describes each error, and the `ErrorNotice` component.
 - **`features/`** One folder per product area: its pages, panels and their logic.
 - **`i18n/`** The i18next setup and the English and German texts, one JSON file per area.
-- **`milestones/`** The notice shown for a feature the server does not serve yet, and the list of those features.
 - **`projects/`** The chosen project and everything about one project (web-app.md WA-5): its context, the project menu in the top bar (`menu/`), all projects (`list/`), creating one (`create/`), and a project's settings (`settings/`): members, roles and curations, rules and defaults, and the permission history.
 - **`serverStatus/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable).
 - **`session/`** The browser session: its state machine and React provider (who is signed in, the CSRF token, permissions).
@@ -245,7 +244,7 @@ The web app's top-level folders under src/, highest layer first. app/ is the com
 | Layer | Folders |
 |---|---|
 | 2 | `app/` |
-| 1 | `api/`, `errors/`, `features/`, `i18n/`, `milestones/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/`, `vite-env.d.ts/` |
+| 1 | `api/`, `errors/`, `features/`, `i18n/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
 ### Connector
 

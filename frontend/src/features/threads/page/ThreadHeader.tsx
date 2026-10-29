@@ -6,7 +6,7 @@ import { listForks } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { useTabTitle, useWorkspace } from "../../../shell/workspace";
+import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -91,13 +91,12 @@ function RenameButton({ lastEntryNumber }: { lastEntryNumber: number }) {
 function WorkflowLink() {
   const { t } = useTranslation();
   const { overview, workflowName } = useThreadContext();
-  const workspace = useWorkspace();
   const workflow = overview.workflow;
   if (workflow === null) return null;
   return (
-    <button type="button" className="app-link text-xs" title={workflow} onClick={() => { workspace.open(appPaths.workflow(workflow), { placement: "beside" }); }}>
+    <WorkspaceLink route={appPaths.workflow(workflow)} placement="beside" className="app-link text-xs" title={workflow}>
       {t("threads.header.workflow", { name: workflowName ?? workflow })}
-    </button>
+    </WorkspaceLink>
   );
 }
 

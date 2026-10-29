@@ -86,6 +86,9 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "A workflow step placing a step definition has a start mode; one placing a Workflow has "
         "none (V22).",
         "A tool step runs one tool: an item tool or a built-in tool.",
+        "A tool step that proposes a corpus import says how it is applied (D-7).",
+        "A person step asks for one kind of response (W-11).",
+        "An artifact the graph describes names its media type.",
     }
 
 

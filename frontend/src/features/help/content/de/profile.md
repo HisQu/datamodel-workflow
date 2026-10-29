@@ -1,7 +1,7 @@
 # Ihr Profil und Ihre Einstellungen
 
 Ihr Avatar rechts in der oberen Leiste öffnet das Kontomenü: wessen Konto es ist, dann
-**Profil und Konto**, **Persönliche Einstellungen**, **Connectors**, **Administration** für
+**Profil und Konto**, **Persönliche Einstellungen**, **Diesen PC verbinden**, **Administration** für
 Administratorinnen und Administratoren, und **Abmelden**. Das Menü öffnet sich per Klick und
 schließt sich mit Escape oder einem Klick daneben. Es steht auch in der oberen Leiste der
 Hilfe.
@@ -9,7 +9,7 @@ Hilfe.
 ## Ihr Konto {#account}
 
 **Profil und Konto** zeigt Ihren Namen, Ihre E-Mail-Adresse und Rolle und was Sie selbst tun
-dürfen. Das Profil hat drei Seiten: **Konto**, **Connectors** und **Meine Erinnerungen**.
+dürfen. Das Profil hat drei Seiten: **Konto**, **Diesen PC verbinden** und **Meine Erinnerungen**.
 
 ## Persönliche Einstellungen {#preferences}
 
@@ -37,7 +37,7 @@ Sie kamen.
 
 ## Ihre Connectors, Verbindungen und Erinnerungen {#connectors-memories}
 
-**Connectors** listet die mit Ihrem Konto gekoppelten PCs; siehe
+**Diesen PC verbinden** listet die mit Ihrem Konto gekoppelten PCs; siehe
 [Den eigenen PC verbinden](/help/connectors). **Verbindungen** auf der Kontoseite verknüpft Ihr
 Konto mit Diensten wie GitHub; siehe [GitHub verbinden](/help/github). **Meine Erinnerungen** listet Ihre persönlichen
 Erinnerungen im gewählten Projekt; siehe [Erinnerungen](/help/memories#manage).

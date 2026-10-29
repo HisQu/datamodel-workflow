@@ -22,8 +22,9 @@ interface DocumentAtVersionProps {
 
 /**
  * One exact document version. The data model or a Thread beside it is the split view's job
- * (F26, WA-10). The header's one start action works on the focused segment while there is
- * one, and on the whole document otherwise (F27).
+ * (F26, WA-10). A focused segment shows that segment alone, with its way back to the whole
+ * document (F27, W-09); the header's one start action works on it while it is focused, and on
+ * the whole document otherwise.
  */
 export default function DocumentAtVersion({ reference, segmentPath }: DocumentAtVersionProps) {
   const { t } = useTranslation();
@@ -41,7 +42,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   } else if (document.status === "failed") {
     documentContent = <ErrorNotice error={document.error} onRetry={reload} className="p-4" />;
   } else {
-    documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} projectId={projectId} />;
+    documentContent = segmentPath === null ? <DocumentView document={document.value} projectId={projectId} /> : null;
   }
   const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
   const holdingCorpusId = document.status === "loaded" ? document.value.corpusId : null;

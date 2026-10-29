@@ -78,15 +78,19 @@ export async function pairCommand(
 /**
  * The consent page `pair` opens in the default browser, or `null` to only print it: with
  * `--no-browser`, with `[tool_consent.page] open_browser = "never"`, and for a page of any
- * other server than the one being paired.
+ * other server than the one being paired. The page it opens carries `on_this_pc=1`: that
+ * browser is on this PC, so approving there marks it so (W-06). The printed link doesn't, as
+ * it may be opened anywhere.
  */
 export function pairingPageToOpen(
   page: string,
   origin: string,
   options: { readonly noBrowser: boolean; readonly openBrowser: ToolApprovalPageConfiguration["open_browser"] },
 ): string | null {
-  if (options.noBrowser || options.openBrowser === "never") return null;
-  return sameOrigin(page, origin) ? page : null;
+  if (options.noBrowser || options.openBrowser === "never" || !sameOrigin(page, origin)) return null;
+  const opened = new URL(page);
+  opened.searchParams.set("on_this_pc", "1");
+  return opened.toString();
 }
 
 function sameOrigin(url: string, origin: string): boolean {

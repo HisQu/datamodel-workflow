@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.accounts.domain.connectors import (
     CONNECTOR_DEVICE_STATE_MACHINE,
     DEVICE_AUTHORIZATION_STATE_MACHINE,
+    MAXIMUM_PC_NAME_LENGTH,
     ConnectorDevice,
     ConnectorDeviceEvent,
     ConnectorDeviceState,
@@ -29,6 +30,7 @@ from dmw.accounts.domain.connectors import (
     DeviceAuthorizationState,
     DevicePollStatus,
     UserCode,
+    checked_device_text,
 )
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import DeviceAuthorizationId
@@ -216,6 +218,25 @@ class ConnectorPairingService:
         if connector is None or connector.user_id != principal.user_id:
             raise not_found(ResourceKindName.CONNECTOR, "No connector of yours has this ID.")
         return connector
+
+    async def rename(
+        self, principal: Principal, connector_id: ConnectorId, name: str | None
+    ) -> ConnectorDevice:
+        """Name one of the principal's own active PCs (F78); `None` goes back to the
+        computer's own name. Only its owner may: an administrator manages, not names, it."""
+        connector = await self.owned(principal, connector_id)
+        given = None if name is None or name.strip() == "" else name.strip()
+        if given is not None:
+            checked_device_text(given, field_name="name", maximum_length=MAXIMUM_PC_NAME_LENGTH)
+        if (
+            connector.state is not ConnectorDeviceState.ACTIVE
+            or not await self._storage.connector_devices.rename(connector_id, given)
+        ):
+            raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "A revoked PC can't be renamed.")
+        renamed = await self._storage.connector_devices.find_by_id(connector_id)
+        if renamed is None:
+            raise not_found(ResourceKindName.CONNECTOR, "The connector disappeared.")
+        return renamed
 
     async def revoke(self, principal: Principal, connector_id: ConnectorId) -> ConnectorDevice:
         """Revoke a connector: by its owner, or by an administrator."""

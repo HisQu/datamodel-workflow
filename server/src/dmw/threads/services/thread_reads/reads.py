@@ -4,24 +4,23 @@ T-13, T-14, T-15)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from types import MappingProxyType
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.answering import waiting_for_sender
 from dmw.threads.domain.entries import UserAuthor
 from dmw.threads.domain.message_entries import MessagePayload
+from dmw.threads.domain.runner import run_skips
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolCallPayload,
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
-from dmw.threads.preparation.wiring_facts import wiring_facts
+from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.services.thread_reads.listings import listings_of
 
 if TYPE_CHECKING:
@@ -59,6 +58,12 @@ class ThreadOverview:
     """Messages that wait until their sender holds the Thread, by entry number (T-6)."""
     imported_example: ImportedExample | None = None
     """Set when the Thread was imported as a saved example run, not run here."""
+
+    @property
+    def run_skips(self) -> Mapping[str, tuple[str, ...]]:
+        """For each step of its Workflow, the steps on request a run to it skips (PC-4)."""
+        outline = self.loaded.outline
+        return {} if outline is None else run_skips(outline)
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,14 +164,10 @@ class ThreadReads:
         view = (await self._context.runner.load(thread_id)).view
         if view.workflow is None:
             return ()
-        facts = wiring_facts(view, previews=True)
-        if step_key is not None and values:
-            given = as_destinations(step_key, values)
-            facts = replace(facts, values=MappingProxyType({**facts.values, **given}))
         plans = await self._context.content.process_contracts.step_plans(
             CollectionVersionRef.parse(view.bindings.content_version),
             VersionRef.parse(view.workflow),
-            facts,
+            with_run_values(wiring_facts(view, previews=True), step_key, values),
         )
         return tuple(
             ThreadStepPlan(

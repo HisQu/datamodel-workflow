@@ -42,6 +42,7 @@
   "menu": {
     "allProjects": "All projects…",
     "choose": "Choose a project",
+    "issues": "Issues",
     "label": "Project",
     "newProject": "New project…",
     "settings": "Settings",

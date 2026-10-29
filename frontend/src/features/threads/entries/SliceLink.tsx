@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
-import { useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink } from "../../../shell/workspace";
 import { slicePath, termCardIris } from "../../ontology/slice/sliceLens";
 import { useThreadContext } from "../page/threadPageContext";
 
@@ -13,7 +13,6 @@ import { useThreadContext } from "../page/threadPageContext";
 export default function SliceLink({ value, entry }: { value: unknown; entry: number }) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const workspace = useWorkspace();
   const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;
   const count = termCardIris(value).length;
   return (
@@ -22,9 +21,9 @@ export default function SliceLink({ value, entry }: { value: unknown; entry: num
       {commit === null ? null : (
         <>
           {" "}
-          <button type="button" className="app-link underline" onClick={() => { workspace.open(slicePath(commit, { threadId, entry }), { placement: "beside" }); }}>
+          <WorkspaceLink route={slicePath(commit, { threadId, entry })} placement="beside" className="app-link underline">
             {t("threads.toolTurn.browseTerms")}
-          </button>
+          </WorkspaceLink>
         </>
       )}
     </p>

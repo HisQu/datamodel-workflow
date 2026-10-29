@@ -116,7 +116,6 @@ class ThreadsModule:
                 await self.results.finish_record(turn, payload.outcome, stored.number)
         await self.runner.take_over_server_turns()
         await self.review_outcomes.sweep()
-        await self.knowledge.presentations.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
             await self.runner.advance(thread.thread_id)

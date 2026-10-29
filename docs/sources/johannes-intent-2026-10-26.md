@@ -1377,3 +1377,26 @@ fleet PCs; 8 upstream pull requests to pyLODE and dominate), and on the cluttere
 > So much python, node ssh, bash stuff, it seems like SO MUCH CLUTTER IS NOT PROPERLY GETTING CLEANED UP AND CLOSED !
 >
 > Priority first clean up of the processes you randomly left behind!
+
+On what of v1 is carried into v2 at the server switch ("does 'user accounts and so on' include v1's Threads and
+annotations?"), and on restarting the PC (29 Oct, about 02:05):
+
+> Just the useraccounts, the threads and annotations and so on stay in the old datamodel workflow, we will not carry them over v2 is not compatible here, v2 is agnostic on another level and has a more first principle design philosophy
+> can i already restart the PC? Did you properly lay out how to pick up all the opus subagents and all the work again?
+
+On S-0, copying `s0-mongo-peers.sh` and `s2-v1-dump.sh` into a new folder `/root/dmw-switch/` on the v1 server, and on starting Docker Desktop for the deploy gate (29 Oct, about 02:25):
+
+> Ok and docker desktop is starting
+
+On who runs S-1 and S-2 (the v1 backup on the server), and on taking v1 offline (29 Oct, about 02:40):
+
+> As long as i don'ÄT have to look  the password or type it out, just get it done, you can take the v1 datamodel workflow offline now as well
+
+On where the v1 backup goes, and on how v1 goes offline and v2 comes up (29 Oct, about 02:45):
+
+> and backup would be nice to have on S: on khaleesi with S:/backup/DMW/ containing all the files, that would be my preferred location if thats possible to directly backup there, and ofc t on server stys there but we dont want to clutter its drive
+> -> it just becomes disconnected and the routing will connect the v2 afterwards and start a demo up once you got a new one ready with all the discussed features
+
+On when v2 goes live and how it is updated (29 Oct, about 02:45):
+
+> I would like a full build of what we have now, deployed now or asap kinda so i can critique it and give feedback on fromtend and ux ui to grilling dmw to collect to be fixed included in the morning deploy update. The deployed version should also be updated once in between around 6:00 because then a hiwi of mine is also gonling to test it

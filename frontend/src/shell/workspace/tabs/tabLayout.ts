@@ -130,10 +130,12 @@ function groupBeside(model: Model, group: TabSetNode): TabSetNode | undefined {
 
 /**
  * Shows `route` beside `from`, in the group beside it, creating one to the right if there is
- * none; a tab beside already on it is focused. The caller's tab stays the one worked in, as
- * WA-10's second pane did: one action, so one change.
+ * none; a tab beside already on it is focused. One action, so one change. On a wide screen the
+ * caller's tab stays the one worked in, as WA-10's second pane did; on a narrow one, which
+ * shows only the group worked in, the tab just shown becomes it, or the opened page would stay
+ * hidden (E1).
  */
-export function showBeside(model: Model, from: TabNode, route: AppPath): Action | null {
+export function showBeside(model: Model, from: TabNode, route: AppPath, narrow: boolean): Action | null {
   const anchor = groupOf(from) ?? model.getFirstTabSet();
   if (anchor === undefined) return null;
   const open = tabsOf(model).find((tab) => groupOf(tab) !== anchor && tabPlace(tab)?.route === route);
@@ -143,7 +145,9 @@ export function showBeside(model: Model, from: TabNode, route: AppPath): Action 
     open !== undefined ? Actions.selectTab(open.getId())
     : target !== undefined ? Actions.addTab(tabJson(id, route), target.getId(), DockLocation.CENTER, -1, true)
     : Actions.addTab(tabJson(id, route), anchor.getId(), DockLocation.RIGHT, -1, true);
-  return Actions.group([shown, Actions.setActiveTabset(anchor.getId())]);
+  // Selecting a tab makes its group the one worked in.
+  const workedIn = narrow ? Actions.selectTab(open?.getId() ?? id) : Actions.setActiveTabset(anchor.getId());
+  return Actions.group([shown, workedIn]);
 }
 
 /** The tab menu's "Move to the side": into the group beside, or a new group to the right; `null` for a tab alone in the only group. */

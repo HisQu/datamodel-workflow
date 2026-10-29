@@ -1,4 +1,4 @@
-import { Cog6ToothIcon, LockClosedIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftRightIcon, Cog6ToothIcon, LockClosedIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -40,7 +40,10 @@ export default function ProjectMenu({ className }: { className?: string }) {
       items:
         current === null
           ? []
-          : [{ id: "current-settings", label: t("projects.menu.settings"), icon: gear, action: { kind: "select", onSelect: settingsOf(current.projectId) } }],
+          : [
+              { id: "current-settings", label: t("projects.menu.settings"), icon: gear, action: { kind: "select", onSelect: settingsOf(current.projectId) } },
+              { id: "current-issues", label: t("projects.menu.issues"), icon: <ChatBubbleLeftRightIcon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { void navigate(appPaths.projectIssues()); } } },
+            ],
     },
     {
       id: "others",

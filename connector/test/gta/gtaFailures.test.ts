@@ -104,3 +104,28 @@ it("waits for a slow but answering GTA instead of failing it", async () => {
     await gta.stop();
   }
 });
+
+it("reads a key stored during a route read that was already under way (W-06, Sol L1)", async () => {
+  let reads = 0;
+  let release: (() => void) | null = null;
+  // The second read waits until released, as a slow keychain does; every other read answers at once.
+  const routes = () => {
+    reads += 1;
+    if (reads !== 2) return Promise.resolve([]);
+    return new Promise<GtaRouteConfig[]>((resolve) => { release = () => { resolve([]); }; });
+  };
+  const { gta } = fakeSidecar({ routes });
+  try {
+    await gta.routesStatus(); // read 1, at start
+    gta.keysChanged();
+    const first = gta.routesStatus(); // read 2, held
+    await eventually(() => release !== null);
+    gta.keysChanged(); // a second key is stored while read 2 is under way
+    (release as (() => void) | null)?.();
+    await first;
+    await gta.routesStatus();
+    expect(reads).toBe(3); // read 2 began before the second key: it is read again
+  } finally {
+    await gta.stop();
+  }
+});

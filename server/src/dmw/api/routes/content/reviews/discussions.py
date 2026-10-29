@@ -2,7 +2,9 @@
 
 Reading needs `read_project`; writing, resolving and reopening need `comment`. A subject
 must belong to the project: module B says for change sets, items and versions, module C for
-Thread entries; a term belongs to every project that discusses it.
+Thread entries; a term belongs to every project that discusses it. A problem report is an
+issue on the installation's DMW project, on the DMW version the server runs; it needs
+`report_problem`, which every signed-in person holds (F13, W-08).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -11,7 +13,8 @@ from typing import Final
 
 from fastapi import APIRouter, Request
 
-from dmw.accounts import Action
+from dmw.accounts import Action, InstallationResource
+from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
@@ -28,6 +31,7 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     IssueChangeBody,
     IssueRequestBody,
     OpenedIssueBody,
+    ProblemReportBody,
 )
 from dmw.content.public.reviews import (
     DiscussionSubject,
@@ -131,6 +135,40 @@ async def open_issue(
         issue=IssueBody.of(issue),
         first_comment=CommentBody.of(first_comment) if first_comment is not None else None,
     )
+
+
+@discussions_router.post(
+    "/problem-reports",
+    summary="Report a problem with DMW: an issue on the installation's DMW project",
+    status_code=201,
+    responses={
+        **DISCUSSION_WRITE_RESPONSES,
+        503: problem_response_documentation(
+            "`dependency_unavailable`: the server has not installed its DMW project yet."
+        ),
+    },
+)
+async def report_problem(body: ProblemReportBody, request: Request, caller: Caller) -> IssueBody:
+    await caller.accounts.access.require(
+        caller.principal, Action.REPORT_PROBLEM, InstallationResource()
+    )
+    project = installed_dmw_library(application_resources(request))
+    if project is None:
+        raise DmwError(
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            "The server has not installed its DMW project yet; report again in a moment.",
+            details={"dependency": "dmw_project"},
+        )
+    running = await caller.content.project_content.latest_version(project)
+    issue, _ = await caller.content.discussions.open_issue(
+        project_id=project,
+        subject=DiscussionSubject.parse(SubjectKind.COLLECTION_VERSION, str(running)),
+        title=body.title,
+        body=body.body,
+        change_set_id=None,
+        actor=caller.principal.user_id,
+    )
+    return IssueBody.of(issue)
 
 
 @discussions_router.get(

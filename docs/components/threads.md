@@ -24,7 +24,6 @@ facts provenance is built from); NFR-3 to 6, NFR-13, NFR-14, NFR-16 for its part
 | Agent session | `threads_agent_sessions` | the server's view of each agent session on a connector (T-5) |
 | Host offer | `threads_host_offers` | pending hand-offs (T-9) |
 | Connector report | `threads_connector_reports` | the latest capability report per connector ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
-| Presentation due | `threads_presentations_due` | an accepted instance-data result whose documents' presentation runs are still due, by result key; written before the acceptance answer, deleted once delivered; indexed by due time for oldest-first paging ([knowledge-data.md](knowledge-data.md), BA15C-02) |
 
 Decisions only C makes: when the agent answers, what a turn's input is, which connector
 runs it, and the rules for forks and hand-offs. Not owned: connector device credentials
@@ -1442,8 +1441,9 @@ in. What the intent holds comes from the start's request: its title, Workflow, b
 settings as given (or the policy's default settings), and its input values as module B
 resolves them at the pinned model version; nothing generated per call. So a start retried with
 the same request, after the model moved on, returns its Thread (`test_thread_start_retries.py`).
-Callers ask the start owner, never the record: a presentation's delivery (its due record
-goes only once each document's run loads) and a batch item's child Thread. A record from
+Callers ask the start owner, never the record: a curator's acceptance review (BA16-06), a
+document's presentation started on request, and a batch item's child Thread; only an absent
+start reads today's model and Workflow. A record from
 before starts kept their intent, or a fork's, is completed by a start with the key, as
 before. The other form, making the record and entry 1 durable together, needs a multi-document
 transaction, which DMW's persistence does not use.

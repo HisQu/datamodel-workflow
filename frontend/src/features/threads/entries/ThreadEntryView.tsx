@@ -160,7 +160,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "workflow_event":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
-          <WorkflowEventBody payload={payload} />
+          <WorkflowEventBody payload={payload} byRunner={entry.author.kind === "system"} />
         </EntryFrame>
       );
     case "outcome_notice":

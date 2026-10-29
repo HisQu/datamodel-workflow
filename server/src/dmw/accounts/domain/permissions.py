@@ -46,6 +46,10 @@ class Action(StrEnum):
     """Change the project's rules, with a reason (accounts.md ST-1)."""
     MANAGE_INSTALLATION = "manage_installation"
     """Change the installation's settings, with a reason (ST-1). Administrators only."""
+    REPORT_PROBLEM = "report_problem"
+    """Report a problem with DMW: an issue on the installation's DMW project, which nobody
+    else may open (F13, W-08). Every signed-in person may; built provisionally, awaiting
+    acceptance."""
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
     READ_REPOSITORY = "read_repository"
@@ -122,7 +126,9 @@ class MemberPermissions:
     create_projects: bool
 
     def installation_actions(self) -> frozenset[Action]:
-        return frozenset({Action.CREATE_PROJECT}) if self.create_projects else frozenset()
+        return frozenset(
+            {Action.REPORT_PROBLEM, *((Action.CREATE_PROJECT,) if self.create_projects else ())}
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,6 +176,7 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
         Action.MANAGE_INSTALLATION: ResourceKind.INSTALLATION,
+        Action.REPORT_PROBLEM: ResourceKind.INSTALLATION,
     }
 )
 
