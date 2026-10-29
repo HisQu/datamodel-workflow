@@ -42,16 +42,18 @@ export default function ReleasePartAnswer({
   if (context.state.status !== "loaded") {
     return <LoadStatus state={context.state} loadingLabel={t("common.loading")} onRetry={context.reload} />;
   }
-  return <LoadedPart threadId={threadId} answersEntry={answersEntry} part={part} earlier={earlier} context={context.state.value} />;
+  return <LoadedPart projectId={projectId} threadId={threadId} answersEntry={answersEntry} part={part} earlier={earlier} context={context.state.value} />;
 }
 
 function LoadedPart({
+  projectId,
   threadId,
   answersEntry,
   part,
   earlier,
   context,
 }: {
+  projectId: string;
   threadId: string;
   answersEntry: number;
   part: ReleasePart;

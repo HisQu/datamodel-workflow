@@ -15,7 +15,7 @@ vi.mock("../../../api/content/versionsApi", () => ({ getVersionLabels: () => Pro
 ]) }));
 
 // Spec: F77 / PK-8: model versions use their release number, or their date before release, never a commit subject or ID.
-it.each([[RELEASED, "1.3.0"], [DRAFT, "Oct 19, 2026"]])("names %s by %s", async (reference, expected) => {
+it.each([[RELEASED, "1.3.0"], [DRAFT, "Oct 19, 2026"], ["a".repeat(40), "1.3.0"], ["b".repeat(40), "Oct 19, 2026"]])("names %s by %s", async (reference, expected) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage("en");
   const host = document.createElement("div");
