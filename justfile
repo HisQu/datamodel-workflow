@@ -291,7 +291,7 @@ check: check-leaves check-server-tests
 
 # The static checks: every check of `just check` but the server tests, the one list of them. `just gate` runs each on its snapshot (scripts/gate_runner, CHECK_RECIPE); everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -362,6 +362,10 @@ check-agents-size:
 # Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
 check-python-size:
     python scripts/check_python_size.py
+
+# Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
+check-fleet-scripts:
+    python scripts/check_fleet_scripts.py
 
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
