@@ -1,0 +1,11 @@
+# A server installation's front when the host's own proxy holds 80 and 443 and ends https
+# (docs/deploy.md, D-2): `web` is published on a loopback address only, DEPLOY_WEB_ADDRESS
+# such as 127.0.0.1:3012, for that proxy to forward to. Its connections reach `web` from the
+# network's gateway, the peer frontend/nginx.conf trusts to name the client. Used with
+# compose.yaml and compose.production.yml; `deploy_setup.py check` refuses an address that
+# isn't loopback.
+
+services:
+  web:
+    ports: !override
+      - "${DEPLOY_WEB_ADDRESS:?run just deploy-configure}:8080"
