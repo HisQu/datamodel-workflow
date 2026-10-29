@@ -1776,3 +1776,7 @@ To the orchestrator, 29 Oct, about 23:35, quoting its ratings table again (proce
 To the orchestrator, 29 Oct, about 23:36, quoting its "What I'll do now, unless you'd rather I didn't" (start the papercuts package; raise a second full-gate host with the fleet owner; scale review rounds to risk; after batch B ships, start PK-2 and PK-4 in parallel):
 
 > Yes to all 4 if not already done
+
+To the orchestrator, 29 Oct, about 23:39, quoting its note "You said 'no sub-orchestrators' this morning, but tonight you asked for one by name. I've recorded it as an exception for this one job.":
+
+> Yes we are after the demo i ll allow it for this soecific purpose
