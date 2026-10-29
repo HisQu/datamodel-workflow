@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
@@ -9,7 +10,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewRequests from "./ReviewRequests";
-import { UNIT_DISCUSSION_ID, unitSubject } from "./unitSubject";
+import { unitSubject } from "./unitSubject";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
@@ -31,6 +32,7 @@ export default function ContextPane({
   onEdit,
   onDiscussionChanged,
   onRequestsChanged,
+  discussionRef,
 }: {
   unit: ReviewUnit;
   review: Review;
@@ -42,6 +44,8 @@ export default function ContextPane({
   onEdit: (itemId: string) => void;
   onDiscussionChanged: () => void;
   onRequestsChanged: () => void;
+  /** This review's discussion, so Comment (`c`) moves to it: a review beside this one has its own (ADR-0039). */
+  discussionRef: Ref<HTMLElement>;
 }) {
   const { t } = useTranslation();
   const people = useMemberNames(review.changeSet.projectId);
@@ -114,7 +118,7 @@ export default function ContextPane({
         canAsk={canAsk}
         onChanged={onRequestsChanged}
       />
-      <section id={UNIT_DISCUSSION_ID} className="space-y-1" aria-labelledby="context-discussion" tabIndex={-1}>
+      <section ref={discussionRef} className="space-y-1" aria-labelledby="context-discussion" tabIndex={-1}>
         <h4 id="context-discussion" className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
         <DiscussionPanel
           projectId={review.changeSet.projectId}

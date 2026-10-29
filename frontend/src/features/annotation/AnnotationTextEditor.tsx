@@ -10,6 +10,7 @@ import {
 import AppButton from "../../ui/buttons/AppButton";
 import IconButton from "../../ui/buttons/IconButton";
 import { classNames } from "../../ui/styles/classNames";
+import { clearSelection, selectedRangeIn } from "../../shared/selection/selectedRange";
 import AnchoredTooltip from "../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../ui/overlays/useAnchoredTooltip";
 import AnnotationEditControls from "./AnnotationEditControls";
@@ -201,16 +202,8 @@ export default function AnnotationTextEditor({
       return;
     }
 
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
-      return;
-    }
-
-    const range = selection.getRangeAt(0);
-    if (
-      !containerRef.current.contains(range.startContainer) ||
-      !containerRef.current.contains(range.endContainer)
-    ) {
+    const range = selectedRangeIn(containerRef.current);
+    if (range === null) {
       return;
     }
 
@@ -252,7 +245,7 @@ export default function AnnotationTextEditor({
 
     onAddAnnotation?.(pendingSelection);
     setPendingSelection(null);
-    window.getSelection()?.removeAllRanges();
+    clearSelection();
   };
 
   const renderAnnotationLabel = (

@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type RefObject } from "react";
 import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
 import type { WorkProgress } from "../live/turnProgress";
 
@@ -47,6 +47,8 @@ export interface ThreadContextValue {
   readonly workflowName: string | null;
   /** The step's last attempt failed: the current step offers to run it again (FR-WF-4, OW-08). */
   readonly stepFailed: (stepKey: string) => boolean;
+  /** The current step's section: what "Return to failed step" and "Answer in the current step" bring into view (OW-08). */
+  readonly currentStep: RefObject<HTMLElement | null>;
 }
 
 export const ThreadContext = createContext<ThreadContextValue | null>(null);

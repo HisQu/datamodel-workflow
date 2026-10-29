@@ -73,6 +73,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   // This Thread's log: Keep as memory reads only selections made in it (BA16-01).
   const log = useRef<HTMLDivElement>(null);
   const facts = threadStatusFacts(overview, live?.state ?? null, entries);
+  // The current step's section, which entries bring into view: this Thread's own (ADR-0039).
+  const currentStep = useRef<HTMLElement>(null);
   const lastEntryNumber = Math.max(overview.lastEntryNumber, live === undefined ? 0 : lastNumberOf(live.log));
   const viewerIsHost = people.currentUserId === overview.host;
   const runner = useStepRunner(threadId, lastEntryNumber);
@@ -131,6 +133,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
     stepFailed: (stepKey) => facts.workflowProgress[stepKey] === "failed",
+    currentStep,
   };
 
   return (
