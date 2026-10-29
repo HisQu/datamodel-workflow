@@ -132,6 +132,58 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
     assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
 
 
+def test_a_connect_this_pc_link_ticket_pairs_the_pc_its_account_confirmed(
+    client: TestClient,
+) -> None:
+    """F122: the signed-in page makes the ticket; the connector app learns the account by
+    the ticket alone and starts the authorization approved with it; only the account that
+    made it reads which PC it paired; a used ticket starts nothing more."""
+    administrator = _administrator(client)
+    outsider = _outsider(client, administrator)
+    device = {
+        "public_key": base64.urlsafe_b64encode(
+            Ed25519PrivateKey.generate().public_key().public_bytes_raw()
+        )
+        .rstrip(b"=")
+        .decode(),
+        "label": "Fictional laptop",
+        "platform": {"os": "win32", "arch": "x64"},
+        "connector_version": "0.1.2",
+    }
+
+    issued = client.post("/api/connectors/pairing-tickets", headers=administrator)
+    ticket = issued.json()["ticket"]
+    holder = client.post("/api/connectors/pairing-tickets/look-up", json={"ticket": ticket})
+    started = client.post(
+        "/api/connectors/device-authorizations", json={**device, "pairing_ticket": ticket}
+    )
+    polled = client.post(
+        "/api/connectors/device-authorizations/poll",
+        json={"device_code": started.json()["device_code"]},
+    )
+    ticket_path = f"/api/connectors/pairing-tickets/{issued.json()['ticket_id']}"
+    own = client.get(ticket_path, headers=administrator)
+    foreign = client.get(ticket_path, headers=outsider)
+    again = client.post(
+        "/api/connectors/device-authorizations", json={**device, "pairing_ticket": ticket}
+    )
+    looked_up_again = client.post(
+        "/api/connectors/pairing-tickets/look-up", json={"ticket": ticket}
+    )
+
+    assert issued.status_code == 201, issued.text
+    assert ticket.startswith("dmwp_")
+    assert holder.json()["email"] == ADMINISTRATOR_EMAIL
+    assert polled.json()["status"] == "approved"
+    assert own.json() == {"state": "used", "connector_id": polled.json()["connector_id"]}
+    assert foreign.status_code == 404
+    for refused in (again, looked_up_again):
+        assert (refused.status_code, refused.json()["details"]["resource_kind"]) == (
+            404,
+            "pairing_ticket",
+        )
+
+
 def test_project_search_needs_read_permission_and_the_projects_own_corpora(
     client: TestClient,
 ) -> None:

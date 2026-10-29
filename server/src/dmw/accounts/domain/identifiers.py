@@ -36,6 +36,13 @@ class DeviceAuthorizationId(TypedIdentifier):
 
 
 @final
+class PairingTicketId(TypedIdentifier):
+    """One "Connect this PC" link's approval of a pairing, made ahead (F122)."""
+
+    __slots__ = ()
+
+
+@final
 class ScopedTokenId(TypedIdentifier):
     """One token for the MCP endpoint, scoped to one agent session of one Thread."""
 

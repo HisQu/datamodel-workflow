@@ -73,6 +73,9 @@ class TokenPurpose(StrEnum):
     INVITATION = "dmwi_"
     DEVICE_CODE = "dmwd_"
     """A connector's proof, while it is being paired, that it asked for that pairing."""
+    PAIRING_TICKET = "dmwp_"
+    """The account's approval, given ahead in its own signed-in page, of pairing the PC its
+    "Connect this PC" link opens on (F122)."""
     MCP = "dmwm_"
     """The MCP endpoint's token for one agent session of one Thread (ADR-0009)."""
     EMAIL_VERIFICATION = "dmwv_"

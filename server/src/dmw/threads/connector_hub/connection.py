@@ -14,12 +14,14 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.structured_logging import log_fields
+from dmw.threads.connector_hub.pc_requests import AnswerWaits
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
+    from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening
 
 _logger: Final = logging.getLogger(__name__)
@@ -38,8 +40,10 @@ class ConnectorConnection:
     """Turn ID → the newest progress sequence seen; older progress is dropped."""
     cancels_unacknowledged: dict[str, datetime] = field(default_factory=dict)
     """Turn ID → when `turn.cancel` was last sent."""
-    page_openings: dict[str, asyncio.Future[PageOpening]] = field(default_factory=dict)
-    """`page.open` message ID → the web request waiting for its `page.opened`."""
+    page_openings: AnswerWaits[PageOpening] = field(default_factory=AnswerWaits)
+    """The web requests waiting for a `page.opened`."""
+    sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)
+    """The web requests waiting for an `agent_sign_in.started`."""
     closed: bool = False
     _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 

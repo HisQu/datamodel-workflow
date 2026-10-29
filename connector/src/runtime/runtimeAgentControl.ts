@@ -1,4 +1,4 @@
-import { agentProgramLine, downloadsByItself, offersInstallPage, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import { downloadsByItself, offersInstallPage, programMissingOf, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { bundledProgramOf, pinnedDownloadOf } from "../agentPrograms/bundledPrograms.js";
 import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
@@ -8,6 +8,7 @@ import { ConfigurationWriter } from "../config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import type { PinnedDownload, PinnedDownloads } from "../packaged/pinnedDownloads.js";
+import type { AgentSignInStart } from "../protocol/messages.js";
 import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
@@ -65,23 +66,24 @@ export class RuntimeAgentControl implements AgentControl {
       const agent = agents[agentId];
       if (agent === undefined) {
         return {
-          agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_line: null, install_url: null,
+          agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_missing: null, install_url: null,
           compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null, program: null, permission: null,
         };
       }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
       const program = this.reporter?.agentProgram(agentId) ?? null;
-      const programLine = agentProgramLine(program);
+      const programMissing = programMissingOf(program);
       return {
         agent_id: agentId,
         title: status.title ?? program?.program.name ?? null,
         state: status.status,
-        // The program's line says it all when the program is missing (O-3).
-        detail: programLine !== null && status.status === "not_installed" ? null : status.detail,
+        // The state, or the missing program (O-3), says what is wrong; only a failure, or an
+        // agent DMW knows no program for, needs the connector's own words (F122).
+        detail: status.status === "failed" || (status.status === "not_installed" && programMissing === null) ? status.detail : null,
         signing_in: this.signingIn.has(agentId),
         hint: (status.status === "not_installed" ? agent.install_hint : agent.login_hint) ?? null,
         version: program?.kind === "found" ? program.version : null,
-        program_line: programLine,
+        program_missing: programMissing,
         install_url: offersInstallPage(program) ? (program?.program.installUrl ?? null) : null,
         ...compatibilityOf(this.reporter?.agentCompatibility(agentId) ?? null),
         program_path: program?.kind === "found" ? (program.identity?.realPath ?? program.path) : null,
@@ -171,10 +173,11 @@ export class RuntimeAgentControl implements AgentControl {
     return bundled === null ? null : pinnedDownloadOf(bundled);
   }
 
-  signIn(agentId: string): boolean {
+  signIn(agentId: string): AgentSignInStart {
     const agent = this.input.configuration.agents[agentId];
     const reporter = this.reporter;
-    if (this.stopping || agent === undefined || reporter === null || this.signingIn.has(agentId)) return false;
+    if (this.stopping || agent === undefined || reporter === null) return "not_available";
+    if (this.signingIn.has(agentId)) return "already_open";
     const cancel = new AbortController();
     const logger = this.input.logger;
     logger.log("info", "agent_sign_in_started", { agent_id: agentId });
@@ -187,7 +190,7 @@ export class RuntimeAgentControl implements AgentControl {
       .catch(() => { logger.log("error", "agent_sign_in_failed", { agent_id: agentId }); })
       .finally(() => { this.signingIn.delete(agentId); });
     this.signingIn.set(agentId, { cancel, ended });
-    return true;
+    return "started";
   }
 
   setEnabled(agentId: string, enabled: boolean): boolean {

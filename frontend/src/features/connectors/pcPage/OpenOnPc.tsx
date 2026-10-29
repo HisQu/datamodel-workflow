@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { openConnectorPage, type ConnectorPageOutcome, type ConnectorPageSection } from "../../../api/connectorsApi";
+import { openConnectorPage, startAgentSignIn, type ConnectorPageOutcome, type ConnectorPageSection } from "../../../api/connectorsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -9,10 +9,12 @@ import CommandFold from "../CommandFold";
 import ConnectorCommandLine, { type ConnectorCommand } from "../ConnectorCommandLine";
 
 /** The connector's answer, or that it went offline before it could give one. */
-type Answer = ConnectorPageOutcome | "offline";
+type Answer = ConnectorPageOutcome | "started" | "already_open" | "offline";
 
 /** What each answer tells the person; the ones that opened nothing show the command too. */
 const ANSWER_TEXT: Readonly<Record<Answer, { key: string; withCommand: boolean }>> = {
+  started: { key: "signInStarted", withCommand: false },
+  already_open: { key: "signInOpen", withCommand: false },
   opened: { key: "opened", withCommand: false },
   too_soon: { key: "tooSoon", withCommand: true },
   browser_never: { key: "noBrowser", withCommand: true },
@@ -28,6 +30,8 @@ interface OpenOnPcProps {
   /** The PC's name, as its connector reports it. */
   readonly pc: string;
   readonly section: ConnectorPageSection;
+  /** An agent to sign in there directly (F122); the page at `section` is the way where that can't start. */
+  readonly signInAgent?: string | undefined;
   /** The button's words, naming the PC. */
   readonly label: string;
   /** What to type on that PC when no page opens there. */
@@ -37,10 +41,10 @@ interface OpenOnPcProps {
 
 /**
  * An "on ‹PC›" action (F85): the server asks that PC's connector to open its own page there,
- * signed in, and the connector's answer shows here live. The browser never guesses which PC
- * it runs on, and no app link is involved.
+ * signed in, or to start one agent's own sign-in there (F122), and the connector's answer shows
+ * here live. The browser never guesses which PC it runs on, and no app link is involved.
  */
-export default function OpenOnPc({ connectorId, pc, section, label, command, variant = "primary" }: OpenOnPcProps) {
+export default function OpenOnPc({ connectorId, pc, section, signInAgent, label, command, variant = "primary" }: OpenOnPcProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -48,7 +52,7 @@ export default function OpenOnPc({ connectorId, pc, section, label, command, var
     setAnswer(null);
     submit(async () => {
       try {
-        setAnswer(await openConnectorPage(connectorId, section));
+        setAnswer(await askPc(connectorId, section, signInAgent));
       } catch (caught) {
         if (!isProblemWithCode(toUiError(caught), "connector_offline")) throw caught;
         setAnswer("offline");
@@ -69,4 +73,13 @@ export default function OpenOnPc({ connectorId, pc, section, label, command, var
       </div>
     </div>
   );
+}
+
+/** The agent's sign-in where its connector can start it; its page otherwise: an older connector, or an agent not on there. */
+async function askPc(connectorId: string, section: ConnectorPageSection, signInAgent: string | undefined): Promise<Answer> {
+  if (signInAgent !== undefined) {
+    const signIn = await startAgentSignIn(connectorId, signInAgent);
+    if (signIn !== "not_available" && signIn !== "update_needed") return signIn;
+  }
+  return await openConnectorPage(connectorId, section);
 }

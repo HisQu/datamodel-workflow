@@ -8,7 +8,7 @@ import { PcPresence } from "../management/ConnectorPcLine";
 import ConnectorCommandLine from "../ConnectorCommandLine";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "./ConnectSteps";
-import { pcConnectorsOf } from "./setupProgress";
+import { pcConnectorsOf, reportedPcsOf } from "./setupProgress";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
@@ -80,7 +80,7 @@ export function StartStep({ connectors }: { connectors: readonly ListedConnector
 /** Step 5, with the optional API keys (step 6): one usable route is enough; the cards connect them (F49). */
 export function AgentsStep({ connectors, onChecked }: { connectors: readonly ListedConnector[]; onChecked: () => void }) {
   const { t } = useTranslation();
-  const pcs = pcConnectorsOf(connectors).filter((connector) => connector.status.reportReceivedAt !== null);
+  const pcs = reportedPcsOf(connectors);
   const online = pcs.filter((connector) => connector.status.online);
   const checkAgain = () => {
     // A free re-read on each connected PC (D17); its next report arrives with the next poll.

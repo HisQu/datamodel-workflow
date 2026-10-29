@@ -3249,6 +3249,80 @@ a document as an input on their first step".
 **What it shows.** F111's "the built ones match his groups" was read as "two groups exist"; his "proper grouping and
 organization" asks for more than that. How to group, and how a card shows its inputs, is the orchestrator's design.
 
+## F124 · Adding a server key: "Routenname" refuses spaces without saying which format (29 Oct)
+
+**Passed on 29 Oct, 09:54 Berlin**, with F125.
+**What he hit.** Adding his first Anthropic server key, he typed a route name with spaces. The browser answered only
+"Deine Eingabe muss mit dem geforderten Format übereinstimmen." (his screenshot, no words).
+**What the code does.** The field is a technical ID labelled as a name: `pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}"`,
+no spaces, with no hint, example or own message (`frontend/src/features/serverKeys/KeyForm.tsx:42-44`).
+**The principle it breaks:** P-B, a field must say what it accepts before it refuses. Whether the person names the
+route at all, or DMW derives the ID from a free name, is the orchestrator's design.
+
+## F125 · Adding a server key fails: "The server's GTA could not be started." (29 Oct)
+
+**Passed on 29 Oct, 09:54 Berlin, as a priority before the next update**, on his word.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-server-key-fails-gta-could-not-be-started-f124-f125-29-oct)
+**What he hit.** On datamodel.hisqu.de, Administration › Serverschlüssel, route `Anthropic-Server`, provider Anthropic,
+a key from his Console organization linked to his Max plan's API credits: "Ein Dienst, den DMW braucht, ist gerade
+nicht verfügbar … The server's GTA could not be started." Reference `01a186dd-0b47-71f8-9cbe-8ff293b4aa6b`.
+"Noch keine Schlüssel": the key was not stored.
+**What the code does.**
+- The server checks a key through its own GTA before storing it. Starting GTA failed, so it raises
+  `dependency_unavailable` with the setting `threads.server_keys.gta_command`
+  (`server/src/dmw/threads/server_keys/gta_client.py:229-238`).
+- With `gta_command = []`, the server runs GTA through `uv tool run --from` the pinned requirement
+  `gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@8844849e…`
+  (`server/src/dmw/kernel/configuration_defaults.toml:500-504`).
+- **Companion's hypothesis, not checked** (no access to the server or its logs): the deployed server has no GitHub SSH
+  access to the private GTA repository, or no `uv`, so GTA can't be fetched. The deploy needs GTA installed or
+  `gta_command` set.
+**Also:** the page offered the form, so server keys are on (vault set), but the GTA they need wasn't proven at deploy.
+
+## F126 · At any step of a Thread: switch to another Workflow, fed by the outputs so far (29 Oct)
+
+**Passed on 29 Oct as a priority**, on his word "please make sure thats done send that off".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#switching-workflow-at-any-step-with-the-outputs-so-far-as-inputs-f126-29-oct)
+**His decision.** "really important":
+1. At any step, a person can deviate from the selected Workflow and choose a different one. The artefacts the
+   previous steps produced become its inputs.
+2. The Thread knows this context and shows it:
+   - which Workflows are compatible;
+   - which of their inputs are missing;
+   - which outputs exist so far.
+3. The presentation must be easy to understand and guide the user: "very important to get right".
+
+**How it relates to what is decided and built.**
+- F28 decided, for the start, that inputs decide which Workflows are offered. F126 extends that to every step:
+  the compatible set is computed from the outputs produced so far, and F123's missing filter is the same gap.
+- F99 and W-7 (B): inputs a later step needs are asked at that step. The "missing inputs" here are shown the same way.
+- F105: the context goes "to the same agent thread". Switching Workflow keeps the Thread and its history.
+- Built today: a fork with **another version of the same** Workflow continues at its first changed step
+  (`threads.md` T-10; `server/src/dmw/threads/domain/fork_continuation.py`). Switching to a **different** Workflow,
+  with the outputs so far bound to its inputs, isn't built or designed.
+- ADR-0032 (typed inputs and outputs) gives the types to match outputs with inputs.
+
+How the switch is recorded (same Thread, or a fork that names its origin) and how the view presents it is the
+orchestrator's design, against this intent and P-A to P-K.
+
+## F127 · The server's other accounts aren't members of RG (29 Oct)
+
+**Passed on 29 Oct as a priority for the demo**, on his word "super imporetant for the demo to get right".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#other-users-arent-in-rg-add-them-or-a-screen-to-add-them-f127-29-oct)
+**His request.** The other accounts on the server are not in the RG project. For now: add all the previous users to
+RG, and/or give him the screen to add people to projects and give them permissions.
+**What the code has** (HEAD; not checked on the deployed build, which the companion doesn't access).
+- The screen exists since 27 Oct (`f74f9e060`): project menu › Einstellungen › "Personen hinzufügen". Type a name to
+  find an account or an e-mail address to invite; "Rolle im Projekt"; "Zum Projekt hinzufügen". Roles can also go to
+  groups, and curators are set per item kind (`frontend/src/projects/settings/members/`, `ProjectSettingsPage.tsx:49`).
+- The routes are there: add a member, member suggestions, change role, remove (`server/src/dmw/api/routes/accounts/projects.py`).
+- Whether he found it, or whether it works on the server, is not known: he asked for it as if it were missing.
+**For the orchestrator.**
+- Verify on the deployed build, as an administrator on RG, that the section shows and adding a member works.
+- His "for now" asks to add the previous accounts to RG. The server database is permanent, so that goes through the
+  normal path, and the role they get is the project's `newMemberRole` unless he says otherwise.
+- If he couldn't find the screen, its place is a finding of its own (F1: settings reached from the project menu).
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

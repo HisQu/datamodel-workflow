@@ -104,6 +104,7 @@ function ConnectAction({ card }: { card: ProviderCard }) {
           connectorId={onPc.connectorId}
           pc={onPc.pcLabel}
           section={card.kind === "api_key" ? "keys" : "agents"}
+          signInAgent={card.kind !== "api_key" && onPc.state === "needs_sign_in" ? card.routeId : undefined}
           label={labelOf(onPc)}
           command={repairCommand(card, onPc)}
         />
