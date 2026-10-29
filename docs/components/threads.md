@@ -779,7 +779,9 @@ Thread, its log and the other participants' lists don't change.
   record keeps `awaiting_approval` and the hub sends it again until it is accepted. Waiting
   for an approval is not work, so such a Thread can still be settled or snoozed (T3 Code
   would refuse a pending approval). Its acceptance wakes the snoozes begun before it
-  (`ApprovedTurnStarted`), as a requested turn's entry does, under the Thread's lock.
+  (`ApprovedTurnStarted`), as a requested turn's entry does. A placement is written only
+  over its row as the writer read it (`PlacementRepository.save`), so no write read before a
+  wake (an unpin) puts the snooze back; the writer reads again and decides anew, once.
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due

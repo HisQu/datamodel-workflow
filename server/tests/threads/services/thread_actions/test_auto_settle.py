@@ -139,10 +139,16 @@ class _SweepStorage:
         return self.current.get(thread_id, active_placement(thread_id))
 
     async def save(
-        self, user_id: UserId, project_id: ProjectId, placement: ThreadPlacement
-    ) -> None:
-        del project_id
+        self,
+        user_id: UserId,
+        project_id: ProjectId,
+        placement: ThreadPlacement,
+        *,
+        replacing: ThreadPlacement,
+    ) -> bool:
+        del project_id, replacing
         self.saved.append((user_id, placement.thread_id, placement.state))
+        return True
 
 
 def _view(
