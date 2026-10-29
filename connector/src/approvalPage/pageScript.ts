@@ -211,7 +211,7 @@ function programChoice(agent) {
           t("downloadAgent", { agent: name, version: bundled.version }) + (bundled.size_bytes ? " (" + megabytes(bundled.size_bytes) + ")" : ""))))
     : null;
   return [
-    option("bundled", t("bundled"), bundled ? (program.choice !== "bundled" && bundled.downloadable && !bundled.present && bundled.size_bytes ? t("downloadSize", { version: bundled.version, size: megabytes(bundled.size_bytes) }) : bundled.version) : t("noneForSystem"), bundled !== null),
+    option("bundled", t("bundled"), bundled ? (program.choice !== "bundled" && bundled.downloadable && !bundled.present && bundled.size_bytes ? t("downloadSize", { version: bundled.version, size: megabytes(bundled.size_bytes) }) : [bundled.version, program.choice === "bundled" ? agent.program_path : null].filter(Boolean).join(", ")) : t("noneForSystem"), bundled !== null),
     option("own", t("ownInstall"), program.own ? [program.own.version, program.own.path].filter(Boolean).join(", ") : t("notFound"), program.own !== null),
     download,
   ];

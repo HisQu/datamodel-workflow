@@ -422,10 +422,12 @@ sequenceDiagram
 
 - The ticket is the account's approval, made in its own signed-in page; the person's
   Connect in the tray, after reading the server and the account, is the PC's. The server
-  can't tell the two apart from a stolen ticket, so a ticket is used at most once (a
+  can't tell a confirmed ticket from a stolen one, so a ticket is used at most once (a
   conditional write, like a decision), lives `device_authorization_lifetime_seconds`, only
-  the account's newest counts, and it ends with the account's credentials (a reset) or
-  the account's activity.
+  the account's newest counts (a unique index on pending tickets), and it counts only while
+  the session that made it does: a sign-out, a password reset or a disable ends it for
+  good. A device paired while that session ended is revoked at once, as a session started
+  meanwhile is.
 - Only its SHA-256 is stored. The tray passes it to the connector on input, never as an
   argument, and shows the account by its email, which no other account can have.
 - A link without a ticket, or one whose account the server doesn't name, pairs as above,

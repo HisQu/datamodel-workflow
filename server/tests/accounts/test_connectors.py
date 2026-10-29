@@ -18,17 +18,26 @@ from dmw.accounts import (
     DevicePollStatus,
     DevicePublicKey,
     PairingTicketState,
+    SessionTransport,
 )
+from dmw.accounts.persistence.connectors import ConnectorDeviceRepository
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.support import (
     SERVER_ORIGIN,
     invite_and_accept,
+    log_in,
     principal_of,
     set_up_administrator,
 )
 
 if TYPE_CHECKING:
-    from dmw.accounts import AccountsModule, StartedDeviceAuthorization, User
+    from dmw.accounts import (
+        AccountsModule,
+        AuthenticatedSession,
+        ConnectorDevice,
+        StartedDeviceAuthorization,
+        User,
+    )
     from dmw.kernel.ids import ConnectorId
     from tests.accounts.support import ControlledClock
 
@@ -54,6 +63,12 @@ def _device(key: Ed25519PrivateKey) -> DeviceDescription:
 def _signature(key: Ed25519PrivateKey, connector_id: ConnectorId, nonce: str) -> str:
     message = f"dmw-connector-auth/1\n{SERVER_ORIGIN}\n{connector_id}\n{nonce}".encode()
     return _encoded(key.sign(message))
+
+
+async def _signed_in(accounts: AccountsModule, user: User) -> AuthenticatedSession:
+    """A browser session of the user's, as the page that makes a pairing ticket has."""
+    token = await log_in(accounts, user)
+    return await accounts.sessions.authenticate(token, SessionTransport.BEARER)
 
 
 async def _paired(
@@ -139,7 +154,7 @@ async def test_a_pairing_ticket_names_its_account_then_pairs_that_pc_at_once(
     administrator = await set_up_administrator(connector_accounts)
     member = await invite_and_accept(connector_accounts, administrator, "mira.member")
     pairing = connector_accounts.connector_pairing
-    issued = await pairing.issue_ticket(principal_of(member))
+    issued = await pairing.issue_ticket(await _signed_in(connector_accounts, member))
 
     holder = await pairing.look_up_ticket(issued.secret)
     started = await pairing.start(_device(Ed25519PrivateKey.generate()), issued.secret)
@@ -163,24 +178,28 @@ async def test_a_pairing_ticket_names_its_account_then_pairs_that_pc_at_once(
 async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_unexpired(
     connector_accounts: AccountsModule, clock: ControlledClock
 ) -> None:
-    """F122: a ticket is used at most once, even by two PCs at once; a newer one ends the
-    older; an expired one, or any other token, starts nothing."""
+    """F122: a ticket is used at most once, even by two PCs at once; only the newest counts,
+    also of two made at once; an expired one, or any other token, starts nothing."""
     administrator = await set_up_administrator(connector_accounts)
     pairing = connector_accounts.connector_pairing
     principal = principal_of(administrator)
-    older = await pairing.issue_ticket(principal)
-    newest = await pairing.issue_ticket(principal)
+    signed_in = await _signed_in(connector_accounts, administrator)
+    made_together = await asyncio.gather(
+        pairing.issue_ticket(signed_in), pairing.issue_ticket(signed_in)
+    )
+    newest = await pairing.issue_ticket(signed_in)
     refused: list[DmwError] = []
-    with pytest.raises(DmwError) as superseded:
-        await pairing.start(_device(Ed25519PrivateKey.generate()), older.secret)
-    refused.append(superseded.value)
+    for older in made_together:
+        with pytest.raises(DmwError) as superseded:
+            await pairing.start(_device(Ed25519PrivateKey.generate()), older.secret)
+        refused.append(superseded.value)
 
     outcomes = await asyncio.gather(
         pairing.start(_device(Ed25519PrivateKey.generate()), newest.secret),
         pairing.start(_device(Ed25519PrivateKey.generate()), newest.secret),
         return_exceptions=True,
     )
-    expiring = await pairing.issue_ticket(principal)
+    expiring = await pairing.issue_ticket(signed_in)
     clock.advance(timedelta(minutes=11))
     device_code = (await pairing.start(_device(Ed25519PrivateKey.generate()))).device_code
     for secret in (newest.secret, expiring.secret, device_code):
@@ -191,6 +210,41 @@ async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_une
     assert [isinstance(outcome, DmwError) for outcome in outcomes].count(True) == 1
     assert len(await pairing.list_connectors(principal)) == 1
     assert {error.code for error in refused} == {ErrorCode.RESOURCE_NOT_FOUND}
+
+
+async def test_a_pairing_ticket_ends_for_good_with_the_session_that_made_it(
+    connector_accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F122: a sign-out, reset or disable ends the session, and the ticket with it; enabling
+    the account again doesn't bring it back. A session that ends while the PC pairs leaves
+    no active connector behind (the fence `SessionService.start` uses)."""
+    administrator = await set_up_administrator(connector_accounts)
+    member = await invite_and_accept(connector_accounts, administrator, "mira.member")
+    pairing = connector_accounts.connector_pairing
+    sessions = connector_accounts.sessions
+    disabled_meanwhile = await pairing.issue_ticket(await _signed_in(connector_accounts, member))
+    await connector_accounts.users.disable(principal_of(administrator), member.id)
+    await connector_accounts.users.enable(principal_of(administrator), member.id)
+    with pytest.raises(DmwError) as after_disable:
+        await pairing.look_up_ticket(disabled_meanwhile.secret)
+    racing = await pairing.issue_ticket(await _signed_in(connector_accounts, member))
+    inserting = ConnectorDeviceRepository.insert
+
+    async def insert_while_the_sessions_end(
+        repository: ConnectorDeviceRepository, connector: ConnectorDevice
+    ) -> bool:
+        inserted = await inserting(repository, connector)
+        await sessions.revoke_all_of(connector.user_id)
+        return inserted
+
+    monkeypatch.setattr(ConnectorDeviceRepository, "insert", insert_while_the_sessions_end)
+    with pytest.raises(DmwError) as while_pairing:
+        await pairing.start(_device(Ed25519PrivateKey.generate()), racing.secret)
+
+    assert {after_disable.value.code, while_pairing.value.code} == {ErrorCode.RESOURCE_NOT_FOUND}
+    assert [c.state for c in await pairing.list_connectors(principal_of(member))] == [
+        ConnectorDeviceState.REVOKED
+    ]
 
 
 async def test_a_signed_challenge_authenticates_once_and_only_with_the_device_key(

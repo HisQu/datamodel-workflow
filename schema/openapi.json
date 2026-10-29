@@ -10869,9 +10869,8 @@
       },
       "PairingTicketHolderBody": {
         "additionalProperties": false,
-        "description": "The account the ticket pairs with, for the connector app to show before connecting.",
+        "description": "The account the ticket pairs with, for the connector app to show before connecting:\nits email, which no other account can have, unlike a name.",
         "properties": {
-          "display_name": {"title": "Display Name", "type": "string"},
           "email": {"title": "Email", "type": "string"},
           "expires_in": {
             "description": "Seconds until the ticket expires.",
@@ -10879,7 +10878,7 @@
             "type": "integer"
           }
         },
-        "required": ["email", "display_name", "expires_in"],
+        "required": ["email", "expires_in"],
         "title": "PairingTicketHolderBody",
         "type": "object"
       },
@@ -25520,7 +25519,7 @@
     },
     "/api/connectors/pairing-tickets": {
       "post": {
-        "description": "The connector app on the PC that opens the link shows the server and this account; once the person connects there, the connector's authorization starts approved (F122). One use, as long as a device authorization lives; a newer one ends it.",
+        "description": "The connector app on the PC that opens the link shows the server and this account; once the person connects there, the connector's authorization starts approved (F122). One use, as long as a device authorization lives and this session counts; a newer one ends it.",
         "operationId": "issue_pairing_ticket_api_connectors_pairing_tickets_post",
         "responses": {
           "201": {

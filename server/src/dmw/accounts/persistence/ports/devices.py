@@ -60,11 +60,12 @@ class DeviceAuthorizationRecords(Protocol):
 
 
 class PairingTicketRecords(Protocol):
-    async def supersede_pending(self, user_id: UserId, *, now: datetime) -> int:
-        """Mark the user's pending tickets superseded; only the next one counts."""
+    async def replace_pending(
+        self, ticket: PairingTicket, ticket_digest: TokenDigest, *, now: datetime
+    ) -> None:
+        """Store the account's new pending ticket and end its older ones; at most one stays
+        pending, also when two are made at once."""
         ...
-
-    async def insert(self, ticket: PairingTicket, ticket_digest: TokenDigest) -> None: ...
 
     async def find_by_digest(self, ticket_digest: TokenDigest) -> PairingTicket | None: ...
 

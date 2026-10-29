@@ -23,7 +23,7 @@ from dmw.kernel.state_machine import StateMachine, Transition
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
+    from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId, SessionId
     from dmw.kernel.ids import ConnectorId, UserId
 
 ED25519_PUBLIC_KEY_BYTES: Final = 32
@@ -275,9 +275,9 @@ class PairingTicket:
     issued_at: datetime
     expires_at: datetime
     finished_at: datetime | None
-    credential_generation: int
-    """The account's credential generation when it was made: a reset ends it, as it ends the
-    sessions that could make it."""
+    session_id: SessionId
+    """The browser session that made it: it counts only while that session does, so a sign-out,
+    a password reset or a disable ends it for good."""
     connector_id: ConnectorId | None
     """Set on use: the connector it paired, so the browser that made it can mark that PC as
     the one it is on (W-06)."""

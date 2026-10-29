@@ -26,6 +26,7 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
+    CurrentSession,
     client_address,
 )
 from dmw.api.routes.connectors.bodies import (
@@ -176,7 +177,8 @@ async def deny_device_authorization(
     description=(
         "The connector app on the PC that opens the link shows the server and this account; "
         "once the person connects there, the connector's authorization starts approved "
-        "(F122). One use, as long as a device authorization lives; a newer one ends it."
+        "(F122). One use, as long as a device authorization lives and this session counts; a "
+        "newer one ends it."
     ),
     status_code=HTTPStatus.CREATED,
     responses={
@@ -187,9 +189,9 @@ async def deny_device_authorization(
     },
 )
 async def issue_pairing_ticket(
-    accounts: Accounts, principal: CurrentPrincipal
+    accounts: Accounts, session: CurrentSession
 ) -> PairingTicketIssuedBody:
-    issued = await accounts.connector_pairing.issue_ticket(principal)
+    issued = await accounts.connector_pairing.issue_ticket(session.authenticated)
     ticket = issued.ticket
     return PairingTicketIssuedBody(
         ticket=issued.secret.value,

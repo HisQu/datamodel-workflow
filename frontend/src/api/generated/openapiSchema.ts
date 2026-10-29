@@ -1028,7 +1028,7 @@ export interface paths {
         put?: never;
         /**
          * Make a pairing ticket for this browser's "Connect this PC" link
-         * @description The connector app on the PC that opens the link shows the server and this account; once the person connects there, the connector's authorization starts approved (F122). One use, as long as a device authorization lives; a newer one ends it.
+         * @description The connector app on the PC that opens the link shows the server and this account; once the person connects there, the connector's authorization starts approved (F122). One use, as long as a device authorization lives and this session counts; a newer one ends it.
          */
         post: operations["issue_pairing_ticket_api_connectors_pairing_tickets_post"];
         delete?: never;
@@ -11236,11 +11236,10 @@ export interface components {
         };
         /**
          * PairingTicketHolderBody
-         * @description The account the ticket pairs with, for the connector app to show before connecting.
+         * @description The account the ticket pairs with, for the connector app to show before connecting:
+         *     its email, which no other account can have, unlike a name.
          */
         PairingTicketHolderBody: {
-            /** Display Name */
-            display_name: string;
             /** Email */
             email: string;
             /**

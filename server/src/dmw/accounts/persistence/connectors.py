@@ -19,7 +19,7 @@ from dmw.accounts.domain.connectors import (
     PairingTicket,
     PairingTicketState,
 )
-from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
+from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId, SessionId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -33,6 +33,7 @@ DEVICE_AUTHORIZATIONS_COLLECTION_NAME: Final = "accounts_device_authorizations"
 PAIRING_TICKETS_COLLECTION_NAME: Final = "accounts_pairing_tickets"
 CONNECTOR_DEVICES_COLLECTION_NAME: Final = "accounts_connector_devices"
 _HOUSEKEEPING_DELAY_SECONDS: Final = 86_400
+_PENDING_TICKET_ATTEMPTS: Final = 5
 
 DEVICE_AUTHORIZATION_INDEXES: Final = (
     IndexDefinition(
@@ -59,8 +60,11 @@ PAIRING_TICKET_INDEXES: Final = (
         unique=True,
     ),
     IndexDefinition(
-        name="user_state",
-        keys=(("user_id", SortDirection.ASCENDING), ("stored_state", SortDirection.ASCENDING)),
+        # At most one stored-pending ticket per account: only the newest counts (F122).
+        name="pending_user_unique",
+        keys=(("user_id", SortDirection.ASCENDING),),
+        unique=True,
+        partial_filter={"stored_state": PairingTicketState.PENDING.value},
     ),
     IndexDefinition(
         # Housekeeping only, a day after expiry; expiry is decided by `observed_state`.
@@ -217,7 +221,7 @@ class _PairingTicketDocument(StoredDocument):
     issued_at: datetime
     expires_at: datetime
     finished_at: datetime | None
-    credential_generation: int
+    session_id: uuid.UUID
     connector_id: uuid.UUID | None
 
 
@@ -230,7 +234,7 @@ def _ticket_from(document: Document) -> PairingTicket:
         issued_at=stored.issued_at,
         expires_at=stored.expires_at,
         finished_at=stored.finished_at,
-        credential_generation=stored.credential_generation,
+        session_id=SessionId(stored.session_id),
         connector_id=ConnectorId(stored.connector_id) if stored.connector_id is not None else None,
     )
 
@@ -241,14 +245,12 @@ class PairingTicketRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def supersede_pending(self, user_id: UserId, *, now: datetime) -> int:
-        """Mark the user's pending tickets superseded; only the next one counts."""
-        return await self._collection.update_many(
-            {"user_id": user_id.value, "stored_state": PairingTicketState.PENDING.value},
-            {"$set": {"stored_state": PairingTicketState.SUPERSEDED.value, "finished_at": now}},
-        )
-
-    async def insert(self, ticket: PairingTicket, ticket_digest: TokenDigest) -> None:
+    async def replace_pending(
+        self, ticket: PairingTicket, ticket_digest: TokenDigest, *, now: datetime
+    ) -> None:
+        """Store the account's new pending ticket and end its older ones. The unique index on
+        pending tickets keeps it at one, also when two are made at once: the later insert
+        ends the earlier one and tries again."""
         document = _PairingTicketDocument(
             id=ticket.id.value,
             ticket_digest=ticket_digest.hexadecimal,
@@ -257,11 +259,17 @@ class PairingTicketRepository:
             issued_at=ticket.issued_at,
             expires_at=ticket.expires_at,
             finished_at=ticket.finished_at,
-            credential_generation=ticket.credential_generation,
+            session_id=ticket.session_id.value,
             connector_id=None,
-        )
-        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
-            raise DmwError(ErrorCode.INTERNAL_ERROR, "A new pairing ticket is not unique.")
+        ).to_document()
+        for _ in range(_PENDING_TICKET_ATTEMPTS):
+            await self._collection.update_many(
+                {"user_id": ticket.user_id.value, "stored_state": PairingTicketState.PENDING.value},
+                {"$set": {"stored_state": PairingTicketState.SUPERSEDED.value, "finished_at": now}},
+            )
+            if await self._collection.insert_one(document) is InsertOutcome.INSERTED:
+                return
+        raise DmwError(ErrorCode.INTERNAL_ERROR, "No pairing ticket could be made; try again.")
 
     async def find_by_digest(self, ticket_digest: TokenDigest) -> PairingTicket | None:
         document = await self._collection.find_one({"ticket_digest": ticket_digest.hexadecimal})
