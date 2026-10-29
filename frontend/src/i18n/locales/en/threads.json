@@ -515,7 +515,7 @@
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
     "memory": {
-      "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and the project's memory policy decides whether someone confirms it.",
+      "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and it is yours at once.",
       "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
       "noWorkflowTitle": "This project can't keep memories yet",
       "threadTitle": "Keep a memory: {{title}}"

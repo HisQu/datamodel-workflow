@@ -3385,7 +3385,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The memory catalogue: project memories and your personal ones, newest change first */
+        /** The memory catalogue: your own memories in the project, newest change first */
         get: operations["list_memories_api_projects__project_id__memories_get"];
         put?: never;
         /** Keep a memory outside a Thread (API clients): it gets its own small Thread */
@@ -3420,7 +3420,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One memory with its passages: a project one for every reader, a personal one for its owner */
+        /** One of your memories with its passages */
         get: operations["read_memory_api_projects__project_id__memories__memory_id__get"];
         put?: never;
         post?: never;
@@ -3443,24 +3443,6 @@ export interface paths {
         put?: never;
         /** Confirm, discard, keep, retire or restore a memory */
         post: operations["change_memory_api_projects__project_id__memories__memory_id___action__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/memory-policy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What becomes of a project memory an agent saves in this project */
-        get: operations["read_memory_policy_api_projects__project_id__memory_policy_get"];
-        /** Set the project's agent memory policy (project administrators) */
-        put: operations["set_memory_policy_api_projects__project_id__memory_policy_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4906,7 +4888,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -5010,14 +4992,6 @@ export interface components {
             /** Version */
             version: string | null;
         };
-        /**
-         * AgentMemoryPolicy
-         * @description What becomes of a memory an agent saves (MEM-2): for project scope the project's
-         *     setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
-         *     awaiting acceptance.
-         * @enum {string}
-         */
-        AgentMemoryPolicy: "keep" | "confirm" | "off";
         /**
          * AgentProfileKind
          * @description Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
@@ -10445,11 +10419,13 @@ export interface components {
             items: components["schemas"]["ItemsOf"];
         };
         JsonValue: unknown;
-        /** KeepMemoryBody */
+        /**
+         * KeepMemoryBody
+         * @description A memory to keep: it is the keeper's alone (J-01 (a)).
+         */
         KeepMemoryBody: {
             /** Note */
             note?: string | null;
-            scope: components["schemas"]["MemoryScope"];
             /** Sources */
             sources: components["schemas"]["MemorySourceRequestBody"][];
             /** Title */
@@ -10457,11 +10433,11 @@ export interface components {
         };
         /**
          * KeepMemoryResponse
-         * @description The participant keeps the passages the step's inputs name as a memory, with a title,
-         *     an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
-         *     awaiting acceptance). Module C creates it through its memories service; the part
-         *     `result` names the memory. A memory active at once ends the Workflow; a proposed one
-         *     waits for the review step after it.
+         * @description The participant keeps the passages the step's inputs name as a memory of their own,
+         *     with a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,
+         *     awaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its
+         *     memories service; the part `result` names the memory. It is active at once, so it ends
+         *     the Workflow.
          */
         KeepMemoryResponse: {
             /**
@@ -10975,7 +10951,6 @@ export interface components {
             replaces: string | null;
             /** Retired At */
             retired_at: string | null;
-            scope: components["schemas"]["MemoryScope"];
             /** Sources */
             sources: components["schemas"]["MemorySourceBody"][];
             /** Stale Since */
@@ -10999,21 +10974,6 @@ export interface components {
             /** User Id */
             user_id: string;
         };
-        /** MemoryPolicyBody */
-        MemoryPolicyBody: {
-            project: components["schemas"]["AgentMemoryPolicy"];
-        };
-        /** MemoryPolicyViewBody */
-        MemoryPolicyViewBody: {
-            /** May Change */
-            may_change: boolean;
-            project: components["schemas"]["AgentMemoryPolicy"];
-        };
-        /**
-         * MemoryScope
-         * @enum {string}
-         */
-        MemoryScope: "project" | "personal";
         /** MemorySourceBody */
         MemorySourceBody: {
             /** End */
@@ -11832,8 +11792,8 @@ export interface components {
         };
         /**
          * PersonalMemoryPolicy
-         * @description What becomes of a memory the person's agent saves in personal scope (memory.md
-         *     MEM-2). Module C reads it for each such save.
+         * @description What becomes of a memory the person's agent saves for them (memory.md MEM-2); every
+         *     memory is its owner's alone (J-01 (a)). Module C reads it for each save.
          * @enum {string}
          */
         PersonalMemoryPolicy: "keep" | "confirm" | "off";
@@ -12557,7 +12517,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles" | "server_key_groups" | "installation_merges_system_changes";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -12568,21 +12528,6 @@ export interface components {
              * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
              */
             installation_merges_system_changes: boolean;
-            /**
-             * Memory Approve Roles
-             * @description The project roles that may confirm or discard proposed project memories (built provisionally).
-             */
-            memory_approve_roles: components["schemas"]["ProjectRole"][];
-            /**
-             * Memory Edit Roles
-             * @description The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).
-             */
-            memory_edit_roles: components["schemas"]["ProjectRole"][];
-            /**
-             * Memory Keep Roles
-             * @description The project roles that may keep project memories (ADR-0031 D5, built provisionally).
-             */
-            memory_keep_roles: components["schemas"]["ProjectRole"][];
             /**
              * Merge Rules
              * @description One rule per kind of change (ADR-0028).
@@ -13860,9 +13805,9 @@ export interface components {
         };
         /**
          * ReviewMemoryResponse
-         * @description A participant who may approve confirms or discards the proposed memory the input
-         *     `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
-         *     `discard`, applied through module C's memories service.
+         * @description The memory's owner confirms or discards the proposed memory the input `input` names
+         *     (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied
+         *     through module C's memories service.
          */
         ReviewMemoryResponse: {
             /** Input */
@@ -35439,7 +35384,6 @@ export interface operations {
         parameters: {
             query?: {
                 state?: components["schemas"]["MemoryState"][] | null;
-                scope?: components["schemas"]["MemoryScope"] | null;
                 /** @description Only the memories kept from this Thread, with their own Threads. */
                 attached_to?: string | null;
                 /** @description Only the memory this Thread keeps: a memory's own Thread. */
@@ -35981,173 +35925,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: Thread, entry, turn or offer. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    read_memory_policy_api_projects__project_id__memory_policy_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryPolicyViewBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: Thread, entry, turn or offer. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    set_memory_policy_api_projects__project_id__memory_policy_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemoryPolicyBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryPolicyViewBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

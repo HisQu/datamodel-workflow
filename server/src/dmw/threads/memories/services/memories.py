@@ -1,11 +1,12 @@
 """Keeping, saving, confirming, retiring and reading memories (memory.md MEM-2 to MEM-5,
 MEM-7).
 
-Every permission is decided here, once, from module A's answers (`MemoryPermissions`,
-asked afresh for each operation; ADR-0031 D5, built provisionally, awaiting acceptance):
-a personal memory is its owner's alone; keeping, editing and approving project memories
-follow the project's rules; what an agent saves follows the project's policy for project
-scope and the host's own setting for personal scope. Routes and tools add no second check.
+A memory is its owner's alone (J-01 (a), 29 Oct: "Yes a"): only they see it, change it,
+confirm it or delete it, and only turns their agent runs read it. Everyone else is told no
+such memory exists. Every permission is decided here, once, from module A's answers
+(`MemoryPermissions`, asked afresh for each operation; ADR-0031 D5, built provisionally,
+awaiting acceptance): keeping needs `read_project`; what an agent saves follows the host's
+own setting. Routes and tools add no second check.
 """
 
 from __future__ import annotations
@@ -25,7 +26,6 @@ from dmw.threads.memories.domain.memory import (
     Memory,
     MemoryAttachment,
     MemoryOrigin,
-    MemoryScope,
     OriginKind,
 )
 from dmw.threads.memories.domain.states import (
@@ -34,13 +34,7 @@ from dmw.threads.memories.domain.states import (
     MemoryEvent,
     MemoryState,
 )
-from dmw.threads.memories.services.memory_rules import (
-    check_text,
-    denied,
-    may_change,
-    may_review,
-    not_found,
-)
+from dmw.threads.memories.services.memory_rules import check_text, denied, not_found
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -55,16 +49,20 @@ if TYPE_CHECKING:
 
 MAXIMUM_READ: Final = 10
 MAXIMUM_SEARCH_RESULTS: Final = 20
-_OWNER_EVENTS: Final = frozenset({MemoryEvent.KEEP, MemoryEvent.RETIRE, MemoryEvent.RESTORE})
-"""Events for the owner, or for a project memory whoever may edit project memories."""
-_REVIEW_EVENTS: Final = frozenset({MemoryEvent.CONFIRM, MemoryEvent.DISCARD})
-"""Events of a proposal: its owner for personal scope; for project scope, whoever may
-approve project memories."""
+_HAND_EVENTS: Final = frozenset(
+    {
+        MemoryEvent.CONFIRM,
+        MemoryEvent.DISCARD,
+        MemoryEvent.KEEP,
+        MemoryEvent.RETIRE,
+        MemoryEvent.RESTORE,
+    }
+)
+"""What the owner does by hand; the rest is the cleanup's or a reading's."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MemoryDraft:
-    scope: MemoryScope
     title: str
     note: str | None
     sources: tuple[SourceDraft, ...]
@@ -107,32 +105,11 @@ class Memories:
         self._characters_per_token = characters_per_token
         self._now = now
 
-    # ------------------------------------------------------------ policy
+    # ------------------------------------------------------------ rights
 
     async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:
         """What `user` may do with memories in the project now, from module A."""
         return await self._permissions.rights(project_id, user)
-
-    async def policy(self, project_id: ProjectId) -> AgentMemoryPolicy:
-        """What becomes of a project memory an agent saves in this project."""
-        stored = await self._storage.policies.find(project_id)
-        return stored or AgentMemoryPolicy(self._settings.project_agent_policy)
-
-    async def set_policy(
-        self, project_id: ProjectId, policy: AgentMemoryPolicy, actor: UserId
-    ) -> AgentMemoryPolicy:
-        """Built provisionally, awaiting acceptance: project administrators decide."""
-        if not (await self.rights(project_id, actor)).administer:
-            raise denied(message="Only a project administrator changes the agent memory policy.")
-        await self._storage.policies.store(project_id, policy, actor, self._now())
-        return policy
-
-    async def _agent_policy(
-        self, project_id: ProjectId, scope: MemoryScope, host: UserId
-    ) -> AgentMemoryPolicy:
-        if scope is MemoryScope.PERSONAL:
-            return AgentMemoryPolicy(await self._permissions.personal_policy(host))
-        return await self.policy(project_id)
 
     # ------------------------------------------------------------ creating
 
@@ -145,23 +122,16 @@ class Memories:
         kept_in: ThreadId | None = None,
         attached_to: MemoryAttachment | None = None,
     ) -> Memory:
-        """A person keeps a memory. A personal one is active at once. A project one waits
-        under the project's `confirm` policy, so a review step follows, unless the keeper
-        may approve project memories: then keeping is the confirmation (ADR-0031 D5, built
-        provisionally). `kept_in`: the "Keep a memory" Thread whose step this answers."""
+        """A person keeps a memory for themselves: active at once, so no review step follows.
+        `kept_in`: the "Keep a memory" Thread whose step this answers."""
         self._require_enabled()
-        rights = await self._require_keep(project_id, draft.scope, actor)
-        waits = (
-            draft.scope is MemoryScope.PROJECT
-            and not rights.approve
-            and await self.policy(project_id) is AgentMemoryPolicy.CONFIRM
-        )
+        await self._require_reader(project_id, actor)
         origin = MemoryOrigin(kind=OriginKind.PERSON, user_id=actor, turn_id=None)
         return await self._create(
             project_id,
             draft,
             origin,
-            MemoryState.PROPOSED if waits else MemoryState.ACTIVE,
+            MemoryState.ACTIVE,
             reason=None,
             replaces=None,
             kept_in=kept_in,
@@ -179,14 +149,15 @@ class Memories:
         replaces: MemoryId | None,
         attached_to: MemoryAttachment | None = None,
     ) -> Memory:
-        """An agent saves a memory in a turn its host's agent runs (`save_memory`);
+        """An agent saves a memory for its host in a turn the host's agent runs
+        (`save_memory`): kept at once or held for the host, as the host's own setting says;
         `attached_to`, the turn's Thread and step."""
         self._require_enabled()
-        await self._require_keep(project_id, draft.scope, host)
-        policy = await self._agent_policy(project_id, draft.scope, host)
+        await self._require_reader(project_id, host)
+        policy = AgentMemoryPolicy(await self._permissions.personal_policy(host))
         if policy is AgentMemoryPolicy.OFF:
             raise denied(
-                message=f"Agents may not save {draft.scope.value} memories here.",
+                message="Your agents may not save memories: your profile's setting says so.",
                 rule="agent_memory_policy_off",
             )
         if await self._storage.memories.count_saved_in_turn(turn_id) >= (
@@ -199,7 +170,7 @@ class Memories:
             )
         check_text(reason, "reason", MAXIMUM_REASON_CHARACTERS, required=True)
         if replaces is not None:
-            await self._check_replaceable(project_id, host, draft.scope, replaces)
+            await self._check_replaceable(project_id, host, replaces)
         state = MemoryState.ACTIVE if policy is AgentMemoryPolicy.KEEP else MemoryState.PROPOSED
         origin = MemoryOrigin(kind=OriginKind.AGENT, user_id=host, turn_id=turn_id)
         return await self._create(
@@ -227,12 +198,11 @@ class Memories:
         self._check_wording(draft.title, draft.note)
         if reason:
             self._screening.reject_secrets(reason, field="reason")
-        await self._check_room(project_id, draft.scope, origin.user_id)
+        await self._check_room(project_id, origin.user_id)
         now = self._now()
         memory = Memory(
             memory_id=MemoryId.generate(),
             project_id=project_id,
-            scope=draft.scope,
             owner_user_id=origin.user_id,
             title=draft.title.strip(),
             note=draft.note.strip() if draft.note and draft.note.strip() else None,
@@ -268,16 +238,9 @@ class Memories:
     # ------------------------------------------------------------ changing
 
     async def change(self, memory_id: MemoryId, event: MemoryEvent, actor: UserId) -> Memory:
-        """Confirm, discard, keep, retire or restore, as `actor`."""
+        """Confirm, discard, keep, retire or restore, as its owner `actor`."""
         memory = await self.visible(memory_id, actor)
-        rights = await self.rights(memory.project_id, actor)
-        if event in _OWNER_EVENTS:
-            if not may_change(memory, actor, rights):
-                raise denied(message="Only the memory's owner or its project's editors may.")
-        elif event in _REVIEW_EVENTS:
-            if not may_review(memory, actor, rights):
-                raise denied(message="You may not confirm or discard this memory.")
-        else:
+        if event not in _HAND_EVENTS:
             raise denied(message=f"No one applies '{event.value}' by hand; the cleanup does.")
         changed = await self._apply(memory, event, actor)
         if changed.state is MemoryState.ACTIVE and event is MemoryEvent.CONFIRM:
@@ -288,11 +251,9 @@ class Memories:
         self, memory_id: MemoryId, *, title: str, note: str | None, actor: UserId
     ) -> Memory:
         """New wording, from the memory's Thread or the Workflow view that uses it, for its
-        owner or the project's editors; MEM-5's states allow it while proposed, active or
-        stale (ADR-0031 D5, built provisionally)."""
+        owner; MEM-5's states allow it while proposed, active or stale (ADR-0031 D5, built
+        provisionally)."""
         memory = await self.visible(memory_id, actor)
-        if not may_change(memory, actor, await self.rights(memory.project_id, actor)):
-            raise denied(message="Only the memory's owner or its project's editors may.")
         self._check_wording(title, note)
         MEMORY_STATE_MACHINE.apply(memory.state, MemoryEvent.EDIT)
         reworded = await self._storage.memories.reword(
@@ -321,10 +282,8 @@ class Memories:
         return named
 
     async def delete(self, memory_id: MemoryId, actor: UserId) -> None:
-        """Remove the record now, from any state. Thread entries are not touched."""
+        """Its owner removes the record now, from any state. Thread entries are not touched."""
         memory = await self.visible(memory_id, actor)
-        if not may_change(memory, actor, await self.rights(memory.project_id, actor)):
-            raise denied(message="Only the memory's owner or its project's editors may.")
         await self._storage.memories.delete(memory.memory_id)
 
     async def _apply(self, memory: Memory, event: MemoryEvent, actor: UserId | None) -> Memory:
@@ -340,35 +299,42 @@ class Memories:
         return await self._apply(fresh, event, actor)
 
     async def _retire_replaced(self, memory: Memory) -> None:
+        """Retire the memory it replaces, if it is still the same owner's: a project memory
+        stored before J-01 (a) may name another author's."""
         if memory.replaces is None:
             return
         replaced = await self._storage.memories.find(memory.replaces)
-        if replaced is not None and replaced.state.is_offered:
+        if (
+            replaced is not None
+            and replaced.owner_user_id == memory.owner_user_id
+            and replaced.state.is_offered
+        ):
             await self._apply(replaced, MemoryEvent.REPLACE, None)
 
     # ------------------------------------------------------------ reading
 
     async def visible(self, memory_id: MemoryId, reader: UserId) -> Memory:
+        """The memory, if `reader` owns it: anyone else learns no such memory exists, so this
+        is the owner check of every change too."""
         memory = await self._storage.memories.find(memory_id)
         if memory is None or not memory.visible_to(reader):
             raise not_found(memory_id)
         return memory
 
-    async def catalogue(  # noqa: PLR0913 - the reader, then keyword-only filters
+    async def catalogue(
         self,
         project_id: ProjectId,
         reader: UserId,
         *,
         states: Sequence[MemoryState],
-        scope: MemoryScope | None,
         attached_to: ThreadId | None = None,
         kept_in: ThreadId | None = None,
     ) -> list[MemoryReading]:
-        """The catalogue: the memories `reader` may see, with their passages; `attached_to`,
-        only those kept from that Thread (its memories and their keep Threads); `kept_in`,
-        the one a memory's own Thread keeps."""
+        """The catalogue: `reader`'s own memories, with their passages; `attached_to`, only
+        those kept from that Thread (its memories and their keep Threads); `kept_in`, the one
+        a memory's own Thread keeps."""
         memories = await self._storage.memories.list_visible(
-            project_id, reader, states=states, scope=scope, attached_to=attached_to, kept_in=kept_in
+            project_id, reader, states=states, attached_to=attached_to, kept_in=kept_in
         )
         return [await self.reading(memory) for memory in memories]
 
@@ -392,7 +358,7 @@ class Memories:
     async def read_for_turn(
         self, project_id: ProjectId, host: UserId, memory_ids: Sequence[MemoryId]
     ) -> list[MemoryReading]:
-        """What `read_memories` returns: offered memories the host may see, with their exact
+        """What `read_memories` returns: the host's offered memories, with their exact
         passages. Reading is use: it counts, and a stale memory is active again."""
         if not 1 <= len(memory_ids) <= MAXIMUM_READ:
             raise DmwError(
@@ -445,44 +411,32 @@ class Memories:
             if text:
                 self._screening.reject_secrets(text, field=field)
 
-    async def _require_keep(
-        self, project_id: ProjectId, scope: MemoryScope, user: UserId
-    ) -> MemoryRights:
-        """Keeping a project memory needs the project's keep rule; a personal one, reading."""
-        rights = await self.rights(project_id, user)
-        if not (rights.keep if scope is MemoryScope.PROJECT else rights.read):
+    async def _require_reader(self, project_id: ProjectId, user: UserId) -> None:
+        """Keeping a memory, or having one's agent save one, needs reading the project."""
+        if not (await self.rights(project_id, user)).read:
             raise denied(
-                message=f"You may not keep {scope.value} memories in this project.",
+                message="You may not keep memories in this project.",
                 rule="memory_keep_not_permitted",
             )
-        return rights
 
     def _require_enabled(self) -> None:
         if not self._settings.enabled:
             raise denied(message="Memories are off on this installation.", rule="memories_disabled")
 
-    async def _check_room(self, project_id: ProjectId, scope: MemoryScope, owner: UserId) -> None:
-        personal = scope is MemoryScope.PERSONAL
-        setting, maximum = (
-            ("maximum_active_personal_memories", self._settings.maximum_active_personal_memories)
-            if personal
-            else (
-                "maximum_active_memories_per_project",
-                self._settings.maximum_active_memories_per_project,
-            )
-        )
-        held = await self._storage.memories.count_active(
-            project_id, scope, owner if personal else None
-        )
-        if held >= maximum:
+    async def _check_room(self, project_id: ProjectId, owner: UserId) -> None:
+        maximum = self._settings.maximum_active_personal_memories
+        if await self._storage.memories.count_active(project_id, owner) >= maximum:
             raise DmwError(
                 ErrorCode.CONTENT_LIMIT_EXCEEDED,
                 "There are as many memories as allowed; retire some in the catalogue first.",
-                details={"setting": f"threads.memories.{setting}", "limit": maximum},
+                details={
+                    "setting": "threads.memories.maximum_active_personal_memories",
+                    "limit": maximum,
+                },
             )
 
     async def _check_replaceable(
-        self, project_id: ProjectId, host: UserId, scope: MemoryScope, replaces: MemoryId
+        self, project_id: ProjectId, host: UserId, replaces: MemoryId
     ) -> None:
         replaced = await self._storage.memories.find(replaces)
         if (
@@ -492,9 +446,3 @@ class Memories:
             or not replaced.state.is_offered
         ):
             raise not_found(replaces)
-        if replaced.scope is not scope:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "A memory replaces one of its own scope.",
-                details={"field": "replaces"},
-            )

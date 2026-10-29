@@ -56,7 +56,7 @@
     dcterms:description "The kinds of DMW process items, their versions, pins, inputs and outputs, and the data types steps pass, aligned with PROV-O, P-Plan, wfdesc, Bioschemas and schema.org."@en ,
         "Die Arten der DMW-Prozesselemente, ihre Versionen, Festlegungen, Ein- und Ausgaben und die Datentypen, die Schritte weitergeben, ausgerichtet an PROV-O, P-Plan, wfdesc, Bioschemas und schema.org."@de ;
     dcterms:created "2026-10-20"^^xsd:date ;
-    dcterms:modified "2026-10-28"^^xsd:date ;
+    dcterms:modified "2026-10-29"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     # VR-8 (decided 28 Oct): Johannes alone is the creator; no contributors.
@@ -414,8 +414,8 @@ dmwp:EditItemWorkflow a owl:Class ;
 dmwp:KeepMemoryWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "memory keeping Workflow"@en , "Workflow zum Festhalten von Erinnerungen"@de ;
-    obo:IAO_0000115 "A Workflow in which a person keeps passages as a memory, reviewed as the project's policy says."@en ,
-        "Ein Workflow, in dem eine Person Textstellen als Erinnerung festhält, geprüft, wie es die Regel des Projekts sagt."@de ;
+    obo:IAO_0000115 "A Workflow in which a person keeps passages as a memory of their own."@en ,
+        "Ein Workflow, in dem eine Person Textstellen als eigene Erinnerung festhält."@de ;
     obo:IAO_0000112 "ex:items/wf-keep-memory/v1 a dmwp:KeepMemoryWorkflow . \"Keep a memory\"."@en ,
         "ex:items/wf-keep-memory/v1 a dmwp:KeepMemoryWorkflow . „Eine Erinnerung festhalten“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -423,8 +423,8 @@ dmwp:KeepMemoryWorkflow a owl:Class ;
 dmwp:ReviewMemoriesWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "memory review Workflow"@en , "Workflow zur Prüfung von Erinnerungen"@de ;
-    obo:IAO_0000115 "A Workflow in which an approver confirms or discards a proposed memory."@en ,
-        "Ein Workflow, in dem eine freigebende Person eine vorgeschlagene Erinnerung bestätigt oder verwirft."@de ;
+    obo:IAO_0000115 "A Workflow in which a person confirms or discards a memory their agent proposed for them."@en ,
+        "Ein Workflow, in dem eine Person eine Erinnerung bestätigt oder verwirft, die ihr Agent für sie vorgeschlagen hat."@de ;
     obo:IAO_0000112 "ex:items/wf-review-memories/v1 a dmwp:ReviewMemoriesWorkflow . \"Review memories\"."@en ,
         "ex:items/wf-review-memories/v1 a dmwp:ReviewMemoriesWorkflow . „Erinnerungen prüfen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -818,8 +818,8 @@ dmwp:Corpus a owl:Class , dmwp:BaseType ;
 dmwp:Memory a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data , oa:Annotation ;
     rdfs:label "memory"@en , "Erinnerung"@de ;
-    obo:IAO_0000115 "A note with one to five exact Thread passages it rests on, kept for agents and people to read later."@en ,
-        "Eine Notiz mit ein bis fünf genauen Thread-Passagen, auf die sie sich stützt, aufbewahrt, damit Agenten und Menschen sie später lesen."@de ;
+    obo:IAO_0000115 "A note with one to five exact Thread passages it rests on, kept for its owner and their agents to read later."@en ,
+        "Eine Notiz mit ein bis fünf genauen Thread-Passagen, auf die sie sich stützt, aufbewahrt, damit ihre Besitzerin oder ihr Besitzer und deren Agenten sie später lesen."@de ;
     obo:IAO_0000112 "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . \"Anna dates letters by saints' days\", resting on a passage of Thread 5."@en ,
         "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . „Anna datiert nach Heiligentagen“, gestützt auf eine Passage aus Thread 5."@de ;
     skos:scopeNote "A memory records the Thread entries it rests on (V7); no export writes memories as RDF yet. Not a skill: a skill says how to do something, a memory records what was found. A note in a prompt quotes no passage and is no memory."@en ,
@@ -1680,16 +1680,16 @@ dmwp:ReleasePartResponse a owl:NamedIndividual , dmwp:ResponseKind ;
 
 dmwp:KeepMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "memory to keep"@en , "festzuhaltende Erinnerung"@de ;
-    obo:IAO_0000115 "The person keeps passages as a memory, with a title, an optional note and a scope."@en ,
-        "Die Person hält Textstellen als Erinnerung fest, mit Titel, optionaler Notiz und Geltungsbereich."@de ;
+    obo:IAO_0000115 "The person keeps passages as a memory of their own, with a title and an optional note."@en ,
+        "Die Person hält Textstellen als eigene Erinnerung fest, mit Titel und optionaler Notiz."@de ;
     obo:IAO_0000112 "ex:items/step-keep-memory/v1 dmwp:responseKind dmwp:KeepMemoryResponse . \"Anna dates letters by saints' days.\""@en ,
         "ex:items/step-keep-memory/v1 dmwp:responseKind dmwp:KeepMemoryResponse . „Anna datiert Briefe nach Heiligentagen.“"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:ReviewMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "memory review"@en , "Prüfung einer Erinnerung"@de ;
-    obo:IAO_0000115 "A person who may approve confirms or discards a proposed memory an input names."@en ,
-        "Eine Person, die freigeben darf, bestätigt oder verwirft eine vorgeschlagene Erinnerung, die eine Eingabe nennt."@de ;
+    obo:IAO_0000115 "The memory's owner confirms or discards a proposed memory an input names."@en ,
+        "Wem die Erinnerung gehört, bestätigt oder verwirft eine vorgeschlagene Erinnerung, die eine Eingabe nennt."@de ;
     obo:IAO_0000112 "ex:items/step-review-memory/v1 dmwp:responseKind dmwp:ReviewMemoryResponse . The memory about saints' days is confirmed."@en ,
         "ex:items/step-review-memory/v1 dmwp:responseKind dmwp:ReviewMemoryResponse . Die Erinnerung zu den Heiligentagen wird bestätigt."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .

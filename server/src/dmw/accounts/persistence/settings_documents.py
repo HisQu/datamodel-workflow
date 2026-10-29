@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Final, Self
 
 from pydantic import Field
@@ -24,6 +25,16 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 INSTALLATION_SETTINGS_CHANGED: Final = "installation_settings_changed"
 
 
+class RetiredProjectRuleName(StrEnum):
+    """Rules records name that no longer exist: memories are no project's to rule, each is
+    its owner's alone (J-01 (a), 29 Oct). The append-only history keeps them; they are read
+    and dropped, never written."""
+
+    MEMORY_KEEP_ROLES = "memory_keep_roles"
+    MEMORY_EDIT_ROLES = "memory_edit_roles"
+    MEMORY_APPROVE_ROLES = "memory_approve_roles"
+
+
 class MergeRuleDocument(StoredDocument):
     contributor: SelfMerge
     project_administrator: SelfMerge
@@ -41,16 +52,11 @@ class ProjectSettingsDocument(StoredDocument):
         default_factory=lambda: [ProjectRole.PROJECT_ADMINISTRATOR]
     )
     """Absent from records made before the rule existed: project administrators (F17)."""
-    memory_keep_roles: list[ProjectRole] = Field(default_factory=lambda: list(ProjectRole))
-    """Absent from records made before the rule existed: every member, as `comment` allowed."""
-    memory_edit_roles: list[ProjectRole] = Field(
-        default_factory=lambda: [ProjectRole.PROJECT_ADMINISTRATOR]
-    )
-    """Absent from older records: project administrators, as before."""
-    memory_approve_roles: list[ProjectRole] = Field(
-        default_factory=lambda: [ProjectRole.CONTRIBUTOR, ProjectRole.PROJECT_ADMINISTRATOR]
-    )
-    """Absent from older records: the roles with `propose_change`, as before."""
+    # Retired (J-01 (a), `RetiredProjectRuleName`): records from ADR-0031 D5 until 29 Oct
+    # hold them; they are read and ignored, never written.
+    memory_keep_roles: list[ProjectRole] | None = Field(default=None, exclude=True)
+    memory_edit_roles: list[ProjectRole] | None = Field(default=None, exclude=True)
+    memory_approve_roles: list[ProjectRole] | None = Field(default=None, exclude=True)
     server_key_groups: list[uuid.UUID] = Field(default_factory=list)
     """Absent from records made before the rule existed: no group (MA-C4)."""
     installation_merges_system_changes: bool = True
@@ -73,9 +79,6 @@ class ProjectSettingsDocument(StoredDocument):
             if settings.pinning_projects is None
             else sorted(project.value for project in settings.pinning_projects),
             release_roles=sorted(settings.release_roles),
-            memory_keep_roles=sorted(settings.memory_keep_roles),
-            memory_edit_roles=sorted(settings.memory_edit_roles),
-            memory_approve_roles=sorted(settings.memory_approve_roles),
             server_key_groups=sorted(group.value for group in settings.server_key_groups),
             installation_merges_system_changes=settings.installation_merges_system_changes,
         )
@@ -95,9 +98,6 @@ class ProjectSettingsDocument(StoredDocument):
             if self.pinning_projects is None
             else frozenset(ProjectId(project) for project in self.pinning_projects),
             release_roles=frozenset(self.release_roles),
-            memory_keep_roles=frozenset(self.memory_keep_roles),
-            memory_edit_roles=frozenset(self.memory_edit_roles),
-            memory_approve_roles=frozenset(self.memory_approve_roles),
             server_key_groups=frozenset(GroupId(group) for group in self.server_key_groups),
             installation_merges_system_changes=self.installation_merges_system_changes,
         )

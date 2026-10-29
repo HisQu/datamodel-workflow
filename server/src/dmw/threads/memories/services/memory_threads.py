@@ -21,7 +21,6 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
-from dmw.threads.memories.domain.memory import MemoryScope
 from dmw.threads.memories.domain.states import MemoryState
 from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.thread_actions.memory_answers import REVIEW_MEMORY_RESPONSE
@@ -40,7 +39,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.runner import Runner
 
 _PERSONAL_TITLE: Final = "A personal memory"
-"""A personal memory's title stays out of a Thread others can list (MEM-4)."""
+"""A memory's title stays out of a Thread others can list (MEM-4)."""
 
 
 @final
@@ -121,7 +120,7 @@ class MemoryThreads:
         owner = memory.owner_user_id
         loaded = await self._starts.start(
             project_id=memory.project_id,
-            title=memory.title if memory.scope is MemoryScope.PROJECT else _PERSONAL_TITLE,
+            title=_PERSONAL_TITLE,
             workflow=workflow,
             bindings=ThreadBindings(
                 content_version=str(version), corpus_version=None, subject=None

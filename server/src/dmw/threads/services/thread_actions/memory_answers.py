@@ -7,7 +7,7 @@ write path for memories; this layer only names the shapes, so it never imports m
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -35,7 +35,6 @@ class PassageAnswer:
 class KeepMemoryAnswer:
     """What a person keeps in the keep step's view: MEM-1's memory, without its origin."""
 
-    scope: Literal["project", "personal"]
     title: str
     note: str | None
     passages: tuple[PassageAnswer, ...]

@@ -11,7 +11,6 @@ vi.mock("../../../api/threads/memoriesApi", () => ({ editMemory: api.editMemory 
 
 const fictional: Memory = {
   memoryId: "01a15d66-5dbb-777c-925f-79bdd2ffe997",
-  scope: "project",
   ownerUserId: "01a15d66-5d7f-7623-9f99-748242d1036c",
   title: "Julian dates",
   note: null,

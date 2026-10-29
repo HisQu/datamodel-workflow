@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads import MemoryRights, MemoryScope, MemoryState, PersonalMemoryPolicyName
+from dmw.threads import MemoryRights, MemoryState, PersonalMemoryPolicyName
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
@@ -41,14 +41,15 @@ class CleanupPermission:
         self.calls = 0
 
     async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:
-        """Every memory right; administering, which the cleanup needs, as `allowed` says."""
+        """Reading; administering, which the cleanup needs, as `allowed` says."""
         assert project_id == self.world.project_id
         assert user == self.world.host
         self.calls += 1
-        return MemoryRights(read=True, keep=True, edit=True, approve=True, administer=self.allowed)
+        return MemoryRights(read=True, administer=self.allowed)
 
-    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:  # noqa: ARG002 - the cleanup reads no personal setting
-        return "keep"
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:  # noqa: ARG002 - one host
+        """The host's agents' saves wait for them, so there is a proposal to expire."""
+        return "confirm"
 
 
 def test_the_four_cleanup_operations_are_catalogue_tools_with_a_period_each() -> None:
@@ -86,10 +87,9 @@ async def test_each_tool_moves_memories_in_the_threads_project_and_reports_a_sen
     permission = CleanupPermission(world)
     tools = MemoryCleanupTools(world.threads.memories.cleanup, permission)
     entry = await _passage(world, await _thread(world))
-    unused = await memories.keep(
-        world.project_id, _draft(entry, scope=MemoryScope.PROJECT), world.host
-    )
-    proposal = await _save(world, entry, MemoryScope.PROJECT)
+    unused = await memories.keep(world.project_id, _draft(entry), world.host)
+    world.memory_permissions.personal_policies[world.host] = "confirm"
+    proposal = await _save(world, entry)
 
     async def run(tool: BuiltinToolRef, period: str, days: int) -> object:
         report = await tools.run(tool, world.project_id, {period: days}, actor=world.host)

@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 
 
 type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
-"""A person's own setting for their agents' personal memories, by its value (memory.md
-MEM-2's agent memory policy)."""
+"""A person's own setting for the memories their agents save for them, by its value
+(memory.md MEM-2's agent memory policy)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -35,15 +35,10 @@ class MemoryRights:
     (memory.md MEM-2; ADR-0031 D5, built provisionally, awaiting acceptance)."""
 
     read: bool
-    """`read_project`: keep and read their own personal memories, read project ones."""
-    keep: bool
-    """`keep_project_memory`: keep a project memory, or have their agent save one."""
-    edit: bool
-    """`edit_project_memory`: edit, retire, restore and delete any project memory."""
-    approve: bool
-    """`approve_project_memory`: confirm or discard a proposed project memory."""
+    """`read_project`: keep their own memories, and have their agent save and read them.
+    Every memory is its owner's alone (J-01 (a)); no project right reaches another's."""
     administer: bool
-    """`manage_members`: set the project's agent memory policy and run the cleanup."""
+    """`manage_members`: run the cleanup."""
 
 
 class MemoryPermissions(Protocol):
@@ -53,7 +48,7 @@ class MemoryPermissions(Protocol):
     async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights: ...
 
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
-        """What becomes of a memory the person's agent saves in personal scope."""
+        """What becomes of a memory the person's agent saves for them."""
         ...
 
 

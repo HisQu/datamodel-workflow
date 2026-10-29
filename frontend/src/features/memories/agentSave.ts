@@ -1,5 +1,4 @@
 import type { ToolCallPayload } from "../../api/threads/liveMessages";
-import type { MemoryScope } from "../../api/threads/memoriesApi";
 
 /** The DMW tool an agent saves a memory with (memory.md MEM-4). */
 export const SAVE_MEMORY_TOOL = "save_memory";
@@ -8,8 +7,8 @@ export const SAVE_MEMORY_TOOL = "save_memory";
 export interface AgentMemorySave {
   /** `active`: kept at once. `proposed`: waits for a person to confirm it. */
   readonly state: "active" | "proposed";
-  readonly scope: MemoryScope;
-  /** Recorded for project memories only; a personal memory's title stays out of the Thread. */
+  /** Recorded only by calls from before memories were personal only (J-01 (a)); a call
+   * now records no title, so a memory's title stays out of the Thread. */
   readonly title: string | null;
   /** The memory, as the call's result names it; its own Thread is read from it. */
   readonly memoryId: string | null;
@@ -29,7 +28,6 @@ export function agentMemorySave(payload: ToolCallPayload): AgentMemorySave | nul
   return {
     memoryId: typeof memoryId === "string" && memoryId !== "" ? memoryId : null,
     state,
-    scope: payload.arguments["scope"] === "personal" ? "personal" : "project",
     title: typeof title === "string" && title !== "" ? title : null,
   };
 }

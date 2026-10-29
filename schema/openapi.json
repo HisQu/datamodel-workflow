@@ -281,9 +281,6 @@
           "read_repository",
           "push_repository",
           "make_release",
-          "keep_project_memory",
-          "edit_project_memory",
-          "approve_project_memory",
           "manage_server_keys",
           "use_server_keys",
           "delete_project",
@@ -498,12 +495,6 @@
         "required": ["name", "title", "version"],
         "title": "AgentInfo",
         "type": "object"
-      },
-      "AgentMemoryPolicy": {
-        "description": "What becomes of a memory an agent saves (MEM-2): for project scope the project's\nsetting, for personal scope the host's own (ADR-0031 D5). Built provisionally,\nawaiting acceptance.",
-        "enum": ["keep", "confirm", "off"],
-        "title": "AgentMemoryPolicy",
-        "type": "string"
       },
       "AgentProfileKind": {
         "description": "Whether the agent runs with a profile of its own (CN-3) or the user's normal one.",
@@ -9388,6 +9379,7 @@
       "JsonValue": {},
       "KeepMemoryBody": {
         "additionalProperties": false,
+        "description": "A memory to keep: it is the keeper's alone (J-01 (a)).",
         "properties": {
           "note": {
             "anyOf": [
@@ -9396,7 +9388,6 @@
             ],
             "title": "Note"
           },
-          "scope": {"$ref": "#/components/schemas/MemoryScope"},
           "sources": {
             "items": {"$ref": "#/components/schemas/MemorySourceRequestBody"},
             "maxItems": 5,
@@ -9406,13 +9397,13 @@
           },
           "title": {"maxLength": 120, "minLength": 1, "title": "Title", "type": "string"}
         },
-        "required": ["scope", "title", "sources"],
+        "required": ["title", "sources"],
         "title": "KeepMemoryBody",
         "type": "object"
       },
       "KeepMemoryResponse": {
         "additionalProperties": false,
-        "description": "The participant keeps the passages the step's inputs name as a memory, with a title,\nan optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance). Module C creates it through its memories service; the part\n`result` names the memory. A memory active at once ends the Workflow; a proposed one\nwaits for the review step after it.",
+        "description": "The participant keeps the passages the step's inputs name as a memory of their own,\nwith a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its\nmemories service; the part `result` names the memory. It is active at once, so it ends\nthe Workflow.",
         "properties": {
           "kind": {"const": "keep_memory", "title": "Kind", "type": "string"},
           "origin": {
@@ -10156,7 +10147,6 @@
             ],
             "title": "Retired At"
           },
-          "scope": {"$ref": "#/components/schemas/MemoryScope"},
           "sources": {
             "items": {"$ref": "#/components/schemas/MemorySourceBody"},
             "title": "Sources",
@@ -10177,7 +10167,6 @@
         "required": [
           "memory_id",
           "project_id",
-          "scope",
           "owner_user_id",
           "title",
           "note",
@@ -10217,30 +10206,6 @@
         "required": ["kind", "user_id", "turn_id"],
         "title": "MemoryOriginBody",
         "type": "object"
-      },
-      "MemoryPolicyBody": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
-        },
-        "required": ["project"],
-        "title": "MemoryPolicyBody",
-        "type": "object"
-      },
-      "MemoryPolicyViewBody": {
-        "additionalProperties": false,
-        "properties": {
-          "may_change": {"title": "May Change", "type": "boolean"},
-          "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
-        },
-        "required": ["project", "may_change"],
-        "title": "MemoryPolicyViewBody",
-        "type": "object"
-      },
-      "MemoryScope": {
-        "enum": ["project", "personal"],
-        "title": "MemoryScope",
-        "type": "string"
       },
       "MemorySourceBody": {
         "additionalProperties": false,
@@ -11474,7 +11439,7 @@
         "type": "object"
       },
       "PersonalMemoryPolicy": {
-        "description": "What becomes of a memory the person's agent saves in personal scope (memory.md\nMEM-2). Module C reads it for each such save.",
+        "description": "What becomes of a memory the person's agent saves for them (memory.md MEM-2); every\nmemory is its owner's alone (J-01 (a)). Module C reads it for each save.",
         "enum": ["keep", "confirm", "off"],
         "title": "PersonalMemoryPolicy",
         "type": "string"
@@ -12749,9 +12714,6 @@
           "publish_to_researchspace",
           "pinning_projects",
           "release_roles",
-          "memory_keep_roles",
-          "memory_edit_roles",
-          "memory_approve_roles",
           "server_key_groups",
           "installation_merges_system_changes"
         ],
@@ -12766,24 +12728,6 @@
             "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).",
             "title": "Installation Merges System Changes",
             "type": "boolean"
-          },
-          "memory_approve_roles": {
-            "description": "The project roles that may confirm or discard proposed project memories (built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Memory Approve Roles",
-            "type": "array"
-          },
-          "memory_edit_roles": {
-            "description": "The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Memory Edit Roles",
-            "type": "array"
-          },
-          "memory_keep_roles": {
-            "description": "The project roles that may keep project memories (ADR-0031 D5, built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Memory Keep Roles",
-            "type": "array"
           },
           "merge_rules": {
             "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
@@ -12829,9 +12773,6 @@
           "publish_to_researchspace",
           "pinning_projects",
           "release_roles",
-          "memory_keep_roles",
-          "memory_edit_roles",
-          "memory_approve_roles",
           "server_key_groups",
           "installation_merges_system_changes"
         ],
@@ -14686,7 +14627,7 @@
       },
       "ReviewMemoryResponse": {
         "additionalProperties": false,
-        "description": "A participant who may approve confirms or discards the proposed memory the input\n`input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or\n`discard`, applied through module C's memories service.",
+        "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
         "properties": {
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "review_memory", "title": "Kind", "type": "string"}
@@ -39806,18 +39747,6 @@
             }
           },
           {
-            "in": "query",
-            "name": "scope",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"$ref": "#/components/schemas/MemoryScope"},
-                {"type": "null"}
-              ],
-              "title": "Scope"
-            }
-          },
-          {
             "description": "Only the memories kept from this Thread, with their own Threads.",
             "in": "query",
             "name": "attached_to",
@@ -39904,7 +39833,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The memory catalogue: project memories and your personal ones, newest change first",
+        "summary": "The memory catalogue: your own memories in the project, newest change first",
         "tags": ["memories"]
       },
       "post": {
@@ -40246,7 +40175,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One memory with its passages: a project one for every reader, a personal one for its owner",
+        "summary": "One of your memories with its passages",
         "tags": ["memories"]
       },
       "patch": {
@@ -40447,169 +40376,6 @@
           }
         },
         "summary": "Confirm, discard, keep, retire or restore a memory",
-        "tags": ["memories"]
-      }
-    },
-    "/api/projects/{project_id}/memory-policy": {
-      "get": {
-        "operationId": "read_memory_policy_api_projects__project_id__memory_policy_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/MemoryPolicyViewBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: Thread, entry, turn or offer."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "What becomes of a project memory an agent saves in this project",
-        "tags": ["memories"]
-      },
-      "put": {
-        "operationId": "set_memory_policy_api_projects__project_id__memory_policy_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/MemoryPolicyBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/MemoryPolicyViewBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: Thread, entry, turn or offer."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Set the project's agent memory policy (project administrators)",
         "tags": ["memories"]
       }
     },

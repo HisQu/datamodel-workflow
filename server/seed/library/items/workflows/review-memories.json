@@ -13,7 +13,7 @@
     }
   ],
   "derived_from": null,
-  "description": "A member who may approve memories confirms or discards a proposed memory (ADR-0031 D5).",
+  "description": "A person confirms or discards a memory their agent proposed for them (ADR-0031 D5).",
   "exports": {
     "decision": {"from_step": "review", "part": "choice"}
   },
@@ -27,14 +27,14 @@
       "key": "review",
       "role": "main",
       "start": "on_request",
-      "step": "01a17d13-e087-7305-8655-0764b6c33b76@7cedc57222a56ffe38dd4c3a6fe1b8657670e66d"
+      "step": "01a17d13-e087-7305-8655-0764b6c33b76@3a758480385a4fc1e4859bcc36ef4b981a50cf23"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "memories",
   "translations": {
     "de": {
-      "description": "Ein Mitglied, das Erinnerungen freigeben darf, bestätigt oder verwirft eine vorgeschlagene Erinnerung (ADR-0031 D5).",
+      "description": "Eine Person bestätigt oder verwirft eine Erinnerung, die ihr Agent für sie vorgeschlagen hat (ADR-0031 D5).",
       "name": "Erinnerungen prüfen"
     }
   }

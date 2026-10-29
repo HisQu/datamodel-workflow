@@ -1,5 +1,5 @@
 {
-  "description": "A person keeps exact Thread passages as a memory, with a title, an optional note and a scope.",
+  "description": "A person keeps exact Thread passages as a memory of their own, with a title and an optional note.",
   "format": "dmw-step/2",
   "inputs": {
     "origin": {
@@ -11,7 +11,7 @@
       "required": true
     }
   },
-  "instructions": "Check the passages, give the memory a short title, and add a note only if the passages need one. Choose **project** to share it with every member's agents, or **only me**. A project memory may wait for a member who approves memories, as the project's settings say; a memory kept at once ends this Thread.",
+  "instructions": "Check the passages, give the memory a short title, and add a note only if the passages need one. Only you and your agents read it. It is kept at once and ends this Thread.",
   "item_id": "01a17d13-e087-7305-8655-07636867070f",
   "kind": "human",
   "name": "Keep passages as a memory",

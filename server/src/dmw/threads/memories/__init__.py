@@ -2,10 +2,10 @@
 
 Thread history stays the main memory. A memory makes a few passages reachable without a
 search: a title, an optional note, and the exact spans of Thread entries it rests on.
-People keep memories; agents save them in a turn with `save_memory`, and the project's
-policy (personal scope: the host's own setting) decides whether those are kept at once or
-wait for a person. Module A answers who may do what through `MemoryPermissions`. Built
-provisionally, awaiting acceptance.
+Every memory is its owner's alone (J-01 (a)). People keep memories; agents save them for
+their host in a turn with `save_memory`, and the host's own setting decides whether those
+are kept at once or wait for the host. Module A answers who may do what through
+`MemoryPermissions`. Built provisionally, awaiting acceptance.
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from dmw.threads.memories.domain.memory import (
     AgentMemoryPolicy,
     Memory,
     MemoryAttachment,
-    MemoryScope,
     MemorySource,
     OriginKind,
 )
 from dmw.threads.memories.domain.states import MemoryEvent, MemoryState
+from dmw.threads.memories.persistence.retired_scope import RetiredMemoryScope
 from dmw.threads.memories.persistence.storage import MemoryStorage
 from dmw.threads.memories.services.cleanup import CleanupReport, MemoryCleanup
 from dmw.threads.memories.services.memories import (
@@ -32,6 +32,7 @@ from dmw.threads.memories.services.memories import (
 )
 from dmw.threads.memories.services.memory_rules import may_change, may_confirm
 from dmw.threads.memories.services.sources import MemorySources, ResolvedSource, SourceDraft
+from dmw.threads.memories.upgrades.personal_only import PersonalOnlyReport, PersonalOnlyUpgrade
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -51,6 +52,8 @@ class ThreadMemories:
     storage: MemoryStorage
     memories: Memories
     cleanup: MemoryCleanup
+    personal_only: PersonalOnlyUpgrade
+    """Run once at every start: stored project memories go back to their authors."""
 
 
 def build_thread_memories(  # noqa: PLR0913 - the parts, by keyword
@@ -77,6 +80,7 @@ def build_thread_memories(  # noqa: PLR0913 - the parts, by keyword
             now=now,
         ),
         cleanup=MemoryCleanup(storage, settings, now=now),
+        personal_only=PersonalOnlyUpgrade(RetiredMemoryScope(connection), permissions),
     )
 
 
@@ -91,11 +95,12 @@ __all__ = [
     "MemoryDraft",
     "MemoryEvent",
     "MemoryReading",
-    "MemoryScope",
     "MemorySource",
     "MemoryState",
     "MemoryStorage",
     "OriginKind",
+    "PersonalOnlyReport",
+    "PersonalOnlyUpgrade",
     "ResolvedSource",
     "SourceDraft",
     "ThreadMemories",

@@ -1,4 +1,4 @@
-"""The two collections of memories, and creating their indexes once."""
+"""The memories collection, and creating its indexes once."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import asyncio
 from typing import TYPE_CHECKING, final
 
 from dmw.threads.memories.persistence.memories import MemoryRepository
-from dmw.threads.memories.persistence.policies import MemoryPolicyRepository
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -14,11 +13,10 @@ if TYPE_CHECKING:
 
 @final
 class MemoryStorage:
-    __slots__ = ("_ready", "_ready_lock", "memories", "policies")
+    __slots__ = ("_ready", "_ready_lock", "memories")
 
     def __init__(self, connection: DatabaseConnection) -> None:
         self.memories = MemoryRepository(connection)
-        self.policies = MemoryPolicyRepository(connection)
         self._ready = False
         self._ready_lock = asyncio.Lock()
 

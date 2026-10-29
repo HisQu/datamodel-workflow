@@ -52,7 +52,8 @@ _UNFINISHED_STATES: Final = tuple(state for state in TurnState if not state.is_f
 class ThreadsModule:
     """Everything other code may ask of Threads. Call `recover` once at startup, after
     `ensure_storage_ready`, `maintenance.sweep` every few seconds, and `shut_down` once
-    the sweeps have stopped, before the database closes."""
+    the sweeps have stopped, before the database closes. `recover` also upgrades stored
+    memories (`memories.personal_only`)."""
 
     settings: ThreadsSettings
     storage: ThreadsStorage
@@ -111,6 +112,7 @@ class ThreadsModule:
         decide for every open Thread: a step due before a stop is requested once (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
+        await self.memories.personal_only.run()
         for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
             stored = await storage.entries.find_by_key(
                 turn.thread_id, turn_finished_key(turn.turn_id)

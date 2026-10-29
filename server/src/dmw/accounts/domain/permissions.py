@@ -62,17 +62,6 @@ class Action(StrEnum):
     """Release the project's accepted results as its dataset's next version (F17, built
     provisionally, awaiting acceptance). The project's rule `release_roles` names the roles
     that may; by default only project administrators."""
-    KEEP_PROJECT_MEMORY = "keep_project_memory"
-    """Keep a memory in the project's shared scope (memory.md MEM-2; ADR-0031 D5, built
-    provisionally, awaiting acceptance). The project's rule `memory_keep_roles` names the
-    roles that may; by default every member, as `comment` allowed before."""
-    EDIT_PROJECT_MEMORY = "edit_project_memory"
-    """Edit, retire, restore and delete any project memory, not only one's own (rule
-    `memory_edit_roles`; by default project administrators, built provisionally)."""
-    APPROVE_PROJECT_MEMORY = "approve_project_memory"
-    """Confirm or discard a proposed project memory (rule `memory_approve_roles`; by default
-    the roles that may propose changes, as `propose_change` allowed before; built
-    provisionally)."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
     """Add, budget and revoke server keys, and see their use (ADR-0023, built
     provisionally). Account administrators only."""
@@ -182,9 +171,6 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.READ_REPOSITORY: ResourceKind.PROJECT,
         Action.PUSH_REPOSITORY: ResourceKind.PROJECT,
         Action.MAKE_RELEASE: ResourceKind.PROJECT,
-        Action.KEEP_PROJECT_MEMORY: ResourceKind.PROJECT,
-        Action.EDIT_PROJECT_MEMORY: ResourceKind.PROJECT,
-        Action.APPROVE_PROJECT_MEMORY: ResourceKind.PROJECT,
         Action.USE_SERVER_KEYS: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
@@ -213,15 +199,8 @@ PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingPr
 """Project actions by project role. Reviewing is not a role: it needs a curation scope.
 The ruled actions are not in the table: the project's rules name their roles."""
 
-RULED_ACTIONS: Final = frozenset(
-    {
-        Action.MAKE_RELEASE,
-        Action.KEEP_PROJECT_MEMORY,
-        Action.EDIT_PROJECT_MEMORY,
-        Action.APPROVE_PROJECT_MEMORY,
-    }
-)
-"""Project actions whose roles one of the project's rules names (F17; ADR-0031 D5)."""
+RULED_ACTIONS: Final = frozenset({Action.MAKE_RELEASE})
+"""Project actions whose roles one of the project's rules names (F17)."""
 
 GROUP_RULED_ACTIONS: Final = frozenset({Action.USE_SERVER_KEYS})
 """Project actions one of the project's rules gives to named groups: a member of the project

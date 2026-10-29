@@ -1,11 +1,11 @@
 """HTTP routes of memories: the catalogue, keeping a passage, confirming, retiring,
-restoring and deleting, the project's agent memory policy, and **Run cleanup now**
-(memory.md MEM-2, MEM-6, MEM-7).
+restoring and deleting, and **Run cleanup now** (memory.md MEM-2, MEM-6, MEM-7).
 
-Reading needs `read_project`, asked here. Every change is decided by the memories service
-from module A's memory actions and the project's rules (ADR-0031 D5, built provisionally,
-awaiting acceptance), so these routes add no second check. No `from __future__ import
-annotations`: FastAPI reads route annotations at runtime.
+Every memory is its owner's alone (J-01 (a)): the catalogue lists the caller's own, and
+another person's memory is not found. Reading needs `read_project`, asked here. Every
+change is decided by the memories service (ADR-0031 D5, built provisionally, awaiting
+acceptance), so these routes add no second check. No `from __future__ import annotations`:
+FastAPI reads route annotations at runtime.
 """
 
 from http import HTTPStatus
@@ -21,27 +21,13 @@ from dmw.api.routes.threads.memory_bodies import (
     KeepMemoryBody,
     MemoryAction,
     MemoryBody,
-    MemoryPolicyBody,
-    MemoryPolicyViewBody,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import MemoryId, ProjectId, ThreadId
-from dmw.threads import (
-    Memory,
-    MemoryReading,
-    MemoryRights,
-    MemoryScope,
-    MemoryState,
-    may_change,
-    may_confirm,
-)
+from dmw.threads import Memory, MemoryReading, MemoryState, may_change, may_confirm
 
 DEFAULT_STATES: Final = (MemoryState.PROPOSED, MemoryState.ACTIVE, MemoryState.STALE)
 memories_router = APIRouter(tags=["memories"])
-
-
-async def _rights(caller: Caller, project: ProjectId) -> MemoryRights:
-    return await caller.threads.memories.memories.rights(project, caller.principal.user_id)
 
 
 async def _memory(caller: Caller, project: ProjectId, memory_id: str) -> Memory:
@@ -59,25 +45,24 @@ async def _memory(caller: Caller, project: ProjectId, memory_id: str) -> Memory:
     return memory
 
 
-def _body(reading: MemoryReading, caller: Caller, rights: MemoryRights) -> MemoryBody:
+def _body(reading: MemoryReading, caller: Caller) -> MemoryBody:
     user = caller.principal.user_id
     return MemoryBody.of(
         reading,
-        may_change=may_change(reading.memory, user, rights),
-        may_confirm=may_confirm(reading.memory, user, rights),
+        may_change=may_change(reading.memory, user),
+        may_confirm=may_confirm(reading.memory, user),
     )
 
 
 @memories_router.get(
     "/projects/{project_id}/memories",
-    summary="The memory catalogue: project memories and your personal ones, newest change first",
+    summary="The memory catalogue: your own memories in the project, newest change first",
     responses=THREAD_RESPONSES,
 )
-async def list_memories(  # noqa: PLR0913, PLR0917 - the route and its query filters
+async def list_memories(
     project_id: str,
     caller: Caller,
     state: Annotated[list[MemoryState] | None, Query()] = None,
-    scope: MemoryScope | None = None,
     attached_to: Annotated[
         str | None,
         Query(description="Only the memories kept from this Thread, with their own Threads."),
@@ -89,16 +74,14 @@ async def list_memories(  # noqa: PLR0913, PLR0917 - the route and its query fil
 ) -> list[MemoryBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    rights = await _rights(caller, project)
     readings = await caller.threads.memories.memories.catalogue(
         project,
         caller.principal.user_id,
         states=state or DEFAULT_STATES,
-        scope=scope,
         attached_to=ThreadId.parse(attached_to) if attached_to is not None else None,
         kept_in=ThreadId.parse(kept_in) if kept_in is not None else None,
     )
-    return [_body(reading, caller, rights) for reading in readings]
+    return [_body(reading, caller) for reading in readings]
 
 
 @memories_router.post(
@@ -112,20 +95,19 @@ async def keep_memory(project_id: str, body: KeepMemoryBody, caller: Caller) -> 
     memories = caller.threads.memories.memories
     kept = await memories.keep(project, body.draft(), caller.principal.user_id)
     memory = await caller.threads.memory_threads.ensure_keep_thread(kept)
-    return _body(await memories.reading(memory), caller, await _rights(caller, project))
+    return _body(await memories.reading(memory), caller)
 
 
 @memories_router.get(
     "/projects/{project_id}/memories/{memory_id}",
-    summary="One memory with its passages: a project one for every reader, a personal one "
-    "for its owner",
+    summary="One of your memories with its passages",
     responses=THREAD_RESPONSES,
 )
 async def read_memory(project_id: str, memory_id: str, caller: Caller) -> MemoryBody:
     project = ProjectId.parse(project_id)
     memory = await _memory(caller, project, memory_id)
     memories = caller.threads.memories.memories
-    return _body(await memories.reading(memory), caller, await _rights(caller, project))
+    return _body(await memories.reading(memory), caller)
 
 
 @memories_router.patch(
@@ -142,7 +124,7 @@ async def edit_memory(
     edited = await memories.edit(
         memory.memory_id, title=body.title, note=body.note, actor=caller.principal.user_id
     )
-    return _body(await memories.reading(edited), caller, await _rights(caller, project))
+    return _body(await memories.reading(edited), caller)
 
 
 @memories_router.post(
@@ -163,7 +145,7 @@ async def change_memory(
         if action in {MemoryAction.CONFIRM, MemoryAction.DISCARD}
         else await memories.change(memory.memory_id, action.event, actor)
     )
-    return _body(await memories.reading(changed), caller, await _rights(caller, project))
+    return _body(await memories.reading(changed), caller)
 
 
 @memories_router.delete(
@@ -176,36 +158,6 @@ async def delete_memory(project_id: str, memory_id: str, caller: Caller) -> None
     project = ProjectId.parse(project_id)
     memory = await _memory(caller, project, memory_id)
     await caller.threads.memories.memories.delete(memory.memory_id, caller.principal.user_id)
-
-
-@memories_router.get(
-    "/projects/{project_id}/memory-policy",
-    summary="What becomes of a project memory an agent saves in this project",
-    responses=THREAD_RESPONSES,
-)
-async def read_memory_policy(project_id: str, caller: Caller) -> MemoryPolicyViewBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
-    memories = caller.threads.memories.memories
-    rights = await memories.rights(project, caller.principal.user_id)
-    return MemoryPolicyViewBody(
-        project=await memories.policy(project), may_change=rights.administer
-    )
-
-
-@memories_router.put(
-    "/projects/{project_id}/memory-policy",
-    summary="Set the project's agent memory policy (project administrators)",
-    responses=THREAD_WRITE_RESPONSES,
-)
-async def set_memory_policy(
-    project_id: str, body: MemoryPolicyBody, caller: Caller
-) -> MemoryPolicyViewBody:
-    project = ProjectId.parse(project_id)
-    policy = await caller.threads.memories.memories.set_policy(
-        project, body.project, caller.principal.user_id
-    )
-    return MemoryPolicyViewBody(project=policy, may_change=True)
 
 
 @memories_router.post(

@@ -57,10 +57,9 @@ TOOL_OUTPUT_UPLOAD_SCOPE: Final = "tool_output_upload"
 
 @final
 class AccountsMemoryPermissions:
-    """Module A's memory actions and rules for one person, asked afresh for each memory
-    operation and cleanup tool (ADR-0031 D5): one `permitted_actions` call reads the
-    project's memory rules. A disabled or unknown user may do nothing, and their agents
-    may not save personal memories."""
+    """Module A's answers for one person's memories, asked afresh for each memory operation
+    and cleanup tool (ADR-0031 D5). A disabled or unknown user may do nothing, and their
+    agents may not save memories."""
 
     __slots__ = ("_accounts",)
 
@@ -75,11 +74,7 @@ class AccountsMemoryPermissions:
             else frozenset()
         )
         return MemoryRights(
-            read=Action.READ_PROJECT in actions,
-            keep=Action.KEEP_PROJECT_MEMORY in actions,
-            edit=Action.EDIT_PROJECT_MEMORY in actions,
-            approve=Action.APPROVE_PROJECT_MEMORY in actions,
-            administer=Action.MANAGE_MEMBERS in actions,
+            read=Action.READ_PROJECT in actions, administer=Action.MANAGE_MEMBERS in actions
         )
 
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:

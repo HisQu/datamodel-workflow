@@ -122,11 +122,11 @@ class ReleasePartResponse(DefinitionModel):
 
 
 class KeepMemoryResponse(DefinitionModel):
-    """The participant keeps the passages the step's inputs name as a memory, with a title,
-    an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
-    awaiting acceptance). Module C creates it through its memories service; the part
-    `result` names the memory. A memory active at once ends the Workflow; a proposed one
-    waits for the review step after it."""
+    """The participant keeps the passages the step's inputs name as a memory of their own,
+    with a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,
+    awaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its
+    memories service; the part `result` names the memory. It is active at once, so it ends
+    the Workflow."""
 
     kind: Literal["keep_memory"]
     origin: KeyName | None = Field(default=None, exclude_if=is_unset)
@@ -135,9 +135,9 @@ class KeepMemoryResponse(DefinitionModel):
 
 
 class ReviewMemoryResponse(DefinitionModel):
-    """A participant who may approve confirms or discards the proposed memory the input
-    `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
-    `discard`, applied through module C's memories service."""
+    """The memory's owner confirms or discards the proposed memory the input `input` names
+    (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied
+    through module C's memories service."""
 
     kind: Literal["review_memory"]
     input: KeyName

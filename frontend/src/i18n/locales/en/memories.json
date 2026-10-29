@@ -7,7 +7,6 @@
     "restore": "Restore",
     "retire": "Retire"
   },
-  "allScopes": "All scopes",
   "empty": "No memories here.",
   "inThread": {
     "keptHere": "The memory this Thread keeps",
@@ -19,9 +18,6 @@
     "fromEntry": "Entry #{{number}}",
     "note": "Note (optional)",
     "noteHelp": "In your own words, if the passage alone does not say why it matters.",
-    "scope": "Who may use it",
-    "scopePersonal": "Only me and my agents",
-    "scopeProject": "Everyone in the project, and their agents",
     "skipped_one": "{{count}} selected part cannot be quoted and is left out: it is not text of a message, answer or comment.",
     "skipped_other": "{{count}} selected parts cannot be quoted and are left out: they are not text of a message, answer or comment.",
     "title": "Title"
@@ -36,8 +32,6 @@
   "neverUsed": "never used",
   "openThread": "Open its Thread",
   "origin": {"agent": "saved by an agent", "person": "kept by a person"},
-  "policy": {"project": "Agents' project memories:"},
-  "policyValue": {"confirm": "wait for confirmation", "keep": "keep at once", "off": "not allowed"},
   "reason": "Why: {{reason}}",
   "saved": {
     "kept": "The agent kept a memory: {{title}}.",
@@ -46,14 +40,12 @@
     "proposedPersonal": "The agent proposed a personal memory. It waits for you to confirm it.",
     "review": "Review it in its Thread"
   },
-  "scope": {"personal": "personal", "project": "project"},
-  "scopeFilter": "Scope",
   "state": {"active": "Active", "proposed": "Waiting", "retired": "Retired", "stale": "Unused"},
   "stateFilter": "Memory state",
   "step": {
     "noMemory": "This review step names no memory.",
     "noPassages": "This keep step names no passages to keep.",
-    "waitsForApprover": "It waits for someone who may approve project memories."
+    "waitsForOwner": "Only the person this memory belongs to can confirm or discard it."
   },
   "title": "Memories",
   "uses_one": "{{count}} use",

@@ -32,6 +32,7 @@ from dmw.accounts.persistence.settings_documents import (
     InstallationSettingsDocument,
     InstallationSettingsEvent,
     ProjectSettingsDocument,
+    RetiredProjectRuleName,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -65,7 +66,7 @@ class _PermissionEventDocument(StoredDocument):
     reconstructed: bool
     # Rule records (ST-1); absent from events recorded before rules existed.
     settings: ProjectSettingsDocument | None = None
-    changed: list[ProjectRuleName] | None = None
+    changed: list[ProjectRuleName | RetiredProjectRuleName] | None = None
     reason: str | None = None
     # Group events (F18); absent from every other event.
     group_id: uuid.UUID | None = None
@@ -87,7 +88,9 @@ def _event_from(document: Document) -> PermissionEvent:
     if stored.settings is not None:
         settings = ProjectSettingsChange(
             settings=stored.settings.domain(),
-            changed=frozenset(stored.changed or ()),
+            changed=frozenset(
+                name for name in stored.changed or () if isinstance(name, ProjectRuleName)
+            ),
             reason=stored.reason or "",
         )
     group = None

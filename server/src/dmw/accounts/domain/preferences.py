@@ -30,15 +30,15 @@ class WorkflowGraphDensity(StrEnum):
 
 
 class PersonalMemoryPolicy(StrEnum):
-    """What becomes of a memory the person's agent saves in personal scope (memory.md
-    MEM-2). Module C reads it for each such save."""
+    """What becomes of a memory the person's agent saves for them (memory.md MEM-2); every
+    memory is its owner's alone (J-01 (a)). Module C reads it for each save."""
 
     KEEP = "keep"
     """Active at once, as in-turn personal memory is kept by every leading assistant."""
     CONFIRM = "confirm"
     """Proposed, until the person confirms or discards it in its memory Thread."""
     OFF = "off"
-    """Their agents may not save personal memories."""
+    """Their agents may not save memories."""
 
 
 class WorkflowGraphLayout(StrEnum):

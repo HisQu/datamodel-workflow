@@ -108,6 +108,7 @@ Owner: DMW server.
       - **`domain/`** Memories, domain layer: records, sources and states, with no storage.
       - **`persistence/`** Memories, persistence layer: the stored memories and project policies.
       - **`services/`** Memories, service layer: saving, reading and cleaning up memories.
+      - **`upgrades/`** Upgrades of stored memories to what a release of DMW reads: each one runs at every start and is deleted once every installation logs "nothing to upgrade".
     - **`module/`** Module C's services, wired together (`composition.py`) into what other code may ask of it (`facade.py`).
     - **`persistence/`** Threads' persistence layer: the stored threads, entries and turns.
     - **`preparation/`** Turn preparation: the catalogue, preamble and context an agent turn is built from.

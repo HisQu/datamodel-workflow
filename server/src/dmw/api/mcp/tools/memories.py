@@ -1,15 +1,17 @@
 """`search_memories`, `read_memories` and `save_memory` (memory.md MEM-4): agents find and
-read the project's memories, and save one in the turn with the passages it rests on.
+read their host's memories, and save one for the host in the turn with the passages it
+rests on.
 
-A turn sees project memories and its host's personal ones. What a save becomes, active or
-proposed, is the project's agent memory policy. Built provisionally, awaiting acceptance.
+Every memory is its owner's alone (J-01 (a)): a turn sees only its host's. What a save
+becomes, active or proposed, is the host's own setting. Built provisionally, awaiting
+acceptance.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, ClassVar, override
 
-from pydantic import Field, JsonValue
+from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import (
@@ -17,16 +19,14 @@ from dmw.api.mcp.tool_framework import (
     McpToolSchema,
     ToolResult,
     TypedTool,
-    fill_call_line,
 )
 from dmw.kernel.ids import MemoryId
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads import MemoryAttachment, MemoryDraft, MemoryScope, SourceDraft
+from dmw.threads import MemoryAttachment, MemoryDraft, SourceDraft
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.kernel.ids import ProjectId
-    from dmw.threads import ToolCallLine
 
 SNIPPET_CHARACTERS = 200
 MAXIMUM_SEARCH_RESULTS = 20
@@ -47,7 +47,6 @@ class MemoryHit(McpToolSchema):
     title: str
     note: str | None
     """The note's first 200 characters."""
-    scope: MemoryScope
     last_used_at: str | None
 
 
@@ -58,9 +57,9 @@ class SearchMemoriesOutput(McpToolSchema):
 class SearchMemories(TypedTool[SearchMemoriesInput]):
     name: ClassVar[str] = "search_memories"
     description: ClassVar[str] = (
-        "Search the titles and notes of this project's memories: notes and exact Thread "
-        "passages people and agents kept. Cheaper than search_threads; read a hit with "
-        "read_memories."
+        "Search the titles and notes of your host's memories in this project: notes and exact "
+        "Thread passages they or their agents kept. Cheaper than search_threads; read a hit "
+        "with read_memories."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -88,7 +87,6 @@ class SearchMemories(TypedTool[SearchMemoriesInput]):
                 memory_id=str(memory.memory_id),
                 title=memory.title,
                 note=memory.note[:SNIPPET_CHARACTERS] if memory.note else None,
-                scope=memory.scope,
                 last_used_at=memory.last_used_at.isoformat() if memory.last_used_at else None,
             )
             for memory in found
@@ -117,7 +115,6 @@ class MemoryCard(McpToolSchema):
     memory_id: str
     title: str
     note: str | None
-    scope: MemoryScope
     sources: list[SourceCard]
 
 
@@ -128,8 +125,8 @@ class ReadMemoriesOutput(McpToolSchema):
 class ReadMemories(TypedTool[ReadMemoriesInput]):
     name: ClassVar[str] = "read_memories"
     description: ClassVar[str] = (
-        "Read memories of this project by ID: each one's note and the exact Thread passages "
-        "it rests on."
+        "Read your host's memories in this project by ID: each one's note and the exact "
+        "Thread passages it rests on."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -158,7 +155,6 @@ class ReadMemories(TypedTool[ReadMemoriesInput]):
                 memory_id=str(reading.memory.memory_id),
                 title=reading.memory.title,
                 note=reading.memory.note,
-                scope=reading.memory.scope,
                 sources=[
                     SourceCard(
                         entry=str(source.entry), thread_title=source.thread_title, text=source.text
@@ -189,8 +185,7 @@ class SaveMemoryInput(McpToolSchema):
     note: Annotated[str | None, Field(max_length=1000)] = None
     """What to remember, in your words; leave it out when the passage says it all."""
     reason: Annotated[str, Field(min_length=1, max_length=300)]
-    """Why the project needs this again."""
-    scope: MemoryScope = MemoryScope.PROJECT
+    """Why your host needs this again."""
     sources: Annotated[list[SourceInput], Field(min_length=1, max_length=5)]
     replaces: str | None = None
     """A memory this one corrects; it is retired when this one is active."""
@@ -205,33 +200,16 @@ class SaveMemoryOutput(McpToolSchema):
 class SaveMemory(TypedTool[SaveMemoryInput]):
     name: ClassVar[str] = "save_memory"
     description: ClassVar[str] = (
-        "Save a memory for later turns: a title, an optional note, and the exact Thread "
-        "passages it rests on, quoted from their entries. Save only what the project needs "
-        "again, never secrets. Depending on the project it is kept at once or waits for a "
-        "person."
+        "Save a memory for your host's later turns: a title, an optional note, and the exact "
+        "Thread passages it rests on, quoted from their entries. Only your host and their "
+        "agents read it. Save only what they need again, never secrets. Depending on their "
+        "setting it is kept at once or waits for them."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
-    """The memories service decides by scope: the project's keep rule, or reading."""
     call_line: ClassVar[CallLine | None] = CallLine(
         en="Saved a memory → {state:status}",
         de="Erinnerung gespeichert → {state:status}",
     )
-
-    @override
-    def summarize(
-        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
-    ) -> ToolCallLine | None:
-        # Personal titles never appear in the shared Thread, even if supplied here.
-        if arguments.get("scope") == "project" and arguments.get("title"):
-            return fill_call_line(
-                CallLine(
-                    en='Saved memory "{title}" → {state:status}',
-                    de="Erinnerung „{title}“ gespeichert → {state:status}",
-                ),
-                arguments,
-                result_summary,
-            )
-        return super().summarize(arguments, result_summary)
 
     @property
     @override
@@ -250,7 +228,6 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
             turn_id=context.active.turn.turn_id,
             host=context.principal.user_id,
             draft=MemoryDraft(
-                scope=arguments.scope,
                 title=arguments.title,
                 note=arguments.note,
                 sources=tuple(
@@ -274,9 +251,7 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
         return ToolResult(
             output=SaveMemoryOutput(memory_id=str(memory.memory_id), state=memory.state.value),
             recorded_arguments={
-                # A personal memory's title stays out of the Thread others read.
-                "title": arguments.title if arguments.scope is MemoryScope.PROJECT else None,
-                "scope": arguments.scope.value,
+                # The memory is its host's: its title stays out of the Thread others read.
                 "sources": [source.entry for source in arguments.sources],
                 "replaces": arguments.replaces,
             },

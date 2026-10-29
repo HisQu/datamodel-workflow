@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.threads import MemoryScope, build_threads_module
+from dmw.threads import build_threads_module
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import CLEANUP_TOOLS
@@ -50,10 +50,8 @@ async def test_cleanup_turn_checks_the_acting_user_before_changing_memories(
     memories = world.threads.memories.memories
     cleanup = world.threads.memories.cleanup
     entry = await _passage(world, await _thread(world))
-    kept = await memories.keep(
-        world.project_id, _draft(entry, scope=MemoryScope.PROJECT), world.host
-    )
-    proposal = await _save(world, entry, MemoryScope.PROJECT)
+    kept = await memories.keep(world.project_id, _draft(entry), world.host)
+    proposal = await _save(world, entry)
     world.clock.advance(timedelta(days=91))
     if tool.reference.name in {"retire_stale_memories", "purge_memories"}:
         await cleanup.flag_unused(world.project_id, stale_after_days=90)
