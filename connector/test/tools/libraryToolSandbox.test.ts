@@ -116,10 +116,21 @@ describe("the library tools in the connector's sandbox", () => {
         tool: request, input_digest: turnInputDigest(request),
       };
       const configuration = testConfiguration(workspace === null ? "" : workspaceProfile(workspace));
+      const specification = toolRunSpecificationOf(turn, configuration);
 
-      const result = await (await freshRunner()).run(toolRunSpecificationOf(turn, configuration), new AbortController().signal, null, fixtureSourceReader(scopes));
+      const result = await (await freshRunner()).run(specification, new AbortController().signal, null, fixtureSourceReader(scopes));
 
       expect(result.outcome, stderr.get(turn.turn_id) ?? "").toMatchObject({ kind: "completed" });
+      // Spec: release 18 fixes the installer path: dmw_tools_only has no workspace;
+      // the matcher joins ordered vocabulary parts and returns terms from their Turtle.
+      if (tool === "library/items/tools/match-term-candidates.py") {
+        expect(turn.permission_profile).toBe("dmw_tools_only");
+        expect(specification.workspace).toBeNull();
+        expect(specification.workspaceFiles).toEqual({});
+        if (result.outcome.kind !== "completed") throw new Error("The installer matcher did not complete.");
+        expect(result.outcome.outputs["candidates"]).toContain("https://fictional.example/taxonomy#Scribe");
+        expect(result.outcome.outputs["candidates"]).toContain("Turtle sha256:375357e6346ef38bb2ef5c74854ca254058854758df0a43e45cd429d4485ba4b");
+      }
     }, 900_000);
   });
 });
