@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { searchCorpora, type CorpusSearchHit } from "../../../api/content/searchApi";
+import { UiErrorException } from "../../../errors/uiError";
 import OpenDocumentForm from "./OpenDocumentForm";
 
 vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), searchCorpora: vi.fn() }));
@@ -86,4 +87,18 @@ it("opens a document whose key holds a # as that document, not as a segment of a
   await open("Letter#head");
   expect(vi.mocked(searchCorpora).mock.calls.at(-1)?.[1].query).toBe("Letter#head");
   expect(shown).toBe(`/documents/${ENTRY}`);
+});
+
+// Spec: Sol N1: in light mode the text search refuses "Letter~1#head" as fuzzy syntax; that is no
+// key, so the key part before the "#" is still looked up.
+it("looks up the key part when the whole input is refused as search syntax", async () => {
+  vi.mocked(searchCorpora)
+    .mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: {
+      type: "urn:dmw:error:invalid_value", title: "", status: 422, detail: "", instance: "/", code: "invalid_value", requestId: "",
+      details: { field: "query", search_feature: "fuzzy", search_engine: "sqlite_fts5" },
+    } }))
+    .mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [{ ...hit(true), documentKey: "Letter~1" }] });
+  await open("Letter~1#head");
+  expect(vi.mocked(searchCorpora).mock.calls.at(-1)?.[1].query).toBe("Letter~1");
+  expect(shown).toBe(`/documents/${ENTRY}#head`);
 });
