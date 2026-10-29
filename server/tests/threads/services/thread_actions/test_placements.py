@@ -329,7 +329,14 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
     checked_on_access = cast(
         "ThreadRecord", SimpleNamespace(thread_id=thread_id, project_id=PROJECT)
     )
-    working_now = SimpleNamespace(open_turn=object(), open_human_step=None)
+    working_now = SimpleNamespace(
+        open_turn=SimpleNamespace(turn_id=str(TurnId.generate())), open_human_step=None
+    )
+    open_turn = SimpleNamespace(awaiting_approval=False)
+
+    async def find_turn(turn_id: TurnId) -> object:
+        del turn_id
+        return open_turn
 
     async def find(user_id: UserId, found_thread: ThreadId) -> object:
         del user_id
@@ -341,7 +348,9 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
     async def publish(event: object) -> None:
         published.append(event)
 
-    storage = SimpleNamespace(placements=SimpleNamespace(find=find, save=save))
+    storage = SimpleNamespace(
+        placements=SimpleNamespace(find=find, save=save), turns=SimpleNamespace(find=find_turn)
+    )
     context = cast(
         "ServiceContext",
         SimpleNamespace(storage=storage, now=lambda: NOW, runner=placement_runner(working_now)),
@@ -356,6 +365,12 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
         UserId.generate(), checked_on_access, PlacementEvent.PIN, snoozed_until=None
     )
     assert pinned.pinned_at == NOW
+    # A turn waiting for its tool's approval on the host's PC is not work (TR-B1-01).
+    open_turn.awaiting_approval = True
+    snoozed = await service.place(
+        UserId.generate(), checked_on_access, PlacementEvent.SNOOZE, snoozed_until=LATER
+    )
+    assert snoozed.state is PlacementState.SNOOZED
 
 
 def test_an_entry_moves_the_activity_time_of_its_kind() -> None:
@@ -376,13 +391,11 @@ def test_an_entry_moves_the_activity_time_of_its_kind() -> None:
     ]
 
 
-def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_be_snoozed() -> (
-    None
-):
-    """T3 Code refuses a snooze while an approval is pending. In DMW the host's connector
-    rejects a tool version not yet approved on that PC (`tool_consent_required`, not
-    retriable), so the turn ends failed and the Thread waits for a retry with no open turn:
-    a snooze is not refused as working (orchestrator's question 4, 27 Oct)."""
-    rejected = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL)
-    assert (rejected, rejected.is_final) == (TurnState.FAILED, True)
+def test_a_step_waiting_for_the_pc_owners_tool_approval_is_queued_and_can_be_snoozed() -> None:
+    """T3 Code refuses a snooze while an approval is pending; DMW does not (orchestrator's
+    question 4, 27 Oct). The host's connector rejects a tool version not yet approved on that
+    PC as retriable (`tool_consent_required`, TR-B1-01): the turn goes back to the queue and
+    runs once approved, and waiting for that approval is not work."""
+    waiting = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_RETRIABLE)
+    assert (waiting, waiting.is_final) == (TurnState.QUEUED, False)
     assert can_settle_or_snooze(IDLE)

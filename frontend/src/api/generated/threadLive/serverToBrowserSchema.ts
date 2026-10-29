@@ -835,6 +835,12 @@ export const serverToBrowserSchema: object = {
     "ListedOpenTurn": {
       "additionalProperties": false,
       "properties": {
+        "awaiting_approval": {
+          "default": false,
+          "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+          "title": "Awaiting Approval",
+          "type": "boolean"
+        },
         "state": {
           "anyOf": [
             {"$ref": "#/$defs/TurnState"},
@@ -970,6 +976,12 @@ export const serverToBrowserSchema: object = {
     "OpenTurnState": {
       "additionalProperties": false,
       "properties": {
+        "awaiting_approval": {
+          "default": false,
+          "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+          "title": "Awaiting Approval",
+          "type": "boolean"
+        },
         "executor": {
           "$ref": "#/$defs/TurnExecutor",
           "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."

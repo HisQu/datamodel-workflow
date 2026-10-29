@@ -235,7 +235,9 @@ class MessageHandlers:
         """A `dispatched` turn is running: on `turn.accepted`, or on a first tool call from
         its own agent session (mcp-endpoint.md, step 2). `None` if another task moved it
         first."""
-        accepted = await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now()})
+        accepted = await self._move(
+            turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now(), "awaiting_approval": False}
+        )
         if accepted is not None:
             await self._parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
         return accepted
@@ -256,13 +258,19 @@ class MessageHandlers:
         if turn.attempt != rejection.attempt:
             return  # a late answer to an earlier attempt
         if rejection.retriable:
+            # A tool version waiting for its owner's approval waits as a busy connector does.
+            waits = error_from_problem(rejection.problem).code is ErrorCode.TOOL_CONSENT_REQUIRED
             moved = await self._move(
-                turn, TurnEvent.REJECTED_RETRIABLE, {"attempt": turn.attempt + 1}
+                turn,
+                TurnEvent.REJECTED_RETRIABLE,
+                {"attempt": turn.attempt + 1, "awaiting_approval": waits},
             )
             if moved is not None:
                 parts.sender.hold_back(
                     turn.turn_id, parts.now() + parts.hub.policy.busy_retry_after
                 )
+                if waits != turn.awaiting_approval:
+                    await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
             return
         failed = await self._move(turn, TurnEvent.REJECTED_FINAL, {})
         if failed is None:

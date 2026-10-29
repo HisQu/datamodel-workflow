@@ -17,6 +17,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError
+from dmw.kernel.ids import TurnId
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
@@ -51,6 +52,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.placements import ListedPlacement, ThreadPlacement
     from dmw.threads.events import ThreadEntryAppended
+    from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import QuietPosition, ThreadRecord
     from dmw.threads.ports import AutoSettlePolicies, PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
@@ -135,7 +137,8 @@ class ThreadPlacements:
         async with runner.locks.held(thread.thread_id):
             if event in NEEDS_AN_IDLE_THREAD:
                 loaded = await runner.load(thread.thread_id)
-                require_idle_for(event, activity_of(loaded.view))
+                waits = await _turn_awaits_approval(self._context.storage, loaded.view)
+                require_idle_for(event, activity_of(loaded.view, turn_awaits_approval=waits))
             current = await repository.find(user_id, thread.thread_id)
             placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
             await repository.save(user_id, thread.project_id, placement)
@@ -178,16 +181,23 @@ class ThreadPlacements:
         quiet = [record for record in page if record.last_entry_at < cutoff]
         if not quiet:
             return
+        storage = self._context.storage
         placements = {
             placement.thread_id: placement
-            for placement in await self._context.storage.placements.of_threads(
+            for placement in await storage.placements.of_threads(
                 user_id, [record.thread_id for record in quiet]
             )
+        }
+        open_turns = [TurnId(record.open_turn_id) for record in quiet if record.open_turn_id]
+        waiting = {
+            turn.turn_id.value
+            for turn in await storage.turns.find_many(open_turns)
+            if turn.awaiting_approval
         }
         for record in quiet:
             if settles_by_inactivity(
                 placements.get(record.thread_id),
-                record.activity(),
+                record.activity(turn_awaits_approval=record.open_turn_id in waiting),
                 last_entry_at=record.last_entry_at,
                 cutoff=cutoff,
             ):
@@ -209,7 +219,12 @@ class ThreadPlacements:
             current = await repository.find(user_id, thread.thread_id)
             if not settles_by_inactivity(
                 current,
-                activity_of(loaded.view),
+                activity_of(
+                    loaded.view,
+                    turn_awaits_approval=await _turn_awaits_approval(
+                        self._context.storage, loaded.view
+                    ),
+                ),
                 last_entry_at=loaded.path[-1].at,
                 cutoff=cutoff,
             ):
@@ -325,3 +340,11 @@ class ThreadPlacements:
             _logger.info("A review step names no project change set; no snooze wakes for it")
             return ()
         return await content.project_change_sets.touched_items(change_set_id)
+
+
+async def _turn_awaits_approval(storage: ThreadsStorage, view: PathView) -> bool:
+    """Whether the Thread's open turn waits for its tool's approval on the host's PC."""
+    if view.open_turn is None:
+        return False
+    turn = await storage.turns.find(TurnId.parse(view.open_turn.turn_id))
+    return turn is not None and turn.awaiting_approval

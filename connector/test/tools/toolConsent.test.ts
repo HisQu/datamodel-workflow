@@ -68,6 +68,17 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
     expect(asked).toEqual([turn.tool.tool.ref]);
   });
 
+  it("asks the owner once per version while the server sends the waiting turn again (TR-B1-01)", () => {
+    const store = new ToolConsentStore(temporaryDirectory("consent-asked-once"));
+    const asked: string[] = [];
+    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, () => at);
+    const turn = toolTurnStartMessage().payload;
+    expect(gate.check(turn, "asks")).toBe("ask");
+    expect(gate.check(turn, "asks")).toBe("ask");
+    expect(asked).toEqual([turn.tool.tool.ref]);
+    expect(store.openRequests()).toHaveLength(1);
+  });
+
   it("never lets the page answer a version this PC was not asked about", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-unknown"));
     expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().tool.tool.ref, answer: "approved" }, at)).toBe(false);

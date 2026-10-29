@@ -39,7 +39,7 @@ export interface ToolConsentGate {
 }
 
 export interface ToolConsentEvents {
-  /** A tool version waits for the owner; its step failed. */
+  /** A tool version waits for the owner, newly asked; its step waits until it is approved. */
   readonly onRequest: (request: ToolConsentRequest) => void;
 }
 
@@ -56,8 +56,10 @@ export function toolConsentGate(store: ToolConsentStore, events: ToolConsentEven
       const offer = libraryOfferOf(turn, at);
       if (offer !== null) store.recordLibraryOffer(offer);
       const request = consentRequestOf(turn, offer, at);
+      // The server sends a waiting turn again until it runs: the owner is asked once per version.
+      const asked = store.openRequests().some((open) => open.tool_ref === request.tool_ref);
       store.recordRequest(request);
-      events.onRequest(request);
+      if (!asked) events.onRequest(request);
       return "ask";
     },
   };

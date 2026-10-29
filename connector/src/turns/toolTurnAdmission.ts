@@ -112,9 +112,11 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
     case "denied":
       return reject("item_tools_denied", "The PC owner declined this tool version on this PC.");
     case "ask":
+      // A wait, not a failure (TR-B1-01): the server sends the turn again, and it runs once approved.
       return reject(
         "tool_consent_required",
-        "This tool version has not run on the host's PC before. Its owner approves it there, on the connector's approval page or with `dmw-connector tools approve` (or `just connector-approve-tool`); then run the step again.",
+        "This tool version has not run on the host's PC before. Its owner approves it there, on the connector's approval page or with `dmw-connector tools approve` (or `just connector-approve-tool`); the step runs once it is approved.",
+        true,
       );
   }
 }

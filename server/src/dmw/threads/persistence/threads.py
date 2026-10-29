@@ -107,10 +107,10 @@ class ThreadRecord:
     latest_turn_finished_at: datetime | None = None
     latest_person_written_at: datetime | None = None
 
-    def activity(self) -> ThreadActivity:
+    def activity(self, *, turn_awaits_approval: bool) -> ThreadActivity:
         """What it does now, as its projection has it: settling and snoozing ask (F44)."""
         return ThreadActivity(
-            working=self.open_turn_id is not None,
+            working=self.open_turn_id is not None and not turn_awaits_approval,
             asks_for_input=self.open_human_step_entry is not None,
         )
 

@@ -10224,6 +10224,12 @@ export interface components {
         };
         /** ListedOpenTurn */
         ListedOpenTurn: {
+            /**
+             * Awaiting Approval
+             * @description It waits for the host PC's owner to approve its tool version (TR-B1-01).
+             * @default false
+             */
+            awaiting_approval: boolean;
             /** @description `None` while the turn's record is being written. */
             state: components["schemas"]["TurnState"] | null;
             /** Turn Id */
@@ -10916,6 +10922,11 @@ export interface components {
         };
         /** OpenTurnBody */
         OpenTurnBody: {
+            /**
+             * Awaiting Approval
+             * @default false
+             */
+            awaiting_approval: boolean;
             executor: components["schemas"]["TurnExecutor"];
             /** Request Entry */
             request_entry: number;

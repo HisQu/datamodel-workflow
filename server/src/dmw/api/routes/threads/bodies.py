@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
 from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
+from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel import reference_texts
 from dmw.kernel.refs import GitObjectId
@@ -39,7 +40,6 @@ from dmw.threads import (
     ThreadSettings,
     ThreadState,
     ThreadStepPlan,
-    TurnExecutor,
     TurnKind,
     TurnRecord,
     TurnRoute,
@@ -315,17 +315,6 @@ class AcceptForkOfferBody(_Body):
 # ---------------------------------------------------------------- responses
 
 
-class OpenTurnBody(_Body):
-    turn_id: str
-    state: TurnState | None
-    turn_kind: TurnKind
-    executor: TurnExecutor
-    """Who runs it: the agent, or a tool (no agent works on a tool step)."""
-    step_key: str | None
-    request_entry: int
-    requested_at: datetime
-
-
 class ThreadBody(_Body):
     thread_id: str
     project_id: str
@@ -368,7 +357,6 @@ class ThreadBody(_Body):
     def of(cls, overview: ThreadOverview) -> Self:
         loaded = overview.loaded
         view = loaded.view
-        open_turn = view.open_turn
         return cls(
             thread_id=str(loaded.thread.thread_id),
             project_id=str(loaded.thread.project_id),
@@ -387,19 +375,7 @@ class ThreadBody(_Body):
             settings=view.settings,
             bindings=view.bindings,
             last_entry_number=view.last_number,
-            open_turn=(
-                OpenTurnBody(
-                    turn_id=open_turn.turn_id,
-                    state=overview.open_turn.state if overview.open_turn is not None else None,
-                    turn_kind=open_turn.turn_kind,
-                    executor=open_turn.executor,
-                    step_key=open_turn.step_key,
-                    request_entry=open_turn.request_entry,
-                    requested_at=open_turn.requested_at,
-                )
-                if open_turn is not None
-                else None
-            ),
+            open_turn=OpenTurnBody.of(overview),
             open_human_step_entry=(
                 view.open_human_step.request_entry if view.open_human_step is not None else None
             ),
