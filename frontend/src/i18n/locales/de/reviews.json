@@ -1,18 +1,18 @@
 {
   "alignment": {
-    "attestedIn": "attested in {{references}}",
-    "noDecision": "No mapping and no \"no reference match\" reason recorded.",
-    "noDefinition": "No definition.",
-    "noEvidence": "no original-text evidence",
-    "noReferenceMatch": "No reference match:",
-    "note": "Each new term beside the concepts it maps to in the bound reference vocabularies ({{vocabularies}}). Whether two definitions mean the same is your judgement: send the change back, or acknowledge a deliberate difference with a reason.",
-    "parentDifference": "Parent differs:",
-    "parents": "Parents: {{parents}}",
-    "proposed": "Proposed term",
-    "reference": "Reference concept",
-    "title": "Reference alignment",
-    "unknownConcept": "No bound reference vocabulary declares this concept.",
-    "unreadable": "Could not read a reference vocabulary: {{problem}}"
+    "attestedIn": "belegt in {{references}}",
+    "noDecision": "Keine Zuordnung und kein Grund „keine Entsprechung im Referenzvokabular“ festgehalten.",
+    "noDefinition": "Keine Definition.",
+    "noEvidence": "kein Beleg im Originaltext",
+    "noReferenceMatch": "Keine Entsprechung im Referenzvokabular:",
+    "note": "Jeder neue Begriff neben den Konzepten, denen er in den gebundenen Referenzvokabularen ({{vocabularies}}) zugeordnet ist. Ob zwei Definitionen dasselbe meinen, beurteilen Sie: Schicken Sie die Änderung zurück, oder bestätigen Sie einen gewollten Unterschied mit einem Grund.",
+    "parentDifference": "Oberbegriff weicht ab:",
+    "parents": "Oberbegriffe: {{parents}}",
+    "proposed": "Vorgeschlagener Begriff",
+    "reference": "Konzept im Referenzvokabular",
+    "title": "Abgleich mit Referenzvokabularen",
+    "unknownConcept": "Kein gebundenes Referenzvokabular enthält dieses Konzept.",
+    "unreadable": "Ein Referenzvokabular ließ sich nicht lesen: {{problem}}"
   },
   "changes": {"added": "neu", "modified": "geändert", "removed": "entfernt"},
   "checks": {
@@ -156,8 +156,8 @@
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",
-    "reliesOn": "relies on",
-    "renamed": "{{term}} is now probably {{renamedTo}}",
+    "reliesOn": "stützt sich auf",
+    "renamed": "{{term}} heißt jetzt wahrscheinlich {{renamedTo}}",
     "rerun": "Erneut prüfen",
     "rules": "Regeln {{version}}",
     "title": "Konflikte mit früheren Entscheidungen",
@@ -165,66 +165,66 @@
     "via": "über das, was es festlegt"
   },
   "curation": {
-    "actionBar": "Actions on this unit",
+    "actionBar": "Aktionen zu dieser Einheit",
     "actions": {"add": "Add", "replace": "Replace", "skip": "Skip"},
-    "affectedExplained": "The change set does not touch this item, but it uses terms the change set changes. You may comment; it does not block.",
+    "affectedExplained": "Der Änderungssatz ändert dieses Element nicht, aber es verwendet Begriffe, die der Änderungssatz ändert. Sie können kommentieren; es blockiert nichts.",
     "after": "After",
     "before": "Before",
     "candidates": {
       "apply": "Apply",
-      "dismiss": "Not a duplicate…",
-      "dismissReason": "Why it is no duplicate",
+      "dismiss": "Keine Dublette…",
+      "dismissReason": "Warum es keine Dublette ist",
       "dismissSend": "Dismiss",
       "inModule": "in {{name}}",
-      "none": "No possible duplicates",
-      "propose": "May duplicate another term…",
-      "readOnly": "Only someone who may propose changes can resolve this.",
-      "reason": "Reason (optional)",
+      "none": "Keine möglichen Dubletten",
+      "propose": "Könnte einen anderen Begriff doppeln…",
+      "readOnly": "Nur wer Änderungen vorschlagen darf, kann das klären.",
+      "reason": "Grund (optional)",
       "resolution": "Resolution",
-      "suggestsMerge": "Suggested: merge",
-      "target": "Possible duplicate of",
-      "title_one": "{{count}} possible duplicate",
-      "title_other": "{{count}} possible duplicates"
+      "suggestsMerge": "Vorschlag: zusammenführen",
+      "target": "Mögliche Dublette von",
+      "title_one": "{{count}} mögliche Dublette",
+      "title_other": "{{count}} mögliche Dubletten"
     },
     "changes": {"added": "new", "changed": "changed", "removed": "removed"},
     "columns": {"context": "Kontext", "outline": "Gliederung"},
     "comment": "Comment",
     "compare": {
-      "caption": "{{term}} and {{target}}, field by field",
-      "choice": "When merging",
+      "caption": "{{term}} und {{target}}, Feld für Feld",
+      "choice": "Beim Zusammenführen",
       "field": "Field",
-      "hideSame": "Hide identical fields",
-      "newTerm": "New: {{name}}",
-      "nothingToAdd": "nothing to add",
-      "showSame_one": "Show {{count}} identical field",
-      "showSame_other": "Show {{count}} identical fields",
-      "target": "Existing: {{name}}"
+      "hideSame": "Gleiche Felder ausblenden",
+      "newTerm": "Neu: {{name}}",
+      "nothingToAdd": "nichts hinzuzufügen",
+      "showSame_one": "{{count}} gleiches Feld zeigen",
+      "showSame_other": "{{count}} gleiche Felder zeigen",
+      "target": "Vorhanden: {{name}}"
     },
     "context": {
-      "anyone": "Anyone who may comment can mark this.",
-      "decides": "Who decides",
+      "anyone": "Wer kommentieren darf, kann das markieren.",
+      "decides": "Wer entscheidet",
       "discussion": "Discussion",
-      "label": "Context of this unit",
+      "label": "Kontext dieser Einheit",
       "marks": "Marks",
-      "noMarks": "Nobody has marked this yet.",
-      "othersCurate": "curated by others",
-      "outdated": "earlier head",
-      "youCurate": "you curate it"
+      "noMarks": "Noch hat niemand das markiert.",
+      "othersCurate": "von anderen kuratiert",
+      "outdated": "früherer Stand",
+      "youCurate": "Sie kuratieren es"
     },
     "decide": {
-      "unmarked_one": "{{count}} of your units is not marked OK. Approve anyway?",
-      "unmarked_other": "{{count}} of your units are not marked OK. Approve anyway?"
+      "unmarked_one": "{{count}} Ihrer Einheiten ist nicht als OK markiert. Trotzdem freigeben?",
+      "unmarked_other": "{{count}} Ihrer Einheiten sind nicht als OK markiert. Trotzdem freigeben?"
     },
     "download": {
-      "markdown": "Proposal as Markdown",
+      "markdown": "Vorschlag als Markdown",
       "open": "Download",
-      "turtle": "{{name}} as Turtle"
+      "turtle": "{{name}} als Turtle"
     },
     "edit": {
-      "explain": "Saves a new head of this change set. Checks and the conflict check run again; marks on units that did not change stay.",
-      "open": "Edit Turtle",
-      "save": "Save as a new head",
-      "title": "Edit {{name}}"
+      "explain": "Speichert einen neuen Stand dieses Änderungssatzes. Prüfungen und Konfliktprüfung laufen erneut; Markierungen an unveränderten Einheiten bleiben.",
+      "open": "Turtle bearbeiten",
+      "save": "Als neuen Stand speichern",
+      "title": "{{name}} bearbeiten"
     },
     "evidence": {
       "lexical": "Names",
@@ -234,48 +234,48 @@
       "usage": "Use"
     },
     "explain": {
-      "drop_new": "Removes every statement that names {{term}} from this change set, and its label-list links. Refused while a question of the change set asks about it.",
-      "keep_new": "Keeps {{term}} as a term of its own.",
-      "merge_into": "Removes {{term}}, writes {{target}} wherever the change set used it (modules, shapes, examples, questions, label lists), and applies the field choices to {{target}}."
+      "drop_new": "Entfernt jede Aussage, die {{term}} nennt, aus diesem Änderungssatz, samt seinen Verweisen in Labellisten. Abgelehnt, solange eine Frage des Änderungssatzes danach fragt.",
+      "keep_new": "Behält {{term}} als eigenen Begriff.",
+      "merge_into": "Entfernt {{term}}, schreibt {{target}} überall dort, wo der Änderungssatz ihn verwendet hat (Module, Shapes, Beispiele, Fragen, Labellisten), und wendet die Feldauswahl auf {{target}} an."
     },
     "fields": {
-      "altLabel": "Alternative label",
+      "altLabel": "Alternative Bezeichnung",
       "comment": "Comment",
-      "definedBy": "Defined by",
+      "definedBy": "Definiert in",
       "definition": "Definition",
       "domain": "Domain",
       "example": "Example",
       "label": "Label",
       "parent": "Parent",
       "range": "Range",
-      "seeAlso": "See also"
+      "seeAlso": "Siehe auch"
     },
-    "fieldsCaption": "{{name}}, field by field, before and after",
-    "focusLabel": "Unit in focus",
+    "fieldsCaption": "{{name}}, Feld für Feld, vorher und nachher",
+    "focusLabel": "Einheit im Fokus",
     "itemSentence": {
-      "added": "Adds {{name}}.",
-      "modified": "Changes {{name}}.",
-      "removed": "Removes {{name}}."
+      "added": "Fügt {{name}} hinzu.",
+      "modified": "Ändert {{name}}.",
+      "removed": "Entfernt {{name}}."
     },
     "keep": {
       "module": "Module",
-      "moduleUnchanged": "Stays in {{name}}",
-      "narrower": "as a narrower term of {{target}}"
+      "moduleUnchanged": "Bleibt in {{name}}",
+      "narrower": "als engerer Begriff von {{target}}"
     },
     "keys": {
-      "close": "Close the note or help",
+      "close": "Notiz oder Hilfe schließen",
       "columns": "Gliederung und Kontext aus- oder einblenden",
-      "comment": "Comment on this unit",
-      "decide": "Approve, request changes, merge",
-      "filter": "Filter the outline",
-      "help": "Show the keys",
-      "needsChange": "Needs change, with a note",
-      "ok": "Mark OK",
-      "resolve": "Keep new, merge into, drop new",
-      "technical": "Technical details on or off",
+      "comment": "Diese Einheit kommentieren",
+      "decide": "Freigeben, Änderungen erbitten, übernehmen",
+      "filter": "Gliederung filtern",
+      "help": "Tasten zeigen",
+      "needsChange": "Braucht Änderung, mit Notiz",
+      "ok": "Als OK markieren",
+      "resolve": "Neuen behalten, zusammenführen, neuen verwerfen",
+      "technical": "Technische Details ein oder aus",
       "title": "Keys",
-      "units": "Next or previous unit",
-      "unresolved": "Next or previous unresolved unit"
+      "units": "Nächste oder vorige Einheit",
+      "unresolved": "Nächste oder vorige ungeklärte Einheit"
     },
     "kinds": {
       "affected": "item",
@@ -329,54 +329,54 @@
       "units": "Einheiten des Reviews"
     },
     "rename": {
-      "explain": "Writes the new IRI in every module and in this change set's own examples, questions and label lists, as one new head.",
-      "label": "New IRI",
-      "open": "Rename IRI…",
+      "explain": "Schreibt die neue IRI in jedes Modul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als einen neuen Stand.",
+      "label": "Neue IRI",
+      "open": "IRI umbenennen…",
       "send": "Rename"
     },
     "resolutions": {
-      "drop_new": "3 · Drop new",
-      "keep_new": "1 · Keep new",
-      "merge_into": "2 · Merge into {{target}}"
+      "drop_new": "3 · Neuen verwerfen",
+      "keep_new": "1 · Neuen behalten",
+      "merge_into": "2 · Zusammenführen mit {{target}}"
     },
     "resolved": {
-      "drop_new": "Dropped by {{name}}",
-      "dropped_one": "{{count}} statement dropped without a replacement",
-      "dropped_other": "{{count}} statements dropped without a replacement",
-      "item": "{{name}}: {{uses}} uses rewritten, {{added}} statements added, {{removed}} removed",
-      "keep_new": "Kept apart from {{target}} by {{name}}",
-      "merge_into": "Merged into {{target}} by {{name}}",
-      "noCommit": "Nothing to change: no new head."
+      "drop_new": "Verworfen von {{name}}",
+      "dropped_one": "{{count}} Aussage ohne Ersatz entfernt",
+      "dropped_other": "{{count}} Aussagen ohne Ersatz entfernt",
+      "item": "{{name}}: {{uses}} Verwendungen umgeschrieben, {{added}} Aussagen hinzugefügt, {{removed}} entfernt",
+      "keep_new": "Von {{name}} getrennt von {{target}} behalten",
+      "merge_into": "Von {{name}} mit {{target}} zusammengeführt",
+      "noCommit": "Nichts zu ändern: kein neuer Stand."
     },
     "scores": {
-      "lexical": "names {{value}}",
-      "semantic": "meaning {{value}}",
-      "structural": "structure {{value}}"
+      "lexical": "Namen {{value}}",
+      "semantic": "Bedeutung {{value}}",
+      "structural": "Struktur {{value}}"
     },
     "sentence": {
-      "added": "Adds the {{kind}} {{name}}",
-      "changed": "Changes the {{kind}} {{name}}",
-      "parents": ", a kind of {{names}}",
-      "removed": "Removes the {{kind}} {{name}}"
+      "added": "Fügt {{kind}} {{name}} hinzu",
+      "changed": "Ändert {{kind}} {{name}}",
+      "parents": ", eine Art von {{names}}",
+      "removed": "Entfernt {{kind}} {{name}}"
     },
     "sources": {
-      "agent_turn": "Proposed by an agent in a Thread",
-      "builtin_lexical": "Found by DMW's name matcher",
-      "person": "Proposed by a person",
-      "tool_run": "Found by an equivalence check in a Thread"
+      "agent_turn": "Von einem Agenten in einem Thread vorgeschlagen",
+      "builtin_lexical": "Von DMWs Namensabgleich gefunden",
+      "person": "Von einer Person vorgeschlagen",
+      "tool_run": "Von einer Äquivalenzprüfung in einem Thread gefunden"
     },
     "states": {
-      "dismissed": "Not a duplicate of {{target}}",
-      "open": "Possible duplicate of {{target}}",
-      "resolved": "Resolved: {{target}}",
-      "superseded": "No longer applies: the term changed ({{target}})"
+      "dismissed": "Keine Dublette von {{target}}",
+      "open": "Mögliche Dublette von {{target}}",
+      "resolved": "Geklärt: {{target}}",
+      "superseded": "Gilt nicht mehr: Der Begriff hat sich geändert ({{target}})"
     },
-    "technical": "Technical details",
-    "technicalMore_one": "{{count}} more statement is not listed.",
-    "technicalMore_other": "{{count}} more statements are not listed.",
-    "usedByNone": "No connected item uses it.",
-    "usedBy_one": "Used by {{count}} item",
-    "usedBy_other": "Used by {{count}} items"
+    "technical": "Technische Details",
+    "technicalMore_one": "{{count}} weitere Aussage ist nicht aufgeführt.",
+    "technicalMore_other": "{{count}} weitere Aussagen sind nicht aufgeführt.",
+    "usedByNone": "Kein verbundenes Element verwendet es.",
+    "usedBy_one": "Von {{count}} Element verwendet",
+    "usedBy_other": "Von {{count}} Elementen verwendet"
   },
   "decisions": {
     "acknowledged": "bestätigt: {{note}}",
@@ -385,15 +385,15 @@
       "request_changes": "Änderungen erbitten",
       "scrap": "Verwerfen"
     },
-    "barLabel": "Your decision",
+    "barLabel": "Ihre Entscheidung",
     "by": "von {{name}} {{time}}",
-    "byYou": "by you {{time}}",
+    "byYou": "von Ihnen {{time}}",
     "commentFor": {
-      "approve": "Comment (optional)",
+      "approve": "Kommentar (optional)",
       "merge": "Warum diese Version übernehmen?",
-      "request_changes": "What should change?",
-      "resubmit": "What did you change? (optional)",
-      "scrap": "Why scrap it?"
+      "request_changes": "Was soll sich ändern?",
+      "resubmit": "Was haben Sie geändert? (optional)",
+      "scrap": "Warum verwerfen?"
     },
     "external": {
       "author": "Ursprünglicher Autor: {{name}}",
@@ -501,10 +501,10 @@
     "back": "Zurück zu den Threads",
     "changes_one": "{{count}} geändertes Element",
     "changes_other": "{{count}} geänderte Elemente",
-    "copyHead": "Copy the commit of this version",
+    "copyHead": "Den Commit dieser Version kopieren",
     "discussion": "Diskussion des ganzen Änderungssatzes",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
-    "proposedByYou": "Proposed by you {{time}}",
+    "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
     "savedFrom": "Gespeichert aus Thread",
     "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
     "threadEntry": "Eintrag {{number}}"

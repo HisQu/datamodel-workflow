@@ -84,14 +84,14 @@
   "pages": {"release": "Veröffentlichung", "result": "Ergebnis"},
   "parents": "Übergeordnet",
   "predicates": {
-    "altLabel": "other label",
+    "altLabel": "weitere Bezeichnung",
     "comment": "comment",
     "definition": "definition",
-    "editorialNote": "editorial note",
-    "hiddenLabel": "hidden label",
+    "editorialNote": "redaktionelle Notiz",
+    "hiddenLabel": "verborgene Bezeichnung",
     "label": "label",
-    "prefLabel": "preferred label",
-    "scopeNote": "scope note"
+    "prefLabel": "bevorzugte Bezeichnung",
+    "scopeNote": "Anwendungshinweis"
   },
   "proposals": {
     "addDefinition": "Definition hinzufügen",
@@ -108,8 +108,8 @@
     "noOpenChangeSets": "Sie haben in diesem Projekt keinen offenen Änderungssatz.",
     "nothingToChange": "Nichts zu ändern: Das Datenmodell sagt das schon, darum wurde kein Änderungssatz geöffnet.",
     "openReview": "Prüfung öffnen",
-    "othersChangeSets": "Others' change sets (as curator)",
-    "ownChangeSets": "My change sets",
+    "othersChangeSets": "Änderungssätze anderer (als Kuratorin oder Kurator)",
+    "ownChangeSets": "Meine Änderungssätze",
     "preview": "Was sich ändert",
     "problems": {
       "empty": "Geben Sie einen Text ein.",
@@ -133,7 +133,7 @@
   },
   "range": "Werte (Range)",
   "raw": "Turtle (Rohtext)",
-  "relationProperty": "Relation: {{name}}",
+  "relationProperty": "Beziehung: {{name}}",
   "relationSource": "von",
   "relationTarget": "zu",
   "releases": {
