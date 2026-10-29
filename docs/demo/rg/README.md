@@ -38,23 +38,20 @@ Use the app's current items and that report for the current inventory.
 
 Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khaleesi-setup.md).
 
-1. **The source.** `just seed-rg` reads `../components/RG_data` by default (lane B,
-   2026-10-20): branch `fix/json-from-unified-xml`, proposed upstream as
-   [HisQu/RG_data#31](https://github.com/HisQu/RG_data/pull/31), whose last commit
-   (`9151318`) holds the regenerated `rg_json` (72,696 documents) with its manifest.
-   Clone it once and check out that branch:
+1. **The source.** `just seed-rg` and `just seed-rg-full` use
+   `../components/RG_data` as a read-only Git object source by default.
+   They check out the full commit recorded in `server/seed/rg/corpus/source.json`
+   (`b5b325e`) in a disposable folder themselves. Clone RG_data once:
 
    ```powershell
    git clone -c core.autocrlf=false git@github.com:HisQu/RG_data.git ..\components\RG_data
-   git -C ..\components\RG_data checkout fix/json-from-unified-xml
-   uv run --python 3.13 --directory ../components/RG_data python scripts/rg_XML_to_json.py rg_xml rg_json
    ```
 
-   Regeneration is required after this checkout: its manifest was produced with mixed
-   line endings, so a fresh clone can report `Stale RG_data export`. Use only your own
-   clone; leave an existing shared RG_data folder alone. The exporter takes about 20 seconds.
-   `RG_DATA_DIRECTORY` points the seed at another clone. The first run converts the
-   source and takes longer; changed source digests invalidate the conversion cache.
+   The recipe ignores the clone's branch and uncommitted changes, checks out LF bytes
+   in scratch, and removes scratch on success or failure. It never changes or fetches
+   into the clone. `RG_DATA_DIRECTORY` can name another clone containing the recorded
+   commit; a missing commit fails locally. The first run converts the source and takes
+   longer; source and converter digests determine reuse of the conversion cache.
    The seed loads the library project first, then RG with its bindings, then six
    saved runs: `01` (the annotation guideline), the RG campaign's `03`, `04`, `07` and
    `08`, whose generic items come from the library, not from copies, and `09`, the open
