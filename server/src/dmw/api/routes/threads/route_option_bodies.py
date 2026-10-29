@@ -22,6 +22,7 @@ from dmw.threads import (
     ResolvedCapability,
     RouteOption,
     RouteOptionListing,
+    RouteUnavailability,
     ThreadSettings,
     TurnRoute,
 )
@@ -102,7 +103,8 @@ class RouteOptionBody(_Body):
     route: TurnRoute
     available: bool
     """The agent or API route is ready and offers the model."""
-    unavailable_reason: str | None
+    unavailable_reason: RouteUnavailability | None
+    """Why the connector can't run it now (CP-11); `null` when it can."""
     route_identity: str | None
     """The agent's own name or the API's host: what overrides match."""
     capabilities: list[ResolvedCapabilityBody]

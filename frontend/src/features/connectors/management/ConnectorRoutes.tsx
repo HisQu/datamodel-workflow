@@ -97,13 +97,13 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
 
 function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorStatus): RouteRow {
   const state = route.providerState;
-  const blocked = route.blocksTurns;
   const label = !route.keyPresent
     ? t("connectors.routes.missingKey")
     : state !== null
       ? t(`connectors.routes.providerStates.${state}`)
       : t(`connectors.agentStatus.${route.status}`);
-  const tone: Tone = !route.keyPresent || blocked || route.status === "failed" ? "danger" : state === "ok" || state === null ? "success" : "warning";
+  // Whether it runs is the server's answer (CP-11); the provider's own state only shades it.
+  const tone: Tone = route.unavailableBecause !== null ? "danger" : state === "ok" || state === null ? "success" : "warning";
   const key = routeKey("api_key", route.routeId);
   return {
     key,
@@ -113,7 +113,7 @@ function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorSta
     tone,
     models: route.models.length,
     sources: status.factSources[key] ?? {},
-    note: joinedNotes(blocked ? t("connectors.routes.skipped") : route.keyPresent ? route.problem : null, omittedNote(t, route.omittedFacts)),
+    note: joinedNotes(route.unavailableBecause === "blocked" ? t("connectors.routes.skipped") : route.keyPresent ? route.problem : null, omittedNote(t, route.omittedFacts)),
   };
 }
 

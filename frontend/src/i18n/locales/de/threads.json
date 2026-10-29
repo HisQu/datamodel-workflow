@@ -305,6 +305,7 @@
     "unavailable": {
       "blocked": "Schlüssel abgelehnt oder kein Guthaben",
       "failed": "funktioniert nicht",
+      "model_unavailable": "dieses LLM wird nicht angeboten",
       "no_key": "kein API-Schlüssel",
       "not_installed": "nicht installiert",
       "not_logged_in": "nicht angemeldet"

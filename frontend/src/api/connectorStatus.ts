@@ -45,9 +45,14 @@ export interface OfferedEffort {
   readonly displayName: string;
 }
 
+/** Why a connector can't run a route now, as the server decides it for dispatch too (CP-11). */
+export type RouteUnavailability = ApiSchema<"RouteUnavailability">;
+
 export interface ReportedAgent {
   readonly agentId: string;
   readonly status: AgentStatus;
+  /** The server's answer: `null` when it can run turns now, else why not (CP-11). */
+  readonly unavailableBecause: RouteUnavailability | null;
   /** What the agent calls itself, if it said. */
   readonly title: string | null;
   readonly models: readonly OfferedModel[];
@@ -84,8 +89,8 @@ export interface ReportedApiRoute {
   readonly api: ApiKind | null;
   /** What GTA last saw of the key and account; `null` before any call (Q-93). */
   readonly providerState: ProviderRouteState | null;
-  /** The server's verdict: its provider state fails every turn now, a refused key or no credit (Q-93). */
-  readonly blocksTurns: boolean;
+  /** The server's answer: `null` when it can run turns now, else why not; `blocked` is a refused key or no credit (Q-93, CP-11). */
+  readonly unavailableBecause: RouteUnavailability | null;
   /** Why the route does not work, as the connector says. */
   readonly problem: string | null;
   /** Its optional facts left out at the report's shared limit: a diagnostic, never a block. */
@@ -121,6 +126,8 @@ export interface ConnectorStatus {
   readonly approvalPageUrl: string | null;
 }
 
+export const ROUTE_UNAVAILABILITIES = enumMembers<RouteUnavailability>({ not_installed: true, not_logged_in: true, failed: true, no_key: true, blocked: true, model_unavailable: true });
+
 export function routeKey(routeKind: "agent" | "api_key", routeId: string): string {
   return `${routeKind}:${routeId}`;
 }
@@ -128,14 +135,20 @@ export function routeKey(routeKind: "agent" | "api_key", routeId: string): strin
 export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
   const report = status["report"];
   const reported = report === null ? null : readObject(report, "capability report");
-  const blocked = new Set(readArray(status["blocked_api_routes"] ?? [], "blocked API routes", (item) => readString({ item }, "item")));
+  const availability = new Map(
+    readArray(status["route_availability"], "route availability", (item) => {
+      const route = readObject(item, "route availability");
+      const because = route["unavailable_because"];
+      return [routeKey(readOneOf(route, "route_kind", ["agent", "api_key"] as const), readString(route, "route_id")), because === null ? null : readOneOf(route, "unavailable_because", ROUTE_UNAVAILABILITIES)] as const;
+    }),
+  );
   return {
     online: readBoolean(status, "online"),
     lastSeenAt: readNullableString(status, "last_seen_at"),
     reportReceivedAt: readNullableString(status, "report_received_at"),
-    agents: reported === null ? [] : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"))),
+    agents: reported === null ? [] : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"), availability)),
     apiRoutes:
-      reported === null ? [] : readArray(reported["api_routes"], "API routes", (item) => decodeApiRoute(readObject(item, "API route"), blocked)),
+      reported === null ? [] : readArray(reported["api_routes"], "API routes", (item) => decodeApiRoute(readObject(item, "API route"), availability)),
     permissionProfiles:
       reported === null
         ? []
@@ -179,12 +192,14 @@ function decodeGta(gta: unknown): ReportedGta | null {
   return { version: readNullableString(described, "version"), revision: readNullableString(described, "revision") };
 }
 
-function decodeAgent(agent: JsonObject): ReportedAgent {
+function decodeAgent(agent: JsonObject, availability: ReadonlyMap<string, RouteUnavailability | null>): ReportedAgent {
   const info = agent["agent_info"];
   const described = info === null ? null : readObject(info, "agent info");
+  const agentId = readString(agent, "agent_id");
   return {
-    agentId: readString(agent, "agent_id"),
+    agentId,
     status: readOneOf(agent, "status", AGENT_STATUSES),
+    unavailableBecause: availability.get(routeKey("agent", agentId)) ?? null,
     title: described === null ? null : (readNullableString(described, "title") ?? readString(described, "name")),
     models: readModels(agent),
     modelsObservedAt: agent["models_observed_at"] === undefined ? null : readNullableString(agent, "models_observed_at"),
@@ -210,7 +225,7 @@ function decodeCatalogue(catalogue: unknown): ReportedCatalogue | null {
   };
 }
 
-function decodeApiRoute(route: JsonObject, blocked: ReadonlySet<string>): ReportedApiRoute {
+function decodeApiRoute(route: JsonObject, availability: ReadonlyMap<string, RouteUnavailability | null>): ReportedApiRoute {
   return {
     routeId: readString(route, "route_id"),
     status: readOneOf(route, "status", API_ROUTE_STATUSES),
@@ -219,7 +234,7 @@ function decodeApiRoute(route: JsonObject, blocked: ReadonlySet<string>): Report
     models: readModels(route),
     api: route["api"] === undefined || route["api"] === null ? null : readOneOf(route, "api", API_KINDS),
     providerState: decodeProviderState(route["provider_status"]),
-    blocksTurns: blocked.has(readString(route, "route_id")),
+    unavailableBecause: availability.get(routeKey("api_key", readString(route, "route_id"))) ?? null,
     problem: route["problem"] === undefined || route["problem"] === null ? null : readString(readObject(route["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(route),
   };

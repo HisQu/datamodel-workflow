@@ -24,8 +24,16 @@ from dmw.threads import (
 )
 from dmw.threads.capabilities.matching import RequirementEvaluation, evaluate_requirements
 from dmw.threads.capabilities.overrides import load_installation_rules, project_rules
-from dmw.threads.capabilities.resolution import route_capabilities
-from dmw.threads.protocol.capabilities import FactProvenance
+from dmw.threads.capabilities.resolution import (
+    RouteUnavailability,
+    api_route_unavailability,
+    route_capabilities,
+)
+from dmw.threads.protocol.capabilities import (
+    FactProvenance,
+    ProviderRouteState,
+    ProviderRouteStatus,
+)
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 
 if TYPE_CHECKING:
@@ -324,13 +332,36 @@ def _as_dict(value: JsonValue) -> dict[str, JsonValue]:
     return value
 
 
-def test_a_route_without_its_key_or_model_is_unavailable() -> None:
+def test_a_route_without_its_key_or_model_or_with_a_refused_key_is_unavailable() -> None:
+    """CP-11: one answer, with its reason, for route options, dispatch and the listing."""
     assert (
         route_capabilities(ROUTE, _report(key_present=False), ()).unavailable_reason
-        == "agent_unavailable"
+        is RouteUnavailability.NO_KEY
     )
     elsewhere = ApiKeyRoute(kind="api_key", route_id="kisski", model_id="not-listed")
-    assert route_capabilities(elsewhere, _report(), ()).unavailable_reason == "model_unavailable"
+    assert (
+        route_capabilities(elsewhere, _report(), ()).unavailable_reason
+        is RouteUnavailability.MODEL_UNAVAILABLE
+    )
+    refused = _report()
+    (api_route,) = refused.api_routes
+    blocked = refused.model_copy(
+        update={
+            "api_routes": [
+                api_route.model_copy(
+                    update={
+                        "provider_status": ProviderRouteStatus(
+                            state=ProviderRouteState.INVALID_KEY,
+                            observed_at="2026-10-19T11:00:00.000Z",
+                            retry_after_seconds=None,
+                        )
+                    }
+                )
+            ]
+        }
+    )
+    assert api_route_unavailability(blocked.api_routes[0]) is RouteUnavailability.BLOCKED
+    assert route_capabilities(ROUTE, blocked, ()).unavailable_reason is RouteUnavailability.BLOCKED
 
 
 def test_the_installation_file_holds_overrides_in_the_items_shape(tmp_path: Path) -> None:

@@ -38,7 +38,7 @@ const pcB = {
   device: { label: "Fictional PC B" },
   status: {
     online: true,
-    agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [] }],
+    agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [] }],
     apiRoutes: [],
     permissionProfiles: [{ name: "reviewed-b", itemToolsWorkspace: "read" }],
   },
@@ -69,7 +69,7 @@ it("submits no profile before the server suggests one, then the suggested one", 
 // Spec: F106 question 3, Sol round 2 S5: an LLM the PC's latest report no longer offers can't be submitted; nothing falls back.
 it("submits no LLM that the PC's newest report no longer lists", async () => {
   const withModels = (modelIds: readonly string[]) =>
-    ({ ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: modelIds.map((modelId) => ({ modelId, displayName: modelId })), reasoningEfforts: [] }] } }) as unknown as ListedConnector;
+    ({ ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: modelIds.map((modelId) => ({ modelId, displayName: modelId })), reasoningEfforts: [] }] } }) as unknown as ListedConnector;
   // The dialog opened on a report listing model A; the picker's read (and its Refresh) finds only model B.
   vi.mocked(listConnectors).mockResolvedValueOnce([withModels(["model-a"])]).mockResolvedValue([withModels(["model-b"])]);
   vi.mocked(listRouteOptions).mockResolvedValue(listing);
@@ -129,7 +129,7 @@ it("goes live with no route rather than a lacking LLM where no agent step needs 
 
 // Spec: BA16-04: a star is one membership action, never the whole list rebuilt from this browser, so another device's stars stay.
 it("stars an LLM with one star action", async () => {
-  const withModel = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
+  const withModel = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([withModel]);
   vi.mocked(listRouteOptions).mockResolvedValue(listing);
   const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
@@ -146,7 +146,7 @@ it("stars an LLM with one star action", async () => {
 
 // Spec: BA16-08 with Sol R1 S2: a fallback is chosen in the one LLM picker, its effort too; the fallback field keeps only the order.
 it("adds a fallback chosen in the LLM picker, with its effort, to the ordered list", async () => {
-  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
+  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([withModels]);
   vi.mocked(listRouteOptions).mockResolvedValue(listing);
   const submitted: HostingChoice[] = [];
@@ -174,7 +174,7 @@ it("adds a fallback chosen in the LLM picker, with its effort, to the ordered li
 
 // Spec: Sol R2 S3 on BA16-08: a fallback picked before the LLMs are read again is not added from the old read; the picker's newest read decides.
 it("retires a picked fallback when the LLMs are read again", async () => {
-  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
+  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
   const read = (): readonly ConnectorOptions[] => [{ connector: withModels, listing }];
   const render = async (llmChoices: readonly ConnectorOptions[]) => {
     await act(async () => {

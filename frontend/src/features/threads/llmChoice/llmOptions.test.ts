@@ -18,6 +18,7 @@ function pc(connectorId: string, label: string): ListedConnector {
         {
           agentId: "codex",
           status: "ready",
+          unavailableBecause: null,
           title: "Codex",
           models: [
             { modelId: "fictional-large", displayName: "Fictional Large" },
@@ -28,7 +29,7 @@ function pc(connectorId: string, label: string): ListedConnector {
           reasoningEfforts: [{ effortId: "high", displayName: "High" }],
         },
       ],
-      apiRoutes: [{ routeId: "office-key", status: "ready", baseUrlHost: "api.example.invalid", keyPresent: true, models: [{ modelId: "fictional-api", displayName: "Fictional API" }], blocksTurns: true }],
+      apiRoutes: [{ routeId: "office-key", status: "ready", baseUrlHost: "api.example.invalid", keyPresent: true, models: [{ modelId: "fictional-api", displayName: "Fictional API" }], unavailableBecause: "blocked" }],
     },
   } as unknown as ListedConnector;
 }

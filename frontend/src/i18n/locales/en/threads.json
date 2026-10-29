@@ -300,6 +300,7 @@
     "unavailable": {
       "blocked": "key refused or no credit",
       "failed": "not working",
+      "model_unavailable": "this LLM is not offered",
       "no_key": "no API key",
       "not_installed": "not installed",
       "not_logged_in": "not logged in"

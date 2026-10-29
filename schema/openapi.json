@@ -3943,12 +3943,6 @@
         "additionalProperties": false,
         "description": "Presence and the latest capability report (connector-protocol.md, Pairing).",
         "properties": {
-          "blocked_api_routes": {
-            "description": "The API-key routes whose provider status fails every turn now: a refused key or no credit left (Q-93). A turn skips them; a picker offers none of their models.",
-            "items": {"type": "string"},
-            "title": "Blocked Api Routes",
-            "type": "array"
-          },
           "last_seen_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -3970,6 +3964,12 @@
               {"type": "null"}
             ],
             "title": "Report Received At"
+          },
+          "route_availability": {
+            "description": "Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.",
+            "items": {"$ref": "#/components/schemas/RouteAvailabilityBody"},
+            "title": "Route Availability",
+            "type": "array"
           }
         },
         "required": [
@@ -3977,7 +3977,7 @@
           "last_seen_at",
           "report_received_at",
           "report",
-          "blocked_api_routes"
+          "route_availability"
         ],
         "title": "ConnectorStatusBody",
         "type": "object"
@@ -14415,6 +14415,28 @@
         "title": "RoleItemSelector",
         "type": "object"
       },
+      "RouteAvailabilityBody": {
+        "additionalProperties": false,
+        "description": "Whether one of the connector's agents or API-key routes can run turns now (CP-11).",
+        "properties": {
+          "route_id": {"title": "Route Id", "type": "string"},
+          "route_kind": {
+            "enum": ["agent", "api_key"],
+            "title": "Route Kind",
+            "type": "string"
+          },
+          "unavailable_because": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RouteUnavailability"},
+              {"type": "null"}
+            ],
+            "description": "Why it can't, as dispatch decides it; `null` when it can."
+          }
+        },
+        "required": ["route_kind", "route_id", "unavailable_because"],
+        "title": "RouteAvailabilityBody",
+        "type": "object"
+      },
       "RouteCondition": {
         "description": "The batch route's provider status, as the connector last reported it (Q-93).",
         "enum": ["usable", "rate_limited", "blocked"],
@@ -14466,10 +14488,9 @@
           "runs_every_turn": {"title": "Runs Every Turn", "type": "boolean"},
           "unavailable_reason": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/RouteUnavailability"},
               {"type": "null"}
-            ],
-            "title": "Unavailable Reason"
+            ]
           }
         },
         "required": [
@@ -14526,6 +14547,19 @@
         ],
         "title": "RouteOptionsBody",
         "type": "object"
+      },
+      "RouteUnavailability": {
+        "description": "Why a connector can't run a route now (CP-11): the one answer route options, dispatch,\nthe connector listing, setup and the provider cards give.",
+        "enum": [
+          "not_installed",
+          "not_logged_in",
+          "failed",
+          "no_key",
+          "blocked",
+          "model_unavailable"
+        ],
+        "title": "RouteUnavailability",
+        "type": "string"
       },
       "RuleChangeBody": {
         "additionalProperties": false,

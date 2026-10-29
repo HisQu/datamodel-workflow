@@ -6788,11 +6788,6 @@ export interface components {
          */
         ConnectorStatusBody: {
             /**
-             * Blocked Api Routes
-             * @description The API-key routes whose provider status fails every turn now: a refused key or no credit left (Q-93). A turn skips them; a picker offers none of their models.
-             */
-            blocked_api_routes: string[];
-            /**
              * Last Seen At
              * @description While online, its last message; else when its last connection ended.
              */
@@ -6802,6 +6797,11 @@ export interface components {
             report: components["schemas"]["CapabilityReport"] | null;
             /** Report Received At */
             report_received_at: string | null;
+            /**
+             * Route Availability
+             * @description Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.
+             */
+            route_availability: components["schemas"]["RouteAvailabilityBody"][];
         };
         /** CoreOntology */
         CoreOntology: {
@@ -13390,6 +13390,21 @@ export interface components {
             role: string;
         };
         /**
+         * RouteAvailabilityBody
+         * @description Whether one of the connector's agents or API-key routes can run turns now (CP-11).
+         */
+        RouteAvailabilityBody: {
+            /** Route Id */
+            route_id: string;
+            /**
+             * Route Kind
+             * @enum {string}
+             */
+            route_kind: "agent" | "api_key";
+            /** @description Why it can't, as dispatch decides it; `null` when it can. */
+            unavailable_because: components["schemas"]["RouteUnavailability"] | null;
+        };
+        /**
          * RouteCondition
          * @description The batch route's provider status, as the connector last reported it (Q-93).
          * @enum {string}
@@ -13419,8 +13434,7 @@ export interface components {
             route_identity: string | null;
             /** Runs Every Turn */
             runs_every_turn: boolean;
-            /** Unavailable Reason */
-            unavailable_reason: string | null;
+            unavailable_reason: components["schemas"]["RouteUnavailability"] | null;
         };
         /** RouteOptionsBody */
         RouteOptionsBody: {
@@ -13437,6 +13451,13 @@ export interface components {
             /** Workspace File Steps */
             workspace_file_steps: string[];
         };
+        /**
+         * RouteUnavailability
+         * @description Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
+         *     the connector listing, setup and the provider cards give.
+         * @enum {string}
+         */
+        RouteUnavailability: "not_installed" | "not_logged_in" | "failed" | "no_key" | "blocked" | "model_unavailable";
         /** RuleChangeBody */
         RuleChangeBody: {
             /** @description None for a record DMW made at start-up. */
