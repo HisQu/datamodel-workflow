@@ -18,7 +18,6 @@ import { useMemberNames } from "../../threads/data/useMemberNames";
 import ContextPane from "../context/ContextPane";
 import PresenceBar from "../context/PresenceBar";
 import { othersAt } from "../context/presenceNames";
-import { UNIT_DISCUSSION_ID } from "../context/unitSubject";
 import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
 import OutlinePane from "../outline/OutlinePane";
@@ -158,11 +157,13 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   );
 
   // The unit's discussion is in the context column: open it first, then focus once it shows.
+  // This review's own column, not one of a review in another tab (ADR-0039).
+  const discussionSection = useRef<HTMLElement>(null);
   const openDiscussion = useCallback(
     (scroll: boolean) => {
       setContextOpen(true);
       requestAnimationFrame(() => {
-        const target = document.getElementById(UNIT_DISCUSSION_ID);
+        const target = discussionSection.current;
         if (scroll) {
           target?.scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -428,6 +429,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               onEdit={setEditing}
               onDiscussionChanged={discussion.refresh}
               onRequestsChanged={requests.refresh}
+              discussionRef={discussionSection}
             />
           </CollapsibleColumn>
         </div>

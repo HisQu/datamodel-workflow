@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from dmw.kernel.rdf import Iri
-    from dmw.kernel.refs import VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 class AttachedKind(StrEnum):
@@ -222,9 +222,14 @@ class AttachedChoices:
     label_lists: Mapping[ItemId, VersionRef]
     """A version of each label list the labels are in, to name them by."""
     terms: Mapping[str, int]
+    terms_named_at: CollectionVersionRef | None
+    """The model version to name the terms by (PC-5): the project's latest; `None` without
+    project content."""
 
 
-def choices_of(attached: Sequence[AttachedData]) -> AttachedChoices:
+def choices_of(
+    attached: Sequence[AttachedData], *, terms_named_at: CollectionVersionRef | None
+) -> AttachedChoices:
     by_document = attachments_by_document(attached).values()
     label_lists = {
         data.label_list.item_id: data.label_list for data in attached if data.label_list is not None
@@ -244,4 +249,5 @@ def choices_of(attached: Sequence[AttachedData]) -> AttachedChoices:
         labels=dict(sorted(labels.items())),
         label_lists=label_lists,
         terms=dict(sorted(terms.items())),
+        terms_named_at=terms_named_at,
     )

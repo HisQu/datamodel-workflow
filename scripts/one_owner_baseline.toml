@@ -57,3 +57,25 @@ rule = "thread-start"
 path = "frontend/src/features/batches/StartBatchDialog.tsx"
 count = 2
 reason = "SB-21: plans the batch and starts it. Stays with its dialog until the orchestrator Workflow exists (WA-11)."
+
+# view-lookup: views own their lookups (ADR-0039). Counted at 27113c96f with R1 to R4 of SE-14
+# fixed; what is left are the window's own pages (appRoutes WINDOW_ROUTES), which never show
+# twice in one document. Each moves to a ref when its page is next changed.
+
+[[sites]]
+rule = "view-lookup"
+path = "frontend/src/features/auth/LandingPage.tsx"
+count = 1
+reason = "The landing page scrolls to its own #workflow section. A window route outside the workspace, shown once per document."
+
+[[sites]]
+rule = "view-lookup"
+path = "frontend/src/features/help/view/HelpCenterPage.tsx"
+count = 1
+reason = "The help center scrolls to the section its #hash names. A window route outside the workspace (WA-6), shown once per document."
+
+[[sites]]
+rule = "view-lookup"
+path = "frontend/src/features/help/view/HelpOutline.tsx"
+count = 1
+reason = "The help outline finds its page's headings to mark the one in view. Same help window route as HelpCenterPage, shown once per document."

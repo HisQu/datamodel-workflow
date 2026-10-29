@@ -61,17 +61,21 @@ export function narrowingCount(filter: AttachedFilter): number {
   return filter.kind === "nothing" ? 1 + accepted : filter.kinds.length + filter.labels.length + filter.terms.length + accepted;
 }
 
-/** Every label and term the project's attached data uses, labels first, each by its name. */
-export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<string, string>): readonly AttachedFacet[] {
+/**
+ * Every label and term the project's attached data uses, labels first, each by its name: a label
+ * by its label list, a term by `termName`, the one term-name owner's (PC-5).
+ */
+export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<string, string>, termName: (iri: string) => string): readonly AttachedFacet[] {
   return [
     ...choices.labels.map((label): AttachedFacet => ({ kind: "label", value: label.label, name: labelNames.get(label.label) ?? label.key, documents: label.documents })),
-    ...choices.terms.map((term): AttachedFacet => ({ kind: "term", value: term.term, name: iriLocalName(term.term), documents: term.documents })),
+    ...choices.terms.map((term): AttachedFacet => ({ kind: "term", value: term.term, name: termName(term.term), documents: term.documents })),
   ];
 }
 
-/** The facets whose name holds `text` (case-folded) that the filter doesn't name yet. */
+/** The facets the filter doesn't name yet whose name holds `text` (case-folded); a term's local name finds it too. */
 export function findFacets(facets: readonly AttachedFacet[], filter: AttachedFilter, text: string): readonly AttachedFacet[] {
   const needle = text.trim().toLocaleLowerCase();
   const chosen = new Set(filter.kind === "with" ? [...filter.labels, ...filter.terms] : []);
-  return facets.filter((facet) => !chosen.has(facet.value) && facet.name.toLocaleLowerCase().includes(needle));
+  const holds = (name: string) => name.toLocaleLowerCase().includes(needle);
+  return facets.filter((facet) => !chosen.has(facet.value) && (holds(facet.name) || (facet.kind === "term" && holds(iriLocalName(facet.value)))));
 }

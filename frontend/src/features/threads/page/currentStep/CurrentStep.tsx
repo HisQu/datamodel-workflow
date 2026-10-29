@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
@@ -27,7 +27,6 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import { CURRENT_STEP_ELEMENT_ID } from "./currentStepElement";
 import { mayRunStep } from "./stepRunPermission";
 import StepReads from "../steps/StepReads";
 
@@ -57,19 +56,18 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, progress, runner, draft }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { overview, viewerIsHost, mayWrite, openTurn, stepName } = useThreadContext();
+  const { overview, viewerIsHost, mayWrite, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
   const { current: focused } = focus;
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
-  const section = useRef<HTMLElement>(null);
   // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view once.
   const addressedHere = addressedStep !== null && addressedStep === focused?.stepKey;
   useEffect(() => {
     if (addressedHere) section.current?.scrollIntoView({ block: "start" });
-  }, [addressedHere]);
+  }, [addressedHere, section]);
   const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
   if (current === null) {
     return null;
@@ -125,7 +123,6 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
   return (
     <section
       ref={section}
-      id={CURRENT_STEP_ELEMENT_ID}
       aria-label={t("threads.current.label")}
       className={classNames("space-y-3 py-1 pl-3", kind === null ? "" : `app-step-strip app-step-kind-${kind}`, step?.start === "on_request" ? "app-step-optional" : "")}
     >
