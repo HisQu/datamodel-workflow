@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useId, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
@@ -48,6 +48,7 @@ export default function AcceptResultStep({ threadId, entry, payload }: AcceptRes
 
 function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; entry: ThreadEntry; extraction: Extraction }) {
   const { t, i18n } = useTranslation();
+  const headingId = useId();
   const submission = useSubmission();
   const [comment, setComment] = useState("");
   const people = useMemberNames(extraction.projectId);
@@ -65,8 +66,8 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
     <div className="space-y-3">
       <LineageNotice extraction={extraction} />
       <ResultView extraction={extraction} />
-      <section className="app-card space-y-2 p-3" aria-labelledby="curation">
-        <h3 id="curation" className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
+      <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+        <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
         {extraction.decisions.length === 0 ? <EmptyState>{t("data.curation.none")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {extraction.decisions.map((decision) => (

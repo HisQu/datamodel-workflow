@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import type { VersionLabel } from "../../../api/content/versionDecoders";
@@ -24,6 +25,7 @@ interface ModelVersionPickerProps {
  * pins an exact version in the address (NFR-16). */
 export default function ModelVersionPicker({ page, versions, labels, chosenVersion }: ModelVersionPickerProps) {
   const { t, i18n } = useTranslation();
+  const versionId = useId();
   const navigate = useNavigate();
   const { search } = useLocation();
   const resolved = resolveModelVersion(versions, chosenVersion);
@@ -31,7 +33,7 @@ export default function ModelVersionPicker({ page, versions, labels, chosenVersi
   return (
     <div className="flex w-full max-w-sm items-end gap-2">
       <VersionSelector
-        id="data-model-version"
+        id={versionId}
         label={t("ontologyViewer.version")}
         value={resolved.commit}
         options={[

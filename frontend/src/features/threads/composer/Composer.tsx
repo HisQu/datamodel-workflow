@@ -1,5 +1,5 @@
 import { PaperAirplaneIcon } from "@heroicons/react/24/solid";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { newClientKey, postMessage } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -51,6 +51,7 @@ interface ComposerProps {
  */
 export default function Composer({ facts, onFork }: ComposerProps) {
   const { t } = useTranslation();
+  const suggestionListId = useId();
   const { threadId, overview } = useThreadContext();
   const { projectId } = overview;
   const textArea = useRef<HTMLTextAreaElement>(null);
@@ -81,7 +82,6 @@ export default function Composer({ facts, onFork }: ComposerProps) {
     if (item.kind === "tool") setPickedTools((current) => [...current, { reference: item.reference, name: item.name }]);
     placeCaret(inserted.caret);
   };
-  const suggestionListId = `composer-${threadId}-suggestions`;
   const { suggestions, activeIndex, someFailed, choose, handleKey } = useComposerSuggestions({
     text,
     caret,
@@ -142,7 +142,7 @@ export default function Composer({ facts, onFork }: ComposerProps) {
       <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
       <div className="relative">
         <ComposerSuggestionList id={suggestionListId} suggestions={suggestions} activeIndex={activeIndex} onChoose={choose} />
-        <Field id={`composer-${threadId}`} labelHidden label={t("threads.composer.label")}>
+        <Field labelHidden label={t("threads.composer.label")}>
           {(control) => (
             <textarea
               {...control}

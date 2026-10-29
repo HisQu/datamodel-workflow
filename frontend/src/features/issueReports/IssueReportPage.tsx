@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { reportIssue } from "../../api/issueReportsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -28,6 +28,7 @@ export default function IssueReportPage() {
 
 function IssueReportForm({ reference }: { reference: string | null }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState(() => (reference === null ? "" : t("issueReports.bodyWithReference", { reference })));
   const { state, submit } = useSubmission();
@@ -45,9 +46,9 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   };
 
   return (
-    <section className="app-card mx-auto my-4 w-full max-w-2xl space-y-4 p-6 shadow-sm" aria-labelledby="issue-report-title">
+    <section className="app-card mx-auto my-4 w-full max-w-2xl space-y-4 p-6 shadow-sm" aria-labelledby={headingId}>
       <header>
-        <h2 id="issue-report-title" className="app-title text-lg font-semibold">{t("issueReports.title")}</h2>
+        <h2 id={headingId} className="app-title text-lg font-semibold">{t("issueReports.title")}</h2>
         <p className="app-text-muted text-sm">{t("issueReports.hint")}</p>
       </header>
       {sent ? (

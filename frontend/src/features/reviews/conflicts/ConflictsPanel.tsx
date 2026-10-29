@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { ArrowPathIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { CONFLICT_LEVELS, type Review } from "../../../api/content/reviewDecoders";
@@ -26,15 +27,16 @@ export default function ConflictsPanel({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const projects = useProjects();
   const rerun = useSubmission();
   const check = review.conflictCheck;
   const termNames = useConflictTermNames(check);
   const changedIds = new Set(review.items.map((item) => item.itemId));
   return (
-    <section className="app-card space-y-3 p-3" aria-labelledby="review-conflicts">
+    <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="review-conflicts" className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>
+        <h3 id={headingId} className="app-title flex-1 text-base font-semibold">{t("reviews.conflicts.title")}</h3>
         {chosenProjectPermits(projects, "propose_change") ? (
           <AppButton
             size="xs"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dismissCandidate, proposeCandidate, resolveCandidate, type CandidateView, type ResolutionKind } from "../../../api/content/curationApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -49,6 +49,7 @@ export default function CandidateBlock({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const submission = useSubmission();
   const open = views.filter((view) => view.candidate.state === "open");
   const closed = views.filter((view) => view.candidate.state !== "open");
@@ -89,8 +90,8 @@ export default function CandidateBlock({
   };
 
   return (
-    <section className="space-y-3" aria-labelledby="unit-duplicates">
-      <h4 id="unit-duplicates" className="app-subsection-title text-sm">
+    <section className="space-y-3" aria-labelledby={headingId}>
+      <h4 id={headingId} className="app-subsection-title text-sm">
         {open.length > 0 ? t("reviews.curation.candidates.title", { count: open.length }) : t("reviews.curation.candidates.none")}
       </h4>
       {open.length > 0 && draft !== null && chosen !== undefined ? (

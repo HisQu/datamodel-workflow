@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useId, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listImportProposals } from "../../api/content/importProposalsApi";
@@ -12,6 +12,7 @@ import LoadStatus from "../../ui/feedback/LoadStatus";
 /** The project's corpus imports in one state, on Documents, where import lives (Q-30, F108). Nothing when none. */
 export default function ImportProposalList({ projectId, state }: { projectId: string; state: ChangeSetState | null }) {
   const { t, i18n } = useTranslation();
+  const headingId = useId();
   const load = useCallback((signal: AbortSignal) => listImportProposals(projectId, state, signal), [projectId, state]);
   const { state: loaded, reload } = useLoad(load);
   if (loaded.status !== "loaded") return <LoadStatus state={loaded} loadingLabel={t("common.loading")} onRetry={reload} compact />;
@@ -19,8 +20,8 @@ export default function ImportProposalList({ projectId, state }: { projectId: st
     return null;
   }
   return (
-    <section className="space-y-2" aria-labelledby="import-proposals">
-      <h3 id="import-proposals" className="app-title text-base font-semibold">{t("importProposals.list.title")}</h3>
+    <section className="space-y-2" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-base font-semibold">{t("importProposals.list.title")}</h3>
       <ul className="space-y-2">
         {loaded.value.map((changeSet) => (
           <li key={changeSet.changeSetId}>

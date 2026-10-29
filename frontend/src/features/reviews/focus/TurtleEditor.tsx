@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useId, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commitItemEdits } from "../../../api/content/changeSetsApi";
 import { getItemVersion } from "../../../api/content/itemsApi";
@@ -18,6 +18,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
  */
 export default function TurtleEditor({ review, item, onClose, onChanged }: { review: Review; item: ItemChange; onClose: () => void; onChanged: () => void }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const reference = item.newReference ?? "";
   const load = useCallback((signal: AbortSignal) => getItemVersion(reference, signal), [reference]);
   const version = useLoad(load);
@@ -42,8 +43,8 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   };
   const failure = submission.state.status === "failed" ? submission.state.error : null;
   return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="turtle-editor">
-      <h4 id="turtle-editor" className="app-subsection-title text-sm">{t("reviews.curation.edit.title", { name: item.name })}</h4>
+    <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+      <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.edit.title", { name: item.name })}</h4>
       <SourceView label={t("reviews.curation.edit.title", { name: item.name })} language="turtle" value={value} presentation="full" maxHeight={480} onChange={setText} />
       {failure !== null ? <ParseProblem error={failure} /> : null}
       <p className="app-text-muted text-xs">{t("reviews.curation.edit.explain")}</p>

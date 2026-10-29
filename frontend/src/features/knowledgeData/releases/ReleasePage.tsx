@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useId, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useParams } from "react-router";
 import { getDataset } from "../../../api/knowledgeData/knowledgeDataApi";
@@ -47,6 +47,8 @@ async function loadRelease(datasetId: string, signal: AbortSignal): Promise<Rele
  */
 export default function ReleasePage() {
   const { t } = useTranslation();
+  const metadataHeadingId = useId();
+  const versionsHeadingId = useId();
   const { datasetId = "" } = useParams();
   const { hash } = useLocation();
   const load = useCallback((signal: AbortSignal) => loadRelease(datasetId, signal), [datasetId]);
@@ -72,16 +74,16 @@ export default function ReleasePage() {
           <CopyReference value={dataset.iri} label={t("data.dataset.copyIri")} />
         </div>
       </header>
-      <section className="app-card space-y-2 p-3" aria-labelledby="release-metadata">
-        <h3 id="release-metadata" className="app-title text-base font-semibold">{t("data.dataset.metadata")}</h3>
+      <section className="app-card space-y-2 p-3" aria-labelledby={metadataHeadingId}>
+        <h3 id={metadataHeadingId} className="app-title text-base font-semibold">{t("data.dataset.metadata")}</h3>
         <dl className="space-y-1 text-sm">
           <DefinitionListItem term={t("data.dataset.fields.description")}>{dataset.metadata.description || "—"}</DefinitionListItem>
           <DefinitionListItem term={t("data.dataset.fields.licence")}>{dataset.metadata.licence}</DefinitionListItem>
         </dl>
         <p className="app-text-muted text-xs">{t("data.release.metadataInDialog")}</p>
       </section>
-      <section ref={versions} className="app-card space-y-2 p-3" aria-labelledby="release-versions">
-        <h3 id="release-versions" className="app-title text-base font-semibold">{t("data.release.versions")}</h3>
+      <section ref={versions} className="app-card space-y-2 p-3" aria-labelledby={versionsHeadingId}>
+        <h3 id={versionsHeadingId} className="app-title text-base font-semibold">{t("data.release.versions")}</h3>
         <p className="app-text-muted text-xs">{t("data.dataset.versionsImmutable")}</p>
         <VersionList data={release.state.value} onPublished={() => { release.refresh(); notifyReleasesChanged(); }} />
       </section>

@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useId, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
@@ -51,6 +51,9 @@ export default function ContextPane({
   discussionRef: Ref<HTMLElement>;
 }) {
   const { t } = useTranslation();
+  const decidesHeadingId = useId();
+  const marksHeadingId = useId();
+  const discussionHeadingId = useId();
   const people = useMemberNames(review.changeSet.projectId);
   const name = (userId: string) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId));
   const covered = new Set(review.summary.callerCovered.map((item) => item.itemId));
@@ -59,8 +62,8 @@ export default function ContextPane({
   const others = marks.filter((mark) => mark.unitKey === unit.key);
   return (
     <aside className="space-y-4" aria-label={t("reviews.curation.context.label")}>
-      <section className="space-y-1" aria-labelledby="context-decides">
-        <h4 id="context-decides" className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
+      <section className="space-y-1" aria-labelledby={decidesHeadingId}>
+        <h4 id={decidesHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
         {items.length === 0 ? <EmptyState>{t("reviews.curation.context.anyone")}</EmptyState> : null}
         <ul className="space-y-2 text-sm">
           {items.map((item) => {
@@ -100,8 +103,8 @@ export default function ContextPane({
         </ul>
       </section>
       {others.length === 0 && !canMark ? null : (
-        <section className="space-y-1" aria-labelledby="context-marks">
-          <h4 id="context-marks" className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
+        <section className="space-y-1" aria-labelledby={marksHeadingId}>
+          <h4 id={marksHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
           {others.length === 0 ? <EmptyState>{t("reviews.curation.context.noMarks")}</EmptyState> : null}
           <ul className="space-y-0.5 text-sm">
             {others.map((mark) => (
@@ -130,8 +133,8 @@ export default function ContextPane({
         preloaded={discussion}
         onChanged={onDiscussionChanged}
         frame={(panel) => (
-          <section ref={discussionRef} className="space-y-1" aria-labelledby="context-discussion" tabIndex={-1}>
-            <h4 id="context-discussion" className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
+          <section ref={discussionRef} className="space-y-1" aria-labelledby={discussionHeadingId} tabIndex={-1}>
+            <h4 id={discussionHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
             {panel}
           </section>
         )}
