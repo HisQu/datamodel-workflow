@@ -83,20 +83,30 @@ export interface EditStart {
   readonly title: string;
   /** The library's "Edit an item" Workflow, as the project's listing marks it. */
   readonly workflow: string;
+  /** The model version listed, which the Thread binds: the same for every try of the edit. */
   readonly contentVersion: string;
-  /** The item's exact `VersionRef`. */
+  /** What the step edits, as its `item` input names it (`editedItem.ts`). */
   readonly item: string;
+  /** The edit's key: one Thread and one step for every try of the same edit. */
   readonly requestKey: string;
 }
 
+export interface StartedEdit {
+  readonly threadId: string;
+  /** The request of the edit step, which the save answers. */
+  readonly entry: number;
+}
+
 /**
- * "Edit" by hand (ADR-0031 D2): a Thread of "Edit an item", and its first step asked with the
- * item as its input, so the step's view is the item's form. Both writes carry the request
- * key, so Start again returns the same Thread and the same request. The start names the item
- * too, for the first step: a project held for the process ontology upgrade starts only the
- * edit Thread of an item its hold names (V21).
+ * "Edit" by hand (ADR-0031 D2): the first save of an edit starts a Thread of the library's
+ * "Edit an item", which every project pins (ADR-0037 D6), with the item as its first step's
+ * input. Given its input at the start, that person step is asked at once (F33): the edit
+ * answers that request. Only a step the start did not ask is asked here. The writes carry the
+ * edit's key, so a save tried again with the same start returns the same Thread and request.
+ * A project held for the process ontology upgrade starts only the edit Thread of an item its
+ * hold names (V21).
  */
-export async function startEdit(start: EditStart): Promise<ThreadOverview> {
+export async function startEdit(start: EditStart): Promise<StartedEdit> {
   const bindings = { content_version: start.contentVersion, corpus_version: null, subject: null };
   // The first step's key as the server flattens it, so a sub-workflow's step is named in full.
   const prepared = await prepareStart({ projectId: start.projectId, workflow: start.workflow, bindings, inputValues: {} });
@@ -109,12 +119,12 @@ export async function startEdit(start: EditStart): Promise<ThreadOverview> {
     clientRequestId: start.requestKey,
     inputValues: editStep === null ? undefined : { [`${editStep}.${EDITED_ITEM_INPUT}`]: start.item },
   });
-  const firstStep = editStep ?? Object.keys(thread.workflowProgress)[0];
-  if (firstStep !== undefined) {
-    await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
-  }
   notifyThreadListChanged();
-  return thread;
+  if (thread.openHumanStepEntry !== null) return { threadId: thread.threadId, entry: thread.openHumanStepEntry };
+  const firstStep = editStep ?? Object.keys(thread.workflowProgress)[0];
+  if (firstStep === undefined) throw new Error("The \"Edit an item\" Workflow has no step to edit in.");
+  const request = await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
+  return { threadId: thread.threadId, entry: request.number };
 }
 
 export interface KeepMemoryStart {

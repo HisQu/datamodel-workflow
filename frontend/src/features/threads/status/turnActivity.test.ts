@@ -3,13 +3,17 @@ import { formatElapsed, turnActivityKey } from "./turnActivity";
 
 describe("turnActivityKey", () => {
   it("never says the agent works on a running tool step (F67)", () => {
-    expect(turnActivityKey({ executor: "tool", state: "running" })).toBe("threads.turnActivity.toolRunning");
-    expect(turnActivityKey({ executor: "agent", state: "running" })).toBe("threads.turnStates.running");
+    expect(turnActivityKey({ executor: "tool", state: "running", awaitingApproval: false })).toBe("threads.turnActivity.toolRunning");
+    expect(turnActivityKey({ executor: "agent", state: "running", awaitingApproval: false })).toBe("threads.turnStates.running");
   });
 
   it("words the other states alike for both, a turn being written as waiting", () => {
-    expect(turnActivityKey({ executor: "tool", state: "dispatched" })).toBe("threads.turnStates.dispatched");
-    expect(turnActivityKey({ executor: "agent", state: null })).toBe("threads.turnStates.queued");
+    expect(turnActivityKey({ executor: "tool", state: "dispatched", awaitingApproval: false })).toBe("threads.turnStates.dispatched");
+    expect(turnActivityKey({ executor: "agent", state: null, awaitingApproval: false })).toBe("threads.turnStates.queued");
+  });
+
+  it("says a turn waiting for its tool's approval waits, whatever its state (TR-B1-01)", () => {
+    expect(turnActivityKey({ executor: "tool", state: "queued", awaitingApproval: true })).toBe("threads.turnActivity.awaitingApproval");
   });
 });
 

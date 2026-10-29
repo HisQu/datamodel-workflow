@@ -865,6 +865,12 @@ export const serverToBrowserSchema: object = {
     "ListedOpenTurn": {
       "additionalProperties": false,
       "properties": {
+        "awaiting_approval": {
+          "default": false,
+          "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+          "title": "Awaiting Approval",
+          "type": "boolean"
+        },
         "state": {
           "anyOf": [
             {"$ref": "#/$defs/TurnState"},
@@ -1000,6 +1006,12 @@ export const serverToBrowserSchema: object = {
     "OpenTurnState": {
       "additionalProperties": false,
       "properties": {
+        "awaiting_approval": {
+          "default": false,
+          "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+          "title": "Awaiting Approval",
+          "type": "boolean"
+        },
         "executor": {
           "$ref": "#/$defs/TurnExecutor",
           "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
@@ -1810,6 +1822,15 @@ export const serverToBrowserSchema: object = {
           "format": "date-time",
           "title": "Created At",
           "type": "string"
+        },
+        "edited_item": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What an \"Edit an item\" Thread edits, as its edit step's `item` input names it\n(`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files\nit under that item (ADR-0031 D2); `None` for any other Thread.",
+          "title": "Edited Item"
         },
         "host": {"title": "Host", "type": "string"},
         "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},

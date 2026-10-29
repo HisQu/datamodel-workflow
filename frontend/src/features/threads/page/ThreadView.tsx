@@ -13,6 +13,7 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
+import { awaitedToolApproval } from "../entries/toolApproval";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -91,10 +92,15 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
   const progress = live?.progress ?? null;
   const workOf = (turnId: string) => (progress?.turnId === turnId ? progress.work : null);
+  const openTurnOf = (turnId: string, awaitingApproval: boolean) => ({
+    work: workOf(turnId),
+    awaitingApproval,
+    awaitedApproval: awaitingApproval ? awaitedToolApproval(entries, turnId, window.location.origin) : null,
+  });
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, work: workOf(overview.openTurn.turnId) }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, work: workOf(liveOpenTurn.turn_id) };
+      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval) }
+      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true) };
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.
@@ -116,6 +122,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     progress: overview.workflowActive && !overview.workflowCompleted ? facts.workflowProgress : NO_PROGRESS,
     entries,
     runningStep: openTurn?.stepKey ?? null,
+    awaitsApproval: openTurn?.awaitingApproval === true,
     openHumanStepEntry: facts.openHumanStepEntry,
     plans,
   });
@@ -135,7 +142,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     openTurn,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
-    stepFailed: (stepKey) => facts.workflowProgress[stepKey] === "failed",
     currentStep,
   };
 
@@ -153,7 +159,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         {followsWorkflow ? <WorkflowSteps focus={focus} progress={facts.workflowProgress} runTo={facts.workflowRunTo} runner={runner} /> : null}
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, facts.openHumanStepEntry, facts.state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
-        <div className="sticky bottom-0 z-10 pb-2">
+        {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}
+        <div className="sticky bottom-0 z-10 bg-[var(--app-bg)] pt-2 pb-2">
           <Composer
             facts={{
               threadState: state,
@@ -163,6 +170,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               connectorOnline: live?.state?.connector_online ?? overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
               openTurnState: openTurn === null ? undefined : openTurn.state,
+              openTurnAwaitsApproval: openTurn?.awaitingApproval === true,
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
           />

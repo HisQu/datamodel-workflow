@@ -17,6 +17,7 @@
       "running": "Aktualisierungs-Thread läuft",
       "up_to_date": "Auf dem neuesten Stand",
       "update_available": "Aktualisierung verfügbar",
+      "waiting_for_approval": "Aktualisierung wartet auf die Freigabe eines Werkzeugs auf dem PC des Hosts",
       "waiting_for_host": "Warten, bis der Connector des Hosts online ist",
       "waiting_for_you": "Aktualisierung wartet auf Sie"
     },

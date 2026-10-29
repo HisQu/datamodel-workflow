@@ -27,6 +27,7 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
+import ToolApprovalNotice from "../../entries/ToolApprovalNotice";
 import { mayRunStep } from "./stepRunPermission";
 import StepReads from "../steps/StepReads";
 import { currentStepStateText } from "../../status/stepStateWords";
@@ -34,6 +35,7 @@ import { currentStepStateText } from "../../status/stepStateWords";
 /** The tone of each state the step names in a chip (`LABELLED_STEP_STATES`). */
 const STATE_TONE: Readonly<Record<LabelledStepState, ChipTone>> = {
   waitingForYou: "warning",
+  waitingForApproval: "warning",
   running: "info",
   failed: "danger",
 };
@@ -52,8 +54,9 @@ interface CurrentStepProps {
  * an input is missing, Run, and "Change step".
  * Module B's plan decides what is asked; what it fills folds under "Filled automatically".
  * Waiting for you holds the person step's answer; Running shows its chip, and Cancel is by
- * the message box; Failed offers Try again. Nothing is retried on its own: a call that may
- * have reached the provider is never repeated automatically (T-11).
+ * the message box; Waiting for approval says what the host's PC must approve, and the step
+ * runs once it is approved (TR-B1-01); Failed offers Try again. Nothing failed is retried on
+ * its own: a call that may have reached the provider is never repeated automatically (T-11).
  */
 export default function CurrentStep({ focus, progress, runner, draft }: CurrentStepProps) {
   const { t } = useTranslation();
@@ -139,8 +142,11 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
+          {current.state === "waitingForApproval" && openTurn?.awaitedApproval != null ? (
+            <ToolApprovalNotice approval={openTurn.awaitedApproval} waiting={true} hostConnectorId={viewerIsHost ? overview.attachedConnector : null} />
+          ) : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
-          {current.state === "running" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
+          {current.state === "running" || current.state === "waitingForApproval" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
             <>

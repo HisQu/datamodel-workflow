@@ -29,7 +29,6 @@ import NewArtifactPage from "../features/processAuthoring/artifacts/NewArtifactP
 import NewLabelListPage from "../features/processAuthoring/labelLists/NewLabelListPage";
 import NewSkillPage from "../features/processAuthoring/skills/NewSkillPage";
 import NewCapabilityOverridesPage from "../features/processAuthoring/capabilities/NewCapabilityOverridesPage";
-import ItemEditPage from "../features/processAuthoring/ItemEditPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import { helpHandle } from "../features/help/helpArticles";
@@ -53,6 +52,7 @@ import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import PaneRedirect from "./PaneRedirect";
+import { ItemEditAddress } from "../features/threads/prepare/author/EditAddressRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RouteErrorPage from "./RouteErrorPage";
 
@@ -93,7 +93,7 @@ export const TAB_ROUTES: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
-      { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
+      { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage />, handle: asDetour({}) },
       { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: asDetour(helpHandle("projectSettings"), appPaths.projects()) },
       { path: ROUTE_PATTERNS.projectIssues, element: <ProjectIssuesPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
@@ -126,7 +126,7 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
-      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: helpHandle("batches") },
+      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: asDetour(helpHandle("batches"), ({ batchId = "" }) => appPaths.batch(batchId)) },
       { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
       // Authoring is a detour from the library: it leaves by the one Back (F87, W-11).
       { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: asDetour(helpHandle("workflows")) },
@@ -138,9 +138,9 @@ export const TAB_ROUTES: RouteObject[] = [
       // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
       { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
       { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
-      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
+      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: asDetour(helpHandle("reviews"), appPaths.threads()) },
       { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
-      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: asDetour(helpHandle("workflows")) },
+      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditAddress />, handle: asDetour(helpHandle("workflows")) },
       {
         element: <ProfileLayout />,
         handle: asDetour({}),

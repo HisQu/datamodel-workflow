@@ -498,7 +498,6 @@
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
   },
   "page": {
-    "back": "Zurück zu den Threads",
     "changes_one": "{{count}} geändertes Element",
     "changes_other": "{{count}} geänderte Elemente",
     "copyHead": "Den Commit dieser Version kopieren",

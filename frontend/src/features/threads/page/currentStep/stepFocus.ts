@@ -6,13 +6,13 @@ import type { StepProgressState } from "../../../../api/threads/threadDecoders";
  * sequence reached a step, so it is never shown: a due step is Ready, or Needs input when a
  * required input has nothing to fill it.
  */
-export type CurrentStepState = "needsInput" | "ready" | "waitingForYou" | "running" | "failed";
+export type CurrentStepState = "needsInput" | "ready" | "waitingForYou" | "waitingForApproval" | "running" | "failed";
 
 /**
  * The states the current step names in a chip (F56). Ready says itself by Run, and Needs
  * input by its question, so neither competes with the Thread's "Input" (F54).
  */
-export const LABELLED_STEP_STATES = ["waitingForYou", "running", "failed"] as const satisfies readonly CurrentStepState[];
+export const LABELLED_STEP_STATES = ["waitingForYou", "waitingForApproval", "running", "failed"] as const satisfies readonly CurrentStepState[];
 export type LabelledStepState = (typeof LABELLED_STEP_STATES)[number];
 
 export interface CurrentStep {
@@ -32,6 +32,11 @@ export interface StepFocusFacts {
   readonly progress: Readonly<Record<string, StepProgressState>>;
   /** The step of the open turn, if a step runs now. */
   readonly runningStep: string | null;
+  /**
+   * The open turn waits for its tool's approval on the host's PC (TR-B1-01): it runs once
+   * approved, so its step neither runs nor failed.
+   */
+  readonly awaitsApproval: boolean;
   /** The step of the person step that waits for an answer, if one does. */
   readonly waitingStep: string | null;
   /** Whether a step lacks a required input; read from its declarations. */
@@ -39,7 +44,7 @@ export interface StepFocusFacts {
 }
 
 /**
- * The step the Thread is at: the one running, else the one waiting for a person, else the
+ * The step the Thread is at: the one running or waiting for its tool's approval, else the one waiting for a person, else the
  * first failed one, else the first due one. Pure, so each state is tested in one place.
  */
 export function stepFocus(facts: StepFocusFacts): StepFocus {
@@ -51,7 +56,7 @@ export function stepFocus(facts: StepFocusFacts): StepFocus {
   const due = firstWith("due");
 
   const current =
-    pick(facts.runningStep, "running") ??
+    pick(facts.runningStep, facts.awaitsApproval ? "waitingForApproval" : "running") ??
     pick(facts.waitingStep, "waitingForYou") ??
     pick(firstWith("failed"), "failed") ??
     pick(due, due !== null && facts.lacksInput(due) ? "needsInput" : "ready");

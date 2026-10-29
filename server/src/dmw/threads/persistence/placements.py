@@ -124,40 +124,36 @@ class PlacementRepository:
         return [StoredPlacement.from_document(document).placement() for document in found]
 
     async def save(
-        self, user_id: UserId, project_id: ProjectId, placement: ThreadPlacement
-    ) -> None:
+        self,
+        user_id: UserId,
+        project_id: ProjectId,
+        placement: ThreadPlacement,
+        *,
+        replacing: ThreadPlacement,
+    ) -> bool:
+        """Write `placement` in place of `replacing`, the placement as its writer read it:
+        `False`, writing nothing, when another write changed it meanwhile, such as a wake
+        (`wake_snoozed`), so no write puts back a state it read before (Sol r5, a lost
+        update). Every writer goes through this one rule; it reads again and decides anew."""
         key: Document = {"user_id": user_id.value, "thread_id": placement.thread_id.value}
+        as_read = _as_read(key, replacing)
         if placement == active_placement(placement.thread_id):
-            await self._collection.delete_one(key)
-            return
-        fields = {
-            "project_id": project_id.value,
-            "state": placement.state.value,
-            "settled_at": placement.settled_at,
-            "snoozed_at": placement.snoozed_at,
-            "snoozed_until": placement.snoozed_until,
-            "woke_at": placement.woke_at,
-            "pinned_at": placement.pinned_at,
-            "returned_at": placement.returned_at,
-        }
-        if await self._collection.update_one(key, {"$set": fields}):
-            return
-        stored = StoredPlacement(
-            placement_id=uuid.uuid4(),
-            user_id=user_id.value,
-            thread_id=placement.thread_id.value,
-            project_id=project_id.value,
-            state=placement.state,
-            settled_at=placement.settled_at,
-            snoozed_at=placement.snoozed_at,
-            snoozed_until=placement.snoozed_until,
-            woke_at=placement.woke_at,
-            pinned_at=placement.pinned_at,
-            returned_at=placement.returned_at,
+            if replacing == active_placement(replacing.thread_id):
+                return await self._collection.find_one(key) is None
+            return await self._collection.delete_one(as_read)
+        fields = _fields(project_id, placement)
+        if replacing != active_placement(replacing.thread_id):
+            return await self._collection.update_one(as_read, {"$set": fields})
+        stored = StoredPlacement.model_validate(
+            {
+                "_id": uuid.uuid4(),
+                "user_id": user_id.value,
+                "thread_id": placement.thread_id.value,
+                **fields,
+            }
         )
-        if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
-            # Written by another request in between: this one is the later write.
-            await self._collection.update_one(key, {"$set": fields})
+        # A row written by another request in between: this write read none.
+        return await self._collection.insert_one(stored.to_document()) is InsertOutcome.INSERTED
 
     async def snoozing(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
         """Who has the Thread snoozed since before `before`."""
@@ -260,6 +256,30 @@ class PinOrderRepository:
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
             # Written by another request in between: this one is the later write.
             await self._collection.update_one(key, {"$set": fields})
+
+
+def _placement_fields(placement: ThreadPlacement) -> Document:
+    """What a stored row holds of a placement. A field an older row lacks reads as `None`, in
+    a query too."""
+    return {
+        "state": placement.state.value,
+        "settled_at": placement.settled_at,
+        "snoozed_at": placement.snoozed_at,
+        "snoozed_until": placement.snoozed_until,
+        "woke_at": placement.woke_at,
+        "pinned_at": placement.pinned_at,
+        "returned_at": placement.returned_at,
+    }
+
+
+def _fields(project_id: ProjectId, placement: ThreadPlacement) -> Document:
+    return {"project_id": project_id.value, **_placement_fields(placement)}
+
+
+def _as_read(key: Document, placement: ThreadPlacement) -> Document:
+    """The stored row as `placement` was read. No row stores the active placement, so that
+    one is only inserted or found missing against."""
+    return {**key, **_placement_fields(placement)}
 
 
 def _snoozed_before(thread_id: ThreadId, before: datetime) -> Document:

@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { shortReference } from "../../../shared/references/shortReferences";
@@ -9,8 +8,8 @@ import OpenOnPc from "../../connectors/pcPage/OpenOnPc";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
-  /** Brings the failed step into view, which runs it again (OW-08); `null` once it isn't failed. */
-  onReturnToStep: (() => void) | null;
+  /** The step waits for the approval and runs once it is given (TR-B1-01); `false` for a run that failed before. */
+  waiting: boolean;
   /** The Thread's connector, when the viewer hosts it: its approval page is offered. */
   hostConnectorId: string | null;
 }
@@ -27,17 +26,18 @@ function Command({ text }: { text: string }) {
 }
 
 /**
- * A step that did not run because its tool version waits for the PC owner's approval
- * (web-app.md WA-3): one sentence, then the owner's way, opening the approval page on that PC
- * through the server (F85), and back to the failed step, which runs it again (OW-08). The
- * version and the terminal's way are the backup (F47, P-F), folded away. Nothing here approves.
+ * A step whose tool version waits for the PC owner's approval (web-app.md WA-3): one sentence,
+ * where it waits and that it runs by itself once approved (TR-B1-01), then the owner's way,
+ * opening the approval page on that PC through the server (F85). The version and the
+ * terminal's way are the backup (F47, P-F), folded away. Nothing here approves.
  */
-export default function ToolApprovalNotice({ approval, onReturnToStep, hostConnectorId }: ToolApprovalNoticeProps) {
+export default function ToolApprovalNotice({ approval, waiting, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
   const target = useApprovalTarget(hostConnectorId);
   return (
     <div role="alert">
       <StatusMessage tone="warning" title={t("threads.toolApproval.title", { tool: approval.toolName })}>
+        {waiting ? <p>{t("threads.toolApproval.waiting", { pc: target?.pc ?? t("threads.toolApproval.hostPc") })}</p> : null}
         <p>{t("threads.toolApproval.message")}</p>
         {target === null ? null : (
           <div className="mt-3">
@@ -49,11 +49,6 @@ export default function ToolApprovalNotice({ approval, onReturnToStep, hostConne
               command="dmw-connector tools page"
             />
           </div>
-        )}
-        {onReturnToStep === null ? null : (
-          <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={onReturnToStep}>
-            {t("threads.toolApproval.returnToStep")}
-          </AppButton>
         )}
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer">{t("threads.toolApproval.useCommand")}</summary>

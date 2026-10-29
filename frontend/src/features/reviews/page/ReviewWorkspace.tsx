@@ -425,6 +425,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}
               canEdit={canEdit}
+              canMark={canMark}
               requests={requests.state.status === "loaded" ? requests.state.value : []}
               canAsk={changeSetOpen && chosenProjectPermits(projects, "comment")}
               onEdit={setEditing}

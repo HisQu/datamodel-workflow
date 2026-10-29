@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import type { StepOutputPayload } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
-import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
 import { EntryTools } from "./EntryFrame";
 import { entriesOfBlock, type ToolStepBlock } from "./logBlocks";
@@ -23,7 +22,7 @@ import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, stepFailed, currentStep } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, openTurn } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -39,16 +38,22 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const finished = block.finished?.payload ?? null;
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
-  const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
+  // It waits for its tool's approval and runs once approved (TR-B1-01). A step's current step
+  // names what to approve (F104); a run without a step has only this block to say it.
+  const waiting = openTurn !== null && openTurn.turnId === block.request.payload.turn_id && openTurn.awaitingApproval;
+  const approval =
+    finished?.problem == null
+      ? (waiting && turnStep.stepKey === null ? openTurn.awaitedApproval : null)
+      : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
 
   return (
     <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
       <div className="flex items-center gap-2">
         <span className="app-title flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
-          {finished === null ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
+          {finished === null && !waiting ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}
           {/* A run without a step (an agent's `run_tool` call, a person's run) is named by its tool. */}
           <span className="truncate" title={turnStep.stepKey ?? run.tool}>{turnStep.stepKey === null ? run.tool_name : stepName(turnStep.stepKey, turnStep.step)}</span>
-          {finished === null ? <span className="app-text-muted text-xs font-normal">{t("threads.toolStep.running")}</span> : null}
+          {finished === null ? <span className="app-text-muted text-xs font-normal">{t(waiting ? "threads.toolStep.awaitingApproval" : "threads.toolStep.running")}</span> : null}
         </span>
         <EntryTools entry={latest} />
       </div>
@@ -62,7 +67,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       {approval !== null ? (
         <ToolApprovalNotice
           approval={approval}
-          onReturnToStep={turnStep.stepKey !== null && stepFailed(turnStep.stepKey) ? () => { showCurrentStep(currentStep); } : null}
+          waiting={finished === null}
           hostConnectorId={viewerIsHost ? overview.attachedConnector : null}
         />
       ) : finished?.problem == null ? null : (

@@ -106,9 +106,11 @@ class ThreadStarts:
         start chose, over `settings` or the defaults, so the first agent step runs on them
         (F106)."""
         context = self._context
+        edited_item = await self._edited_item(workflow, bindings, input_values or {})
 
         async def edited_items() -> frozenset[ItemId]:
-            return await self._edited_items(workflow, bindings, input_values or {})
+            item = _item_of(edited_item) if edited_item is not None else None
+            return frozenset({item}) if item is not None else frozenset()
 
         # A project held for the DMW process ontology 1.0.0 runs nothing but its repair (V21).
         await context.content.process_ontology.require_runnable(project_id, edited_items)
@@ -150,6 +152,7 @@ class ThreadStarts:
             client_key=client_key,
             workflow=started.workflow,
             start_intent=started,
+            edited_item=edited_item,
         )
         intent = (
             await context.storage.threads.start_intent(record.thread_id)
@@ -223,20 +226,20 @@ class ThreadStarts:
         (prepared,) = preparation.workflows
         return prepared
 
-    async def _edited_items(
+    async def _edited_item(
         self,
         workflow: VersionRef | None,
         bindings: ThreadBindings,
         values: Mapping[str, JsonValue],
-    ) -> frozenset[ItemId]:
-        """The items an "Edit an item" Thread edits, as its start values name them; none
-        for any other Thread (ADR-0031 D2)."""
+    ) -> str | None:
+        """What an "Edit an item" Thread edits, as its start values name it: the edit step's
+        `item`; `None` for any other Thread (ADR-0031 D2)."""
         if workflow is None or not values:
-            return frozenset()
+            return None
         if await self.purpose_of(workflow) is not WorkflowPurpose.EDIT_ITEM:
-            return frozenset()
+            return None
         named = await self._start_values(workflow, bindings, values)
-        return frozenset(item for value in named.values() if (item := _item_of(value)))
+        return next((value for value in named.values() if isinstance(value, str)), None)
 
     async def _start_values(
         self,
@@ -289,6 +292,8 @@ class ThreadStarts:
                 corpus_version=corpus_version,
             ),
         )
+        # A fork of an edit Thread that keeps its Workflow edits the same item (ADR-0031 D2).
+        parent = await context.storage.threads.find(plan.owner)
         record = await self._insert(
             thread_id=ThreadId.generate(),
             project_id=ProjectId.parse(plan.point.view.project_id),
@@ -299,6 +304,11 @@ class ThreadStarts:
             client_key=client_key,
             workflow=plan.workflow,
             start_intent=None,
+            edited_item=(
+                parent.edited_item
+                if parent is not None and parent.workflow == plan.workflow
+                else None
+            ),
         )
         await context.log.append(
             record,
@@ -420,6 +430,7 @@ class ThreadStarts:
         client_key: str | None,
         workflow: str | None,
         start_intent: ThreadStartedPayload | None,
+        edited_item: str | None,
     ) -> ThreadRecord:
         """Insert the record; with a client key used before, the record made then."""
         now = self._context.now()
@@ -445,6 +456,7 @@ class ThreadStarts:
             last_entry_number=first_own_number - 1,
             last_entry_at=now,
             start_intent=start_intent.model_dump(mode="json") if start_intent is not None else None,
+            edited_item=edited_item,
         )
         storage = self._context.storage
         if await storage.threads.insert(stored) is InsertOutcome.DUPLICATE_KEY:
@@ -462,11 +474,10 @@ class ThreadStarts:
         return record
 
 
-def _item_of(value: JsonValue) -> ItemId | None:
-    """The item a start value names as `<item>@<version>`; `None` for any other value."""
-    if not isinstance(value, str):
-        return None
+def _item_of(value: str) -> ItemId | None:
+    """The item an edit names as `<item>@<version>`, a term's edit as
+    `<module>@<version>#<term IRI>`; `None` for any other value."""
     try:
-        return VersionRef.parse(value).item_id
+        return VersionRef.parse(value.split("#", 1)[0]).item_id
     except DmwError:
         return None

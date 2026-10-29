@@ -339,6 +339,8 @@ class LiveHub:
                     executor=open_turn.executor,
                     step_key=open_turn.step_key,
                     requested_at=open_turn.requested_at,
+                    awaiting_approval=overview.open_turn is not None
+                    and overview.open_turn.awaiting_approval,
                 )
                 if open_turn is not None
                 else None

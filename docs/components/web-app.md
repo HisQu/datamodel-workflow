@@ -81,8 +81,9 @@ copy of the app in memory and a second live connection while the split is open.
 ## WA-3 · A tool that needs the PC owner's approval
 
 A tool version runs on a PC only after its owner approves it there (security review H-1).
-The connector then refuses the turn with `tool_consent_required`; the step's block in the
-Thread used to show only the generic "HTTP 403" text. Now it says:
+The connector then refuses the turn with `tool_consent_required`, as a wait (TR-B1-01, 29 Oct):
+the server keeps the turn queued and sends it again, and the step runs once approved. The
+Thread shows **Pending approval**, the current step **Waiting for approval**, and its notice says:
 
 - in one sentence, that only the owner of the hosting PC allows this new version, once, on that PC's approval page;
 - for the host, **Open the approvals on ‹PC›**, which opens that page on the PC through the server (F85);
@@ -90,8 +91,8 @@ Thread used to show only the generic "HTTP 403" text. Now it says:
   and its version, and one command, copied by one click, `dmw-connector tools approve --server <origin>` in
   a terminal on that PC. Developer variants (`--config`, `just connector-approve-tool`) stay in the
   connector's docs;
-- a **Retry step** button for whoever may run steps in a live Thread with no turn open.
-  It requests the step again; it never approves anything. Approval stays on the PC.
+- that it waits for the approval on ‹PC› and runs by itself once approved, so there is nothing
+  to retry. Nothing here approves anything; approval stays on the PC.
 
 ## WA-4 · Tool calls, condensed per agent turn
 
