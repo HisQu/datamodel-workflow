@@ -115,11 +115,30 @@ export function agentProgramPath(agent: AgentConfiguration, dataDirectory: strin
 
 /**
  * The person's own install: the path the owner set in the agent's `env`, else the command
- * found on the `PATH` an agent gets (or `environment`'s, in tests).
+ * found on the `PATH` an agent gets (or `environment`'s, in tests), else in the folders its own
+ * installers use (F117).
  */
-export function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv): string | null {
+export function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string | null {
   const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
-  return configured ?? findExecutable(program.command, environment ?? childEnvironment({ kind: "agent", alsoPassed: [] }), process.platform);
+  if (configured !== undefined) return configured;
+  const agentEnvironment = environment ?? childEnvironment({ kind: "agent", alsoPassed: [] });
+  return findExecutable(program.command, agentEnvironment, platform) ?? inInstallPlaces(program, agentEnvironment, platform);
+}
+
+/** The command in the folders its installers use on this platform, looked up as on PATH. */
+function inInstallPlaces(program: AgentProgram, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform): string | null {
+  const pathOf = platform === "win32" ? path.win32 : path.posix;
+  const folders = program.installPlaces
+    .filter((place) => place.platforms.includes(platform))
+    .flatMap((place) => {
+      const base = place.under === "root" ? pathOf.sep
+        : place.under === "appData" ? environmentValue(environment, "APPDATA")
+        : platform === "win32" ? environmentValue(environment, "USERPROFILE") : environmentValue(environment, "HOME");
+      return base === undefined ? [] : [pathOf.join(base, ...place.path)];
+    });
+  if (folders.length === 0) return null;
+  const pathExtension = environmentValue(environment, "PATHEXT");
+  return findExecutable(program.command, { PATH: folders.join(pathOf.delimiter), ...(pathExtension === undefined ? {} : { PATHEXT: pathExtension }) }, platform);
 }
 
 /** The identity of the file at `programPath`, or `null` when it can't be read. Only a stat: cheap enough to watch. */

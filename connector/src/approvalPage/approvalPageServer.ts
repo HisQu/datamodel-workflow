@@ -130,7 +130,7 @@ export class ApprovalPageServer {
       return;
     }
     if (method === "GET") {
-      const asset = pageAssetOf(path, language);
+      const asset = pageAssetOf(path, language, this.options.webAppOrigin);
       if (asset !== undefined) {
         this.sendText(response, asset.contentType, asset.body);
         return;

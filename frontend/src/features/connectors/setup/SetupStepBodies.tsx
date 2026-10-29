@@ -3,7 +3,9 @@ import { refreshConnectorCapabilities, type ListedConnector } from "../../../api
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import CommandLine from "../CommandLine";
+import CommandFold from "../CommandFold";
+import { PcPresence } from "../management/ConnectorPcLine";
+import ConnectorCommandLine from "../ConnectorCommandLine";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "./ConnectSteps";
 import { pcConnectorsOf } from "./setupProgress";
@@ -48,16 +50,29 @@ export function PairStep({ waiting }: { waiting: boolean }) {
   );
 }
 
-/** Paired, not connected yet: only the PC can start its connector (P-B), so no button. */
+/**
+ * Paired, not connected yet (F118). The tray starts the connector after pairing. Each PC's line is
+ * what the server knows of it (`PcPresence`, as on the Connectors page): why it hasn't connected is
+ * the tray's to say, in its menu, where it is also started (P-B); the web detects nothing of its
+ * own. The command is only the folded backup (F47, P-F).
+ */
 export function StartStep({ connectors }: { connectors: readonly ListedConnector[] }) {
   const { t, i18n } = useTranslation();
-  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectorsOf(connectors).map((connector) => connector.name));
+  const pcConnectors = pcConnectorsOf(connectors);
+  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectors.map((connector) => connector.name));
   return (
     <div className="space-y-2">
       <p className="app-text text-sm">{t("connectors.setup.start.body", { pcs })}</p>
-      <p className="app-help-text text-xs">{t("connectors.setup.orCommand")}</p>
-      <CommandLine command="dmw-connector run" />
+      <ul className="space-y-1 text-xs">
+        {pcConnectors.map((connector) => (
+          <li key={connector.connectorId} className="flex flex-wrap gap-x-2">
+            <span className="app-title font-semibold">{connector.name}</span>
+            <PcPresence connector={connector} />
+          </li>
+        ))}
+      </ul>
       <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
+      <CommandFold><ConnectorCommandLine command={{ args: "run", aboutServer: true }} /></CommandFold>
     </div>
   );
 }

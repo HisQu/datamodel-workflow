@@ -8,6 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import ConnectorCommandLine from "../../connectors/ConnectorCommandLine";
 import PairCommand from "../../connectors/PairCommand";
 import ContextSizeField from "../../connectors/models/ContextSizeField";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
@@ -61,7 +62,7 @@ function HostingChoices(props: HostingChoiceFormProps) {
         <StatusMessage tone="info" title={t(paired ? "threads.hosting.noneOnlineTitle" : "threads.hosting.nonePairedTitle")}>
           <p>{t(paired ? "threads.hosting.noneOnlineBody" : "threads.hosting.nonePairedBody")}</p>
           {paired ? (
-            <code className="app-code-line mt-2 block w-fit px-2 py-1 font-mono text-xs">dmw-connector run</code>
+            <ConnectorCommandLine command={{ args: "run", aboutServer: true }} className="mt-2" />
           ) : (
             <PairCommand className="mt-2" />
           )}

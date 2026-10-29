@@ -46,7 +46,7 @@ export default function ToolApprovalNotice({ approval, waiting, hostConnectorId 
               pc={target.pc}
               section="approvals"
               label={t("threads.toolApproval.openApprovalsOn", { pc: target.pc })}
-              command="dmw-connector tools page"
+              command={{ args: "tools page", aboutServer: true }}
             />
           </div>
         )}
