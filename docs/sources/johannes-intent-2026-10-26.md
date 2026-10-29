@@ -1696,3 +1696,7 @@ To the orchestrator, 29 Oct, about 14:40 to 15:00:
 On F121's provisional choices (restore stays possible after the 30 days until a purge starts; the state is called "gelöscht"; only administrators restore and purge):
 
 > Sounds good
+
+On whether a SHACL violation should block a merge (29 Oct, about 15:05):
+
+> Yes please, it needs to do a SHACL revision, either or a revision on the modelling itself, so that we can be sure it actually stays consistant
