@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { kindsText } from "../inputCards/typeWords";
 import { useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
@@ -15,6 +15,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
  */
 export default function ExportsPanel({ draft, ports, dispatch }: { draft: WorkflowContent; ports: PortCatalogue; dispatch: (action: WorkflowDraftAction) => void }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const parts = workflowParts(draft, ports);
   const [name, setName] = useState("");
   const [part, setPart] = useState("");
@@ -22,8 +23,8 @@ export default function ExportsPanel({ draft, ports, dispatch }: { draft: Workfl
   const nameProblem = name !== "" && (!KEY_NAME_PATTERN.test(name) || name in draft.exports);
 
   return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="exports-title">
-      <h3 id="exports-title" className="app-title text-sm font-semibold">{t("workflows.edit.exports")}</h3>
+    <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.edit.exports")}</h3>
       {Object.keys(draft.exports).length === 0 ? <EmptyState size="small">{t("workflows.edit.noExports")}</EmptyState> : null}
       <ul className="space-y-1 text-xs">
         {Object.entries(draft.exports).map(([exported, from]) => (

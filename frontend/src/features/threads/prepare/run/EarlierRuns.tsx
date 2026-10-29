@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useId, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { listThreads, newClientKey, readThread } from "../../../../api/threads/threadsApi";
 import type { ThreadSummary } from "../../../../api/threads/threadDecoders";
@@ -28,6 +28,7 @@ interface EarlierRunsProps {
  */
 export default function EarlierRuns({ projectId, subject }: EarlierRunsProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   const load = useCallback((signal: AbortSignal) => listThreads(projectId, signal), [projectId]);
   const { state } = useLoad(load);
   const runs = useMemo(() => (state.status === "loaded" ? earlierRunsOn(state.value, subject) : []), [state, subject]);
@@ -35,8 +36,8 @@ export default function EarlierRuns({ projectId, subject }: EarlierRunsProps) {
     return null;
   }
   return (
-    <section className="space-y-2" aria-labelledby={`earlier-runs-${subject.document.documentId}`}>
-      <h3 id={`earlier-runs-${subject.document.documentId}`} className="app-title text-sm font-semibold">{t("threads.prepare.earlier.title")}</h3>
+    <section className="space-y-2" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.earlier.title")}</h3>
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.earlier.hint")}</p>
       <ul className="space-y-1.5">
         {runs.map((run) => <EarlierRun key={run.threadId} projectId={projectId} run={run} />)}

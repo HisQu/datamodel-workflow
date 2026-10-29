@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useId, useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -63,18 +63,18 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
             <ConnectSteps />
           </section>
           {/* A "DMW server" host stays visible without a PC of one's own (Sol N3). */}
-          {hosts.length === 0 ? null : <PcSection title={t("connectors.list.yourPcs")} id="connector-hosts">{hosts.map((host) => line(host))}</PcSection>}
+          {hosts.length === 0 ? null : <PcSection title={t("connectors.list.yourPcs")}>{hosts.map((host) => line(host))}</PcSection>}
         </>
       )}
       {view.kind !== "this_pc" ? null : (
         <>
-          <PcSection title={t("connectors.list.thisPc")} id="connector-this-pc">
+          <PcSection title={t("connectors.list.thisPc")}>
             {/* Only a PC this browser was marked for can be wrong; one paired PC is this one (F78). */}
             {line(view.pc, mark === view.pc.connectorId || pcs.length === 1 ? { label: t("connectors.thisPc.notThisPc"), onClick: () => { remember("none"); } } : undefined)}
           </PcSection>
           <ProvidersSection connectors={[view.pc]} />
           {view.others.length + hosts.length === 0 ? null : (
-            <PcSection title={t("connectors.thisPc.otherPcs")} id="connector-other-pcs">
+            <PcSection title={t("connectors.thisPc.otherPcs")}>
               {view.others.map((other) => line(other, iAmHere(other)))}
               {hosts.map((host) => line(host))}
             </PcSection>
@@ -84,7 +84,7 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
       )}
       {view.kind !== "ask" ? null : (
         <>
-          <PcSection title={t("connectors.thisPc.which")} id="connector-which-pc">
+          <PcSection title={t("connectors.thisPc.which")}>
             {view.pcs.map((pc) => line(pc, undefined, iAmHere(pc)))}
             <li>
               <AppButton type="button" variant="ghost" size="xs" onClick={() => { remember("none"); }}>{t("connectors.thisPc.noneOfThem")}</AppButton>
@@ -96,7 +96,7 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
       )}
       {view.kind !== "not_here" ? null : (
         <>
-          <PcSection title={t("connectors.list.yourPcs")} id="connector-pcs">
+          <PcSection title={t("connectors.list.yourPcs")}>
             {view.pcs.map((pc) => line(pc, iAmHere(pc)))}
             {hosts.map((host) => line(host))}
           </PcSection>
@@ -112,10 +112,11 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   );
 }
 
-function PcSection({ title, id, children }: { title: string; id: string; children: ReactNode }) {
+function PcSection({ title, children }: { title: string; children: ReactNode }) {
+  const headingId = useId();
   return (
-    <section className="space-y-2" aria-labelledby={id}>
-      <h2 id={id} className="app-label text-sm">{title}</h2>
+    <section className="space-y-2" aria-labelledby={headingId}>
+      <h2 id={headingId} className="app-label text-sm">{title}</h2>
       <ul className="space-y-2">{children}</ul>
     </section>
   );

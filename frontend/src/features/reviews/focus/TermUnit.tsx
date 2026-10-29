@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandidateListing, ReviewUnit } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
@@ -42,6 +43,7 @@ export default function TermUnit({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const labels = useConflictTermNames(review.conflictCheck);
   const changes = termFieldChanges(unit, labels);
   const term = unit.term ?? "";
@@ -101,8 +103,8 @@ export default function TermUnit({
           onChanged={onChanged}
         />
       ) : null}
-      <section className="space-y-1" aria-labelledby="unit-used-by">
-        <h4 id="unit-used-by" className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: findings.length })}</h4>
+      <section className="space-y-1" aria-labelledby={headingId}>
+        <h4 id={headingId} className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: findings.length })}</h4>
         {findings.length === 0 ? <EmptyState>{t("reviews.curation.usedByNone")}</EmptyState> : null}
         <ul className="space-y-1">
           {conflictRows(findings).map((row) => (

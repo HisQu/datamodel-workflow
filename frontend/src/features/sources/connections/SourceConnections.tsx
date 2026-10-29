@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useId, useCallback, useEffect } from "react";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -24,6 +24,7 @@ interface Props {
  */
 export default function SourceConnections({ projectId, mayUpdate, corpusNames }: Props) {
   const { t } = useTranslation();
+  const headingId = useId();
   const load = useCallback((signal: AbortSignal) => listSourceConnections(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
   useEffect(() => {
@@ -33,8 +34,8 @@ export default function SourceConnections({ projectId, mayUpdate, corpusNames }:
 
   if (!mayUpdate && state.status === "loaded" && state.value.length === 0) return null;
   return (
-    <section className="space-y-3" aria-labelledby="source-connections-title">
-      <h3 id="source-connections-title" className="app-title text-lg font-semibold">{t("sources.connections.title")}</h3>
+    <section className="space-y-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-lg font-semibold">{t("sources.connections.title")}</h3>
       {state.status === "loading" ? <p role="status" className="app-text-muted text-sm">{t("sources.connections.loading")}</p> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
       {state.status === "loaded" && state.value.length === 0 ? <p className="app-text-muted text-sm">{t("sources.connections.empty")}</p> : null}

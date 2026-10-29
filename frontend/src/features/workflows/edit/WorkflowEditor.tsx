@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { useId, lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { kindsText } from "../inputCards/typeWords";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
@@ -64,6 +64,7 @@ type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | nu
  */
 export default function WorkflowEditor({ projectId, base, process, options, density, onClose, carry = null }: WorkflowEditorProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   const [draft, setDraft] = useState<WorkflowContent>(base.content);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -215,8 +216,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
         )}
         <div className="space-y-3">
           <ExportsPanel draft={draft} ports={ports} dispatch={dispatch} />
-          <section className="app-card space-y-2 p-3" aria-labelledby="draft-changes">
-            <h3 id="draft-changes" className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
+          <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+            <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
             <WorkflowChangeList changes={changes} />
             {problems.general.length > 0 ? <ul className="app-error-text space-y-0.5 text-xs">{problems.general.map((problem) => <li key={problem}>{problem}</li>)}</ul> : null}
           </section>

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useState } from "react";
+import { useId, Fragment, useCallback, useState } from "react";
 import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -71,13 +71,14 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
 
 function ProvenanceCard({ value }: { value: ImportProposal }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const provenance = value.provenance;
   if (provenance === null) {
     return null;
   }
   return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="import-provenance">
-      <h3 id="import-provenance" className="app-title text-base font-semibold">{t("importProposals.page.provenance")}</h3>
+    <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-base font-semibold">{t("importProposals.page.provenance")}</h3>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
         {provenance.sourceFiles.map((file) => (
           <SourceFileRow key={file.input} label={t("importProposals.page.sourceFile")} path={file.path} sha256={file.sha256} sizeBytes={file.sizeBytes} />
@@ -111,6 +112,7 @@ function SourceFileRow({ label, path, sha256, sizeBytes }: { label: string; path
 
 function DocumentsTable({ value }: { value: ImportProposal }) {
   const { t, i18n } = useTranslation();
+  const headingId = useId();
   const numbers = new Intl.NumberFormat(i18n.resolvedLanguage);
   const merged = value.changeSet.state === "merged";
   const [offset, setOffset] = useState(0);
@@ -121,8 +123,8 @@ function DocumentsTable({ value }: { value: ImportProposal }) {
   const page = state.value;
   const changedCount = page.counts.added + page.counts.modified + page.counts.removed;
   return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="import-documents">
-      <h3 id="import-documents" className="app-title text-base font-semibold">{t("importProposals.page.documents", { count: changedCount })}</h3>
+    <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-base font-semibold">{t("importProposals.page.documents", { count: changedCount })}</h3>
       {value.segmentationChanged ? <p className="text-sm">{t("importProposals.page.segmentationChanged")}</p> : null}
       <ChangeCountsLine counts={page.counts} />
       <div className="overflow-x-auto"><table className="w-full text-left text-sm">
