@@ -4,6 +4,7 @@ are pure; the early wake's conditional update runs on the disposable test MongoD
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
@@ -12,6 +13,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.placements import (
@@ -23,7 +25,7 @@ from dmw.threads.domain.placements import (
     placed,
     require_idle_for,
 )
-from dmw.threads.events import ThreadEntryAppended
+from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended, ThreadPlacementChanged
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.threads import activity_field
 from dmw.threads.protocol.turns import TurnOutcome
@@ -399,3 +401,51 @@ def test_a_step_waiting_for_the_pc_owners_tool_approval_is_queued_and_can_be_sno
     waiting = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_RETRIABLE)
     assert (waiting, waiting.is_final) == (TurnState.QUEUED, False)
     assert can_settle_or_snooze(IDLE)
+
+
+@pytest.mark.asyncio
+async def test_a_snooze_written_while_an_approved_turn_starts_is_woken_with_it() -> None:
+    """Sol r3 (TR-B1-01, F44): a snooze passes its check while the turn still waits for its
+    tool's approval and is written after the connector accepted the turn. The wake waits for
+    the Thread's lock the snooze holds, so it wakes that snooze too, and announces it."""
+    thread_id = ThreadId.generate()
+    locks = KeyedLocks()
+    clock = [NOW]
+    snoozed_at: list[datetime] = []
+    woken_before: list[datetime] = []
+    published: list[object] = []
+    sleeper = UserId.generate()
+
+    async def find_thread(found: ThreadId) -> object:
+        del found
+        return SimpleNamespace(project_id=PROJECT)
+
+    async def wake_snoozed(woken: ThreadId, at: datetime) -> list[UserId]:
+        del woken
+        woken_before.append(at)
+        return [sleeper] if any(began < at for began in snoozed_at) else []
+
+    async def publish(event: object) -> None:
+        published.append(event)
+
+    storage = SimpleNamespace(
+        threads=SimpleNamespace(find=find_thread),
+        placements=SimpleNamespace(wake_snoozed=wake_snoozed),
+    )
+    context = cast(
+        "ServiceContext",
+        SimpleNamespace(storage=storage, now=lambda: clock[0], runner=SimpleNamespace(locks=locks)),
+    )
+    service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    async with locks.held(thread_id):  # the snooze, checked while the turn still waited
+        wake = asyncio.create_task(
+            service.on_approved_turn_started(ApprovedTurnStarted(thread_id=thread_id))
+        )
+        await asyncio.sleep(0.01)
+        assert woken_before == [], "the wake waits for the lock the snooze holds"
+        clock[0] = NOW + timedelta(seconds=1)  # the turn was accepted; the snooze is written now
+        snoozed_at.append(clock[0])
+    await asyncio.wait_for(wake, timeout=5)
+    assert woken_before[0] > snoozed_at[0]
+    (changed,) = published
+    assert changed == ThreadPlacementChanged(project_id=PROJECT, user_ids=(sleeper,))

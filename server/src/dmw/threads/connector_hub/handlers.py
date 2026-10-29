@@ -235,16 +235,13 @@ class MessageHandlers:
         """A `dispatched` turn is running: on `turn.accepted`, or on a first tool call from
         its own agent session (mcp-endpoint.md, step 2). `None` if another task moved it
         first."""
-        now = self._parts.now()
         accepted = await self._move(
-            turn, TurnEvent.ACCEPTED, {"accepted_at": now, "awaiting_approval": False}
+            turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now(), "awaiting_approval": False}
         )
         if accepted is not None:
             await self._parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
             if turn.awaiting_approval:
-                await self._parts.events.publish(
-                    ApprovedTurnStarted(thread_id=turn.thread_id, at=now)
-                )
+                await self._parts.events.publish(ApprovedTurnStarted(thread_id=turn.thread_id))
         return accepted
 
     async def _accepted(self, connection: ConnectorConnection, turn_id: TurnId) -> None:

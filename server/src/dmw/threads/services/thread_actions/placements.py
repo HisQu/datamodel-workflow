@@ -13,6 +13,7 @@ socket, whatever else arrived meanwhile.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
@@ -288,12 +289,18 @@ class ThreadPlacements:
 
     async def on_approved_turn_started(self, event: ApprovedTurnStarted) -> None:
         """A turn that waited for its tool's approval started (TR-B1-01): work starting wakes
-        everyone's snoozes begun before it, as a requested turn's entry does."""
+        everyone's snoozes begun before it, as a requested turn's entry does. Under the lock a
+        snooze is checked and written under (Sol r3): one that passed its check while the turn
+        still waited is written by now, and one after sees the turn at work and is refused,
+        so every snooze there is now began before the work."""
         storage = self._context.storage
         thread = await storage.threads.find(event.thread_id)
         if thread is None:
             return
-        woken = await storage.placements.wake_snoozed(event.thread_id, event.at)
+        async with self._context.runner.locks.held(event.thread_id):
+            # MongoDB keeps milliseconds: a snooze written in this one still began before.
+            began_before = self._context.now() + timedelta(milliseconds=1)
+            woken = await storage.placements.wake_snoozed(event.thread_id, began_before)
         if woken:
             await self._events.publish(
                 ThreadPlacementChanged(project_id=thread.project_id, user_ids=tuple(woken))

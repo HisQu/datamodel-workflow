@@ -12,8 +12,6 @@ from typing import TYPE_CHECKING
 from dmw.kernel.events import DomainEvent
 
 if TYPE_CHECKING:
-    from datetime import datetime
-
     from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
     from dmw.threads.protocol.turns import ProgressEvent
 
@@ -38,12 +36,11 @@ class ThreadStateChanged(DomainEvent):
 
 @dataclass(frozen=True, slots=True)
 class ApprovedTurnStarted(DomainEvent):
-    """A turn that waited for its tool's approval on the host's PC was accepted there at `at`
+    """A turn that waited for its tool's approval on the host's PC was accepted there
     (TR-B1-01): work starts with no entry of its own, so it wakes the Thread's snoozes as a
     requested turn's entry does (F44)."""
 
     thread_id: ThreadId
-    at: datetime
 
 
 @dataclass(frozen=True, slots=True)
