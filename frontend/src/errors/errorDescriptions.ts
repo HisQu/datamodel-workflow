@@ -92,7 +92,7 @@ type ServerProblemCode = ApiSchema<"Problem">["code"];
  * names the code. A ratchet (rule ratchet-baselines): this list only shrinks. A new server
  * code fails the build until it is described above or listed here with its reason.
  */
-const UNDESCRIBED_PROBLEM_CODES = [
+export const UNDESCRIBED_PROBLEM_CODES = [
   // Reach no person in the web app: the server's own start-up check, and the connector protocol.
   "state_machine_definition_invalid",
   "protocol_message_invalid",

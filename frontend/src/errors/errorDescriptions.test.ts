@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProblemDetails } from "../api/http/problemDetails";
-import { describeUiError } from "./errorDescriptions";
+import { DESCRIBED_PROBLEM_CODES, describeUiError, UNDESCRIBED_PROBLEM_CODES } from "./errorDescriptions";
 
 function problem(code: string, status: number, requestId = ""): ProblemDetails {
   return { type: `urn:dmw:error:${code}`, title: "", status, detail: "English detail", instance: "/", code, requestId, details: {} };
@@ -64,5 +64,12 @@ describe("a tool that failed (tool_failed, round-B release test)", () => {
     expect(description.titleKey).toBe("errors.problem.tool_failed.title");
     expect(description.technicalDetail).toBe("fictional_tool.py: line 12: KeyError 'regest'");
     expect(description.technicalDetailFolded).toBe(true);
+  });
+});
+
+describe("the catalogue against the server's codes (ratchet, rule ratchet-baselines)", () => {
+  it("lists each code once: described, or waiting in the baseline, never both", () => {
+    const described = new Set<string>(DESCRIBED_PROBLEM_CODES);
+    expect(UNDESCRIBED_PROBLEM_CODES.filter((code) => described.has(code))).toEqual([]);
   });
 });
