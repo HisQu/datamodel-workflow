@@ -5,7 +5,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
 
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
-  library loaded into it through the API, moves every project to the DMW process ontology
+  library loaded into it through the API, starts it at the end of its first load (so it
+  reads 1.0.0, MA-C7), moves every project to the DMW process ontology
   this release ships (`upgrade_every_project`, V21; the installation's standing to merge
   each system change is `installation_standing`, which the project's rules may withhold),
   then reconciles every project
@@ -155,6 +156,9 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
         finally:
             await accounts.installation.close_session(started.session)
         if not stop.is_set():
+            # It starts once, at the end of its first load: the history that load replayed
+            # earns no label, so every new server reads 1.0.0 (ADR-0033 D2, MA-C7).
+            await content.project_starts.start_with_own_content(project)
             published.project = project
             await upgrade_every_project(accounts, content, project)
             await keep_every_project_pinning(accounts, content, project)

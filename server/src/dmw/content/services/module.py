@@ -395,7 +395,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     corpora = CorpusService(context)
     document_annotations = DocumentAnnotationSets(context, project_content)
     document_attachments = DocumentAttachmentsService(
-        context, annotation_sets=document_annotations, process_items=process_items, corpora=corpora
+        context, document_annotations, process_items, corpora, project_content
     )
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)

@@ -77,6 +77,8 @@ export interface AttachedChoices {
   readonly kinds: readonly { readonly kind: string; readonly documents: number }[];
   readonly labels: readonly AttachedLabelChoice[];
   readonly terms: readonly { readonly term: string; readonly documents: number }[];
+  /** The model version to name the terms by (PC-5): the project's latest; `null` without project content. */
+  readonly termsNamedAt: CollectionVersionRef | null;
 }
 
 export interface AttachedLabelChoice {
@@ -121,6 +123,7 @@ export function readAttachedChoices(projectId: string, signal?: AbortSignal): Pr
           const term = readObject(value, "term");
           return { term: readString(term, "term"), documents: readInteger(term, "documents") };
         }),
+        termsNamedAt: readNullableCorpusVersion(readNullableString(choices, "terms_named_at")),
       };
     },
   });
@@ -231,6 +234,10 @@ export function searchLibrary(projectId: string, request: LibrarySearchRequest, 
 
 function decodeEngine(engine: JsonObject): SearchEngine {
   return { engine: readString(engine, "engine"), features: readStringList(engine, "features") };
+}
+
+function readNullableCorpusVersion(text: string | null): CollectionVersionRef | null {
+  return text === null ? null : decodeCorpusVersion(text);
 }
 
 function decodeCorpusVersion(text: string): CollectionVersionRef {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANY_ATTACHED, type AttachedChoices } from "../../../api/content/searchApi";
+import { termName, type TermCards } from "../../ontology/terms/termNames";
 import { facetsOf, findFacets, narrowingCount, withFacet, withKindChoice, withoutFacet, type AttachedFacet } from "./attachedFilter";
 
 const ANNOTATION = "https://w3id.org/hisqu/dmw/process#Annotation";
@@ -8,10 +9,11 @@ const CHOICES: AttachedChoices = {
   kinds: [{ kind: ANNOTATION, documents: 2 }],
   labels: [{ label: "list-1#person", labelList: `list-1@${"1".repeat(40)}`, key: "person", documents: 2 }],
   terms: [{ term: ABBOT, documents: 1 }],
+  termsNamedAt: null,
 };
 
 function facetsNamed(names: ReadonlyMap<string, string>): [AttachedFacet, AttachedFacet] {
-  const [label, term] = facetsOf(CHOICES, names);
+  const [label, term] = facetsOf(CHOICES, names, (iri) => termName(iri, null, "en"));
   if (label === undefined || term === undefined) throw new Error("The choices hold one label and one term.");
   return [label, term];
 }
@@ -34,5 +36,20 @@ describe("the attached-data filter", () => {
     const withPerson = withFacet(ANY_ATTACHED, facets[0]);
     expect(findFacets(facets, withPerson, "").map((facet) => facet.name)).toEqual(["Abbot"]);
     expect(findFacets(facets, ANY_ATTACHED, "per").map((facet) => facet.value)).toEqual(["list-1#person"]);
+  });
+
+  // Spec: PC-5 (F77, F94): a model term is named and found by its label in the reader's language,
+  // through the one term-name owner, as ontology browsers do; its local name still finds it.
+  it("names a model term by its label and finds it by label or local name", () => {
+    const issuer = "https://dmw.example.org/model#issuer";
+    const choices: AttachedChoices = { kinds: [], labels: [], terms: [{ term: issuer, documents: 3 }], termsNamedAt: null };
+    const cards: TermCards = new Map([[issuer, {
+      iri: issuer, kind: "object_property", labels: [{ text: "issuer", language: "en" }, { text: "Aussteller", language: "de" }],
+      definition: null, parents: [], domain: [], range: [], module: `module-1@${"1".repeat(40)}`,
+    }]]);
+    const facets = facetsOf(choices, new Map(), (iri) => termName(iri, cards, "de"));
+    expect(facets.map((facet) => facet.name)).toEqual(["Aussteller"]);
+    expect(findFacets(facets, ANY_ATTACHED, "Aus").map((facet) => facet.value)).toEqual([issuer]);
+    expect(findFacets(facets, ANY_ATTACHED, "issu").map((facet) => facet.value)).toEqual([issuer]);
   });
 });

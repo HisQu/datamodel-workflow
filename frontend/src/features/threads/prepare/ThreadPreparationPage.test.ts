@@ -81,7 +81,7 @@ afterEach(async () => {
 });
 
 it("opening a preparation creates nothing; Start creates the Thread once, by the preparation's key, and opens it here", async () => {
-  await show({ kind: "run", projectId: "fictional-project", returnTo: "/workflows/wf@1", workflow: "wf@1", entries: [] });
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/workflows/wf@1", workflow: "wf@1", entries: [], corpusVersion: null });
   expect(startThread).not.toHaveBeenCalled();
   const start = await preparedStart();
   await act(async () => {
@@ -104,7 +104,7 @@ it("starts on the model version the intent names, not the newest", async () => {
     version: `project@${String(commit)}`,
     workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null }],
   }));
-  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" });
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], corpusVersion: null, contentVersion: "project@older" });
   const start = await preparedStart();
   await act(async () => {
     start.click();
@@ -125,7 +125,7 @@ it("asks the agent in a free Thread: the prepared message is sent once the Threa
 });
 
 it("closing beside the context closes its tab and starts nothing", async () => {
-  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [] });
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [], corpusVersion: null });
   await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.close"]')?.click(); await Promise.resolve(); });
   expect(workspace.close).toHaveBeenCalledOnce();
   expect(startThread).not.toHaveBeenCalled();
@@ -133,8 +133,8 @@ it("closing beside the context closes its tab and starts nothing", async () => {
 
 it("a second preparation in the same tab starts from its own intent, not the first one's", async () => {
   const letter = (id: string) => ({ document: { documentId: id, version: "v1" }, label: id });
-  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/a@v1", workflow: null, entries: [letter("a")] }, "request-a");
-  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/b@v1", workflow: null, entries: [letter("b")] }, "request-b");
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/a@v1", workflow: null, entries: [letter("a")], corpusVersion: "letters@c1" }, "request-a");
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/b@v1", workflow: null, entries: [letter("b")], corpusVersion: "letters@c1" }, "request-b");
   await act(async () => {
     button("threads.prepare.run.start").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
