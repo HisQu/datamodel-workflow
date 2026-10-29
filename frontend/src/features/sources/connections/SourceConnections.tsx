@@ -31,7 +31,7 @@ export default function SourceConnections({ projectId, mayUpdate, corpusNames }:
     return () => { window.clearInterval(timer); };
   }, [refresh]);
 
-  if (!mayUpdate && (state.status !== "loaded" || state.value.length === 0)) return null;
+  if (!mayUpdate && state.status === "loaded" && state.value.length === 0) return null;
   return (
     <section className="space-y-3" aria-labelledby="source-connections-title">
       <h3 id="source-connections-title" className="app-title text-lg font-semibold">{t("sources.connections.title")}</h3>
