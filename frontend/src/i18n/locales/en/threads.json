@@ -916,6 +916,7 @@
     "completed": "Completed",
     "leave": "Leave Workflow",
     "left": "Left",
-    "resume": "Resume Workflow"
+    "resume": "Resume Workflow",
+    "unnamed": "Workflow"
   }
 }

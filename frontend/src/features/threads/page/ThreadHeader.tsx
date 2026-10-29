@@ -98,7 +98,7 @@ function WorkflowLink() {
   if (workflow === null) return null;
   return (
     <WorkspaceLink route={appPaths.workflow(workflow)} placement="beside" className="app-link text-xs" title={workflow}>
-      {t("threads.header.workflow", { name: workflowName ?? workflow })}
+      {workflowName === null ? t("threads.workflow.unnamed") : t("threads.header.workflow", { name: workflowName })}
     </WorkspaceLink>
   );
 }
