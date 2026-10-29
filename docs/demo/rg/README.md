@@ -450,8 +450,8 @@ just embedding-model-fetch paraphrase-multilingual-mpnet-base-v2 4328cf26390c98c
 
 This builds `embedding-0.5.0` through the `tool-wheels` dependency and downloads the
 pinned model into this checkout's connector data folder. Run modelling Threads under a profile with
-`item_tools = "allow"` and the workspace (`annual-reports`), as the earlier modelling runs
-did, since the term matcher reads the taxonomy from it.
+`item_tools = "allow"`, as the earlier modelling runs did; the term matcher needs no workspace
+(see above).
 
 First start the Thread and put it live. The first unapproved tool **does not run yet**:
 the connector records a consent request and the step shows **Waiting for approval**. Approve it on the
