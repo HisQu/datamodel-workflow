@@ -59,11 +59,13 @@ it("opens a document by its short key, spaced as people write it, and by its ful
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("3 / 58");
   expect(shown).toBe(`/documents/${ENTRY}`);
 
+  vi.mocked(searchCorpora).mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [] });
   await open(`10300058@${"d".repeat(40)}#head`);
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("10300058");
   expect(shown).toBe(`/documents/${ENTRY}@${"d".repeat(40)}#head`);
 
   // Sol S5: a spaced short key keeps its suffixes.
+  vi.mocked(searchCorpora).mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [] });
   await open(`3 / 58 @${"d".repeat(40)}#head`);
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("3 / 58");
   expect(shown).toBe(`/documents/${ENTRY}@${"d".repeat(40)}#head`);
@@ -76,4 +78,12 @@ it("opens what isn't a key as a reference", async () => {
   expect(shown).toContain(`${ENTRY}@${BLOB}`);
   await open("10399999");
   expect(shown).toContain("10399999");
+});
+
+// Spec: Sol R3-1: a key may itself hold "#" or "@"; the whole input is looked up as a key first.
+it("opens a document whose key holds a # as that document, not as a segment of another", async () => {
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [{ ...hit(true), documentKey: "Letter#head" }] });
+  await open("Letter#head");
+  expect(vi.mocked(searchCorpora).mock.calls.at(-1)?.[1].query).toBe("Letter#head");
+  expect(shown).toBe(`/documents/${ENTRY}`);
 });

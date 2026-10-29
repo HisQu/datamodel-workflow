@@ -26,15 +26,18 @@ export default function OpenDocumentForm({ projectId }: { projectId: string }) {
   const [failure, setFailure] = useState<UiError | null>(null);
 
   /**
-   * The written document part as a key (`3 / 58`, `10300058`), with any `@version` and `#segment`
-   * after it; else the whole input as a reference. One lookup, through the one search.
+   * The whole input as a key first (a key may hold `#` or `@`, Sol R3-1); else the part before
+   * the first `@` or `#` as a key (`3 / 58`), with the `@version` and `#segment` after it; else the
+   * input as a reference. At most two lookups, through the one search.
    */
   const resolve = async (written: string): Promise<ContentAddress | null> => {
+    const whole = await findDocumentByKey(projectId, written);
+    if (whole !== null) return { document: { documentId: whole.document.documentId, version: null }, segmentPath: null };
     const cut = written.search(/[@#]/);
-    const documentPart = (cut === -1 ? written : written.slice(0, cut)).trim();
-    const suffix = cut === -1 ? "" : written.slice(cut).trim();
+    if (cut === -1) return parseContentAddress(written);
+    const documentPart = written.slice(0, cut).trim();
     const keyed = documentPart === "" ? null : await findDocumentByKey(projectId, documentPart);
-    return parseContentAddress(keyed === null ? written : `${keyed.document.documentId}${suffix}`);
+    return parseContentAddress(keyed === null ? written : `${keyed.document.documentId}${written.slice(cut).trim()}`);
   };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
