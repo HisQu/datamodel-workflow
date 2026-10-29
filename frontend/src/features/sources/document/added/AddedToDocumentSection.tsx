@@ -63,6 +63,7 @@ export default function AddedToDocumentSection({ projectId, document, segments }
     refresh();
   }, [activity, refresh]);
   const [showAll, setShowAll] = useState(false);
+  const mayPropose = chosenProjectPermits(useProjects(), "propose_change");
   if (state.status !== "loaded") {
     return <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} />;
   }
@@ -73,6 +74,8 @@ export default function AddedToDocumentSection({ projectId, document, segments }
   const waiting = [...annotations, ...statements].filter((item) => !isShownFirst(item.state)).length;
   const shownAnnotations = showAll ? annotations : annotations.filter((item) => isShownFirst(item.state));
   const shownStatements = showAll ? statements : statements.filter((item) => isShownFirst(item.state));
+  // Nothing added, and nothing the reader could add: no empty section (P-B, DR-C-11).
+  if (annotations.length === 0 && statements.length === 0 && accepted.length === 0 && !mayPropose) return null;
   return (
     <section className="space-y-3" aria-labelledby="added-to-document">
       <div className="flex flex-wrap items-center gap-2 px-4 sm:px-0">
