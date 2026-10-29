@@ -186,6 +186,8 @@ def job(
         spec["prefer"] = list(target.prefer)
     if owner := os.environ.get("FLEET_OWNER"):
         spec["owner"] = owner
+    elif thread_id := os.environ.get("T3CODE_THREAD_ID"):
+        spec["owner"] = f"t3:{thread_id}"
     return spec
 
 
