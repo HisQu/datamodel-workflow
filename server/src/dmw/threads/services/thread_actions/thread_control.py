@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
@@ -36,14 +37,14 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
-from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.thread_log.log import EntryDraft, log_conflict
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ConnectorId, ThreadId, UserId
+    from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -70,17 +71,30 @@ class Hosting:
         """`AutomaticHosting.settings_on`, handed in by the module (a sibling layer)."""
 
     async def attach(
-        self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
+        self,
+        thread_id: ThreadId,
+        connector_id: ConnectorId,
+        actor: UserId,
+        *,
+        settings: ThreadSettings | None = None,
+        expected_last_entry: int | None = None,
     ) -> LoadedThread:
-        """Make the Thread live on one of the host's online connectors. A Thread without a
-        route takes the automatic choice on that connector first (`AutomaticHosting`), as the
-        host's own settings change (F55), so its replies and agent steps can run; with a
-        choice to make, the host makes it."""
+        """Make the Thread live on one of the host's online connectors, or move it there from
+        the one it is live on (TR-B1b-02), with `settings` when the host chose them, written
+        conditional on `expected_last_entry`. A Thread without a route takes the automatic
+        choice on that connector instead (`AutomaticHosting`), as the host's own settings
+        change (F55). Hosting orders it all: a move first checks no turn is open on the PC it
+        leaves, before anything is written; then the settings, which retire the Thread's
+        sessions, the go-live conditional on them, and the closing of the sessions the PC it
+        leaves opened meanwhile; nothing runs in between."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
-        if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector == str(
-            connector_id
-        ):
+        leaves = (
+            ConnectorId.parse(loaded.view.attached_connector)
+            if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector is not None
+            else None
+        )
+        if leaves == connector_id and settings is None:
             return loaded
         online = self._context.presence.online(connector_id)
         if online is None or online.user_id != actor:
@@ -89,21 +103,51 @@ class Hosting:
                 "Attach one of your connectors while it is online.",
                 details={"connector_id": str(connector_id)},
             )
-        THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
-        if loaded.view.settings.route is None:
-            settings = await self._automatic_settings(thread_id, connector_id, actor)
-            if settings is not None:
-                await self.change_settings(
-                    thread_id,
-                    expected_last_entry=loaded.view.last_number,
-                    settings=settings,
-                    bindings=loaded.view.bindings,
-                    actor=actor,
-                )
-                loaded = await self._context.runner.load(thread_id)
+        moves = leaves is not None and leaves != connector_id
+        if leaves != connector_id:
+            THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
+        if moves:
+            # A turn running on the PC it leaves would answer for a Thread no longer there;
+            # checked before anything is written (W's finding on 6b1e86b78).
+            require_no_open_turn(loaded.view)
+        chosen = (
+            settings
+            if settings is not None
+            else await self._automatic_settings(thread_id, connector_id, actor)
+            if loaded.view.settings.route is None
+            else None
+        )
+        if chosen is not None:
+            written = await self._append_settings(
+                loaded,
+                expected_last_entry=(
+                    loaded.view.last_number if expected_last_entry is None else expected_last_entry
+                ),
+                settings=chosen,
+                bindings=loaded.view.bindings,
+                actor=actor,
+            )
+            # Written settings retire the sessions opened under the old ones (T-5), whether or
+            # not the move that follows goes through (Sol R3 S4). Nothing runs yet: the runner
+            # advances once, after the go-live.
+            await self._context.require_hub().close_thread_sessions(
+                thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
+            )
+            loaded = await self._context.runner.load(thread_id)
+            # One decision (Sol S3): anything another request appended after the settings,
+            # such as a close, voids the go-live decided before it.
+            if loaded.view.last_number != written.number:
+                raise log_conflict(loaded.view.last_number)
+        if leaves == connector_id:
+            return await self._after(thread_id)
         await self._hosting_entry(
             loaded, actor, HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id
         )
+        if moves:
+            # For the PC it leaves, the Thread is saved; sessions on its new PC stay.
+            await self._context.require_hub().close_thread_sessions(
+                thread_id, AgentSessionCloseReason.THREAD_SAVED, on=leaves
+            )
         return await self._after(thread_id)
 
     async def detach(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
@@ -155,6 +199,29 @@ class Hosting:
         what they were started with may no longer hold (T-5)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
+        entry = await self._append_settings(
+            loaded,
+            expected_last_entry=expected_last_entry,
+            settings=settings,
+            bindings=bindings,
+            actor=actor,
+        )
+        await self._context.require_hub().close_thread_sessions(
+            thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
+        )
+        await self._context.runner.advance(thread_id)
+        return entry
+
+    async def _append_settings(
+        self,
+        loaded: LoadedThread,
+        *,
+        expected_last_entry: int,
+        settings: ThreadSettings,
+        bindings: ThreadBindings,
+        actor: UserId,
+    ) -> ThreadEntry:
+        """The checked `settings_changed` entry, nothing run after it."""
         if loaded.view.state is ThreadState.CLOSED:
             raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
         check_preamble_method(settings.history_preamble)
@@ -174,10 +241,6 @@ class Hosting:
             ),
             expected_last=expected_last_entry,
         )
-        await self._context.require_hub().close_thread_sessions(
-            thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
-        )
-        await self._context.runner.advance(thread_id)
         return appended.entry
 
     async def rename(

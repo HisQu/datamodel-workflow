@@ -67,8 +67,12 @@ function decodeAutomaticHost(body: unknown): AutomaticHost | null {
 }
 
 /** Make the Thread live on one of the host's online connectors. */
-export function attachConnector(threadId: string, connectorId: string): Promise<ThreadOverview> {
-  const body = { connector_id: connectorId } satisfies ApiSchema<"AttachBody">;
+/**
+ * Live on (or moved to) `connectorId`; with `chosen`, the settings the host chose are written
+ * first, conditional on the entry they saw, in the same step (TR-B1b-02).
+ */
+export function attachConnector(threadId: string, connectorId: string, chosen: { readonly settings: ThreadSettings; readonly lastEntryNumber: number } | null = null): Promise<ThreadOverview> {
+  const body = { connector_id: connectorId, ...(chosen === null ? {} : { settings: completeSettings(chosen.settings), expected_last_entry_number: chosen.lastEntryNumber }) } satisfies ApiSchema<"AttachBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/attach"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
 }
 

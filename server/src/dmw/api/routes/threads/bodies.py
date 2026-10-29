@@ -265,6 +265,13 @@ class RenameBody(_Body):
 
 class AttachBody(_Body):
     connector_id: str
+    settings: ThreadSettings | None = Field(
+        default=None,
+        description="The settings the host chose for it, written before it goes live there.",
+    )
+    expected_last_entry_number: int | None = Field(
+        default=None, description="With `settings`: the last entry the host saw."
+    )
 
 
 class HostOfferRequestBody(_Body):

@@ -76,8 +76,9 @@ class HubMaintenance:
             await parts.hosting.save_after_offline(
                 thread.thread_id, HostingReason.CONNECTOR_OFFLINE, connector_id=connector_id
             )
+            # Only the offline PC's: the host may have moved the Thread on meanwhile (Sol R3 S5).
             await parts.hub.close_thread_sessions(
-                thread.thread_id, AgentSessionCloseReason.THREAD_SAVED
+                thread.thread_id, AgentSessionCloseReason.THREAD_SAVED, on=connector_id
             )
 
     async def _fail_orphans(self) -> None:
