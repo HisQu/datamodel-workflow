@@ -1,5 +1,5 @@
 {
-  "description": "Rank core and verified workspace reference terms for reviewed annotations before modelling.",
+  "description": "Rank core and bound reference terms for reviewed annotations before modelling.",
   "format": "dmw-step/2",
   "input_slots": {
     "annotations": {
@@ -37,6 +37,10 @@
         "version": 3
       },
       "source": "selector"
+    },
+    "vocabularies": {
+      "selector": {"kind": "reference_vocabularies", "version": 1},
+      "source": "selector"
     }
   },
   "item_id": "01a158e5-0777-7672-b51f-9bf8131510f3",
@@ -46,5 +50,5 @@
   "parameters": {"shortlist": true},
   "propose": null,
   "requirements": [],
-  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@38c050fb51a0fe5abb67b18394f18c9ecd2fc0b8"
+  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@2dc4e5c030e063c3f5b3b973148a56090004e84d"
 }

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from dmw.content.term_alignment.context_graphs import BoundVocabulary
     from dmw.content.term_alignment.vocabulary_index import VocabularyIndex
     from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 CACHED_VOCABULARIES: Final = 8
 
@@ -49,6 +49,16 @@ class BoundVocabularies:
     summaries: tuple[BoundVocabularySummary, ...]
     indexes: tuple[VocabularyIndex, ...]
     """The readable ones, in binding order."""
+
+
+@dataclass(frozen=True, slots=True)
+class VocabularyText:
+    """A bound vocabulary's Turtle and the artifact version that holds it, as a tool reads it
+    by reference (`reference_vocabularies@1`)."""
+
+    name: str
+    reference: VersionRef
+    turtle: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +123,39 @@ class ReferenceVocabularyService:
             if term is not None:
                 return ReferenceConceptResult(vocabularies=bound, concept=concept_read(index, term))
         return ReferenceConceptResult(vocabularies=bound, concept=None)
+
+    async def texts(self, content_version: CollectionVersionRef) -> tuple[VocabularyText, ...]:
+        """Every vocabulary bound to the role at the version, with its Turtle, in binding
+        order; `INVALID_VALUE` naming the first that cannot be read, so a tool never reads
+        part of them."""
+        await self._context.collection(
+            content_version.collection_id, CollectionKind.PROJECT_CONTENT
+        )
+        vocabularies = await in_worker_thread(
+            lambda: bound_vocabularies(self._context, content_version)
+        )
+        texts: list[VocabularyText] = []
+        for vocabulary in vocabularies:
+            if vocabulary.reference is None or vocabulary.turtle is None:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    f"The reference vocabulary {vocabulary.name} cannot be read: "
+                    f"{vocabulary.problem or 'its artifact holds no turtle block'}.",
+                    details={"field": "reference_vocabularies", "vocabulary": vocabulary.name},
+                )
+            texts.append(VocabularyText(vocabulary.name, vocabulary.reference, vocabulary.turtle))
+        return tuple(texts)
+
+    async def text_of(self, content_version: CollectionVersionRef, reference: VersionRef) -> str:
+        """The Turtle of the vocabulary that `reference` holds at the version."""
+        for vocabulary in await self.texts(content_version):
+            if vocabulary.reference == reference:
+                return vocabulary.turtle
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The content version binds no reference vocabulary in this artifact version.",
+            details={"resource_kind": "reference_vocabulary", "reference": str(reference)},
+        )
 
     def _read_bound(self, content_version: CollectionVersionRef) -> BoundVocabularies:
         summaries: list[BoundVocabularySummary] = []

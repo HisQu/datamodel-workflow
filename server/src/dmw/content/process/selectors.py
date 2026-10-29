@@ -54,6 +54,8 @@ class SelectorKind(StrEnum):
     EARLIER_RESULTS = "earlier_results"
     ACCEPTED_INSTANCE_DATA = "accepted_instance_data"
     """The project's accepted instance data, for a tool input (knowledge-data.md K-9)."""
+    REFERENCE_VOCABULARIES = "reference_vocabularies"
+    """The reference vocabularies the project binds, for a tool input (checks.md TA-1)."""
 
 
 class SubjectRendering(StrEnum):
@@ -266,6 +268,17 @@ class AcceptedInstanceDataSelector(DefinitionModel):
     version: Literal[1, 2]
 
 
+class ReferenceVocabulariesSelector(DefinitionModel):
+    """The reference vocabularies the project binds to the role `reference_vocabularies` at
+    the Thread's content version, as `text_units` for a tool input: each vocabulary's Turtle in
+    ordered parts of at most a unit each, named `<artifact version>#part-<n>`, which the tool
+    joins. Sent by reference whatever their size, so a tool needs no copy on the host's PC
+    (RGC-14)."""
+
+    kind: Literal["reference_vocabularies"]
+    version: Literal[1]
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
@@ -276,7 +289,8 @@ type Selector = Annotated[
     | SourceScopeSelector
     | SourceVersionSelector
     | EarlierResultsSelector
-    | AcceptedInstanceDataSelector,
+    | AcceptedInstanceDataSelector
+    | ReferenceVocabulariesSelector,
     Field(discriminator="kind"),
 ]
 
@@ -293,6 +307,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.SOURCE_VERSION: SourceVersionSelector,
         SelectorKind.EARLIER_RESULTS: EarlierResultsSelector,
         SelectorKind.ACCEPTED_INSTANCE_DATA: AcceptedInstanceDataSelector,
+        SelectorKind.REFERENCE_VOCABULARIES: ReferenceVocabulariesSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui

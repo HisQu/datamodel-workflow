@@ -22,7 +22,8 @@ export default function SelectorFields({ selector, options, onChange, label }: {
   const { t } = useTranslation();
   switch (selector.kind) {
     case "earlier_results":
-    case "accepted_instance_data": return null;
+    case "accepted_instance_data":
+    case "reference_vocabularies": return null;
     case "item":
       return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} kinds={ITEM_KINDS} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
     case "label_list":

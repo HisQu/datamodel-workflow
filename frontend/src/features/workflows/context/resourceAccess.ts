@@ -91,6 +91,9 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
       return [selector.version === 2
         ? access("knowledge_data", "accepted_instance_data", "selection", [{ key: "scope", value: "subject" }], NO_SIZE)
         : access("knowledge_data", "accepted_instance_data", "whole", [], NO_SIZE)];
+    case "reference_vocabularies":
+      // Each bound vocabulary's Turtle, sent by reference whatever its size (TR-B1b-01).
+      return sources.vocabularies.map((vocabulary) => access("artifact", vocabulary.name, "whole", [], { items: null, bytes: null, terms: vocabulary.terms }, vocabulary.version));
     case "subject_text":
       return [
         access("corpus", "subject", "whole", [
@@ -140,17 +143,14 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
   }
 }
 
-/**
- * An item read whole. A reference vocabularies descriptor (checks.md TA-1) is small; the
- * vocabularies it names are workspace files the tool reads itself.
- */
+/** An item read whole, with its size when it is an artifact. */
 function itemAccess(via: string, item: ItemSelector, sources: ReadSources): ResourceAccess[] {
   const key = sources.keyOf(item);
   const artifact = sources.artifacts.get(key);
   if (artifact === undefined) {
     return [{ resource: "artifact", name: sources.namedItems.get(key) ?? key, access: "whole", via, limits: [], size: NO_SIZE, from: null, reference: sources.itemReferences.get(key) ?? null }];
   }
-  const descriptor: ResourceAccess = {
+  return [{
     resource: "artifact",
     name: artifact.name,
     access: "whole",
@@ -159,21 +159,7 @@ function itemAccess(via: string, item: ItemSelector, sources: ReadSources): Reso
     size: artifact.facts === null ? NO_SIZE : { items: null, bytes: artifact.facts.bytes, terms: null },
     from: null,
     reference: sources.itemReferences.get(key) ?? null,
-  };
-  const files = (artifact.facts?.workspaceFiles ?? []).map((file): ResourceAccess => {
-    const bound = sources.vocabularies.find((vocabulary) => vocabulary.name === file.name);
-    return {
-      resource: "workspace_files",
-      name: file.name,
-      access: "file",
-      via,
-      limits: [{ key: "path", value: file.path }],
-      size: bound === undefined ? NO_SIZE : { items: null, bytes: null, terms: bound.terms },
-      from: null,
-      reference: null,
-    };
-  });
-  return [descriptor, ...files];
+  }];
 }
 
 function counted(sources: ReadSources, kind: string): ResourceSize | null {

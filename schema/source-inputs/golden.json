@@ -1,0 +1,80 @@
+{
+  "about": "One frozen source scope and one source version listing, with the digests and the selection the server produces (threads/frozen_scopes/manifests.py publish, versions.py listing_line, content/git_host/source_versions.py is_selected). The server's and the connector's tests both reproduce them.",
+  "scope": {
+    "scope_digest": "sha256:f420c285d542ef84348007ed792e80808ad7e1ad96a92c13f8b1e328ed466236",
+    "texts": [
+      {
+        "kind": "document",
+        "text": "Gerold Erdacht, Mönch in Kl. Sonstwo.\r\n",
+        "unit": "0192f0d2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111"
+      },
+      {
+        "kind": "segment",
+        "text": "Gerold Erdacht",
+        "unit": "0192f0d2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111#head"
+      },
+      {
+        "kind": "item",
+        "text": "<urn:fictional:Äbtissin> a <urn:fictional:Office> .\n",
+        "unit": "0192f0d2-0000-7000-8000-00000000aaaa@2222222222222222222222222222222222222222#part-0001"
+      }
+    ],
+    "unit_count": 3,
+    "units": [
+      {
+        "kind": "document",
+        "size_bytes": 40,
+        "text_sha256": "sha256:df193b24e84639b3a14792a07c8ba5dcc2cb48f0b015a7e8797733d32ebf6040",
+        "unit": "0192f0d2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111"
+      },
+      {
+        "kind": "segment",
+        "size_bytes": 14,
+        "text_sha256": "sha256:7ba5f08238787a6f2b521a3fe3f9c700a56d4fd89b8798b90e31868d6997f588",
+        "unit": "0192f0d2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111#head"
+      },
+      {
+        "kind": "item",
+        "size_bytes": 53,
+        "text_sha256": "sha256:bf9f8c4bf253737bdda8b0d1394ae052fde62ab352826acfc1881c3966c36afe",
+        "unit": "0192f0d2-0000-7000-8000-00000000aaaa@2222222222222222222222222222222222222222#part-0001"
+      }
+    ],
+    "versions": {
+      "content_version": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "corpus_version": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "rendering_version": 1
+    }
+  },
+  "source_version": {
+    "entries": [
+      {
+        "blob": "3333333333333333333333333333333333333333",
+        "mode": "100644",
+        "path": "other/unselected.txt",
+        "size": 13
+      },
+      {
+        "blob": "6666666666666666666666666666666666666666",
+        "mode": "100644",
+        "path": "selected-not/near.txt",
+        "size": 4
+      },
+      {
+        "blob": "4444444444444444444444444444444444444444",
+        "mode": "100755",
+        "path": "selected/nested/run.sh",
+        "size": 26
+      },
+      {
+        "blob": "5555555555555555555555555555555555555555",
+        "mode": "100644",
+        "path": "selected/über.txt",
+        "size": 9
+      }
+    ],
+    "listing_digest": "sha256:62fc38b2ea794d8a64bdb50da341ad89be4fbba2297024bb8001cdabe5a69d8d",
+    "paths": ["selected"],
+    "selected": ["selected/nested/run.sh", "selected/über.txt"]
+  }
+}
