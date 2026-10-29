@@ -226,9 +226,16 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
             f"the fleet refused the gate job: {answer.stderr.strip() or answer.stdout.strip()}"
         )
         raise GateError(message)
-    submitted = json.loads(answer.stdout).get("submitted") or []
+    try:
+        submitted = json.loads(answer.stdout).get("submitted") or []
+    except (json.JSONDecodeError, AttributeError):
+        # Not resubmitted: the job may be queued already (`fleet list --mine` says).
+        submitted = []
     if len(submitted) != 1:
-        message = f"the fleet answered the gate job with {answer.stdout.strip()}"
+        message = (
+            f"the fleet answered the gate job with {answer.stdout.strip()!r}; "
+            "`fleet list --mine` says whether it was queued"
+        )
         raise GateError(message)
     return str(submitted[0])
 
@@ -237,8 +244,10 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
     """One `fleet wait` until the job ends: its answer (state, note, results path).
 
     Every few minutes, say why the job still waits. A coordinator restart ends a wait with
-    exit 4: wait again. Past the deadline the job keeps its place, and the gate fails here."""
-    last_reason = ""
+    exit 4, or with an answer that isn't one (empty or not JSON, as after the restart of
+    29 Oct 2026, 02:07): wait again. Past the deadline the job keeps its place, and the gate
+    fails here, naming the last answer it couldn't read."""
+    last_reason, unread = "", ""
     while time.monotonic() < deadline:
         with subprocess.Popen(  # noqa: S603 - argv built here, no shell
             [cli, "wait", job_id, "--json"],
@@ -258,17 +267,30 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
             if stdout is None:
                 waiter.kill()
                 break
+        if (answer := ended_answer(stdout)) is not None:
+            return answer
         if waiter.returncode == COORDINATOR_UNREACHABLE:
             print(f"  {job_id}: the coordinator is not answering; waiting again.", flush=True)
-            time.sleep(RETRY_SECONDS)
-            continue
-        answer: dict[str, str] = json.loads(stdout)
-        return answer
+        else:
+            unread = f"exit {waiter.returncode}, output {stdout.strip()[:200]!r}"
+            print(f"  {job_id}: `fleet wait` gave no answer ({unread}); waiting again.", flush=True)
+        time.sleep(RETRY_SECONDS)
     message = (
         f"fleet job {job_id} did not end before the deadline. It keeps its place: "
         f"`fleet wait {job_id}`, then `fleet results {job_id}`; or `fleet cancel {job_id}`."
     )
+    if unread:
+        message += f" The last `fleet wait` answer could not be read ({unread})."
     raise GateError(message)
+
+
+def ended_answer(stdout: str) -> dict[str, str] | None:
+    """`fleet wait --json`'s answer for an ended job, or None when there is none to read."""
+    try:
+        answer = json.loads(stdout)
+    except json.JSONDecodeError:
+        return None
+    return answer if isinstance(answer, dict) and isinstance(answer.get("state"), str) else None
 
 
 def why(cli: str, job_id: str) -> str:
