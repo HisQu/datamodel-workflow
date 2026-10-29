@@ -70,7 +70,6 @@ export default function OpenDocumentForm({ projectId }: { projectId: string }) {
   return (
     <form onSubmit={handleSubmit} role="search" aria-busy={busy}>
       <Field
-        id="open-document-reference"
         labelHidden
         label={t("sources.open.label")}
         errors={invalid ? <p className={FORM_ERROR_TEXT_CLASS}>{t("sources.open.invalid")}</p> : undefined}
