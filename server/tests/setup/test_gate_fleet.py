@@ -32,6 +32,41 @@ def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess([], code, stdout, "")
 
 
+# Spec: tooling-fixes brief: FLEET_OWNER overrides T3CODE_THREAD_ID; without either,
+# the job keeps the fleet's existing owner behaviour.
+@pytest.mark.parametrize(
+    ("owner", "thread_id", "expected"),
+    [
+        ("manual-owner", "sample-thread", "manual-owner"),
+        ("manual-owner", None, "manual-owner"),
+        (None, "sample-thread", "t3:sample-thread"),
+        ("", "sample-thread", "t3:sample-thread"),
+        (None, None, None),
+        ("", "", None),
+    ],
+)
+def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
+    fleet: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    owner: str | None,
+    thread_id: str | None,
+    expected: str | None,
+) -> None:
+    for name, value in (("FLEET_OWNER", owner), ("T3CODE_THREAD_ID", thread_id)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+
+    spec = fleet.job("linux", COMMIT, Path("/checkout"), [], None)
+
+    if expected is None:
+        assert "owner" not in spec
+    else:
+        assert spec["owner"] == expected
+
+
 @pytest.mark.parametrize("target", ["this-pc", "docker-host", "linux", "docker-pytest"])
 def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
     fleet: ModuleType, target: str, monkeypatch: pytest.MonkeyPatch

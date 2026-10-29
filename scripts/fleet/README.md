@@ -6,6 +6,8 @@ SHA-256 checksums of the `[[tool]]` entries in [versions.toml](../../versions.to
 that pins every DMW tool version. Nothing is
 installed with sudo or as a system package, and no shell profile or anyone's PATH changes.
 
+Gate jobs use `FLEET_OWNER`, else `t3:$T3CODE_THREAD_ID` when set, else the fleet's default owner behaviour.
+
 ## What is installed
 
 | Path below `~/fleet/cache/dmw-gate/` | Holds |
