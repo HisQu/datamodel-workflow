@@ -1744,3 +1744,7 @@ To the orchestrator, 29 Oct, about 23:25, quoting the orchestrator's analysis of
 > Make sure to optimize to the core and machine code here, but don't go over board, make sure the tradeoffs are worth not going down rabbit holes to chase things that might not be useful after all, be ok to be proven wrong and stay curious and creative for better solutions
 >
 > Then you can find ways to get this dealt with!
+
+To the orchestrator, 29 Oct, about 23:45, quoting its point "Small fixes keep being flagged and not done":
+
+> Don't be lazy and fix things first before going further and wasting time in the long run
