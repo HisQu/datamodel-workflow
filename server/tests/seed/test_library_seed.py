@@ -67,7 +67,7 @@ BUILTIN_TOOLS: Final = ThreadsStepCatalogue().listing().builtin_tools
 """The tools the server ships, which the process graph describes (V22)."""
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 LIBRARY: Final = SEEDS / "library"
-RG_LIBRARY: Final = SEEDS / "rg-library"
+RG_SEED: Final = SEEDS / "rg"
 BASICS: Final = {
     "accept_results": "Accept the knowledge data",
     "edit_item": "Edit an item",
@@ -165,9 +165,9 @@ def test_the_library_holds_generic_items_and_declares_itself_a_library() -> None
 def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
     # Spec: ADR-0037 D3 and D4: the shipped library always holds "Edit an item", "Keep a
     # memory", "Review memories" and "Ingest text documents"; RG's items live in the RG
-    # library, and the DMW library's next version retires them.
+    # project itself (F63), and the DMW library's next version retires them.
     seed = read_process_seed(LIBRARY)
-    rg_library = read_process_seed(RG_LIBRARY)
+    rg = read_process_seed(RG_SEED, without_saved_runs=True)
     workflows = [
         item.version.content
         for item in _library_items()
@@ -180,15 +180,12 @@ def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
     assert purposes == ENTRY_POINTS
     assert "Ingest text documents" in {workflow.name for workflow in workflows}
     assert {str(item.file.item_id) for item in seed.items}.isdisjoint(retired)
-    assert {getattr(item.file.content, "name", None) for item in rg_library.items} >= {
+    assert {getattr(item.file.content, "name", None) for item in rg.items} >= {
         "Update the source",
         "Render the regests",
         "convert_rg_source",
         "render_regests",
     }
-    assert [
-        binding.module for binding in _library_bindings(loaded_items(RG_LIBRARY / "items"))
-    ] == [ModuleKind.LIBRARY]
 
 
 def test_each_starter_is_a_library_artifact_for_a_role_its_steps_read() -> None:
@@ -239,7 +236,7 @@ def test_library_items_read_project_data_only_by_role() -> None:
     assert floating == []
 
 
-@pytest.mark.parametrize("library", [LIBRARY, RG_LIBRARY], ids=lambda path: path.name)
+@pytest.mark.parametrize("library", [LIBRARY, RG_SEED], ids=lambda path: path.name)
 def test_the_library_files_are_canonical_and_pinned_to_each_other(library: Path) -> None:
     completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
         [sys.executable, str(library / "repin.py"), "--check"],
@@ -274,7 +271,6 @@ def _graph(versions: tuple[ProcessItemVersion, ...], *, pins_library: bool) -> b
 
 SEED_GRAPHS: Final = {
     "library": ((LIBRARY / "items",), False),
-    "rg-library": ((RG_LIBRARY / "items",), False),
     "processes": ((SEEDS / "processes" / "items",), True),
     "annual-reports": (
         (SEEDS / "annual-reports" / "items", SEEDS / "annual-reports" / "prepared"),

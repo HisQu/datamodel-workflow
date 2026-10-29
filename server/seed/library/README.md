@@ -59,8 +59,8 @@ The server loads it at every start into the installation's project "DMW", as the
 installation, adding only what is missing; a release with a changed seed publishes a new
 version, which each project is offered for review ([ADR-0037](../../../docs/adr/0037-the-dmw-library-is-part-of-dmw.md)).
 Seeds name it `{"project": "DMW library"}` without a folder. It holds only what every
-project needs; RG's "Update the source" and "Render the regests" live in the RG library
-(`../rg-library`), and `seed.json`'s `retired` removes them from this library's next
+project needs; RG's "Update the source" and "Render the regests" are the RG project's own
+items (`../rg`, F63), and `seed.json`'s `retired` removes them from this library's next
 version. To bring changes made in the app back into the seed, export them with their
 history (from `server/`), then repin:
 
