@@ -18,7 +18,10 @@ interface Props {
   readonly corpusNames: ReadonlyMap<string, string>;
 }
 
-/** The project's source connections, independent of the corpus selected for reading. */
+/**
+ * The project's source connections, independent of the corpus selected for reading. Hidden
+ * from a reader who can't add one while there are none (W-09, P-B).
+ */
 export default function SourceConnections({ projectId, mayUpdate, corpusNames }: Props) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listSourceConnections(projectId, signal), [projectId]);
@@ -28,6 +31,7 @@ export default function SourceConnections({ projectId, mayUpdate, corpusNames }:
     return () => { window.clearInterval(timer); };
   }, [refresh]);
 
+  if (!mayUpdate && (state.status !== "loaded" || state.value.length === 0)) return null;
   return (
     <section className="space-y-3" aria-labelledby="source-connections-title">
       <h3 id="source-connections-title" className="app-title text-lg font-semibold">{t("sources.connections.title")}</h3>
