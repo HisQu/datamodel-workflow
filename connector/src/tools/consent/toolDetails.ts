@@ -1,48 +1,16 @@
 import { parse as parseToml } from "smol-toml";
 
-import type { ToolProvenance, ToolTurnStart } from "../../protocol/messages.js";
+import type { ToolApprovalDetails, ToolProvenance, ToolTurnStart } from "../../protocol/messages.js";
 import { workspaceFilesOf } from "../../turns/toolTurnSpecification.js";
 import { readScriptMetadata } from "../python/scriptMetadata.js";
 
-/** What a tool version uses a model for, as automatic approval names it (connector.md TA-3). */
-export type ToolModelUseClass = "none" | "local_embedding" | "api_embedding";
-
-export interface ToolLimitsShown {
-  readonly timeout_seconds: number;
-  readonly memory_megabytes: number;
-  readonly output_megabytes: number;
-}
-
 /**
- * What the PC owner sees about one tool version before answering, in the terminal and on
- * the approval page. Names, versions and declared facts only: no tool code, no paths
- * outside the workspace files the step names.
+ * What the PC owner sees about one tool version before answering: in the terminal, on the
+ * approval page and, relayed, in the web app (TA-6). The protocol's shape, so it is written
+ * once. Names, versions and declared facts only: no tool code, no paths outside the
+ * workspace files the step names.
  */
-export interface ToolDetails {
-  readonly tool_ref: string;
-  readonly tool_name: string;
-  /** What the tool does, in its own header's words (`description`); `null` when it has none. */
-  readonly description: string | null;
-  readonly runtime: string;
-  /** The PEP 723 block's `requires-python` and pins; Node tools use the built-in modules only. */
-  readonly requires_python: string | null;
-  readonly dependencies: readonly string[];
-  /** `null` when the version did not come through a merged change set, or the server did not say. */
-  readonly author: string | null;
-  readonly reviewers: readonly string[];
-  readonly provenance_known: boolean;
-  readonly model_use: ToolModelUseClass;
-  /** `<id>@<revision>` of an embedding model. */
-  readonly model: string | null;
-  /** `null`: the header names none, so the server's defaults apply. */
-  readonly limits: ToolLimitsShown | null;
-  /** The value kinds of its inputs, each once. */
-  readonly input_kinds: readonly string[];
-  /** Workspace files the step gives it, by the path the participant named. */
-  readonly workspace_files: readonly string[];
-  /** Whether it reads the project's source documents through the server. */
-  readonly reads_sources: boolean;
-}
+export type ToolDetails = Readonly<ToolApprovalDetails>;
 
 /** The details of the tool version a turn runs, from the turn's frozen request. */
 export function toolDetailsOfTurn(turn: ToolTurnStart): ToolDetails {
@@ -100,7 +68,7 @@ function descriptionOf(header: Record<string, unknown> | null): string | null {
   return typeof description === "string" && description.trim() !== "" ? description.trim() : null;
 }
 
-function modelUseClassOf(modelUse: string, location: string | null): ToolModelUseClass {
+function modelUseClassOf(modelUse: string, location: string | null): ToolDetails["model_use"] {
   if (modelUse === "none") return "none";
   return location === "local" ? "local_embedding" : "api_embedding";
 }
@@ -108,14 +76,14 @@ function modelUseClassOf(modelUse: string, location: string | null): ToolModelUs
 function pythonEnvironmentOf(runtime: string, text: string): Pick<ToolDetails, "requires_python" | "dependencies"> {
   const metadata = runtime === "python" ? readScriptMetadata(text) : null;
   const declared = metadata?.kind === "valid" ? metadata.metadata : null;
-  return { requires_python: declared?.requiresPython ?? null, dependencies: declared?.dependencies ?? [] };
+  return { requires_python: declared?.requiresPython ?? null, dependencies: [...(declared?.dependencies ?? [])] };
 }
 
 function provenanceShown(provenance: ToolProvenance | null): Pick<ToolDetails, "author" | "reviewers" | "provenance_known"> {
   return { author: provenance?.author ?? null, reviewers: provenance?.reviewers ?? [], provenance_known: provenance !== null };
 }
 
-function limitsOf(limits: Record<string, unknown> | null): ToolLimitsShown | null {
+function limitsOf(limits: Record<string, unknown> | null): ToolDetails["limits"] {
   const timeout = limits?.["timeout_seconds"];
   const memory = limits?.["memory_megabytes"];
   const output = limits?.["output_megabytes"];

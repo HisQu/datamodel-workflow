@@ -1,0 +1,15 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000061",
+  "payload": {
+    "answer": "approved",
+    "answered_by": "0192f0d0-1111-7000-8000-000000000001",
+    "input_digest": "sha256-jcs:64077a9cf0e035edb866c3b99df6ef914dac23922e8023373c1c4c3880008f11",
+    "request_id": "0192f0d0-6666-7000-8000-000000000060",
+    "tool_ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@d7c3e53bb31c4a4ed9ae5aede3c02e9fa63bb497",
+    "turn_id": "0192f0d0-2222-7000-8000-000000000032"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:12:00.000Z",
+  "type": "tool_approval.answer"
+}

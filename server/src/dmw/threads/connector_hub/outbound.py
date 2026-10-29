@@ -34,6 +34,7 @@ from dmw.threads.protocol.server_messages import (
     HeartbeatAck,
     HeartbeatAckMessage,
     PageOpenMessage,
+    ToolApprovalAnswerMessage,
     TurnCancel,
     TurnCancelMessage,
     TurnCancelReason,
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.errors import DmwError
     from dmw.threads.protocol.page_messages import PageSection
+    from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
     from dmw.threads.protocol.tool_turns import ToolTurnStart
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.protocol.workspace_messages import (
@@ -255,6 +257,17 @@ def agent_sign_in_start(now: datetime, agent_id: str) -> tuple[str, str]:
                 "type": "agent_sign_in.start",
                 "payload": AgentSignInRequest(agent_id=agent_id),
             }
+        )
+    )
+    return frame, str(envelope["message_id"])
+
+
+def tool_approval_answer(now: datetime, answer: ToolApprovalAnswer) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `tool_approval.answered` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        ToolApprovalAnswerMessage.model_validate(
+            {**envelope, "type": "tool_approval.answer", "payload": answer}
         )
     )
     return frame, str(envelope["message_id"])

@@ -6,12 +6,13 @@ vocabulary, the artifact that holds it, and the properties that hold its trigger
 
     {"description": "…",
      "vocabularies": [{"name": "Historians' taxonomy", "artifact": "<item id>",
-                       "path": "vocabulary/taxonomy.ttl", "sha256": "<64 hex>",
                        "trigger_properties": ["https://…#sourceForm"]}]}
 
-`path` and `sha256` name the same file in a host's workspace, for tools that cannot take
-the artifact inline (campaign finding RGC-14). Checks read the artifact: a Markdown
-artifact whose fenced `turtle` block is the vocabulary. Without `trigger_properties`, the
+Checks and tools read the artifact: a Markdown artifact whose fenced `turtle` block is the
+vocabulary (`vocabulary_turtle`, the one place that cuts it out). A tool reads it by
+reference, whatever its size (`reference_vocabularies@1`). `path` and `sha256`, which named
+a copy in a host's workspace (campaign finding RGC-14), are retired: optional, read by
+nothing. Without `trigger_properties`, the
 project's own trigger properties (its `term_properties` role) are used; an empty list
 means the vocabulary has none.
 
@@ -46,8 +47,11 @@ _TURTLE_BLOCK: Final = re.compile(
 class ReferenceVocabulary(DefinitionModel):
     name: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     artifact: ItemIdText
-    path: Annotated[str, StringConstraints(pattern=r"^[^/\\:][^\\:]{0,499}$")]
-    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    path: Annotated[str, StringConstraints(pattern=r"^[^/\\:][^\\:]{0,499}$")] | None = None
+    """Retired: a copy in a host's workspace (RGC-14). Nothing reads it; older descriptors stay
+    valid."""
+    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
+    """Retired with `path`."""
     trigger_properties: tuple[AbsoluteIri, ...] | None = Field(default=None, max_length=20)
 
 

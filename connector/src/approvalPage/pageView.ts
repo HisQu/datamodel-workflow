@@ -50,7 +50,8 @@ export function approvalPageView(store: ToolConsentStore, webAppOrigin: string, 
 }
 
 export type PageAction =
-  | { readonly kind: "answer"; readonly tool_ref: string; readonly answer: ToolConsentAnswer }
+  /** `waiting_only`: an answer on a waiting card, which counts only while the version still waits (the first answer wins, TA-6). */
+  | { readonly kind: "answer"; readonly tool_ref: string; readonly answer: ToolConsentAnswer; readonly waiting_only: boolean }
   | { readonly kind: "approve_library"; readonly version: string }
   | { readonly kind: "forget"; readonly tool_ref: string };
 
@@ -66,7 +67,7 @@ export function pageActionOf(path: string, body: unknown): PageAction | null {
   switch (path) {
     case "/api/answer": {
       const answer = fields["answer"];
-      return toolRef !== null && (answer === "approved" || answer === "denied") ? { kind: "answer", tool_ref: toolRef, answer } : null;
+      return toolRef !== null && (answer === "approved" || answer === "denied") ? { kind: "answer", tool_ref: toolRef, answer, waiting_only: fields["waiting_only"] === true } : null;
     }
     case "/api/library": {
       const version = text("version");
@@ -79,23 +80,28 @@ export function pageActionOf(path: string, body: unknown): PageAction | null {
   }
 }
 
+/** What came of the owner's click: done, not something the page offers, or a card answered elsewhere first. */
+export type PageActionResult = "applied" | "not_offered" | "answered_meanwhile";
+
 /**
- * Applies the owner's click; whether it named something the page offers. Only tool
- * versions this PC was asked about, or already answered, can be answered: the page never
- * approves a version the connector has not seen.
+ * Applies the owner's click. Only tool versions this PC was asked about, or already
+ * answered, can be answered: the page never approves a version the connector has not seen.
+ * A waiting card's answer comes too late once the version was answered in the terminal or
+ * the web app; changing a given answer stays possible from the list of answers.
  */
-export function applyPageAction(store: ToolConsentStore, action: PageAction, now: Date): boolean {
+export function applyPageAction(store: ToolConsentStore, action: PageAction, now: Date): PageActionResult {
   switch (action.kind) {
     case "answer": {
       const name = knownToolName(store, action.tool_ref);
-      if (name === null) return false;
-      store.answer(action.tool_ref, name, action.answer, now, "page");
-      return true;
+      if (name === null) return "not_offered";
+      if (!action.waiting_only) store.answer(action.tool_ref, name, action.answer, now, "page");
+      else if (!store.answerWhileWaiting(action.tool_ref, name, action.answer, now, "page")) return "answered_meanwhile";
+      return "applied";
     }
     case "approve_library":
-      return store.approveLibrary(action.version, now) !== null;
+      return store.approveLibrary(action.version, now) === null ? "not_offered" : "applied";
     case "forget":
-      return store.forget(action.tool_ref);
+      return store.forget(action.tool_ref) ? "applied" : "not_offered";
   }
 }
 

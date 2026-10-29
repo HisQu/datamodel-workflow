@@ -19,6 +19,7 @@ from dmw.kernel import reference_texts
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import (
     AgentSetupKind,
+    AwaitingApproval,
     HostOfferState,
     ImportedExample,
     KeptInputChange,
@@ -343,6 +344,9 @@ class ThreadBody(_Body):
     bindings: ThreadBindings
     last_entry_number: int
     open_turn: OpenTurnBody | None
+    awaiting_approvals: list[AwaitingApproval] = Field(default_factory=list)
+    """Every open turn that waits for its tool's approval, with the request the host may
+    answer here (connector.md TA-6)."""
     open_human_step_entry: int | None
     serves_participants: bool
     """The attached connector also runs other participants' turns (a server host on
@@ -388,6 +392,10 @@ class ThreadBody(_Body):
             bindings=view.bindings,
             last_entry_number=view.last_number,
             open_turn=OpenTurnBody.of(overview),
+            awaiting_approvals=[
+                AwaitingApproval(turn_id=str(turn.turn_id), pending_approval=turn.pending_approval)
+                for turn in overview.awaiting_approvals
+            ],
             open_human_step_entry=(
                 view.open_human_step.request_entry if view.open_human_step is not None else None
             ),

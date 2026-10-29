@@ -25,7 +25,7 @@ import { lastNumberOf } from "../live/threadLog";
 import { supersededRequests, threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
-import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
+import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
@@ -119,15 +119,24 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
   const progress = live?.progress ?? null;
   const workOf = (turnId: string) => (progress?.turnId === turnId ? progress.work : null);
+  // Every open turn waiting for its tool's approval, with the request the host may answer here (TA-6).
+  const awaiting = live?.state?.awaiting_approvals ?? overview.awaitingApprovals;
+  const approvalOf = (turnId: string) => awaitedToolApproval(entries, threadId, turnId, window.location.origin, awaiting.find((wait) => wait.turn_id === turnId)?.pending_approval ?? null);
   const openTurnOf = (turnId: string, awaitingApproval: boolean) => ({
     work: workOf(turnId),
     awaitingApproval,
-    awaitedApproval: awaitingApproval ? awaitedToolApproval(entries, turnId, window.location.origin) : null,
+    awaitedApproval: awaitingApproval ? approvalOf(turnId) : null,
   });
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
       ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval) }
       : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true) };
+  const runApprovals: RunApprovals = new Map(
+    awaiting.flatMap((wait) => {
+      const approval = wait.turn_id === openTurn?.turnId ? null : approvalOf(wait.turn_id);
+      return approval === null ? [] : [[wait.turn_id, approval] as const];
+    }),
+  );
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.
@@ -167,6 +176,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     supersededRequests: superseded,
     mayWrite,
     openTurn,
+    runApprovals,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
     workflowNameOf,

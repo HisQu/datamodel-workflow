@@ -70,6 +70,15 @@ def listing_line(entry: SourceTreeEntry) -> str:
     return jcs_text(entry.model_dump(mode="json")) + "\n"
 
 
+def listing_digest(entries: Sequence[SourceTreeEntry]) -> str:
+    """A source version's `listing_digest`: its whole tree's entries in path order, one line
+    each (schema/source-inputs/golden.json)."""
+    digest = hashlib.sha256()
+    for entry in entries:
+        digest.update(listing_line(entry).encode("utf-8"))
+    return f"sha256:{digest.hexdigest()}"
+
+
 def _entries(tree: SourceVersionTree) -> tuple[SourceTreeEntry, ...]:
     return tuple(
         SourceTreeEntry(
@@ -86,10 +95,7 @@ async def freeze_source_version(
     content: ContentModule, version: CollectionVersionRef, paths: Sequence[str]
 ) -> FrozenSourceVersion:
     tree = await content.source_versions.tree(version, paths)
-    digest = hashlib.sha256()
     entries = _entries(tree)
-    for entry in entries:
-        digest.update(listing_line(entry).encode("utf-8"))
     return FrozenSourceVersion(
         source=str(version),
         commit=str(version.commit),
@@ -99,7 +105,7 @@ async def freeze_source_version(
         entry_count=len(entries),
         selected_count=tree.selected_count,
         selected_bytes=tree.selected_bytes,
-        listing_digest=f"sha256:{digest.hexdigest()}",
+        listing_digest=listing_digest(entries),
     )
 
 

@@ -32,6 +32,8 @@ export const workspacesFeature = "workspaces/1";
 export const pagesFeature = "pages/1";
 /** Starting one agent's own sign-in on this PC when the person asks in the web app (F122). */
 export const agentSignInFeature = "agent_sign_in/1";
+/** Answering a waiting tool version in the web app, relayed by the server (connector.md TA-6). */
+export const toolApprovalsFeature = "tool_approvals/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {
@@ -61,6 +63,8 @@ export type ToolRunRequest = ToConnector.ToolRunRequest;
 export type ToolProvenance = ToConnector.ToolProvenance;
 export type ToolLibrary = ToConnector.ToolLibrary;
 export type ToolRuntimeKind = ToConnector.ToolRuntimeKind;
+/** The PC owner's answer in the web app to one waiting request (TA-6). */
+export type ToolApprovalAnswer = ToConnector.ToolApprovalAnswer;
 
 // Connector to server.
 export type CapabilityReport = ToServer.CapabilityReport;
@@ -108,5 +112,12 @@ export type SessionUse = ToServer.SessionUse;
 export type PageOpening = ToServer.PageOpening;
 /** What came of a request to start an agent's sign-in here. */
 export type AgentSignInStart = ToServer.AgentSignInStart;
+/** The request a tool turn waits on, reported with its `turn.rejected` (TA-6). */
+export type PendingToolApproval = ToServer.PendingToolApproval;
+/** What the PC owner sees about a tool version before answering, here and in the web app. */
+export type ToolApprovalDetails = ToServer.ToolApprovalDetails;
+export type WebAppAnswers = ToServer.WebAppAnswers;
+/** What came of an answer relayed from the web app. */
+export type ToolApprovalOutcome = ToServer.ToolApprovalOutcome;
 export type Problem = ToServer.Problem;
 export type ProblemCode = ToServer.Problem["code"];

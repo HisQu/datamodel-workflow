@@ -14,7 +14,7 @@ import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
-import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
+import { askingCheck, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 /** A route that records its runs and finishes when told to. */
 class ScriptedRoute implements TurnRoute {
@@ -49,7 +49,7 @@ function setUp(
   journalFile = path.join(temporaryDirectory("runner"), "journal.json"),
   extraToml = "",
   sessions = noSessions,
-  toolConsent: ToolConsentGate = { check: () => "run" },
+  toolConsent: ToolConsentGate = { check: () => ({ decision: "run" }) },
 ) {
   const sent: ConnectorToServerMessage[] = [];
   const route = new ScriptedRoute();
@@ -247,7 +247,7 @@ describe("the turn runner", () => {
 
   it("asks before a run_tool run unless its agent's session is in the agent's mode that never asks (TA-3)", async () => {
     const levels: ApprovalLevel[] = [];
-    const consent: ToolConsentGate = { check: (_turn, level) => { levels.push(level); return "ask"; } };
+    const consent: ToolConsentGate = { check: (turn, level) => { levels.push(level); return askingCheck(turn); } };
     const parentSessions = new Map<string, LiveSessionSummary>();
     const sessions: SessionDirectory = { ...noSessions, find: (key) => parentSessions.get(key) };
     const test = setUp(undefined, "maximum_concurrent_turns = 3", sessions, consent);

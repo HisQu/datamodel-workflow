@@ -144,6 +144,9 @@ profile = "dedicated"                       # or "user": the user's normal agent
 profile_environment_variable = "CLAUDE_CONFIG_DIR"
 permission_mode = "default"                 # tool approval: one of the agent's own modes (TA-3)
 
+[tool_consent]
+web_app_answers = "accepted"                # or "off": answers only on this PC (TA-6)
+
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
 profile = "dedicated"
@@ -967,10 +970,11 @@ above stays; this section adds an easier way to give the same answer, and the ag
 permission mode that decides whether it is asked (TA-3).
 
 **The lock stays on the PC.** Only the PC owner approves, and only the PC owner chooses
-the permission mode. The connector never takes an approval or a mode from the DMW server,
-the web app or a web session: otherwise a compromised server or a stolen web login could
-make any paired PC run code. Every way below writes the same per-version answer to
-`tool-consent.json`, with how it was given (`via`: `terminal`, `page` or `library`).
+the permission mode. The connector never takes a mode from the DMW server, the web app or a
+web session, and takes an approval from there only as TA-6 bounds it: the owner's own
+answer, relayed for the request a turn waits on now, unless the owner turned that off. Every
+way below writes the same per-version answer to `tool-consent.json`, with how it was given
+(`via`: `terminal`, `page`, `web_app` or `library`).
 
 ### TA-1 · A local approval page
 
@@ -1081,8 +1085,9 @@ then the runtimes' limits above are defence in depth, not a boundary.
 
 The capability report carries the page's address (`approval_page.url`, a
 `http://127.0.0.1:<port>/` address, never a token). Where a step waits with
-`tool_consent_required`, the web app offers **Open the approvals on ‹PC›** (TA-5); the
-step runs by itself once approved, so there is no retry (TR-B1-01).
+`tool_consent_required`, the host answers in the Thread (TA-6), and the web app offers
+**Open the approvals on ‹PC›** (TA-5) as the second place; the step runs by itself once
+approved, so there is no retry (TR-B1-01).
 
 ### TA-5 · Opening the page from the web app, through the server (F85, 28 Oct)
 
@@ -1107,7 +1112,7 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   of the bundled program or the person's own install, with its download (C-3, C-5). So
   **Set up on ‹PC›** and **Sign in on ‹PC›** finish an agent's setup from the web app while
   the PC is online; there is no separate setup section, so the choice keeps one place.
-- Opening the page approves nothing: tool approval stays on the page itself (D38).
+- Opening the page approves nothing; an answer given in the Thread is TA-6's.
 - **Sign in on ‹PC›** starts the agent's own login there directly (F122, 29 Oct; built
   provisionally, awaiting acceptance): `POST /connectors/{id}/agents/{agent_id}/sign-in`, and
   the hub sends `agent_sign_in.start` (feature `agent_sign_in/1`), which the connector hands
@@ -1119,6 +1124,75 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
   download keeps the `dmw-connector://pair` link. If the page keeps the focus for two
   seconds, it adds "Nothing opened? Install the DMW Connector above, or pair with a code";
   it never claims the app is there.
+
+### TA-6 · Answering in the Thread, relayed by the server (29 Oct)
+
+Status: built provisionally, awaiting acceptance (a default for who may approve what runs on
+a PC). Johannes, 29 Oct, during the live demo (orchestrator's brief; not yet in `sources/`):
+"the tool approval didn't work for me because it opened at home on khaleesi while i am at
+kraris gptler :/ … then still fix the underlying problem". A Thread's tool step ran on his
+connector at home; **Open the approvals on ‹PC›** opened that PC's page on that desktop, and
+in the demo room he could not answer.
+
+Established practice brings an agent's permission prompt to the client the person is using
+(Claude Code's remote and IDE permission relays, Copilot's in-chat confirmations). D38 asked
+for approval inside the Thread, "like in t3 code", and chose (a), the click going "from the
+browser straight to the connector on this PC, never through the server". (a) cannot reach a
+PC the browser is not on, so this relay sets aside that part of D38 for answers given away
+from the PC; it is the question for Johannes below.
+
+- **Where it shows.** A tool turn's `turn.rejected` with `tool_consent_required` carries the
+  request it waits on (`pending_approval`, feature `tool_approvals/1`): the request ID, the
+  turn's input digest, when it expires, whether the PC takes web app answers, and the tool's
+  details as the page shows them. The server keeps the newest copy on the turn while it
+  waits and lists every waiting turn of the Thread with it (`awaiting_approvals`): the open
+  turn, and a tool run its agent asked for (`run_tool`) beside its agent's turn. It holds no
+  answer of its own. The host's current step, or the tool run's block, shows "‹tool› wants
+  to run on ‹PC›", who wrote and reviewed it, **Approve** and **Decline**, the details on
+  demand, and "Runs on ‹PC›, not on this PC" when this browser is known to be elsewhere. Leaving it unanswered is the page's **Later**. A library version's
+  **Approve all** stays on the page: it grants more than the request at hand.
+- **The answer.** `POST /threads/{id}/turns/{turn_id}/tool-approval` (`request_id`,
+  `answer`); only the Thread's host who hosted the turn may answer, and only while the turn
+  waits on that request. The hub sends `tool_approval.answer` to the turn's connector and
+  waits up to ten seconds for `tool_approval.answered`, whose outcome the step shows:
+  `recorded`, `not_pending`, `expired`, `off` or `not_owner`; `no_answer` and
+  `update_needed` come from the server. Once recorded, the turn is sent again at once.
+- **What the connector takes** (`src/tools/consent/webAppAnswers.ts`). It records the answer
+  as the owner's (`via: web_app`) only when all of these hold: the PC's owner allows it
+  (`[tool_consent] web_app_answers`, default `accepted`); the answer comes from the account
+  the server said the connector is paired with (`connection.welcome` `user_id`); it names an
+  open request by its ID, its tool version, and a turn that waits on it with that turn's
+  input digest, which covers the tool's code and this run's inputs; and that turn asked
+  within the last two minutes, so a turn that stopped waiting takes no answer. A recorded
+  answer closes the request, so the same answer again finds nothing; forgetting an answer
+  drops its request too, so the next one gets a new ID.
+- **The first answer wins.** The PC's page and the terminal still answer. The page's
+  waiting card, `tools approve` and a relayed answer record only while the version still
+  waits ("answered meanwhile" otherwise), checked and written in one step: every answer is
+  read and written under a lock file in the server's data folder (`tool-consent.lock`),
+  shared by `run` and the `tools` command; a lock older than five seconds was left by a
+  process that ended. When the lock stays taken for two seconds, the relayed answer gets no
+  reply, so the step says the PC did not answer and the person tries again. The
+  page reads its view every few seconds, so its card closes; the Thread's prompt closes
+  when the turn runs or fails. Changing a given answer stays possible from the page's list.
+- **Turning it off.** `web_app_answers = "off"` under `[tool_consent]` in `connector.toml`:
+  the Thread then says the PC takes answers only on its own page, and offers to open it
+  there. A toggle on the PC's own page is not built (F49 wants no console); the running
+  connector reads the setting when it starts.
+
+**Security reasoning.** Without the relay, approving needs the owner's hands on the PC: a
+compromised server or a stolen web login can ask, never approve. With it, the answer passes
+the server, so it is exactly as trustworthy as the server and the owner's web session. What
+bounds that: an answer applies only to a version a turn on that PC is waiting for right now
+(no blanket grant, no library, no change of the permission mode); only from the account the
+PC is paired with; once; and the owner can turn it off for each PC. What it does not bound: a
+compromised DMW server can send a tool turn and then answer it, so in every permission mode
+it gets what TA-3's "Honest limits" already grant it in the mode that never asks: a reviewed
+tool version runs within the runtimes' limits, which are defence in depth, not a sandbox. A
+stolen web session can approve a version a turn waits for while it waits. The closing step
+is an answer signed in the browser with a key the PC linked once (D38 (a)'s "linked with a
+code shown in the connector's window"), which the server could relay but not forge; it is
+not built.
 
 ### As built: who may open the page (2026-10-26, app audit)
 

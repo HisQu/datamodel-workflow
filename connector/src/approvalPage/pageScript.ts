@@ -139,8 +139,8 @@ function waitingSlip(request) {
     el("h3", {}, name),
     vouch(request),
     el("div", { class: "actions" },
-      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved" }, t("approved"), request.back_url) }, t("approve")),
-      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied" }, t("declined"), request.back_url) }, t("decline")),
+      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved", waiting_only: true }, t("approved"), request.back_url) }, t("approve")),
+      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied", waiting_only: true }, t("declined"), request.back_url) }, t("decline")),
       el("button", { class: "later", type: "button", onclick: () => { setAside.add(ref); refresh(true); } }, t("later")),
     ),
     el("p", {}, backLink(request.back_url)),
@@ -171,7 +171,7 @@ function librarySlip(offer, waiting) {
   );
 }
 
-const viaText = { terminal: t("viaTerminal"), page: t("viaPage"), library: t("viaLibrary") };
+const viaText = { terminal: t("viaTerminal"), page: t("viaPage"), web_app: t("viaWebApp"), library: t("viaLibrary") };
 
 function answerRow(record) {
   const button = record.answer === "approved"
@@ -337,6 +337,8 @@ function render(view) {
     notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text, notice.back ? [" ", backLink(notice.back)] : null) : null,
     el("h2", { id: "approvals" }, view.waiting.length === 0 ? t("nothingWaits") : t("waiting", { count: view.waiting.length })),
     waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, t("emptyWaiting")) : null,
+    // The owner's own answer may also come from the web app, relayed by the server (TA-6).
+    view.web_app_answers === "accepted" ? el("p", { class: "note" }, t("webAppAnswers")) : null,
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, t("setAside", { count: aside }), el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, t("showThem"))) : null,
     view.libraries.length > 0 ? view.libraries.map((offer) => librarySlip(offer, view.waiting)) : null,

@@ -96,6 +96,7 @@ export class TurnRunner {
             attempt: turn.attempt,
             retriable: admission.retriable,
             problem: createProblem(admission.code, admission.detail, message.message_id),
+            ...(admission.pendingApproval === undefined ? {} : { pending_approval: admission.pendingApproval }),
           },
           message.message_id,
         ),

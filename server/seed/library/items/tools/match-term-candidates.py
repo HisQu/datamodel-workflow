@@ -19,12 +19,17 @@
 # [inputs.references]
 # accepts = ["item"]
 # required = true
-# description = "Reference vocabulary paths, names, artifact IDs and LF-normalised SHA-256 digests."
+# description = "Reference vocabulary names, artifact IDs and trigger properties."
 #
 # [inputs.terms]
 # accepts = ["term_cards"]
 # required = true
 # description = "Core classes and properties with trigger-role annotations."
+#
+# [inputs.vocabularies]
+# accepts = ["text_units"]
+# required = true
+# description = "Each bound reference vocabulary's Turtle, sent by reference as ordered parts of its artifact version."
 #
 # [parameters.shortlist]
 # type = "boolean"
@@ -51,13 +56,11 @@
 import hashlib
 import re
 import unicodedata
-from pathlib import Path, PureWindowsPath
 from rapidfuzz.fuzz import WRatio
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF, RDFS, OWL, SKOS
 from dmw_tool_sdk import read_request, write_result
 
-MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_TERMS = 20000
 
 
@@ -139,20 +142,33 @@ def core_records(cards, roles):
 
 
 def read_references(request, roles):
-    workspace = request.get("workspace")
-    if not workspace or not workspace.get("path"):
-        fail("The permission profile must open a workspace to this tool.")
-    root = Path(workspace["path"]).resolve(strict=True)
+    """The terms of each vocabulary the settings name, from its Turtle as DMW sent it by
+    reference: units `<artifact version>#part-<n>`, whose digests the connector checked,
+    joined in unit order."""
     vocabularies = item_data(request["inputs"]["references"]).get("vocabularies")
     if not isinstance(vocabularies, list) or not 1 <= len(vocabularies) <= 4:
         fail("Reference settings must contain one to four vocabularies.")
-    records, provenance, seen = [], [], set()
+    parts = {}
+    for unit in sorted(request["inputs"]["vocabularies"], key=lambda unit: unit["unit"]):
+        version, mark, _ = unit["unit"].rpartition("#part-")
+        if not mark:
+            fail("A reference vocabulary unit names no part.")
+        parts.setdefault(version.split("@", 1)[0], {}).setdefault(version, []).append(unit["text"])
+    texts = {}
+    for artifact, versions in parts.items():
+        if len(versions) != 1:
+            fail("Two versions of the same reference vocabulary were sent.")
+        ((version, chunks),) = versions.items()
+        turtle = "".join(chunks)
+        digest = "sha256:" + hashlib.sha256(turtle.encode("utf-8")).hexdigest()
+        texts[artifact] = {"unit": version, "text": turtle, "text_sha256": digest}
+    records, provenance = [], []
     for vocabulary in vocabularies:
         if not isinstance(vocabulary, dict):
             fail("Invalid reference vocabulary settings.")
-        for key in ("name", "path", "sha256", "artifact"):
+        for key in ("name", "artifact"):
             if not isinstance(vocabulary.get(key), str) or not vocabulary[key]:
-                fail("Each reference needs name, path, sha256 and artifact.")
+                fail("Each reference needs name and artifact.")
         trigger_properties = vocabulary.get("trigger_properties", roles["trigger"])
         if not isinstance(trigger_properties, list) or not all(
             isinstance(prop, str)
@@ -161,32 +177,12 @@ def read_references(request, roles):
             for prop in trigger_properties
         ):
             fail("Reference trigger_properties must be a list of absolute IRIs.")
-        path = vocabulary["path"]
-        windows, relative = PureWindowsPath(path), Path(path)
-        if (relative.is_absolute() or windows.drive or windows.root
-                or "\\" in path or ":" in path or ".." in relative.parts):
-            fail("Reference path must be a relative path inside the workspace.")
-        digest = vocabulary["sha256"]
-        if not re.fullmatch(r"[0-9a-f]{64}", digest):
-            fail("Reference SHA-256 must contain 64 lowercase hexadecimal digits.")
-        source = (root / relative).resolve(strict=True)
-        if not source.is_relative_to(root) or not source.is_file():
-            fail("Reference path must resolve to a file inside the workspace.")
-        if source in seen:
-            fail("Duplicate reference path.")
-        seen.add(source)
-        with source.open("rb") as handle:
-            raw = handle.read(MAX_FILE_BYTES + 1)
-        if len(raw) > MAX_FILE_BYTES:
-            fail("Reference vocabulary exceeds the eight MiB limit.")
-        normalised = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-        actual = hashlib.sha256(normalised).hexdigest()
-        if actual != digest:
-            fail("Reference SHA-256 mismatch; no candidates were produced.")
+        unit = texts.get(vocabulary["artifact"])
+        if unit is None:
+            fail(f"DMW sent no Turtle for the reference vocabulary {vocabulary['name']}.")
         graph = Graph()
-        # Parse only checked bytes; Turtle does not dereference owl:imports.
-        graph.parse(data=normalised.decode("utf-8"), format="turtle",
-                    publicID="urn:reference:")
+        # Turtle does not dereference owl:imports.
+        graph.parse(data=unit["text"], format="turtle", publicID="urn:reference:")
         if len(graph) > 100000:
             fail("Reference vocabulary exceeds the triple limit.")
         term_types = (OWL.Class, RDFS.Class, RDF.Property, OWL.ObjectProperty,
@@ -230,7 +226,7 @@ def read_references(request, roles):
                 "definition": "\n\n".join(definitions),
                 "reference": vocabulary["name"],
             })
-        provenance.append((vocabulary, actual))
+        provenance.append((vocabulary, unit["unit"], unit["text_sha256"]))
     return records, provenance
 
 
@@ -305,12 +301,12 @@ def render(value, core, references, provenance, shortlist=False):
         "Labels and configured trigger literals only; notes and examples are not matching forms.",
         *details,
         "Labels and matched forms are limited to 500 characters; IRIs and quotes to 2048 and 1024.", "",
-        "## Verified reference files", "",
+        "## Reference vocabularies read", "",
     ]
-    for vocabulary, digest in provenance:
+    for vocabulary, version, digest in provenance:
         lines.append(
-            f'- {cell(vocabulary["name"])} — path: {cell(vocabulary["path"])}; '
-            f'SHA-256 (LF): {digest}; artifact: {cell(vocabulary["artifact"])}.'
+            f'- {cell(vocabulary["name"])} — artifact version: {cell(version)}; '
+            f'Turtle {digest}.'
         )
     for quote in quotes:
         lines.extend(["", f"## Quote: {cell(quote, 1024)}", ""])
