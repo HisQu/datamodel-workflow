@@ -57,6 +57,19 @@ describe.skipIf(!uvIsInstalled())("the Python launcher's guard (security review 
   it("closes the bypasses the review found, and still lets the tool work in out/ and start threads", async () => {
     const { results, outside } = await runProbe(interpreter);
     expect(results).toEqual({
+      // The standard devices, by exact path, and nothing else under /dev (POSIX only).
+      ...(process.platform === "win32" ? {} : {
+        read_urandom: "allowed",
+        read_random: "allowed",
+        read_zero: "allowed",
+        write_null: "allowed",
+        write_urandom: "denied",
+        remove_null: "denied",
+        read_tty: "denied",
+        read_lookalike: "denied",
+        list_dev_shm: "denied",
+      }),
+      random_bytes: "allowed",
       dns_lookup: "denied",
       reverse_lookup: "denied",
       sqlite_outside: "denied",

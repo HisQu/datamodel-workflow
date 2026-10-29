@@ -101,6 +101,16 @@ _TWO_PATH_WRITE_EVENTS: Final = frozenset(
 )
 """Events that write their first two path arguments: source and target."""
 _SQLITE_IN_MEMORY: Final = frozenset({":memory:", ""})
+_STANDARD_DEVICES: Final = (
+    ("/dev/null", True),
+    ("/dev/zero", False),
+    ("/dev/random", False),
+    ("/dev/urandom", False),
+)
+"""The devices every sandbox gives a process (Docker's defaults, bubblewrap's `--dev`) and,
+on POSIX, nothing else under /dev: they hold no user data, and Python reads randomness from
+them when `getrandom()` is unusable. Each by its exact path, with whether it may be written
+(only /dev/null)."""
 
 
 def main() -> None:
@@ -267,6 +277,7 @@ def guard(*, reads: list[str], writes: list[str]) -> types.MethodType:
         (frozenset(events), f"{ACCESS_DENIED_MARKER}: the run was not granted {what} ")
         for what, events in _DENIED_EVENTS.items()
     )
+    devices = () if sys.platform == "win32" else _STANDARD_DEVICES
     rules = (
         denied,
         _GUARDED_FUNCTION_ATTRIBUTES,
@@ -276,6 +287,8 @@ def guard(*, reads: list[str], writes: list[str]) -> types.MethodType:
         _SQLITE_IN_MEMORY,
         tuple(_root(paths, path) for path in reads),
         tuple(_root(paths, path) for path in writes),
+        tuple(device for device, _writable in devices),
+        tuple(device for device, writable in devices if writable),
         paths,
         _location,
         os.sep,
@@ -351,6 +364,8 @@ def _check(rules, event, arguments):  # type: ignore[no-untyped-def]  # noqa: AN
         sqlite_in_memory,
         reads,
         writes,
+        device_reads,
+        device_writes,
         paths,
         location_of,
         separator,
@@ -404,6 +419,8 @@ def _check(rules, event, arguments):  # type: ignore[no-untyped-def]  # noqa: AN
             if event.startswith("shutil."):
                 continue
             raise refuse(refusal + "a path that is not text (" + event + ").")
+        if event == "open" and location in (device_writes if write else device_reads):
+            continue  # a standard device, by its exact path: opened, never changed
         inside = False
         for root in allowed:
             if location == root or starts_with(location, root + separator):

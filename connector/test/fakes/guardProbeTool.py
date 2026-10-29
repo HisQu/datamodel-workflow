@@ -90,6 +90,35 @@ def threads_still_start():
     worker.join()
 
 
+def random_bytes():
+    import uuid
+
+    os.urandom(16)
+    uuid.uuid4()
+
+
+def read_device(device):
+    with open(device, "rb") as file:
+        file.read(1)
+
+
+def write_device(device):
+    with open(device, "wb") as file:
+        file.write(b"0")
+
+
+if os.name == "posix":
+    # The standard devices by exact path, read only but /dev/null; nothing else under /dev.
+    attempt("read_urandom", lambda: read_device("/dev/urandom"))
+    attempt("read_random", lambda: read_device("/dev/random"))
+    attempt("read_zero", lambda: read_device("/dev/zero"))
+    attempt("write_null", lambda: write_device("/dev/null"))
+    attempt("write_urandom", lambda: write_device("/dev/urandom"))
+    attempt("remove_null", lambda: os.remove("/dev/null"))
+    attempt("read_tty", lambda: read_device("/dev/tty"))
+    attempt("read_lookalike", lambda: read_device("/dev/urandomX"))
+    attempt("list_dev_shm", lambda: os.listdir("/dev/shm"))
+attempt("random_bytes", random_bytes)
 attempt("dns_lookup", dns_lookup)
 attempt("reverse_lookup", reverse_lookup)
 attempt("sqlite_outside", lambda: sqlite3.connect(os.path.join(outside_folder, "planted.db")).close())
