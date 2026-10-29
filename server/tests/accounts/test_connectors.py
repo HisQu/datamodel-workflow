@@ -33,6 +33,7 @@ from tests.accounts.support import (
     principal_of,
     set_up_administrator,
 )
+from tests.support import at
 
 if TYPE_CHECKING:
     from dmw.accounts import (
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId
     from dmw.kernel.persistence.documents import Document, InsertOutcome
     from tests.accounts.support import ControlledClock
+    from tests.support import JsonLogCapture
 
 POLL_INTERVAL: Final = timedelta(seconds=5)
 
@@ -181,7 +183,10 @@ async def test_a_pairing_ticket_names_its_account_then_pairs_that_pc_at_once(
 
 
 async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_unexpired(
-    connector_accounts: AccountsModule, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch
+    connector_accounts: AccountsModule,
+    clock: ControlledClock,
+    monkeypatch: pytest.MonkeyPatch,
+    json_logs: JsonLogCapture,
 ) -> None:
     """F122: a ticket is used at most once, even by two PCs at once; only the newest counts,
     also of two made at once; an expired one, or any other token, starts nothing."""
@@ -236,10 +241,22 @@ async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_une
     assert [isinstance(outcome, DmwError) for outcome in outcomes].count(True) == 1
     assert len(await pairing.list_connectors(principal)) == 1
     assert {error.code for error in refused} == {ErrorCode.RESOURCE_NOT_FOUND}
+    # The connector learns nothing more; the server's log says why (F122, 29 Oct regression).
+    assert _refusal_reasons(json_logs) == {"superseded", "used", "expired", "not_a_ticket"}
+
+
+def _refusal_reasons(json_logs: JsonLogCapture) -> set[str]:
+    return {
+        str(at(entry, "fields", "reason"))
+        for entry in json_logs.entries()
+        if entry["message"] == "A pairing ticket was refused"
+    }
 
 
 async def test_a_pairing_ticket_ends_for_good_with_the_session_that_made_it(
-    connector_accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+    connector_accounts: AccountsModule,
+    monkeypatch: pytest.MonkeyPatch,
+    json_logs: JsonLogCapture,
 ) -> None:
     """F122: a sign-out, reset or disable ends the session, and the ticket with it; enabling
     the account again doesn't bring it back. A session that ends while the PC pairs leaves
@@ -268,6 +285,7 @@ async def test_a_pairing_ticket_ends_for_good_with_the_session_that_made_it(
         await pairing.start(_device(Ed25519PrivateKey.generate()), racing.secret)
 
     assert {after_disable.value.code, while_pairing.value.code} == {ErrorCode.RESOURCE_NOT_FOUND}
+    assert _refusal_reasons(json_logs) == {"session_ended"}
     assert [c.state for c in await pairing.list_connectors(principal_of(member))] == [
         ConnectorDeviceState.REVOKED
     ]

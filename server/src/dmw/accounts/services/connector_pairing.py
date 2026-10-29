@@ -21,6 +21,7 @@ that account at once. A ticket is used at most once, like a decision.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
@@ -37,6 +38,7 @@ from dmw.accounts.domain.connectors import (
     DevicePollStatus,
     PairingTicket,
     PairingTicketState,
+    TicketRefusal,
     UserCode,
     checked_device_text,
 )
@@ -48,9 +50,12 @@ from dmw.accounts.services.shared_lookups import ResourceKindName, lost_transiti
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId
+from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
+
+    from pydantic import JsonValue
 
     from dmw.accounts.domain.connectors import DeviceDescription
     from dmw.accounts.domain.permissions import Principal
@@ -62,9 +67,20 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
 
 _USER_CODE_ATTEMPTS: Final = 5
+_logger: Final = logging.getLogger(__name__)
 
 
-def _ticket_not_valid() -> DmwError:
+def _ticket_not_valid(
+    refusal: TicketRefusal, ticket: PairingTicket | None, **facts: JsonValue
+) -> DmwError:
+    _logger.info(
+        "A pairing ticket was refused",
+        extra=log_fields(
+            reason=refusal.value,
+            pairing_ticket_id=str(ticket.id) if ticket is not None else None,
+            **facts,
+        ),
+    )
     return not_found(ResourceKindName.PAIRING_TICKET, "This pairing link is no longer valid.")
 
 
@@ -228,6 +244,9 @@ class ConnectorPairingService:
             connector_id=None,
         )
         await self._storage.pairing_tickets.replace_pending(ticket, secret.digest(), now=now)
+        _logger.info(
+            "A pairing ticket was made", extra=log_fields(pairing_ticket_id=str(ticket.id))
+        )
         return IssuedPairingTicket(ticket=ticket, secret=secret)
 
     async def look_up_ticket(self, secret: SecretToken) -> PairingTicketHolder:
@@ -348,30 +367,33 @@ class ConnectorPairingService:
     async def _valid_ticket(self, secret: SecretToken) -> tuple[PairingTicket, User]:
         """The pending ticket and its signed-in account; one answer for every other case, so a
         guess learns nothing."""
-        ticket = (
-            await self._storage.pairing_tickets.find_by_digest(secret.digest())
-            if secret.has_purpose(TokenPurpose.PAIRING_TICKET)
-            else None
-        )
-        if ticket is None or ticket.observed_state(self._clock.now()) is not (
-            PairingTicketState.PENDING
-        ):
-            raise _ticket_not_valid()
+        if not secret.has_purpose(TokenPurpose.PAIRING_TICKET):
+            raise _ticket_not_valid(
+                TicketRefusal.NOT_A_TICKET, None, presented_length=len(secret.value)
+            )
+        ticket = await self._storage.pairing_tickets.find_by_digest(secret.digest())
+        if ticket is None:
+            raise _ticket_not_valid(TicketRefusal.UNKNOWN, None, presented_length=len(secret.value))
+        state = ticket.observed_state(self._clock.now())
+        if state is not PairingTicketState.PENDING:
+            raise _ticket_not_valid(TicketRefusal(state.value), ticket)
         user = await self._signed_in_user(ticket)
-        if user is None:
-            raise _ticket_not_valid()
+        if isinstance(user, TicketRefusal):
+            raise _ticket_not_valid(user, ticket)
         return ticket, user
 
-    async def _signed_in_user(self, ticket: PairingTicket) -> User | None:
+    async def _signed_in_user(self, ticket: PairingTicket) -> User | TicketRefusal:
         """The ticket's account while the session that made it still counts: a sign-out, a
         password reset or a disable ends that session for good, and the ticket with it."""
         session = await self._storage.sessions.find_by_id(ticket.session_id)
         if session is None or session.observed_state(self._clock.now()) is not (
             SessionState.ACTIVE
         ):
-            return None
+            return TicketRefusal.SESSION_ENDED
         user = await self._storage.users.find_by_id(ticket.user_id)
-        return user if user is not None and user.state is AccountState.ACTIVE else None
+        if user is None or user.state is not AccountState.ACTIVE:
+            return TicketRefusal.ACCOUNT_INACTIVE
+        return user
 
     async def _approve_with_ticket(
         self, authorization: DeviceAuthorization, ticket: PairingTicket
@@ -382,15 +404,16 @@ class ConnectorPairingService:
         if not await self._storage.pairing_tickets.use(
             ticket.id, connector_id=connector_id, now=self._clock.now()
         ):
-            raise _ticket_not_valid()
+            raise _ticket_not_valid(TicketRefusal.USED, ticket)
         connector = await self._approve(authorization, ticket.user_id, connector_id)
         # A reset or a disable writes the account, then ends its sessions (and a reset its
         # connectors). Read the ticket's session again now that the device exists: either
         # that revocation finds this device, or this read finds the session ended and the
         # device ends here, as a session started meanwhile does (`SessionService.start`).
-        if await self._signed_in_user(ticket) is None:
+        ended = await self._signed_in_user(ticket)
+        if isinstance(ended, TicketRefusal):
             await self._revoke_device(connector.id, ticket.user_id)
-            raise _ticket_not_valid()
+            raise _ticket_not_valid(ended, ticket, while_pairing=True)
         return connector
 
     async def _require_room_for_a_connector(self, user_id: UserId) -> None:
