@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
 
 /**
  * Comments and issues on any item (FR-VERSION-6, `docs/components/reviews.md` R-7). A
@@ -88,13 +88,8 @@ function readDiscussion(value: unknown): Discussion {
   return {
     comments: readArray(body["comments"], "comments", readComment),
     issues: readArray(body["issues"], "issues", readIssue),
-    names: new Map(Object.entries(readObject(body["names"], "names")).map(([userId, name]) => [userId, readText(name, "name")])),
+    names: new Map(Object.entries(readStringRecord(body, "names"))),
   };
-}
-
-function readText(value: unknown, what: string): string {
-  if (typeof value !== "string") throw new JsonContractError(`Expected each ${what} to be a string.`);
-  return value;
 }
 
 const projectPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}`;
