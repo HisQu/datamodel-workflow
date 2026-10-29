@@ -12,6 +12,7 @@ and his words differ, his words win; report the difference to the companion.
   - Does a second component do the same job?
   - Does anything still point at a replaced entry?
 - **Open** points are his to decide. Build on one reading only after asking him through the orchestrator.
+  Before listing a point as open, the keeper checks his recorded words and v1 for an answer.
 - **Status words:**
   - *decided* and *passed on* are his decisions, with the orchestrator.
   - *withdrawn* and *superseded* items are left out, unless a later item points back to them.
@@ -81,13 +82,13 @@ and his words differ, his words win; report the difference to the companion.
   - each part scrolls on its own ([F45](decisions-frontend.md#f45--split-view-each-pane-scrolls-on-its-own));
   - closing keeps the active one ([F53](decisions-frontend.md#f53--closing-the-split-keeps-the-active-pane));
   - questions have buttons named for what they do, and × cancels ([F42](decisions-frontend.md#f42--the-split-question-buttons-that-say-what-they-do-and--cancels)).
+  - Tabs settle F22's L/R marks and F42's split question: "Yes done!" (answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1534`).
 - **Help.** A "?" menu to the left of Profile: help for this page, the guide, the glossary, and "Report a problem"
   ([F7](decisions-frontend.md#f7--help-inside-the-app), [F13](decisions-frontend.md#f13--report-a-problem-in-the-help-menu)).
 - **A way back.** A consistent one, in a fixed place at the top left ([F87](decisions-frontend.md#f87--no-way-back-from-the-profile-pages)).
 - **After a new build,** the app says so; the user doesn't have to find the reload ([F89](decisions-frontend.md#f89--the-servers-answer-could-not-be-read-when-opening-a-new-or-live-thread)).
 
 **Open**
-- With tabs, are the L/R marks ([F22](decisions-frontend.md#f22--split-view-one-section-bar-on-top-decided-by-delegation)) and the split question ([F42](decisions-frontend.md#f42--the-split-question-buttons-that-say-what-they-do-and--cancels), I-5) gone? ADR-0039 implies it; he hasn't said.
 - Tab titles. In his 29 Oct screenshot three tabs read "Threads" ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), the companion's observation). A tab should
   name what it shows.
 
@@ -117,15 +118,13 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   saying why.
 - **Choosing a Workflow** for a new Thread keeps you in the Thread view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), 29 Oct). There is one entry
   function for starting a Thread.
-- **Reviews** waiting for you show in the Threads list's Input group. The Reviews page is gone
-  ([ADR-0031](adr/0031-work-happens-in-threads.md) D4).
+- **The sidebar is the inbox:** "The sidebar IS the Inbox" (ADR-0031 D4, answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1526`).
+  - Reviews waiting for you show in the sidebar's Input group.
+  - There is no separate inbox page, and the Reviews page is gone.
 
 **Open**
-- ADR-0031 D4 says "The Threads list is the inbox". It reads two ways:
-  - a group in the sidebar list (his T3 reference, [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar));
-  - a separate inbox page, as built 27 Oct, which now shows "waiting for you" twice.
-- "Zuletzt übernommen" (recently merged) comes from the curation spec CU-10, not from him. Keep it, move it, or drop
-  it? ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar))
+- "Zuletzt übernommen" (recently merged) comes from the curation spec CU-10, not from him. With the inbox page gone,
+  does it go too, or does it move somewhere? ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar))
 - In the read-only DMW core, what does the Threads area say while nothing can be started there? ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later))
 
 **Journeys:**
@@ -175,13 +174,14 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Where it runs:**
   - your own Thread runs on its own ("Runs on … Change"); someone else's needs Take over, or Fork ([F55](decisions-frontend.md#f55--going-live-happens-on-its-own), [F58](decisions-frontend.md#f58--fork-with-githubs-fork-icon));
   - without an agent, a connect button, not a message ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission), [F67](decisions-frontend.md#f67--the-thread-view-round-3));
-  - an agent step's LLM is chosen from a dropdown with starred models ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it)).
+  - **the LLM is chosen per Thread,** from a dropdown with starred models. It carries through the agent steps, with
+    the context handed on in the same Thread. Only where that isn't possible is it chosen per step. Steps and
+    reviews hit the cache ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it); answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1528`).
 - **Search:** the entry picker uses the one shared search ([F102](decisions-frontend.md#f102--the-entry-picker-doesnt-find-what-documents-shows-a-second-separate-search)).
 - **Editing an item in a Thread:** the Thread view is filled by the edit page, with no "Wie" choice before it ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct),
   29 Oct; ADR-0031 D2).
 
 **Open**
-- [F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it): is the LLM chosen per agent step (his words) or per Thread (as built)?
 - [F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline): "a control for" the guideline: a choice per Thread, or a way to the project's binding?
 - [F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input) against [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them) and W-7: block Start, or ask at the step?
 - [F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context): "the same agent thread" against the annotate step running isolated.
@@ -244,16 +244,17 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - three step kinds (person, agent, tool), told apart by icon and colour, without a "definition" prefix;
   - a sub-workflow is a collapsible group;
   - one typed input card;
-  - steps that run only on request read as optional;
-  - the curators' review and merge is the last step.
+  - steps that run only on request read as optional.
+- **Review steps are steps of the Workflow** ([F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen); answered 29 Oct, as v1 did it, `sources/johannes-intent-2026-10-26.md:1530`):
+  - they are done by an agent or by hand, and saved after each;
+  - they loop until the review is complete;
+  - merging into the data model is the modelling Workflow's final step.
 - **Layout:** a vertical layout ([F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs)); density per view, with its default in the preferences ([F76](decisions-frontend.md#f76--view-density-owned-by-the-view-default-in-preferences)).
 - **Saving a change to a Workflow** offers two named buttons: update it, or derive a new one ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first)).
 - **Labels and fields** come from the process ontology (V1, V4, V22).
 
 **Open**
 - [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen) drops "definition" on screen, while V4 labels `Step` "step definition". Which applies on screen?
-- [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen) puts the review and merge in the Workflow as its last step. [ADR-0026](adr/0026-reviews-and-server-actions-as-process-steps.md)
-  puts them in the review inbox. Which holds?
 - [F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs): is the direction a preference or set per view?
 
 **Journeys:**
@@ -267,7 +268,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 **Reference:**
 - v1: its annotation view, its random, previous and next buttons, and its regest list with status ([F35](decisions-frontend.md#f35--v1s-random-previous-and-next-buttons), [F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled),
   [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
-- Daniel's regest viewer, pinned ([F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer), [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
+- Daniel's regest viewer, as the inspiration for DMW's own regest view, never a page in a frame ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
 - Simeon's search ([F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled)).
 
 **The page**
@@ -288,9 +289,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 **The regest**
 - **The list shows what is attached,** and can be filtered by it, kept agnostic through the process ontology ([F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled)).
 - **The regest viewer is on this page;** its ontology links open beside it ([F64](decisions-frontend.md#f64--the-regest-viewer-belongs-fully-in-the-documents-page), [F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer)).
-- **What the regest shows** ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)):
+- **What the regest shows** ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design); restated 29 Oct, `sources/johannes-intent-2026-10-26.md:1532`: "WE DISCUSSED THIS ALREADY"):
+  - DMW's own regest view, inspired by Daniel's; nobody wanted Daniel's page in a frame;
   - DMW's own design, with labels, not IDs, URNs or hashes;
-  - v1's annotation view is the minimum.
+  - annotations shown just like in v1, directly on the Documents page, from what the data model links to the
+    document.
 - **Annotations:** select one to ask about it, or edit it and save ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
 
 **Import**
@@ -299,8 +302,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - Writing back is a switch, off by default ([F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source)).
 
 **Open**
-- "Fully incorporated from Daniel, the newest version there" (the Data model page's open item) against [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design): Daniel's
-  page in a frame, or DMW's own rendering?
 - One owner of the ABox with two lenses (here, and on the Data model page): for the orchestrator to propose; open.
 
 **Journeys:**

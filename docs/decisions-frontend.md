@@ -3142,6 +3142,22 @@ non-conflicting".
   - Only what is truly his comes to him, batched, with a recommendation each.
   - Each answer is recorded, and the losing item is marked superseded, so the map holds one intent per point.
 
+**His answers on five open points (29 Oct, about 04:50;** verbatim at `sources/johannes-intent-2026-10-26.md:1526-1534`,
+the orchestrator's commit `346126d7`**).** The map is updated.
+- **ADR-0031 D4 / F108:** "The sidebar IS the Inbox". There is no separate inbox page.
+- **F106:** the LLM is chosen per Thread and carries through the agent steps, with the context handed on in the same
+  Thread. Only where that isn't possible is it chosen per step. Steps and reviews hit the cache.
+- **F95 against ADR-0026:** review steps are steps of the Workflow, by agent or by hand, saved after each and looping
+  until complete. The merge into the data model is the modelling Workflow's final step. "you can check how v1 did it, i
+  thought we already guilt that why need to ask?"
+- **F94:** "WE DISCUSSED THIS ALREADY". Daniel's page is the inspiration for DMW's own regest view, never a page in a
+  frame. Annotations show just like in v1, directly on the Documents page, from what the data model links to the
+  document.
+- **Tabs (ADR-0039):** F22's L/R marks and F42's split question are settled: "Yes done!"
+- **Companion lesson.** I listed F94 and F95 as open although his recorded words already answered them ("his answers
+  on F94 and F95", 28 Oct). From now on, I check his words and v1 before listing a point as open; the map's "How to
+  use it" says so.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
