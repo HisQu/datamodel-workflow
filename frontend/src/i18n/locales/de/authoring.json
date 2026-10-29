@@ -18,6 +18,7 @@
       "hint": "Labels mit „;“ trennen. Anforderungen umschreiben und ihren Absatz nennen."
     },
     "content": "Inhalt",
+    "description": "Beschreibung",
     "editPageTitle": "Neue Version von „{{name}}“",
     "editTitle": "Artefakt ändern: {{name}}",
     "editorHints": {
@@ -177,9 +178,15 @@
     "title": "Zum Änderungssatz hinzufügen"
   },
   "check": {
+    "blocked_one": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzung.",
+    "blocked_other": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzungen.",
     "checking": "Wird geprüft…",
-    "hint": "Dieselben Prüfungen wie bei einem Commit. Ein Entwurf mit Problemen kann trotzdem in einen Änderungssatz; die Prüfung zeigt sie.",
-    "passes": "Keine Probleme: Der Server würde das annehmen.",
+    "hint": "Dieselben Prüfungen wie bei einem Commit, danach die Shapes der Prüfung. Ein Entwurf mit Problemen kann trotzdem in einen Änderungssatz; eine neue Shapes-Verletzung verhindert sein Übernehmen.",
+    "passes": "Keine Probleme: Der Server würde das speichern.",
+    "passesShapes": "Keine Probleme: Der Server würde das speichern, und die Shapes der Prüfung finden nichts Neues.",
+    "preExisting_one": "{{count}} Verletzung gab es schon vor dieser Änderung; sie verhindert das Übernehmen nicht.",
+    "preExisting_other": "{{count}} Verletzungen gab es schon vor dieser Änderung; sie verhindern das Übernehmen nicht.",
+    "shapesChecking": "Die Definition ist gültig. Die Shapes der Prüfung laufen…",
     "title": "Prüfung durch den Server"
   },
   "definition": {
@@ -377,6 +384,7 @@
       "placeholders": "Platzhalter",
       "placeholdersHint": "Im Text des Prompts gefunden; jeder mit genau einer Quelle.",
       "prompt": "Prompt",
+      "promptDescription": "Beschreibung des Prompts",
       "promptHint": "Markdown; {name} ist ein Platzhalter, eine doppelte öffnende Klammer schreibt eine einfache.",
       "promptName": "Name des neuen Prompts",
       "promptText": "Text des Prompts",

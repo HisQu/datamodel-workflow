@@ -11,6 +11,8 @@ import {
   type JsonObject,
 } from "../../http/jsonDecoding";
 import { decodeInputSlot, decodeItemSelector, decodePlaceholderSource, decodeRecord, oneOf, readStrings } from "./selectorDecoders";
+import { keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
+import { decodeInputDeclaration, decodeOutputDeclaration } from "./declarationDecoders";
 
 /**
  * Step definitions (`dmw-step/2`, processes.md P-1, W-3), decoded whole so the step form
@@ -49,17 +51,23 @@ const IMPORT_MODES = enumMembers<ApiSchema<"ImportMode">>({ replace_all: true, u
 export function decodeStepDefinition(value: unknown): StepDefinition {
   const step = readObject(value, "step definition");
   const kind = readString(step, "kind");
+  const kept = keptMembers(step, {
+    ...PROCESS_MEMBERS,
+    types: (types) => readStrings(types, "types"),
+    declared_inputs: (inputs) => readArray(inputs, "declared inputs", decodeInputDeclaration),
+    declared_outputs: (outputs) => readArray(outputs, "declared outputs", decodeOutputDeclaration),
+  });
   if (kind === "agent") {
-    return decodeAgentStep(step);
+    return { ...decodeAgentStep(step), ...kept };
   }
   if (kind === "human") {
-    return decodeHumanStep(step);
+    return { ...decodeHumanStep(step), ...kept };
   }
   if (kind === "tool") {
-    return decodeToolStep(step);
+    return { ...decodeToolStep(step), ...kept };
   }
   if (kind === "talk") {
-    return { kind, name: readString(step, "name"), description: readString(step, "description"), prompt: readString(step, "prompt") };
+    return { kind, name: readString(step, "name"), description: readString(step, "description"), prompt: readString(step, "prompt"), ...kept };
   }
   throw new JsonContractError('Expected "kind" to be agent, human, tool or talk.');
 }

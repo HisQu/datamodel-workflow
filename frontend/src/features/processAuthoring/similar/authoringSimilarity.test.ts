@@ -20,7 +20,7 @@ vi.mock("react", async (original) => {
 });
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("./SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.props = props; return null; } }));
-vi.mock("../draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [] }) }));
+vi.mock("../draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
 vi.mock("../draft/UnsavedDraftGuard", () => ({ default: () => null }));
 vi.mock("../draft/DefinitionPanel", () => ({ default: () => null }));
 vi.mock("../draft/AddToChangeSet", () => ({ default: () => null }));

@@ -5,7 +5,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../../items/changes/FieldChangeList";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { fieldDiff } from "../../../shared/diff/fieldDiff";
-import type { DefinitionCheck } from "./useDefinitionCheck";
+import type { DefinitionCheck, ShapesCheck } from "./useDefinitionCheck";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import Tabs from "../../../ui/navigation/Tabs";
 import SourceView from "../../../ui/content/source/SourceView";
@@ -64,7 +64,7 @@ export default function DefinitionPanel({ content, base, check }: DefinitionPane
   );
 }
 
-/** The server's verdict on the draft: checking, the problems, or that it passes. */
+/** The server's verdict on the draft: checking, the problems, or what the review's shapes say. */
 export function CheckSummary({ check }: { check: DefinitionCheck }) {
   const { t } = useTranslation();
   return (
@@ -72,7 +72,7 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
       <h3 className="app-title text-sm font-semibold">{t("authoring.check.title")}</h3>
       {check.status === "checking" ? <LoadingIndicator label={t("authoring.check.checking")} /> : null}
       {check.status === "failed" ? <ErrorNotice error={check.error} compact={true} /> : null}
-      {check.status === "checked" && check.problems.length === 0 ? <StatusMessage tone="success" className="px-2 py-1 text-sm">{t("authoring.check.passes")}</StatusMessage> : null}
+      {check.status === "checked" && check.problems.length === 0 ? <ShapesVerdict check={check.shapes} /> : null}
       {check.status === "checked" && check.problems.length > 0 ? (
         <StatusMessage tone="error" className="px-2 py-1 text-sm">
           <ul className="space-y-1">
@@ -86,5 +86,49 @@ export function CheckSummary({ check }: { check: DefinitionCheck }) {
       ) : null}
       <p className="app-help-text text-xs">{t("authoring.check.hint")}</p>
     </section>
+  );
+}
+
+/**
+ * What the review's shapes say about a draft without problems (reviews.md R-3): a violation
+ * the draft brings would block the merge; one `main` already has is only counted.
+ */
+function ShapesVerdict({ check }: { check: ShapesCheck }) {
+  const { t } = useTranslation();
+  if (check.status === "checking") {
+    return <LoadingIndicator label={t("authoring.check.shapesChecking")} />;
+  }
+  if (check.status === "failed") {
+    return <ErrorNotice error={check.error} compact={true} />;
+  }
+  const shapes = check.shapes;
+  if (shapes === null) {
+    return <StatusMessage tone="success" className="px-2 py-1 text-sm">{t("authoring.check.passes")}</StatusMessage>;
+  }
+  const introduced = shapes.introduced.length + shapes.unlistedIntroduced;
+  const preExisting = shapes.preExisting.length > 0 ? <p className="app-help-text text-xs">{t("authoring.check.preExisting", { count: shapes.preExisting.length })}</p> : null;
+  if (introduced === 0) {
+    return (
+      <>
+        <StatusMessage tone="success" className="px-2 py-1 text-sm">{t("authoring.check.passesShapes")}</StatusMessage>
+        {preExisting}
+      </>
+    );
+  }
+  return (
+    <>
+      <StatusMessage tone="error" className="px-2 py-1 text-sm">
+        <p>{t("authoring.check.blocked", { count: introduced })}</p>
+        <ul className="mt-1 space-y-1">
+          {shapes.introduced.map((violation, index) => (
+            <li key={`${violation.checkId} ${violation.finding.message} ${index}`}>
+              {violation.checkTitle === null ? null : <span className="font-semibold">{violation.checkTitle}: </span>}
+              {violation.finding.message}
+            </li>
+          ))}
+        </ul>
+      </StatusMessage>
+      {preExisting}
+    </>
   );
 }

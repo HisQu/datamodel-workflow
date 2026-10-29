@@ -7,7 +7,7 @@ import type { ItemEdit } from "../../../api/content/changeSetsApi";
  */
 export type PromptDraft =
   | { readonly kind: "existing"; /** `""` while none is chosen. */ readonly reference: string }
-  | { readonly kind: "new"; readonly itemId: string; readonly name: string; readonly text: string };
+  | { readonly kind: "new"; readonly itemId: string; readonly name: string; readonly description: string; readonly text: string };
 
 /** The prompt of a step that is not an agent step, or of a new agent step: none chosen. */
 export const NO_PROMPT: PromptDraft = { kind: "existing", reference: "" };
@@ -22,5 +22,5 @@ export function newPromptEdit(prompt: PromptDraft, fallbackName: string): ItemEd
     return null;
   }
   const name = prompt.name.trim() === "" ? fallbackName : prompt.name.trim();
-  return { operation: "create", item_id: prompt.itemId, content: { kind: "prompt", name, text: prompt.text } };
+  return { operation: "create", item_id: prompt.itemId, content: { kind: "prompt", name, ...(prompt.description === "" ? {} : { description: prompt.description }), text: prompt.text } };
 }

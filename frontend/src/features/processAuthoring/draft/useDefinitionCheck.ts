@@ -1,22 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { validateDefinition, type DefinitionProblem, type ProcessContentBody } from "../../../api/content/authoring/processAuthoringApi";
+import type { ShapeViolations } from "../../../api/content/mergeBlockDecoders";
 import { isAbortError } from "../../../api/http/httpClient";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 
 /** How long a draft must stay unchanged before the server checks it (AU-3). */
 export const CHECK_DELAY_MILLISECONDS = 400;
+/** How much longer a draft without problems must stay unchanged before the review's shapes check it: they run the whole process graph. */
+export const SHAPES_DELAY_MILLISECONDS = 1200;
 
-/** The server's check of the current draft: the same problems a commit would report. */
+/** What the review's shapes say about a draft without problems (reviews.md R-3). */
+export type ShapesCheck =
+  | { readonly status: "checking" }
+  | { readonly status: "checked"; readonly shapes: ShapeViolations | null }
+  | { readonly status: "failed"; readonly error: UiError };
+
+/** The server's check of the current draft: the same problems a commit would report, then the review's shapes. */
 export type DefinitionCheck =
   | { readonly status: "checking" }
-  | { readonly status: "checked"; readonly problems: readonly DefinitionProblem[] }
+  | { readonly status: "checked"; readonly problems: readonly DefinitionProblem[]; readonly shapes: ShapesCheck }
   | { readonly status: "failed"; readonly error: UiError };
 
 /**
  * Check `content` with the server whenever it stays unchanged for a moment; an earlier
- * request is aborted when the draft changes again. `content` is compared by its canonical
- * JSON, so a new object with the same definition starts no request.
+ * request is aborted when the draft changes again. A draft without problems that stays
+ * unchanged a little longer is also checked with the review's shapes, so the editor says
+ * what the merge would say (FR-MODEL-2). `content` is compared by its canonical JSON, so a
+ * new object with the same definition starts no request.
  */
 export function useDefinitionCheck(projectId: string, content: ProcessContentBody, itemId: string | null): DefinitionCheck {
   const key = useMemo(() => readableJsonText({ content, itemId }), [content, itemId]);
@@ -29,20 +40,47 @@ export function useDefinitionCheck(projectId: string, content: ProcessContentBod
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      validateDefinition(projectId, request.content, request.itemId, controller.signal).then(
-        (problems) => {
-          setResult({ key: request.key, check: { status: "checked", problems } });
-        },
-        (caught: unknown) => {
-          if (!controller.signal.aborted && !isAbortError(caught)) {
-            setResult({ key: request.key, check: { status: "failed", error: toUiError(caught) } });
-          }
-        },
-      );
-    }, CHECK_DELAY_MILLISECONDS);
+    const timers: number[] = [];
+    const failed = (caught: unknown): UiError | null =>
+      controller.signal.aborted || isAbortError(caught) ? null : toUiError(caught);
+    timers.push(
+      window.setTimeout(() => {
+        validateDefinition(projectId, request.content, request.itemId, { signal: controller.signal }).then(
+          ({ problems }) => {
+            if (problems.length > 0) {
+              setResult({ key: request.key, check: { status: "checked", problems, shapes: { status: "checked", shapes: null } } });
+              return;
+            }
+            setResult({ key: request.key, check: { status: "checked", problems, shapes: { status: "checking" } } });
+            timers.push(
+              window.setTimeout(() => {
+                validateDefinition(projectId, request.content, request.itemId, { checkShapes: true, signal: controller.signal }).then(
+                  (checked) => {
+                    setResult({ key: request.key, check: { status: "checked", problems: checked.problems, shapes: { status: "checked", shapes: checked.shapes } } });
+                  },
+                  (caught: unknown) => {
+                    const error = failed(caught);
+                    if (error !== null) {
+                      setResult({ key: request.key, check: { status: "checked", problems, shapes: { status: "failed", error } } });
+                    }
+                  },
+                );
+              }, SHAPES_DELAY_MILLISECONDS),
+            );
+          },
+          (caught: unknown) => {
+            const error = failed(caught);
+            if (error !== null) {
+              setResult({ key: request.key, check: { status: "failed", error } });
+            }
+          },
+        );
+      }, CHECK_DELAY_MILLISECONDS),
+    );
     return () => {
-      window.clearTimeout(timer);
+      for (const timer of timers) {
+        window.clearTimeout(timer);
+      }
       controller.abort();
     };
   }, [projectId, request]);

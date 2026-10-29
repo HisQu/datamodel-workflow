@@ -18,6 +18,7 @@
       "hint": "Separate labels with “;”. Paraphrase requirements and cite their paragraph."
     },
     "content": "Content",
+    "description": "Description",
     "editPageTitle": "New version of “{{name}}”",
     "editTitle": "Change artifact: {{name}}",
     "editorHints": {
@@ -177,9 +178,15 @@
     "title": "Add to change set"
   },
   "check": {
+    "blocked_one": "Saved like this, the change could not be merged: it brings {{count}} new shapes violation.",
+    "blocked_other": "Saved like this, the change could not be merged: it brings {{count}} new shapes violations.",
     "checking": "Checking…",
-    "hint": "The same checks a commit runs. A draft with problems can still go into a change set; the review shows them.",
-    "passes": "No problems: the server would accept this.",
+    "hint": "The same checks a commit runs, then the shapes the review runs. A draft with problems can still go into a change set; a new shapes violation blocks its merge.",
+    "passes": "No problems: the server would save this.",
+    "passesShapes": "No problems: the server would save this, and the review's shapes find nothing new.",
+    "preExisting_one": "{{count}} violation was there before this change; it does not block.",
+    "preExisting_other": "{{count}} violations were there before this change; they do not block.",
+    "shapesChecking": "The definition is valid. Checking it with the review's shapes…",
     "title": "Checks by the server"
   },
   "definition": {
@@ -377,6 +384,7 @@
       "placeholders": "Placeholders",
       "placeholdersHint": "Found in the prompt text; exactly one source each.",
       "prompt": "Prompt",
+      "promptDescription": "Prompt description",
       "promptHint": "Markdown; {name} is a placeholder, a doubled opening brace writes a literal one.",
       "promptName": "Name of the new prompt",
       "promptText": "Prompt text",
