@@ -1,6 +1,8 @@
 # ADR-0038: An item can be a more specific kind of another item: `rdfs:subClassOf` between items
 
-- Status: Proposed. Built provisionally, awaiting acceptance (process ontology 1.1.0).
+- Status: Accepted by Johannes, 28 Oct (night): "1. accept"
+  ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
+  `:1305`). Built in process ontology 1.1.0.
 - Date: 2026-10-28
 - Decider: Johannes
 - Contract: his words of 28 Oct, evening ([verbatim](../sources/johannes-intent-2026-10-26.md)):
