@@ -3167,7 +3167,8 @@ This is GitHub's pattern for deleting a repository.
 
 ## F122 · "Auf KHALEESI anmelden" opens the PC's own page first: why not sign in directly? (29 Oct)
 
-**Not passed on yet.**
+**Passed on 29 Oct, 09:26 Berlin, as a priority**, on his word "make clear that this should be a priority for what
+we need".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#pairing-on-khaleesi-with-011-and-the-extra-page-before-signing-in-f122-29-oct)
 **His walk (khaleesi, connector 0.1.1).** It worked end to end, "Nice":
 1. Install. "DMW Connector öffnen" opens the browser's "open the app?" prompt; allowing it opens the tray's
@@ -3218,7 +3219,8 @@ that" (F47). Which clicks can go is the orchestrator's design.
 
 ## F123 · The "Arbeit starten" chooser: decided on 27 and 28 Oct, still not met (29 Oct)
 
-**Not passed on yet.**
+**Passed on 29 Oct, 09:26 Berlin, as a priority**, on his word "make clear that this should be a priority for what
+we need".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-arbeit-starten-chooser-no-real-grouping-inputs-unclear-no-filter-by-document-f123-29-oct)
 **His finding.** In the Thread start there is "still no proper grouping and organization for workflows", it is
 "unclear what inputs they take", and starting from a document should offer only "those workflows … that are consuming

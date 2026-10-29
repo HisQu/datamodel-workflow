@@ -1718,6 +1718,10 @@ shapes, Import pinned ontology modules, …):
 
 > In the thread start there is till no proper grouping and organization for workflows offered and unclear what inputs they take and sorted that wen we start from a documemnnt that already only those workflows in this context are offered that are consuming a document as an input on their first step
 
+## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
+
+> please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
