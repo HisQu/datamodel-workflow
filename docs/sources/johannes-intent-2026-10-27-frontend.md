@@ -1675,6 +1675,10 @@ His screenshot: the project menu during the RG load lists "DMW" (locked), "RG li
 
 > obvously its not. there is the RG Library so this is wrong
 
+On the RG load still running:
+
+> ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

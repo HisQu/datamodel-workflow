@@ -3104,6 +3104,13 @@ this is wrong".
 - The orchestrator has proposed to him a fresh database at the morning update. F63 has to be built before that
   reload, or RG library comes back.
 
+**His direction (29 Oct).** "ok let's wat for the orchestrator to do it right, just remove those two projects there RG
+and RG library and i ll wait until the orchestrator has actually set it up properly".
+- The companion stopped its RG load at about 04:55 Berlin, by PID, and deleted the one-use credential files.
+- The server keeps a partial "RG" and an "RG library" until the orchestrator removes them. The API has no project
+  delete route.
+- The deploy then sets RG up properly, with F63 built first. Passed on.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
