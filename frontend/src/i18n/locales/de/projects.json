@@ -42,6 +42,7 @@
   "menu": {
     "allProjects": "Alle Projekte…",
     "choose": "Projekt wählen",
+    "issues": "Issues",
     "label": "Projekt",
     "newProject": "Neues Projekt…",
     "settings": "Einstellungen",
@@ -51,7 +52,6 @@
   "needed": {"action": "Zu den Projekten", "title": "Wählen Sie zuerst ein Projekt"},
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
   "settings": {
-    "allProjects": "← Alle Projekte",
     "changeKinds": {
       "corpus": "Korpus-Aktualisierungen",
       "data_model": "Datenmodell",

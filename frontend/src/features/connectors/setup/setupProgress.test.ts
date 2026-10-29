@@ -17,6 +17,8 @@ function connector(id: string, connectorStatus: ConnectorStatus, extra: Partial<
     connectorId: id,
     userId: "0192f0d0-1111-7000-8000-000000000001",
     state: "active",
+    name: `fictional-${id}`,
+    givenName: null,
     device: { label: `fictional-${id}`, platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: REPORT_AT,
     revokedAt: null,

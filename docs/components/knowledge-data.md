@@ -309,6 +309,14 @@ Statements a target added outside DMW's graphs are listed, never merged. Nothing
 blocks this: results are keyed by origin, receipts keep per-graph digests, and the
 generation union has room for a third kind.
 
+*As built (spec sweep, 29 Oct).* One narrower path back is built: a supported ResearchSpace
+save becomes a proposed correction against a published version and is answered in a
+correction Workflow ([companion-proposals.md](companion-proposals.md), ADR-0025;
+`server/src/dmw/data/knowledge/companion_admissions/service.py`). It refuses new entities and
+additions without inherited evidence. The general `DatasetImporter` above (ADR-0014) is not
+built, so QLever and NRESE graphs are not read back. No live ResearchSpace round trip has been
+verified.
+
 ### K-9 · Instance data: a second kind of extraction result (M3-4, Q-113, Q-118)
 
 An extraction step may ask for **instance data** instead of annotations: an ABox about the
@@ -1045,13 +1053,11 @@ review inbox lists what waits; its old address opens the inbox. A result keeps i
 shows offers "Open its review"; the step's view is the answer form (`AcceptResultStep`, the
 former curation block).
 
-**A project's presentation of a document (F84 K-07, D-07, H-11, D-15, P-07).** Documents
-owns the slot; a project fills it with the Workflow whose `purpose` is `present_documents`,
-found by purpose, never by item ID. Documents frames the newest `page` any version of that
-Workflow made of the document, sandboxed, with its date and Thread, beside the annotations and
-statement rows, which keep their states and review links. The frame tells the page DMW's
-language and colours; a term link opens the term on the Data model beside, at the page's model
-version. RG fills it with "Render the regests": Daniel's viewer at `4afd98e0`, pinned by
+**A project's presentation of a document (F84 K-07, D-15, P-07; F94, PC-2).** Documents shows
+a document's regest itself, from its accepted statements, in DMW's components (F94); it frames
+no page. A project may have a Workflow whose `purpose` is `present_documents`, found by
+purpose, never by item ID: an export of the document as a hosted HTML page, run on request
+("One page per document, on request" below). RG's is "Render the regests": Daniel's viewer at `4afd98e0`, pinned by
 SHA-256 of its LF bytes, its seam extended as `term_link(self, node, content, *args,
 **kwargs)` around the viewer's own (its hover definitions stay), and staged from the
 project's hosted source "Ontology-Development", which the run binds as its `source_version`
@@ -1106,21 +1112,21 @@ many statements a result has, and the units' union is exactly the accepted graph
 Connectors read the units under the feature `statement_units/1` (connector.md, "As built:
 statement units").
 
-**One page per document.** A kept page names its Thread's subject; `GET …/html-pages?document=`
-lists the pages about any version of a document. Documents shows the newest page of the
-presentation Workflow (any of its versions) and offers **Render**: `POST
+**One page per document, on request.** Documents shows a document's regest live from its
+accepted data (F94); it frames no page. The presentation Workflow ("Render the regests" in RG)
+is an export of the hosted HTML page, run on request: `POST
 /projects/{p}/document-presentations` with the document version starts a run of the Workflow
 (module C, `DocumentPresentations`), at the latest model version, in the corpus version whose
 latest holds that document version, bound to the one hosted source of the project whose
-`main` holds every path the Workflow's `source_version` inputs read. Its Thread opens beside.
+`main` holds every path the Workflow's `source_version` inputs read. A kept page names its
+Thread's subject; `GET …/html-pages?document=` lists the pages about any version of a
+document. *Open:* the web app has no control that calls the route since F94; a normal start
+from the Workflows list binds no hosted source, so it cannot run this Workflow yet.
 
-**Rendered again on acceptance.** An "accept" answer to an acceptance step on an instance-data
-result starts a run for the result's document, hosted by the curator, in the corpus version
-the result's Thread bound (key `present-<result>`). A project without such a Workflow starts
-nothing; a failed start is logged and the acceptance stands. *Open:* the run's tool turn runs
-when the curator's PC attaches the Thread, as any Thread's does. The runs are due in
-`threads_presentations_due` until each document's run loads, as its start owner answers it
-(`ThreadStarts.resume`; BA15C-02, BA15D-01, threads.md).
+**Not rendered on acceptance** (PC-2, Johannes 28 Oct: "Yes take the recommendation"). An
+acceptance starts nothing. Until batch 17 each acceptance started a run per document (key
+`present-<result>`), delivered through `threads_presentations_due`; that path is removed, and
+the storage setup clears records left in that collection.
 
 **RG's projection** (`render-regests.py`). The real accepted result the design was made
 against (RG 10300058; Thread `01a181be-2acc-77d3-bed5-73bd9605e430`, result `#41`; 15
@@ -1154,4 +1160,4 @@ lists instance-data proposals only (S6).
 Tests: `tests/seeding/test_hosted_sources.py`; `tests/data/knowledge/test_document_and_term_reads.py`
 (one document's accepted data); `tests/threads/services/thread_actions/test_document_presentations.py`;
 `tests/threads/services/tool_turns/test_html_page_turns.py`; `tests/seed/test_render_regests.py`
-(the projection); `frameMessages.test.ts`.
+(the projection).

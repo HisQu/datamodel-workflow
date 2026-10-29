@@ -24,6 +24,7 @@ import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releas
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
 import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
+import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
 import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
@@ -171,6 +172,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   };
   return (
     <>
+      {payload.answered_talk === null || payload.answered_talk === undefined ? null : <TalkAnswer talk={payload.answered_talk} />}
       <HumanStepInputs inputs={payload.inputs} edited={editedView} />
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
@@ -213,6 +215,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
           <TalkWithAgent
             threadId={threadId}
             reviewEntry={entry.number}
+            reviewed={reviewed?.output_kind ?? null}
             result={review?.changed === true && result !== null ? sentResult(result) : null}
             disabled={settled}
             onSent={() => { review?.markSent(); }}

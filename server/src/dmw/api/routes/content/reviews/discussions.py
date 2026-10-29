@@ -2,7 +2,9 @@
 
 Reading needs `read_project`; writing, resolving and reopening need `comment`. A subject
 must belong to the project: module B says for change sets, items and versions, module C for
-Thread entries; a term belongs to every project that discusses it.
+Thread entries; a term belongs to every project that discusses it. A problem report is an
+issue on the installation's DMW project, on the DMW version the server runs; it needs
+`report_problem`, which every signed-in person holds (F13, W-08).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -11,7 +13,8 @@ from typing import Final
 
 from fastapi import APIRouter, Request
 
-from dmw.accounts import Action
+from dmw.accounts import Action, InstallationResource
+from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
@@ -28,8 +31,11 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     IssueChangeBody,
     IssueRequestBody,
     OpenedIssueBody,
+    ProblemReportBody,
+    people_of,
 )
 from dmw.content.public.reviews import (
+    Discussion,
     DiscussionSubject,
     IssueEvent,
     IssueId,
@@ -64,7 +70,9 @@ async def read_discussion(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     parsed = await _subject_of_project(project, subject_kind, subject, request, caller)
-    return DiscussionBody.of(await caller.content.discussions.discussion_of(project, (parsed,)))
+    return await _discussion_body(
+        await caller.content.discussions.discussion_of(project, (parsed,)), caller
+    )
 
 
 @discussions_router.get(
@@ -80,7 +88,7 @@ async def read_review_discussion(change_set_id: str, caller: Caller) -> Discussi
     discussion = await caller.content.discussions.discussion_of(
         collection.project_id, review_discussion_subjects(view)
     )
-    return DiscussionBody.of(discussion)
+    return await _discussion_body(discussion, caller)
 
 
 @discussions_router.post(
@@ -133,6 +141,40 @@ async def open_issue(
     )
 
 
+@discussions_router.post(
+    "/problem-reports",
+    summary="Report a problem with DMW: an issue on the installation's DMW project",
+    status_code=201,
+    responses={
+        **DISCUSSION_WRITE_RESPONSES,
+        503: problem_response_documentation(
+            "`dependency_unavailable`: the server has not installed its DMW project yet."
+        ),
+    },
+)
+async def report_problem(body: ProblemReportBody, request: Request, caller: Caller) -> IssueBody:
+    await caller.accounts.access.require(
+        caller.principal, Action.REPORT_PROBLEM, InstallationResource()
+    )
+    project = installed_dmw_library(application_resources(request))
+    if project is None:
+        raise DmwError(
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            "The server has not installed its DMW project yet; report again in a moment.",
+            details={"dependency": "dmw_project"},
+        )
+    running = await caller.content.project_content.latest_version(project)
+    issue, _ = await caller.content.discussions.open_issue(
+        project_id=project,
+        subject=DiscussionSubject.parse(SubjectKind.COLLECTION_VERSION, str(running)),
+        title=body.title,
+        body=body.body,
+        change_set_id=None,
+        actor=caller.principal.user_id,
+    )
+    return IssueBody.of(issue)
+
+
 @discussions_router.get(
     "/projects/{project_id}/issues",
     summary="The project's issues, oldest first",
@@ -178,6 +220,13 @@ async def _change_issue(
         actor=caller.principal.user_id,
     )
     return IssueBody.of(changed)
+
+
+async def _discussion_body(discussion: Discussion, caller: ContentCaller) -> DiscussionBody:
+    """The discussion with its people's display names, from A, read after the caller was
+    allowed to read the discussion itself."""
+    names = await caller.accounts.users.display_names(people_of(discussion))
+    return DiscussionBody.of(discussion, names)
 
 
 async def _subject_of_project(

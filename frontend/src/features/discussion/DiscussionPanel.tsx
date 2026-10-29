@@ -73,6 +73,7 @@ function filtered(discussion: Discussion, subject: DiscussionSubject): Discussio
   return {
     comments: discussion.comments.filter((comment) => same(comment.subject)),
     issues: discussion.issues.filter((issue) => same(issue.subject)),
+    names: discussion.names,
   };
 }
 
@@ -90,7 +91,7 @@ function DiscussionEntries({
   onChanged: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const people = useMemberNames(projectId);
+  const nameOf = useDiscussionNames(projectId, discussion);
   const loose = discussion.comments.filter((comment) => comment.issueId === null);
   if (discussion.comments.length === 0 && discussion.issues.length === 0) {
     return <p className="app-text-muted text-xs">{t("discussion.empty")}</p>;
@@ -110,7 +111,7 @@ function DiscussionEntries({
         {loose.map((comment) => (
           <li key={comment.commentId} className="app-surface rounded border px-2 py-1.5">
             <p className="app-text-muted text-xs">
-              {people.nameOf(comment.author)} · {formatTimeAgo(comment.at, i18n.resolvedLanguage)}
+              {nameOf(comment.author)} · {formatTimeAgo(comment.at, i18n.resolvedLanguage)}
             </p>
             <MarkdownRenderer content={comment.body} />
           </li>
@@ -139,7 +140,7 @@ function IssueBlock({
 }) {
   const { t } = useTranslation();
   const { projectId, subject, changeSetId } = context;
-  const people = useMemberNames(projectId);
+  const nameOf = useDiscussionNames(projectId, discussion);
   const submission = useSubmission();
   const projects = useProjects();
   const comments = discussion.comments.filter((comment) => comment.issueId === issue.issueId);
@@ -165,7 +166,7 @@ function IssueBlock({
           </AppButton>
         ) : null}
       </p>
-      <p className="app-text-muted text-xs">{t("discussion.openedBy", { name: people.nameOf(issue.openedBy) })}</p>
+      <p className="app-text-muted text-xs">{t("discussion.openedBy", { name: nameOf(issue.openedBy) })}</p>
       {comments.map((comment) => (
         <div key={comment.commentId} className="border-l-2 pl-2 text-sm">
           <MarkdownRenderer content={comment.body} />
@@ -248,4 +249,14 @@ function CommentForm({
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
     </div>
   );
+}
+
+/**
+ * A person's name in a discussion: "you" for the signed-in user, else the name the server
+ * read with the discussion, which covers non-members such as a problem's reporter (W-08c),
+ * else the project's members.
+ */
+function useDiscussionNames(projectId: string, discussion: Discussion): (userId: string) => string {
+  const people = useMemberNames(projectId);
+  return (userId) => (userId === people.currentUserId ? people.nameOf(userId) : (discussion.names.get(userId) ?? people.nameOf(userId)));
 }

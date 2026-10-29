@@ -1,6 +1,9 @@
 {
   "document_segment_type": "entry",
   "format": "dmw-segmentation/1",
+  "key_forms": [
+    {"key": "1{volume:2}{entry:5}", "short": "{volume}/{entry}"}
+  ],
   "rules": {
     "entry": {
       "boundary_pattern": "\\n",

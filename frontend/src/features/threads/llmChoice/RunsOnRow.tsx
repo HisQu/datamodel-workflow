@@ -66,7 +66,7 @@ export default function RunsOnRow({ route, connectorId, note, choices, read, onR
         ) : null}
       </div>
       {!offered ? (
-        <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector?.device.label ?? t("threads.header.yourPc") })}</p>
+        <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector?.name ?? t("threads.header.yourPc") })}</p>
       ) : gaps !== null ? (
         <p className={fit?.kind === "lacks" ? "app-status-text-warning text-xs" : `${FORM_HELP_TEXT_CLASS} text-xs`}>{gaps}</p>
       ) : null}

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import PageNav from "../../ui/navigation/PageNav";
-import GuideLink from "../guide/GuideLink";
 import { PROFILE_PAGES } from "./profilePages";
 
 /**
@@ -15,7 +14,6 @@ export default function ProfileLayout() {
       <PageNav
         label={t("profile.pages.label")}
         pages={PROFILE_PAGES.map((page) => ({ path: page.path, label: t(`profile.pages.${page.id}`), end: page.end }))}
-        trailing={<GuideLink className="app-nav-item ml-auto px-3 py-1.5 text-sm font-semibold" />}
       />
       <Outlet />
     </div>

@@ -1,12 +1,12 @@
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch, useNavigate } from "react-router";
+import { useMatch } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
-import { formatCollectionVersionRef, parseDocumentAddress } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, parseDocumentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import CopyReference from "../../../ui/content/CopyReference";
 import AppButton from "../../../ui/buttons/AppButton";
 import RenderInSlot from "../../../ui/layout/RenderInSlot";
@@ -16,6 +16,7 @@ import type { DocumentOrder } from "../../../api/content/sourcesApi";
 import { CorpusSearch } from "../../search";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import ShownCorporaChoice from "../corpus/ShownCorporaChoice";
+import { useSourceDocument } from "../document/useSourceDocument";
 import { useImportPreparation } from "../import/useImportPreparation";
 import { narrowingCount } from "../../search";
 import DocumentList from "./DocumentList";
@@ -43,18 +44,14 @@ export default function SourcesSidebar() {
   const loaded = corpora?.status === "loaded" ? corpora.value : NO_CORPORA;
   const shown = loaded.filter((corpus) => !hiddenCorpusIds.has(corpus.corpusId));
   const startImport = useImportPreparation();
-  const navigate = useNavigate();
   const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
   const [attached, setAttached] = useState<AttachedFilter>(ANY_ATTACHED);
   const [order, setOrder] = useState<DocumentOrder>("creation");
-  // The open document's corpus, as the section listing it reports; this pane's own, so the
-  // split view's two panes never fight over the stored choice.
-  const [openIn, setOpenIn] = useState<OpenDocumentCorpus | null>(null);
-  const selectedDocumentId = useSelectedDocumentId();
-  const reportOpenIn = useCallback((found: OpenDocumentCorpus) => {
-    setOpenIn((held) => (held?.documentId === found.documentId && held.corpusId === found.corpusId ? held : found));
-  }, []);
-  const openCorpusId = openIn?.documentId === selectedDocumentId ? openIn.corpusId : null;
+  // The open document's corpus, as its read names it (E11): however it was opened, and wherever
+  // it lies in its list. This pane's own, so the split view's two panes never fight over the
+  // stored choice. The read is the document page's, through the session's document cache.
+  const opened = useSourceDocument(useOpenDocumentVersion()).state;
+  const openCorpusId = opened.status === "loaded" ? (opened.value?.corpusId ?? null) : null;
   const browsed =
     shown.find((corpus) => corpus.corpusId === openCorpusId) ??
     shown.find((corpus) => corpus.corpusId === selectedCorpus?.corpusId) ??
@@ -65,13 +62,13 @@ export default function SourcesSidebar() {
     <div className="space-y-4 px-3 py-4">
       <div ref={setNavigationSlot} className="space-y-2 empty:hidden" />
       {/* Without a project the page itself says what to do; nothing to open or search yet (TR-A2-03). */}
-      {projects.selectedProjectId === null ? null : <OpenDocumentForm />}
+      {projects.selectedProjectId === null ? null : <OpenDocumentForm projectId={projects.selectedProjectId} />}
       {projects.selectedProjectId === null ? null : (
         <CorpusSearch
           projectId={projects.selectedProjectId}
           corpora={{ list: loaded, excluded: hiddenCorpusIds }}
           attached={{ filter: attached, onFilterChange: setAttached }}
-          onSelectHit={(hit) => { void navigate(appPaths.sourceDocument(hit.document, hit.segmentPath)); }}
+          hitAction={{ kind: "open", routeOf: (hit) => appPaths.sourceDocument(hit.document, hit.segmentPath) }}
         />
       )}
       {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}
@@ -91,7 +88,6 @@ export default function SourcesSidebar() {
           key={`${corpus.corpusId}@${corpus.latestVersion.commit}`}
           corpus={corpus}
           navigationSlot={corpus.corpusId === browsed?.corpusId ? navigationSlot : null}
-          onHoldsOpenDocument={reportOpenIn}
           listed={{ attached, order, onOrderChange: setOrder }}
         />
       ))}
@@ -124,37 +120,31 @@ function useSelectedDocumentId(): string | null {
   return parseDocumentAddress(documentMatch?.params.documentAddress)?.documentId ?? null;
 }
 
-interface OpenDocumentCorpus {
-  readonly documentId: string;
-  readonly corpusId: string;
+/** The exact document version this pane shows; `null` until the page has resolved "latest". */
+function useOpenDocumentVersion(): DocumentVersionRef | null {
+  const documentMatch = useMatch(ROUTE_PATTERNS.sourceDocument);
+  const address = parseDocumentAddress(documentMatch?.params.documentAddress);
+  const documentId = address?.documentId ?? null;
+  const version = address?.version ?? null;
+  return useMemo(() => (documentId === null || version === null ? null : { documentId, version }), [documentId, version]);
 }
 
 interface CorpusDocumentsProps {
   corpus: CorpusSummary;
   /** Where this corpus's previous, random and next go while it is the one browsed; else `null`. */
   navigationSlot: HTMLElement | null;
-  /** Its loaded list holds the open document, however that was opened. */
-  onHoldsOpenDocument: (found: OpenDocumentCorpus) => void;
   /** Which documents the list keeps, and their order: one choice for every corpus listed. */
   listed: { readonly attached: AttachedFilter; readonly order: DocumentOrder; readonly onOrderChange: (order: DocumentOrder) => void };
 }
 
-/**
- * One corpus's documents; using them makes it the corpus worked in. Holding the open document,
- * however it was opened (a search hit, a reference, a link), makes the top buttons browse it
- * in this pane (F41).
- */
-function CorpusDocuments({ corpus, navigationSlot, onHoldsOpenDocument, listed }: CorpusDocumentsProps) {
+/** One corpus's documents; using them makes it the corpus worked in (F41). */
+function CorpusDocuments({ corpus, navigationSlot, listed }: CorpusDocumentsProps) {
   const { t } = useTranslation();
   const { selectCorpus } = useCorpusSelection();
   const selectedDocumentId = useSelectedDocumentId();
   const list = useDocumentList(corpus.latestVersion, listed.attached, listed.order);
   const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId, listed.attached);
   const listAvailable = list.firstPage.status === "loaded";
-  const holdsOpenDocument = selectedDocumentId !== null && list.documents.some((document) => document.ref.documentId === selectedDocumentId);
-  useEffect(() => {
-    if (holdsOpenDocument) onHoldsOpenDocument({ documentId: selectedDocumentId, corpusId: corpus.corpusId });
-  }, [holdsOpenDocument, selectedDocumentId, corpus.corpusId, onHoldsOpenDocument]);
 
   return (
     <section className="space-y-4" aria-label={corpus.name} onClickCapture={() => { selectCorpus(corpus.corpusId); }}>

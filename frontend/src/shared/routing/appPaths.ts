@@ -50,6 +50,8 @@ export const ROUTE_PATTERNS = {
   administrationGroups: "/administration/groups",
   projects: "/projects",
   projectSettings: "/projects/:projectId/settings",
+  /** The chosen project's issues (W-08b). */
+  projectIssues: "/issues",
   /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
   sources: "/documents",
   sourcesImport: "/documents/import",
@@ -180,6 +182,8 @@ export const appPaths = {
     `${ROUTE_PATTERNS.help}/${encodePathSegment(page)}${section === null ? "" : `#${section}`}`,
   /** One project's settings: members, curators, rules and history (web-app.md WA-5). */
   projectSettings: (projectId: string) => `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`,
+  /** The chosen project's issues; on the DMW project, the problem reports (W-08b). */
+  projectIssues: () => ROUTE_PATTERNS.projectIssues,
   sources: () => ROUTE_PATTERNS.sources,
   sourcesImport: () => ROUTE_PATTERNS.sourcesImport,
   /** A document, and optionally one of its segments as the fragment. */

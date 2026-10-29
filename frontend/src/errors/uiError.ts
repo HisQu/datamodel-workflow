@@ -1,5 +1,4 @@
 import type { ProblemDetails } from "../api/http/problemDetails";
-import { scheduleOf, type FeatureSchedule, type PlannedFeature } from "../milestones/plannedFeatures";
 
 /**
  * The one error type of the web app (NFR-5). Every failure the user can see is one of these
@@ -18,12 +17,6 @@ export type UiError =
     }
   /** An answer this tab could not read, while a newer build of the app is served (F89). */
   | { readonly kind: "appOutdated" }
-  /** The v2 server does not serve this feature yet; `schedule` says when it arrives. */
-  | {
-      readonly kind: "featureUnavailable";
-      readonly feature: PlannedFeature;
-      readonly schedule: FeatureSchedule;
-    }
   /** A link in the address bar that does not name anything the app can open. */
   | { readonly kind: "invalidAddress"; readonly address: string }
   /** A programming error or an exception nobody expected. Always logged. */
@@ -42,20 +35,6 @@ export class UiErrorException extends Error {
   }
 }
 
-export function featureUnavailableError(feature: PlannedFeature): UiError {
-  return { kind: "featureUnavailable", feature, schedule: scheduleOf(feature) };
-}
-
-/**
- * The typed seam for an operation whose v2 endpoint does not exist yet: it rejects with
- * `featureUnavailable`, which every page shows as "coming in milestone Mx" (or "not
- * scheduled yet"). Never fails
- * silently, never returns made-up data.
- */
-export function rejectUntilAvailable<T>(feature: PlannedFeature): Promise<T> {
-  return Promise.reject(new UiErrorException(featureUnavailableError(feature)));
-}
-
 /** Turn anything caught into a `UiError`. Unknown exceptions keep their cause. */
 export function toUiError(caught: unknown): UiError {
   if (caught instanceof UiErrorException) {
@@ -69,16 +48,10 @@ export function isProblemWithCode(error: UiError, code: string): boolean {
   return error.kind === "problem" && error.problem.code === code;
 }
 
-export function isFeatureUnavailable(
-  error: UiError,
-): error is Extract<UiError, { kind: "featureUnavailable" }> {
-  return error.kind === "featureUnavailable";
-}
-
 /**
  * Log what the user cannot act on, so nothing is swallowed: unexpected exceptions, broken
- * responses and server errors (5xx). Expected states, such as a feature that arrives later
- * or a rejected request, are only shown in the UI.
+ * responses and server errors (5xx). Expected states, such as a rejected request, are only
+ * shown in the UI.
  */
 export function reportUiError(error: UiError): void {
   switch (error.kind) {
@@ -97,7 +70,6 @@ export function reportUiError(error: UiError): void {
       return;
     case "serverUnreachable":
     case "appOutdated":
-    case "featureUnavailable":
     case "invalidAddress":
       return;
   }

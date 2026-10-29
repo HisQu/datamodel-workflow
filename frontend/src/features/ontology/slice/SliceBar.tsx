@@ -13,7 +13,7 @@ interface SliceBarProps {
 
 /**
  * Above the terms while the Data model shows a Thread's ontology slice (F95): where the slice
- * comes from, the model as it is or as it would be once the run's change set is merged, the
+ * comes from, the model as it is or as the run's change set proposes it (PC-7), the
  * whole model beside it in the split view, and the change set's review, where its Turtle is
  * edited. The terms below show only the slice; each term's card has its Turtle.
  */
@@ -25,7 +25,7 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
   const wholeQuery = new URLSearchParams(query);
   wholeQuery.delete(ONTOLOGY_SLICE_PARAMETER);
   const whole = wholeQuery.size === 0 ? appPaths.ontology({ version: commit }) : `${appPaths.ontology({ version: commit })}?${wholeQuery.toString()}`;
-  const merged = slice.proposed !== null && commit === slice.proposed.head;
+  const proposed = slice.proposed !== null && commit === slice.proposed.head;
   return (
     <div className="app-surface-muted flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-3 py-2 text-sm">
       <span>
@@ -35,8 +35,8 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
       {slice.proposed === null || slice.baseCommit === null ? null : (
         <span className="app-page-switcher app-flow-display-tabs flex" role="group" aria-label={t("ontologyViewer.slice.versions")}>
           {[
-            { key: "now", commit: slice.baseCommit, pressed: !merged },
-            { key: "merged", commit: slice.proposed.head, pressed: merged },
+            { key: "now", commit: slice.baseCommit, pressed: !proposed },
+            { key: "proposed", commit: slice.proposed.head, pressed: proposed },
           ].map((option) => (
             <button
               key={option.key}

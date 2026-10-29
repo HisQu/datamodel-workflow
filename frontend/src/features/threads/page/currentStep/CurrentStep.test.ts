@@ -10,6 +10,7 @@ import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import CurrentStep from "./CurrentStep";
 import type { StepFocusView } from "./useStepFocus";
+import { useRunDraft } from "./useRunDraft";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
@@ -64,13 +65,18 @@ const context = {
   workflowName: "Fictional Workflow",
 } as unknown as ThreadContextValue;
 
+/** The step list holds the draft (PC-3); here, as there, through `useRunDraft`. */
+function WithDraft(props: { focus: StepFocusView; progress: never; runner: StepRunner }) {
+  return createElement(CurrentStep, { ...props, draft: useRunDraft("thread-1", props.focus.current, 12) });
+}
+
 let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>, progress: Readonly<Record<string, string>> = { extract: "failed" }): Promise<void> {
   const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, ...focus };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStep, { focus: view, progress: progress as never, runner })));
+    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WithDraft, { focus: view, progress: progress as never, runner })));
     await Promise.resolve();
   });
 }

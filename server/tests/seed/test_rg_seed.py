@@ -21,7 +21,9 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
+from dmw.content.domain.document_keys import keys_written
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_rules import (
     DefinitionContext,
     EditedDefinition,
@@ -325,3 +327,13 @@ def _history_versions(histories: tuple[ChangeSetHistory, ...]) -> set[tuple[str,
         for item in items
         if item.file is not None
     }
+
+
+def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
+    """Johannes, 29 Oct: "switch seemless between 10300058 and 3/58", as v1 did: RG's corpus
+    configuration declares the short form, so no code knows RG's spelling (FR-CORPUS-1)."""
+    configuration = SegmentationConfiguration.model_validate(
+        json.loads((SEED_DIRECTORY / "corpus" / "segmentation.json").read_text(encoding="utf-8"))
+    )
+    assert keys_written("3/58", configuration.key_forms) == ("3/58", "10300058")
+    assert keys_written("10/1", configuration.key_forms) == ("10/1", "11000001")

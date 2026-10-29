@@ -106,7 +106,7 @@ export function parseTrayRequest(line: string): TrayRequest | null {
     case "check_agents":
       return { request: "check_agents" };
     case "open_page":
-      return fields["section"] === "agents" || fields["section"] === "approvals" ? { request: "open_page", section: fields["section"] } : null;
+      return fields["section"] === "agents" || fields["section"] === "approvals" || fields["section"] === "keys" ? { request: "open_page", section: fields["section"] } : null;
     default:
       return null;
   }

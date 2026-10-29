@@ -132,7 +132,6 @@
     },
     "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungssatz vor: "
   },
-  "breadcrumb": "Navigation in der Bibliothek",
   "capabilities": {
     "about": "Allgemein",
     "addEntry": "Festlegung hinzufügen",

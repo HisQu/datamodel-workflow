@@ -15,16 +15,16 @@ import { OptionalChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../prepare";
-import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
+import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText, reasonText } from "../../stepPlans/planText";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsOnCard from "../../llmChoice/RunsOnCard";
 import EntryQuestion from "./EntryQuestion";
-import { withDraft, type LabelledStepState } from "./stepFocus";
+import type { LabelledStepState } from "./stepFocus";
 import { stepInputs } from "./stepInputs";
-import { useDraftStepPlan } from "./useDraftStepPlan";
+import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
 import { mayRunStep } from "./stepRunPermission";
@@ -38,18 +38,12 @@ const STATE_TONE: Readonly<Record<LabelledStepState, ChipTone>> = {
   failed: "danger",
 };
 
-/** Values changed for one step's next attempt (S2: never carried to another step). */
-interface RunValuesDraft {
-  readonly forStep: string;
-  readonly values: GivenValues;
-}
-
-const NO_DRAFT: RunValuesDraft = { forStep: "", values: {} };
-
 interface CurrentStepProps {
   focus: StepFocusView;
   progress: Readonly<Record<string, StepProgressState>>;
   runner: StepRunner;
+  /** The values typed into this step, held by the step list (PC-3). */
+  draft: RunDraft;
 }
 
 /**
@@ -61,12 +55,11 @@ interface CurrentStepProps {
  * the message box; Failed offers Try again. Nothing is retried on its own: a call that may
  * have reached the provider is never repeated automatically (T-11).
  */
-export default function CurrentStep({ focus, progress, runner }: CurrentStepProps) {
+export default function CurrentStep({ focus, progress, runner, draft }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, currentStep: section } = useThreadContext();
+  const { overview, viewerIsHost, mayWrite, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
-  const [draft, setDraft] = useState<RunValuesDraft>(NO_DRAFT);
   const [editing, setEditing] = useState(false);
   const { current: focused } = focus;
   const [query] = usePaneQuery();
@@ -76,14 +69,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   useEffect(() => {
     if (addressedHere) section.current?.scrollIntoView({ block: "start" });
   }, [addressedHere, section]);
-  const runValues = focused !== null && draft.forStep === focused.stepKey ? draft.values : NO_DRAFT.values;
-  // Once the request went through, the step runs: its values were sent with it, so they go.
-  if (focused?.state === "running" && draft.forStep === focused.stepKey) {
-    setDraft(NO_DRAFT);
-  }
-  const draftPlan = useDraftStepPlan(threadId, focused?.stepKey ?? null, runValues, overview.lastEntryNumber);
-  // Run follows module B's answer for the changed values, and waits while it comes.
-  const { current, pending: draftPending } = withDraft(focused, Object.keys(runValues).length > 0, draftPlan === null ? null : draftPlan.reasons.length);
+  const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
   if (current === null) {
     return null;
   }
@@ -95,7 +81,8 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const busy = runner.state.status === "submitting" || openTurn !== null;
   const mayRun = mayRunStep(mayWrite, overview.state, summary?.kind ?? null);
   const labelled = current.state === "ready" || current.state === "needsInput" ? null : current.state;
-  const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" ? [stepKey] : []));
+  // A step a run skipped runs again from here too (PC-4).
+  const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" || state === "skipped" ? [stepKey] : []));
 
   const run = (stepKey: string) => {
     runner.run(stepKey, stepKey === current.stepKey ? runValues : undefined);
@@ -129,9 +116,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
     }
   };
   const valuesHere = mayRun && plan?.stepKind !== "human" ? runValues : null;
-  const changeValues = (values: GivenValues) => {
-    setDraft({ forStep: current.stepKey, values });
-  };
+  const changeValues = draft.change;
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
 
   const kind = summary === null ? null : stepKindOfDefinition(summary.kind);

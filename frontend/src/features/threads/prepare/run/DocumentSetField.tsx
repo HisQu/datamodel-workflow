@@ -81,7 +81,7 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
           projectId={projectId}
           corpora={{ list: corpora?.status === "loaded" ? corpora.value : NO_CORPORA, excluded: hiddenCorpusIds }}
           version={searchIn ?? undefined}
-          onSelectHit={add}
+          hitAction={{ kind: "pick", onPick: add }}
         />
       )}
       {message === null ? null : <p role="alert" className="text-sm">{message}</p>}

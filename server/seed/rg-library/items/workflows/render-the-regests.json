@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Render one RG entry with what was accepted on it as its page by Daniel's pinned regest viewer, which Documents shows as the project's presentation of the document.",
+  "description": "Render one RG entry with what was accepted on it as a hosted HTML page by Daniel's pinned regest viewer: an export, run on request.",
   "exports": {
     "page": {"from_step": "render", "part": "page"}
   },

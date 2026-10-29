@@ -1,15 +1,18 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import { listCorpora } from "../../../api/content/corporaApi";
 import { readSearchEngine, searchCorpora } from "../../../api/content/searchApi";
 import { UiErrorException } from "../../../errors/uiError";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
-import CorpusSearch from "./CorpusSearch";
+import CorpusSearch, { type CorpusHitAction } from "./CorpusSearch";
 
 vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: vi.fn() }));
+const workspaceOpen = vi.hoisted(() => vi.fn());
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
 vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn(), searchCorpora: vi.fn() }));
 
 const LIGHT_MODE_HELP = "Fuzzy words need the full search. This installation runs the light search";
@@ -19,9 +22,9 @@ let host: HTMLDivElement;
 let root: Root;
 const onSelectHit = vi.fn();
 
-async function render(engine: string, features: readonly string[]) {
+async function render(engine: string, features: readonly string[], hitAction: CorpusHitAction = { kind: "pick", onPick: onSelectHit }) {
   vi.mocked(readSearchEngine).mockResolvedValue({ engine, features });
-  await act(async () => { await Promise.resolve(); root.render(createElement(CorpusSearch, { projectId: "project", onSelectHit })); });
+  await act(async () => { await Promise.resolve(); root.render(createElement(MemoryRouter, null, createElement(CorpusSearch, { projectId: "project", hitAction }))); });
 }
 async function type(value: string) {
   const control = host.querySelector("input[type=search]");
@@ -64,7 +67,7 @@ it("explains a refused fuzzy query plainly", async () => {
 });
 
 it("searches the ticked corpora and hands a hit to the host", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", snippet: "the [charter]", attached: [] };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
   const charters = [...host.querySelectorAll("label")].find((label) => label.textContent === "Fictional charters")?.querySelector("input");
@@ -76,4 +79,16 @@ it("searches the ticked corpora and hands a hit to the host", async () => {
   expect(row?.querySelector("mark")?.textContent).toBe("charter");
   await act(async () => { await Promise.resolve(); (row as HTMLButtonElement | undefined)?.click(); });
   expect(onSelectHit).toHaveBeenCalledWith(hit);
+});
+
+it("shows a hit that opens a page as a link, so Ctrl+click and a middle click open it in a new tab, and offers new tab and beside (F90 Q2, TR-B4-02)", async () => {
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: null, documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
+  await render("mongodb_search", ["fuzzy"], { kind: "open", routeOf: () => "/documents/doc-1@b" });
+  await type("charter");
+  expect(host.querySelector("li a")?.getAttribute("href")).toBe("/documents/doc-1@b");
+  const button = (label: string) => host.querySelector<HTMLButtonElement>(`li button[aria-label="${label}"]`);
+  await act(async () => { button("Open in new tab")?.click(); await Promise.resolve(); });
+  await act(async () => { button("Open beside")?.click(); await Promise.resolve(); });
+  expect(workspaceOpen.mock.calls).toEqual([["/documents/doc-1@b", { placement: "newTab" }], ["/documents/doc-1@b", { placement: "beside" }]]);
 });
