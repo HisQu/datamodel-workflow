@@ -1,7 +1,7 @@
-"""What a Workflow is for: the work area it serves (processes.md P-20, F123; built
-provisionally, awaiting acceptance), each a `dmwp:WorkArea` (`item_classes.WORK_AREAS`), by
-which every Workflow list groups its Workflows. Its own module, so the graph's class mapping
-reads it without importing the Workflow format."""
+"""What a Workflow is for: the work area it serves (processes.md P-20, F123; the five accepted
+by Johannes on 29 Oct), each a `dmwp:WorkArea` (`item_classes.WORK_AREAS`), by which every
+Workflow list groups its Workflows. Its own module, so the graph's class mapping reads it
+without importing the Workflow format."""
 
 from __future__ import annotations
 

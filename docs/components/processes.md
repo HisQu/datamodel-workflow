@@ -715,7 +715,9 @@ Johannes, 29 Oct ([F123](../decisions-frontend.md#f123--the-arbeit-starten-choos
 "still no proper grouping and organization for workflows"; earlier "some better industry
 standard way for ordering and organizing" (F97, F111). Designed by the orchestrator's coder
 from established practice (DCAT themes on catalogue entries; GitHub's starter-workflow
-categories); built provisionally, awaiting acceptance.
+categories). The five work areas (Korpus, Ontologie, Wissensdaten, Erinnerungen, Prozess) were
+accepted by Johannes on 29 Oct, about 13:00 ("accept all the recommendations yes"), as the
+orchestrator passed it on.
 
 | Field | On | Value | Rule |
 |---|---|---|---|
