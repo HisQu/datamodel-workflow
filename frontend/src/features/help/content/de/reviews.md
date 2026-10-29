@@ -47,13 +47,13 @@ besprechen ist.
 Fügt ein Änderungssatz einen Begriff hinzu, der einem vorhandenen ähnelt, markiert DMW ihn als
 mögliches Duplikat, vergleicht beide Feld für Feld und schlägt eine Wahl vor:
 
-1. **Keep new:** Es sind verschiedene Dinge.
-2. **Merge into** den vorhandenen Begriff: Der Änderungssatz nutzt überall diesen. Wählen Sie
+1. **Neuen behalten:** Es sind verschiedene Dinge.
+2. **Zusammenführen mit** dem vorhandenen Begriff: Der Änderungssatz nutzt überall diesen. Wählen Sie
    für jedes Feld, in dem sie sich unterscheiden, **Add**, **Replace** oder **Skip**.
-3. **Drop new:** Der neue Begriff wird nicht gebraucht.
+3. **Neuen verwerfen:** Der neue Begriff wird nicht gebraucht.
 
 **Apply** macht die Änderung als neue Version des Änderungssatzes; der ursprüngliche Vorschlag
-bleibt lesbar. **Not a duplicate…** hält fest, dass der Treffer falsch war.
+bleibt lesbar. **Keine Dublette…** hält fest, dass der Treffer falsch war.
 
 ## Entscheiden {#decide}
 
