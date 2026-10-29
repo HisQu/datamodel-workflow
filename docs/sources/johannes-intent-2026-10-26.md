@@ -1777,6 +1777,6 @@ To the orchestrator, 29 Oct, about 23:36, quoting its "What I'll do now, unless 
 
 > Yes to all 4 if not already done
 
-To the orchestrator, 29 Oct, about 23:39, quoting its note "You said 'no sub-orchestrators' this morning, but tonight you asked for one by name. I've recorded it as an exception for this one job.":
+To the orchestrator, 29 Oct, about 23:37, quoting its note "You said 'no sub-orchestrators' this morning, but tonight you asked for one by name. I've recorded it as an exception for this one job.":
 
 > Yes we are after the demo i ll allow it for this soecific purpose
