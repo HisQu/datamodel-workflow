@@ -96,7 +96,7 @@ interface WorkflowCardProps {
   onChoose: () => void;
 }
 
-/** One Workflow to choose: its marks (what it is part of, its origin, its star) and a link to its definition. */
+/** One Workflow to choose: its marks (what it is part of, its origin, its star) under its text, and a link to its definition. */
 function WorkflowCard({ candidate, name, checked, marks, onChoose }: WorkflowCardProps) {
   const { t } = useTranslation();
   return (
@@ -105,13 +105,14 @@ function WorkflowCard({ candidate, name, checked, marks, onChoose }: WorkflowCar
       checked={checked}
       onChoose={onChoose}
       title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
-      description={candidate.description}
-      aside={
-        <span className="flex items-center gap-2">
-          {marks}
-          <Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>
-        </span>
+      description={
+        <>
+          {candidate.description}
+          {/* Below the text, wrapping, so a long "Part of …" never squeezes the name (Sol S5). */}
+          <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
+        </>
       }
+      aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}
     />
   );
 }
