@@ -1,7 +1,8 @@
 # DMW v2 requirements
 
 **Status:** agreed by Johannes on 2026-10-19 after review ("yes and yes to the rest,
-let's go") [S26], except the measures and acceptance scenarios still open in Q-27.
+let's go") [S26], except v2's acceptance scenarios, open in
+[Q-141](open-questions.md#q-141--which-end-to-end-scenarios-v2-must-pass); the quality targets are in §7 [S31].
 Structure follows [the outline](outlines/requirements.md). The next target is an MVP
 (§11).
 
@@ -350,14 +351,15 @@ Where DMW pins them today:
 | A-2 | Users have their own model subscriptions or API keys. [S1 §3] | Ask each pilot user. |
 | A-3 | Agent CLIs can be driven from the connector, for example through the Agent Client Protocol (as T3 Code does). [S12] | A spike with Claude Code and Codex. |
 | A-4 | NRESE becomes deployable as the check engine; until then native stand-ins implement the same contract. [S11] | NRESE's own checkpoints. |
-| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version (Q-27). |
+| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version; carry-over CO-7 records the one pinned today. |
 | A-6 | ResearchSpace's deployed version supports OIDC, if shared login is wanted. [S9] | Check before relying on it. |
 | A-7 | Few-shot examples, where used, are versioned with the ontology. [S25 point 5] | Confirm when examples are specified. |
 
 ## 10. Acceptance
 
-Not yet stated by Johannes. Open: which end-to-end scenarios must pass for v2, and who
-signs them off (Q-27). A first-build scope is proposed in
+The MVP is signed off by Johannes and Patrick together (20 Oct, Q-27). Open: which end-to-end
+scenarios must pass for v2
+([Q-141](open-questions.md#q-141--which-end-to-end-scenarios-v2-must-pass)). A first-build scope is proposed in
 [Q-16](open-questions.md#q-16--first-build-scope).
 
 ## 11. MVP target

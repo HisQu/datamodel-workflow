@@ -473,6 +473,10 @@ Format: context · options · input (evidence from v1 or practice) · status.
   when addressed or when a Workflow step is due. Messages that arrive while it works are
   queued and handed over on its next turn.
 - **Status:** answered; see [overview §3](overview.md#shared-threads).
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): every chat message is a
+  request to the agent, people are reached through person steps (his F70 of 28 Oct), and a saved
+  Thread continues in place after an accepted hand-off: [FR-THREAD-4, 6 and
+  7](requirements.md#65-threads-thread). The answers above are kept as history.
 
 ### Q-20 · What becomes a memory
 
@@ -651,7 +655,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
 - **Status:** partly answered 2026-10-20: at most 50 users, 10 working at once for now; corpora up to a million entries (RG: about 160,000 regests in about 80,000 petitioner entries). The MVP is signed off by Johannes and Patrick together on 2026-10-21. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
-- **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). NFR-2's FAIR details were not part of them and stay open in its row. **Closed.**
+- **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). Its remainders went to their own owners: v2's acceptance scenarios to Q-141, public resolution of IRIs (the FAIR details) to Q-34, and the provenance ontology's version to A-5 and carry-over CO-7; NFR-2's FAIR details stay open in its row. **Closed.**
 
 ### Q-28 · How much of the existing frontend may change in the MVP
 
@@ -738,9 +742,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 ### Q-34 · IRI form of references
 
 - **Context:** Every version needs a resolvable IRI for FAIR access (architecture §7). Its exact form waits for the FAIR details in Q-27 (content spec, P-5).
-- **Options:** Decided together with Q-27.
+- **Options:** Decided on its own: Q-27 closed on 2026-10-29 with the quality targets only.
 - **Proposal (M6):** HTTP IRIs under one configured base, one path form per kind, resolved by the server: [ADR-0012](adr/0012-iris-under-one-configured-base.md), [knowledge-data.md K-4](components/knowledge-data.md#k-4--identifiers-proposal-for-q-34). A w3id.org redirect can sit in front later.
-- **Since 2026-10-20:** ADR-0012 is accepted and the hosted base sits behind w3id.org ([identifiers.md](components/identifiers.md), Q-77). What stays open is public resolution (Q-27).
+- **Since 2026-10-20:** ADR-0012 is accepted and the hosted base sits behind w3id.org ([identifiers.md](components/identifiers.md), Q-77). What stays open is public resolution, this question's own.
 - **Status:** open
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
@@ -1636,4 +1640,15 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) is the safe default and needs no new role. (b) and (c) need an accepted management action, a service actor for update Threads (today the caller hosts them, D-18, Q-124 (a)) and a rule for who may disconnect. For RG_data and Ontology-Development the report recommends (c) only when the HisQu organisation approves the project's audience.
 - **Proposal:** (a) now; (c) once Johannes names who approves a project grant and who hosts its update Threads.
 - **As built, provisionally, awaiting Johannes (2026-10-27, package `github-connection`):** (a). `ConnectionOwnerKind.PROJECT` exists and every path refuses it. Binding a repository is the importing person's consent to copying it for the project's members, and the Cloud form asks for it explicitly.
+- **Status:** open
+
+### Q-141 · Which end-to-end scenarios v2 must pass
+
+- **Context:** Q-27 asked which end-to-end scenarios must pass for v2 and who signs them off. The
+  MVP's sign-off is settled: Johannes and Patrick together (20 Oct,
+  [verbatim](sources/johannes-intent-2026-10-20.md#verbatim)). Q-27 closed on 2026-10-29 with the
+  quality targets only (requirements §7), so the scenarios move here.
+- **Input:** the consolidation's W-42 ("live acceptance at one commit") runs one scripted round per
+  wave; NFR-1's live rounds already script connect a PC, start a Workflow on an entry, review and
+  accept.
 - **Status:** open
