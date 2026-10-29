@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import io
 import logging
+import shutil
+import sys
+import tempfile
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -22,12 +26,31 @@ from tests.support import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
     from dmw.kernel.config import DmwSettings
 
 XDIST_GROUP_MARKER: Final = "xdist_group"
 LIBRARY_SEED_GROUP: Final = "library_seed"
+_SHORT_TEMPORARY_ROOT: Final = pytest.StashKey[Path]()
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    """On Windows, a run given no `--basetemp` keeps its temporary files in a short folder of
+    its own, removed when the run ends (give `--basetemp` to keep them). Under pytest's own
+    root (`%TEMP%\\pytest-of-<user>\\pytest-<n>`) and a worker's folder, a hosted workspace's
+    intake ref reached 259 characters, past what libgit2 reads on Windows. Before pytest's
+    temporary-path plugin reads the option (tryfirst); xdist workers get theirs inside it."""
+    if sys.platform == "win32" and config.option.basetemp is None:
+        root = Path(tempfile.mkdtemp(prefix="dmw-"))
+        config.option.basetemp = str(root)
+        config.stash[_SHORT_TEMPORARY_ROOT] = root
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    root = config.stash.get(_SHORT_TEMPORARY_ROOT, None)
+    if root is not None:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 @pytest.hookimpl(tryfirst=True)
