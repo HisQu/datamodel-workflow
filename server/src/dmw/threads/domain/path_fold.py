@@ -219,7 +219,7 @@ class _Fold:
         header.bindings = payload.bindings
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
-        header.run_to = None  # a branch starts nothing by itself
+        header.end_run_to()  # a branch starts nothing by itself
         if not same_workflow:
             header.start_values = MappingProxyType({})
         if payload.retained_steps is not None or not same_workflow:
@@ -415,9 +415,9 @@ class _Fold:
                 self.progress.settled(payload.step_key, StepProgressEvent.SKIP, own=own)
             case WorkflowEventKind.LEFT:
                 header.workflow_active = False
-                header.run_to = None
+                header.end_run_to()
             case WorkflowEventKind.RUN_TO:
-                header.run_to = payload.step_key
+                header.start_run_to(payload.step_key, payload.run_values)
             case WorkflowEventKind.RESUMED:
                 header.workflow_active = True
             case WorkflowEventKind.COMPLETED:
@@ -426,7 +426,7 @@ class _Fold:
                 header.workflow = payload.workflow
                 header.workflow_active = True
                 header.start_values = MappingProxyType({})
-                header.run_to = None
+                header.end_run_to()
                 self.progress.reset(payload.workflow)
                 self.progress.start(own=own)
             case _:
@@ -483,4 +483,5 @@ class _Fold:
             sent_back_comments=MappingProxyType(dict(self.sent_back)),
             open_called_runs=MappingProxyType(dict(self.called_runs)),
             run_to=header.run_to,
+            run_values=header.run_values,
         )

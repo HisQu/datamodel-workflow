@@ -125,7 +125,10 @@
       "completed": "Workflow abgeschlossen.",
       "left": "Workflow verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Workflow.",
+      "runToStopped": "Lauf bis zu einem Schritt angehalten.",
+      "run_to": "Der Workflow läuft bis „{{step}}“.",
       "skipped": "Schritt {{step}} übersprungen.",
+      "skippedOnTheWay": "„{{step}}“ unterwegs übersprungen: der Lauf braucht ihn nicht.",
       "started": "Workflow {{workflow}} gestartet."
     }
   },
@@ -646,6 +649,7 @@
     "runAll": "Alle ausführen",
     "runToHere": "Bis hier ausführen",
     "runningTo": "Läuft bis {{step}}",
+    "skips": "Überspringt {{steps}}",
     "stop": "Anhalten"
   },
   "takeOver": {

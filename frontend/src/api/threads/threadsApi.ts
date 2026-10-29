@@ -459,6 +459,8 @@ export function workflowAction(
   event: Exclude<WorkflowActionEvent, "started">,
   stepKey: string | null,
   expectedLastEntryNumber: number,
+  /** With `run_to`: the values typed into the current step, which its run takes (PC-3). */
+  inputValues?: Readonly<Record<string, unknown>>,
 ): Promise<ThreadEntry> {
   const body = {
     event,
@@ -466,5 +468,6 @@ export function workflowAction(
     workflow: null,
     expected_last_entry_number: expectedLastEntryNumber,
   } satisfies ApiSchema<"WorkflowActionBody">;
-  return requestJson({ method: "POST", path: threadPath(threadId, "/workflow-actions"), body: jsonBody(body), decodeResponse: readThreadEntry });
+  const sent = inputValues === undefined || Object.keys(inputValues).length === 0 ? body : { ...body, input_values: inputValues };
+  return requestJson({ method: "POST", path: threadPath(threadId, "/workflow-actions"), body: jsonBody(sent), decodeResponse: readThreadEntry });
 }
