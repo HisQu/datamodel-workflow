@@ -2969,9 +2969,16 @@ further along. But ok for now just read only that will shift in the future!"
 - Edit opens the edit Thread (`frontend/src/features/workflows/page/WorkflowActions.tsx:16-17`, `:26`). That follows
   F51 and F36, and ADR-0031 D2: "Edit … opens a Thread of the library Workflow 'Edit an item'. Its first step is a
   person step, and today's form or editor is that step's view."
-- His design keeps D2's record (the edit step, for provenance) but moves the editing onto the page itself. The
-  Thread runs in the background instead of being the place where he edits. That revises the D2 reading and F51
-  ("Edit opens a Thread … not a modal"), for him to confirm with the orchestrator's proposal.
+- **His correction (29 Oct): this doesn't contradict D2.** "its the edit page that basically runs in the thread but
+  the thread view is just bascially occupied by that edit page".
+  - "Bearbeiten …" still runs the edit step in a Thread, as D2 and F51 say.
+  - The Thread view is filled by the edit page: the editor, with Save in the button's place.
+  - There is no "Wie" choice first, and no list of Workflows.
+  - What went wrong is the preparation form placed in front of it, not the D2 reading.
+- **Width (29 Oct).** "thats why i wa against same size for all threads widths, the threads need to stretch widths
+  based on elements that are occupying it." This is F80's accepted rule: width follows the content, and workspaces
+  such as Threads take the full width. So a Thread filled by the Workflow editor gets the editor's width, not a
+  form's.
 - The list offers every library Workflow, including ones that take no Workflow as input (Prepare the entry, Draft
   shapes, Select similar examples).
   - ADR-0031 D3 meant "every Workflow whose output is that item kind … matched by ADR-0032's declared inputs and
@@ -2982,6 +2989,29 @@ further along. But ok for now just read only that will shift in the future!"
 - **Seen by the companion, not raised by him:**
   - all three tabs in his screenshot are named "Threads";
   - the form has an eyebrow label, "VORBEREITEN", which the no-eyebrow-labels rule forbids.
+
+## F117 · The connector offers to download Claude Code he already has (29 Oct)
+
+**Collected, not passed on.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connector-offers-to-download-claude-code-he-already-has-f117-29-oct)
+**His finding.** Connecting the PC asks "Download Claude Code with the connector?" although Claude Code is installed.
+It should detect it and offer to connect with it, not offer a download. "Same for codex ofc".
+**Evidence.**
+- The design already says so: "Where the person's own install is found, the connector proposes theirs and nothing is
+  asked" (`connector/packaging/tray/src-tauri/src/agent_offer.rs:1-5`; `connector/src/agentPrograms/programSetup.ts:64-76`).
+  Detection is the cause.
+- The connector looks for the command `claude` only on `PATH`, or in `CLAUDE_CODE_EXECUTABLE`
+  (`connector/src/agentPrograms/agentPrograms.ts:120-123`; `connector/src/childProcess/commandResolution.ts:39-52`;
+  `connector/src/config/agentCatalogue.ts:103-110`).
+- On this PC, `claude.exe` sits at `%USERPROFILE%\.local\bin`, the native installer's place. That folder is in
+  neither the user's nor the machine's saved `PATH`; only his shell sessions add it. The connector, started outside
+  a shell, can't see it.
+- Codex sits in `%APPDATA%\npm`, which is on both saved `PATH`s, so the same lookup should find it. If a Codex
+  question showed as well, the cause is different and unknown. If he meant it as "the same should apply", Codex
+  already behaves that way.
+- The likely fix: detection also checks each agent's known install places (Claude Code's native
+  `%USERPROFILE%\.local\bin`, npm's global folder, WinGet) and asks the agent for its version before proposing it.
+  That's the orchestrator's call.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

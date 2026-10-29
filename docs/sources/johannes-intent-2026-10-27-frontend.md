@@ -1623,6 +1623,22 @@ On the companion's answer that loading RG is a separate step after deploying:
 
 > Ok then i ll try the connector thing first so i can actually do the RG loading project. I thought just that i asked for the deployment to come with the RG project preinstalled!
 
+## The connector offers to download Claude Code he already has (F117, 29 Oct)
+
+His screenshot: the connector's dialog "Connect this PC to DMW": "Claude Code is Anthropic's AI agent. DMW runs your turns with it on this PC. Download Claude Code with the connector? You can change this later in the DMW Connector menu: Agents › Set up agents on this PC." Buttons Download, Don't download.
+
+> This came up even though i already have claude code. And it should jsut detect it then and offer to connect with it. not ask for downloading it again
+>
+> Same for codex ofc...
+
+## Edit in the Thread, filled by the edit page; widths (F116, F80, 29 Oct)
+
+> thats why i wa against same size for all threads widths, the threads need to stretch widths based on elements that are occupying it
+
+On the companion's "This changes how ADR-0031 D2 and F51 have been read so far: there, Edit opens the Thread and you edit inside it. Your design keeps the provenance record but lets you edit on the page. The orchestrator will propose the reconciliation for you to confirm.":
+
+> Well this is not wrong, its the edit page that basically runs in the thread but the thread view is just bascially occupied by that edit page right
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
