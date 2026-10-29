@@ -8,7 +8,7 @@ import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
 import type { LlmChoice } from "./LlmPicker";
-import { picksLlm, withoutEffort } from "./llmOptions";
+import { offeredOn, picksLlm, withoutEffort } from "./llmOptions";
 import RunsWithRow from "./RunsWithRow";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 import { useLlmChoices } from "./useLlmChoices";
@@ -28,6 +28,9 @@ export function ThreadDefaultRunsWith() {
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal), [threadId]);
   const { state, refresh } = useLlmChoices(!viewerIsHost ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
   const choices = state.status === "loaded" ? state.value : [];
+  // Saved, the route is judged on a PC that offers it, never on whichever PC came first (Sol R1 S3).
+  const route = settings.route;
+  const shownOn = connectorId ?? (route === null ? undefined : choices.find((choice) => offeredOn(route, choice.connector))?.connector.connectorId) ?? choices[0]?.connector.connectorId ?? null;
   const { state: saving, submit } = useSubmission();
   const differ = stepsWithOwnRoute(settings);
   const choose = (choice: LlmChoice) => {
@@ -42,11 +45,12 @@ export function ThreadDefaultRunsWith() {
 
   return (
     <RunsWithRow
-      route={settings.route}
-      connectorId={connectorId ?? choices[0]?.connector.connectorId ?? null}
+      route={route}
+      connectorId={shownOn}
       note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })}
       choices={choices}
-      read={state.status === "loaded"}
+      // Only the host's PCs answer route options: for anyone else nothing is read, so nothing is judged (Sol R1 S2).
+      read={viewerIsHost && state.status === "loaded"}
       onRefresh={refresh}
       mayPick={viewerIsHost}
       own={false}

@@ -42,10 +42,11 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         name: agent.title ?? agent.agentId,
         kind: t("connectors.routes.agent"),
         status: t(`connectors.agentStatus.${agent.status}`),
-        tone: agent.status === "ready" ? ("success" as const) : ("danger" as const),
+        // Whether it runs is the server's answer (CP-11); the status names what the PC reported.
+        tone: agent.unavailableBecause === null ? ("success" as const) : ("danger" as const),
         models: agent.models.length,
         sources: status.factSources[key] ?? {},
-        note: joinedNotes(agent.status === "ready" ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)), omittedNote(t, agent.omittedFacts)),
+        note: joinedNotes(agent.unavailableBecause === null ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)), omittedNote(t, agent.omittedFacts)),
       };
     }),
     ...status.apiRoutes.map((route) => apiRouteRow(t, route, status)),

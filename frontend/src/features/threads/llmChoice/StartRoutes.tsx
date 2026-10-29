@@ -1,9 +1,10 @@
-import { useCallback, useContext, useEffect, useMemo } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepPlan } from "../../../api/content/stepPlans";
 import { listStartRouteOptions, type StartRouteQuestion } from "../../../api/threads/routeOptions";
 import { readStartAutomaticHost } from "../../../api/threads/threadHostingApi";
 import { useLoad } from "../../../shared/loading/useLoad";
+import AppButton from "../../../ui/buttons/AppButton";
 import { picksLlm } from "./llmOptions";
 import RunsWithRow from "./RunsWithRow";
 import { draftWithDefault, draftWithStepRoute, startRoutesOf, type StartRouteDraft } from "./startRouteDraft";
@@ -70,22 +71,32 @@ export function StartStepRoute({ plan }: { plan: StepPlan }) {
 
 function StartStep({ value, draft, stepKey, picks }: { value: StartRoutesValue; draft: StartRouteDraft; stepKey: string; picks: boolean }) {
   const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  const own = draft.stepRoutes[stepKey];
   const question = useQuestion(value, null);
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listStartRouteOptions(question, id, signal, stepKey), [question, stepKey]);
-  const { state, refresh } = useLlmChoices([draft.connectorId], optionsOf);
-  const own = draft.stepRoutes[stepKey];
+  const { state, refresh } = useLlmChoices(own === undefined && !asking ? [] : [draft.connectorId], optionsOf);
+  const mayPick = picks && !value.disabled;
 
+  // The start's default is said once, above Start: a step says nothing more unless it differs (W-07).
+  if (own === undefined && !asking) {
+    return mayPick ? <AppButton variant="ghost" size="xs" onClick={() => { setAsking(true); }}>{t("threads.llm.ownForStep")}</AppButton> : null;
+  }
   return (
     <RunsWithRow
       route={own ?? draft.route}
       connectorId={draft.connectorId}
-      note={own === undefined ? t("threads.llm.threadDefault") : null}
+      note={null}
       choices={state.status === "loaded" ? state.value : []}
       read={state.status === "loaded"}
       onRefresh={refresh}
-      mayPick={picks && !value.disabled}
-      own={own !== undefined}
-      onChoose={(choice) => { value.onDraftChange(draftWithStepRoute(draft, stepKey, choice?.route ?? null)); }}
+      mayPick={mayPick}
+      own={true}
+      startsPicking={asking}
+      onChoose={(choice) => {
+        setAsking(false);
+        value.onDraftChange(draftWithStepRoute(draft, stepKey, choice?.route ?? null));
+      }}
       busy={false}
       error={state.status === "failed" ? state.error : null}
     />

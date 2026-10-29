@@ -7,6 +7,9 @@ import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/
 import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
 import i18n from "../../../i18n";
 import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
+import { StartStepRoute } from "./StartRoutes";
+import { StartRoutesContext } from "./startRoutesContext";
+import type { StepPlan } from "../../../api/content/stepPlans";
 
 /**
  * W-07 (DR-C-02): "Runs on" says where; "Runs with" says with what, in one component. The
@@ -27,7 +30,8 @@ const thread = vi.hoisted(() => ({
 }));
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "thread-1", overview: thread.overview, viewerIsHost: thread.viewerIsHost }) }));
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
-vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn() }));
+vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn(), listStartRouteOptions: vi.fn() }));
+vi.mock("../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
 vi.mock("../../../api/threads/threadsApi", () => ({ changeSettings: vi.fn(() => Promise.resolve()) }));
 vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
 vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
@@ -87,4 +91,44 @@ it("says a step's own LLM where it has one", async () => {
 
   expect(container.textContent).toContain("Model A");
   expect(button("Own LLM for this step")).toBeUndefined();
+});
+
+const modelA = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
+
+/** The Thread as the test needs it: its state, PC and default LLM; the next test gets it back. */
+function threadAs(state: string, attachedConnector: string | null, route: unknown): void {
+  Object.assign(thread.overview, { state, attachedConnector });
+  Object.assign(thread.overview.settings, { route });
+}
+afterEach(() => { threadAs("live", "pc-b", null); });
+
+// Spec: Sol R1 S2: only the host's PCs answer route options; anyone else isn't told the LLM is gone.
+it("tells a viewer who isn't the host nothing about whether the PC offers the LLM", async () => {
+  thread.viewerIsHost = false;
+  threadAs("live", "pc-b", modelA);
+  await render(createElement(ThreadDefaultRunsWith));
+  thread.viewerIsHost = true;
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("no longer offers");
+});
+
+// Spec: Sol R1 S3: a saved Thread's LLM is judged on a PC that offers it, not on whichever PC is listed first.
+it("judges a saved Thread's LLM on the PC that offers it", async () => {
+  const pc = (connectorId: string, models: readonly string[]) => ({ connectorId, state: "active", name: connectorId, device: { label: connectorId }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: models.map((modelId) => ({ modelId, displayName: modelId === "model-a" ? "Model A" : modelId })), reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } }) as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([pc("pc-a", ["model-z"]), pc("pc-b", ["model-a"])]);
+  threadAs("saved", null, modelA);
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.textContent).toContain("Model A");
+  expect(container.textContent).not.toContain("no longer offers");
+});
+
+// Spec: Sol R1 S1 with W-07: the start form says the default once; a step only where it has its own LLM.
+it("says nothing on a start step that runs with the start's default but its host's button", async () => {
+  const value = { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft: { connectorId: "pc-b", route: modelA, stepRoutes: {} }, onDraftChange: () => undefined, disabled: false };
+  const step = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
+  await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: step })));
+
+  expect(container.textContent).toBe("Own LLM for this step");
 });

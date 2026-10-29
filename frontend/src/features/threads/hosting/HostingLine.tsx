@@ -45,8 +45,9 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   // The PCs by name, and where the server would run the Thread without asking (F55, BA12-02).
   const load = useCallback((signal: AbortSignal) => Promise.all([listConnectors(signal), readAutomaticHost(threadId, signal)]), [threadId]);
   const { state: loaded, refresh } = useLoad(load);
-  // Read again when the Thread goes live or saved, so the line names the PC it runs on now.
-  const hosting = `${overview.state}:${overview.attachedConnector ?? ""}`;
+  // Read again when the Thread goes live or saved, or its LLM changes (Sol R1 S4), so the line
+  // names the PC it runs on now and offers where it would run.
+  const hosting = `${overview.state}:${overview.attachedConnector ?? ""}:${JSON.stringify(overview.settings.route)}`;
   const shownFor = useRef(hosting);
   useEffect(() => {
     if (shownFor.current !== hosting) {
