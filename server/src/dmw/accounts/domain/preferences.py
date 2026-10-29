@@ -76,9 +76,6 @@ _INACTIVE_FOR: Final = {
 }
 
 
-MAXIMUM_STARRED_LLMS: Final = 200
-
-
 class StarredRouteKind(StrEnum):
     AGENT = "agent"
     API_KEY = "api_key"
@@ -120,6 +117,15 @@ class FavouriteWorkflowChange:
     favourite: bool
 
 
+@dataclass(frozen=True, slots=True)
+class StarredLlmChange:
+    """Star or unstar one LLM: one per change, so two devices never undo each other's stars
+    (BA16-04); a new star goes after the others."""
+
+    llm: StarredLlm
+    starred: bool
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferencesChange:
     """The settings to change; `None` leaves a setting as it is."""
@@ -130,5 +136,4 @@ class UserPreferencesChange:
     open_help_in_new_tab: bool | None = None
     auto_settle_after: AutoSettleAfter | None = None
     favourite_workflow: FavouriteWorkflowChange | None = None
-    starred_llms: tuple[StarredLlm, ...] | None = None
-    """The whole list: a star or unstar sends it."""
+    starred_llm: StarredLlmChange | None = None
