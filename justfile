@@ -286,11 +286,11 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-leaves check-server-tests
+check: check-leaves
 
-# The static checks: every check of `just check` but the server tests, the one list of them. `just gate` runs each on its snapshot (scripts/gate_runner, CHECK_RECIPE); everything else runs them through `just check-leaves`.
+# The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. `just gate` leaves the server-test leaf to its full suite; everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:

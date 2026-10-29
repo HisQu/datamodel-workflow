@@ -205,14 +205,23 @@ def start_databases(
 ) -> None:
     """Start the run's stacks and wait until they answer; their addresses go into `environment`.
     The exchange stack comes up while the MongoDB stack starts (scripts/mongo_search.py)."""
+    compose_environment = {
+        "DMW_NRESE_IMAGE": environment.pop("DMW_NRESE_IMAGE"),
+        exchange.qlever_port_variable: environment.pop(exchange.qlever_port_variable, ""),
+        exchange.nrese_port_variable: environment.pop(exchange.nrese_port_variable, ""),
+    }
     readiness: list[tuple[str, Callable[[], bool]]] = []
     if with_exchange:
         qlever_port, nrese_port = free_ports(2)
-        environment |= {
+        compose_environment |= {
             exchange.qlever_port_variable: str(qlever_port),
             exchange.nrese_port_variable: str(nrese_port),
         }
-        run([*compose, "up", "--detach", *EXCHANGE_SERVICES], snapshot, environment)
+        run(
+            [*compose, "up", "--detach", *EXCHANGE_SERVICES],
+            snapshot,
+            {**environment, **compose_environment},
+        )
         qlever_url = f"http://127.0.0.1:{qlever_port}"
         nrese_url = f"http://127.0.0.1:{nrese_port}"
         readiness.append(

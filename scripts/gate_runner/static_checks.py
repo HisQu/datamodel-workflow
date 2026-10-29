@@ -1,6 +1,6 @@
 # ruff: noqa: T201
-"""The static checks: the recipes `just check-except-server-tests` stands for, one phase each,
-run beside the server tests (they share no files or services) or alone (`--static-only`)."""
+"""The justfile's static checks, one phase each: alone (`--static-only`), or beside the full
+server suite with its server-test leaf omitted."""
 
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ BRANCH: Final = "static"
 WORKERS_BESIDE_TESTS: Final = "2"
 """The worker budget (CHECK_WORKERS, justfile) of the checks beside the server tests: their
 Vitest runs would otherwise take every CPU the tests and databases need."""
+SERVER_TESTS_RECIPE: Final = "check-server-tests"
+"""The full gate runs these tests beside the static checks, against its databases."""
 
 
 def check_recipes(snapshot: Path) -> list[str]:
@@ -55,7 +57,7 @@ def run_static_checks(  # noqa: PLR0913 - the one way the static checks run, gat
     """Each recipe as its own phase, in order; the first failure ends them, as in just. With
     `keep_going` (`just check-leaves`), every recipe runs and the failures end the run after.
     `recipes`, a subset in their order, leaves out those `just check-leaves` may reuse; the gate
-    runs them all."""
+    runs every applicable leaf."""
     recipes = check_recipes(snapshot) if recipes is None else recipes
     failed: list[str] = []
     for recipe in recipes:
@@ -86,7 +88,10 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
         started = time.monotonic()
         try:
             environment = {**os.environ, "CHECK_WORKERS": WORKERS_BESIDE_TESTS}
-            run_static_checks(snapshot, phases, stream, environment)
+            recipes = [
+                recipe for recipe in check_recipes(snapshot) if recipe != SERVER_TESTS_RECIPE
+            ]
+            run_static_checks(snapshot, phases, stream, environment, recipes=recipes)
         finally:
             finished.append(time.monotonic() - started)
 

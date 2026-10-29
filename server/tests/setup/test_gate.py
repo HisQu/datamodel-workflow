@@ -349,6 +349,92 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     assert removed == [SAMPLE_RUN_ID]
 
 
+# Spec: BV-3(a): compose alone receives interpolation inputs; pytest keeps test inputs and project.
+@pytest.mark.parametrize("gate", ["containers"], indirect=True)
+@pytest.mark.parametrize("with_exchange", [True, False])
+def test_pytest_does_not_inherit_compose_interpolation_inputs(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, with_exchange: bool
+) -> None:
+    exchange = gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8"))
+    compose_inputs = {
+        "DMW_NRESE_IMAGE": "nrese",
+        exchange.qlever_port_variable: "41111",
+        exchange.nrese_port_variable: "41112",
+    }
+    for name, value in compose_inputs.items():
+        monkeypatch.setenv(name, value)
+    seen: list[dict[str, str]] = []
+    monkeypatch.setattr(gate, "tool", lambda name: name)
+    monkeypatch.setattr(gate, "free_ports", lambda _count: [41111, 41112])
+    monkeypatch.setattr(gate, "wait_until", lambda *_args: None)
+    monkeypatch.setattr(gate.mongo_search, "start_disposable", lambda *_args: "mongodb://fictional")
+    monkeypatch.setattr(gate, "remove_run", lambda *_args: [])
+    monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
+    monkeypatch.setattr(gate, "run", lambda _cmd, _cwd, env, **_kw: seen.append(dict(env)))
+
+    gate.test_against_databases(
+        tmp_path,
+        ["pytest"],
+        exchange,
+        "nrese",
+        sample_run(),
+        phase_log(),
+        with_exchange=with_exchange,
+    )
+
+    if with_exchange:
+        assert {name: seen[0][name] for name in compose_inputs} == compose_inputs
+        assert seen[-1]["DMW_TEST_QLEVER_URL"] == "http://127.0.0.1:41111"
+        assert seen[-1]["DMW_TEST_QLEVER_TOKEN"] == exchange.token
+        assert seen[-1]["DMW_TEST_NRESE_URL"] == "http://127.0.0.1:41112/dataset/data"
+        assert seen[-1]["DMW_TEST_EXCHANGE_RESTART"] == "1"
+    assert not compose_inputs.keys() & seen[-1].keys()
+    assert seen[-1]["COMPOSE_PROJECT_NAME"] == f"{SAMPLE_RUN_ID}-exchange"
+    assert seen[-1]["DMW_TEST_MONGO_URL"] == "mongodb://fictional"
+    assert seen[-1]["PYTHONUNBUFFERED"] == "1"
+    assert str(tmp_path / "scripts") in seen[-1]["PYTHONPATH"].split(os.pathsep)
+
+
+# Spec: BV-3(c): the full gate omits the server-test leaf already running beside it.
+@pytest.mark.parametrize("gate", ["static_checks"], indirect=True)
+def test_full_gate_static_branch_omits_server_tests(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gate, "check_recipes", lambda _root: ["check-server-tests", "check-web"])
+    seen: list[list[str]] = []
+    monkeypatch.setattr(gate, "tool", lambda name: name)
+    monkeypatch.setattr(gate, "run", lambda cmd, *_args, **_kw: seen.append(cmd))
+    with gate.static_checks_beside(tmp_path, phase_log()):
+        pass
+    assert seen == [["just", "check-web"]]
+
+
+# Spec: BV-3(c): static-only runs the justfile's server-test leaf with its pytest worker budget.
+@pytest.mark.parametrize("gate", ["cli"], indirect=True)
+@pytest.mark.parametrize("workers", [None, 2])
+def test_static_only_keeps_server_tests_and_supplies_workers(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int | None
+) -> None:
+    checks = importlib.import_module("gate_runner.static_checks")
+    recipes = checks.check_recipes(REPOSITORY)
+    assert "check-server-tests" in recipes
+    monkeypatch.setattr(checks, "check_recipes", lambda _root: recipes)
+    monkeypatch.setattr(gate, "head", lambda **_kw: "0000abc")
+    monkeypatch.setattr(gate, "default_workers", lambda: 1)
+    monkeypatch.setattr(
+        gate, "run_in_snapshot", lambda *args, **_kw: args[6](tmp_path, phase_log()) or 0
+    )
+    seen: dict[str, dict[str, str] | None] = {}
+    monkeypatch.setattr(checks, "run", lambda cmd, _cwd, env, **_kw: seen.update({cmd[-1]: env}))
+    monkeypatch.delenv("CHECK_WORKERS", raising=False)
+    arguments = gate.parser().parse_args(["--static-only"])
+    arguments.workers = workers
+    assert gate.gate(arguments, tmp_path, tmp_path, sample_run()) == 0
+    environment = seen["check-server-tests"]
+    assert environment is not None
+    assert environment["CHECK_WORKERS"] == str(workers or 1)
+
+
 # Spec: docs-pass brief: the snapshot syncs its own environments even when the host sets
 # UV_NO_SYNC; the gate runs uv only in the snapshot, so it drops the flag for its whole run.
 @pytest.mark.parametrize("gate", ["cli"], indirect=True)

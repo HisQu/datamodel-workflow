@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -219,8 +220,8 @@ def nrese_built(docker: str, image: str) -> bool:
 def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run: GateRun) -> int:
     commit = head(short=True)
     if arguments.static_only:
-        steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
-        verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
+        steps = [f"just {CHECK_RECIPE} on the snapshot, including database-free server tests"]
+        verdict = f"database-free checks and server tests (just {CHECK_RECIPE})"
         phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
         return run_in_snapshot(
             arguments,
@@ -229,7 +230,13 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             phases,
             steps,
             verdict,
-            run_static_checks,
+            partial(
+                run_static_checks,
+                environment={
+                    **os.environ,
+                    "CHECK_WORKERS": str(arguments.workers or default_workers()),
+                },
+            ),
             node=True,
             gate_run=gate_run,
         )
