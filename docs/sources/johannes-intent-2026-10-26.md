@@ -1377,3 +1377,9 @@ fleet PCs; 8 upstream pull requests to pyLODE and dominate), and on the cluttere
 > So much python, node ssh, bash stuff, it seems like SO MUCH CLUTTER IS NOT PROPERLY GETTING CLEANED UP AND CLOSED !
 >
 > Priority first clean up of the processes you randomly left behind!
+
+On what of v1 is carried into v2 at the server switch ("does 'user accounts and so on' include v1's Threads and
+annotations?"), and on restarting the PC (29 Oct, about 02:05):
+
+> Just the useraccounts, the threads and annotations and so on stay in the old datamodel workflow, we will not carry them over v2 is not compatible here, v2 is agnostic on another level and has a more first principle design philosophy
+> can i already restart the PC? Did you properly lay out how to pick up all the opus subagents and all the work again?
