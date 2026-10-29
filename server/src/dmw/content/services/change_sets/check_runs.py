@@ -161,9 +161,17 @@ async def base_check_run(
     base commit: what its head is compared with (reviews.md R-3, R-5). The model's, as
     `run_checks_at` checks a base; with `project_id` also the process graph's without a
     change context, as a merged version is checked. A stored run without the process report
-    is checked again when it is asked for."""
+    is checked again when it is asked for, and so is one a check of which stopped for a
+    reason that may pass (`CannotRunReason.is_transient`)."""
     stored = await context.records.check_runs.latest_for(change_set_id, base.commit)
-    if stored is not None and (project_id is None or stored.process_report is not None):
+    if (
+        stored is not None
+        and (project_id is None or stored.process_report is not None)
+        and not any(
+            result.cannot_run_reason is not None and result.cannot_run_reason.is_transient
+            for result in stored.results
+        )
+    ):
         return stored
     if project_id is None:
         return await run_checks_at(

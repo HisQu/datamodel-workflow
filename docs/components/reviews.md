@@ -130,7 +130,8 @@ orchestrator's brief, not his words.
   - *The same violation* is the same shapes item (a new version of it counts as the same
     check), focus, rule and message, with every item version IRI read as its item's: a
     change that writes a new version of an item does not make the violations its older
-    version had new. Each occurrence counts once.
+    version had new. A focus that is a blank node is read without its label, in the message
+    too. Each occurrence counts once.
   - *Only `sh:Violation`* counts. Warnings and infos never block; a shapes check that did
     not run (`cannot_run`) or a question that is `not_checked` never blocks: they need the
     acknowledgement as before. A shape that is a warning where an item is untouched and a
@@ -141,12 +142,13 @@ orchestrator's brief, not his words.
     check, so they block; the change set fixes the items or the shapes (a new shape can
     start as `sh:Warning`).
   - *Cut lists:* a check lists at most `maximum_findings_per_check` findings, violations
-    first. Against a base whose violations are all listed, a listed head violation it lacks
-    is new and blocks, even where the head's list is cut. Against a base whose violations
-    are not all listed nothing can be judged (counts can't tell a new violation from a
-    moved one): the check blocks nothing and its failing check needs the acknowledgement.
-    Either way the check is named as not compared (`uncompared_check_ids`). Judging a cut
-    base would need the engine to list every violation (open).
+    first, and the engine counts every violation (`violation_count`, stored with the run).
+    A listed head violation that a fully listed base lacks is new. Beyond the lists the
+    counts decide: a head with more violations than its base has at least that many new
+    ones (`unlisted_introduced`), and they block too. What neither decides (a base cut by
+    the limit and a head no larger) is named as not compared (`uncompared_check_ids`) and
+    blocks nothing; its failing check needs the acknowledgement. So does a check whose
+    base did not run; the base is checked again when it stopped for a passing reason.
   - *The send-back report* lists as many new violations as the configured comment limit
     holds (at most 20; the review carries `maximum_comment_characters`) and counts the
     rest.

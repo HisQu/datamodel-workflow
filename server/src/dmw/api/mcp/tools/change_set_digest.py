@@ -473,7 +473,7 @@ def _merge_blocks(blocks: MergeBlocks | None) -> MergeBlocksSummary | None:
             )
             for violation in violations.introduced[:LISTED_VIOLATIONS]
         ],
-        introduced_count=len(violations.introduced),
+        introduced_count=len(violations.introduced) + violations.unlisted_introduced,
         uncompared_check_ids=list(violations.uncompared_check_ids),
         pre_existing_count=len(violations.pre_existing),
     )

@@ -31,7 +31,7 @@ it("shows the full focus only in technical details", () => {
 // Spec: R-3: pre-existing violations are listed without announcing a block; clean heads need no notice.
 it("shows a non-blocking baseline alone, and no notice for a clean head", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
-  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...blocks.shapeViolations, introduced: [], uncomparedCheckIds: [] } } });
+  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...blocks.shapeViolations, introduced: [], unlistedIntroduced: 0, uncomparedCheckIds: [] } } });
   const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
   expect(markup).not.toContain("This version cannot be merged");
   expect(markup).toContain("these do not block merging");
@@ -41,7 +41,7 @@ it("shows a non-blocking baseline alone, and no notice for a clean head", () => 
 // Spec: R-3, Sol R1 S1: a check that lists only part of its violations is named as not compared.
 it("names checks that could not be compared with the base", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
-  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], uncomparedCheckIds: ["shapes@big"] } } });
+  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
   const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
   expect(markup).toContain("Not compared with the base version");
   expect(markup).toContain("shapes@big");

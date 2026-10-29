@@ -6462,6 +6462,13 @@ export interface components {
              *     or test data's name. `None` for the engine's own checks, which their kind names.
              */
             title?: string | null;
+            /**
+             * Violation Count
+             * @description For a check that ran to the end: how many of its findings are violations, all of them
+             *     where `findings` is cut, so a review can compare a head with its base (reviews.md R-3).
+             *     `None` where unknown.
+             */
+            violation_count?: number | null;
         };
         /** CheckResultBody */
         CheckResultBody: {
@@ -14631,6 +14638,11 @@ export interface components {
              * @description Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.
              */
             uncompared_check_ids: string[];
+            /**
+             * Unlisted Introduced
+             * @description New violations the engine's counts prove beyond the listed ones: they block the merge too.
+             */
+            unlisted_introduced: number;
         };
         /** ShapesContent */
         ShapesContent: {

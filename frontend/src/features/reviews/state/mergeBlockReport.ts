@@ -14,12 +14,12 @@ export function checkNames(review: Review, ids: readonly string[]): readonly str
 }
 
 /** One report for send-back, passed through the existing decision to the producing step (R-3, F95). */
-export function decisionComment(action: DecisionAction, review: Review, prefill: string, t: TFunction, language: string): string {
+export function decisionComment(action: DecisionAction, review: Review, prefill: string, t: TFunction, language: string, itemNames: Readonly<Record<string, string>> = {}): string {
   if (action !== "request_changes") return "";
   if (!review.mergeBlocks.blocked) return prefill;
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
-  const labels = withItemNames(conflictTermNames(review.conflictCheck, language), review.items, [...shapes.introduced, ...shapes.preExisting]);
+  const labels = { ...withItemNames(conflictTermNames(review.conflictCheck, language), review.items, [...shapes.introduced, ...shapes.preExisting]), ...itemNames };
   const checks = checkNames(review, blocks.inconsistencyCheckIds);
   const uncompared = checkNames(review, shapes.uncomparedCheckIds);
   const line = (violation: ShapeViolation) =>
@@ -27,8 +27,8 @@ export function decisionComment(action: DecisionAction, review: Review, prefill:
   const report = (listed: number) => [
     t("reviews.mergeBlocks.explanation"),
     checks.length > 0 ? `${t("reviews.mergeBlocks.inconsistent")}\n${checks.map((name) => `- ${name}`).join("\n")}` : "",
-    listed > 0 ? `${t("reviews.mergeBlocks.introduced")}\n${shapes.introduced.slice(0, listed).map(line).join("\n")}` : "",
-    shapes.introduced.length > listed ? t("reviews.mergeBlocks.more", { count: shapes.introduced.length - listed }) : "",
+    listed > 0 || shapes.unlistedIntroduced > 0 ? [t("reviews.mergeBlocks.introduced"), ...shapes.introduced.slice(0, listed).map(line)].join("\n") : "",
+    shapes.introduced.length + shapes.unlistedIntroduced > listed ? t("reviews.mergeBlocks.more", { count: shapes.introduced.length + shapes.unlistedIntroduced - listed }) : "",
     uncompared.length > 0 ? t("reviews.mergeBlocks.uncompared", { checks: uncompared.join(", ") }) : "",
     shapes.preExisting.length > 0 ? t("reviews.mergeBlocks.preExistingCount", { count: shapes.preExisting.length }) : "",
     prefill,

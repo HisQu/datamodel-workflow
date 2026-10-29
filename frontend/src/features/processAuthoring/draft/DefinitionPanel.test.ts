@@ -20,6 +20,7 @@ const violation = (message: string): ShapeViolation => ({
 const shapes = (introduced: readonly ShapeViolation[], preExisting: readonly ShapeViolation[]): ShapeViolations => ({
   introduced,
   preExisting,
+  unlistedIntroduced: 0,
   uncomparedCheckIds: [],
 });
 
@@ -52,7 +53,7 @@ describe("CheckSummary", () => {
   });
 
   it("claims nothing about checks it could not compare (Sol R2 S4)", () => {
-    const html = shown({ status: "checked", problems: [], shapes: { status: "checked", shapes: { introduced: [], preExisting: [], uncomparedCheckIds: ["shapes@big"] } } });
+    const html = shown({ status: "checked", problems: [], shapes: { status: "checked", shapes: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
 
     expect(html).not.toContain("authoring.check.passesShapes");
     expect(html).toContain("authoring.check.passes");

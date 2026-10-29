@@ -36,10 +36,11 @@ export default function MergeBlocksNotice({ review, technical }: { review: Revie
               <ul className="list-disc pl-5">{checks.map((name, index) => <li key={index}>{name}</li>)}</ul>
             </div>
           ) : null}
-          {shapes.introduced.length > 0 ? (
+          {shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0 ? (
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.introduced")}</h3>
               {violations(shapes.introduced)}
+              {shapes.unlistedIntroduced > 0 ? <p>{t("reviews.mergeBlocks.more", { count: shapes.unlistedIntroduced })}</p> : null}
             </div>
           ) : null}
         </div>

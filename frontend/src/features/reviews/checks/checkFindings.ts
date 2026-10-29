@@ -2,7 +2,23 @@ import type { TFunction } from "i18next";
 import type { ItemChange, ShapeViolation } from "../../../api/content/reviewDecoders";
 import { plainTriple, type PlainTerm } from "../diff/plainTriples";
 
-const ITEM_VERSION = /\/items\/([0-9a-f-]{36})\/versions\/[^/]+$/;
+const ITEM_VERSION = /\/items\/([0-9a-f-]{36})\/versions\/([^/]+)$/;
+
+/** The item version a finding is about, as a version reference (`<item>@<version>`), if its focus is one. */
+export function itemVersionReference(focus: string | null): string | null {
+  const match = focus === null ? null : ITEM_VERSION.exec(focus.replace(/^<(.*)>$/, "$1"));
+  return match === null ? null : `${match[1] ?? ""}@${match[2] ?? ""}`;
+}
+
+/** The focus IRIs of item versions the review's own items do not name, with their references: names the item name cache can read. */
+export function unnamedItemVersions(items: readonly ItemChange[], violations: readonly ShapeViolation[]): readonly { readonly iri: string; readonly reference: string }[] {
+  const known = new Set(items.map((item) => item.itemId));
+  return violations.flatMap((violation) => {
+    const reference = itemVersionReference(violation.finding.focus);
+    const iri = violation.finding.focus?.replace(/^<(.*)>$/, "$1");
+    return reference === null || iri === undefined || known.has(reference.split("@")[0] ?? "") ? [] : [{ iri, reference }];
+  });
+}
 
 /**
  * `labels` with the names of the review's items for the item versions shapes found (R-3):

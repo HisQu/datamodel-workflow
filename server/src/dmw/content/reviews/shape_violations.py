@@ -8,18 +8,18 @@ already holds. The comparison is pure; the service gathers the two check runs.
 A violation is identified by its check's item (a check ID is the shapes item's `VersionRef`,
 so a new version of the same shapes item is the same check), its focus, its rule and its
 message, with every item version IRI read as its item's: a change that writes a new version
-of an item does not make the violations the older version already had new. Blank node labels
-are left out, since each check run gives its own. A violation counts once per occurrence (a
-multiset). Only `sh:Violation` counts; warnings and infos never block, and neither do checks
-that did not run (they need the acknowledgement, R-3).
+of an item does not make the violations the older version already had new. A focus that is a
+blank node is read without its label, in the message too, since each check run gives its own.
+A violation counts once per occurrence (a multiset). Only `sh:Violation` counts; warnings and
+infos never block, and neither do checks that did not run (they need the acknowledgement,
+R-3).
 
-The engine lists at most `maximum_findings_per_check` findings of a check, violations first.
-Against a base whose violations are all listed, a listed head violation it lacks is new, and
-blocks, even where the head's list is cut; the violations a cut head list hides can't be
-judged, so such a check is also named as not compared. Against a base whose violations are
-not all listed nothing can be judged: counts can't tell a new violation from a moved one. Such
-a check is named as not compared and blocks nothing; its failing check needs the
-acknowledgement, as before.
+The engine lists at most `maximum_findings_per_check` findings of a check, violations first,
+and counts every violation (`CheckResult.violation_count`). A listed head violation that a
+fully listed base lacks is new. Beyond the lists the counts decide: a head with more
+violations than its base has at least that many new ones, whatever the lists show. What
+neither can decide is named as not compared and blocks nothing; its failing check needs the
+acknowledgement, as before. So does a check whose base did not run.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.project.check_requests import check_key
-from dmw.kernel.checks import CheckKind, FindingSeverity
+from dmw.kernel.checks import CheckKind, CheckStatus, FindingSeverity
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 type ViolationIdentity = tuple[ItemId | str, str, str, str]
 
-_BLANK_NODE_LABEL: Final = re.compile(r"_:[A-Za-z0-9_.\-]+")
+_BLANK_NODE: Final = re.compile(r"_:[A-Za-z0-9_.\-]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,12 +60,15 @@ class ShapeViolations:
     """Not at the base: they block the merge."""
     pre_existing: tuple[ShapeViolation, ...]
     """At the base already: listed, never blocking."""
+    unlisted_introduced: int = 0
+    """New violations the counts prove beyond the listed ones: they block too."""
     uncompared_check_ids: tuple[str, ...] = ()
-    """Checks whose violations are not all listed, at the head or the base: not compared."""
+    """Checks neither the lists nor the counts could compare with the base, or whose base did
+    not run: they block nothing."""
 
     @property
     def blocks(self) -> bool:
-        return bool(self.introduced)
+        return bool(self.introduced) or self.unlisted_introduced > 0
 
 
 NO_SHAPE_VIOLATIONS = ShapeViolations(introduced=(), pre_existing=())
@@ -73,7 +76,9 @@ NO_SHAPE_VIOLATIONS = ShapeViolations(introduced=(), pre_existing=())
 
 def has_shape_violations(results: Iterable[CheckResult]) -> bool:
     """Whether any shapes check found a violation: only then is the base compared."""
-    return any(_listed_violations(result) or _violations_unlisted(result) for result in results)
+    return any(
+        _violation_total(result) != 0 for result in results if result.kind is CheckKind.SHAPES
+    )
 
 
 def shape_violations(
@@ -90,35 +95,51 @@ def shape_violations(
             base_by_check.setdefault(check_key(result.check_id), []).append(result)
     introduced: list[ShapeViolation] = []
     pre_existing: list[ShapeViolation] = []
+    unlisted = 0
     uncompared: list[str] = []
     for result in head:
-        if result.kind is not CheckKind.SHAPES:
-            continue
-        violations = _listed_violations(result)
-        if not violations and not _violations_unlisted(result):
+        head_total = _violation_total(result)
+        if result.kind is not CheckKind.SHAPES or head_total == 0:
             continue
         key = check_key(result.check_id)
         at_base = base_by_check.get(key, [])
-        if _violations_unlisted(result) or any(map(_violations_unlisted, at_base)):
+        if any(base_result.status is CheckStatus.CANNOT_RUN for base_result in at_base):
             uncompared.append(result.check_id)
-        if any(map(_violations_unlisted, at_base)):
             continue
+        base_totals = [_violation_total(base_result) for base_result in at_base]
+        base_listed_whole = all(
+            total == len(_listed_violations(r))
+            for total, r in zip(base_totals, at_base, strict=True)
+        )
         remaining = Counter(
             _identity(key, finding, same_item)
             for base_result in at_base
             for finding in _listed_violations(base_result)
         )
-        for finding in violations:
+        proven: list[ShapeViolation] = []
+        for finding in _listed_violations(result):
             violation = ShapeViolation(result.check_id, result.title, finding)
             identity = _identity(key, finding, same_item)
             if remaining[identity] > 0:
                 remaining[identity] -= 1
                 pre_existing.append(violation)
-            else:
-                introduced.append(violation)
+            elif base_listed_whole:
+                proven.append(violation)
+        surplus = (
+            head_total - sum(t for t in base_totals if t is not None)
+            if head_total is not None and None not in base_totals
+            else 0
+        )
+        beyond = max(0, surplus - len(proven))
+        introduced.extend(proven)
+        unlisted += beyond
+        listed_whole = head_total == len(_listed_violations(result))
+        if not proven and not beyond and not (listed_whole and base_listed_whole):
+            uncompared.append(result.check_id)
     return ShapeViolations(
         introduced=tuple(introduced),
         pre_existing=tuple(pre_existing),
+        unlisted_introduced=unlisted,
         uncompared_check_ids=tuple(uncompared),
     )
 
@@ -129,20 +150,22 @@ def _listed_violations(result: CheckResult) -> tuple[CheckFinding, ...]:
     return tuple(f for f in result.findings if f.severity is FindingSeverity.VIOLATION)
 
 
-def _violations_unlisted(result: CheckResult) -> bool:
-    """Whether violations may hide beyond the list: it is cut, and holds only violations,
-    which the engine lists first."""
-    return (
-        result.kind is CheckKind.SHAPES
-        and result.finding_count > len(result.findings)
-        and all(f.severity is FindingSeverity.VIOLATION for f in result.findings)
-    )
+def _violation_total(result: CheckResult) -> int | None:
+    """How many violations a shapes check found: the engine's count, or, for a run stored
+    before it counted, the listed ones where the list is not cut; `None` if unknown."""
+    if result.violation_count is not None:
+        return result.violation_count
+    listed = _listed_violations(result)
+    cut = result.finding_count > len(result.findings) and len(listed) == len(result.findings)
+    return None if cut else len(listed)
 
 
 def _identity(
     key: ItemId | str, finding: CheckFinding, same_item: Callable[[str], str]
 ) -> ViolationIdentity:
-    def stable(text: str) -> str:
-        return _BLANK_NODE_LABEL.sub("_:", same_item(text))
-
-    return (key, stable(finding.focus or ""), finding.rule or "", stable(finding.message))
+    focus = finding.focus or ""
+    message = same_item(finding.message)
+    if _BLANK_NODE.fullmatch(focus):
+        message = message.replace(focus, "_:").replace(focus.removeprefix("_:"), "_:")
+        focus = "_:"
+    return (key, same_item(focus), finding.rule or "", message)

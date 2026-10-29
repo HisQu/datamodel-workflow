@@ -3014,6 +3014,14 @@
             ],
             "description": "What the check is, in words: a competency question's text (H-01), a shapes item's\nor test data's name. `None` for the engine's own checks, which their kind names.",
             "title": "Title"
+          },
+          "violation_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "For a check that ran to the end: how many of its findings are violations, all of them\nwhere `findings` is cut, so a review can compare a head with its base (reviews.md R-3).\n`None` where unknown.",
+            "title": "Violation Count"
           }
         },
         "required": [
@@ -15988,9 +15996,14 @@
             "items": {"type": "string"},
             "title": "Uncompared Check Ids",
             "type": "array"
+          },
+          "unlisted_introduced": {
+            "description": "New violations the engine's counts prove beyond the listed ones: they block the merge too.",
+            "title": "Unlisted Introduced",
+            "type": "integer"
           }
         },
-        "required": ["introduced", "pre_existing", "uncompared_check_ids"],
+        "required": ["introduced", "pre_existing", "unlisted_introduced", "uncompared_check_ids"],
         "title": "ShapeViolationsBody",
         "type": "object"
       },

@@ -40,7 +40,7 @@ it("lists at most 20 new violations and names the checks it could not compare", 
   const [first] = review.mergeBlocks.shapeViolations.introduced;
   if (first === undefined) throw new Error("fixture");
   const many = Array.from({ length: 150 }, (_, index) => ({ ...first, finding: { ...first.finding, message: `Fictional violation ${String(index)} ${"x".repeat(80)}` } }));
-  const shapeViolations = { introduced: many, preExisting: many, uncomparedCheckIds: ["shapes@big"] };
+  const shapeViolations = { introduced: many, preExisting: many, unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] };
   const comment = decisionComment("request_changes", { ...review, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "", i18n.t, "en");
   expect(comment.match(/Fictional violation/g)).toHaveLength(20);
   expect(comment).toContain("and 130 more");
@@ -55,11 +55,23 @@ it("fits the report to the server's comment limit", () => {
   const [first] = review.mergeBlocks.shapeViolations.introduced;
   if (first === undefined) throw new Error("fixture");
   const long = Array.from({ length: 20 }, (_, index) => ({ ...first, finding: { ...first.finding, message: `Long ${String(index)} ${"y".repeat(500)}` } }));
-  const shapeViolations = { introduced: long, preExisting: [], uncomparedCheckIds: [] };
+  const shapeViolations = { introduced: long, preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] };
   for (const limit of [10000, 3000]) {
     const comment = decisionComment("request_changes", { ...review, maximumCommentCharacters: limit, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "My note", i18n.t, "en");
     expect(comment.length).toBeLessThanOrEqual(limit);
     expect(comment).toMatch(/and \d+ more/);
     expect(comment).toContain("My note");
   }
+});
+
+// Spec: Sol R3 S7: names the item name cache read replace an item version's hash.
+it("names an untouched item by the names it is given", () => {
+  const review = fictionalBlockedReview();
+  const [first] = review.mergeBlocks.shapeViolations.introduced;
+  if (first === undefined) throw new Error("fixture");
+  const iri = "https://dmw.example.invalid/id/items/01a1890c-9795-724a-85bd-1f1002477d10/versions/88e736fb";
+  const onItem = { ...first, finding: { ...first.finding, focus: `<${iri}>` } };
+  const shapeViolations = { introduced: [onItem], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] };
+  const comment = decisionComment("request_changes", { ...review, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "", i18n.t, "en", { [iri]: "Fiktive Notizvorlage" });
+  expect(comment).toContain("Fictional shapes — Fiktive Notizvorlage: Name a diocese.");
 });

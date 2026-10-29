@@ -38,6 +38,10 @@ class ShapeViolationsBody(_Body):
     pre_existing: list[ShapeViolationBody] = Field(
         description="Violations the base already has: listed, never blocking."
     )
+    unlisted_introduced: int = Field(
+        description="New violations the engine's counts prove beyond the listed ones: they "
+        "block the merge too."
+    )
     uncompared_check_ids: list[str] = Field(
         description="Checks whose violations are not all listed, at the head or the base: they "
         "are not compared and block nothing; their failing check needs the acknowledgement."
@@ -50,6 +54,7 @@ class ShapeViolationsBody(_Body):
             pre_existing=[
                 ShapeViolationBody.of(violation) for violation in violations.pre_existing
             ],
+            unlisted_introduced=violations.unlisted_introduced,
             uncompared_check_ids=list(violations.uncompared_check_ids),
         )
 
