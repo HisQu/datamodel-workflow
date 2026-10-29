@@ -313,14 +313,15 @@ New to DMW? The help in the app (`/help`) explains Threads, reviews and Workflow
    run is no longer imported because its source text changed.
 4. **Run one modelling turn live.** Pair the connector (`just connector-pair`, then `just
    connector-run`), open an entry from *Sources*, **Start a Thread with this document**,
-   choose *Modelling mode: annotate and model*, and **Go live** on Claude Code. Claude
+   choose *Modelling mode: annotate and model*. If the Thread asks, **Choose an agent**:
+   Claude Code, then **Put live**. Claude
    Code does not report its context size; the seed's modelling run brought the project's
    override for it (200,000 tokens, under the agent's own name
    `@agentclientprotocol/claude-agent-acp`), so nothing needs asserting. First handle
    [Morning approvals](#morning-approvals): expansion precedes annotation. Live timings
    depend on the selected agent and on first-time tool/model preparation.
 5. **Review it.** Confirm or correct the annotations in the Thread. When the change set is
-   proposed, open it under *Reviews*: the ontology diff, the few-shot example, the
+   proposed, open it from **Input** in the Threads sidebar: the ontology diff, the few-shot example, the
    competency question, the checks. **Approve**, then **Merge this version**; if the conflict check lists
    examples that use changed terms, acknowledge them with a note.
 
@@ -405,8 +406,9 @@ remain available for reuse.
 
 **See what changed:**
 
-- **Reviews** lists import proposals with added/modified/removed keys, character
-  and segment counts, source digests, and the exact head to merge or scrap. Merged
+- An import proposal, opened from **Input** in the Threads sidebar, lists
+  added/modified/removed keys, character and segment counts, source digests, and the
+  exact head to merge or scrap. Merged
   proposals link to current documents. This is an unpaginated change list without
   an inline old/new text diff.
 - `GET /api/projects/{project}/corpus-change-sets` lists proposals;
@@ -460,8 +462,8 @@ connector's own approval page ([connector.md, Tool approval](../../components/co
 1. The connector's window prints `Approve it on this PC: http://127.0.0.1:<port>/#unlock=…`,
    a one-time sign-in link, and opens it in this PC's browser unless
    `[tool_consent.page] open_browser = "never"`. The failed step's notice in the app offers
-   **Approve on this PC**, which opens the same page; on the locked page choose **Sign in
-   from this PC**. `dmw-connector tools page` does the same from another terminal.
+   **Open the approvals on** your PC, which opens the same page; on the locked page choose
+   **Sign in from this PC**. `dmw-connector tools page` does the same from another terminal.
 2. Check author, reviewers, runtime, dependencies, limits, model use and what it reads,
    then choose **Approve**, **Decline** or **Later**. A tool from a pinned library (in RG,
    the DMW library's matching and embedding tools) arrives with its library version:
@@ -496,7 +498,7 @@ version needs new consent. Never disable consent to rehearse. The Workflow order
    `merge_rankings` in that order. Consent is per tool version, so an identical version
    already approved by the other sub-Workflow needs no second answer. Then start or
    skip `plan`, run `propose`, run the checks, start or skip `assess`, and review the
-   proposed change set under **Reviews**.
+   proposed change set from **Input** in the Threads sidebar.
 2. **"Check trigger coverage"** in the RG project: `check_trigger_coverage` (the new
    version); it reads the whole bound corpus once.
 3. Left from the ontology move ([phase 2](ontology-move-phase-2.md#3-what-waits-for-johannes-at-the-pc)):
