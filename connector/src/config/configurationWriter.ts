@@ -152,10 +152,19 @@ function withoutServerTable(text: string, origin: string): string | null {
     // The origin as parseServerOrigin writes it, without its checks: this only finds the table.
     if (typeof written !== "string" || !URL.canParse(written) || new URL(written).origin.toLowerCase() !== origin) continue;
     const start = header > 0 && (lines[header - 1] ?? "").trim() === "" ? header - 1 : header;
-    lines.splice(start, end - start);
+    // Comments and blank lines after the table's last line belong to what follows, as a comment
+    // written above the next table does.
+    let last = end;
+    while (last > header + 1 && isBlankOrComment(lines[last - 1] ?? "")) last -= 1;
+    lines.splice(start, last - start);
     return lines.join(lineBreakOf(text));
   }
   return null;
+}
+
+function isBlankOrComment(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed === "" || trimmed.startsWith("#");
 }
 
 /** Sets `setting` (`key = value`) in the agent's `[agents.<id>]` table, adding the table at the end if it has none. */

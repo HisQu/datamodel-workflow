@@ -314,6 +314,8 @@ describe("opening the owner's browser (open_browser)", () => {
       expect(await response.json()).toEqual({ sent: true, browser_opened: opened === 1 });
       expect(openedLinks).toHaveLength(opened);
       expect(lines.some((line) => /#unlock=/.test(line))).toBe(true);
+      // The command it advertises names its server, which may not be the one paired last (F118).
+      expect(lines.some((line) => line.includes("dmw-connector tools page --server http://127.0.0.1:5173"))).toBe(true);
     } finally {
       await running.stop();
     }

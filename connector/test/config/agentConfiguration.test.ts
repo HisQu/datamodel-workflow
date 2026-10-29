@@ -70,6 +70,10 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).servers.map((server) => server.origin)).toEqual(["https://dmw.example.invalid"]);
     expect(fs.readFileSync(file, "utf8")).toContain("# my notes");
 
+    const followed = fileWith('[[servers]]\r\norigin = "https://a.example.invalid"\r\n\r\n# keep this limit comment\r\n[limits]\r\nmaximum_concurrent_turns = 2\r\n');
+    expect(new ConfigurationWriter(followed).removeServer("https://a.example.invalid")).toBe("changed");
+    expect(fs.readFileSync(followed, "utf8")).toBe("\r\n# keep this limit comment\r\n[limits]\r\nmaximum_concurrent_turns = 2\r\n");
+
     const inline = fileWith('servers = [{ origin = "https://dmw.example.invalid" }]\n');
     expect(() => new ConfigurationWriter(inline).removeServer("https://dmw.example.invalid")).toThrow(ConfigurationError);
     expect(loadConfiguration(inline).servers).toHaveLength(1);

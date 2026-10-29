@@ -6,7 +6,7 @@ import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { defaultConnectorPaths, serverDataDirectory, type ConnectorPaths } from "../config/paths.js";
 import { parseServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeyStore.js";
-import { readPairingRecord } from "../identity/pairingRecord.js";
+import { readActiveServer, readPairingRecord } from "../identity/pairingRecord.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -56,8 +56,9 @@ export function createCommandContext(flags: CommonFlags): CommandContext {
 /**
  * The server a command is about (F118): `--server`; else the only one in connector.toml; else, of
  * several, the one this PC paired with last, as signing in to another account makes it the active
- * one (`gh auth login`, Tailscale). One rule for every command and for the tray, which starts `run`
- * without `--server` right after pairing.
+ * one (`gh auth login`, Tailscale). Pairing records it (`writeActiveServer`); pairings from before
+ * that record, as with connector 0.1.0, fall back to their pairing times. One rule for every command
+ * and for the tray, which starts `run` without `--server` right after pairing.
  */
 export function selectServer(context: Pick<CommandContext, "paths" | "configuration">, flags: CommonFlags): { origin: ServerOrigin; directory: string } {
   const serverOf = (url: string) => {
@@ -69,7 +70,11 @@ export function selectServer(context: Pick<CommandContext, "paths" | "configurat
   const [only] = configured;
   if (only === undefined) throw new UsageError("No server: pass --server <url> or pair first.");
   if (configured.length === 1) return only;
-  const latest = configured
+  const paired = configured.filter((server) => readPairingRecord(server.directory) !== null);
+  const active = readActiveServer(context.paths.dataDirectory);
+  const recorded = paired.find((server) => server.origin === active);
+  if (recorded !== undefined) return recorded;
+  const latest = paired
     .map((server) => ({ server, pairedAt: Date.parse(readPairingRecord(server.directory)?.paired_at ?? "") }))
     .filter(({ pairedAt }) => !Number.isNaN(pairedAt))
     .sort((first, second) => second.pairedAt - first.pairedAt)[0];

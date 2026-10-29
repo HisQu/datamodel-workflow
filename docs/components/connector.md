@@ -486,7 +486,9 @@ stateDiagram-v2
 
 `connector.toml` (CN-3). Command-line flags: `--server` (pair), `--config` (another
 file), `--trace-protocol`. Without `--server`, a command serves the only server in the file, or of several the one
-this PC paired with last, so the tray's `run` after pairing serves the server just paired (F118). `forget` removes
+this PC paired with last, which pairing records (`active-server.json` in the data folder; pairings from
+before that record go by their pairing times), so the tray's `run` after pairing serves the server just
+paired (F118). Commands a running connector advertises name its server with `--server`. `forget` removes
 what pairing added: the key, the pairing record and the server's `[[servers]]` entry. Values the server announces (heartbeat interval, frame limit)
 override nothing local; the connector takes the smaller frame limit of the two.
 

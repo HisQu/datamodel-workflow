@@ -7,6 +7,7 @@ import type { ToolApprovalPageConfiguration } from "../../config/generated/conne
 import { ConfigurationError } from "../../config/loadConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
+import { writeActiveServer } from "../../identity/pairingRecord.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
 import { pairDevice } from "../../pairing/pairDevice.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
@@ -57,6 +58,8 @@ export async function pairCommand(
       if (new ConfigurationWriter(context.paths.configurationFile).addServer(origin) === "changed") {
         printLine(`Saved ${origin} in ${context.paths.configurationFile}.`);
       }
+      // The server just paired is the one commands serve from now on (F118).
+      writeActiveServer(context.paths.dataDirectory, origin);
       try {
         applySetupChoices(context.paths.configurationFile, programs);
       } catch (error) {

@@ -68,12 +68,13 @@ export async function startApprovalPage(
     });
   } catch (error) {
     logger.log("warn", "approval_page_unavailable", { problem: error instanceof Error ? error.message : "unknown" });
-    say("The tool approval page could not start; approve tools with `dmw-connector tools approve`.");
+    // Commands it advertises name its server: another may have been paired since it started (F118).
+    say(`The tool approval page could not start; approve tools with \`dmw-connector tools approve --server ${webAppOrigin}\`.`);
     return noPage;
   }
   writePageAddress(serverDirectory, page.url);
   logger.log("info", "approval_page_listening", { url: page.url });
-  say(`Tool approvals and agents on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page\`).`);
+  say(`Tool approvals and agents on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page --server ${webAppOrigin}\`).`);
   const unprompted = new Throttle(unpromptedOpenIntervalMilliseconds);
   const requested = new Throttle(requestedOpenIntervalMilliseconds);
   return {
