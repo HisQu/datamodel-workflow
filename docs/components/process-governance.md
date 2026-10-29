@@ -1089,7 +1089,8 @@ setting `new_project_libraries`.
   request to the DMW repository's `server/seed/library`; projects extend their own
   methodology in their own namespace (ADR-0037 D7).
 - **Only the basics.** "Update the source" and "Render the regests", with their steps and
-  tools, moved to the RG library (`server/seed/rg-library`) with new item IDs. The DMW
+  tools, moved out with new item IDs: first to an RG library, since 29 Oct 2026 (F63) into
+  the RG project's own items (`server/seed/rg/items`). The DMW
   library seed's `retired` list removes the old ones in one merged change set; older
   versions keep them. `tests/seed/test_library_seed.py` keeps "Edit an item", "Keep a
   memory", "Review memories" and "Ingest text documents" in every shipped version.

@@ -21,8 +21,7 @@
   ],
   "items": ["items", "rg-derived/items"],
   "libraries": [
-    {"project": "DMW library"},
-    {"project": "RG library", "seed": "../rg-library"}
+    {"project": "DMW library"}
   ],
   "saved_runs": "rg-derived/saved-runs"
 }

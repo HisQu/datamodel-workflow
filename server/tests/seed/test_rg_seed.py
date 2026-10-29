@@ -70,8 +70,12 @@ DATA_KINDS: Final = frozenset(
         ProjectItemKind.CAPABILITY_OVERRIDES,
     }
 )
-"""What a project holds besides its bindings: data, never Workflows, steps, prompts, tools
-or skills, which come from the library."""
+"""What a project holds besides its bindings and its own processes: data."""
+RG_PROCESS_KINDS: Final = frozenset(
+    {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.TOOL}
+)
+"""RG's own processes, which no other project needs: updating its source and presenting its
+regests (F63). Everything else comes from the DMW library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 OWL_NAMED_INDIVIDUAL: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#NamedIndividual")
 OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
@@ -109,14 +113,13 @@ def _blob(text: str) -> str:
 def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library(
     seed: ProcessSeed, library: ProcessSeed
 ) -> None:
-    assert {item.kind for item in seed.items} <= DATA_KINDS
+    assert {item.kind for item in seed.items} <= DATA_KINDS | RG_PROCESS_KINDS
     assert not {item.file.item_id for item in seed.items} & {
         item.file.item_id for item in library.items
     }
-    # The server installs the DMW library; the RG library holds RG's own processes (ADR-0037).
+    # The server installs the DMW library; RG's own processes are RG's items (F63).
     assert [(library.project, library.seed) for library in seed.libraries] == [
         ("DMW library", None),
-        ("RG library", "../rg-library"),
     ]
     bindings = [
         item.file.content

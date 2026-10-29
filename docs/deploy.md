@@ -254,7 +254,7 @@ own CA on `https://localhost:18443`, at commit `3e5172743`:
 | `deploy-up` | all five containers healthy after 41 s (images cached; a first build takes minutes) |
 | `deploy-check` | passes, the server's loader inside the image included |
 | First administrator, `/setup` | created over https |
-| `seed-rg-full` | the RG library, all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
+| `seed-rg-full` | the RG library (since F63, RG's own items), all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
 | First search after the load | 41 s while mongot builds its index; then 0.1 s per search |
 | Connector | paired over https, `ready` over wss, project workspaces fetched over `/git/` |
 | One Codex turn in a new Thread | answered in 6 s |

@@ -42,7 +42,16 @@ segments (`corpus/segmentation.json`); a sample by default.
 
 ```
 seed.json             items/ and rg-derived/items/ as one layer, the history, the library, the saved runs
-items/                RG's bindings, the conventions and the core modules without RG text
+items/                RG's bindings, the conventions and the core modules without RG text,
+                      and RG's own processes (F63): "Update the source" (M3-1) with its step
+                      "Convert the source" and the reviewed tool convert_rg_source (body from
+                      tools/rg/reviewed-tool.py), and "Render the regests" with its step and
+                      the reviewed tool render_regests, which runs Daniel's regest viewer from
+                      hosted-sources/ (F11 option A, F84 D-15; Documents shows the regest
+                      itself, F94). Until 29 Oct 2026 they were a separate "RG library"; a
+                      library holds only what several projects share
+repin.py, ruff.toml   keep those processes canonical and pinned (`uv run --no-sync python
+                      seed/rg/repin.py`); their tools are exported byte for byte, not reformatted
 rg-derived/           everything with RG text, which needs DHI permission before publication
                       (rg-derived/README.md): the data the campaign made, its history, and
                       the saved example runs
