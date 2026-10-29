@@ -1700,3 +1700,21 @@ On F121's provisional choices (restore stays possible after the 30 days until a 
 On whether a SHACL violation should block a merge (29 Oct, about 15:05):
 
 > Yes please, it needs to do a SHACL revision, either or a revision on the modelling itself, so that we can be sure it actually stays consistant
+
+On the ontology 2.0.0 release (29 Oct, about 15:05):
+
+> Can you elaborate
+
+To the orchestrator, 29 Oct, about 15:10, with a screenshot of the tab area:
+
+> On single tabs the splitting with tabs currently is broken, can we get that working again
+
+> what do i do with the open threads under my accountthat ask for freigeben?
+
+With a screenshot of a colleague's annotations:
+
+> :)
+
+After the demo, 29 Oct, about 15:15:
+
+> we are past demo we can now take a breather and properly assess, make sure we actually do a good job doing all the remaining packages going forward and having Sol 6.1 and Terra subagents for validation in sandboxes, let me know if you need sth for that
