@@ -110,9 +110,9 @@ down:
 
 # ---------------------------------------------------------------- a server installation (docs/deploy.md)
 
-# Pack this commit for a server: a .tar.gz of the tracked files under .local/ (copy it over and unpack it there).
-deploy-archive:
-    git archive --format=tar.gz --prefix=dmw/ --output ".local/dmw-$(git rev-parse --short=12 HEAD).tar.gz" HEAD
+# Pack a commit for a server: a .tar.gz under .local/ of its tracked files and the pinned GTA its server image installs (copy it over and unpack it there).
+deploy-archive commit="HEAD":
+    {{script}} scripts/deploy_archive.py {{quote(commit)}}
 
 # Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. Then the front: the ACME email address, or `internal` for Caddy's own CA; or `--behind-proxy 127.0.0.1:3012` when the host's own proxy ends https. Keeps what it wrote before.
 deploy-configure domain *options:

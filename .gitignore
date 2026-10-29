@@ -34,3 +34,5 @@ dist/
 
 # Local server data (repositories, stores) from running the server without configuration
 server/data/
+# The pinned GTA the deploy archive adds to the server image's build context (scripts/deploy_archive.py)
+server/gta/
