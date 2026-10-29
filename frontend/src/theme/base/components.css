@@ -205,15 +205,20 @@
   box-shadow: var(--app-shadow);
 }
 
-/* Placed by AnchoredTooltip in a portal, so no sidebar or scrolling pane clips it. */
+/* Placed in a portal; its top padding bridges the visual gap for the pointer. */
 .app-anchored-tooltip {
   position: fixed;
   z-index: 70;
   width: max-content;
   max-width: min(26rem, 80vw);
-  padding: var(--app-space-2) var(--app-space-3);
+  padding-top: 4px;
   font-size: var(--app-font-size-xs);
-  pointer-events: none;
+  pointer-events: auto;
+}
+
+.app-anchored-tooltip > .app-tooltip {
+  display: block;
+  padding: var(--app-space-2) var(--app-space-3);
 }
 
 /* A reference to copy: long and unbroken, so it wraps anywhere. */
