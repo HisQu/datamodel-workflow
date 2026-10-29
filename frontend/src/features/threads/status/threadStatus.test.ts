@@ -103,6 +103,8 @@ describe("thread display status", () => {
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
     // A tool waiting for its approval on the host's PC is not at work (TR-B1-01).
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true } }))).toBe("approval");
+    // Still waiting once the connector stayed away and the Thread was saved (Sol r1 S3).
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, state: "saved", openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true } }))).toBe("approval");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed", awaitingApproval: false } }))).toBe("failed");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("input");
   });

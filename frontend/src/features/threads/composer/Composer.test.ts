@@ -31,6 +31,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorOnline: true,
   routeChosen: true,
   openTurnState: undefined,
+  openTurnAwaitsApproval: false,
 };
 
 let container: HTMLDivElement;

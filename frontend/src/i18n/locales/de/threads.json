@@ -13,6 +13,7 @@
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
+      "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Thread übernehmen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
@@ -69,7 +70,12 @@
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "skip": "Überspringen",
-    "states": {"failed": "Fehlgeschlagen", "running": "Läuft", "waitingForApproval": "Wartet auf Freigabe", "waitingForYou": "Eingabe"},
+    "states": {
+      "failed": "Fehlgeschlagen",
+      "running": "Läuft",
+      "waitingForApproval": "Wartet auf Freigabe",
+      "waitingForYou": "Eingabe"
+    },
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
   },
@@ -703,6 +709,7 @@
     "worked_other": "{{duration}} gearbeitet · {{count}} Werkzeugaufrufe"
   },
   "toolStep": {
+    "awaitingApproval": "wartet auf Freigabe",
     "checks": {
       "cannotRun": "{{count}} konnten nicht laufen",
       "failed": "{{count}} fehlgeschlagen",
@@ -710,7 +717,6 @@
       "passed": "{{count}} bestanden"
     },
     "code": "Code",
-    "awaitingApproval": "wartet auf Freigabe",
     "codeOf": "Code von {{tool}}",
     "running": "running…"
   },
@@ -825,7 +831,11 @@
     "talked": "Mit dem Agenten von {{what}} gesprochen",
     "tools": "Werkzeuge"
   },
-  "turnActivity": {"toolRunning": "Werkzeug läuft", "workDone": "{{done}} von {{total}}"},
+  "turnActivity": {
+    "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
+    "toolRunning": "Werkzeug läuft",
+    "workDone": "{{done}} von {{total}}"
+  },
   "turnStates": {
     "cancelled": "Abgebrochen",
     "cancelling": "Wird abgebrochen",

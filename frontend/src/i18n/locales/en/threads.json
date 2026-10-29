@@ -13,6 +13,7 @@
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
+      "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
       "runsWhenYouHost": "Runs on your own agent once you take over this Thread.",
       "waitsForHost": "The agent answers once the host's connector is online."
@@ -69,7 +70,12 @@
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
     "skip": "Skip",
-    "states": {"failed": "Failed", "running": "Running", "waitingForApproval": "Waiting for approval", "waitingForYou": "Input"},
+    "states": {
+      "failed": "Failed",
+      "running": "Running",
+      "waitingForApproval": "Waiting for approval",
+      "waitingForYou": "Input"
+    },
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -698,6 +704,7 @@
     "worked_other": "Worked {{duration}} · {{count}} tool calls"
   },
   "toolStep": {
+    "awaitingApproval": "waiting for approval",
     "checks": {
       "cannotRun": "{{count}} could not run",
       "failed": "{{count}} failed",
@@ -706,7 +713,6 @@
     },
     "code": "Code",
     "codeOf": "Code of {{tool}}",
-    "awaitingApproval": "waiting for approval",
     "running": "running…"
   },
   "toolTurn": {
@@ -816,7 +822,11 @@
     "talked": "Talked with the agent of {{what}}",
     "tools": "Tools"
   },
-  "turnActivity": {"toolRunning": "Tool running", "workDone": "{{done}} of {{total}}"},
+  "turnActivity": {
+    "awaitingApproval": "Waiting for its tool's approval",
+    "toolRunning": "Tool running",
+    "workDone": "{{done}} of {{total}}"
+  },
   "turnStates": {
     "cancelled": "Cancelled",
     "cancelling": "Cancelling",

@@ -32,16 +32,20 @@ export interface ThreadPageFacts extends ThreadStatusFacts {
 }
 
 /**
- * Closed wins; then an agent at work, or a tool waiting for its approval to run (only a live
- * Thread runs turns); then a human step waiting for an answer; then a failure the user should
- * look at; else live or saved.
+ * Closed wins; then a tool waiting for its approval to run, live or saved (TR-B1-01); then an
+ * agent at work (only a live Thread runs turns); then a human step waiting for an answer; then
+ * a failure the user should look at; else live or saved.
  */
 export function threadDisplayStatus(facts: ThreadStatusFacts): ThreadDisplayStatus {
   if (facts.state === "closed") {
     return "closed";
   }
+  // A tool waiting for its approval waits in a saved Thread too, until its connector is back.
+  if (isTurnOpen(facts.openTurnState) && facts.openTurnAwaitsApproval) {
+    return "approval";
+  }
   if (facts.state === "live" && isTurnOpen(facts.openTurnState)) {
-    return facts.openTurnAwaitsApproval ? "approval" : "working";
+    return "working";
   }
   if (facts.openHumanStepEntry !== null) {
     return "input";

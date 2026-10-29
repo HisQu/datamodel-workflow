@@ -189,11 +189,15 @@ class ThreadPlacements:
             )
         }
         open_turns = [TurnId(record.open_turn_id) for record in quiet if record.open_turn_id]
-        waiting = {
-            turn.turn_id.value
-            for turn in await storage.turns.find_many(open_turns)
-            if turn.awaiting_approval
-        }
+        waiting = (
+            {
+                turn.turn_id.value
+                for turn in await storage.turns.find_many(open_turns)
+                if turn.awaiting_approval
+            }
+            if open_turns
+            else set()
+        )
         for record in quiet:
             if settles_by_inactivity(
                 placements.get(record.thread_id),

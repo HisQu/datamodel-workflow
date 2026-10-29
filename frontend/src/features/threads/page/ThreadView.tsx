@@ -167,6 +167,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               connectorOnline: live?.state?.connector_online ?? overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
               openTurnState: openTurn === null ? undefined : openTurn.state,
+              openTurnAwaitsApproval: openTurn?.awaitingApproval === true,
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
           />

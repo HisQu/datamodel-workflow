@@ -99,7 +99,8 @@ def _record(thread_id: ThreadId, last_entry_at: datetime = OLD) -> SimpleNamespa
         thread_id=thread_id,
         project_id=PROJECT,
         last_entry_at=last_entry_at,
-        activity=lambda: IDLE,
+        open_turn_id=None,
+        activity=lambda **_: IDLE,
         quiet_position=QuietPosition(last_entry_at=last_entry_at, thread_id=thread_id),
     )
 
@@ -342,19 +343,20 @@ def _stored_thread(last_entry_at: datetime, *, open_turn: bool = False) -> Store
 async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_stable_order(
     tmp_path: Path,
 ) -> None:
-    """BA12-05 on MongoDB: the page reads idle Threads older than the cutoff, oldest first,
-    Threads with the same time by ID, and goes on after a position without repeating one."""
+    """BA12-05 on MongoDB: the page reads Threads older than the cutoff that ask no one for
+    input, oldest first, Threads with the same time by ID, and goes on after a position
+    without repeating one. One with an open turn is read too: only its turn's record says
+    whether it works or waits for a tool's approval (TR-B1-01), and the settle decides."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()
-        same_time = [_stored_thread(OLD) for _ in range(3)]
+        same_time = [_stored_thread(OLD) for _ in range(2)] + [_stored_thread(OLD, open_turn=True)]
         oldest = _stored_thread(OLD - timedelta(days=1))
         for stored in (
             *same_time,
             oldest,
             _stored_thread(NOW),
-            _stored_thread(OLD, open_turn=True),
         ):
             await storage.threads.insert(stored)
         expected = [oldest.thread_id, *sorted(stored.thread_id for stored in same_time)]

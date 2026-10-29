@@ -91,6 +91,7 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
 const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
   runsWhenYouHost: true,
   joinsNextTurn: true,
+  joinsAfterApproval: true,
   waitsForHost: true,
   needsRoute: true,
 };
