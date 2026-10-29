@@ -77,6 +77,8 @@ interface Running {
   routeSync: Promise<void>;
   routesSignature: string;
   routesReadAt: number;
+  /** The key generation the routes were read at; an older one is read again at once. */
+  routesKeyGeneration: number;
 }
 
 /** How long a stopping GTA may take to exit by itself before it is killed. */
@@ -97,6 +99,8 @@ const routeRecheckMilliseconds = 10_000;
  */
 export class GtaSidecar {
   private current: GtaSidecarState = "stopped";
+  /** Bumped by `keysChanged`; routes read at an older generation are read again. */
+  private keyGeneration = 0;
   private running: Running | null = null;
   private starting: Promise<Running> | null = null;
   private failedStarts = 0;
@@ -124,9 +128,12 @@ export class GtaSidecar {
     return this.running?.child.pid ?? null;
   }
 
-  /** A key was stored or replaced: the next request reads the routes and their keys again, at once. */
+  /**
+   * A key was stored or replaced: the next request reads the routes and their keys again, at
+   * once. A counter, not a timestamp, so a route read already under way can't clear it.
+   */
   keysChanged(): void {
-    if (this.running !== null) this.running.routesReadAt = 0;
+    this.keyGeneration += 1;
   }
 
   onStateChange(listener: (state: GtaSidecarState) => void): void {
@@ -252,6 +259,7 @@ export class GtaSidecar {
       const connection = new JsonRpcConnection(started.stdin, started.stdout, logger);
       started.stderr.resume();
       started.once("error", (error) => { connection.close(new GtaUnavailableError(`GTA could not be started: ${error.message}`)); });
+      const keyGeneration = this.keyGeneration;
       const routes = await this.dependencies.routes();
       const initialized = (await withTimeout(
         connection.request("initialize", this.initializeParams(routes)).result,
@@ -276,6 +284,7 @@ export class GtaSidecar {
         routeSync: Promise.resolve(),
         routesSignature: routesSignatureOf(routes),
         routesReadAt: Date.now(),
+        routesKeyGeneration: keyGeneration,
       };
       started.once("exit", (code) => { this.exited(running, code); });
       this.running = running;
@@ -324,10 +333,12 @@ export class GtaSidecar {
 
   /** Initializes GTA again when a route or its key changed since the routes were last read. */
   private syncRoutes(running: Running): Promise<void> {
-    if (Date.now() - running.routesReadAt < routeRecheckMilliseconds) return running.routeSync;
+    const fresh = () => Date.now() - running.routesReadAt < routeRecheckMilliseconds && running.routesKeyGeneration === this.keyGeneration;
+    if (fresh()) return running.routeSync;
     running.routeSync = running.routeSync.catch(() => undefined).then(async () => {
       if (this.running !== running) throw new GtaUnavailableError("GTA restarted during route refresh.");
-      if (Date.now() - running.routesReadAt < routeRecheckMilliseconds) return;
+      if (fresh()) return;
+      const keyGeneration = this.keyGeneration;
       const signature = await withTimeout(
         this.refreshRoutes(running),
         this.dependencies.gta.request_timeout_seconds * 1000,
@@ -336,6 +347,8 @@ export class GtaSidecar {
       if (this.running !== running) throw new GtaUnavailableError("GTA restarted during route refresh.");
       running.routesSignature = signature;
       running.routesReadAt = Date.now();
+      // The generation this read began at: a key stored meanwhile is read at the next call.
+      running.routesKeyGeneration = keyGeneration;
     });
     return running.routeSync;
   }
