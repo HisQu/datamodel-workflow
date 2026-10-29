@@ -30,23 +30,39 @@ def test_a_shipped_file_that_is_not_its_release_is_refused() -> None:
     assert refused.value.code is ErrorCode.STORED_CONTENT_INVALID
 
 
-def test_a_changed_file_is_read_as_the_pre_release_its_record_names() -> None:
-    """W-12: between releases the record names the coming release as a pre-release, and
-    records cite the exact bytes."""
-    entry = released_ontologies._ReleaseEntry(  # noqa: SLF001 - the record's own entry type
-        file="kernel/dmw-terms.ttl",
-        name="DMW terms",
-        version="1.0.0",
-        sha256="0" * 64,
-        released_from="A fictional release of other bytes.",
-        development="1.1.0-dev",
-    )
+_ENTRY = released_ontologies._ReleaseEntry(  # noqa: SLF001 - the record's own entry type
+    file="kernel/dmw-terms.ttl",
+    name="DMW terms",
+    version="1.1.0",
+    sha256="0" * 64,
+    released_from="A fictional release of other bytes.",
+)
 
-    read = released_ontologies._read("dmw-terms", entry)  # noqa: SLF001 - the one reader
 
-    assert read.version == "1.1.0-dev"
-    assert read.citation == f"dmw-terms 1.1.0-dev+{read.sha256[:12]}"
-    assert read.sha256 != entry.sha256
+def _changed_file(version: str) -> bytes:
+    return f'<https://w3id.org/hisqu/dmw/terms> owl:versionInfo "{version}" .\n'.encode()
+
+
+def test_a_changed_file_is_read_as_the_pre_release_it_names() -> None:
+    """W-12: between releases the file names the coming release, and records cite the exact
+    bytes."""
+    turtle = _changed_file("1.2.0-dev")
+
+    read = released_ontologies._identify("dmw-terms", _ENTRY, turtle)  # noqa: SLF001
+
+    assert read.version == "1.2.0-dev"
+    assert read.citation == f"dmw-terms 1.2.0-dev+{read.sha256[:12]}"
+    assert read.sha256 != _ENTRY.sha256
+
+
+@pytest.mark.parametrize("version", ["1.1.0", "1.1.0-dev", "1.0.9-dev", "2.0.0"])
+def test_a_changed_file_that_names_no_later_pre_release_is_refused(version: str) -> None:
+    """S2 of W-12's round 3: the file, not the record, says it is a pre-release, and only a
+    pre-release of a later version follows the release."""
+    with pytest.raises(DmwError) as refused:
+        released_ontologies._identify("dmw-terms", _ENTRY, _changed_file(version))  # noqa: SLF001
+
+    assert refused.value.code is ErrorCode.STORED_CONTENT_INVALID
 
 
 SOURCE = Path(__file__).resolve().parents[2] / "src" / "dmw"

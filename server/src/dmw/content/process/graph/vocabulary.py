@@ -4,9 +4,9 @@
 module owns its namespace, the one constant `PROCESS_NAMESPACE`: the file's `dmwp:` prefix
 must name exactly it, or loading fails. A vocabulary is global like `prov:`, so the
 namespace is fixed (Q-77, w3id.org) and never under an installation's IRI base, which
-names instances only. The version is the file's `owl:versionInfo`, which must be the one the
-release record names: the release, or between releases its pre-release (W-12). Records cite
-the exact bytes (`PROCESS_VOCABULARY_VERSION`).
+names instances only. The version is the file's `owl:versionInfo`: the release, or between
+releases the pre-release after it, which the kernel's release reader checks (W-12). Records
+cite the exact bytes (`PROCESS_VOCABULARY_VERSION`).
 
 `DMWP.term(name)` gives a declared term and refuses any other, so a misspelt term fails
 when the module that names it is imported, not in a graph nobody reads. Earlier drafts'
@@ -75,16 +75,8 @@ class ProcessVocabulary:
 @cache
 def process_vocabulary() -> ProcessVocabulary:
     """The file shipped with the server, read once: its release, checked by its digest, or the
-    pre-release the record names; its `owl:versionInfo` must say which."""
-    released = released_ontology("dmw-process")
-    vocabulary = read_process_vocabulary(released.turtle, shipped=True)
-    if vocabulary.version != released.version:
-        message = (
-            f"{VOCABULARY_FILE} says owl:versionInfo {vocabulary.version!r}, but the release "
-            f"record reads it as {released.version!r}."
-        )
-        raise DmwError(ErrorCode.INTERNAL_ERROR, message)
-    return vocabulary
+    pre-release after it that the file names (`released_ontologies.py`)."""
+    return read_process_vocabulary(released_ontology("dmw-process").turtle, shipped=True)
 
 
 def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessVocabulary:

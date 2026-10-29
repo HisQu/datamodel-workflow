@@ -412,12 +412,13 @@ acceptance).**
 - Between releases a shipped ontology changes with DMW, so it is marked as ODK marks its edit
   file (W-12, DR-B-01; built provisionally, awaiting acceptance): its `owl:versionInfo` names
   the coming release as a SemVer pre-release, such as `1.2.0-dev`, and it has no
-  `owl:versionIRI`; the record's entry keeps the last release's version and SHA-256 and names
-  the pre-release (`development`). Only then are other bytes read, as that pre-release. Records
-  cite the exact bytes, `dmw-process 1.2.0-dev+<first 12 digits of the SHA-256>`. Johannes's
-  release commit sets the version, the version IRI, the citation, the change notes and the new
-  digest, and removes the pre-release (F29, V14). VS-16 accepts either form; the release
-  Workflow publishes only a module with a version IRI.
+  `owl:versionIRI`. The file owns its version; the record's entry keeps only the last
+  release's version and SHA-256. Other bytes are read only when the file names a pre-release of
+  a later version, as that pre-release. Records cite the exact bytes,
+  `dmw-process 1.2.0-dev+<first 12 digits of the SHA-256>`. Johannes's release commit sets the
+  version, the version IRI, the citation and the change notes in the file and its version and
+  digest in the record (F29, V14). VS-16 accepts either form; the release Workflow publishes
+  only a module with a version IRI.
 - The model's checks read the domain model only: a `graph: process` module is the process
   checks' model, never the domain model's. A version whose own modules hold a version of the
   DMW terms checks that draft, without the release the server otherwise adds to every model
