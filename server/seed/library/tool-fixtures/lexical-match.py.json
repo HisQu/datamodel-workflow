@@ -1,0 +1,25 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "inputs": {
+    "query": {"kind": "text", "value": "prov. de par. eccl."},
+    "units": {
+      "kind": "text_units",
+      "value": [
+        {
+          "source_map": [],
+          "text": "Ortwin Fabelmann cler. Nirg. dioc. prov. de par. eccl. s. Petri.",
+          "text_sha256": "sha256:bb93ba40e619ac3f2f4adb87c5ccd2d1ab932c4ffc226c47e4de74ef09cee8b9",
+          "unit": "0192f0e2-0000-7000-8000-000000000040@0000000000000000000000000000000000000000"
+        },
+        {
+          "source_map": [],
+          "text": "Johannes Erdacht presb. disp. sup. def. nat.",
+          "text_sha256": "sha256:9ff564bbafade3c0087ab19c0a3da90918b665bf496b9394448f6acc9b502165",
+          "unit": "0192f0e2-0000-7000-8000-000000000041@1111111111111111111111111111111111111111"
+        }
+      ]
+    }
+  },
+  "parameters": {"depth": 100, "exclude_exact": true},
+  "tool": "items/tools/lexical-match.py"
+}

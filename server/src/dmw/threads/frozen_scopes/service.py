@@ -14,14 +14,16 @@ from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 from dmw.threads.frozen_scopes.models import (
-    PAGE_BYTES,
     PAGE_UNITS,
+    TEXT_PAGE_ROOM,
     AcceptedDataScope,
     FrozenScope,
     FrozenUnit,
+    ReferenceVocabulariesScope,
     TextPage,
     UnitPage,
     UnitText,
+    holds_reference_vocabularies,
 )
 from dmw.threads.frozen_scopes.resolution import ScopeResolver, item_text, term_text
 from dmw.threads.frozen_scopes.versions import (
@@ -32,6 +34,7 @@ from dmw.threads.frozen_scopes.versions import (
     selected_blob,
     tree_page,
 )
+from dmw.threads.frozen_scopes.vocabulary_parts import part_of, vocabulary_parts
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,7 +49,9 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import AcceptedInstanceDataReads
 
-FROZEN_SCOPE_SELECTORS: Final = frozenset({"source_scope", "accepted_instance_data"})
+FROZEN_SCOPE_SELECTORS: Final = frozenset(
+    {"source_scope", "accepted_instance_data", "reference_vocabularies"}
+)
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
 
 
@@ -94,6 +99,26 @@ class SourceInputs:
         finally:
             manifest.close()
         return frozen, accepted.results
+
+    async def freeze_vocabularies(
+        self, bindings: ThreadBindings
+    ) -> tuple[FrozenScope, tuple[str, ...]]:
+        """The reference vocabularies bound at the Thread's content version, frozen as
+        ordered `item` parts each (`vocabulary_parts`), whose Turtle module B gives again at
+        read time; and the artifact versions read."""
+        version = CollectionVersionRef.parse(bindings.content_version)
+        vocabularies = await self._content.reference_vocabularies.texts(version)
+        manifest = ManifestBuilder(self._directory, self._maximum_units)
+        try:
+            table = manifest.table()
+            for vocabulary in vocabularies:
+                for part in vocabulary_parts(str(vocabulary.reference), vocabulary.turtle):
+                    manifest.add(table, part.unit, "item", part.text)
+            scope = ReferenceVocabulariesScope().model_dump(mode="json")
+            frozen = await _published(manifest, table, scope, bindings)
+        finally:
+            manifest.close()
+        return frozen, tuple(str(vocabulary.reference) for vocabulary in vocabularies)
 
     async def freeze_version(
         self, version: CollectionVersionRef, paths: Sequence[str]
@@ -216,20 +241,16 @@ class SourceInputs:
                     ErrorCode.STORED_CONTENT_INVALID,
                     "Source text no longer matches the frozen manifest.",
                 )
-            # JSON can expand ASCII control characters to six bytes.
-            estimate = len(
-                UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256)
-                .model_dump_json()
-                .encode()
-            )
-            if size + estimate > PAGE_BYTES - 32 and result:
+            entry = UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256)
+            estimate = entry.page_bytes()
+            if size + estimate > TEXT_PAGE_ROOM and result:
                 break
-            if estimate > PAGE_BYTES - 32:
+            if not entry.fits_a_page():
                 raise DmwError(
                     ErrorCode.CONTENT_LIMIT_EXCEEDED,
                     "A source unit exceeds the text page byte bound.",
                 )
-            result.append(UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256))
+            result.append(entry)
             size += estimate + 1
         return TextPage(units=tuple(result))
 
@@ -256,6 +277,18 @@ class SourceInputs:
                 ).document.text
             case "segment":
                 return (await self._content.corpora.open_segment(SegmentRef.parse(unit.unit))).text
+            case "item" if holds_reference_vocabularies(scope.scope):
+                reference, index = part_of(unit.unit)
+                turtle = await self._content.reference_vocabularies.text_of(
+                    CollectionVersionRef.parse(scope.content_version), VersionRef.parse(reference)
+                )
+                parts = vocabulary_parts(reference, turtle)
+                if index >= len(parts):
+                    raise DmwError(
+                        ErrorCode.STORED_CONTENT_INVALID,
+                        "Source text no longer matches the frozen manifest.",
+                    )
+                return parts[index].text
             case "item":
                 return await item_text(self._content, VersionRef.parse(unit.unit))
             case "term":

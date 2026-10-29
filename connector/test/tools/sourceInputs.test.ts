@@ -1,55 +1,45 @@
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
-import { canonicalJsonText, sha256Digest } from "../../src/protocol/canonicalJson.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { PythonEnvironments } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { SourceInputCache } from "../../src/tools/sourceInputs/cache.js";
-import type { FrozenSourceScope, FrozenSourceUnit, SourceInputReader, SourceUnitText } from "../../src/tools/sourceInputs/types.js";
+import type { FrozenSourceScope, FrozenSourceUnit, SourceInputReader } from "../../src/tools/sourceInputs/types.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { ToolRunSpecification } from "../../src/tools/toolRunTypes.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { fictionalScopeVersions, fixtureSourceReader, frozenScope, type ScopeUnit } from "../support/sourceFixtures.js";
 
-const contentVersion = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "a".repeat(40);
-const corpusVersion = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "b".repeat(40);
-
-function corpus(count: number, changed = false, kind: FrozenSourceUnit["kind"] = "document") {
-  const texts: SourceUnitText[] = Array.from({ length: count }, (_, index) => {
-    const text = `Invented registry entry ${String(index)}. ${"Fictional prose. ".repeat(12)}${changed && index === 0 ? "Changed." : ""} Fiktives Äon.\r\n`;
-    return { unit: `urn:fictional:${String(index).padStart(6, "0")}`, text, text_sha256: sha256Digest(text), source_map: null };
-  });
-  const units: FrozenSourceUnit[] = texts.map((unit) => ({ unit: unit.unit, kind, text_sha256: unit.text_sha256, size_bytes: Buffer.byteLength(unit.text) }));
-  const versions = { content_version: contentVersion, corpus_version: changed ? corpusVersion.replaceAll("b", "c") : corpusVersion, rendering_version: 1 as const };
-  const hash = createHash("sha256").update(`${canonicalJsonText(versions)}\n`);
-  for (const unit of units) hash.update(`${canonicalJsonText(unit)}\n`);
-  const scope: FrozenSourceScope = { format: "dmw-source-scope/1", scope: kind === "statement" ? { kind: "accepted_instance_data", document: null } : { corpus: "bound" }, scope_digest: `sha256:${hash.digest("hex")}`, unit_count: count, ...versions };
+/** Fictional registry entries frozen as one scope, served by input name, with its reads counted. */
+function corpus(count: number, changed = false, kind: ScopeUnit["kind"] = "document") {
+  const units: ScopeUnit[] = Array.from({ length: count }, (_, index) => ({
+    unit: `urn:fictional:${String(index).padStart(6, "0")}`,
+    kind,
+    text: `Invented registry entry ${String(index)}. ${"Fictional prose. ".repeat(12)}${changed && index === 0 ? "Changed." : ""} Fiktives Äon.\r\n`,
+  }));
+  const versions = changed ? { ...fictionalScopeVersions, corpus_version: fictionalScopeVersions.corpus_version.replaceAll("b", "c") } : fictionalScopeVersions;
+  const frozen = frozenScope(kind === "statement" ? { kind: "accepted_instance_data", document: null } : { corpus: "bound" }, units, versions);
+  const served = fixtureSourceReader({ units: frozen });
   let pageReads = 0;
   let bodyReads = 0;
   let fetchedUnits = 0;
   const reader: SourceInputReader = {
-    tree: () => { throw new Error("No source version in this fixture."); },
-    blob: () => { throw new Error("No source version in this fixture."); },
-    page: (_input, offset) => {
+    ...served,
+    page: (input, offset, signal) => {
       pageReads += 1;
-      const page = units.slice(offset, offset + 128);
-      return Promise.resolve({ scope_digest: scope.scope_digest, unit_count: count, offset, next_offset: offset + page.length < count ? offset + page.length : null, units: page });
+      return served.page(input, offset, signal);
     },
-    texts: (_input, wanted) => {
+    texts: (input, wanted, signal) => {
       bodyReads += 1;
       fetchedUnits += wanted.length;
-      return Promise.resolve({ units: wanted.map((reference) => {
-        const found = texts.find((unit) => unit.unit === reference);
-        if (found === undefined) throw new Error("Unknown fictional source unit.");
-        return found;
-      }) });
+      return served.texts(input, wanted, signal);
     },
   };
-  return { scope, reader, reads: () => ({ pageReads, bodyReads, fetchedUnits }) };
+  return { scope: frozen.descriptor, reader, reads: () => ({ pageReads, bodyReads, fetchedUnits }) };
 }
 
 const counterTool = `import { iterTextUnits, readRequest, scopeDigest, writeResult } from "./dmw-tool-sdk.mjs";
@@ -63,7 +53,7 @@ writeResult({ report: { count, complete_count: readRequest().inputs.units.length
 function specification(scope: FrozenSourceScope, index: number): ToolRunSpecification {
   return {
     runId: `0192f0d0-7777-7000-8000-${String(index).padStart(12, "0")}`, runtime: "node",
-    tool: { name: "scope_counter", reference: contentVersion, fileName: "scope_counter.mjs", source: counterTool },
+    tool: { name: "scope_counter", reference: fictionalScopeVersions.content_version, fileName: "scope_counter.mjs", source: counterTool },
     parameters: {}, inputs: { units: { ...scope } }, model: null,
     workspaceFiles: {}, workspaceRoot: null, maximumWorkspaceFileBytes: 1024,
     limits: { timeoutMilliseconds: 60_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 },

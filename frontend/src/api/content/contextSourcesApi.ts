@@ -74,13 +74,11 @@ export function readToolRuntime(reference: string, signal?: AbortSignal): Promis
   });
 }
 
-/** An artifact's size, and the workspace files it names if it is a reference vocabularies descriptor. */
+/** An artifact's size. */
 export interface ArtifactFacts {
   /** UTF-8 bytes of its content as stored (JSON as compact text). */
   readonly bytes: number;
   readonly schema: string;
-  /** For `dmw-reference-vocabularies/1`: each vocabulary's name and workspace path. */
-  readonly workspaceFiles: readonly { readonly name: string; readonly path: string }[];
 }
 
 export const REFERENCE_VOCABULARIES_SCHEMA = "dmw-reference-vocabularies/1";
@@ -95,15 +93,8 @@ export function readArtifactFacts(reference: string, signal?: AbortSignal): Prom
       const content = artifact["content"];
       const schema = readString(artifact, "schema");
       const text = typeof content === "string" ? content : JSON.stringify(content);
-      return { bytes: new TextEncoder().encode(text).length, schema, workspaceFiles: schema === REFERENCE_VOCABULARIES_SCHEMA && isJsonObject(content) ? workspaceFilesOf(content) : [] };
+      return { bytes: new TextEncoder().encode(text).length, schema };
     },
-  });
-}
-
-function workspaceFilesOf(content: JsonObject): ArtifactFacts["workspaceFiles"] {
-  return readArray(content["vocabularies"], "vocabularies", (value) => {
-    const vocabulary = readObject(value, "vocabulary");
-    return { name: readString(vocabulary, "name"), path: readString(vocabulary, "path") };
   });
 }
 

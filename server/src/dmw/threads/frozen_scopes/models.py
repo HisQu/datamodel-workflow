@@ -2,7 +2,8 @@
 
 A scope's units are of content (`document`, `segment`, `item`, `term`), resolved by module B,
 or `statement`s of module D's accepted instance data (K-9), resolved by D; the descriptor is
-the same for both."""
+the same for both. The bound reference vocabularies are `item`s whose text B gives as the
+vocabulary's Turtle (`ReferenceVocabulariesScope`)."""
 
 from typing import Annotated, Literal
 
@@ -14,6 +15,8 @@ from dmw.threads.protocol.values import Sha256Digest
 PAGE_UNITS = 128
 PAGE_BYTES = 4 * 1024 * 1024
 UNIT_BYTES = 1024 * 1024
+# The units' JSON a text page holds, beside the page's own.
+TEXT_PAGE_ROOM = PAGE_BYTES - 32
 
 
 class SourceInputModel(BaseModel):
@@ -37,6 +40,19 @@ class AcceptedDataScope(SourceInputModel):
 
     kind: Literal["accepted_instance_data"] = "accepted_instance_data"
     document: VersionRefText | None
+
+
+class ReferenceVocabulariesScope(SourceInputModel):
+    """The `scope` of the bound reference vocabularies (`reference_vocabularies@1`): one
+    `item` unit per vocabulary, the artifact version that holds it, whose text module B gives
+    again at read time: the vocabulary's Turtle, not the artifact's Markdown."""
+
+    kind: Literal["reference_vocabularies"] = "reference_vocabularies"
+
+
+def holds_reference_vocabularies(scope: JsonValue) -> bool:
+    """Whether a frozen scope's `scope` is the bound reference vocabularies."""
+    return isinstance(scope, dict) and scope.get("kind") == "reference_vocabularies"
 
 
 def holds_statements(value: JsonValue) -> bool:
@@ -75,6 +91,14 @@ class UnitText(SourceInputModel):
     text: str
     text_sha256: Sha256Digest
     source_map: None = None
+
+    def page_bytes(self) -> int:
+        """Its bytes in a text page; JSON can expand a control character to six bytes."""
+        return len(self.model_dump_json().encode())
+
+    def fits_a_page(self) -> bool:
+        """Whether a text page can hold it."""
+        return self.page_bytes() <= TEXT_PAGE_ROOM
 
 
 class TextPage(SourceInputModel):

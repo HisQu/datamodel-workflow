@@ -91,6 +91,7 @@
       "ontology_terms": "Ontology terms",
       "outputs": "Its outputs",
       "propose": "A proposed item version",
+      "reference_vocabularies": "The project's reference vocabularies",
       "session": "Earlier turns",
       "source_scope": "A source scope",
       "source_version": "The Thread's bound source version",

@@ -1,0 +1,67 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "inputs": {
+    "properties": {
+      "kind": "item",
+      "value": {
+        "content": {
+          "content": {
+            "roles": {
+              "example": [],
+              "note": [],
+              "trigger": ["http://www.w3.org/2004/02/skos/core#altLabel"]
+            }
+          },
+          "derived_from": [],
+          "description": "The fictional term properties.",
+          "kind": "artifact",
+          "media_type": "application/json",
+          "name": "Term properties",
+          "schema": "dmw-term-properties/1"
+        },
+        "kind": "artifact",
+        "ref": "0192f0e2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111"
+      }
+    },
+    "terms": {
+      "kind": "term_cards",
+      "value": [
+        {
+          "annotations": {
+            "http://www.w3.org/2004/02/skos/core#altLabel": [
+              {"language": null, "text": "prov."}
+            ]
+          },
+          "definitions": [
+            {"language": "en", "text": "A fictional grant of a benefice."}
+          ],
+          "iri": "https://fictional.example/core#Provision",
+          "kind": "class",
+          "labels": [
+            {"language": "en", "text": "Provision"}
+          ],
+          "parents": []
+        }
+      ]
+    }
+  },
+  "parameters": {"maximum_examples": 3},
+  "scopes": {
+    "corpus": {
+      "scope": {"corpus": "bound"},
+      "units": [
+        {
+          "kind": "document",
+          "text": "Ortwin Fabelmann cler. Nirg. dioc. prov. de par. eccl. s. Petri.",
+          "unit": "0192f0e2-0000-7000-8000-000000000020@0000000000000000000000000000000000000000"
+        },
+        {
+          "kind": "document",
+          "text": "Johannes Erdacht presb. disp. sup. def. nat.",
+          "unit": "0192f0e2-0000-7000-8000-000000000021@1111111111111111111111111111111111111111"
+        }
+      ]
+    }
+  },
+  "tool": "items/tools/check-trigger-coverage.mjs"
+}

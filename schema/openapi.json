@@ -13590,6 +13590,17 @@
         "title": "ReferenceConceptBody",
         "type": "object"
       },
+      "ReferenceVocabulariesSelector": {
+        "additionalProperties": false,
+        "description": "The reference vocabularies the project binds to the role `reference_vocabularies` at\nthe Thread's content version, as `text_units` for a tool input: each vocabulary's Turtle in\nordered parts of at most a unit each, named `<artifact version>#part-<n>`, which the tool\njoins. Sent by reference whatever their size, so a tool needs no copy on the host's PC\n(RGC-14).",
+        "properties": {
+          "kind": {"const": "reference_vocabularies", "title": "Kind", "type": "string"},
+          "version": {"const": 1, "title": "Version", "type": "integer"}
+        },
+        "required": ["kind", "version"],
+        "title": "ReferenceVocabulariesSelector",
+        "type": "object"
+      },
       "RegistrationBody": {
         "additionalProperties": false,
         "properties": {
@@ -15483,6 +15494,7 @@
             "item": "#/components/schemas/ItemValueSelector",
             "label_list": "#/components/schemas/LabelListSelector",
             "ontology_terms": "#/components/schemas/OntologyTermsSelector",
+            "reference_vocabularies": "#/components/schemas/ReferenceVocabulariesSelector",
             "source_scope": "#/components/schemas/SourceScopeSelector",
             "source_version": "#/components/schemas/SourceVersionSelector",
             "subject_text": "#/components/schemas/SubjectTextSelector"
@@ -15499,7 +15511,8 @@
           {"$ref": "#/components/schemas/SourceScopeSelector"},
           {"$ref": "#/components/schemas/SourceVersionSelector"},
           {"$ref": "#/components/schemas/EarlierResultsSelector"},
-          {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"}
+          {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"},
+          {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"}
         ]
       },
       "SelectorKind": {
@@ -15513,7 +15526,8 @@
           "source_scope",
           "source_version",
           "earlier_results",
-          "accepted_instance_data"
+          "accepted_instance_data",
+          "reference_vocabularies"
         ],
         "title": "SelectorKind",
         "type": "string"

@@ -16,8 +16,8 @@ const dmwTool = (name: string, resource: CatalogueDmwTool["resource"], writes = 
 
 const SOURCES: StepContextSources = {
   artifacts: new Map([
-    ["role:corpus_description", { name: "Corpus description", facts: { bytes: 4000, schema: "markdown", workspaceFiles: [] } }],
-    [DESCRIPTOR_ROLE, { name: "Reference vocabularies", facts: { bytes: 900, schema: REFERENCE_VOCABULARIES_SCHEMA, workspaceFiles: [{ name: "Fictional taxonomy", path: "fictional/taxonomy.ttl" }] } }],
+    ["role:corpus_description", { name: "Corpus description", facts: { bytes: 4000, schema: "markdown" } }],
+    [DESCRIPTOR_ROLE, { name: "Reference vocabularies", facts: { bytes: 900, schema: REFERENCE_VOCABULARIES_SCHEMA } }],
   ]),
   namedItems: new Map(),
   itemReferences: new Map(),
@@ -105,18 +105,18 @@ describe("stepContext", () => {
     ]);
   });
 
-  it("names the workspace files a tool step reads through a reference vocabularies descriptor, and the tool's limits", () => {
+  it("names the reference vocabularies a tool step reads by reference beside their descriptor, and the tool's limits", () => {
     const blank = newStepDefinition("tool", "Find term candidates");
     if (blank.kind !== "tool") {
       throw new Error("expected a tool step");
     }
-    const step: ToolStepDefinition = { ...blank, tool: TOOL, inputs: { references: { source: "selector", selector: { kind: "item", version: 1, item: { role: "reference_vocabularies" } } } }, limits: { timeout_seconds: 60, memory_megabytes: null, output_megabytes: null } };
+    const step: ToolStepDefinition = { ...blank, tool: TOOL, inputs: { references: { source: "selector", selector: { kind: "item", version: 1, item: { role: "reference_vocabularies" } } }, vocabularies: { source: "selector", selector: { kind: "reference_vocabularies", version: 1 } } }, limits: { timeout_seconds: 60, memory_megabytes: null, output_megabytes: null } };
 
     const context = stepContext(step, {}, SOURCES);
 
     expect(context.reads.map((read) => [read.resource, read.access, read.name])).toEqual([
       ["artifact", "whole", "Reference vocabularies"],
-      ["workspace_files", "file", "Fictional taxonomy"],
+      ["artifact", "whole", "Fictional taxonomy"],
     ]);
     expect(context.reads[1]?.size).toEqual({ items: null, bytes: null, terms: 950 });
     expect(context.tool).toMatchObject({ tool: "match_terms", builtIn: false, modelUse: "none", runtime: "python", limits: { timeoutSeconds: 60, memoryMegabytes: 512, outputMegabytes: 1 } });
