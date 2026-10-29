@@ -14,6 +14,9 @@ unter **Durchläufe**. Die Durchlauf-Ansicht öffnet sich in Vorbereitung:
 2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
 3. Wählen Sie **Starten**.
 
+DMWs eigenes Projekt kann vorerst nur gelesen werden, dort startet also nichts: Beginnen Sie
+Ihre Arbeit in einem Ihrer Projekte.
+
 **Starten** legt den Durchlauf an. LLM-Aufrufe können Kosten verursachen, wenn ein Agent läuft.
 
 Die Inhaltsversion bestimmt die Workflows, Prompts und das Datenmodell des Durchlaufs.

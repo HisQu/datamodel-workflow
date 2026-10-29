@@ -13,6 +13,9 @@ The Run view opens in preparation:
 2. Check the inputs, such as the document or the label list.
 3. Press **Start**.
 
+DMW's own project can only be read for now, so nothing starts there: start your work in one of
+your projects.
+
 **Start** creates the Run. LLM calls can incur costs when an agent runs.
 
 The content version selects the Workflows, prompts and data model used by the Run.
