@@ -15,7 +15,7 @@ import pytest
 
 from dmw.accounts.domain.preferences import AutoSettleAfter
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     PlacementEvent,
@@ -162,6 +162,7 @@ def _sweep(
     last_entry_at: datetime = OLD,
     own_last: int | None = 1,
     first_own_number: int = 1,
+    turn_awaits_approval: bool = False,
 ) -> ThreadPlacements:
     """The sweep over fakes; the log's own last entry number is `own_last` (none in a fork
     with no entries of its own), read through the real `ThreadLog`."""
@@ -175,8 +176,13 @@ def _sweep(
             for person in people
         ]
 
+    async def find_turn(turn_id: object) -> SimpleNamespace:
+        del turn_id
+        return SimpleNamespace(awaiting_approval=turn_awaits_approval)
+
     storage = SimpleNamespace(
         threads=SimpleNamespace(quiet_page=memory.quiet_page),
+        turns=SimpleNamespace(find=find_turn),
         placements=SimpleNamespace(
             of_threads=memory.of_threads, find=memory.find, save=memory.save
         ),
@@ -249,12 +255,17 @@ async def test_a_change_made_after_the_page_was_read_keeps_the_thread_where_it_i
         await _sweep(memory, [person]).settle_inactive()
         assert memory.saved == [], name
 
-    turn = _view(open_turn=object())
+    turn = _view(open_turn=SimpleNamespace(turn_id=str(TurnId.generate())))
     asked = _view(open_human_step=object())
     for name, view in (("working", turn), ("asks for input", asked)):
         memory = _SweepStorage(quiet=[_record(thread)])
         await _sweep(memory, [person], view=view).settle_inactive()
         assert memory.saved == [], name
+
+    # A turn that only waits for its tool's approval on the host's PC is not work (TR-B1-01).
+    memory = _SweepStorage(quiet=[_record(thread)])
+    await _sweep(memory, [person], view=turn, turn_awaits_approval=True).settle_inactive()
+    assert memory.saved == [(person, thread, PlacementState.SETTLED)]
 
     memory = _SweepStorage(quiet=[_record(thread)])
     await _sweep(memory, [person], last_entry_at=NOW).settle_inactive()
