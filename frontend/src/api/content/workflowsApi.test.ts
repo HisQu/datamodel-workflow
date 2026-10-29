@@ -92,6 +92,7 @@ describe("decodeWorkflowListing", () => {
           outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }, { name: "summary", produces: [{ type: STRING }] }],
           purpose: null,
           kind_class: `${P}Workflow`,
+          search_text: "Fictional release",
           kind_of: { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
         },
       ],

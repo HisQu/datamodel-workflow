@@ -19,8 +19,8 @@ const CURRENT: ForkVersions = {
 const LATEST: WorkflowListing = {
   version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2",
   workflows: [
-    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null },
-    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null },
+    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: "" },
+    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: "" },
   ],
 };
 

@@ -20920,6 +20920,11 @@
             "title": "Runs In Project",
             "type": "boolean"
           },
+          "search_text": {
+            "description": "What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).",
+            "title": "Search Text",
+            "type": "string"
+          },
           "step_count": {
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
             "title": "Step Count",
@@ -20943,7 +20948,8 @@
           "runs_in_project",
           "inputs",
           "outputs",
-          "kind_class"
+          "kind_class",
+          "search_text"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -34187,6 +34193,18 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
             }
           }
         ],

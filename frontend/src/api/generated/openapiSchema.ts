@@ -17118,6 +17118,11 @@ export interface components {
              */
             runs_in_project: boolean;
             /**
+             * Search Text
+             * @description What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).
+             */
+            search_text: string;
+            /**
              * Step Count
              * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
              */
@@ -30217,7 +30222,9 @@ export interface operations {
                 /** @description At most content.maximum_listed_items. */
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 project_id: string;
             };

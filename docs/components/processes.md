@@ -755,9 +755,12 @@ provisionally, awaiting acceptance.
   Workflow's name and description in it where the Workflow has them (else in its primary
   language, else its own), and so the names of the Workflows it is part of and of its more
   general Workflow; an item read gives a Workflow's `name` and `description` the same way,
-  beside its `definition`, which keeps its own words. One rule picks
-  (`process/translations.py`). A search of the listing matches the words in every language
-  the Workflow has. The editor keeps translations as they are.
+  beside its `definition`, which keeps its own words, and the project's item listing names
+  it so. One rule picks (`process/translations.py`), and language tags compare without
+  regard to case. What a Workflow is found by is module B's (`search_texts`: its name and
+  description in every language it has, and its inputs' labels); the listing sends it as
+  `search_text`, and every list's search and the listing's own `query` find a Workflow when
+  every word is in it. The editor keeps translations as they are.
 - **Format:** an optional field, left out when unset, so older files keep their bytes. The
   DMW library's Workflows each carry German; a project gets them with the DMW library update
   it is offered (ADR-0037 D3).

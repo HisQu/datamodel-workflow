@@ -253,7 +253,7 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
             findings=tuple(
                 ItemFinding(
                     location=items[item_id].location,
-                    name=display_name(items[item_id].location.kind, items[item_id].stored),
+                    name=display_name(items[item_id].location.kind, items[item_id].stored, None),
                     judgements=tuple(judgements),
                 )
                 for item_id, judgements in sorted(

@@ -71,6 +71,9 @@ def every_text(
 def _translation(
     translations: Mapping[str, Translation] | None, language: str | None
 ) -> Translation | None:
+    """Language tags compare without regard to case (BCP 47): `de-at` finds `de-AT`."""
     if not translations or language is None:
         return None
-    return translations.get(language) or translations.get(language.split("-", 1)[0])
+    by_tag = {tag.casefold(): translation for tag, translation in translations.items()}
+    asked = language.casefold()
+    return by_tag.get(asked) or by_tag.get(asked.split("-", 1)[0])

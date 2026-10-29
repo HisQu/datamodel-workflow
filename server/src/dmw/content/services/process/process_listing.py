@@ -189,14 +189,16 @@ def _matches(needle: str, name: str, description: str) -> bool:
 
 
 def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
-    return not needle or needle in "\n".join(texts).casefold()
+    """Every word of `needle` is in the texts, ignoring case, as every list's search reads it."""
+    joined = "\n".join(texts).casefold()
+    return all(word in joined for word in needle.split())
 
 
 def workflow_entries(
     context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
 ) -> list[WorkflowListingEntry]:
-    """The Workflows of every listed module whose name or description holds `needle`, each
-    with the listed Workflows that run it, whether or not those match."""
+    """The Workflows of every listed module that `needle` finds (`search_texts`), each with the
+    listed Workflows that run it, whether or not those match."""
     listed = [
         (module, reference, workflow)
         for module in scope.modules
@@ -206,24 +208,29 @@ def workflow_entries(
     parents = _parents([(reference, workflow) for _, reference, workflow in listed])
     entries: list[WorkflowListingEntry] = []
     for module, reference, workflow in listed:
-        if not _matches_any(
-            needle, every_text(workflow.name, workflow.description, workflow.translations)
-        ):
-            continue
-        entries.append(
-            workflow_entry(
-                context,
-                searched,
-                reference,
-                workflow,
-                library=module.library,
-                runs_in_project=(
-                    module.library is None or str(reference.item_id) in scope.named_workflows
-                ),
-                part_of=parents.get(str(reference.item_id), ()),
-            )
+        entry = workflow_entry(
+            context,
+            searched,
+            reference,
+            workflow,
+            library=module.library,
+            runs_in_project=(
+                module.library is None or str(reference.item_id) in scope.named_workflows
+            ),
+            part_of=parents.get(str(reference.item_id), ()),
         )
+        if _matches_any(needle, search_texts(entry)):
+            entries.append(entry)
     return entries
+
+
+def search_texts(entry: WorkflowListingEntry) -> tuple[str, ...]:
+    """What a person finds a Workflow by, in every list and the listing's own search: its
+    name and description in every language it has (P-21), and its inputs' labels (F123)."""
+    return (
+        *every_text(entry.name, entry.description, entry.translations),
+        *(declaration.label for declaration in entry.declarations.inputs),
+    )
 
 
 def _parents(
