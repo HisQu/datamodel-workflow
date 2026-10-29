@@ -1836,3 +1836,7 @@ To the orchestrator, 30 Oct, about 00:15, after its check that ODPA and MODL kee
 To the orchestrator, 30 Oct, about 00:20, on the English text of PR #74 to Daniel (HisQu/Ontology-Development):
 
 > The main reasons are that it is too long, and english intead of german and its not like i would talk to daniel
+
+To OWL-RS's orchestrator, 30 Oct, relayed verbatim by OWL-RS's fleet owner, on D6 of DMW's gate redesign (whether the packaged-connector stage may run with `--privileged --cgroupns=private` on khaleesi-wsl):
+
+> I allow privileged containers on khaleesi
