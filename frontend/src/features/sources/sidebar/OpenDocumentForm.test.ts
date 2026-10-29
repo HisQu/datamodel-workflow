@@ -102,3 +102,16 @@ it("looks up the key part when the whole input is refused as search syntax", asy
   expect(vi.mocked(searchCorpora).mock.calls.at(-1)?.[1].query).toBe("Letter~1");
   expect(shown).toBe(`/documents/${ENTRY}#head`);
 });
+
+// Spec: Sol N2: a query too long to look up proves no key miss, so nothing opens and the field says why.
+it("opens nothing when the whole input is too long to look up", async () => {
+  vi.mocked(searchCorpora).mockClear();
+  vi.mocked(searchCorpora).mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: {
+    type: "urn:dmw:error:invalid_value", title: "", status: 422, detail: "", instance: "/", code: "invalid_value", requestId: "",
+    details: { field: "query", setting: "content.maximum_search_query_characters", maximum_characters: 6 },
+  } }));
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await open("Letter#head");
+  expect(vi.mocked(searchCorpora).mock.calls.map(([, request]) => request.query)).toEqual(["Letter#head"]);
+  expect(shown).toBe("/documents");
+});

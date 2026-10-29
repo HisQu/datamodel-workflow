@@ -62,12 +62,11 @@ class CorpusSearchService:
         segment where it matches most, a snippet with the matches in `[` `]` and what is
         attached to it. With `attached`, only the documents that filter leaves. A query that
         is a document's key finds it even where it isn't search syntax (`Letter~1`)."""
+        self._check_length(query)
         try:
             parsed: SearchQuery | None = self._checked_query(query)
             refusal: DmwError | None = None
         except DmwError as error:
-            if len(query) > self._context.maximum_search_query_characters:
-                raise
             parsed, refusal = None, error
         versions = tuple(dict.fromkeys(corpus_versions))
         if not versions:
@@ -147,14 +146,29 @@ class CorpusSearchService:
                 )
         return found
 
-    def _checked_query(self, query: str) -> SearchQuery:
+    def _check_length(self, query: str) -> None:
+        """Refused before anything is looked up, keys included: no lookup ran, so this is
+        never a key miss (Sol N2)."""
         maximum = self._context.maximum_search_query_characters
-        parsed = parse_search_query(query) if len(query) <= maximum else None
+        if len(query) > maximum:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"A search query has at most {maximum} characters.",
+                details={
+                    "field": "query",
+                    "setting": "content.maximum_search_query_characters",
+                    "maximum_characters": maximum,
+                },
+            )
+
+    def _checked_query(self, query: str) -> SearchQuery:
+        """The query's search syntax; refused only where no document has it as a key."""
+        parsed = parse_search_query(query)
         if parsed is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                f"A search query has 1 to {maximum} characters and at least one word.",
-                details={"field": "query", "setting": "content.maximum_search_query_characters"},
+                "A search query has at least one word.",
+                details={"field": "query"},
             )
         engine = self.engine
         if parsed.is_fuzzy and SearchFeature.FUZZY not in engine.features:

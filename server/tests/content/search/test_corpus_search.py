@@ -278,6 +278,9 @@ async def test_queries_without_a_word_or_corpus_are_refused(search_module: Conte
         with pytest.raises(DmwError) as empty:
             await _keys(search_module, [register], query)
         assert empty.value.code is ErrorCode.INVALID_VALUE
+        # Sol N2: only a query too long to look up says its limit; a syntax refusal comes after
+        # the key lookup found no such key.
+        assert ("maximum_characters" in empty.value.details) is (len(query) > 500)
     with pytest.raises(DmwError) as no_corpus:
         await _keys(search_module, [], "cleric")
     assert no_corpus.value.code is ErrorCode.INVALID_VALUE
