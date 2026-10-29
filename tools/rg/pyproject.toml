@@ -95,6 +95,8 @@ ignore_imports = [
     "dmw_rg.seed_source -> dmw.content.public.project",
     "dmw_rg.dry_run -> dmw.content.public.corpus",
     "tests.test_server_import_code -> dmw.content.public.corpus",
+    # The seed evidence regression uses the public segmentation codec to compare digests.
+    "tests.test_seed_source -> dmw.content.public.corpus",
     # The dry run checks a conversion with the server's own import parser, limits and
     # segmenter, so its result is the server's verdict (README, Dry run).
     "dmw_rg.dry_run -> dmw.content.corpus.import_input",
