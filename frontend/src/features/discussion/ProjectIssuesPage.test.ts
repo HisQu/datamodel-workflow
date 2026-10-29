@@ -11,7 +11,11 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "dmw-project" }) }));
 vi.mock("../../api/content/discussionsApi", () => ({ listIssues: vi.fn() }));
 vi.mock("./DiscussionPanel", () => ({
-  default: ({ projectId, subject }: { projectId: string; subject: { kind: string; value: string } }) => createElement("p", { "data-panel": "" }, `${projectId} ${subject.kind} ${subject.value}`),
+  default: ({ projectId, subject, onChanged }: { projectId: string; subject: { kind: string; value: string }; onChanged: () => void }) =>
+    createElement("div", null,
+      createElement("p", { "data-panel": "" }, `${projectId} ${subject.kind} ${subject.value}`),
+      createElement("input", { "aria-label": `draft ${subject.value}` }),
+      createElement("button", { type: "button", onClick: onChanged }, `change ${subject.value}`)),
 }));
 
 const issue = (issueId: string, version: string) => ({
@@ -51,4 +55,19 @@ it("says when the project has no issues", async () => {
   vi.mocked(listIssues).mockResolvedValue([]);
   await show();
   expect(host.textContent).toContain("discussion.noIssues");
+});
+
+it("keeps a reply being written in one panel when an issue changes in another (Sol W-08b S1)", async () => {
+  vi.mocked(listIssues).mockResolvedValue([issue("first", "dmw@v1"), issue("second", "dmw@v2")] as never);
+  await show();
+  const draft = host.querySelector<HTMLInputElement>('input[aria-label="draft dmw@v1"]');
+  if (draft === null) throw new Error("no draft field");
+  draft.value = "Unsent fictional reply";
+  await act(async () => {
+    [...host.querySelectorAll("button")].find((button) => button.textContent === "change dmw@v2")?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(host.querySelector<HTMLInputElement>('input[aria-label="draft dmw@v1"]')?.value).toBe("Unsent fictional reply");
+  expect(listIssues).toHaveBeenCalledTimes(2);
 });
