@@ -5,6 +5,7 @@ import { ConfigurationError } from "../config/loadConfiguration.js";
 import { ServerOriginError } from "../config/serverOrigin.js";
 import { runStdioBridge } from "../mcp/stdioBridge.js";
 import { PairingRequestError } from "../pairing/deviceAuthorizationClient.js";
+import { NoDeviceKeyError } from "../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../runtime/processLock.js";
 import { SecretStoreUnavailableError } from "../secrets/secretStore.js";
 import { UsageError } from "./commandContext.js";
@@ -49,6 +50,7 @@ const expectedErrors = [
   ServerOriginError,
   PairingRequestError,
   ConnectorAlreadyRunningError,
+  NoDeviceKeyError,
   SecretStoreUnavailableError,
   NoTerminalError,
   SetupChoiceError,
