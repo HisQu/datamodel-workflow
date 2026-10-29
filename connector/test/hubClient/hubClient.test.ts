@@ -97,14 +97,15 @@ describe("the hub client against a scripted server", () => {
     expect(delegate.resends).toBe(2);
   });
 
-  it("hands turn messages to the connector and answers an unknown type without closing", async () => {
+  it("hands turn messages and the person's requests to the connector and answers an unknown type without closing", async () => {
     const { server, hub, delegate } = await setUp();
     hub.start(delegate);
     await eventually(() => hub.connectionState === "ready");
     server.send("turn.cancel", { turn_id: "0192f0d0-2222-7000-8000-000000000002", reason: "participant" });
+    server.send("agent_sign_in.start", { agent_id: "claude-code" });
     server.send("turn.teleport", {});
-    await eventually(() => delegate.handled.length === 1 && server.messagesOfType("error").length === 1);
-    expect(delegate.handled[0]?.type).toBe("turn.cancel");
+    await eventually(() => delegate.handled.length === 2 && server.messagesOfType("error").length === 1);
+    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start"]);
     expect(server.messagesOfType("error")[0]?.payload["problem"]).toMatchObject({ code: "message_type_unsupported" });
     expect(hub.connectionState).toBe("ready");
   });

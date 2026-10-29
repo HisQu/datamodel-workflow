@@ -21,12 +21,12 @@ const ticketRefused = { status: 404, detail: "This pairing link is no longer val
 /** A server that answers each route from a queue, and records what it was sent. */
 function fakeServer(answers: Record<string, { status: number; body: unknown }[]>) {
   const sent: { path: string; body: Record<string, unknown> }[] = [];
-  const fetchFunction = (async (url: string | URL, init?: RequestInit) => {
+  const fetchFunction = ((url: string | URL, init?: RequestInit) => {
     const path = new URL(url).pathname;
-    sent.push({ path, body: JSON.parse(String(init?.body)) as Record<string, unknown> });
+    sent.push({ path, body: JSON.parse(init?.body as string) as Record<string, unknown> });
     const answer = answers[path]?.shift();
-    if (answer === undefined) throw new Error(`unexpected request to ${path}`);
-    return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "Content-Type": "application/json" } });
+    if (answer === undefined) return Promise.reject(new Error(`unexpected request to ${path}`));
+    return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "Content-Type": "application/json" } }));
   }) as typeof fetch;
   return { sent, client: new DeviceAuthorizationClient(origin, 5_000, fetchFunction) };
 }

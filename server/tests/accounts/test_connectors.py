@@ -20,8 +20,12 @@ from dmw.accounts import (
     PairingTicketState,
     SessionTransport,
 )
-from dmw.accounts.persistence.connectors import ConnectorDeviceRepository
+from dmw.accounts.persistence.connectors import (
+    PAIRING_TICKETS_COLLECTION_NAME,
+    ConnectorDeviceRepository,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.persistence.mongo import MongoDocumentCollection
 from tests.accounts.support import (
     SERVER_ORIGIN,
     invite_and_accept,
@@ -39,6 +43,7 @@ if TYPE_CHECKING:
         User,
     )
     from dmw.kernel.ids import ConnectorId
+    from dmw.kernel.persistence.documents import Document, InsertOutcome
     from tests.accounts.support import ControlledClock
 
 POLL_INTERVAL: Final = timedelta(seconds=5)
@@ -176,7 +181,7 @@ async def test_a_pairing_ticket_names_its_account_then_pairs_that_pc_at_once(
 
 
 async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_unexpired(
-    connector_accounts: AccountsModule, clock: ControlledClock
+    connector_accounts: AccountsModule, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """F122: a ticket is used at most once, even by two PCs at once; only the newest counts,
     also of two made at once; an expired one, or any other token, starts nothing."""
@@ -184,8 +189,28 @@ async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_une
     pairing = connector_accounts.connector_pairing
     principal = principal_of(administrator)
     signed_in = await _signed_in(connector_accounts, administrator)
+    inserting = MongoDocumentCollection.insert_one
+    arrived: list[None] = []
+    both_superseded = asyncio.Event()
+
+    async def insert_once_both_superseded(
+        collection: MongoDocumentCollection, document: Document
+    ) -> InsertOutcome:
+        # Two tabs at once: each ends the older tickets before either stores its own.
+        if collection.name == PAIRING_TICKETS_COLLECTION_NAME and len(arrived) < 2:
+            arrived.append(None)
+            if len(arrived) == 2:
+                both_superseded.set()
+            await both_superseded.wait()
+        return await inserting(collection, document)
+
+    monkeypatch.setattr(MongoDocumentCollection, "insert_one", insert_once_both_superseded)
     made_together = await asyncio.gather(
         pairing.issue_ticket(signed_in), pairing.issue_ticket(signed_in)
+    )
+    still_counting = await asyncio.gather(
+        *(pairing.look_up_ticket(ticket.secret) for ticket in made_together),
+        return_exceptions=True,
     )
     newest = await pairing.issue_ticket(signed_in)
     refused: list[DmwError] = []
@@ -207,6 +232,7 @@ async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_une
             await pairing.start(_device(Ed25519PrivateKey.generate()), secret)
         refused.append(refusal.value)
 
+    assert [isinstance(found, DmwError) for found in still_counting].count(False) == 1
     assert [isinstance(outcome, DmwError) for outcome in outcomes].count(True) == 1
     assert len(await pairing.list_connectors(principal)) == 1
     assert {error.code for error in refused} == {ErrorCode.RESOURCE_NOT_FOUND}
