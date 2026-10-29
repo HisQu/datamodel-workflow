@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
@@ -142,8 +143,11 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     currentStep,
   };
 
+  // The header's Runs-with row opens from the composer and problem entries of this view only (S12).
+  const runsWithOpener = useRunsWithOpenerSlot();
   return (
     <ThreadContext.Provider value={context}>
+      <RunsWithOpenerContext.Provider value={runsWithOpener}>
       <div className="flex min-h-full flex-col gap-4 pb-4">
         <ThreadHeader
           status={threadDisplayStatus(facts)}
@@ -173,6 +177,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           />
         </div>
       </div>
+      </RunsWithOpenerContext.Provider>
     </ThreadContext.Provider>
   );
 }

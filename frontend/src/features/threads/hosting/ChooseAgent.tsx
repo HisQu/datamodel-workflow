@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import { THREAD_RUNS_WITH_CHOOSE } from "../llmChoice/RunsWithCard";
+import { useRunsWithOpener } from "../llmChoice/runsWithOpener";
 import { useThreadContext } from "../page/threadPageContext";
 
 /**
@@ -12,16 +12,12 @@ import { useThreadContext } from "../page/threadPageContext";
 export default function ChooseAgent() {
   const { t } = useTranslation();
   const { overview, viewerIsHost, nameOf } = useThreadContext();
+  const opener = useRunsWithOpener();
   if (!viewerIsHost) {
     return <span>{t("threads.composer.hostChoosesAgent", { name: nameOf(overview.host) })}</span>;
   }
-  const open = () => {
-    const choose = document.getElementById(THREAD_RUNS_WITH_CHOOSE);
-    choose?.scrollIntoView({ block: "nearest" });
-    choose?.click();
-  };
   return (
-    <AppButton variant="primary" size="xs" onClick={open}>
+    <AppButton variant="primary" size="xs" onClick={() => { opener?.open(); }}>
       {t(overview.settings.route === null ? "threads.llm.chooseUnderRunsWith" : "threads.header.change")}
     </AppButton>
   );

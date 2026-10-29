@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { processTerm } from "../../../api/content/processTerms";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -9,6 +9,7 @@ import { classText } from "../../workflows/inputCards/typeWords";
 import { routeFitOf, type TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
 import LlmPicker, { type LlmChoice } from "./LlmPicker";
+import type { RunsWithOpener } from "./runsWithOpener";
 import { llmLabel, offeredOn, withoutEffort, type ConnectorOptions } from "./llmOptions";
 
 interface RunsWithRowProps {
@@ -36,8 +37,8 @@ interface RunsWithRowProps {
   askLabel?: string | null;
   /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
   noChoices?: React.ReactNode;
-  /** The id of its Choose/Change button, for a place elsewhere that leads here (the Thread's default). */
-  chooseId?: string;
+  /** Where it registers how to open it, for places elsewhere that lead here (the Thread's default, S12). */
+  opener?: RunsWithOpener | null;
   busy: boolean;
   error: UiError | null;
 }
@@ -48,9 +49,18 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, chooseId, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(
+    () =>
+      opener?.register(() => {
+        rowRef.current?.scrollIntoView({ block: "nearest" });
+        setPicking(true);
+      }),
+    [opener],
+  );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
   const offered = route === null || !read || connector !== undefined && offeredOn(route, connector);
@@ -68,7 +78,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   }
 
   return (
-    <div className="space-y-1.5">
+    <div ref={rowRef} className="space-y-1.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
         <span className="app-label">{classText(processTerm("runsWith"), t)}</span>
         <span className="min-w-0 flex-1">
@@ -76,7 +86,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
           {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2`}>{note}</span>}
         </span>
         {canPick && !open ? (
-          <AppButton id={chooseId} variant={route === null ? "primary" : "secondary"} size="xs" onClick={() => { setPicking(true); }}>{t(route === null ? "threads.llm.choose" : "threads.header.change")}</AppButton>
+          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" onClick={() => { setPicking(true); }}>{t(route === null ? "threads.llm.choose" : "threads.header.change")}</AppButton>
         ) : null}
       </div>
       {mayPick && read && choices.length === 0 ? noChoices : null}
