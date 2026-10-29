@@ -1,6 +1,7 @@
 """The connector's release channel (O-5, CI-9): the update manifest for the tray, the downloads
-for the web app's button, and the files. Public: a tray asks before anyone signs in, and the
-files are signed releases, not secrets. Nothing is served while no release folder is set.
+for the web app's button, the files, and the Linux and macOS install script. Public: a tray asks
+before anyone signs in, and the files are signed releases, not secrets. Nothing is served while
+no release folder is set.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -20,11 +21,18 @@ from dmw.threads import ReleaseChannel, is_release_version, nothing_newer
 
 _PREFIX = "/connectors/releases"
 
+CONNECTOR_PATH: str = "/connector"
+"""The install script's own path, outside the API (`curl -fsSL <origin>/connector/install.sh |
+sh`). The web container forwards all of `/connector/` here (frontend/nginx.conf), so a path
+this server doesn't know answers 404, never the web app's page."""
+
+_INSTALL_SCRIPT = "/install.sh"
+
 
 def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
     """The routes under `/api/connectors/releases`, reading `hub.release_folder` (empty: none)."""
     router = APIRouter(prefix=_PREFIX, tags=["connectors"])
-    channel = ReleaseChannel(Path(hub.release_folder)) if hub.release_folder else None
+    channel = _channel(hub)
     public_origin = hub.public_origin
 
     def file_url_for(request: Request) -> Callable[[str, str], str]:
@@ -54,15 +62,26 @@ def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No such connector release here.")
         return _json_with_etag(request, manifest)
 
-    @router.get("/downloads", summary="The offered release's installers per system")
+    @router.get(
+        "/downloads",
+        summary="The offered release's installers and packages per system, and its install script",
+    )
     async def downloads(request: Request) -> dict[str, object]:
         version = channel.current_version() if channel is not None else None
         if channel is None or version is None:
-            return {"version": None, "downloads": []}
-        return {"version": version, "downloads": channel.downloads(version, file_url_for(request))}
+            return {"version": None, "downloads": [], "install_script": None}
+        # Only with a public origin: the script pairs with it, as every connector must.
+        has_script = public_origin != "" and channel.install_script(public_origin) is not None
+        script_url = f"{public_origin}{CONNECTOR_PATH}{_INSTALL_SCRIPT}"
+        return {
+            "version": version,
+            "downloads": channel.downloads(version, file_url_for(request)),
+            "install_script": script_url if has_script else None,
+        }
 
     @router.get(
-        "/files/{version}/{name}", summary="A release file: installer, update or SHA256SUMS"
+        "/files/{version}/{name}",
+        summary="A release file: installer, update, package, install script or SHA256SUMS",
     )
     async def release_file(version: str, name: str) -> FileResponse:
         path = (
@@ -77,6 +96,41 @@ def connector_releases_router(hub: ConnectorHubSettings) -> APIRouter:
         return FileResponse(path, filename=name, headers=immutable)
 
     return router
+
+
+def connector_install_router(hub: ConnectorHubSettings) -> APIRouter:
+    """`/connector/install.sh`: the offered release's install script for Linux and macOS, with
+    this server's public origin in it. 404 without a release that has one, or without a public
+    origin, so `curl -f` stops and `sh` is given nothing."""
+    router = APIRouter(prefix=CONNECTOR_PATH, tags=["connectors"])
+    channel = _channel(hub)
+    public_origin = hub.public_origin
+
+    @router.get(
+        _INSTALL_SCRIPT,
+        summary="The connector's install script for Linux and macOS",
+        response_class=Response,
+    )
+    async def install_script() -> Response:
+        script = (
+            channel.install_script(public_origin)
+            if channel is not None and public_origin != ""
+            else None
+        )
+        if script is None:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This server offers no install script.")
+        # Never cached: the script follows the offered release.
+        return Response(
+            content=script,
+            media_type="text/x-shellscript; charset=utf-8",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    return router
+
+
+def _channel(hub: ConnectorHubSettings) -> ReleaseChannel | None:
+    return ReleaseChannel(Path(hub.release_folder)) if hub.release_folder else None
 
 
 def _json_with_etag(request: Request, document: dict[str, object]) -> Response:

@@ -38,7 +38,10 @@ from dmw.api.resources import ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
-from dmw.api.routes.connectors.releases import connector_releases_router
+from dmw.api.routes.connectors.releases import (
+    connector_install_router,
+    connector_releases_router,
+)
 from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
@@ -361,4 +364,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
     application.include_router(source_input_router(settings.threads.tools.upload_path))
     # DMW's Git host, at /git/<collection id>.git (ADR-0022); Git clients cannot use /api.
     application.include_router(git_router(settings.content.hosting))
+    # The connector's install script for Linux and macOS, at /connector/install.sh: a shell
+    # line people copy, so the release channel holds this one path outside /api.
+    application.include_router(connector_install_router(settings.threads.connector_hub))
     return application
