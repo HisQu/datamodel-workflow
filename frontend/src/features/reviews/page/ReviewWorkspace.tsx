@@ -60,7 +60,8 @@ interface ReviewWorkspaceProps {
  * marks, and the proposals.
  */
 export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
   const redirect = usePaneRedirect();
   const projects = useProjects();
@@ -112,8 +113,8 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
     () =>
       loaded === null || unitsValue === null
         ? null
-        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit },
-    [loaded, unitsValue, listing, people.currentUserId, canEdit],
+        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language },
+    [loaded, unitsValue, listing, people.currentUserId, canEdit, language],
   );
   const groups = useMemo(() => (inputs === null ? [] : reviewOutline(inputs, filter, text)), [inputs, filter, text]);
   const rows = useMemo(() => (inputs === null ? [] : outlineRows(inputs)), [inputs]);

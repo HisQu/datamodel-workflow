@@ -18,6 +18,7 @@ import TermDiscussionsPanel from "../page/TermDiscussionsPanel";
 import ItemUnit from "./ItemUnit";
 import TermUnit from "./TermUnit";
 import TurtleEditor from "./TurtleEditor";
+import { useConflictTermNames } from "../conflicts/conflictTermNames";
 
 /**
  * The unit in focus (curation-ui.md CU-1, CU-3), and the action bar every unit has: OK
@@ -69,6 +70,7 @@ export default function FocusPane({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const termNames = useConflictTermNames(review.conflictCheck);
   const [note, setNote] = useState<string | null>(null);
   // `x` asks for the note; open it once per request (state adjusted while rendering).
   const [answeredRequests, setAnsweredRequests] = useState(noteRequests);
@@ -121,7 +123,7 @@ export default function FocusPane({
               <ConflictRowView
                 key={String(index)}
                 row={entry}
-                labels={review.conflictCheck?.termLabels ?? {}}
+                labels={termNames}
                 changedItemIds={new Set(review.items.map((item) => item.itemId))}
                 onFocusItem={onFocusItem}
               />

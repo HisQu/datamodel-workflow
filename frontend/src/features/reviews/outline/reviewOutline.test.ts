@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateView, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
+import type { TermLabel } from "../../../api/content/ontologyApi";
 import { EX, fictionalReview } from "../state/reviewFixtures";
-import { nextUnresolved, openDecisionCount, outlineRows, reviewOutline } from "./reviewOutline";
+import { nextUnresolved, openDecisionCount, outlineRows, reviewOutline, unitName } from "./reviewOutline";
 
 const TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const LABEL = "<http://www.w3.org/2000/01/rdf-schema#label>";
@@ -34,7 +35,7 @@ const ABBEY_CANDIDATE = {
 } as unknown as CandidateView;
 
 function inputs(marks: readonly ReviewMark[] = []) {
-  return { review: fictionalReview(), units: UNITS, marks, candidates: [ABBEY_CANDIDATE], viewer: "ada", viewerCanEdit: true };
+  return { review: fictionalReview(), units: UNITS, marks, candidates: [ABBEY_CANDIDATE], viewer: "ada", viewerCanEdit: true, language: "en" };
 }
 
 describe("reviewOutline", () => {
@@ -71,5 +72,30 @@ describe("reviewOutline", () => {
     }
     expect(keys.has(`term:${EX}livesIn`)).toBe(true);
     expect(nextUnresolved([], null)).toBeNull();
+  });
+});
+
+// R3-1: a term is named in the reader's language, from the conflict check or the added triples.
+describe("unitName", () => {
+  const monk: ReviewUnit = {
+    ...termUnit("Monk", "Class"),
+    addedTriples: [`<${EX}Monk> ${LABEL} "Mönch"@de .`, `<${EX}Monk> ${LABEL} "Monk"@en .`],
+  };
+  const checked = (labels: readonly TermLabel[]) => {
+    const review = fictionalReview();
+    return { ...review, conflictCheck: review.conflictCheck === null ? null : { ...review.conflictCheck, termLabels: { [`${EX}Monk`]: labels } } };
+  };
+
+  it("takes the conflict check's label in the reader's language, then English", () => {
+    const review = checked([{ text: "Mönch", language: "de" }, { text: "Monk", language: "en" }]);
+    expect(unitName(monk, review, "en")).toBe("Monk");
+    expect(unitName(monk, review, "de")).toBe("Mönch");
+    expect(unitName(monk, review, "fr")).toBe("Monk");
+  });
+
+  it("reads the added triples' labels the same way when the check names none", () => {
+    const review = checked([]);
+    expect(unitName(monk, review, "en")).toBe("Monk");
+    expect(unitName(monk, review, "de")).toBe("Mönch");
   });
 });

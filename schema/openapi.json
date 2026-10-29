@@ -16731,7 +16731,8 @@
             "type": "array"
           },
           "labels": {
-            "items": {"type": "string"},
+            "description": "Each with its language, for the reader's.",
+            "items": {"$ref": "#/components/schemas/TermLabelBody"},
             "title": "Labels",
             "type": "array"
           },

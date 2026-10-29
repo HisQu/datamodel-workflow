@@ -14730,8 +14730,11 @@ export interface components {
             iri: string;
             /** Kinds */
             kinds: components["schemas"]["TermChangeKind"][];
-            /** Labels */
-            labels: string[];
+            /**
+             * Labels
+             * @description Each with its language, for the reader's.
+             */
+            labels: components["schemas"]["TermLabelBody"][];
             /** Renamed To */
             renamed_to: string | null;
         };

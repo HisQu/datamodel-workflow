@@ -1,6 +1,8 @@
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { CandidateView, MarkVerdict, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
+import type { TermLabel } from "../../../api/content/ontologyApi";
 import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders";
+import { labelIn } from "../conflicts/conflictTermNames";
 
 /**
  * The review outline (curation-ui.md CU-2): one row per unit, grouped, worst first. A
@@ -40,13 +42,15 @@ export interface OutlineInputs {
   readonly viewer: string | null;
   /** Whether the viewer may edit the change set (resolve proposals). */
   readonly viewerCanEdit: boolean;
+  /** The reader's language, in which a term is named (R3-1). */
+  readonly language: string;
 }
 
 const RDF_TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const OWL = "http://www.w3.org/2002/07/owl#";
 const PROPERTY_TYPES = ["ObjectProperty", "DatatypeProperty", "AnnotationProperty"].map((name) => `<${OWL}${name}>`);
 const CLASS_TYPES = [`<${OWL}Class>`, "<http://www.w3.org/2000/01/rdf-schema#Class>"];
-const LABEL = /<http:\/\/www\.w3\.org\/2000\/01\/rdf-schema#label> "((?:[^"\\]|\\.)*)"(?:@(en)\b)?/;
+const LABEL = /<http:\/\/www\.w3\.org\/2000\/01\/rdf-schema#label> "((?:[^"\\]|\\.)*)"(?:@([A-Za-z]+(?:-[A-Za-z0-9]+)*))?/;
 const SEVERITY: Readonly<Record<ConflictLevel, number>> = { conflict: 3, check: 2, info: 1 };
 
 /** Classes, properties or individuals, from the unit's own `rdf:type` statements. */
@@ -76,23 +80,19 @@ function groupOf(unit: ReviewUnit): OutlineGroupKey {
   }
 }
 
-/** A readable name: the term's label, the item's name, or the check's ID. */
-export function unitName(unit: ReviewUnit, review: Review): string {
+/** A readable name: the term's label in the reader's language, the item's name, or the check's ID. */
+export function unitName(unit: ReviewUnit, review: Review, language: string): string {
   if (unit.kind === "conversation") {
     return "";
   }
   if (unit.term !== null) {
-    const known = review.conflictCheck?.termLabels[unit.term];
-    if (known !== undefined) {
-      return known;
-    }
-    for (const line of unit.addedTriples) {
-      const match = line.startsWith(`<${unit.term}> `) ? LABEL.exec(line) : null;
-      if (match?.[1] !== undefined) {
-        return match[1];
-      }
-    }
-    return iriLocalName(unit.term);
+    const term = unit.term;
+    const known = review.conflictCheck?.termLabels[term] ?? [];
+    const added = unit.addedTriples.flatMap((line): TermLabel[] => {
+      const match = line.startsWith(`<${term}> `) ? LABEL.exec(line) : null;
+      return match?.[1] === undefined ? [] : [{ text: match[1], language: match[2] ?? null }];
+    });
+    return labelIn(known, language) ?? labelIn(added, language) ?? iriLocalName(term);
   }
   const id = unit.key.slice(unit.key.indexOf(":") + 1);
   if (unit.kind === "check") {
@@ -134,7 +134,7 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
       key: unit.key,
       unit,
       group: groupOf(unit),
-      name: unitName(unit, inputs.review),
+      name: unitName(unit, inputs.review, inputs.language),
       level: unitLevel(unit, inputs.review),
       openCandidates,
       myMark: mine?.verdict ?? null,

@@ -29,7 +29,7 @@ from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, SKOS_NAMESPACE, Blank
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.content.ontology.model_graph import ModelGraph
+    from dmw.content.ontology.model_graph import ModelGraph, TermLabel
     from dmw.content.rdf.terms import RdfTriple
 
 _SIGNATURE_PREDICATES: Final = frozenset(
@@ -179,17 +179,19 @@ def _domain_iris(triples: Iterable[RdfTriple]) -> set[str]:
     }
 
 
-def _labels(model: ModelGraph, iri: str) -> tuple[str, ...]:
+def _labels(model: ModelGraph, iri: str) -> tuple[TermLabel, ...]:
     term = model.terms.get(iri)
-    return tuple(label.text for label in term.labels) if term is not None else ()
+    return term.labels if term is not None else ()
 
 
-def _renamed_to(labels: tuple[str, ...], head: ModelGraph, head_only: list[str]) -> str | None:
-    """A term new at the head with one of these labels (ignoring case), if any."""
-    wanted = {label.casefold() for label in labels}
+def _renamed_to(
+    labels: tuple[TermLabel, ...], head: ModelGraph, head_only: list[str]
+) -> str | None:
+    """A term new at the head with one of these labels (ignoring case and language), if any."""
+    wanted = {label.text.casefold() for label in labels}
     if not wanted:
         return None
     for iri in head_only:
-        if wanted & {label.casefold() for label in _labels(head, iri)}:
+        if wanted & {label.text.casefold() for label in _labels(head, iri)}:
             return iri
     return None
