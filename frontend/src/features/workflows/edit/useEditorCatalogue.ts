@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
@@ -25,7 +26,8 @@ interface Read {
  * Everything the graph editor draws and checks for the versions its draft pins (AU-6):
  * each step's or sub-workflow's summary, for the node, and its ports, for binding. Starts
  * from the catalogue the Workflow view already read; a version added from the palette or
- * made in the step form is read when it appears. `pending` counts reads under way.
+ * made in the step form is read when it appears, and every one again when the person's language
+ * changes. `pending` counts reads under way.
  */
 export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogue, stepCatalogue: StepCatalogue | null): { readonly catalogue: ProcessCatalogue; readonly ports: PortCatalogue; readonly pending: number } {
   const [reads, setReads] = useState<ReadonlyMap<string, Read>>(() => new Map());
@@ -36,6 +38,19 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
   if (wanted.length > 0) {
     setRequested(new Set([...requested, ...wanted]));
   }
+
+  // Summaries name a Workflow in the person's language (P-21): a new language reads every
+  // version again, as the base catalogue is (`useLoad`).
+  useEffect(() => {
+    const forget = () => {
+      setReads(new Map());
+      setRequested(new Set());
+    };
+    i18n.on("languageChanged", forget);
+    return () => {
+      i18n.off("languageChanged", forget);
+    };
+  }, []);
 
   useEffect(() => {
     const missing = [...requested].filter((reference) => !reads.has(reference));

@@ -30,6 +30,8 @@ export interface PickerEntry {
   /** For a Workflow: how many steps it has. */
   readonly stepCount: number | null;
   readonly proposedIn: ProposedIn | null;
+  /** For a Workflow: what module B says it is found by, in every language it has (P-21); `null` for a step, found by its own words and ports. */
+  readonly searchText: string | null;
 }
 
 export interface PickerGroup {
@@ -50,6 +52,7 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
       gives: step.outputs.map((output) => ({ name: output.name, types: output.produces, need: null })),
       stepCount: null,
       proposedIn: step.proposedIn,
+      searchText: null,
     };
     if (step.library === null) {
       own.push(entry);
@@ -59,7 +62,7 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
   }
   const workflows = items.workflows
     .filter((workflow) => itemIdOf(workflow.reference) !== selfItemId)
-    .map((workflow): PickerEntry => ({ item: { kind: "workflow", reference: workflow.reference, name: workflow.name }, stepKind: null, description: workflow.description, takes: [], gives: [], stepCount: workflow.stepCount, proposedIn: workflow.proposedIn }));
+    .map((workflow): PickerEntry => ({ item: { kind: "workflow", reference: workflow.reference, name: workflow.name }, stepKind: null, description: workflow.description, takes: [], gives: [], stepCount: workflow.stepCount, proposedIn: workflow.proposedIn, searchText: workflow.searchText }));
   const groups: PickerGroup[] = [
     { source: { kind: "own" }, entries: sorted(own) },
     ...[...libraries.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([projectId, entries]): PickerGroup => ({ source: { kind: "library", projectId }, entries: sorted(entries) })),
@@ -69,9 +72,10 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
 }
 
 /**
- * The groups with only the entries that match every word of `query` in their name, what
- * they do, a port's name or a port's type in words ("annotations" finds the steps that
- * take or give Annotations).
+ * The groups with only the entries that match every word of `query`: a Workflow in what
+ * module B says it is found by (`searchText`, every language it has, P-21); a step in its
+ * name, what it does, a port's name or a port's type in words ("annotations" finds the steps
+ * that take or give Annotations).
  */
 export function searchPicker(groups: readonly PickerGroup[], query: string, t: TFunction): readonly PickerGroup[] {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter((word) => word !== "");
@@ -79,7 +83,7 @@ export function searchPicker(groups: readonly PickerGroup[], query: string, t: T
     return groups;
   }
   const text = (entry: PickerEntry) =>
-    [entry.item.name, entry.description, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ").toLocaleLowerCase();
+    (entry.searchText ?? [entry.item.name, entry.description, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ")).toLocaleLowerCase();
   return groups.map((group) => ({ ...group, entries: group.entries.filter((entry) => words.every((word) => text(entry).includes(word))) })).filter((group) => group.entries.length > 0);
 }
 
