@@ -82,7 +82,7 @@ it("searches the ticked corpora and hands a hit to the host", async () => {
 });
 
 it("shows a hit that opens a page as a link, so Ctrl+click and a middle click open it in a new tab, and offers new tab and beside (F90 Q2, TR-B4-02)", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: null, documentKey: "Letter 1", snippet: "the [charter]", attached: [] };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: null, documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"], { kind: "open", routeOf: () => "/documents/doc-1@b" });
   await type("charter");
