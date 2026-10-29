@@ -591,6 +591,7 @@
       "worksOn": "Arbeitet mit"
     },
     "starting": "Wird gestartet…",
+    "tabTitle": "{{title}}: {{name}}",
     "titles": {
       "author": "Neues Element erstellen",
       "batch": "Auf vielen Dokumenten ausführen",

@@ -10,10 +10,11 @@ import { preparationPath } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
 import ThreadPreparationPage from "./ThreadPreparationPage";
 
-const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn() }));
+const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn(), tabTitle: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({
   usePaneQuery: () => [workspace.query, vi.fn()],
+  useTabTitle: workspace.tabTitle,
   useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, setTitle: vi.fn() }),
 }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
@@ -133,6 +134,13 @@ it("asks the agent in a free Thread: the prepared message is sent once the Threa
   });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: null, clientRequestId: "request-1" }));
   expect(postMessage).toHaveBeenCalledExactlyOnceWith("thread-1", expect.objectContaining({ text: "authoring.ask.aboutItem", clientMessageId: "request-1-message" }));
+});
+
+it("names its tab after what it prepares, the item by its name, not the section (F116)", async () => {
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
+  expect(workspace.tabTitle).toHaveBeenLastCalledWith("threads.prepare.tabTitle");
+  await show({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, "request-2");
+  expect(workspace.tabTitle).toHaveBeenLastCalledWith("threads.prepare.titles.run");
 });
 
 it("closing beside the context closes its tab and starts nothing", async () => {
