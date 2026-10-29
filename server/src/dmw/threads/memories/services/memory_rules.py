@@ -26,8 +26,8 @@ def check_text(text: str | None, field: str, maximum: int, *, required: bool) ->
 
 def may_change(memory: Memory, user: UserId) -> bool:
     """Whether `user` may edit, keep, retire, restore, confirm, discard and delete the
-    memory: only its owner (J-01 (a))."""
-    return memory.owner_user_id == user
+    memory: whoever may see it, its owner alone (J-01 (a), `Memory.visible_to`)."""
+    return memory.visible_to(user)
 
 
 def may_confirm(memory: Memory, user: UserId) -> bool:
