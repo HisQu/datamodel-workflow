@@ -11,8 +11,8 @@ it("pre-fills send-back with checks, shapes, readable focus, messages, and the o
   const comment = decisionComment("request_changes", review, "- Rename this item", i18n.t, "en");
   expect(comment).toContain("Inconsistent checks:\n- consistency");
   expect(comment).toContain("Fictional shapes — Benefice: Name a diocese.");
-  expect(comment).toContain("and 2 more");
-  expect(comment).toContain("Already in the base version; these do not block merging:\n- Fictional shapes — Abbey: Name a founder.");
+  expect(comment).toContain("1 violation was already in the base version; it does not block merging.");
+  expect(comment).not.toContain("Name a founder.");
   expect(comment).toContain("- Rename this item");
   expect(comment).not.toContain("http://example.invalid/");
 });
@@ -30,5 +30,20 @@ it("builds a German report with names of the inconsistent checks from either gra
   const check = { checkId: "consistency", title: "Modellkonsistenz", kind: "consistency", status: "fail" as const, summary: "", findingMessages: [], findingCount: 0, ruleSet: null };
   const comment = decisionComment("request_changes", { ...review, checks: { checkRunId: "run", status: "fail", results: [], processResults: [check] } }, "", i18n.t, "de");
   expect(comment).toContain("Widersprüchliche Prüfungen:\n- Modellkonsistenz");
-  expect(comment).toContain("und 2 weitere");
+  expect(comment).toContain("1 Verletzung war schon in der Ausgangsversion");
+});
+
+// Spec: R-3, Sol R1 S3. The report lists 20 new violations and counts the rest, so a send-back
+// stays far inside the server's comment limit however many the checks found.
+it("lists at most 20 new violations and names the checks it could not compare", () => {
+  const review = fictionalBlockedReview();
+  const [first] = review.mergeBlocks.shapeViolations.introduced;
+  if (first === undefined) throw new Error("fixture");
+  const many = Array.from({ length: 150 }, (_, index) => ({ ...first, finding: { ...first.finding, message: `Fictional violation ${String(index)} ${"x".repeat(80)}` } }));
+  const shapeViolations = { introduced: many, preExisting: many, uncomparedCheckIds: ["shapes@big"] };
+  const comment = decisionComment("request_changes", { ...review, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "", i18n.t, "en");
+  expect(comment.match(/Fictional violation/g)).toHaveLength(20);
+  expect(comment).toContain("and 130 more");
+  expect(comment).toContain("Not compared with the base version");
+  expect(comment.length).toBeLessThan(5000);
 });

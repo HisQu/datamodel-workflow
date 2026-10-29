@@ -187,7 +187,9 @@
     "preExisting_one": "{{count}} violation was there before this change; it does not block.",
     "preExisting_other": "{{count}} violations were there before this change; they do not block.",
     "shapesChecking": "The definition is valid. Checking it with the review's shapes…",
-    "title": "Checks by the server"
+    "title": "Checks by the server",
+    "uncompared_one": "{{count}} check lists only part of its violations, so it was not compared with the current version.",
+    "uncompared_other": "{{count}} checks list only part of their violations, so they were not compared with the current version."
   },
   "definition": {
     "changes_one": "{{count}} change",

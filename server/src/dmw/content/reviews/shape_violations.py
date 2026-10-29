@@ -10,13 +10,13 @@ so a new version of the same shapes item is the same check), its focus, its rule
 message, with every item version IRI read as its item's: a change that writes a new version
 of an item does not make the violations the older version already had new. Blank node labels
 are left out, since each check run gives its own. A violation counts once per occurrence (a
-multiset). Only `sh:Violation` counts; warnings and infos
-never block, and neither do checks that did not run (they need the acknowledgement, R-3).
+multiset). Only `sh:Violation` counts; warnings and infos never block, and neither do checks
+that did not run (they need the acknowledgement, R-3).
 
-The engine lists at most `maximum_findings_per_check` findings of a check, violations first.
-Where a check's violations are not all listed, at the head or at the base, the counts decide:
-a head with more findings than its base has introduced at most the difference, and what of it
-the list cannot show is counted as `unlisted_introduced`.
+The engine lists at most `maximum_findings_per_check` findings of a check, violations first. A
+check whose violations are not all listed, at the head or at the base, cannot be compared:
+counts can't tell a new violation from a moved one. It is named as not compared and blocks
+nothing; its failing check needs the acknowledgement, as before.
 """
 
 from __future__ import annotations
@@ -57,12 +57,12 @@ class ShapeViolations:
     """Not at the base: they block the merge."""
     pre_existing: tuple[ShapeViolation, ...]
     """At the base already: listed, never blocking."""
-    unlisted_introduced: int = 0
-    """Introduced violations beyond the listed findings, by count."""
+    uncompared_check_ids: tuple[str, ...] = ()
+    """Checks whose violations are not all listed, at the head or the base: not compared."""
 
     @property
     def blocks(self) -> bool:
-        return bool(self.introduced) or self.unlisted_introduced > 0
+        return bool(self.introduced)
 
 
 NO_SHAPE_VIOLATIONS = ShapeViolations(introduced=(), pre_existing=())
@@ -87,7 +87,7 @@ def shape_violations(
             base_by_check.setdefault(check_key(result.check_id), []).append(result)
     introduced: list[ShapeViolation] = []
     pre_existing: list[ShapeViolation] = []
-    unlisted = 0
+    uncompared: list[str] = []
     for result in head:
         if result.kind is not CheckKind.SHAPES:
             continue
@@ -96,12 +96,14 @@ def shape_violations(
             continue
         key = check_key(result.check_id)
         at_base = base_by_check.get(key, [])
+        if _violations_unlisted(result) or any(map(_violations_unlisted, at_base)):
+            uncompared.append(result.check_id)
+            continue
         remaining = Counter(
             _identity(key, finding, same_item)
             for base_result in at_base
             for finding in _listed_violations(base_result)
         )
-        new: list[ShapeViolation] = []
         for finding in violations:
             violation = ShapeViolation(result.check_id, result.title, finding)
             identity = _identity(key, finding, same_item)
@@ -109,16 +111,11 @@ def shape_violations(
                 remaining[identity] -= 1
                 pre_existing.append(violation)
             else:
-                new.append(violation)
-        if _violations_unlisted(result) or any(map(_violations_unlisted, at_base)):
-            surplus = max(0, result.finding_count - sum(r.finding_count for r in at_base))
-            pre_existing.extend(new[surplus:])
-            new = new[:surplus]
-            if _violations_unlisted(result):
-                unlisted += surplus - len(new)
-        introduced.extend(new)
+                introduced.append(violation)
     return ShapeViolations(
-        introduced=tuple(introduced), pre_existing=tuple(pre_existing), unlisted_introduced=unlisted
+        introduced=tuple(introduced),
+        pre_existing=tuple(pre_existing),
+        uncompared_check_ids=tuple(uncompared),
     )
 
 

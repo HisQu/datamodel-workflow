@@ -187,7 +187,9 @@
     "preExisting_one": "{{count}} Verletzung gab es schon vor dieser Änderung; sie verhindert das Übernehmen nicht.",
     "preExisting_other": "{{count}} Verletzungen gab es schon vor dieser Änderung; sie verhindern das Übernehmen nicht.",
     "shapesChecking": "Die Definition ist gültig. Die Shapes der Prüfung laufen…",
-    "title": "Prüfung durch den Server"
+    "title": "Prüfung durch den Server",
+    "uncompared_one": "{{count}} Prüfung führt nur einen Teil ihrer Verletzungen auf und wurde daher nicht mit dem aktuellen Stand verglichen.",
+    "uncompared_other": "{{count}} Prüfungen führen nur einen Teil ihrer Verletzungen auf und wurden daher nicht mit dem aktuellen Stand verglichen."
   },
   "definition": {
     "changes_one": "{{count}} Änderung",

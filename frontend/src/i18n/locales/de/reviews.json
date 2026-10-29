@@ -480,7 +480,10 @@
     "more_other": "und {{count}} weitere",
     "noFocus": "Kein Bezug angegeben",
     "preExisting": "Bereits in der Ausgangsversion; diese Befunde verhindern das Übernehmen nicht:",
-    "title": "Diese Version kann nicht übernommen werden"
+    "preExistingCount_one": "{{count}} Verletzung war schon in der Ausgangsversion; sie verhindert das Übernehmen nicht.",
+    "preExistingCount_other": "{{count}} Verletzungen waren schon in der Ausgangsversion; sie verhindern das Übernehmen nicht.",
+    "title": "Diese Version kann nicht übernommen werden",
+    "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}"
   },
   "page": {
     "changes_one": "{{count}} geändertes Element",

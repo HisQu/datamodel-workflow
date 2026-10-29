@@ -121,7 +121,7 @@ async def require_mergeable(
             "The change adds shapes violations its base does not have; an acknowledgement "
             "cannot merge it. Revise the change set: its data model or its shapes.",
             details={
-                "introduced_count": len(violations.introduced) + violations.unlisted_introduced,
+                "introduced_count": len(violations.introduced),
                 "pre_existing_count": len(violations.pre_existing),
                 "violations": [
                     {

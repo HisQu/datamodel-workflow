@@ -14622,10 +14622,10 @@ export interface components {
              */
             pre_existing: components["schemas"]["ShapeViolationBody"][];
             /**
-             * Unlisted Introduced
-             * @description Introduced violations beyond the findings a check lists, by count.
+             * Uncompared Check Ids
+             * @description Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.
              */
-            unlisted_introduced: number;
+            uncompared_check_ids: string[];
         };
         /** ShapesContent */
         ShapesContent: {

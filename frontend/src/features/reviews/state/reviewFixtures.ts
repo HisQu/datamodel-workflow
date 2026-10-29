@@ -62,7 +62,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       openCandidateCount: 0,
       needsAcknowledgement: true,
     },
-    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0 } },
+    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], uncomparedCheckIds: [] } },
     ...overrides,
   };
 }
@@ -78,7 +78,7 @@ export function fictionalBlockedReview(): Review {
     shapeViolations: {
       introduced: [violation],
       preExisting: [{ ...violation, finding: { ...violation.finding, focus: `<${EX}Abbey>`, message: "Name a founder." } }],
-      unlistedIntroduced: 2,
+      uncomparedCheckIds: [],
     },
   } });
 }

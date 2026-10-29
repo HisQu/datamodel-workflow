@@ -150,10 +150,10 @@ def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
     )
 
     assert before_content.status_code == 200, before_content.text
-    assert before_content.json() == {"valid": True, "problems": []}
+    assert before_content.json() == {"valid": True, "problems": [], "shapes": None}
     assert proposed.status_code == 201, proposed.text
     assert valid.status_code == 200, valid.text
-    assert valid.json() == {"valid": True, "problems": []}
+    assert valid.json() == {"valid": True, "problems": [], "shapes": None}
     assert dangling.status_code == 200, dangling.text
     assert not dangling.json()["valid"]
     assert "content.definition.prompt" in {

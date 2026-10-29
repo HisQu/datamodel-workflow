@@ -105,8 +105,13 @@ function ShapesVerdict({ check }: { check: ShapesCheck }) {
   if (shapes === null) {
     return <StatusMessage tone="success" className="px-2 py-1 text-sm">{t("authoring.check.passes")}</StatusMessage>;
   }
-  const introduced = shapes.introduced.length + shapes.unlistedIntroduced;
-  const preExisting = shapes.preExisting.length > 0 ? <p className="app-help-text text-xs">{t("authoring.check.preExisting", { count: shapes.preExisting.length })}</p> : null;
+  const introduced = shapes.introduced.length;
+  const preExisting = (
+    <>
+      {shapes.preExisting.length > 0 ? <p className="app-help-text text-xs">{t("authoring.check.preExisting", { count: shapes.preExisting.length })}</p> : null}
+      {shapes.uncomparedCheckIds.length > 0 ? <p className="app-help-text text-xs">{t("authoring.check.uncompared", { count: shapes.uncomparedCheckIds.length })}</p> : null}
+    </>
+  );
   if (introduced === 0) {
     return (
       <>

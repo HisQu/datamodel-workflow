@@ -15977,13 +15977,14 @@
             "title": "Pre Existing",
             "type": "array"
           },
-          "unlisted_introduced": {
-            "description": "Introduced violations beyond the findings a check lists, by count.",
-            "title": "Unlisted Introduced",
-            "type": "integer"
+          "uncompared_check_ids": {
+            "description": "Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.",
+            "items": {"type": "string"},
+            "title": "Uncompared Check Ids",
+            "type": "array"
           }
         },
-        "required": ["introduced", "pre_existing", "unlisted_introduced"],
+        "required": ["introduced", "pre_existing", "uncompared_check_ids"],
         "title": "ShapeViolationsBody",
         "type": "object"
       },

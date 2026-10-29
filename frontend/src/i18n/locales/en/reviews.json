@@ -475,7 +475,10 @@
     "more_other": "and {{count}} more",
     "noFocus": "Focus not specified",
     "preExisting": "Already in the base version; these do not block merging:",
-    "title": "This version cannot be merged"
+    "preExistingCount_one": "{{count}} violation was already in the base version; it does not block merging.",
+    "preExistingCount_other": "{{count}} violations were already in the base version; they do not block merging.",
+    "title": "This version cannot be merged",
+    "uncompared": "Not compared with the base version, since these checks list only part of their violations; their findings need the acknowledgement instead: {{checks}}"
   },
   "page": {
     "changes_one": "{{count}} changed item",

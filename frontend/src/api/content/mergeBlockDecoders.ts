@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 
 /**
@@ -18,7 +18,8 @@ export interface ShapeViolation {
 export interface ShapeViolations {
   readonly introduced: readonly ShapeViolation[];
   readonly preExisting: readonly ShapeViolation[];
-  readonly unlistedIntroduced: number;
+  /** Checks whose violations are not all listed: not compared, blocking nothing (R-3). */
+  readonly uncomparedCheckIds: readonly string[];
 }
 /** The server's R-3 verdict; the web never infers it from the listed findings. */
 export interface MergeBlocks {
@@ -44,7 +45,7 @@ export function readShapeViolations(value: unknown): ShapeViolations {
   return {
     introduced: readArray(shapes["introduced"], "introduced violations", readShapeViolation),
     preExisting: readArray(shapes["pre_existing"], "pre-existing violations", readShapeViolation),
-    unlistedIntroduced: readInteger(shapes, "unlisted_introduced"),
+    uncomparedCheckIds: readStringList(shapes, "uncompared_check_ids"),
   };
 }
 export function readMergeBlocks(value: unknown): MergeBlocks {

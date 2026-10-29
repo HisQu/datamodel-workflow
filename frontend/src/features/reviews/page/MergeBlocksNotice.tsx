@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Review, ShapeViolation } from "../../../api/content/reviewDecoders";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useConflictTermNames } from "../conflicts/conflictTermNames";
-import { inconsistentCheckNames } from "../state/mergeBlockReport";
+import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
 import { withItemNames } from "../checks/checkFindings";
 
@@ -12,8 +12,9 @@ export default function MergeBlocksNotice({ review, technical }: { review: Revie
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
   const labels = withItemNames(useConflictTermNames(review.conflictCheck), review.items, [...shapes.introduced, ...shapes.preExisting]);
-  const checks = inconsistentCheckNames(review);
-  if (!blocks.blocked && shapes.preExisting.length === 0) return null;
+  const checks = checkNames(review, blocks.inconsistencyCheckIds);
+  const uncompared = checkNames(review, shapes.uncomparedCheckIds);
+  if (!blocks.blocked && shapes.preExisting.length === 0 && uncompared.length === 0) return null;
   const violations = (entries: readonly ShapeViolation[]) => (
     <ul className="space-y-2">
       {entries.map((entry, index) => (
@@ -41,9 +42,9 @@ export default function MergeBlocksNotice({ review, technical }: { review: Revie
               {violations(shapes.introduced)}
             </div>
           ) : null}
-          {shapes.unlistedIntroduced > 0 ? <p>{t("reviews.mergeBlocks.more", { count: shapes.unlistedIntroduced })}</p> : null}
         </div>
       ) : null}
+      {uncompared.length > 0 ? <p>{t("reviews.mergeBlocks.uncompared", { checks: uncompared.join(", ") })}</p> : null}
       {shapes.preExisting.length > 0 ? (
         <details className="mt-2">
           <summary className="cursor-pointer font-medium">{t("reviews.mergeBlocks.preExisting")}</summary>

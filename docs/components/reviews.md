@@ -141,15 +141,18 @@ orchestrator's brief, not his words.
     check, so they block; the change set fixes the items or the shapes (a new shape can
     start as `sh:Warning`).
   - *Cut lists:* a check lists at most `maximum_findings_per_check` findings, violations
-    first. Where a check's violations are not all listed, a head with more findings than
-    its base has introduced at most the difference; what the list cannot show is counted.
+    first. A check whose violations are not all listed, at the head or the base, is named
+    as not compared (`uncompared_check_ids`) and blocks nothing, since counts can't tell a
+    new violation from a moved one; its failing check needs the acknowledgement. Comparing
+    it would need the engine to list every violation (open).
 - **Where it shows:** the review page reads the same rule (`merge_blocks` on the review):
   the blocks, each introduced violation and the pre-existing ones, on an open or sent-back
   change set. A reader that never shows them, such as seeding, reads the review with
   `merge_blocks=false` and gets `null`, so no base is checked for it. The agents' change-set digest (`merge_blocks`) lists them for the step a
   send-back reaches. The process item editor asks the same shapes about a draft before it
   is saved (`check_shapes` on the definition check): the process graph a save would give,
-  with the draft as its change context, compared with `main`'s checks.
+  with the draft as its change context, compared with `main`'s checks. Not for a draft of
+  the project's bindings: the checks read `main`'s pins, so only the review checks new ones.
 - **The way back** is the review's send-back (ADR-0026 Q6, F95's loop): it makes the step
   that produced the change set due again with the curator's comment, which carries the
   violation report. A blocked merge never merges and records nothing.

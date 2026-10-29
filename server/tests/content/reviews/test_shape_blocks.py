@@ -30,6 +30,8 @@ from tests.support import admit_any_pins
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from pydantic import JsonValue
+
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.content.public.reviews import MergeBlocks, ReviewView
@@ -296,3 +298,29 @@ async def test_a_reader_that_never_shows_merge_blocks_costs_no_base_check(
     assert await content_records.check_runs.latest_for(change_set, view.diff.base) is None
     read = await content_module.reviews.review_view(change_set, caller_covered=frozenset())
     assert _blocks(read).any
+
+
+@pytest.mark.asyncio
+async def test_the_editor_gives_no_shapes_verdict_on_a_change_of_pins(
+    content_module: ContentModule,
+) -> None:
+    # Sol R1 S2: the checks read main's pins, so a draft of the bindings would be judged
+    # with the libraries it replaces. The editor then says nothing about shapes; the review
+    # checks the saved pins.
+    project, _ = await _process_project(content_module)
+    bindings: dict[str, JsonValue] = {
+        "kind": "artifact",
+        "name": "Project bindings",
+        "description": "The fictional project's libraries.",
+        "media_type": "application/json",
+        "schema": "dmw-bindings/1",
+        "derived_from": [],
+        "content": {"libraries": {}},
+    }
+
+    assert (
+        await content_module.process_items.draft_shape_violations(
+            project, ItemId.generate(), bindings
+        )
+        is None
+    )

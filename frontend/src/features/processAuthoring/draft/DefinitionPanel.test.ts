@@ -20,7 +20,7 @@ const violation = (message: string): ShapeViolation => ({
 const shapes = (introduced: readonly ShapeViolation[], preExisting: readonly ShapeViolation[]): ShapeViolations => ({
   introduced,
   preExisting,
-  unlistedIntroduced: 0,
+  uncomparedCheckIds: [],
 });
 
 const shown = (check: DefinitionCheck) => renderToStaticMarkup(createElement(CheckSummary, { check }));

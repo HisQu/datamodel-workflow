@@ -15,7 +15,6 @@ it("lists introduced violations and keeps the base's violations collapsed and ex
   expect(markup).toContain("Fictional shapes");
   expect(markup).toContain("Benefice");
   expect(markup).toContain("Name a diocese.");
-  expect(markup).toContain("and 2 more");
   expect(markup).toContain("<details");
   expect(markup).not.toContain("<details open");
   expect(markup).toContain("Already in the base version; these do not block merging:");
@@ -32,9 +31,19 @@ it("shows the full focus only in technical details", () => {
 // Spec: R-3: pre-existing violations are listed without announcing a block; clean heads need no notice.
 it("shows a non-blocking baseline alone, and no notice for a clean head", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
-  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...blocks.shapeViolations, introduced: [], unlistedIntroduced: 0 } } });
+  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...blocks.shapeViolations, introduced: [], uncomparedCheckIds: [] } } });
   const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
   expect(markup).not.toContain("This version cannot be merged");
   expect(markup).toContain("these do not block merging");
   expect(renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalReview(), technical: false }))).toBe("");
+});
+
+// Spec: R-3, Sol R1 S1: a check that lists only part of its violations is named as not compared.
+it("names checks that could not be compared with the base", () => {
+  const blocks = fictionalBlockedReview().mergeBlocks;
+  const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], uncomparedCheckIds: ["shapes@big"] } } });
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
+  expect(markup).toContain("Not compared with the base version");
+  expect(markup).toContain("shapes@big");
+  expect(markup).not.toContain("This version cannot be merged");
 });

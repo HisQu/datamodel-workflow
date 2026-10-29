@@ -44,7 +44,7 @@ def test_a_first_label_list_validates_without_creating_project_content(client: T
         headers=headers,
     )
     assert validated.status_code == 200, validated.text
-    assert validated.json() == {"valid": True, "problems": []}
+    assert validated.json() == {"valid": True, "problems": [], "shapes": None}
     assert client.get(f"/api/projects/{project}/content", headers=headers).status_code == 404
 
 

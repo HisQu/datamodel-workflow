@@ -126,6 +126,8 @@ class MergeBlocksSummary(McpToolSchema):
     introduced_count: int
     pre_existing_count: int
     """Violations the base already has: they do not block."""
+    uncompared_check_ids: list[str]
+    """Checks that list only part of their violations: not compared with the base."""
 
 
 class CandidateLine(McpToolSchema):
@@ -471,6 +473,7 @@ def _merge_blocks(blocks: MergeBlocks | None) -> MergeBlocksSummary | None:
             )
             for violation in violations.introduced[:LISTED_VIOLATIONS]
         ],
-        introduced_count=len(violations.introduced) + violations.unlisted_introduced,
+        introduced_count=len(violations.introduced),
+        uncompared_check_ids=list(violations.uncompared_check_ids),
         pre_existing_count=len(violations.pre_existing),
     )
