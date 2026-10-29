@@ -2468,6 +2468,7 @@
           "term_signatures_changed",
           "term_hierarchy_changed",
           "statements_changed",
+          "graph_changed",
           "shapes_added",
           "shapes_changed",
           "placeholders_changed",

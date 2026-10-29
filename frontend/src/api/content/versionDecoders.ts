@@ -32,6 +32,7 @@ export const CHANGE_REASONS = enumMembers<ChangeReason>({
   term_signatures_changed: true,
   term_hierarchy_changed: true,
   statements_changed: true,
+  graph_changed: true,
   shapes_added: true,
   shapes_changed: true,
   placeholders_changed: true,
