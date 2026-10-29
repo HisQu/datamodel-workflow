@@ -5,17 +5,19 @@ import { isTurnOpen } from "../composer/answeringState";
 /**
  * One status per Thread, as the Thread list and the page header show it (FR-UI-3; T3 Code's
  * Thread list shows one badge per Thread, `pingdotgg/t3code`). The states T3 Code also has
- * carry its names (F54): Working, Input (a person's answer is awaited), Failed; Live, Saved
- * and Closed are DMW's own. Folded from the overview and what arrived live; pure, so the
+ * carry its names (F54): Working, Pending approval (a tool waits for the host PC's owner,
+ * TR-B1-01), Input (a person's answer is awaited), Failed; Live, Saved and Closed are DMW's own. Folded from the overview and what arrived live; pure, so the
  * order of precedence is tested in one place.
  */
-export type ThreadDisplayStatus = "closed" | "working" | "input" | "failed" | "live" | "saved";
+export type ThreadDisplayStatus = "closed" | "working" | "approval" | "input" | "failed" | "live" | "saved";
 
-export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "input", "failed", "live", "saved"];
+export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "approval", "input", "failed", "live", "saved"];
 
 export interface ThreadStatusFacts {
   readonly state: ThreadState;
   readonly openTurnState: TurnState | null | undefined;
+  /** The open turn waits for its tool's approval on the host's PC (TR-B1-01). */
+  readonly openTurnAwaitsApproval: boolean;
   readonly openHumanStepEntry: number | null;
   readonly lastTurnFailed: boolean;
   /** A step of the Workflow failed. */
@@ -30,12 +32,17 @@ export interface ThreadPageFacts extends ThreadStatusFacts {
 }
 
 /**
- * Closed wins; then an agent at work (only a live Thread runs turns); then a human step
- * waiting for an answer; then a failure the user should look at; else live or saved.
+ * Closed wins; then a tool waiting for its approval to run, live or saved (TR-B1-01); then an
+ * agent at work (only a live Thread runs turns); then a human step waiting for an answer; then
+ * a failure the user should look at; else live or saved.
  */
 export function threadDisplayStatus(facts: ThreadStatusFacts): ThreadDisplayStatus {
   if (facts.state === "closed") {
     return "closed";
+  }
+  // A tool waiting for its approval waits in a saved Thread too, until its connector is back.
+  if (isTurnOpen(facts.openTurnState) && facts.openTurnAwaitsApproval) {
+    return "approval";
   }
   if (facts.state === "live" && isTurnOpen(facts.openTurnState)) {
     return "working";
@@ -57,9 +64,11 @@ export function threadStatusFacts(
 ): ThreadPageFacts {
   const openTurn = liveState === null ? overview.openTurn : liveState.open_turn;
   const workflowProgress = liveState?.workflow_progress ?? overview.workflowProgress;
+  const awaitsApproval = liveState === null ? overview.openTurn?.awaitingApproval : liveState.open_turn?.awaiting_approval;
   return {
     state: liveState?.state ?? overview.state,
     openTurnState: openTurn === null ? undefined : openTurn.state,
+    openTurnAwaitsApproval: awaitsApproval === true,
     openHumanStepEntry: openHumanStepEntry(overview.openHumanStepEntry, entries),
     lastTurnFailed: lastTurnFailed(entries),
     stepFailed: Object.values(workflowProgress).includes("failed"),
@@ -73,6 +82,7 @@ export function listedStatusFacts(summary: ThreadSummary): ThreadStatusFacts {
   return {
     state: summary.state,
     openTurnState: summary.openTurn === null ? undefined : summary.openTurn.state,
+    openTurnAwaitsApproval: summary.openTurn?.awaitingApproval === true,
     openHumanStepEntry: summary.openHumanStepEntry,
     lastTurnFailed: summary.lastTurnFailed,
     stepFailed: summary.workflowStepFailed,

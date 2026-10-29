@@ -852,6 +852,10 @@ export type ConnectorOnline = boolean;
 export type Host1 = string;
 export type LastEntryNumber1 = number;
 /**
+ * It waits for the host PC's owner to approve its tool version (TR-B1-01).
+ */
+export type AwaitingApproval = boolean;
+/**
  * Who runs it: the agent, or a tool (no agent works on a tool step).
  */
 export type TurnExecutor = "agent" | "tool";
@@ -923,6 +927,10 @@ export type LatestPersonWrittenAt = string | null;
 export type LatestTurnFinishedAt = string | null;
 export type LatestTurnRequestedAt = string | null;
 export type OpenHumanStepEntry = number | null;
+/**
+ * It waits for the host PC's owner to approve its tool version (TR-B1-01).
+ */
+export type AwaitingApproval1 = boolean;
 export type TurnId10 = string;
 /**
  * The fork point `<thread id>#<number>`, or `None` for a started Thread.
@@ -2008,6 +2016,7 @@ export interface ThreadStateMessage {
   workflow_run_to?: WorkflowRunTo;
 }
 export interface OpenTurnState {
+  awaiting_approval?: AwaitingApproval;
   executor: TurnExecutor;
   requested_at: RequestedAt;
   /**
@@ -2115,6 +2124,7 @@ export interface ThreadListing {
   workflow_step_failed: WorkflowStepFailed;
 }
 export interface ListedOpenTurn {
+  awaiting_approval?: AwaitingApproval1;
   /**
    * `None` while the turn's record is being written.
    */

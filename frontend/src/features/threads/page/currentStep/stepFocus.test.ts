@@ -5,6 +5,7 @@ import { stepFocus, withDraft, type StepFocusFacts } from "./stepFocus";
 const facts = (progress: Record<string, StepProgressState>, more: Partial<StepFocusFacts> = {}): StepFocusFacts => ({
   progress,
   runningStep: null,
+  awaitsApproval: false,
   waitingStep: null,
   lacksInput: () => false,
   ...more,
@@ -40,4 +41,9 @@ it("lets changed values make a step Ready or Needs input only as module B answer
   expect(withDraft({ ...ready, state: "needsInput" }, true, 0)).toEqual({ current: ready, pending: false });
   const failed = { ...ready, state: "failed" as const };
   expect(withDraft(failed, true, 1)).toEqual({ current: failed, pending: false });
+});
+
+it("puts a step whose tool waits for its approval at Waiting for approval, neither running nor failed (TR-B1-01)", () => {
+  const focus = stepFocus(facts({ expand: "in_progress", annotate: "not_due" }, { runningStep: "expand", awaitsApproval: true }));
+  expect(focus.current).toEqual({ stepKey: "expand", position: 1, state: "waitingForApproval" });
 });

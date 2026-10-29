@@ -22,6 +22,8 @@ interface StepFocusInput {
   readonly progress: Readonly<Record<string, StepProgressState>>;
   readonly entries: readonly ThreadEntry[];
   readonly runningStep: string | null;
+  /** The open turn waits for its tool's approval on the host's PC (TR-B1-01). */
+  readonly awaitsApproval: boolean;
   readonly openHumanStepEntry: number | null;
   readonly plans: ReadonlyMap<string, ThreadStepPlan>;
 }
@@ -29,7 +31,7 @@ interface StepFocusInput {
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 
 /** The current step, every step of the Workflow and its plan, from the runner's progress and module B's step plans. */
-export function useStepFocus({ process, progress, entries, runningStep, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
+export function useStepFocus({ process, progress, entries, runningStep, awaitsApproval, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
   const waitingRequest = useMemo(
     () => (openHumanStepEntry === null ? null : entries.find((entry) => entry.number === openHumanStepEntry && entry.payload.kind === "human_step_requested") ?? null),
@@ -40,10 +42,11 @@ export function useStepFocus({ process, progress, entries, runningStep, openHuma
     const focus = stepFocus({
       progress,
       runningStep,
+      awaitsApproval,
       waitingStep,
       // Run waits while module B names a reason: a required input with no value, or one that does not fit.
       lacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0,
     });
     return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null };
-  }, [progress, runningStep, waitingRequest, steps, plans, process]);
+  }, [progress, runningStep, awaitsApproval, waitingRequest, steps, plans, process]);
 }

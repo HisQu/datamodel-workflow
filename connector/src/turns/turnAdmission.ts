@@ -28,8 +28,9 @@ function reject(code: ConnectorProblemCode, detail: string, retriable = false): 
 
 /**
  * The checks before a turn is accepted (connector.md CN-5 step 1, threads.md T-5). A
- * rejected turn contacted nothing. `retriable` only for a busy connector: the same turn
- * may come again unchanged as the next attempt.
+ * rejected turn contacted nothing. `retriable` for a busy connector and for a tool version
+ * that waits for its owner's approval (TR-B1-01): the same turn may come again unchanged as
+ * the next attempt.
  */
 export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmission {
   const { configuration } = context;

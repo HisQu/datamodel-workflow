@@ -16,6 +16,8 @@ export interface ComposerFacts {
   readonly routeChosen: boolean;
   /** The open turn's state; `undefined` when no turn is open, `null` while it is written. */
   readonly openTurnState: TurnState | null | undefined;
+  /** The open turn waits for its tool's approval on the host's PC (TR-B1-01). */
+  readonly openTurnAwaitsApproval: boolean;
 }
 
 export type ComposerAvailability =
@@ -29,6 +31,8 @@ export type AgentOutlook =
   | "runsWhenYouHost"
   /** The agent is working; the message joins its next turn (no steering, T-6). */
   | "joinsNextTurn"
+  /** A tool of the open turn waits for its approval (TR-B1-01); the message joins the turn after it. */
+  | "joinsAfterApproval"
   /** No live connector: the agent answers once the host's connector is back. */
   | "waitsForHost"
   /** The host has not chosen an agent and model yet. */
@@ -69,5 +73,6 @@ function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook 
   if (facts.threadState !== "live" || !facts.connectorAttached || !facts.connectorOnline) {
     return "waitsForHost";
   }
-  return agentBusy ? "joinsNextTurn" : null;
+  if (!agentBusy) return null;
+  return facts.openTurnAwaitsApproval ? "joinsAfterApproval" : "joinsNextTurn";
 }

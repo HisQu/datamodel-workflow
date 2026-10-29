@@ -107,10 +107,10 @@ class ThreadRecord:
     latest_turn_finished_at: datetime | None = None
     latest_person_written_at: datetime | None = None
 
-    def activity(self) -> ThreadActivity:
+    def activity(self, *, turn_awaits_approval: bool) -> ThreadActivity:
         """What it does now, as its projection has it: settling and snoozing ask (F44)."""
         return ThreadActivity(
-            working=self.open_turn_id is not None,
+            working=self.open_turn_id is not None and not turn_awaits_approval,
             asks_for_input=self.open_human_step_entry is not None,
         )
 
@@ -304,13 +304,14 @@ class ThreadRepository:
         after: QuietPosition | None,
         limit: int,
     ) -> list[ThreadRecord]:
-        """Up to `limit` of the project's idle Threads whose newest entry is older than
-        `before`, oldest first, after `after`: auto-settle's candidates (F69), read a page at
-        a time. Idle as the projection has it; the settle itself checks the folded log."""
+        """Up to `limit` of the project's Threads that ask no one for input and whose newest
+        entry is older than `before`, oldest first, after `after`: auto-settle's candidates
+        (F69), read a page at a time. One with an open turn stays a candidate: a turn waiting
+        for its tool's approval is not work (TR-B1-01), and only its record says so; the
+        settle checks that and the folded log."""
         query: Document = {
             "project_id": project_id.value,
             "last_entry_at": {"$lt": before},
-            "open_turn_id": None,
             "open_human_step_entry": None,
         }
         if after is not None:
