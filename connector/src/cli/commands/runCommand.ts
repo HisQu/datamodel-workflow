@@ -97,7 +97,8 @@ function prepareRun(flags: CommonFlags): PreparedRun {
   const context = createCommandContext(flags);
   const server = selectServer(context, flags);
   const pairing = readPairingRecord(server.directory);
-  if (pairing === null) throw new NotPairedError(server.origin, lastConnectorStop(path.join(context.paths.dataDirectory, "logs"), context.configuration.logging.files_kept, server.origin, null));
+  const lastStop = lastConnectorStop(path.join(context.paths.dataDirectory, "logs"), context.configuration.logging.files_kept, server.origin, pairing?.connector_id ?? null);
+  if (pairing === null || lastStop === "authentication_refused" || lastStop === "revoked") throw new NotPairedError(server.origin, lastStop);
   return { context, server, pairing };
 }
 

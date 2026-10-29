@@ -96,8 +96,11 @@ export function lastConnectorStop(logDirectory: string, filesKept: number, origi
       const record = value as Record<string, unknown>;
       if (record["event"] === "paired" && connectorId !== null && record["connector_id"] === connectorId) return null;
       if (record["server"] !== origin) continue;
-      if (record["event"] === "paired" || record["event"] === "pairing_forgotten") return null;
-      if (record["event"] === "connector_stopping" && typeof record["reason"] === "string") return record["reason"];
+      if (record["event"] === "pairing_forgotten" || (record["event"] === "paired" && connectorId === null)) return null;
+      if (record["event"] === "connector_stopping" && typeof record["reason"] === "string") {
+        if (connectorId !== null && typeof record["connector_id"] === "string" && record["connector_id"] !== connectorId) continue;
+        return record["reason"];
+      }
     }
   }
   return null;

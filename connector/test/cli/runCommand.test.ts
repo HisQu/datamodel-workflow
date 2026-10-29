@@ -7,7 +7,7 @@ import { runCommand } from "../../src/cli/commands/runCommand.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { serverDataDirectory } from "../../src/config/paths.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
-import { removePairingRecord, writePairingRecord } from "../../src/identity/pairingRecord.js";
+import { writePairingRecord } from "../../src/identity/pairingRecord.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { builtInAgentsOffToml, temporaryDirectory } from "../support/fixtures.js";
 
@@ -35,10 +35,14 @@ it.each([
   const expected = { summary: { level: "needs_you", label, detail: null, action: "pair_again" }, server: origin };
   expect(publish.mock.lastCall?.[0]).toMatchObject(expected);
 
-  removePairingRecord(directory);
   const logs = path.join(dataDirectory, "logs");
   fs.mkdirSync(logs);
   fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: origin, reason: "authentication_refused" }) + "\n");
   await expect(runCommand({ tray: true })).rejects.toThrow("not paired");
   expect(publish.mock.lastCall?.[0]).toMatchObject(expected);
+
+  writePairingRecord(directory, { server_origin: origin, connector_id: "fictional-new-pc", public_key: "fictional-new-key", paired_at: "2026-10-30T00:00:00Z" });
+  fs.appendFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "paired", server: origin, connector_id: "fictional-new-pc" }) + "\n");
+  run.mockResolvedValue("shutdown");
+  expect(await runCommand({ tray: true })).toBe(0);
 });

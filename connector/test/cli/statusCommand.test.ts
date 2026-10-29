@@ -38,6 +38,7 @@ it("reads revocation from the existing rotated stop log, scoped to the server an
   const newPairing = { ...oldPairing, connector_id: "fictional-new" };
   writePairingRecord(serverDataDirectory(dataDirectory, origin), newPairing);
   fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "paired", connector_id: newPairing.connector_id }) + "\n");
+  fs.appendFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: origin, connector_id: oldPairing.connector_id, reason: "revoked" }) + "\n");
   await statusCommand({});
   expect(lines.mock.calls.flat().find((line: string) => line.startsWith(`  ${origin}:`))).toContain("paired as fictional-new");
 });

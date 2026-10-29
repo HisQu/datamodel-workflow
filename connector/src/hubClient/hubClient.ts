@@ -212,7 +212,7 @@ export class HubClient {
         return;
       case "connection.rejected":
         this.options.logger.log("error", "connection_rejected", { code: message.payload.problem.code });
-        this.stop("authentication_refused");
+        this.stop(message.payload.problem.code === "protocol_version_unsupported" ? "protocol_version_unsupported" : "authentication_refused");
         return;
       case "connection.closing":
         if (message.payload.reason === "replaced") this.stop("replaced");
