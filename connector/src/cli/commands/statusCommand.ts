@@ -36,7 +36,7 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
     const directory = serverDataDirectory(paths.dataDirectory, origin);
     const pairing = readPairingRecord(directory);
     const running = ProcessLock.holder(directory);
-    const stopped = running === null ? lastConnectorStop(path.join(paths.dataDirectory, "logs"), configuration.logging.files_kept, origin, pairing?.connector_id ?? null) : null;
+    const stopped = lastConnectorStop(path.join(paths.dataDirectory, "logs"), configuration.logging.files_kept, origin, pairing?.connector_id ?? null);
     const paired = stopped === "revoked" ? "revoked; pair again"
       : stopped === "authentication_refused" ? "server no longer knows this PC; pair again"
       : pairing === null ? "not paired" : `paired as ${pairing.connector_id}`;

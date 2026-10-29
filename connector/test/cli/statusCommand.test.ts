@@ -7,6 +7,7 @@ import { statusCommand } from "../../src/cli/commands/statusCommand.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { serverDataDirectory } from "../../src/config/paths.js";
 import { writePairingRecord } from "../../src/identity/pairingRecord.js";
+import { ProcessLock } from "../../src/runtime/processLock.js";
 import { builtInAgentsOffToml, temporaryDirectory } from "../support/fixtures.js";
 
 const { context, lines } = vi.hoisted(() => ({ context: vi.fn(), lines: vi.fn() }));
@@ -25,8 +26,14 @@ it("reads revocation from the existing rotated stop log, scoped to the server an
   writePairingRecord(serverDataDirectory(dataDirectory, origin), oldPairing);
   fs.writeFileSync(path.join(logs, "connector.jsonl.1"), JSON.stringify({ event: "connector_stopping", server: origin, reason: "revoked" }) + "\n");
   fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: "https://other.example.invalid", reason: "shutdown" }) + "\npartial");
-  await statusCommand({});
-  expect(lines.mock.calls.flat().find((line: string) => line.startsWith(`  ${origin}:`))).toContain("revoked; pair again");
+  // The stop reason is known before the revoked process finishes closing its agents.
+  const lock = ProcessLock.acquire(serverDataDirectory(dataDirectory, origin));
+  try {
+    await statusCommand({});
+    expect(lines.mock.calls.flat().find((line: string) => line.startsWith(`  ${origin}:`))).toContain("revoked; pair again");
+  } finally {
+    lock.release();
+  }
   lines.mockClear();
   const newPairing = { ...oldPairing, connector_id: "fictional-new" };
   writePairingRecord(serverDataDirectory(dataDirectory, origin), newPairing);
