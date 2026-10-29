@@ -1,4 +1,6 @@
-# The DMW process ontology, dmw-process 1.1.0 (process-governance.md PG-1, ADR-0021).
+# The DMW process ontology, the development version after dmw-process 1.1.0 (process-governance.md
+# PG-1, ADR-0021). Between releases owl:versionInfo names the coming release as a pre-release and
+# the file has no owl:versionIRI (W-12, ODK's edit file); Johannes's release commit sets both.
 #
 # The single source of truth of the meta-model of DMW's process items. The server reads it,
 # and each release writes the same bytes into the DMW project as its ontology module
@@ -43,8 +45,7 @@
 # ---------------------------------------------------------------- the ontology
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/process/1.1.0> ;
-    owl:versionInfo "1.1.0" ;
+    owl:versionInfo "1.2.0-dev" ;
     owl:imports <http://www.w3.org/ns/prov-o#> , <http://purl.org/net/p-plan#> ;
     dcterms:title "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
     rdfs:label "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
@@ -57,7 +58,7 @@
     # VR-8 (decided 28 Oct): Johannes alone is the creator; no contributors.
     dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
     dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
-    dcterms:bibliographicCitation "DMW process ontology, release 1.1.0 (dmw-process 1.1.0). HisQu project, 2026. https://w3id.org/hisqu/dmw/process/1.1.0" ;
+    dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
     skos:changeNote "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
