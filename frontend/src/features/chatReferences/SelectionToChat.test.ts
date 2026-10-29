@@ -4,9 +4,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import { useChatDestination, type ChatDestination } from "./referenceTray";
-import SelectionToChat from "./SelectionToChat";
+import SelectionToChat, { AskInChatButton } from "./SelectionToChat";
+import { removeFromChat } from "./referenceTray";
 
 const prepare = vi.hoisted(() => vi.fn());
+const open = vi.hoisted(() => vi.fn());
+vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ open }) }));
 vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
 
 /** A Thread's composer open in this window, as the Thread view mounts it. */
@@ -69,6 +72,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   prepare.mockReset();
+  open.mockReset();
   window.getSelection()?.removeAllRanges();
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
@@ -104,6 +108,9 @@ describe("selected text sent to the chat (F96)", () => {
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.sentTo", { threads: "“Witnesses of 1187”" }));
     expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
+    // Its tab may be open behind another: Show brings it into view beside (Sol D2).
+    await act(async () => { button(i18n.t("chatReferences.show"))?.click(); await Promise.resolve(); });
+    expect(open).toHaveBeenCalledWith("/threads/thread-1", { placement: "beside" });
   });
 
   it("waits, and starts a new Thread beside through the preparation, when no open Thread takes messages (TR-B3-01, TR-B3-03)", async () => {
@@ -113,9 +120,19 @@ describe("selected text sent to the chat (F96)", () => {
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
     await act(async () => { button(i18n.t("chatReferences.newThread"))?.click(); await Promise.resolve(); });
-    expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [] });
+    expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [], corpusVersion: null });
     // The reference waits in the chat for the new Thread's composer.
     expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
+  });
+
+  it("offers Ask in chat on the whole thing again once its reference left the chat (Sol D3)", async () => {
+    const term = { reference: "https://example.invalid/charters#Charter", name: "Charter" };
+    await act(async () => { root.render(createElement(AskInChatButton, { projectId: "fictional", subject: term })); await Promise.resolve(); });
+    const ask = () => host.querySelector(`[aria-label="${i18n.t("chatReferences.askAbout", { name: "Charter" })}"]`);
+    await act(async () => { (ask() as HTMLButtonElement).click(); await Promise.resolve(); });
+    expect(ask()).toBeNull();
+    await act(async () => { removeFromChat("fictional", { ...term, quote: null }); await Promise.resolve(); });
+    expect(ask()).not.toBeNull();
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {

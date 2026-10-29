@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import AppButton from "../../ui/buttons/AppButton";
 import SelectionToolbar from "../../ui/overlays/SelectionToolbar";
 import { clearSelection, selectedRangeIn } from "../../shared/selection/selectedRange";
-import { referenceWithQuote, type ChatReference } from "./chatReference";
-import { sendToChat } from "./referenceTray";
+import { referenceWithQuote, sameChatReference, type ChatReference } from "./chatReference";
+import { sendToChat, useChatReferences } from "./referenceTray";
 import SentToChat from "./SentToChat";
 
 /** The attribute that marks a selection's subject; the innermost one holding a selection takes it. */
@@ -127,16 +127,17 @@ function selectionIn(container: HTMLElement | null, id: string): Selected | null
 /** Ask about the whole thing, nothing selected in it: a term, an annotation, an artifact. */
 export function AskInChatButton({ projectId, subject }: { projectId: string; subject: Omit<ChatReference, "quote"> }) {
   const { t } = useTranslation();
-  const [sent, setSent] = useState(false);
-  if (sent) return <SentToChat projectId={projectId} />;
+  const whole = { ...subject, quote: null };
+  // In the chat while the tray holds it: removed from the composer, or sent, it can be asked about again (Sol D3).
+  const inChat = useChatReferences(projectId).some((kept) => sameChatReference(kept, whole));
+  if (inChat) return <SentToChat projectId={projectId} />;
   return (
     <AppButton
       variant="ghost"
       size="xs"
       aria-label={t("chatReferences.askAbout", { name: subject.name })}
       onClick={() => {
-        sendToChat(projectId, { ...subject, quote: null });
-        setSent(true);
+        sendToChat(projectId, whole);
       }}
     >
       <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
