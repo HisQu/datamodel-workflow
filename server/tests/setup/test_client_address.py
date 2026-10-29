@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 COMPOSE: Final = (REPOSITORY_ROOT / "compose.yaml").read_text(encoding="utf-8")
-PRODUCTION: Final = (REPOSITORY_ROOT / "compose.production.yml").read_text(encoding="utf-8")
+CADDY: Final = (REPOSITORY_ROOT / "compose.caddy.yml").read_text(encoding="utf-8")
 SERVER_INSTALLATION: Final = (REPOSITORY_ROOT / "deploy" / "dmw.toml").read_text(encoding="utf-8")
 NGINX: Final = (REPOSITORY_ROOT / "frontend" / "nginx.conf").read_text(encoding="utf-8")
 WEB_ADDRESS: Final = "172.28.71.10"
@@ -74,9 +74,9 @@ def test_compose_trusts_the_web_containers_fixed_address_only() -> None:
 
 def test_nginx_takes_the_client_from_the_proxies_in_front_only_and_overwrites_the_header() -> None:
     # The host's TLS proxy reaches `web` through the gateway; a server installation's Caddy
-    # sits inside the network at its fixed address (compose.production.yml).
+    # sits inside the network at its fixed address (compose.caddy.yml).
     gateway = re.search(r"gateway: (\S+)", COMPOSE)
-    caddy = re.search(r"ipv4_address: (\S+)", PRODUCTION)
+    caddy = re.search(r"ipv4_address: (\S+)", CADDY)
     assert gateway is not None
     assert caddy is not None
     assert re.findall(r"set_real_ip_from (\S+);", NGINX) == [gateway[1], caddy[1]]

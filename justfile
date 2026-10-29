@@ -114,15 +114,15 @@ down:
 deploy-archive:
     git archive --format=tar.gz --prefix=dmw/ --output ".local/dmw-$(git rev-parse --short=12 HEAD).tar.gz" HEAD
 
-# Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. `tls` is the ACME email address, or `internal` for Caddy's own CA. Keeps what it wrote before.
-deploy-configure domain tls *options:
-    {{deploy}} configure {{quote(domain)}} {{quote(tls)}} {{options}}
+# Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. Then the front: the ACME email address, or `internal` for Caddy's own CA; or `--behind-proxy 127.0.0.1:3012` when the host's own proxy ends https. Keeps what it wrote before.
+deploy-configure domain *options:
+    {{deploy}} configure {{quote(domain)}} {{options}}
 
 # Check the installation's configuration without starting it: its files on this host, then the server's own loader inside the built server image (`--host-only` skips the build).
 deploy-check *options:
     {{deploy}} check {{options}}
 
-# Check, build and start the installation (compose.yaml with compose.production.yml), and wait until it is healthy.
+# Check, build and start the installation (compose.yaml, compose.production.yml and its front), and wait until it is healthy.
 deploy-up:
     {{deploy}} up
 
