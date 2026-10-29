@@ -142,8 +142,9 @@ export class TurnRunner {
     );
   }
 
-  /** A session the connector lost by itself (adapter exit). */
+  /** A session the connector lost or gave up by itself (an adapter exit, or `evicted` for another session, CN-14). */
   reportSessionClosed(sessionKey: string, reason: AgentSessionClosedReason): void {
+    this.dependencies.logger.log("info", "agent_session_closed", { session_key: sessionKey, reason });
     this.dependencies.outbound.send(buildConnectorMessage("agent_session.closed", { session_key: sessionKey, reason }));
   }
 
