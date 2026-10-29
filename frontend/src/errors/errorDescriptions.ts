@@ -1,3 +1,4 @@
+import type { ApiSchema } from "../api/apiSchema";
 import type { ProblemDetails } from "../api/http/problemDetails";
 import type { UiError } from "./uiError";
 
@@ -78,9 +79,67 @@ export const DESCRIBED_PROBLEM_CODES = [
   "tool_not_allowed",
   "tool_call_limit_exceeded",
   "tool_consent_required",
-] as const;
+  "tool_failed",
+] as const satisfies readonly ServerProblemCode[];
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
+
+/** Every code the server may answer with: its one registry, `ErrorCode`, through the OpenAPI schema. */
+type ServerProblemCode = ApiSchema<"Problem">["code"];
+
+/**
+ * Server codes the app has no wording of its own for yet: they show the generic text that
+ * names the code. A ratchet (rule ratchet-baselines): this list only shrinks. A new server
+ * code fails the build until it is described above or listed here with its reason.
+ */
+const UNDESCRIBED_PROBLEM_CODES = [
+  // Reach no person in the web app: the server's own start-up check, and the connector protocol.
+  "state_machine_definition_invalid",
+  "protocol_message_invalid",
+  "message_type_unsupported",
+  "protocol_version_unsupported",
+  "turn_input_digest_mismatch",
+  "no_active_turn",
+  "permission_answer_impossible",
+  // Thread and tool turns: shown in a step's block, wording still to write (live round, 29 Oct).
+  "connector_revoked",
+  "skill_server_unavailable",
+  "provider_authentication_failed",
+  "provider_insufficient_credits",
+  "tool_not_reviewed",
+  "tool_runtime_unavailable",
+  "tool_timed_out",
+  "tool_output_too_large",
+  "item_tools_denied",
+  "workspace_access_denied",
+  "tool_input_unavailable",
+  "tool_environment_failed",
+  "tool_output_upload_failed",
+  // Content and data model changes, still to word with their pages.
+  "capture_conflict",
+  "companion_edit_unsupported",
+  "companion_publication_unknown",
+  "change_set_merge_conflict",
+  "rdf_syntax_invalid",
+  "merge_blocked_by_inconsistency",
+  "item_retired",
+  "item_withdrawn",
+  // Releases, exports and ResearchSpace: administrators' pages, still to word.
+  "correction_base_stale",
+  "export_target_changed",
+  "export_interrupted",
+  "researchspace_not_configured",
+  "researchspace_not_enabled",
+  "researchspace_projects_conflict",
+  "researchspace_configuration_failed",
+  "researchspace_unavailable",
+  "researchspace_interrupted",
+] as const satisfies readonly ServerProblemCode[];
+
+/** The compiler's check that both lists together cover every server code, and don't overlap. */
+type Unlisted = Exclude<ServerProblemCode, DescribedProblemCode | (typeof UNDESCRIBED_PROBLEM_CODES)[number]>;
+type ListedTwice = Extract<DescribedProblemCode, (typeof UNDESCRIBED_PROBLEM_CODES)[number]>;
+export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, never] ? true : { unlisted: Unlisted; listedTwice: ListedTwice } = true;
 
 /**
  * Kinds of record (`details.resource_kind` of `resource_not_found`) whose absence has its
@@ -114,7 +173,12 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "provider_request_failed",
   // The connector names the command that approves the tool version on the host's PC.
   "tool_consent_required",
+  // The tool's own message (F-2): technical, so it is folded behind Details.
+  "tool_failed",
 ]);
+
+/** Codes whose server explanation is technical: shown folded behind Details, not in the main text. */
+const PROBLEM_CODES_WITH_TECHNICAL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>(["tool_failed"]);
 
 /** Codes where trying again can help: the cause is temporary or on the server's side. */
 const RETRYABLE_PROBLEM_CODES: ReadonlySet<string> = new Set<DescribedProblemCode>([
@@ -136,6 +200,8 @@ export interface UiErrorDescription {
   readonly requestId: string | null;
   /** The server's own explanation, in English, where it helps the user fix the input. */
   readonly technicalDetail: string | null;
+  /** The explanation is technical, such as a tool's own message: it waits behind Details. */
+  readonly technicalDetailFolded?: boolean;
 }
 
 /** What the user is told about an error, as i18n keys. `featureUnavailable` is shown by
@@ -153,6 +219,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         requestId: requestId === "" ? null : requestId,
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? detail : null,
+        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
       };
     }
     case "serverUnreachable":

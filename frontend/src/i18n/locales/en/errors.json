@@ -3,6 +3,7 @@
     "message": "Reload the page to continue with the new version.",
     "title": "DMW was updated"
   },
+  "details": "Details",
   "featureUnavailable": {
     "message": "This arrives with milestone {{milestone}}.",
     "title": "Not available yet",
@@ -289,6 +290,10 @@
     "tool_consent_required": {
       "message": "This version of the tool has not run on the host's PC before. Its owner approves it on that PC's approval page; then run the step again.",
       "title": "Approve this tool on the host's PC"
+    },
+    "tool_failed": {
+      "message": "Its own message is under Details. Run the step again once the cause is fixed.",
+      "title": "The tool stopped with an error"
     },
     "tool_not_allowed": {
       "message": "The agent asked for a DMW tool this turn may not use.",
