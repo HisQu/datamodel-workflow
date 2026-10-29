@@ -378,6 +378,18 @@
     "loading": "Workflows werden geladen …",
     "noMatch": "Kein Workflow passt zum Filter."
   },
+  "list": {
+    "groups": {
+      "basis": "DMW-Basis",
+      "favourites": "Favoriten",
+      "kind": "{{origin}} · {{kind}}",
+      "parts_one": "{{count}} Teil anderer Workflows",
+      "parts_other": "{{count}} Teile anderer Workflows",
+      "project": "Dieses Projekt"
+    },
+    "star": "{{workflow}} zu den Favoriten hinzufügen",
+    "unstar": "{{workflow}} aus den Favoriten entfernen"
+  },
   "node": {
     "allQuestions": "Alle Kompetenzfragen",
     "builtBy": "Erstellt von „{{workflow}}“; diese Version wurde von Hand erstellt",

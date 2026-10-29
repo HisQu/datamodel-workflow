@@ -1,8 +1,8 @@
-import { itemIdOf } from "../../../../api/content/processDefinitions";
-import { processTerm } from "../../../../api/content/processTerms";
-import type { GeneralWorkflow, WorkflowSummary } from "../../../../api/content/workflowsApi";
+import { itemIdOf } from "../../../api/content/processDefinitions";
+import { processTerm } from "../../../api/content/processTerms";
+import type { GeneralWorkflow, WorkflowSummary } from "../../../api/content/workflowsApi";
 
-/** The chooser's own group names (`threads.prepare.run.groups.*`). */
+/** The groups of a Workflow list (`workflows.list.groups.*`). */
 export type WorkflowGroupName = "favourites" | "project" | "basis" | "parts";
 
 /** What a kind group's Workflows are more specific kinds of (processes.md P-19): a general
@@ -11,7 +11,7 @@ export type WorkflowKind =
   | { readonly key: string; readonly general: GeneralWorkflow }
   | { readonly key: string; readonly classIri: string };
 
-/** One group of the Workflow chooser, in the order shown (F97). */
+/** One group of a Workflow list, in the order shown (F97, F111). */
 export interface WorkflowGroup {
   readonly name: WorkflowGroupName;
   /** The kind its Workflows share, after the group of its origin; `null` for that group itself. */
@@ -24,7 +24,8 @@ export interface WorkflowGroup {
 }
 
 /**
- * The chooser's groups (F97): favourites first, then the project's Workflows, the DMW
+ * The groups of every Workflow list, the Thread view's chooser and the Workflows sidebar alike
+ * (F97, F111): favourites first, then the project's Workflows, the DMW
  * basis, and last the parts of other Workflows, folded; each Workflow in one group only,
  * empty groups left out. What a Workflow is comes from the listing (`fromBasis`, `partOf`);
  * within a group, those the project runs come first, in the server's order.
@@ -33,7 +34,7 @@ export interface WorkflowGroup {
  * and, after them, one group per kind, in the order of their first Workflow: a kind the project
  * runs before one it doesn't, as for the Workflows themselves. A Workflow's kind is the general
  * Workflow it is a kind of, else its class where that is narrower than `dmwp:Workflow`. The
- * chooser titles a kind group with the server's words and holds no list of kinds.
+ * list titles a kind group with the server's words and holds no list of kinds.
  */
 export function workflowGroups(workflows: readonly WorkflowSummary[], favourites: ReadonlySet<string>): readonly WorkflowGroup[] {
   const ordered = [...workflows.filter((workflow) => workflow.runsInProject), ...workflows.filter((workflow) => !workflow.runsInProject)];

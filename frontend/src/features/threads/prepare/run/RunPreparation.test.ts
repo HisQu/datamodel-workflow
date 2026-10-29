@@ -234,15 +234,15 @@ it("asks for no documents where the Workflow reads none", async () => {
 it("groups the Workflows: favourites first, then the project's, the DMW basis, and the parts folded away (F97)", () => {
   const chooser = container.querySelector("fieldset");
   const headings = [...(chooser?.querySelectorAll("h4, summary") ?? [])].map((heading) => heading.textContent);
-  expect(headings).toEqual(["threads.prepare.run.groups.favourites", "threads.prepare.run.groups.project", "threads.prepare.run.groups.parts"]);
+  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts"]);
   const parts = chooser?.querySelector("details");
   expect(parts?.open).toBe(false);
   expect(parts?.textContent).toContain("Fictional expansion");
   expect(parts?.textContent).toContain("threads.prepare.run.partOf");
   // A part says where it comes from, as its heading doesn't.
-  expect(parts?.textContent).toContain("threads.prepare.run.groups.basis");
+  expect(parts?.textContent).toContain("workflows.list.groups.basis");
   // Stars wait while a change saves: each answer replaces the settings shown (Sol F97 S1).
-  const star = () => chooser?.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.run.star"]');
+  const star = () => chooser?.querySelector<HTMLButtonElement>('button[aria-label="workflows.list.star"]');
   expect(star()?.disabled).toBe(false);
   // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
 });
