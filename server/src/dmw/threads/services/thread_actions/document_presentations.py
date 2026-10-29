@@ -50,9 +50,12 @@ class DocumentPresentations:
         """A run of the project's presentation Workflow at its latest model version about
         `subject`, a document version of `corpus_version`, or of its corpus's latest version,
         which must still hold it; the same key returns the same Thread. The start owner answers
-        for an earlier start with the key, complete or cut off, as it was meant (Sol R3-2, as
-        BA16-06); only a missing one reads today's model, corpus and source."""
-        made = await self._starts.resume(actor, client_key)
+        for an earlier start of this request, complete or cut off, as it was meant (Sol R3-2, as
+        BA16-06); only a missing one reads today's model, corpus and source. The start's key
+        names the request, project and document with the client's key, as the acceptance's
+        and a batch item's do, so a key reused for another document is another start (R4-1)."""
+        key = f"present-{project_id}-{subject}-{client_key}"
+        made = await self._starts.resume(actor, key)
         if made is not None:
             return made.thread.thread_id
         if corpus_version is None:
@@ -74,7 +77,7 @@ class DocumentPresentations:
                 details={"resource_kind": "workflow", "purpose": WorkflowPurpose.PRESENT_DOCUMENTS},
             )
         return await self._run(
-            project_id, presentation, corpus_version, subject, actor=actor, client_key=client_key
+            project_id, presentation, corpus_version, subject, actor=actor, client_key=key
         )
 
     async def _presentation(self, project_id: ProjectId) -> Presentation | None:

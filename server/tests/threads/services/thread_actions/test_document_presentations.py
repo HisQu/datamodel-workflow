@@ -115,6 +115,34 @@ async def test_a_presentation_start_cut_off_is_completed_as_meant_after_its_sour
     assert loaded.view.bindings.source_version == str(version), "as it was meant"
 
 
+async def test_a_key_reused_for_another_document_never_returns_the_first_documents_run(
+    world: World, tmp_path: Path
+) -> None:
+    """Sol R4-1: the key names the request with its document, so the client's key for
+    another document is another run, never the first one's."""
+    await source(world, tmp_path)
+    await presentation_workflow(world, "README.md")
+    corpus_version, second = await second_document(world)
+    first = world.bindings.subject
+    assert first is not None
+    presentations = world.threads.knowledge.presentations
+
+    runs = [
+        await presentations.start(
+            world.project_id,
+            corpus_version=corpus_version,
+            subject=subject,
+            actor=world.host,
+            client_key="render-4",
+        )
+        for subject in (first, second)
+    ]
+
+    assert runs[0] != runs[1]
+    subjects = [(await world.threads.runner.load(run)).view.bindings.subject for run in runs]
+    assert subjects == [first, second]
+
+
 async def test_no_source_holding_what_it_reads_starts_nothing(world: World, tmp_path: Path) -> None:
     await source(world, tmp_path)
     await presentation_workflow(world, "src/viewer.py")
