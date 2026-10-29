@@ -16,7 +16,7 @@ const isWide = () => window.matchMedia(WIDE_SCREEN_QUERY).matches;
 export interface WorkspaceOwner {
   readonly controller: WorkspaceController;
   readonly snapshot: WorkspaceSnapshot;
-  /** The workspace outside the tabs (top bar, sidebar, window-wide providers): the active tab's. */
+  /** The workspace outside the tabs (top bar, window-wide providers): the active tab's. */
   readonly chrome: Workspace;
   readonly wide: boolean;
 }

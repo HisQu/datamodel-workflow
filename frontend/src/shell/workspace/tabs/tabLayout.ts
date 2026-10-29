@@ -14,6 +14,8 @@ export interface TabPlace {
   readonly opened: number;
   /** What the page calls itself (`useTabTitle`), kept so a restored tab is named before it shows. */
   readonly title?: string;
+  /** The tab's sidebar is closed; open until the user closes it (UX-3). Each tab keeps its own (F90). */
+  readonly sidebarClosed?: true;
 }
 
 const LAYOUT_SETTINGS: IJsonModel["global"] = {
@@ -51,10 +53,11 @@ export function freshLayout(route: AppPath): Model {
   });
 }
 
-/** A saved layout, or `null` when it can't be read: then the app starts fresh, never blocked. */
-export function restoredLayout(saved: unknown): Model | null {
+/** A saved layout from its JSON, or `null` when there is none or it can't be read: then the app starts fresh, never blocked. */
+export function restoredLayout(saved: string | null): Model | null {
+  if (saved === null) return null;
   try {
-    const model = Model.fromJson({ ...(saved as IJsonModel), global: LAYOUT_SETTINGS });
+    const model = Model.fromJson({ ...(JSON.parse(saved) as IJsonModel), global: LAYOUT_SETTINGS });
     const places = tabsOf(model).map(tabPlace);
     if (places.length === 0 || places.some((place) => place === null)) return null;
     for (const place of places) lastOpened = Math.max(lastOpened, place?.opened ?? 0);
@@ -67,10 +70,12 @@ export function restoredLayout(saved: unknown): Model | null {
 export function tabPlace(tab: TabNode): TabPlace | null {
   const config: unknown = tab.getConfig();
   if (typeof config !== "object" || config === null) return null;
-  const { route, opened, title } = config as Partial<TabPlace>;
+  const { route, opened, title, sidebarClosed } = config as Partial<TabPlace>;
   if (typeof route !== "string" || !isAppPath(route) || typeof opened !== "number") return null;
-  return typeof title === "string" ? { route, opened, title } : { route, opened };
+  return { route, opened, ...(typeof title === "string" ? { title } : {}), ...sidebarOf(sidebarClosed !== true) };
 }
+
+const sidebarOf = (open: boolean): Pick<TabPlace, "sidebarClosed"> => (open ? {} : { sidebarClosed: true });
 
 /** The tabs in layout order: groups left to right, top to bottom, each group's tabs in strip order. */
 export function tabsOf(model: Model): TabNode[] {
@@ -187,15 +192,28 @@ export function newestTab(model: Model, matches: (route: AppPath) => boolean): T
 export function movedTo(tab: TabNode, route: AppPath): Action {
   const place = tabPlace(tab);
   const samePage = place !== null && pathnameOf(place.route) === pathnameOf(route);
-  const config: TabPlace = { route, opened: place?.opened ?? openedNow(), ...(samePage && place.title !== undefined ? { title: place.title } : {}) };
+  const config: TabPlace = {
+    route,
+    opened: place?.opened ?? openedNow(),
+    ...(samePage && place.title !== undefined ? { title: place.title } : {}),
+    ...sidebarOf(place?.sidebarClosed !== true),
+  };
   return Actions.updateNodeAttributes(tab.getId(), { config, name: config.title ?? route });
 }
 
 export function titled(tab: TabNode, title: string | null): Action | null {
   const place = tabPlace(tab);
   if (place === null || (place.title ?? null) === title) return null;
-  const config: TabPlace = { route: place.route, opened: place.opened, ...(title === null ? {} : { title }) };
+  const config: TabPlace = { route: place.route, opened: place.opened, ...(title === null ? {} : { title }), ...sidebarOf(place.sidebarClosed !== true) };
   return Actions.updateNodeAttributes(tab.getId(), { config, name: title ?? place.route });
+}
+
+/** The tab's sidebar opens or closes; the tab keeps it in its place, so a restored tab has it as it was. */
+export function sidebarShown(tab: TabNode, open: boolean): Action | null {
+  const place = tabPlace(tab);
+  if (place === null || (place.sidebarClosed !== true) === open) return null;
+  const config: TabPlace = { route: place.route, opened: place.opened, ...(place.title === undefined ? {} : { title: place.title }), ...sidebarOf(open) };
+  return Actions.updateNodeAttributes(tab.getId(), { config });
 }
 
 export const selectTab = (id: TabId): Action => Actions.selectTab(id);

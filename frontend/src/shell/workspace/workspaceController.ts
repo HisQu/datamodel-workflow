@@ -6,7 +6,7 @@ import { sectionOfPath } from "../appSections";
 import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 import {
   activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedBeside, movedTo, newestTab,
-  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, tabById, tabPlace, tabShowing, tabsOf, titled,
+  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsOf, titled,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
 import { pathnameOf } from "./workspaceAddress";
@@ -19,7 +19,7 @@ export interface WorkspaceWindow {
   readonly isWorkspacePath: (path: AppPath) => boolean;
 }
 
-/** What the window's chrome and the tabs read: the tab worked in, where it is, and what is open. */
+/** What the window's chrome and the tabs read: the tab worked in, where it is, what is open, and which tabs' sidebars are closed. */
 export interface WorkspaceSnapshot {
   readonly activeTab: TabId;
   readonly activeLocation: Path;
@@ -28,6 +28,7 @@ export interface WorkspaceSnapshot {
   readonly openRoutes: readonly AppPath[];
   /** The open tabs' names, which the narrow screen's tab list shows. */
   readonly tabNames: readonly string[];
+  readonly closedSidebars: readonly TabId[];
 }
 
 /** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped. */
@@ -106,7 +107,7 @@ export class WorkspaceController {
     if (legacy?.kind === "pair" && legacy.side !== null) this.pendingSide = legacy.side;
     if (legacy?.kind === "subjectOfThread") this.pendingSide = { subjectOfThread: legacy.threadId };
 
-    const restored = restoredLayout(this.readSaved());
+    const restored = restoredLayout(readStoredString(this.storageKey));
     this.model = restored ?? freshLayout(start);
     if (restored !== null) {
       // A link opens its page as a tab in the restored layout; a tab already on it is focused.
@@ -206,6 +207,12 @@ export class WorkspaceController {
   setTitle(id: TabId, title: string | null): void {
     const tab = tabById(this.model, id);
     const action = tab === null ? null : titled(tab, title);
+    if (action !== null) this.model.doAction(action);
+  }
+
+  setSidebarOpen(id: TabId, open: boolean): void {
+    const tab = tabById(this.model, id);
+    const action = tab === null ? null : sidebarShown(tab, open);
     if (action !== null) this.model.doAction(action);
   }
 
@@ -458,6 +465,7 @@ export class WorkspaceController {
       activeMatches: matchesOf(tab === null ? undefined : this.routers.get(tab.getId())),
       openRoutes: tabsOf(this.model).map((open) => tabPlace(open)?.route ?? START_PAGE),
       tabNames: tabsOf(this.model).map((open) => open.getName()),
+      closedSidebars: tabsOf(this.model).filter((open) => tabPlace(open)?.sidebarClosed === true).map((closed) => closed.getId()),
     };
   }
 
@@ -469,21 +477,13 @@ export class WorkspaceController {
       createPath(next.activeLocation) === createPath(current.activeLocation) &&
       next.activeMatches.map(({ route }) => route.id).join() === current.activeMatches.map(({ route }) => route.id).join() &&
       next.openRoutes.join("\n") === current.openRoutes.join("\n") &&
-      next.tabNames.join("\n") === current.tabNames.join("\n")
+      next.tabNames.join("\n") === current.tabNames.join("\n") &&
+      next.closedSidebars.join() === current.closedSidebars.join()
     ) {
       return;
     }
     this.snapshot = next;
     for (const listener of this.listeners) listener();
-  }
-
-  private readSaved(): unknown {
-    const saved = readStoredString(this.storageKey);
-    try {
-      return saved === null ? null : JSON.parse(saved);
-    } catch {
-      return null;
-    }
   }
 
   private scheduleSave(): void {

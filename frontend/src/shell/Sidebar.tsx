@@ -6,7 +6,9 @@ import WorkflowsSidebar from "../features/workflows/library/WorkflowsSidebar";
 import IconButton from "../ui/buttons/IconButton";
 import { classNames } from "../ui/styles/classNames";
 import type { SidebarSectionId } from "./appSections";
-import { SIDEBAR_WIDTH_CLASS } from "./sidebarLayout";
+
+/** The sidebar's one width (UX-3). */
+const SIDEBAR_WIDTH_CLASS = "w-[240px]";
 
 interface SidebarProps {
   open: boolean;
@@ -15,8 +17,9 @@ interface SidebarProps {
 }
 
 /**
- * A pane's sidebar, under the top bar (WA-10): its content follows the pane's section (UX
- * review §4.2). Closed, a narrow rail with a button opens it again.
+ * A tab's sidebar, at the left of the tab's pane (WA-10): its content follows the tab's section
+ * (UX review §4.2), so two panes side by side show two sidebars. Closed, a narrow rail with a
+ * button opens it again.
  */
 export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
   const { t } = useTranslation();

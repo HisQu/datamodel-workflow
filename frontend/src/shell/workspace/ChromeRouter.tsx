@@ -7,7 +7,7 @@ import type { WorkspaceOwner } from "./useWorkspaceOwner";
 const pathOf = (to: To): string => (typeof to === "string" ? to : createPath(to));
 
 /**
- * The window's chrome (top bar, sidebar) reads and moves the active tab (F90): its location
+ * The window's chrome (the top bar) reads and moves the active tab (F90): its location
  * is the active tab's, and its links and `navigate` go to that tab, through the tab's draft
  * guard, as a link inside it would, also with Ctrl, Alt or a middle click. Leaving the
  * account asks every tab's guard first.

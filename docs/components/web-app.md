@@ -17,8 +17,8 @@ three panes are [curation-ui.md CU-1](curation-ui.md#cu-1--one-page-three-panes-
 ## WA-1 · One collapsible-column mechanism
 
 - One hook keeps a column's open state in local storage under a stable key
-  (`useStoredOpen`). The left sidebar uses it (`dmw.sidebarOpen`), and so does every
-  collapsible column of a page (`dmw.columns.<page>.<column>`). State is per page kind,
+  (`useStoredOpen`). Every collapsible column of a page uses it
+  (`dmw.columns.<page>.<column>`); a tab's sidebar is kept by its tab (WA-10). State is per page kind,
   not per record: closing the Reviews context column closes it on every review.
 - One component draws a page column (`CollapsibleColumn`). Open, it shows the column with a
   collapse button in its corner. Closed, it leaves a narrow rail with an expand button and
@@ -485,8 +485,12 @@ view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The own
   Alt+click opens beside; the same in the top bar and the sidebar.
 - **Top bar and sidebar.** The section bar fills a section with an open tab, the active tab's
   brighter. A click on a section focuses the newest tab of that section, or opens one; Ctrl+click
-  always opens a new one (Q3). One sidebar for the window follows the active tab's section (Q4).
-  Its links and the top bar's menus act on the active tab.
+  always opens a new one (Q3). The top bar's menus act on the active tab. The sidebar belongs to
+  the tab: each tab's frame draws its section's sidebar at the left of its pane, so two groups
+  side by side show two sidebars, and its links act on its own tab. Each tab keeps its sidebar
+  open or closed in its saved place. This replaces Q4's one sidebar for the window (Johannes,
+  29 Oct: "the sidebar alwys belongs to the tab view and we can have two side bars open one for
+  each subarea").
 - **Closing.** A tab's ×, Ctrl+Delete on a focused tab, or its menu (right click or Shift+F10:
   Move to the side, Close, Close others). Each close asks that tab's draft guard; a kept draft
   stops the rest. Esc closes no tab. Closing the last tab opens the Threads inbox. Signing out

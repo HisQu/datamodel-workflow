@@ -201,6 +201,27 @@ describe("the workspace owner (F90)", () => {
     expect(third.controller.listTabs().map(({ name }) => name)).toEqual(["/workflows"]);
   });
 
+  it("keeps each tab's sidebar open or closed as that tab left it, through its moves and a reload (Johannes, 29 Oct)", async () => {
+    const first = start("/threads");
+    const threads = first.active();
+    first.controller.open(threads, "/workflows", "beside");
+    first.mountAll();
+    const workflows = first.controller.listTabs()[1]?.id ?? "";
+    first.controller.setSidebarOpen(threads, false);
+    expect(first.controller.getSnapshot().closedSidebars).toEqual([threads]);
+    await first.tabRouter(threads).navigate("/threads/t-1");
+    first.controller.setTitle(threads, "A fictional Thread");
+    await settle();
+    expect(first.controller.getSnapshot().closedSidebars).toEqual([threads]);
+    first.detach();
+
+    const second = start("/threads/t-1");
+    expect(second.controller.getSnapshot().closedSidebars).toEqual([threads]);
+    second.controller.setSidebarOpen(threads, true);
+    second.controller.setSidebarOpen(workflows, false);
+    expect(second.controller.getSnapshot().closedSidebars).toEqual([workflows]);
+  });
+
   it("opens an old split-view link as two groups, the main page active", async () => {
     const { controller, address } = start(`/threads/t-1?split=${encodeURIComponent("/items/guideline@v1")}`);
     await settle();
