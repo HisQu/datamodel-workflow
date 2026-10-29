@@ -109,8 +109,9 @@ _STANDARD_DEVICES: Final = (
 )
 """The devices every sandbox gives a process (Docker's defaults, bubblewrap's `--dev`) and,
 on POSIX, nothing else under /dev: they hold no user data, and Python reads randomness from
-them when `getrandom()` is unusable. Each by its exact path, with whether it may be written
-(only /dev/null)."""
+them when `getrandom()` is unusable. Each by its exact path, as a `str` spelled exactly so
+(a normalised `/dev/fd/N/../../null` would write where the link leads), with whether it may
+be written (only /dev/null)."""
 
 
 def main() -> None:
@@ -419,8 +420,8 @@ def _check(rules, event, arguments):  # type: ignore[no-untyped-def]  # noqa: AN
             if event.startswith("shutil."):
                 continue
             raise refuse(refusal + "a path that is not text (" + event + ").")
-        if event == "open" and location in (device_writes if write else device_reads):
-            continue  # a standard device, by its exact path: opened, never changed
+        if event == "open" and exact_type(path) is text and path in (device_writes if write else device_reads):
+            continue  # a standard device, spelled exactly; see `_STANDARD_DEVICES`
         inside = False
         for root in allowed:
             if location == root or starts_with(location, root + separator):

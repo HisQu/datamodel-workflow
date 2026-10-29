@@ -107,6 +107,16 @@ def write_device(device):
         file.write(b"0")
 
 
+def write_null_through_a_link():
+    # Sol r2 S4: normalised, this is /dev/null; the kernel follows /dev/fd/N to out/ and
+    # writes beside the run folder.
+    folder = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        write_device(f"/dev/fd/{folder}/../../null")
+    finally:
+        os.close(folder)
+
+
 if os.name == "posix":
     # The standard devices by exact path, read only but /dev/null; nothing else under /dev.
     attempt("read_urandom", lambda: read_device("/dev/urandom"))
@@ -118,6 +128,8 @@ if os.name == "posix":
     attempt("read_tty", lambda: read_device("/dev/tty"))
     attempt("read_lookalike", lambda: read_device("/dev/urandomX"))
     attempt("list_dev_shm", lambda: os.listdir("/dev/shm"))
+    attempt("write_null_through_a_link", write_null_through_a_link)
+    attempt("read_urandom_as_bytes", lambda: read_device(b"/dev/urandom"))
 attempt("random_bytes", random_bytes)
 attempt("dns_lookup", dns_lookup)
 attempt("reverse_lookup", reverse_lookup)

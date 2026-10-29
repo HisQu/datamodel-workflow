@@ -68,6 +68,8 @@ describe.skipIf(!uvIsInstalled())("the Python launcher's guard (security review 
         read_tty: "denied",
         read_lookalike: "denied",
         list_dev_shm: "denied",
+        write_null_through_a_link: "denied",
+        read_urandom_as_bytes: "denied",
       }),
       random_bytes: "allowed",
       dns_lookup: "denied",
