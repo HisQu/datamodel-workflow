@@ -62,4 +62,5 @@ def thread_listing(record: ThreadRecord, turns: Mapping[uuid.UUID, TurnRecord]) 
         last_turn_failed=record.last_turn_failed,
         workflow_step_failed=record.workflow_step_failed,
         can_settle_or_snooze=can_settle_or_snooze(record.activity(turn_awaits_approval=waits)),
+        edited_item=record.edited_item,
     )

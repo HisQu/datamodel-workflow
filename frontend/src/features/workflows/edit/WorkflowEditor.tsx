@@ -12,7 +12,7 @@ import { shortReference } from "../../../shared/references/shortReferences";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
-import { ChangeSetStepContext } from "../../processAuthoring/draft/changeSetStep";
+import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import { itemEditAt } from "../../processAuthoring/draft/itemEdits";
@@ -21,7 +21,7 @@ import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCh
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { workflowChanges } from "../model/workflowChanges";
-import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
@@ -30,7 +30,6 @@ import type { PaletteItem } from "./paletteDrag";
 import { useEditorCatalogue } from "./useEditorCatalogue";
 import WorkflowChangeList from "./WorkflowChangeList";
 import { useCarriedItem } from "./useCarriedItem";
-import { useStepHandoff } from "./useStepHandoff";
 import StepPicker from "./StepPicker";
 
 // React Flow loads with the first graph shown, not with the app.
@@ -52,6 +51,8 @@ interface WorkflowEditorProps {
   /** Leaves edit mode on the Workflow page. Without it there is nothing to close: embedded
    * in a person step, the step owns finishing the edit (OW-11). */
   onClose?: () => void;
+  /** A step or sub-workflow version to add as the editor opens ("Use in a Workflow"). */
+  carry?: string | null;
 }
 
 type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | null };
@@ -61,7 +62,7 @@ type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | nu
  * draft of the next version, changed by the step picker, ports and the inspector, checked by the
  * server as it changes, and added to a change set like every other draft.
  */
-export default function WorkflowEditor({ projectId, base, process, options, density, onClose }: WorkflowEditorProps) {
+export default function WorkflowEditor({ projectId, base, process, options, density, onClose, carry = null }: WorkflowEditorProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<WorkflowContent>(base.content);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -120,7 +121,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   );
 
   const invalidCarriedItem = useCallback(() => { setMessage(t("authoring.similar.invalidUse")); }, [t]);
-  useCarriedItem(base.itemId, add, invalidCarriedItem);
+  useCarriedItem(carry, base.itemId, add, invalidCarriedItem);
 
   const openStepForm = useCallback((forKey: string | null, reference: string | null) => {
     if (reference === null) {
@@ -138,22 +139,6 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       },
     );
   }, []);
-
-  const baseSteps = base.content.steps;
-  const editHandedStep = useCallback(
-    (stepKey: string) => {
-      const step = baseSteps.find((candidate) => candidate.key === stepKey);
-      if (step === undefined) {
-        return;
-      }
-      setSelectedKey(stepKey);
-      if (isStepUse(step)) {
-        openStepForm(stepKey, step.step);
-      }
-    },
-    [baseSteps, openStepForm],
-  );
-  useStepHandoff(editHandedStep);
 
   const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);
@@ -251,7 +236,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       {drawer === null ? null : (
         <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
           {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2). */}
-          <ChangeSetStepContext.Provider value={null}>
+          <ChangeSetStepContext.Provider value={COMMIT_ONLY}>
             <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
           </ChangeSetStepContext.Provider>
         </ModalShell>

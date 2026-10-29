@@ -80,6 +80,9 @@ class StoredThread(StoredDocument):
     """A start's entry 1 (`thread_started`) as the start meant it, written with the record so
     a start cut off before its first entry is completed as it was meant (BA15D-01); `None`
     for a fork, or a record from before starts kept it."""
+    edited_item: str | None = None
+    """What an "Edit an item" Thread edits, as its start named it (ADR-0031 D2); `None` for
+    any other Thread. Its list line is filed under that item."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +109,7 @@ class ThreadRecord:
     latest_turn_requested_at: datetime | None = None
     latest_turn_finished_at: datetime | None = None
     latest_person_written_at: datetime | None = None
+    edited_item: str | None = None
 
     def activity(self, *, turn_awaits_approval: bool) -> ThreadActivity:
         """What it does now, as its projection has it: settling and snoozing ask (F44)."""
@@ -143,6 +147,7 @@ class ThreadRecord:
             latest_turn_requested_at=stored.latest_turn_requested_at,
             latest_turn_finished_at=stored.latest_turn_finished_at,
             latest_person_written_at=stored.latest_person_written_at,
+            edited_item=stored.edited_item,
         )
 
     @property

@@ -15283,6 +15283,13 @@ export interface components {
              * @description When the Thread was started or forked; the Thread list's order counts it (F44).
              */
             created_at: string;
+            /**
+             * Edited Item
+             * @description What an "Edit an item" Thread edits, as its edit step's `item` input names it
+             *     (`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files
+             *     it under that item (ADR-0031 D2); `None` for any other Thread.
+             */
+            edited_item?: string | null;
             /** Host */
             host: string;
             /**

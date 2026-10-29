@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readOntologyTerm, type OntologyModule, type TermDetails, type TermStatement } from "../../../api/content/ontologyApi";
@@ -7,15 +7,17 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
+import { ChangeSetStepContext, type StepSave } from "../../processAuthoring/draft/changeSetStep";
+import StepSaveNotice from "../../processAuthoring/draft/StepSaveNotice";
+import { useStepBeforeThread } from "../../threads/prepare/author/editStep";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
 import { AskInChatButton, SelectionToChat } from "../../chatReferences";
 import { EditSessionBar, useEditSession } from "../../editing";
 import AddSubclassDialog from "../proposals/AddSubclassDialog";
 import { targetModuleOf, type TermEdit } from "../proposals/termPatches";
-import { proposeTermEdits } from "../proposals/termProposals";
+import { termEditCommit } from "../proposals/termProposals";
 import { addedStatements, nextAddedKey, type StatementSection } from "./termEditing";
 import { DetailSection, EntityChipList, EntityHeader, type EntityLookup } from "../viewer/detailParts";
 import { orderedLabels } from "../viewer/ontologyModel";
@@ -39,19 +41,25 @@ interface TermDetailCardProps {
   /** The modules of the version, to name the ones the term is declared in. */
   modules: readonly OntologyModule[];
   lookup: EntityLookup;
+  /**
+   * Where its edits are saved (ADR-0031 D2): on the Data model the card is the "Edit an item"
+   * step's view before its Thread, and Save starts it; `shown` when a Thread's edit step shows
+   * the card, and Save answers that step.
+   */
+  editStep: "beforeThread" | "shown";
 }
 
 /** One term at one model version, read from all its modules: what it is, how it relates,
  * where it is used, its Turtle, its discussion, and simple edits proposed for review. Its
  * labels and definitions are edited in place and proposed by one Save; selecting text in it
  * asks the agent about the term (F96). */
-export default function TermDetailCard({ projectId, commit, iri, canPropose, knownIris, modules, lookup }: TermDetailCardProps) {
+export default function TermDetailCard({ projectId, commit, iri, canPropose, knownIris, modules, lookup, editStep }: TermDetailCardProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readOntologyTerm(projectId, commit, iri, signal), [projectId, commit, iri]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingTerm")} loadingClassName="py-10" onRetry={reload} />;
   return (
-    <TermDetailsView projectId={projectId} details={state.value} canPropose={canPropose} knownIris={knownIris} modules={modules} lookup={lookup} />
+    <TermDetailsView projectId={projectId} details={state.value} canPropose={canPropose} knownIris={knownIris} modules={modules} lookup={lookup} editStep={editStep} />
   );
 }
 
@@ -59,31 +67,39 @@ interface TermDetailsViewProps extends Omit<TermDetailCardProps, "commit" | "iri
   details: TermDetails;
 }
 
-export function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
+export function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup, editStep }: TermDetailsViewProps) {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
   const [addingSubclass, setAddingSubclass] = useState(false);
-  const [proposedIn, setProposedIn] = useState<string | null>(null);
-  const [unchanged, setUnchanged] = useState(false);
+  const [saved, setSaved] = useState<StepSave | null>(null);
   const { term } = details;
   const name = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
   // What only inherited modules hold, such as the DMW basis's, is read-only here: an edit goes
   // into one of the project's own modules (`targetModuleOf`), statement by statement.
   const ownModules = new Set(modules.filter((module) => module.library === null).map((module) => module.reference));
-  const ownTerm = targetModuleOf(details, { kind: "addLabel", text: "", language: null }, ownModules) !== null;
+  const ownModule = targetModuleOf(details, { kind: "addLabel", text: "", language: null }, ownModules);
+  const ownTerm = ownModule !== null;
   const ownStatement = (statement: TermStatement) => targetModuleOf(details, { kind: "renameLabel", statement, text: "" }, ownModules) !== null;
   const mayPropose = ownTerm && chosenProjectPermits(projects, "propose_change");
   const proposing = canPropose && mayPropose;
   const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
   const subject = { reference: term.iri, name };
 
+  // Every edit is the "Edit an item" step's answer (ADR-0031 D2): the term's own module version
+  // is the item it edits.
+  const shownStep = useContext(ChangeSetStepContext);
+  const beforeThread = useStepBeforeThread({
+    projectId,
+    title: t("threads.prepare.author.editTitle", { name }),
+    edited: ownModule === null ? null : { kind: "term", module: ownModule, iri: term.iri },
+  });
+  const step = editStep === "shown" ? shownStep : beforeThread;
+
   // Labels and definitions are edited in place and proposed together by one Save (F96).
   const defaultTitle = t("ontologyViewer.proposals.titles.edits", { name });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: defaultTitle });
   const session = useEditSession<TermEdit>(async (edits) => {
-    const outcome = await proposeTermEdits(projectId, details, edits, choice, ownModules);
-    setUnchanged(outcome.kind === "nothingToChange");
-    setProposedIn(outcome.kind === "proposed" ? outcome.changeSetId : null);
+    setSaved(await step.save(projectId, choice, [termEditCommit(projectId, details, edits, ownModules)]));
   });
   const editing = (section: StatementSection): StatementEditing | undefined =>
     proposing ? { section, session, termIri: term.iri, isEditable: ownStatement, projectId, subject } : undefined;
@@ -119,18 +135,12 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
         </p>
       </EntityHeader>
 
-      {proposedIn !== null ? (
-        <StatusMessage tone="success" title={t("ontologyViewer.proposals.sentTitle")}>
-          <Link className="app-action-link" to={appPaths.review(proposedIn)}>
-            {t("ontologyViewer.proposals.openReview")}
-          </Link>
-        </StatusMessage>
-      ) : null}
+      {saved !== null && saved.kind !== "nothingToChange" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
       {!canPropose && mayPropose ? (
         <p className="app-text-muted text-xs">{t("ontologyViewer.proposals.latestOnly")}</p>
       ) : null}
 
-      {unchanged && session.saving.status === "succeeded" ? <StatusMessage tone="info">{t("ontologyViewer.proposals.nothingToChange")}</StatusMessage> : null}
+      {saved?.kind === "nothingToChange" && session.saving.status === "succeeded" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
 
       <DetailSection title={t("ontologyViewer.labels")} actions={addAction(t("ontologyViewer.proposals.addLabel"), "label")}>
         <TermStatementList statements={details.labels} emptyText={t("ontologyViewer.noLabels")} usualPredicates={USUAL_LABEL_PREDICATES} editing={editing("label")} />
@@ -197,12 +207,13 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
           details={details}
           knownIris={knownIris}
           ownModules={ownModules}
+          step={step}
           onClose={() => {
             setAddingSubclass(false);
           }}
-          onProposed={(changeSetId) => {
+          onProposed={(proposal) => {
             setAddingSubclass(false);
-            setProposedIn(changeSetId);
+            setSaved(proposal);
           }}
         />
       ) : null}

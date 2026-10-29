@@ -1,0 +1,93 @@
+// @vitest-environment happy-dom
+import { act, createElement, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { expect, it, vi } from "vitest";
+import AddToChangeSet from "../../../processAuthoring/draft/AddToChangeSet";
+import UnsavedDraftGuard from "../../../processAuthoring/draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../../../processAuthoring/draft/useUnsavedDraft";
+import AuthorPreparation from "./AuthorPreparation";
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
+vi.mock("../../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
+vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
+vi.mock("../../../../api/content/workflowsApi", () => ({
+  listWorkflows: vi.fn().mockResolvedValue({
+    version: "project@model",
+    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null }],
+  }),
+}));
+vi.mock("../../../../api/threads/threadsApi", async () => ({
+  newClientKey: () => "fresh-key",
+  startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "waiting" }, openHumanStepEntry: 2 }),
+  requestTurn: vi.fn().mockResolvedValue({ number: 2 }),
+  answerHumanStep: vi.fn().mockResolvedValue({}),
+  postMessage: vi.fn(),
+  forkThread: vi.fn(),
+  prepareStart: vi.fn().mockResolvedValue((await import("../preparedFixtures")).preparedWorkflow("edit")),
+}));
+vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+// A form as the item forms are: a draft the guard watches, saved by AddToChangeSet, which marks it saved after the save.
+vi.mock("../../page/currentStep/EditedItemEditor", () => ({
+  default: function DraftForm() {
+    const [text, setText] = useState("Before");
+    const { connectSaver, markSaved } = useUnsavedDraft(text);
+    return createElement("div", null,
+      createElement("button", { type: "button", onClick: () => { setText("After"); } }, "type"),
+      createElement(AddToChangeSet, { ref: connectSaver, projectId: "fictional-project", defaultTitle: "Edit", commits: () => [], blockedBy: null, onSaved: markSaved }));
+  },
+}));
+
+const button = (container: HTMLElement, label: string) => {
+  const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  if (found === undefined) throw new Error(`no button ${label}`);
+  return found;
+};
+
+it("opens the edit's Thread after a save by hand, past the draft guard of the form it saved (Sol S1, ADR-0031 D2)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", byHand: true } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-1", onStarted: (threadId: string) => { void router.navigate(`/threads/${threadId}`); } })) },
+    { path: "/threads/:threadId", element: createElement("p", null, "the Thread") },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { button(container, "type").click(); await Promise.resolve(); });
+    await act(async () => { button(container, "authoring.changeSet.add").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(router.state.location.pathname).toBe("/threads/thread-2");
+    expect(container.textContent).toContain("the Thread");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+it("asks the draft guard before another way closes the manual editor with unsaved changes (Sol R3-1)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", byHand: true } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-2", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const agentWay = () => [...container.querySelectorAll("label")].find((label) => label.textContent.includes("threads.prepare.author.agent"));
+  try {
+    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { button(container, "type").click(); await Promise.resolve(); });
+    await act(async () => { agentWay()?.click(); await Promise.resolve(); });
+    // The editor stays, its change kept, until the person drops it.
+    expect(document.body.textContent).toContain("authoring.unsaved.title");
+    expect(button(container, "type")).toBeTruthy();
+    await act(async () => { button(document.body, "authoring.unsaved.drop").click(); await Promise.resolve(); });
+    expect([...container.querySelectorAll("button")].some((candidate) => candidate.textContent === "type")).toBe(false);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
