@@ -7,6 +7,7 @@ import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_S
 import BudgetFields from "./BudgetFields";
 import { API_KINDS, addServerKey, budgetOf, type ApiKind } from "./serverKeysApi";
 import Field from "../../ui/forms/Field";
+import { deriveServerRouteId } from "./routeName";
 
 /**
  * Add a server key with its monthly budget. The key field is write-only: the form clears it
@@ -15,12 +16,15 @@ import Field from "../../ui/forms/Field";
 export default function KeyForm({ onAdded }: { onAdded: () => void }) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
-  const [routeId, setRouteId] = useState("");
+  const [routeName, setRouteName] = useState("");
+  const [nameRequired, setNameRequired] = useState(false);
   const [api, setApi] = useState<ApiKind>("openai");
   const [baseUrl, setBaseUrl] = useState("");
   const [budget, setBudget] = useState({ calls: "", tokens: "" });
   const [apiKey, setApiKey] = useState("");
   const compatible = api === "openai_compatible";
+  const routeId = deriveServerRouteId(routeName);
+  const invalidName = routeId === null && (routeName !== "" || nameRequired);
 
   return (
     <form
@@ -28,20 +32,28 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
+        if (routeId === null) {
+          setNameRequired(true);
+          return;
+        }
         const sent = apiKey;
         setApiKey("");
         submit(async () => {
           await addServerKey({ routeId, api, baseUrl: compatible ? baseUrl : null, ...budgetOf(budget), apiKey: sent });
-          setRouteId("");
+          setRouteName("");
+          setNameRequired(false);
           setBudget({ calls: "", tokens: "" });
           onAdded();
         });
       }}
     >
       <p className="text-sm font-semibold">{t("serverKeys.addKey")}</p>
-      <Field label={t("serverKeys.routeName")}>
+      <Field
+        label={t("serverKeys.routeName")}
+        hint={<span aria-live="polite">{invalidName ? t("serverKeys.routeNameInvalid") : routeId === null ? t("serverKeys.routeNameHelp") : t("serverKeys.routeNameSavedAs", { routeId })}</span>}
+      >
         {(control) => (
-          <input {...control} className={FORM_CONTROL_CLASS} required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}" value={routeId} onChange={(event) => { setRouteId(event.target.value); }} />
+          <input {...control} className={FORM_CONTROL_CLASS} aria-required="true" aria-invalid={invalidName} placeholder="Anthropic Server" value={routeName} onChange={(event) => { setRouteName(event.target.value); }} />
         )}
       </Field>
       <Field label={t("serverKeys.provider")}>

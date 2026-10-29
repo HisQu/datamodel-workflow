@@ -33,6 +33,9 @@
   "revokeKeyConfirm": "Diesen Schlüssel widerrufen? Die gespeicherte Kopie wird sofort gelöscht. Widerrufe ihn auch beim Anbieter.",
   "revoked": "Widerrufen",
   "routeName": "Routenname",
+  "routeNameHelp": "Gib einen Namen ein, etwa Anthropic Server. Leerzeichen werden zu Bindestrichen.",
+  "routeNameInvalid": "Beginne den Namen mit einem Buchstaben (A–Z) oder einer Ziffer (0–9).",
+  "routeNameSavedAs": "Wird gespeichert als: {{routeId}}",
   "saveBudget": "Budget speichern",
   "spend": {
     "limit": "Monatsgrenze: {{amount}}",
