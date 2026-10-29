@@ -11,8 +11,13 @@ from src.datamodel_workflow.settings import (
 async def test_model_catalog_uses_workflow_specific_defaults(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": {"qwen3.6-27b"}},
-            {"openai": False, "google": False, "kisski": True},
+            {
+                "openai": set(),
+                "google": set(),
+                "kisski": {"qwen3.6-27b"},
+                "codex": {"codex-harness"},
+            },
+            {"openai": False, "google": False, "kisski": True, "codex": True},
         )
 
     monkeypatch.setattr(
@@ -32,8 +37,13 @@ async def test_model_catalog_uses_workflow_specific_defaults(monkeypatch):
 async def test_ontology_model_catalog_includes_test_mode(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": set()},
-            {"openai": False, "google": False, "kisski": False},
+            {
+                "openai": set(),
+                "google": set(),
+                "kisski": set(),
+                "codex": set(),
+            },
+            {"openai": False, "google": False, "kisski": False, "codex": False},
         )
 
     monkeypatch.setattr(
@@ -59,8 +69,13 @@ async def test_ontology_model_catalog_includes_test_mode(monkeypatch):
 async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": {"deepseek-v4-flash"}},
-            {"openai": False, "google": False, "kisski": True},
+            {
+                "openai": set(),
+                "google": set(),
+                "kisski": {"deepseek-v4-flash"},
+                "codex": {"codex-harness"},
+            },
+            {"openai": False, "google": False, "kisski": True, "codex": False},
         )
 
     monkeypatch.setattr(
@@ -85,8 +100,13 @@ async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
 async def test_model_catalog_excludes_models_not_reported_by_provider(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": {"deepseek-v4-flash"}},
-            {"openai": False, "google": False, "kisski": True},
+            {
+                "openai": set(),
+                "google": set(),
+                "kisski": {"deepseek-v4-flash"},
+                "codex": {"codex-harness"},
+            },
+            {"openai": False, "google": False, "kisski": True, "codex": False},
         )
 
     monkeypatch.setattr(model_catalog, "_load_available_models", fake_load_available_models)
@@ -95,3 +115,51 @@ async def test_model_catalog_excludes_models_not_reported_by_provider(monkeypatc
 
     assert {item["input_name"] for item in catalog["models"]} == {"deepseek-v4-flash"}
     assert catalog["default_model"] == "deepseek-v4-flash"
+
+
+@pytest.mark.asyncio
+async def test_model_catalog_includes_codex_harness(monkeypatch):
+    async def fake_load_available_models():
+        return (
+            {
+                "openai": set(),
+                "google": set(),
+                "kisski": set(),
+                "codex": {"codex-harness"},
+            },
+            {"openai": False, "google": False, "kisski": False, "codex": True},
+        )
+
+    monkeypatch.setattr(model_catalog, "_load_available_models", fake_load_available_models)
+
+    catalog = await model_catalog.build_model_catalog()
+
+    model_entry = next(
+        item for item in catalog["models"] if item["input_name"] == "codex-harness"
+    )
+    assert model_entry["provider"] == "codex"
+    assert model_entry["provider_model_id"] == "codex-harness"
+    assert model_entry["is_available"] is True
+
+
+@pytest.mark.asyncio
+async def test_codex_catalog_provider_uses_codex_cli_interface(monkeypatch):
+    requested_providers = []
+
+    async def fake_list_available_models(*, provider):
+        requested_providers.append(provider)
+        return {"codex-cli": ["codex-harness"]}
+
+    monkeypatch.setenv("GTA_CODEX_COMMAND", "npx tsx src/adapters/cli.ts")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("KISSKI_API_KEY", raising=False)
+    monkeypatch.setattr(
+        model_catalog, "list_available_models", fake_list_available_models
+    )
+
+    available_sets, provider_has_key = await model_catalog._load_available_models()
+
+    assert requested_providers == ["codex-cli"]
+    assert available_sets["codex"] == {"codex-harness"}
+    assert provider_has_key["codex"] is True
