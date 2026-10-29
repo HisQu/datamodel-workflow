@@ -42,3 +42,12 @@ export function offerFor(offered: Pick<ConnectorDownloads, "downloads" | "instal
   const [only, ...more] = forSystem.filter((download) => download.kind === "installer");
   return only !== undefined && more.length === 0 ? { kind: "installer", download: only } : { kind: "none" };
 }
+
+/**
+ * The installers listed under "Other systems": the other systems' own. This system's are listed
+ * there only where none was offered first, so a Mac offered the command isn't shown its app as
+ * another system's.
+ */
+export function otherSystemsInstallers(downloads: readonly ConnectorDownload[], system: string | null, offer: SystemOffer): ConnectorDownload[] {
+  return downloads.filter((download) => download.kind === "installer" && (download.os !== system || offer.kind === "none"));
+}

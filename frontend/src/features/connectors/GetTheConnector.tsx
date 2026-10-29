@@ -9,7 +9,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
 import CopyButton from "../../ui/content/CopyButton";
 import CommandLine from "./CommandLine";
-import { browserSystem, connectorPairingLink, installCommand, offerFor } from "./connectorLinks";
+import { browserSystem, connectorPairingLink, installCommand, offerFor, otherSystemsInstallers } from "./connectorLinks";
 
 const SYSTEM_NAMES: Readonly<Record<string, string>> = { windows: "Windows", darwin: "macOS", linux: "Linux" };
 
@@ -42,8 +42,9 @@ export default function GetTheConnector({ downloads, reload }: { downloads: Load
       </p>
     );
   }
-  const offer = offerFor(downloads.value, browserSystem(navigator.userAgent));
-  const others = offered.filter((download) => download.kind === "installer" && (offer.kind !== "installer" || download !== offer.download));
+  const system = browserSystem(navigator.userAgent);
+  const offer = offerFor(downloads.value, system);
+  const others = otherSystemsInstallers(offered, system, offer);
   const commandElsewhere = offer.kind !== "command" && installScript !== null && offered.some((download) => download.kind === "package");
   return (
     <div className="space-y-3">

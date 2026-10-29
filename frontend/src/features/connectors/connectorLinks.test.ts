@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectorDownload } from "../../api/connectorReleasesApi";
-import { browserSystem, connectorPairingLink, offerFor } from "./connectorLinks";
+import { browserSystem, connectorPairingLink, offerFor, otherSystemsInstallers } from "./connectorLinks";
 
 function download(os: string, arch: string, kind: ConnectorDownload["kind"] = "installer"): ConnectorDownload {
   return { os, arch, kind, file: `dmw-connector-0.2.0-${os}-${arch}`, size: 1, sha256: "ab", url: `https://dmw.example.invalid/${os}-${arch}` };
@@ -24,6 +24,17 @@ describe("the connector app's pairing link and downloads (CI-4.3, O-5, RE-7)", (
     expect(offerFor({ downloads, installScript: script }, windows)).toEqual({ kind: "installer", download: downloads[0] });
     // A server that serves no script offers no command, whatever the release holds.
     expect(offerFor({ downloads, installScript: null }, linux)).toEqual({ kind: "none" });
+  });
+
+  it("lists under Other systems only the other systems' installers, not a Mac's app beside its command", () => {
+    const downloads = [download("windows", "x86_64"), download("darwin", "aarch64"), download("darwin", "aarch64", "package")];
+    const onMac = offerFor({ downloads, installScript: script }, macSafari);
+    expect(otherSystemsInstallers(downloads, macSafari, onMac).map((offered) => offered.os)).toEqual(["windows"]);
+    const onWindows = offerFor({ downloads, installScript: script }, windows);
+    expect(otherSystemsInstallers(downloads, windows, onWindows).map((offered) => offered.os)).toEqual(["darwin"]);
+    // Where nothing was offered first, this system's own installers are the way.
+    const twoMacs = [download("darwin", "x86_64"), download("darwin", "aarch64")];
+    expect(otherSystemsInstallers(twoMacs, macSafari, offerFor({ downloads: twoMacs, installScript: null }, macSafari))).toHaveLength(2);
   });
 
   it("guesses no CPU: of a Mac's two installers, it offers neither first", () => {
