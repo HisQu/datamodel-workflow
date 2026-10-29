@@ -82,7 +82,8 @@ function subscribe(listener: () => void): () => void {
 /** The project's references waiting for the chat, in the order they were sent. */
 export function useChatReferences(projectId: string | null): readonly ChatReference[] {
   const snapshot = useCallback(() => (projectId === null ? NONE : readTray(projectId)), [projectId]);
-  return useSyncExternalStore(subscribe, snapshot);
+  // A page rendered outside a browser tab has no tray: nothing waits there.
+  return useSyncExternalStore(subscribe, snapshot, () => NONE);
 }
 
 /**
@@ -99,7 +100,8 @@ export interface ChatDestination {
 /** The composers open now, by the key each mounted one holds. */
 const destinations = new Map<string, ChatDestination>();
 const destinationListeners = new Set<() => void>();
-let destinationSnapshot: readonly ChatDestination[] = [];
+const NO_DESTINATIONS: readonly ChatDestination[] = [];
+let destinationSnapshot: readonly ChatDestination[] = NO_DESTINATIONS;
 
 function destinationsChanged(): void {
   destinationSnapshot = [...destinations.values()];
@@ -127,6 +129,6 @@ export function useChatDestination(destination: ChatDestination): void {
 
 /** The project's composers open in this window: where a reference sent now shows. */
 export function useChatDestinations(projectId: string): readonly ChatDestination[] {
-  const all = useSyncExternalStore(subscribeDestinations, () => destinationSnapshot);
+  const all = useSyncExternalStore(subscribeDestinations, () => destinationSnapshot, () => NO_DESTINATIONS);
   return useMemo(() => all.filter((destination) => destination.projectId === projectId), [all, projectId]);
 }
