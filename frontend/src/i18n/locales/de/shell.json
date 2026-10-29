@@ -1,7 +1,5 @@
 {
-  "account": {
-    "open": "Kontomenü von {{name}}"
-  },
+  "account": {"open": "Kontomenü von {{name}}"},
   "back": "Zurück",
   "backKey": "Zurück (Esc)",
   "closeSidebar": "Seitenleiste schließen",

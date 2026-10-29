@@ -1,7 +1,5 @@
 {
-  "account": {
-    "open": "Account menu of {{name}}"
-  },
+  "account": {"open": "Account menu of {{name}}"},
   "back": "Back",
   "backKey": "Back (Esc)",
   "closeSidebar": "Close sidebar",
