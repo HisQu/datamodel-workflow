@@ -227,11 +227,11 @@
       "title": "{{name}} bearbeiten"
     },
     "evidence": {
-      "lexical": "Names",
-      "rationale": "Rationale",
-      "semantic": "Meaning",
-      "structural": "Structure",
-      "usage": "Use"
+      "lexical": "Namen",
+      "rationale": "Begründung",
+      "semantic": "Bedeutung",
+      "structural": "Struktur",
+      "usage": "Verwendung"
     },
     "explain": {
       "drop_new": "Entfernt aus diesem Änderungssatz alle Aussagen, die {{term}} nennen, sowie die zugehörigen Verweise in Labellisten. Nicht möglich, solange sich eine Frage des Änderungssatzes auf den Begriff bezieht.",
@@ -240,14 +240,14 @@
     },
     "fields": {
       "altLabel": "Weitere Bezeichnung",
-      "comment": "Comment",
+      "comment": "Kommentar",
       "definedBy": "Definiert in",
       "definition": "Definition",
-      "domain": "Domain",
-      "example": "Example",
+      "domain": "Gilt für (Domain)",
+      "example": "Beispiel",
       "label": "Bezeichnung",
       "parent": "Oberbegriff",
-      "range": "Range",
+      "range": "Werte (Range)",
       "seeAlso": "Siehe auch"
     },
     "fieldsCaption": "{{name}}, Feld für Feld, vorher und nachher",
@@ -258,7 +258,7 @@
       "removed": "Entfernt {{name}}."
     },
     "keep": {
-      "module": "Module",
+      "module": "Modul",
       "moduleUnchanged": "Bleibt in {{name}}",
       "narrower": "als engerer Begriff von {{target}}"
     },
@@ -332,7 +332,7 @@
       "explain": "Schreibt die neue IRI in jedes Modul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als einen neuen Stand.",
       "label": "Neue IRI",
       "open": "IRI umbenennen…",
-      "send": "Rename"
+      "send": "Umbenennen"
     },
     "resolutions": {
       "drop_new": "3 · Neuen verwerfen",
