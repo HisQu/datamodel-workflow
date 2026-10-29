@@ -56,10 +56,16 @@ export default function ItemPage() {
         <SourceView label={item.name} language={item.textIsTurtle ? "turtle" : "json"} value={item.text} presentation="full" />
       )}
       {projectId !== null ? (
-        <section className="app-card space-y-2 p-3">
-          <h3 className="app-title text-base font-semibold">{t("discussion.title")}</h3>
-          <DiscussionPanel projectId={projectId} subject={{ kind: "item", value: item.itemId }} />
-        </section>
+        <DiscussionPanel
+          projectId={projectId}
+          subject={{ kind: "item", value: item.itemId }}
+          frame={(panel) => (
+            <section className="app-card space-y-2 p-3">
+              <h3 className="app-title text-base font-semibold">{t("discussion.title")}</h3>
+              {panel}
+            </section>
+          )}
+        />
       ) : null}
     </div>
   );

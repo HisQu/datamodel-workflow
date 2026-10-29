@@ -118,16 +118,19 @@ export default function ContextPane({
         canAsk={canAsk}
         onChanged={onRequestsChanged}
       />
-      <section ref={discussionRef} className="space-y-1" aria-labelledby="context-discussion" tabIndex={-1}>
-        <h4 id="context-discussion" className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
-        <DiscussionPanel
-          projectId={review.changeSet.projectId}
-          subject={unitSubject(unit, review.changeSet.changeSetId)}
-          changeSetId={review.changeSet.changeSetId}
-          preloaded={discussion}
-          onChanged={onDiscussionChanged}
-        />
-      </section>
+      <DiscussionPanel
+        projectId={review.changeSet.projectId}
+        subject={unitSubject(unit, review.changeSet.changeSetId)}
+        changeSetId={review.changeSet.changeSetId}
+        preloaded={discussion}
+        onChanged={onDiscussionChanged}
+        frame={(panel) => (
+          <section ref={discussionRef} className="space-y-1" aria-labelledby="context-discussion" tabIndex={-1}>
+            <h4 id="context-discussion" className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
+            {panel}
+          </section>
+        )}
+      />
     </aside>
   );
 }
