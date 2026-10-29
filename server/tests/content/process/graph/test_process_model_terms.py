@@ -54,6 +54,7 @@ from dmw.content.process.graph.item_classes import (
     PROPOSAL_CLASSES,
     ROUTE_KIND_CLASSES,
     STEP_KIND_CLASSES,
+    WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
 from dmw.content.process.graph.item_triples import (
@@ -72,6 +73,7 @@ from dmw.content.process.step_responses import HumanResponse
 from dmw.content.process.steps import AnnotationDestination, SessionMode, StepDefinition
 from dmw.content.process.tool_steps import AnyProposalTarget
 from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -152,6 +154,7 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(ArtifactMediaType): _projection(MEDIA_TYPES),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
     _name(WorkflowPurpose): _projection(WORKFLOW_PURPOSE_CLASSES, "Workflow"),
+    _name(WorkArea): _projection(WORK_AREAS, "WorkArea"),
     _name(OverrideRouteKind): _projection(ROUTE_KIND_CLASSES, "LlmRoute"),
     _name(ValueKind): _projection({kind: Iri(stored_type(kind).base.value) for kind in ValueKind}),
     _name(AttachedKind): _projection({kind: kind.iri for kind in AttachedKind}),

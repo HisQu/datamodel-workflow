@@ -13016,6 +13016,36 @@
         "title": "ReadinessReport",
         "type": "object"
       },
+      "RecentWorkflowsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "workflows": {
+            "description": "Workflow item IDs of `among`, newest start first, each once; forks and free Threads start none (F123).",
+            "items": {"type": "string"},
+            "title": "Workflows",
+            "type": "array"
+          }
+        },
+        "required": ["workflows"],
+        "title": "RecentWorkflowsBody",
+        "type": "object"
+      },
+      "RecentWorkflowsQuestionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "among": {
+            "description": "The Workflow items a list could show as recently used: only these are answered, so its own filters never hide an older start (F123).",
+            "items": {"type": "string"},
+            "maxItems": 500,
+            "title": "Among",
+            "type": "array"
+          },
+          "limit": {"default": 3, "minimum": 1, "title": "Limit", "type": "integer"}
+        },
+        "required": ["among"],
+        "title": "RecentWorkflowsQuestionBody",
+        "type": "object"
+      },
       "RecordedAgent": {
         "additionalProperties": false,
         "description": "What the connector reported actually ran.",
@@ -20601,6 +20631,12 @@
         "title": "WireBody",
         "type": "object"
       },
+      "WorkArea": {
+        "description": "The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).",
+        "enum": ["corpus", "ontology", "knowledge_data", "memories", "process"],
+        "title": "WorkArea",
+        "type": "string"
+      },
       "WorkflowActionBody": {
         "additionalProperties": false,
         "properties": {
@@ -20704,6 +20740,12 @@
             "type": "array"
           },
           "structure": {"$ref": "#/components/schemas/SequenceStructure"},
+          "theme": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkArea"},
+              {"type": "null"}
+            ]
+          },
           "types": {
             "anyOf": [
               {
@@ -20947,6 +20989,14 @@
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
             "title": "Step Count",
             "type": "integer"
+          },
+          "theme": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), by which Workflow lists group it (processes.md P-20); none for none.",
+            "title": "Theme"
           }
         },
         "required": [
@@ -41188,6 +41238,83 @@
           }
         },
         "summary": "Import a recorded Thread as a saved example run (again: the same Thread)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/recent-workflows": {
+      "post": {
+        "operationId": "recent_workflows_api_projects__project_id__threads_recent_workflows_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RecentWorkflowsQuestionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RecentWorkflowsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing",
         "tags": ["threads"]
       }
     },

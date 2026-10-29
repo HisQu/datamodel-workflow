@@ -3660,6 +3660,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/recent-workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing */
+        post: operations["recent_workflows_api_projects__project_id__threads_recent_workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/start-preparation": {
         parameters: {
             query?: never;
@@ -12565,6 +12582,27 @@ export interface components {
              */
             status: "ready";
         };
+        /** RecentWorkflowsBody */
+        RecentWorkflowsBody: {
+            /**
+             * Workflows
+             * @description Workflow item IDs of `among`, newest start first, each once; forks and free Threads start none (F123).
+             */
+            workflows: string[];
+        };
+        /** RecentWorkflowsQuestionBody */
+        RecentWorkflowsQuestionBody: {
+            /**
+             * Among
+             * @description The Workflow items a list could show as recently used: only these are answered, so its own filters never hide an older start (F123).
+             */
+            among: string[];
+            /**
+             * Limit
+             * @default 3
+             */
+            limit: number;
+        };
         /**
          * RecordedAgent
          * @description What the connector reported actually ran.
@@ -17020,6 +17058,12 @@ export interface components {
              */
             step_key: string;
         };
+        /**
+         * WorkArea
+         * @description The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).
+         * @enum {string}
+         */
+        WorkArea: "corpus" | "ontology" | "knowledge_data" | "memories" | "process";
         /** WorkflowActionBody */
         WorkflowActionBody: {
             /**
@@ -17063,6 +17107,7 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
             structure: components["schemas"]["SequenceStructure"];
+            theme?: components["schemas"]["WorkArea"] | null;
             /** Types */
             types?: string[] | null;
         };
@@ -17206,6 +17251,11 @@ export interface components {
              * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
              */
             step_count: number;
+            /**
+             * Theme
+             * @description What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), by which Workflow lists group it (processes.md P-20); none for none.
+             */
+            theme?: string | null;
         };
         /** WorkflowPickBody */
         WorkflowPickBody: {
@@ -36806,6 +36856,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    recent_workflows_api_projects__project_id__threads_recent_workflows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecentWorkflowsQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentWorkflowsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

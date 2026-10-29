@@ -11,6 +11,7 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.capability_overrides import OverrideRouteKind
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
+from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -77,6 +78,16 @@ WORKFLOW_PURPOSE_CLASSES: Final[Mapping[WorkflowPurpose, Iri]] = {
 }
 """The class of each Workflow `purpose`: the class a Workflow version of that job is, under
 `dmwp:Workflow`."""
+
+WORK_AREAS: Final[Mapping[WorkArea, Iri]] = {
+    WorkArea.CORPUS: DMWP.term("CorpusWork"),
+    WorkArea.ONTOLOGY: DMWP.term("OntologyWork"),
+    WorkArea.KNOWLEDGE_DATA: DMWP.term("KnowledgeDataWork"),
+    WorkArea.MEMORIES: DMWP.term("MemoryWork"),
+    WorkArea.PROCESS: DMWP.term("ProcessWork"),
+}
+"""The `dmwp:WorkArea` of each Workflow `theme`: what the process graph states as its
+`dcat:theme` and the listing names (processes.md P-20)."""
 
 PROPOSAL_CLASSES: Final[Mapping[ProjectItemKind | Literal["corpus"], Iri]] = {
     **{kind: KIND_CLASSES[kind] for kind in ProjectItemKind},

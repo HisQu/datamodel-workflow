@@ -230,6 +230,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     <StartRoutesContext.Provider value={routes}>
     <div className="space-y-5">
       <WorkflowChoice
+        projectId={projectId}
         listing={listing.value === null ? null : { ...listing.value, workflows }}
         pending={fitting.status === "loaded" ? null : <LoadStatus state={fitting} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reloadFitting} />}
         fitted={startedFrom !== null}

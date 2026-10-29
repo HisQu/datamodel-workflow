@@ -22,6 +22,7 @@ from dmw.content.process.declarations.workflow_declarations import (
 )
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
+from dmw.content.process.graph.item_classes import WORK_AREAS
 from dmw.content.process.graph.item_triples import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.talk_steps import TalkStepDefinition
@@ -115,6 +116,9 @@ class WorkflowListingEntry:
     runs."""
     kind_of: GeneralItem | None = None
     """The more general Workflow it is a kind of (`kind_of`, P-19); `None` for none."""
+    theme: str | None = None
+    """What it is for: the IRI of the `dmwp:WorkArea` its `theme` names (P-20); `None` for
+    none."""
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
@@ -259,6 +263,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         part_of=part_of,
         kind_class=version_class(workflow).value,
         kind_of=_general_item(workflow.kind_of, read),
+        theme=None if workflow.theme is None else WORK_AREAS[workflow.theme].value,
     )
 
 

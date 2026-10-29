@@ -18,6 +18,7 @@ const FULL_WORKFLOW: JsonObject = {
   types: ["dmwp:FictionalWorkflow"],
   declared_inputs: [{ name: "passages", label: "Passages", description: "The passages to keep.", destination: "keep.passages", required: true, accepts: [] }],
   purpose: "keep_memory",
+  theme: "memories",
 };
 
 describe("decodeWorkflowContent", () => {

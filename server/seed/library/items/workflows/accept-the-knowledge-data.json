@@ -30,5 +30,6 @@
       "step": "01a1813d-96f0-7556-9642-44e51e280ae0@d76010170a96fff3eb5b58b9806bf1a697b2edb7"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "knowledge_data"
 }

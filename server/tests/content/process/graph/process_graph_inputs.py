@@ -42,6 +42,7 @@ from dmw.content.process.step_responses import (
 from dmw.content.process.steps import ChangeSetOutput, HumanStepDefinition, StepContent
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
+from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data import build_check_engine
@@ -85,9 +86,17 @@ def _with_lifecycle(content: ProcessContent, lifecycle: ItemLifecycle) -> Proces
     return content.model_copy(update={"lifecycle": lifecycle})
 
 
+def _every_work_area(seed: list[ProcessItemVersion]) -> list[ProcessContent]:
+    workflow = next(
+        version.content for version in seed if isinstance(version.content, WorkflowContent)
+    )
+    return [workflow.model_copy(update={"theme": area}) for area in WorkArea]
+
+
 def fictional_versions() -> list[ProcessItemVersion]:
     """Seed items in every lifecycle state, a step that may propose every item kind, a corpus
-    import of each mode, and a person step of each response kind."""
+    import of each mode, a person step of each response kind, and a Workflow of each work
+    area (P-20)."""
     seed = seed_versions()
     replacement = str(seed[0].reference.item_id)
     states = [
@@ -168,6 +177,7 @@ def fictional_versions() -> list[ProcessItemVersion]:
         ("e", _derived(seed)),
         ("f", _annotation_set()),
         *(("6", person_step) for person_step in _every_response(seed)),
+        *(("7", themed) for themed in _every_work_area(seed)),
     ]
     versions.extend(
         ProcessItemVersion(

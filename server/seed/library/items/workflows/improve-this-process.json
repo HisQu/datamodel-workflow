@@ -23,5 +23,6 @@
       "step": "01a15806-d722-75c5-a78e-28afd277b3d7@616b95fab18a6c85e25a6f5295874e77c9e25564"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "process"
 }

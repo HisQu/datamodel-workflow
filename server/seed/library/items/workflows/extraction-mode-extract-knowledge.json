@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@e9b606417848cf70ec3440a08811cd7b3f913ed0"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@e7116f004372f2b145cd4d702b7c6bc3c030b2fc"
     },
     {
       "input_bindings": {
@@ -46,5 +46,6 @@
       "step": "01a15806-d722-75c5-a78e-28afd277b3d7@616b95fab18a6c85e25a6f5295874e77c9e25564"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "knowledge_data"
 }

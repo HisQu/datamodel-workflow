@@ -144,6 +144,8 @@ wfdesc:hasSource a owl:ObjectProperty ; rdfs:label "has source (wfdesc)"@en ; rd
 wfdesc:hasSink a owl:ObjectProperty ; rdfs:label "has sink (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
 oa:Annotation a owl:Class ; rdfs:label "Annotation (Web Annotation)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/oa#> .
 dcat:Dataset a owl:Class ; rdfs:label "Dataset (DCAT)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/dcat#> .
+dcat:theme a owl:ObjectProperty ; rdfs:label "theme (DCAT)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/dcat#> .
+skos:Concept a owl:Class ; rdfs:label "Concept (SKOS)"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
 dcterms:isVersionOf a owl:ObjectProperty ; rdfs:label "is version of (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
 dcterms:requires a owl:ObjectProperty ; rdfs:label "requires (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
 dcterms:isPartOf a owl:ObjectProperty ; rdfs:label "is part of (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
@@ -448,6 +450,64 @@ dmwp:PresentDocumentsWorkflow a owl:Class ;
         "Ein Workflow, der die Dokumente eines Projekts mit dem, was ihnen hinzugefügt wurde, als eine Seite darstellt."@de ;
     obo:IAO_0000112 "ex:items/wf-regest-pages/v3 a dmwp:PresentDocumentsWorkflow . The regest pages."@en ,
         "ex:items/wf-regest-pages/v3 a dmwp:PresentDocumentsWorkflow . Die Regestenseiten."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- what a Workflow is for (F123)
+#
+# The work areas every Workflow list groups by (F97, F123; built provisionally, awaiting
+# acceptance): SKOS concepts, as DCAT gives a catalogue's entries their themes. A Workflow
+# names one with `theme` (processes.md P-20), stated as dcat:theme. A theme is not a kind of
+# Workflow: a kind keeps the general item's contract (P-19), a theme only says what part of
+# the work the Workflow serves.
+
+dmwp:WorkArea a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "work area"@en , "Arbeitsbereich"@de ;
+    obo:IAO_0000115 "A part of a project's work a Workflow can serve, by which Workflow lists group their Workflows."@en ,
+        "Ein Teil der Arbeit eines Projekts, dem ein Workflow dienen kann; danach gruppieren Workflow-Listen ihre Workflows."@de ;
+    obo:IAO_0000112 "dmwp:CorpusWork a dmwp:WorkArea . One of five areas."@en ,
+        "dmwp:CorpusWork a dmwp:WorkArea . Einer von fünf Bereichen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:CorpusWork a owl:NamedIndividual , dmwp:WorkArea ;
+    rdfs:label "corpus"@en , "Korpus"@de ;
+    obo:IAO_0000115 "Bringing documents into a corpus and keeping it current."@en ,
+        "Dokumente in ein Korpus bringen und es aktuell halten."@de ;
+    obo:IAO_0000112 "ex:items/wf-ingest/v1 dcat:theme dmwp:CorpusWork . \"Ingest text documents\"."@en ,
+        "ex:items/wf-ingest/v1 dcat:theme dmwp:CorpusWork . „Textdokumente einlesen“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:OntologyWork a owl:NamedIndividual , dmwp:WorkArea ;
+    rdfs:label "ontology"@en , "Ontologie"@de ;
+    obo:IAO_0000115 "Developing, checking, importing and releasing the project's data model, from the documents."@en ,
+        "Das Datenmodell des Projekts aus den Dokumenten entwickeln, prüfen, importieren und veröffentlichen."@de ;
+    obo:IAO_0000112 "ex:items/wf-modelling/v1 dcat:theme dmwp:OntologyWork . \"Modelling mode\"."@en ,
+        "ex:items/wf-modelling/v1 dcat:theme dmwp:OntologyWork . „Modellierungsmodus“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:KnowledgeDataWork a owl:NamedIndividual , dmwp:WorkArea ;
+    rdfs:label "knowledge data"@en , "Wissensdaten"@de ;
+    obo:IAO_0000115 "Extracting knowledge data from the documents with the data model, and accepting, correcting and releasing it."@en ,
+        "Wissensdaten mit dem Datenmodell aus den Dokumenten gewinnen, annehmen, korrigieren und veröffentlichen."@de ;
+    obo:IAO_0000112 "ex:items/wf-extraction/v1 dcat:theme dmwp:KnowledgeDataWork . \"Extraction mode\"."@en ,
+        "ex:items/wf-extraction/v1 dcat:theme dmwp:KnowledgeDataWork . „Extraktionsmodus“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:MemoryWork a owl:NamedIndividual , dmwp:WorkArea ;
+    rdfs:label "memories"@en , "Erinnerungen"@de ;
+    obo:IAO_0000115 "Keeping, reviewing and cleaning up the memories agents read."@en ,
+        "Die Erinnerungen, die Agenten lesen, festhalten, prüfen und aufräumen."@de ;
+    obo:IAO_0000112 "ex:items/wf-keep-memory/v1 dcat:theme dmwp:MemoryWork . \"Keep a memory\"."@en ,
+        "ex:items/wf-keep-memory/v1 dcat:theme dmwp:MemoryWork . „Eine Erinnerung festhalten“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ProcessWork a owl:NamedIndividual , dmwp:WorkArea ;
+    rdfs:label "process"@en , "Prozess"@de ;
+    obo:IAO_0000115 "Changing the project's own Workflows, steps, prompts and other process items."@en ,
+        "Die eigenen Workflows, Schritte, Prompts und anderen Prozesselemente des Projekts ändern."@de ;
+    obo:IAO_0000112 "ex:items/wf-improve/v1 dcat:theme dmwp:ProcessWork . \"Improve this process\"."@en ,
+        "ex:items/wf-improve/v1 dcat:theme dmwp:ProcessWork . „Diesen Prozess verbessern“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- roles, bindings, parameters

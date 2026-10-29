@@ -17,7 +17,7 @@ from dmw.content.public.process import (
     WorkflowPurpose,
 )
 from dmw.content.public.project import CreateItem
-from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -152,3 +152,26 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
     forked = str(fork.thread.thread_id)
     assert [line.edited_item for line in listed if line.thread_id == forked] == [edited]
+    # Workflow lists offer the Workflow as recently used (F123): a fork and a free Thread
+    # started after it start none, so they never hide it (Sol F123 grouping S2).
+    await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional free Thread",
+        workflow=None,
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="free-after-edit",
+    )
+    edit_workflow = VersionRef.parse(pipeline).item_id
+    other = ItemId.generate()
+    recent = await world.threads.reads.recent_workflows(
+        world.project_id, frozenset({edit_workflow, other}), limit=3
+    )
+    assert recent == [edit_workflow]
+    # Only the items a list could show are answered (Sol F123 grouping S4): a starred one,
+    # left out of the question, never takes a place.
+    assert (
+        await world.threads.reads.recent_workflows(world.project_id, frozenset({other}), limit=3)
+        == []
+    )

@@ -118,6 +118,7 @@ def test_a_file_without_the_new_fields_keeps_its_bytes_and_digest() -> None:
     plain = _workflow(derived_from=str(ENTRY))
     file = serialise_definition(item_id, plain, LIMITS)
     assert b'"types"' not in file
+    assert b'"theme"' not in file
     assert f'"derived_from": "{ENTRY}"'.encode() in file, "one Thread entry stays a string"
     assert parse_definition(file).content == plain
     typed = plain.model_copy(update={"types": (f"{EX}ExtractionWorkflow",)})
@@ -162,6 +163,16 @@ def test_a_workflow_type_must_extend_dmwp_workflow_in_the_projects_model() -> No
         ),
         "content.types.3": "The class does not extend dmwp:Workflow in the project's model.",
     }
+
+
+def test_a_workflow_theme_is_one_of_the_work_areas() -> None:
+    """P-20 (F123): a theme says what a Workflow is for, one of the work areas, by which
+    Workflow lists group it; it is stored as its word and read back."""
+    item_id = ItemId.generate()
+    themed = _workflow(theme="corpus")
+    assert parse_definition(serialise_definition(item_id, themed, LIMITS)).content == themed
+    with pytest.raises(ValidationError):
+        _workflow(theme=f"{EX}ModellingWorkflow")
 
 
 def test_a_step_type_must_extend_dmwp_step_or_its_own_kind() -> None:

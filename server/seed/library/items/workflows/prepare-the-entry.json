@@ -16,5 +16,6 @@
       "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@383e192d42a27bc10ab1ae078ca3881637bb17de"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "ontology"
 }
