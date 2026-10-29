@@ -916,10 +916,12 @@ So before a tool **version** runs on a PC for the first time, the PC's owner is 
   request and takes `y` (approve), `n` (decline, not asked again) or Enter (later). The
   answer is kept per version in `tool-consent.json`; `tools list` shows requests and
   answers, `tools forget <version>` asks again next time.
-- **The turn:** a version with no answer is `turn.rejected`, not retriable, with
+- **The turn:** a version with no answer is `turn.rejected`, retriable, with
   `tool_consent_required` ("Approve this tool on the host's PC"), whose detail names the
-  command; the web app shows it as the step's problem, and the host runs the step again
-  after approving. Unattended runs therefore fail instead of waiting. A declined version
+  command (TR-B1-01, 29 Oct). The server keeps the turn queued, marks it
+  `awaiting_approval` and sends it again every few seconds, so the step runs once
+  approved; the owner is told once per version. The web app shows the step as waiting
+  for approval, not failed. A permission mode that never asks denies instead. A declined version
   is rejected with `item_tools_denied`. Consent is checked last, after the profile, runtime
   and busy checks, so only a turn that could otherwise run asks.
 - **Whether it is asked** follows the agent's permission mode (TA-3); the settings
@@ -1052,10 +1054,9 @@ then the runtimes' limits above are defence in depth, not a boundary.
 ### TA-4 · The web app's link
 
 The capability report carries the page's address (`approval_page.url`, a
-`http://127.0.0.1:<port>/` address, never a token). Where a step failed with
-`tool_consent_required`, the web app offers **Approve on this PC**, which opens that
-address when the viewer's connector reports one. The browser then shows the locked page
-or the signed-in one; the server never takes part. **Retry step** stays separate.
+`http://127.0.0.1:<port>/` address, never a token). Where a step waits with
+`tool_consent_required`, the web app offers **Open the approvals on ‹PC›** (TA-5); the
+step runs by itself once approved, so there is no retry (TR-B1-01).
 
 ### TA-5 · Opening the page from the web app, through the server (F85, 28 Oct)
 
