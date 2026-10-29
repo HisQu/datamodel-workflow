@@ -4,5 +4,11 @@
   "item_id": "01a18355-eba4-7251-b462-ae2d5b3ba29b",
   "kind": "talk",
   "name": "Talk with the agent",
-  "prompt": "01a18355-eba4-7251-b462-ae2cec5b05a2@8042e310878c58814aa25546706842635c0aec58"
+  "prompt": "01a18355-eba4-7251-b462-ae2cec5b05a2@8042e310878c58814aa25546706842635c0aec58",
+  "translations": {
+    "de": {
+      "description": "Während einer Prüfung sendet die Person ihre Änderungen und eine Anfrage in die Sitzung des verantwortlichen Agenten; dieser legt das aktualisierte Ergebnis erneut zur Prüfung vor.",
+      "name": "Mit dem Agenten sprechen"
+    }
+  }
 }

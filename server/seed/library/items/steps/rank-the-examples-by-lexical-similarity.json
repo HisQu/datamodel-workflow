@@ -38,5 +38,11 @@
   "parameters": {"depth": 100, "exclude_exact": true},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@3cbbd2c08130409edb553f4496c6573f7d751fe1"
+  "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@3cbbd2c08130409edb553f4496c6573f7d751fe1",
+  "translations": {
+    "de": {
+      "description": "Ordnet unveränderte Beispieltexte nach BM25-Ähnlichkeit zum unveränderten bearbeiteten Text und schließt exakte Übereinstimmungen aus.",
+      "name": "Die Beispiele nach lexikalischer Ähnlichkeit ordnen"
+    }
+  }
 }

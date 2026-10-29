@@ -17,6 +17,14 @@ export const PROCESS_MEMBERS = {
   kind_of: (value: unknown) => readString({ kind_of: value }, "kind_of"),
 };
 
+/** P-21: the same optional, lossless translation shape on Workflows and steps. */
+export function decodeTranslations(value: unknown): Record<string, { name: string; description: string }> {
+  return Object.fromEntries(Object.entries(readObject(value, "translations")).map(([language, translated]) => {
+    const translation = readObject(translated, "translation");
+    return [language, { name: readString(translation, "name"), description: readString(translation, "description") }];
+  }));
+}
+
 const LIFECYCLE_STATES = enumMembers<ApiSchema<"LifecycleState">>({ draft: true, active: true, deprecated: true, retired: true, withdrawn: true });
 
 function decodeLifecycle(value: unknown): ApiSchema<"ItemLifecycle"> {

@@ -167,6 +167,8 @@ export interface ListedStep {
   readonly library: string | null;
   readonly inputs: readonly ListedStepInput[];
   readonly outputs: readonly ListedStepOutput[];
+  /** Module B's searchable words in every language the step has (P-21). */
+  readonly searchText: string;
 }
 
 /**
@@ -235,6 +237,7 @@ export function decodeStepListing(body: unknown): StepListing {
         name: readString(step, "name"),
         description: readString(step, "description"),
         stepKind: readOneOf(step, "step_kind", STEP_KINDS),
+        searchText: readString(step, "search_text"),
         library: readNullableString(step, "library"),
         inputs: readArray(step["inputs"], "step inputs", (value) => {
           const input = readObject(value, "step input");

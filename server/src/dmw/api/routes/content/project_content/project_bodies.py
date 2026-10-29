@@ -210,12 +210,12 @@ class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
     name: str = Field(
-        description="Its name, a Workflow's in the person's language where it has one "
+        description="Its name, a Workflow's or step's in the person's language where it has one "
         "(`Accept-Language`, processes.md P-21); `definition` keeps its own words."
     )
     description: str | None = Field(
         default=None,
-        description="A Workflow's description, in the person's language where it has one "
+        description="A Workflow's or step's description, in the person's language where it has one "
         "(P-21); null for other items.",
     )
     rdf: RdfItemBody | None = Field(description="Set for ontology modules and shapes.")
@@ -259,7 +259,7 @@ class ItemVersionBody(_Body):
             content = item_version.content
             name, description = (
                 translated(content.name, content.description, content.translations, language)
-                if isinstance(content, WorkflowContent)
+                if isinstance(content, (WorkflowContent, StepContent))
                 else (content.name, None)
             )
             return cls(

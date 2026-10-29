@@ -11,5 +11,11 @@
   "item_id": "01a17c97-5fc0-75e7-8343-9a4b71906c56",
   "kind": "human",
   "name": "Review the release",
-  "response": {"comment": "optional", "input": "release", "kind": "review_output"}
+  "response": {"comment": "optional", "input": "release", "kind": "review_output"},
+  "translations": {
+    "de": {
+      "description": "Eine zur Veröffentlichung berechtigte Person prüft die gesamte Anfrage, bevor DMW sie prüft und die Veröffentlichung erstellt.",
+      "name": "Die Veröffentlichung durchsehen"
+    }
+  }
 }

@@ -11,7 +11,7 @@ import {
 import { decodeItemSelector, decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
 import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
 import { WORK_AREAS, WORKFLOW_PURPOSES } from "../workflowsApi";
-import { keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
+import { decodeTranslations, keptMembers, PROCESS_MEMBERS } from "./keptContentMembers";
 import { decodeInputDeclaration } from "./declarationDecoders";
 import { decodeToolParameter } from "./toolParameterDecoders";
 export { decodeToolParameter } from "./toolParameterDecoders";
@@ -121,10 +121,7 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
       }),
       purpose: (purpose) => readOneOf({ purpose }, "purpose", WORKFLOW_PURPOSES),
       theme: (theme) => readOneOf({ theme }, "theme", WORK_AREAS),
-      translations: (translations) => Object.fromEntries(Object.entries(readObject(translations, "translations")).map(([language, value]) => {
-        const translation = readObject(value, "translation");
-        return [language, { name: readString(translation, "name"), description: readString(translation, "description") }];
-      })),
+      translations: decodeTranslations,
     }),
   };
 }

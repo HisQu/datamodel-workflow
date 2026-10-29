@@ -14,14 +14,14 @@
       "key": "checks",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-340a-7460-be60-d64b498c1dbe@f4677785e9f9c95f425b34fd7bd961ce6a3a9b4a"
+      "step": "01a1838a-340a-7460-be60-d64b498c1dbe@ffd35e98d41aa8dce70ea5383ed36fde685da2c5"
     },
     {
       "input_bindings": {},
       "key": "documentation",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-32bb-7c30-8b44-6b5b54c2f141@8bc98a24c67c7201fcea4f76a575a54ed38c987e"
+      "step": "01a1838a-32bb-7c30-8b44-6b5b54c2f141@21d31ff3a8458089a0426fd6d313c084ba60924b"
     },
     {
       "input_bindings": {
@@ -30,7 +30,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-364e-7a3f-995d-7fa427e9365d@ae4e3008427babfedd05dc9fa59983bd21186f00"
+      "step": "01a1838a-364e-7a3f-995d-7fa427e9365d@8fa1e1bbef14d2c1e01e7d3d28a766af9dc82342"
     },
     {
       "input_bindings": {
@@ -39,7 +39,7 @@
       "key": "publish",
       "role": "main",
       "start": "automatic",
-      "step": "01a1838a-388e-757e-b718-86abb2b0fef7@1138d51a4df770c4df288fc57a0ad952d166fce1"
+      "step": "01a1838a-388e-757e-b718-86abb2b0fef7@25b24a0d7cbdf3e30e4abeb6cfce3868f3f6f8f2"
     }
   ],
   "structure": {"kind": "sequence"},

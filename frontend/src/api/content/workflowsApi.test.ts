@@ -13,6 +13,7 @@ const LISTING = {
     {
       reference: "0192f0e2-aaaa-7000-8000-00000000000a@b10b0001",
       name: "Annotate candidate claims",
+      search_text: "Annotate candidate claims\nAussagen annotieren",
       description: "Marks the claims an entry makes.",
       step_kind: "agent",
       library: null,
@@ -25,6 +26,7 @@ const LISTING = {
     {
       reference: "0192f0e2-aaaa-7000-8000-00000000000b@b10b0002",
       name: "Review the claims",
+      search_text: "Review the claims\nDie Aussagen prüfen",
       description: "",
       step_kind: "human",
       library: "fictional-dmw-library",
@@ -38,6 +40,7 @@ describe("decodeStepListing", () => {
   it("reads each step with its kind, source library, typed inputs and outputs", () => {
     const listing = decodeStepListing(LISTING);
     expect(listing.version).toBe("c0ffee1");
+    expect(listing.steps[0]?.searchText).toContain("Aussagen annotieren");
     expect(listing.steps.map((step) => [step.name, step.stepKind, step.library])).toEqual([
       ["Annotate candidate claims", "agent", null],
       ["Review the claims", "human", "fictional-dmw-library"],

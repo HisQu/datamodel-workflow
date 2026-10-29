@@ -35,6 +35,14 @@ def _human_step(name: str, accepts: list[str]) -> dict[str, JsonValue]:
                 "kind": "human",
                 "name": name,
                 "description": "A participant checks a fictional draft.",
+                "translations": {
+                    "de": {
+                        "name": "Unseren Entwurf prüfen"
+                        if name == "Check our draft"
+                        else "Den Bibliotheksentwurf prüfen",
+                        "description": "Eine beteiligte Person prüft einen fiktiven Entwurf.",
+                    }
+                },
                 "instructions": "Check the draft and comment on it.",
                 "inputs": {"draft": {"accepts": list(accepts), "required": True}},
                 "response": {"kind": "text"},
@@ -104,6 +112,15 @@ def _list_steps(client: TestClient) -> None:
         f"/api/projects/{project_id}/content/steps", params={"query": "our"}, headers=reader
     )
     assert [at(step, "name") for step in each(filtered.json(), "steps")] == ["Check our draft"]
+    # Spec: RL-2 / P-21: German labels can also be found by their German words.
+    german = client.get(
+        f"/api/projects/{project_id}/content/steps",
+        params={"query": "unseren"},
+        headers={**reader, "Accept-Language": "de-AT"},
+    )
+    assert german.status_code == 200, german.text
+    assert "Check our draft" in str(at(each(german.json(), "steps")[0], "search_text"))
+    assert [at(step, "name") for step in each(german.json(), "steps")] == ["Unseren Entwurf prüfen"]
     workflows = client.get(f"/api/projects/{project_id}/content/workflows", headers=reader)
     assert workflows.status_code == 200, workflows.text
     assert all(at(entry, "inputs") == [] for entry in each(workflows.json(), "workflows"))

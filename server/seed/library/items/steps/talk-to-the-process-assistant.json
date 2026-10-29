@@ -97,5 +97,11 @@
     ],
     "item_tools": [],
     "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Beantwortet Fragen zu Workflows, Schritten, Prompts, Artefakten, Threads und der Ontologie und lässt den Prozess über einen geprüften Änderungssatz anpassen.",
+      "name": "Mit dem Prozessassistenten sprechen"
+    }
   }
 }
