@@ -141,10 +141,15 @@ orchestrator's brief, not his words.
     check, so they block; the change set fixes the items or the shapes (a new shape can
     start as `sh:Warning`).
   - *Cut lists:* a check lists at most `maximum_findings_per_check` findings, violations
-    first. A check whose violations are not all listed, at the head or the base, is named
-    as not compared (`uncompared_check_ids`) and blocks nothing, since counts can't tell a
-    new violation from a moved one; its failing check needs the acknowledgement. Comparing
-    it would need the engine to list every violation (open).
+    first. Against a base whose violations are all listed, a listed head violation it lacks
+    is new and blocks, even where the head's list is cut. Against a base whose violations
+    are not all listed nothing can be judged (counts can't tell a new violation from a
+    moved one): the check blocks nothing and its failing check needs the acknowledgement.
+    Either way the check is named as not compared (`uncompared_check_ids`). Judging a cut
+    base would need the engine to list every violation (open).
+  - *The send-back report* lists as many new violations as the configured comment limit
+    holds (at most 20; the review carries `maximum_comment_characters`) and counts the
+    rest.
 - **Where it shows:** the review page reads the same rule (`merge_blocks` on the review):
   the blocks, each introduced violation and the pre-existing ones, on an open or sent-back
   change set. A reader that never shows them, such as seeding, reads the review with

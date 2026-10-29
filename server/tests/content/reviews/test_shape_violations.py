@@ -182,10 +182,25 @@ def test_a_check_whose_violations_are_cut_is_not_compared() -> None:
         [_shapes(*listed)], [_shapes(listed[0], finding_count=5)], same_item=IRIS.without_versions
     )
 
-    for split in (at_head, at_base):
-        assert not split.blocks
-        assert split.uncompared_check_ids == (cut_head.check_id,)
-        assert split.introduced == split.pre_existing == ()
+    # Against the whole base, the listed head violation it lacks is new: it blocks.
+    assert [v.finding for v in at_head.introduced] == [listed[1]]
+    assert at_head.uncompared_check_ids == (cut_head.check_id,)
+    # Against a cut base nothing can be judged.
+    assert not at_base.blocks
+    assert at_base.uncompared_check_ids == (cut_head.check_id,)
+    assert at_base.introduced == at_base.pre_existing == ()
+
+
+def test_a_clean_base_never_lets_a_cut_list_of_new_violations_through() -> None:
+    # Sol R2 S1's witness: a clean base, more new violations than the engine lists.
+    many = tuple(_violation(_version(ItemId.generate(), NEW)) for _ in range(3))
+
+    split = shape_violations(
+        [_shapes(*many, finding_count=101)], [_shapes()], same_item=IRIS.without_versions
+    )
+
+    assert split.blocks
+    assert len(split.introduced) == 3
 
 
 def test_a_new_warning_beyond_a_full_list_of_old_violations_blocks_nothing() -> None:

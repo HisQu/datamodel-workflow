@@ -129,6 +129,7 @@ class ReviewService:
                 touched, decisions, head, caller_covered=caller_covered, restrictions=restrictions
             ),
             open_findings=findings,
+            maximum_comment_characters=self._context.maximum_comment_characters,
             subject=await records.review_subjects.find(change_set_id),
             merge_blocks=blocks,
         )

@@ -62,6 +62,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       openCandidateCount: 0,
       needsAcknowledgement: true,
     },
+    maximumCommentCharacters: 10000,
     mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], uncomparedCheckIds: [] } },
     ...overrides,
   };

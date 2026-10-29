@@ -13,10 +13,13 @@ are left out, since each check run gives its own. A violation counts once per oc
 multiset). Only `sh:Violation` counts; warnings and infos never block, and neither do checks
 that did not run (they need the acknowledgement, R-3).
 
-The engine lists at most `maximum_findings_per_check` findings of a check, violations first. A
-check whose violations are not all listed, at the head or at the base, cannot be compared:
-counts can't tell a new violation from a moved one. It is named as not compared and blocks
-nothing; its failing check needs the acknowledgement, as before.
+The engine lists at most `maximum_findings_per_check` findings of a check, violations first.
+Against a base whose violations are all listed, a listed head violation it lacks is new, and
+blocks, even where the head's list is cut; the violations a cut head list hides can't be
+judged, so such a check is also named as not compared. Against a base whose violations are
+not all listed nothing can be judged: counts can't tell a new violation from a moved one. Such
+a check is named as not compared and blocks nothing; its failing check needs the
+acknowledgement, as before.
 """
 
 from __future__ import annotations
@@ -98,6 +101,7 @@ def shape_violations(
         at_base = base_by_check.get(key, [])
         if _violations_unlisted(result) or any(map(_violations_unlisted, at_base)):
             uncompared.append(result.check_id)
+        if any(map(_violations_unlisted, at_base)):
             continue
         remaining = Counter(
             _identity(key, finding, same_item)

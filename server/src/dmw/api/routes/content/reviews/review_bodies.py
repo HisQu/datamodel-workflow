@@ -423,6 +423,9 @@ class ReviewViewBody(_Body):
     historical_review: ImportedReviewBody | None = None
     review_subject: ReviewSubjectBody | None = None
     """Where the review is answered; absent until a Thread step reviews it (ADR-0026-D3)."""
+    maximum_comment_characters: int = Field(
+        description="The longest comment or reason a decision takes, in characters."
+    )
     merge_blocks: MergeBlocksBody | None = Field(
         description="What blocks a merge of the head; null when the reader asked without."
     )
@@ -456,6 +459,7 @@ class ReviewViewBody(_Body):
             ),
             open_findings=OpenFindingsBody.of(view.open_findings),
             review_subject=ReviewSubjectBody.of(view.subject),
+            maximum_comment_characters=view.maximum_comment_characters,
             merge_blocks=(
                 MergeBlocksBody.of(view.merge_blocks) if view.merge_blocks is not None else None
             ),

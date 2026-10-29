@@ -14849,6 +14849,11 @@
               {"type": "null"}
             ]
           },
+          "maximum_comment_characters": {
+            "description": "The longest comment or reason a decision takes, in characters.",
+            "title": "Maximum Comment Characters",
+            "type": "integer"
+          },
           "merge_blocks": {
             "anyOf": [
               {"$ref": "#/components/schemas/MergeBlocksBody"},
@@ -14872,6 +14877,7 @@
           "decisions",
           "summary",
           "open_findings",
+          "maximum_comment_characters",
           "merge_blocks"
         ],
         "title": "ReviewViewBody",

@@ -226,6 +226,8 @@ export interface Review {
   readonly decisions: readonly Decision[];
   readonly summary: ReviewSummary;
   readonly openFindings: OpenFindings;
+  /** The longest comment or reason a decision takes: the server's `content.maximum_comment_characters`. */
+  readonly maximumCommentCharacters: number;
   readonly mergeBlocks: MergeBlocks;
 }
 
@@ -428,6 +430,7 @@ export function readReview(value: unknown): Review {
       callerCanMerge: readBoolean(summary, "caller_can_merge"),
     },
     openFindings: readOpenFindings(body["open_findings"]),
+    maximumCommentCharacters: readInteger(body, "maximum_comment_characters"),
     mergeBlocks: readMergeBlocks(body["merge_blocks"]),
   };
 }

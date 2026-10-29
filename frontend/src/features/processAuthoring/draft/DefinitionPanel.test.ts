@@ -50,4 +50,12 @@ describe("CheckSummary", () => {
     expect(pending).not.toContain("authoring.check.passes");
     expect(clean).toContain("authoring.check.passesShapes");
   });
+
+  it("claims nothing about checks it could not compare (Sol R2 S4)", () => {
+    const html = shown({ status: "checked", problems: [], shapes: { status: "checked", shapes: { introduced: [], preExisting: [], uncomparedCheckIds: ["shapes@big"] } } });
+
+    expect(html).not.toContain("authoring.check.passesShapes");
+    expect(html).toContain("authoring.check.passes");
+    expect(html).toContain("authoring.check.uncompared:1");
+  });
 });

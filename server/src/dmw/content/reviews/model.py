@@ -198,6 +198,8 @@ class ReviewView:
     """Every decision, newest first."""
     summary: ReviewSummary
     open_findings: OpenFindings
+    maximum_comment_characters: int
+    """The longest comment or reason a decision takes (`content.maximum_comment_characters`)."""
     subject: ReviewSubject | None = None
     """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""
     merge_blocks: MergeBlocks | None = NO_MERGE_BLOCKS

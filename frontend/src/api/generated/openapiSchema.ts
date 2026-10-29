@@ -13955,6 +13955,11 @@ export interface components {
              */
             decisions: components["schemas"]["DecisionBody"][];
             historical_review?: components["schemas"]["ImportedReviewBody"] | null;
+            /**
+             * Maximum Comment Characters
+             * @description The longest comment or reason a decision takes, in characters.
+             */
+            maximum_comment_characters: number;
             /** @description What blocks a merge of the head; null when the reader asked without. */
             merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];

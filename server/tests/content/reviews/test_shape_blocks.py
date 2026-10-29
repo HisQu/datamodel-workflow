@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import PromptContent
+from dmw.content.public.process import ArtifactContent, PromptContent
 from dmw.content.public.project import (
     CheckedGraph,
     CreateItem,
@@ -304,10 +304,10 @@ async def test_a_reader_that_never_shows_merge_blocks_costs_no_base_check(
 async def test_the_editor_gives_no_shapes_verdict_on_a_change_of_pins(
     content_module: ContentModule,
 ) -> None:
-    # Sol R1 S2: the checks read main's pins, so a draft of the bindings would be judged
-    # with the libraries it replaces. The editor then says nothing about shapes; the review
+    # Sol R1 S2, R2 S2: the checks read main's pins, so a draft that changes them would be
+    # judged with the libraries it replaces: a new bindings artifact, or the bindings item
+    # rewritten to another schema. The editor then says nothing about shapes; the review
     # checks the saved pins.
-    project, _ = await _process_project(content_module)
     bindings: dict[str, JsonValue] = {
         "kind": "artifact",
         "name": "Project bindings",
@@ -317,10 +317,20 @@ async def test_the_editor_gives_no_shapes_verdict_on_a_change_of_pins(
         "derived_from": [],
         "content": {"libraries": {}},
     }
-
-    assert (
-        await content_module.process_items.draft_shape_violations(
-            project, ItemId.generate(), bindings
-        )
-        is None
+    project, items = await _merged(
+        content_module,
+        [
+            CreateItem(
+                ShapesContent(
+                    kind="shapes", name="Descriptions", turtle=DESCRIBED, graph=CheckedGraph.PROCESS
+                )
+            ),
+            CreateItem(ArtifactContent.model_validate(bindings)),
+        ],
     )
+    check = content_module.process_items.draft_shape_violations
+    other_schema: dict[str, JsonValue] = {**bindings, "schema": "fictional-notes/1", "content": {}}
+
+    assert await check(project, ItemId.generate(), bindings) is None
+    assert await check(project, items["Project bindings"], other_schema) is None
+    assert await check(project, items["Project bindings"], bindings) is not None

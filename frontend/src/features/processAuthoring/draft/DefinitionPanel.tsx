@@ -115,7 +115,8 @@ function ShapesVerdict({ check }: { check: ShapesCheck }) {
   if (introduced === 0) {
     return (
       <>
-        <StatusMessage tone="success" className="px-2 py-1 text-sm">{t("authoring.check.passesShapes")}</StatusMessage>
+        {/* Uncompared checks found nothing new only as far as they were compared: claim no more (Sol R2 S4). */}
+        <StatusMessage tone="success" className="px-2 py-1 text-sm">{t(shapes.uncomparedCheckIds.length > 0 ? "authoring.check.passes" : "authoring.check.passesShapes")}</StatusMessage>
         {preExisting}
       </>
     );

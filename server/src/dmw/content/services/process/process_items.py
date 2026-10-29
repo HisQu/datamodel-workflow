@@ -19,7 +19,6 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.bindings import project_bindings_of
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.label_lists import LabelListContent
@@ -29,6 +28,8 @@ from dmw.content.process.skills import BundledArtifact, BundledTool, SkillConten
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
+from dmw.content.project.bindings_edits import bindings_after
+from dmw.content.project.edit_operations import CreateItem
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
@@ -283,15 +284,15 @@ class ProcessItemService(ItemResolution):
     ) -> ShapeViolations | None:
         """The shapes violations a valid draft would meet in review if saved on top of
         `main`, split as the merge splits them (reviews.md R-3); `None` for an item that is
-        no process item, a project with no content yet, or a draft of the project's bindings:
-        the checks read `main`'s pins, so only the review checks a change of them. Only for a
-        draft `validate_definition` found no problem in."""
+        no process item, a project with no content yet, or a draft that changes the project's
+        pins: the checks read `main`'s, so only the review checks new ones. Only for a draft
+        `validate_definition` found no problem in."""
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
             return None
         store = self._context.open_store(collection.collection_id)
 
-        def read() -> tuple[GitObjectId | None, ProcessItemVersion | None]:
+        def checked() -> tuple[GitObjectId, ProcessItemVersion] | None:
             head = store.read_reference(self._context.main_branch)
             draft = draft_version(
                 content,
@@ -299,16 +300,20 @@ class ProcessItemService(ItemResolution):
                 codec=self._context.item_files,
                 blob_id_of=store.blob_id_of,
             )
+            if head is None or draft is None:
+                return None
+            stored = bindings_at(
+                self._context, CollectionVersionRef(collection.collection_id, head), store
+            )
+            after = bindings_after(stored, [CreateItem(draft.content, item_id=item_id)])
+            if after.second or after.bindings != (None if stored is None else stored.bindings):
+                return None
             return head, draft
 
-        head, draft = await in_worker_thread(read)
-        if head is None or draft is None:
+        found = await in_worker_thread(checked)
+        if found is None:
             return None
-        if (
-            isinstance(draft.content, ArtifactContent)
-            and project_bindings_of(draft.content) is not None
-        ):
-            return None
+        head, draft = found
         return await draft_shape_violations(
             self._context,
             project_id=project_id,

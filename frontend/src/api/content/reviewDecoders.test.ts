@@ -13,6 +13,7 @@ function response() {
     conflict_check: null, decisions: [],
     summary: { coverage: [], uncovered: [], caller_covered: [], caller_can_merge: false },
     open_findings: { check_run_missing: true, failing_check_ids: [], not_runnable_check_ids: [], conflict_check_missing: true, conflict_finding_count: 0, needs_acknowledgement: true },
+    maximum_comment_characters: 10000,
     merge_blocks: { blocked: true, inconsistency_check_ids: ["consistency"], shape_violations: { introduced: [violation], pre_existing: [violation], uncompared_check_ids: ["shapes@1"] } },
   };
 }

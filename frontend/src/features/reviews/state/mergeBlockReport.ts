@@ -4,7 +4,7 @@ import { findingFocus, findingFocusName, withItemNames } from "../checks/checkFi
 import { conflictTermNames } from "../conflicts/conflictTermNames";
 import type { DecisionAction } from "./decisionRules";
 
-/** Violations a send-back report lists; the rest it counts, so the comment stays short. */
+/** Violations a send-back report lists at most; the rest it counts. */
 const LISTED_IN_REPORT = 20;
 
 /** Resolve checks of either graph through the same titles as the checks panel. */
@@ -22,16 +22,19 @@ export function decisionComment(action: DecisionAction, review: Review, prefill:
   const labels = withItemNames(conflictTermNames(review.conflictCheck, language), review.items, [...shapes.introduced, ...shapes.preExisting]);
   const checks = checkNames(review, blocks.inconsistencyCheckIds);
   const uncompared = checkNames(review, shapes.uncomparedCheckIds);
-  const list = (violations: readonly ShapeViolation[]) => violations.map((violation) =>
-    `- ${violation.checkTitle ?? violation.checkId} — ${findingFocusName(findingFocus(violation.finding.focus, labels), t)}: ${violation.finding.message}`,
-  ).join("\n");
-  return [
+  const line = (violation: ShapeViolation) =>
+    `- ${violation.checkTitle ?? violation.checkId} — ${findingFocusName(findingFocus(violation.finding.focus, labels), t)}: ${violation.finding.message}`;
+  const report = (listed: number) => [
     t("reviews.mergeBlocks.explanation"),
     checks.length > 0 ? `${t("reviews.mergeBlocks.inconsistent")}\n${checks.map((name) => `- ${name}`).join("\n")}` : "",
-    shapes.introduced.length > 0 ? `${t("reviews.mergeBlocks.introduced")}\n${list(shapes.introduced.slice(0, LISTED_IN_REPORT))}` : "",
-    shapes.introduced.length > LISTED_IN_REPORT ? t("reviews.mergeBlocks.more", { count: shapes.introduced.length - LISTED_IN_REPORT }) : "",
+    listed > 0 ? `${t("reviews.mergeBlocks.introduced")}\n${shapes.introduced.slice(0, listed).map(line).join("\n")}` : "",
+    shapes.introduced.length > listed ? t("reviews.mergeBlocks.more", { count: shapes.introduced.length - listed }) : "",
     uncompared.length > 0 ? t("reviews.mergeBlocks.uncompared", { checks: uncompared.join(", ") }) : "",
     shapes.preExisting.length > 0 ? t("reviews.mergeBlocks.preExistingCount", { count: shapes.preExisting.length }) : "",
     prefill,
   ].filter((part) => part.trim() !== "").join("\n\n");
+  // As many violations as the server's comment limit holds, the rest counted; the text is cut only if even none fit.
+  let listed = Math.min(LISTED_IN_REPORT, shapes.introduced.length);
+  while (listed > 0 && report(listed).length > review.maximumCommentCharacters) listed -= 1;
+  return report(listed).slice(0, review.maximumCommentCharacters);
 }

@@ -47,3 +47,19 @@ it("lists at most 20 new violations and names the checks it could not compare", 
   expect(comment).toContain("Not compared with the base version");
   expect(comment.length).toBeLessThan(5000);
 });
+
+// Spec: Sol R2 S3's witness: 20 findings with 500-character messages; the report fits the
+// server's comment limit, which the review carries, and counts what it leaves out.
+it("fits the report to the server's comment limit", () => {
+  const review = fictionalBlockedReview();
+  const [first] = review.mergeBlocks.shapeViolations.introduced;
+  if (first === undefined) throw new Error("fixture");
+  const long = Array.from({ length: 20 }, (_, index) => ({ ...first, finding: { ...first.finding, message: `Long ${String(index)} ${"y".repeat(500)}` } }));
+  const shapeViolations = { introduced: long, preExisting: [], uncomparedCheckIds: [] };
+  for (const limit of [10000, 3000]) {
+    const comment = decisionComment("request_changes", { ...review, maximumCommentCharacters: limit, mergeBlocks: { ...review.mergeBlocks, shapeViolations } }, "My note", i18n.t, "en");
+    expect(comment.length).toBeLessThanOrEqual(limit);
+    expect(comment).toMatch(/and \d+ more/);
+    expect(comment).toContain("My note");
+  }
+});
