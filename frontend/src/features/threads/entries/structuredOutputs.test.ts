@@ -51,6 +51,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   vi.mocked(readSourceDocument).mockResolvedValue({
     ref: { documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" },
+    corpusId: "fictional-corpus",
     key: "V12/0003",
     metadata: {},
     fullText: `${head}\n${petition}`,

@@ -287,7 +287,7 @@
       "title": "Too many tool calls"
     },
     "tool_consent_required": {
-      "message": "This version of the tool has not run on the host's PC before. Its owner approves it there, in a terminal; then run the step again.",
+      "message": "This version of the tool has not run on the host's PC before. Its owner approves it on that PC's approval page; then run the step again.",
       "title": "Approve this tool on the host's PC"
     },
     "tool_not_allowed": {

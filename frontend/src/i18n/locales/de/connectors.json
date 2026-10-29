@@ -45,6 +45,7 @@
     "hideDetails": "Details ausblenden",
     "intro": "Ihr PC führt die Agenten Ihrer Threads aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
+    "loadFailed": "Ihre PC-Liste konnte nicht geladen werden",
     "neverSeen": "Noch nicht verbunden",
     "noPc": "Mit Ihrem Konto ist noch kein PC verbunden.",
     "online": "Verbunden",

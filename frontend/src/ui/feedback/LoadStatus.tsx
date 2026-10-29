@@ -17,6 +17,8 @@ interface LoadStatusProps {
   loadingClassName?: string;
   /** Spacing around the failure notice. */
   failedClassName?: string;
+  /** What failed, in the page's words; the error's own title otherwise. */
+  failedTitle?: string;
 }
 
 /**
@@ -24,12 +26,12 @@ interface LoadStatusProps {
  * when it fails, nothing once it has loaded. Return it while `state.status !== "loaded"`,
  * or place it above the loaded content.
  */
-export default function LoadStatus({ state, loadingLabel, onRetry, compact = false, loadingClassName, failedClassName }: LoadStatusProps) {
+export default function LoadStatus({ state, loadingLabel, onRetry, compact = false, loadingClassName, failedClassName, failedTitle }: LoadStatusProps) {
   switch (state.status) {
     case "loading":
       return <LoadingIndicator label={loadingLabel} className={loadingClassName} />;
     case "failed":
-      return <ErrorNotice error={state.error} onRetry={onRetry} compact={compact} className={failedClassName} />;
+      return <ErrorNotice error={state.error} onRetry={onRetry} compact={compact} className={failedClassName} title={failedTitle} />;
     case "loaded":
       return null;
   }

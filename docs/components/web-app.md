@@ -84,12 +84,12 @@ A tool version runs on a PC only after its owner approves it there (security rev
 The connector then refuses the turn with `tool_consent_required`; the step's block in the
 Thread used to show only the generic "HTTP 403" text. Now it says:
 
-- which tool and version (the tool item and its version, from the step's request);
-- that the PC owner approves it once, on that PC: on the connector's approval page (**Approve on this PC**) or in a terminal;
-- the commands, each copied by one click: `dmw-connector tools approve --server <origin>` in
-  a terminal on that PC (with the same `--config` the connector was started with, if any),
-  or `just connector-approve-tool` in a DMW checkout. It names no configuration file: the
-  web app doesn't know which one the hosting connector uses (27 Oct demo);
+- in one sentence, that only the owner of the hosting PC allows this new version, once, on that PC's approval page;
+- for the host, **Open the approvals on ‹PC›**, which opens that page on the PC through the server (F85);
+- folded under **Use a command instead** (F47: the console is only the backup; DR-C-01, 29 Oct): the tool
+  and its version, and one command, copied by one click, `dmw-connector tools approve --server <origin>` in
+  a terminal on that PC. Developer variants (`--config`, `just connector-approve-tool`) stay in the
+  connector's docs;
 - a **Retry step** button for whoever may run steps in a live Thread with no turn open.
   It requests the step again; it never approves anything. Approval stays on the PC.
 
