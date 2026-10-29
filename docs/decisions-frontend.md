@@ -3071,6 +3071,22 @@ it won'T work for the historians either later because i will forget to check aga
 
 The orchestrator decides.
 
+## F119 · The Account page: preferences higher, connections condensed at the bottom (29 Oct)
+
+**Collected, not passed on.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-account-page-preferences-higher-connections-condensed-at-the-bottom-f119-29-oct)
+**His direction.**
+- The personal preferences move up, right under the account details.
+- "Verbindungen" (connections), which "seems kinda useless", becomes condensed and moves to the bottom of the page.
+**Evidence.**
+- The page renders the account details, then `ExternalConnections`, then the preferences
+  (`frontend/src/features/profile/ProfilePage.tsx:32-39`). So the order he wants is preferences before connections.
+- The connections section has an explanation paragraph, a "Was bewirkt eine Verbindung?" link, and a GitHub line
+  that only says "nicht eingerichtet" (not set up), with no action. That's against P-B (actions, not dead displays)
+  and P-C (status first, explanations on demand); F82 already asked this of the Account page.
+- A condensed form would be one line per service, with its status and its one action, such as "Verbinden". That's
+  the orchestrator's design.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

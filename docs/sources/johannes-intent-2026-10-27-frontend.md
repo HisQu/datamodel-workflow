@@ -1663,6 +1663,12 @@ On the companion's workaround for F117 (add `%USERPROFILE%\.local\bin` to the us
 
 > I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
 
+## The Account page: preferences higher, connections condensed at the bottom (F119, 29 Oct)
+
+His screenshot, marked with red arrows: the Account page's "Verbindungen" (an explanation paragraph, "Was bewirkt eine Verbindung?", "GitHub · GitHub-Verbindung nicht eingerichtet.") above "Persönliche Einstellungen" (nine option cards); the arrows move the preferences up and the connections down.
+
+> i would like the personal preferences to be higher up and the connection thing that seems kinda useless more condensed, so it is clearer and on the bottom of that page for the aaccount
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

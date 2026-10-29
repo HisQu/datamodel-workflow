@@ -386,6 +386,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the sidebar layout, language, theme, auto-settle time, the split choice, the default density and the graph
     direction.
 - **The Account page** offers actions, not dead displays ([F82](decisions-frontend.md#f82--the-account-page-actions-instead-of-dead-displays)).
+  - Its order: the account, then the preferences.
+  - The connections come last, condensed to one line per service with its action ([F119](decisions-frontend.md#f119--the-account-page-preferences-higher-connections-condensed-at-the-bottom-29-oct), 29 Oct).
 - **Memories are personal only** ([F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct); J-01 (a), answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1420`,
   `:1437`):
   - there are no project-wide memories; project knowledge goes into reviewed items, skills or artifacts;
