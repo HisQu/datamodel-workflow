@@ -5316,6 +5316,11 @@
       "DocumentBody": {
         "additionalProperties": false,
         "properties": {
+          "corpus_id": {
+            "description": "The corpus that holds the document: a start on it binds a version of this corpus (BA16-07).",
+            "title": "Corpus Id",
+            "type": "string"
+          },
           "item_id": {"title": "Item Id", "type": "string"},
           "key": {"title": "Key", "type": "string"},
           "metadata": {
@@ -5327,7 +5332,7 @@
           "segments": {"$ref": "#/components/schemas/SegmentBody"},
           "text": {"title": "Text", "type": "string"}
         },
-        "required": ["reference", "item_id", "key", "metadata", "text", "segments"],
+        "required": ["reference", "item_id", "corpus_id", "key", "metadata", "text", "segments"],
         "title": "DocumentBody",
         "type": "object"
       },
@@ -15673,6 +15678,20 @@
         "title": "StarredLlmBody",
         "type": "object"
       },
+      "StarredLlmChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "llm": {"$ref": "#/components/schemas/StarredLlmBody"},
+          "starred": {
+            "description": "`true` stars it, after the others; `false` unstars it.",
+            "title": "Starred",
+            "type": "boolean"
+          }
+        },
+        "required": ["llm", "starred"],
+        "title": "StarredLlmChangeBody",
+        "type": "object"
+      },
       "StarredRouteKind": {
         "enum": ["agent", "api_key"],
         "title": "StarredRouteKind",
@@ -19857,17 +19876,12 @@
               {"type": "null"}
             ]
           },
-          "starred_llms": {
+          "starred_llm": {
             "anyOf": [
-              {
-                "items": {"$ref": "#/components/schemas/StarredLlmBody"},
-                "maxItems": 200,
-                "type": "array"
-              },
+              {"$ref": "#/components/schemas/StarredLlmChangeBody"},
               {"type": "null"}
             ],
-            "description": "The whole list of starred LLMs, replacing the stored one.",
-            "title": "Starred Llms"
+            "description": "Star or unstar one LLM; the others stay as they are."
           },
           "workflow_graph_density": {
             "anyOf": [

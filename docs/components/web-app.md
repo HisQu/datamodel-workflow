@@ -84,12 +84,12 @@ A tool version runs on a PC only after its owner approves it there (security rev
 The connector then refuses the turn with `tool_consent_required`; the step's block in the
 Thread used to show only the generic "HTTP 403" text. Now it says:
 
-- which tool and version (the tool item and its version, from the step's request);
-- that the PC owner approves it once, on that PC: on the connector's approval page (**Approve on this PC**) or in a terminal;
-- the commands, each copied by one click: `dmw-connector tools approve --server <origin>` in
-  a terminal on that PC (with the same `--config` the connector was started with, if any),
-  or `just connector-approve-tool` in a DMW checkout. It names no configuration file: the
-  web app doesn't know which one the hosting connector uses (27 Oct demo);
+- in one sentence, that only the owner of the hosting PC allows this new version, once, on that PC's approval page;
+- for the host, **Open the approvals on ‹PC›**, which opens that page on the PC through the server (F85);
+- folded under **Use a command instead** (F47: the console is only the backup; DR-C-01, 29 Oct): the tool
+  and its version, and one command, copied by one click, `dmw-connector tools approve --server <origin>` in
+  a terminal on that PC. Developer variants (`--config`, `just connector-approve-tool`) stay in the
+  connector's docs;
 - a **Retry step** button for whoever may run steps in a live Thread with no turn open.
   It requests the step again; it never approves anything. Approval stays on the PC.
 
@@ -562,6 +562,7 @@ with a reason. A listed file may not gain sites, and the list only shrinks
 | `split-address` | the string `split` used as a query key | `shell/workspace/` | "Use `usePaneQuery()`; only the workspace owner writes `split`." |
 | `work-start-modal` | an import of `ModalShell` | `ui/overlays/`, `shell/workspace/`; short decisions and readers: `UnsavedDraftGuard`, `AttachConnectorDialog`, `HandOffDialog`, `NewProjectDialog`, `ui/content/source/SourceView`, `SourceDiff` | "Work starts in the Thread view: `threads.prepare(intent)` (WA-11). A short decision needs an owner entry with its reason." |
 | `thread-start` | a call of `startThread(`, `forkThread(` or the batch start | `features/threads/prepare/` | "Start work through `threads.prepare(intent)` (WA-11)." |
+| `view-lookup` | in `frontend/src/features/`: `document.getElementById(`, `document.querySelector(` or `querySelectorAll(`, or a `getSelection(` call. Work tabs show several views in one document (ADR-0039), so a lookup across it can find another view's element or selection | none in `features/`; the selection's owner is `shared/selection/` (`selectedRangeIn`, `clearSelection`) | "Find it in the view's own element (a ref, then `element.querySelector`), and read the selection with `selectedRangeIn` from `shared/selection` (WA-10, ADR-0039): another tab may show the same view." |
 
 **Baseline.** Today's sites are in `scripts/one_owner_baseline.toml`, one row per file and rule, each
 with its count, its reason and the package that removes it. That file is the only list: this

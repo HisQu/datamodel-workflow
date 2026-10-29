@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
@@ -27,7 +27,6 @@ import { stepInputs } from "./stepInputs";
 import { useDraftStepPlan } from "./useDraftStepPlan";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import { CURRENT_STEP_ELEMENT_ID } from "./currentStepElement";
 import { mayRunStep } from "./stepRunPermission";
 import StepReads from "../steps/StepReads";
 
@@ -63,7 +62,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, progress, runner }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName } = useThreadContext();
+  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [draft, setDraft] = useState<RunValuesDraft>(NO_DRAFT);
@@ -71,12 +70,11 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const { current: focused } = focus;
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
-  const section = useRef<HTMLElement>(null);
   // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view once.
   const addressedHere = addressedStep !== null && addressedStep === focused?.stepKey;
   useEffect(() => {
     if (addressedHere) section.current?.scrollIntoView({ block: "start" });
-  }, [addressedHere]);
+  }, [addressedHere, section]);
   const runValues = focused !== null && draft.forStep === focused.stepKey ? draft.values : NO_DRAFT.values;
   // Once the request went through, the step runs: its values were sent with it, so they go.
   if (focused?.state === "running" && draft.forStep === focused.stepKey) {
@@ -140,7 +138,6 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   return (
     <section
       ref={section}
-      id={CURRENT_STEP_ELEMENT_ID}
       aria-label={t("threads.current.label")}
       className={classNames("space-y-3 py-1 pl-3", kind === null ? "" : `app-step-strip app-step-kind-${kind}`, step?.start === "on_request" ? "app-step-optional" : "")}
     >

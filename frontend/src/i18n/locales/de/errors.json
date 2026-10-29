@@ -287,7 +287,7 @@
       "title": "Zu viele Werkzeugaufrufe"
     },
     "tool_consent_required": {
-      "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie dort in einem Terminal frei; dann den Schritt erneut ausführen.",
+      "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie auf der Freigabeseite dieses PCs frei; dann den Schritt erneut ausführen.",
       "title": "Werkzeug auf dem PC des Hosts freigeben"
     },
     "tool_not_allowed": {

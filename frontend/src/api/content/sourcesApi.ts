@@ -33,6 +33,8 @@ export interface SourceDocumentListPage {
 
 export interface SourceDocument {
   readonly ref: DocumentVersionRef;
+  /** The corpus that holds it: a start on it binds a version of this corpus (BA16-07). */
+  readonly corpusId: string;
   readonly key: string;
   readonly metadata: Readonly<Record<string, string>>;
   readonly fullText: string;
@@ -100,6 +102,7 @@ export function readSourceDocument(reference: DocumentVersionRef, signal?: Abort
       const fullText = readString(document, "text");
       return {
         ref: readDocumentVersionRef(document, "reference"),
+        corpusId: readString(document, "corpus_id"),
         key: readString(document, "key"),
         metadata: readStringRecord(document, "metadata"),
         fullText,

@@ -266,11 +266,9 @@
       "down": "Move fallback {{position}} down",
       "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",
       "isOwn": "That is the Thread's own route.",
-      "model": "LLM of the fallback route",
       "none": "None: a turn runs on its own route or not at all.",
       "remove": "Remove fallback {{position}}",
       "removeShort": "Remove",
-      "route": "Fallback route",
       "title": "Fallback routes, in order",
       "up": "Move fallback {{position}} up"
     },
@@ -553,6 +551,7 @@
       "loadingWorkflows": "Loading Workflows…",
       "missing": "Start needs {{items}}.",
       "missingEntry": "the entry to work on",
+      "missingLlm": "Start needs an LLM for its agent steps.",
       "newThread": "New Thread",
       "newest": "Newest",
       "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version.",
@@ -656,17 +655,16 @@
     "send": "Send to the agent"
   },
   "toolApproval": {
-    "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",
+    "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve.",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",
-    "inCheckout": "If that connector runs from a DMW checkout with just, in its v2 folder:",
-    "inTerminal": "Or in a terminal on that PC:",
-    "message": "This step waits for an approval. It runs a new version of a tool on the PC whose connector hosts this Thread, and only that PC's owner can allow it. They approve this version once, on their connector: on its approval page, or in a terminal. Nobody can approve it from the web app.",
+    "inTerminal": "In a terminal on that PC:",
+    "message": "Only the owner of the PC that hosts this Thread can allow this new tool version, once, on that PC's approval page.",
     "openApprovalsOn": "Open the approvals on {{pc}}",
     "returnToStep": "Return to failed step",
     "title": "Approve {{tool}} on the host's PC",
-    "version": "Tool {{tool}}, version {{version}}",
-    "withConfig": "If the connector was started with --config, add the same option."
+    "useCommand": "Use a command instead",
+    "version": "Tool {{tool}}, version {{version}}"
   },
   "toolCall": {
     "failed": "{{tool}} failed: {{reason}}",

@@ -18,7 +18,7 @@ server, the web app, the connector, the tools and the scripts:
   a DMW class under (`rdfs:subClassOf`) named again. Seeds and tests are data and fixtures,
   not code, and are not checked.
 
-Five rules of the workspace check (`docs/components/web-app.md`, WA-13), over `frontend/src/`:
+Six rules of the workspace check (`docs/components/web-app.md`, WA-13), over `frontend/src/`:
 
 - `pane-layout`: only the workspace owner places a page beside another. An import of
   `ResizableSplitPane` elsewhere is a finding, except in a named local inspector.
@@ -31,6 +31,10 @@ Five rules of the workspace check (`docs/components/web-app.md`, WA-13), over `f
 - `work-start-modal`: work starts in the Thread view, not in a modal. An import of `ModalShell`
   is a finding, except for the named short decisions and readers.
 - `thread-start`: only the Thread view's preparation starts a Thread, a fork or a batch.
+- `view-lookup`: views own their lookups (ADR-0039). Work tabs show several views in one
+  document, so feature code finds its elements in its own element (a ref) and reads a selection
+  through `shared/selection/`. `document.getElementById`, `document.querySelector(All)` or a
+  `getSelection` call in `frontend/src/features/` is a finding.
 
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
 file may not gain sites, and the list only shrinks. Test files are not checked. Run from the
@@ -137,6 +141,10 @@ _MODAL_IMPORT: Final = _import_of("ModalShell")
 _WORK_START_CALL: Final = re.compile(
     r"""(?<!function )\b(?:startThread|forkThread|planBatch)\("""
     r"""|\bcontrolBatch\([^)]*(?:["']start["']|,\s*[A-Za-z_$][\w$]*\s*\))"""
+)
+# A lookup across the whole document: by id or selector, or the document's selection.
+_DOCUMENT_LOOKUP: Final = re.compile(
+    r"""\bdocument\.(?:getElementById|querySelector(?:All)?)\s*\(|\bgetSelection\s*\("""
 )
 
 
@@ -366,6 +374,18 @@ RULES: Final = (
         owners=("frontend/src/features/threads/prepare/",),
         fix="start work through threads.prepare(intent) (WA-11)",
         sites=_web_line_sites(_WORK_START_CALL),
+    ),
+    Rule(
+        name="view-lookup",
+        roots=("frontend/src/features",),
+        # The selection's owner, `frontend/src/shared/selection/`, lies outside the features.
+        owners=(),
+        fix=(
+            "find it in the view's own element (a ref, then element.querySelector), and read the "
+            "selection with selectedRangeIn from shared/selection (WA-10, ADR-0039): another tab "
+            "may show the same view"
+        ),
+        sites=_web_line_sites(_DOCUMENT_LOOKUP),
     ),
 )
 

@@ -69,10 +69,19 @@ afterEach(async () => {
 });
 
 describe("selected text sent to the chat (F96)", () => {
-  it("goes as the innermost thing it lies in, quoted: a span in a segment is that segment's", async () => {
+  it("goes as the innermost thing it lies in, quoted, with the thing that holds it: a span in a segment goes with its annotation set (PC-6)", async () => {
     await select("Abbot Wido");
     await ask();
-    expect(tray()).toEqual([{ ...SEGMENT, quote: "Abbot Wido" }]);
+    expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
+  });
+
+  it("goes once when the inner thing has the outer one's reference, as a label in its term card (PC-6)", async () => {
+    const term = { reference: "https://example.invalid/charters#Charter", name: "Charter" };
+    const label = createElement(SelectionToChat, { projectId: "fictional", subject: term, children: createElement("p", null, "Urkunde") });
+    await act(async () => { root.render(createElement(SelectionToChat, { projectId: "fictional", subject: term, children: label })); await Promise.resolve(); });
+    await select("Urkunde");
+    await ask();
+    expect(tray()).toEqual([{ ...term, quote: "Urkunde" }]);
   });
 
   it("offers to open a Thread beside when no chat is in view, and not below a Thread's own entries", async () => {

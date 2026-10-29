@@ -54,7 +54,7 @@ too.
   fields they do not know (Pydantic `extra="ignore"` on inbound models; generated types
   likewise). Required fields never change.
 - New message types are sent only to a peer that listed the matching **feature** in the
-  handshake (`keychain` in M4, for example). A message of an unknown type gets `error`
+  handshake (`keychain` after the MVP, for example). A message of an unknown type gets `error`
   with `message_type_unsupported`; it is not fatal.
 
 ## Connection lifecycle
@@ -119,7 +119,7 @@ sequenceDiagram
 | `turn.cancel` | `turn.cancel.ack` | `turn_id` |
 | `agent_session.close` | `agent_session.closed` | `session_key` |
 | `connector.hello`, `capabilities.changed` | `…ack` | the latest report wins |
-| `keychain.put` (M4) | `keychain.put.result` | `expected_revision` |
+| `keychain.put` (after the MVP) | `keychain.put.result` | `expected_revision` |
 
 - **Lossy messages** (`turn.progress`, `heartbeat`) are never repeated.
 - A repeated `turn.start` for a turn the connector already accepted is answered with
@@ -183,7 +183,7 @@ at transport level. State is rebuilt from the hello:
 | `heartbeat.ack` | `server_time` | |
 | `connector.revoked` | `{}` | then close 4403 |
 | `error` | `problem` | a non-fatal problem with the message `in_reply_to` |
-| `keychain.snapshot`, `keychain.put.result` | (M4, feature `keychain`) | below |
+| `keychain.snapshot`, `keychain.put.result` | (after the MVP, feature `keychain`) | below |
 
 `TurnStart`:
 
@@ -221,7 +221,7 @@ at transport level. State is rebuilt from the hello:
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `heartbeat` | `running_turn_ids`, `free_turn_slots` | lossy |
 | `error` | `problem` | |
-| `keychain.get`, `keychain.put` | (M4) | below |
+| `keychain.get`, `keychain.put` | (after the MVP) | below |
 
 `ProgressEvent`: `{kind: "message_delta", message_index, text}`, `{kind: "tool_call",
 tool_call_id, title, tool_kind, status}`, `{kind: "plan", entries: [{content, priority,
@@ -262,7 +262,7 @@ such as documents converted, which its SDK writes and the connector reads about 
 
 No paths, no keys, no workspace names beyond the profile's own name.
 
-### Keychain (M4)
+### Keychain (after the MVP)
 
 Feature `keychain`. `keychain.get {}` → `keychain.snapshot {keychain: Keychain or null,
 revision}`. `keychain.put {expected_revision, keychain: Keychain}` → `keychain.put.result
@@ -404,7 +404,7 @@ sequenceDiagram
   and digests against them.
 - The exported schema has no OpenAPI `discriminator` keywords; every union member names its
   `type` (or `kind`) with `const`, so plain `oneOf` selects it. Pydantic models accept fields they do
-  not know, and the schema does not forbid them. Keychain messages (M4) are not in it yet;
+  not know, and the schema does not forbid them. Keychain messages (after the MVP) are not in it yet;
   they join behind the `keychain` feature.
 - In `connector/`: `npm run protocol:generate` runs `protocol:export` (`uv run
   --directory ../server dmw-export-schemas ../schema`) and `protocol:types`
@@ -465,7 +465,7 @@ Code: `server/src/dmw/threads/connector_hub/`, the route in
 - On every heartbeat the server checks that the device is still active and its user
   enabled; if not, it revokes the connector's tokens and closes with 4401. A revocation
   in the web app closes at once with `connector.revoked` and 4403.
-- `connection.welcome.features` is empty: no feature exists before `keychain` (M4).
+- `connection.welcome.features` is empty: no feature exists before `keychain` (after the MVP).
 - The server serves WebSockets through uvicorn with the `websockets` library.
 
 
