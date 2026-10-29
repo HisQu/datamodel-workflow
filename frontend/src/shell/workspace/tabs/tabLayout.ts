@@ -18,10 +18,16 @@ export interface TabPlace {
   readonly sidebarClosed?: true;
 }
 
+/**
+ * FlexLayout's own maximize is off: with renaming off, a double-click on a tab reached its strip
+ * and maximized the group, which hid the others and took no split from a drag (29 Oct). The one
+ * group alone is the narrow screen's view, which `oneGroupShown` keeps.
+ */
 const LAYOUT_SETTINGS: IJsonModel["global"] = {
   tabEnableRename: false,
   tabEnablePopout: false,
   tabEnableFloat: false,
+  tabSetEnableMaximize: false,
   tabSetEnableTabGroups: false,
   tabSetMinWidth: 280,
   tabSetMinHeight: 160,

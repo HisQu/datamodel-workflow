@@ -15,7 +15,6 @@
     "count_one": "{{count}} tab",
     "count_other": "{{count}} tabs",
     "failed": "This page could not be shown.",
-    "maximize": "Fill the window",
     "more": "More tabs",
     "moveBeside": "Move to the side",
     "moveGroup": "Move this group",
@@ -30,7 +29,6 @@
     },
     "preparationTitle": "{{heading}}: {{name}}",
     "resize": "Resize the groups",
-    "restore": "Back to the groups",
     "retry": "Try again",
     "workflowTitle": "Workflow: {{name}}"
   }

@@ -15,7 +15,6 @@
     "count_one": "{{count}} Tab",
     "count_other": "{{count}} Tabs",
     "failed": "Diese Seite ließ sich nicht anzeigen.",
-    "maximize": "Ganzes Fenster füllen",
     "more": "Weitere Tabs",
     "moveBeside": "Zur Seite verschieben",
     "moveGroup": "Diese Gruppe verschieben",
@@ -30,7 +29,6 @@
     },
     "preparationTitle": "{{heading}}: {{name}}",
     "resize": "Größe der Gruppen ändern",
-    "restore": "Zurück zu den Gruppen",
     "retry": "Erneut versuchen",
     "workflowTitle": "Workflow: {{name}}"
   }
