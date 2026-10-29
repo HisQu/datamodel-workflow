@@ -25,7 +25,7 @@ it.each([false, true])("removes an expired approval, but retains one renewed by 
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-29T12:00:00Z"));
   await i18n.changeLanguage("en");
-  const snapshot = (approval: PendingToolApproval) => ({ attachedConnector: "pc", awaitingApprovals: [{ turn_id: "unknown", pending_approval: null }, { turn_id: "turn", pending_approval: approval }] }) as Awaited<ReturnType<typeof readThread>>;
+  const snapshot = (approval: PendingToolApproval) => ({ attachedConnector: "pc", awaitingApprovals: [{ turn_id: "unknown", pending_approval: null }, { turn_id: "turn", pending_approval: approval }] }) as unknown as Awaited<ReturnType<typeof readThread>>;
   vi.mocked(readThread).mockResolvedValue(snapshot(pending));
   const host = document.createElement("div");
   const root = createRoot(host);
