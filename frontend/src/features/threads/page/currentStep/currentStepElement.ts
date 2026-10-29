@@ -1,7 +1,10 @@
-/** The current step's place on the Thread page: what "Return to failed step" brings into view (OW-08). */
-export const CURRENT_STEP_ELEMENT_ID = "thread-current-step";
+import type { RefObject } from "react";
 
-/** Brings the current step into view, where a failed step is run again with its inputs. */
-export function showCurrentStep(): void {
-  document.getElementById(CURRENT_STEP_ELEMENT_ID)?.scrollIntoView({ block: "start", behavior: "smooth" });
+/**
+ * Brings this Thread's current step into view, where a failed step is run again with its
+ * inputs (OW-08). `currentStep` is the Thread view's own (`ThreadContext`), so a Thread in
+ * another tab keeps its place (ADR-0039).
+ */
+export function showCurrentStep(currentStep: RefObject<HTMLElement | null>): void {
+  currentStep.current?.scrollIntoView({ block: "start", behavior: "smooth" });
 }

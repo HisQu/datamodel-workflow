@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
+import { clearSelection } from "../../../shared/selection/selectedRange";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useThreadPreparation } from "../../threads/prepare";
 import { selectedPassages, type SelectedPassages } from "./selectionPassages";
@@ -49,7 +50,7 @@ export default function KeepAsMemory({ projectId, threadId, entries, log }: { pr
       })),
       skipped: chosen.skipped,
     });
-    window.getSelection()?.removeAllRanges();
+    clearSelection();
   };
 
   if (selection === null) return null;

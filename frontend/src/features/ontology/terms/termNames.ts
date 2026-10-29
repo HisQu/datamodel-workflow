@@ -28,7 +28,15 @@ function termCardsAt(projectId: string, commit: string): Promise<TermCards> {
 
 /** The chosen project's terms at the model version `commit`; `null` while they load, or without a version or project. */
 export function useTermCards(commit: string | null): TermCards | null {
-  const projectId = useProjects().selectedProjectId;
+  return useProjectTermCards(useProjects().selectedProjectId, commit);
+}
+
+/**
+ * The terms of `projectId` at its model version `commit`, for a view bound to a project of its
+ * own (a run preparation's search keeps its project when the menu switches); `null` as for
+ * `useTermCards`.
+ */
+export function useProjectTermCards(projectId: string | null, commit: string | null): TermCards | null {
   const [loaded, setLoaded] = useState<{ readonly key: string; readonly cards: TermCards } | null>(null);
   const key = projectId === null || commit === null ? null : `${projectId} ${commit}`;
   useEffect(() => {

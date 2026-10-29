@@ -57,7 +57,7 @@ export default function ThreadsSidebar() {
   return (
     <div className="space-y-3 px-3 py-4">
       {mayStart ? (
-        <AppButton variant="primary" size="sm" fullWidth={true} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: null, workflow: null, entries: [] }); }}>
+        <AppButton variant="primary" size="sm" fullWidth={true} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null }); }}>
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
           {t("threads.prepare.run.newThread")}
         </AppButton>

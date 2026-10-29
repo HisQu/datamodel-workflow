@@ -24,12 +24,12 @@ function preparation(): ThreadPreparation {
 const letter = { document: { documentId: "letter-1", version: "v1" }, label: "Letter 1" };
 
 it("starts work on a document beside it: the preparation, and so the Thread its Start opens there, sits next to the document (F31, WA-10)", () => {
-  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [letter] });
+  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [letter], corpusVersion: "letters@c1" });
   expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "beside" });
 });
 
 it("starts work from the Threads list in place", () => {
   workspaceOpen.mockClear();
-  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] });
+  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null });
   expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "active" });
 });
