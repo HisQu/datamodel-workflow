@@ -92,7 +92,7 @@ export const TAB_ROUTES: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
-      { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
+      { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage />, handle: asDetour({}) },
       { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: asDetour(helpHandle("projectSettings"), appPaths.projects()) },
       { path: ROUTE_PATTERNS.projectIssues, element: <ProjectIssuesPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
@@ -125,7 +125,7 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
-      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: helpHandle("batches") },
+      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: asDetour(helpHandle("batches"), ({ batchId = "" }) => appPaths.batch(batchId)) },
       { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
       // Authoring is a detour from the library: it leaves by the one Back (F87, W-11).
       { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: asDetour(helpHandle("workflows")) },
@@ -137,7 +137,7 @@ export const TAB_ROUTES: RouteObject[] = [
       // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
       { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
       { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
-      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
+      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: asDetour(helpHandle("reviews"), appPaths.threads()) },
       { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
       { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: asDetour(helpHandle("workflows")) },
       {

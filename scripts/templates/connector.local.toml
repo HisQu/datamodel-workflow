@@ -76,7 +76,7 @@ key_hint = "just connector-key kisski"
 # A reviewed tool of a DMW project reads files on this PC only through a profile that opts
 # in (`item_tools_workspace`, Q-81). The profile `annual-reports` opens the workspace that
 # `just mvp2-prepare` fills with the annual reports' PDFs (README.md, "MVP 2"). It gives
-# agents no file access; choose it under **Go live…** for "Ingest a report".
+# agents no file access; choose it in the **Put live** dialog for "Ingest a report".
 
 [workspaces.annual-reports]
 path = "{workspace_directory}"
@@ -91,7 +91,7 @@ item_tools = "allow"
 item_tools_workspace = "read"
 
 # For "Ingest text documents": its tool reads the uploaded files staged for each run, not
-# the workspace (content.md D-18). Choose it under **Go live…** for that Workflow.
+# the workspace (content.md D-18). Choose it in the **Put live** dialog for that Workflow.
 [permission_profiles.text-corpus]
 workspace = "annual-reports"
 read = "deny"

@@ -4,12 +4,14 @@ import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { classNames } from "../../../../ui/styles/classNames";
+import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { OptionalChip, StepNumber, StepStateChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
-import StepReadiness from "../../stepPlans/StepReadiness";
+import { namesText } from "../../stepPlans/planText";
+import StepReadiness, { type ProducerProgress } from "../../stepPlans/StepReadiness";
 import type { StepInWorkflow } from "../currentStep/stepUses";
 import { useThreadContext } from "../threadPageContext";
 import { useRunDraft } from "../currentStep/useRunDraft";
@@ -34,6 +36,11 @@ interface StepRowProps {
   /** A run may not be requested now: one is being sent, or a turn runs. */
   readonly runBusy?: boolean;
   readonly busy: boolean;
+  /** Opened: one row at a time beside the current step (F100, TR-B1-04). */
+  readonly open: boolean;
+  readonly onToggle: (open: boolean) => void;
+  /** Where each step it waits for is in this run (TR-B1-02). */
+  readonly progressOf: (stepKey: string) => ProducerProgress | null;
 }
 
 const NO_CHANGE = () => undefined;
@@ -41,10 +48,11 @@ const NO_CHANGE = () => undefined;
 /**
  * A step that is not the current one, closed to one line (F100): its number, name and kind,
  * "Optional, on request" for a step someone starts, its state once it was due, and "Run to
- * here" where the Workflow can run to it. Opened, it shows what it reads and how its inputs
- * are filled, from module B's plan. Looking at one runs nothing.
+ * here" where the Workflow can run to it. Opened, it says what it does, what it reads and
+ * takes, and what it still lacks (TR-B1-04); its prompt and how each input is wired, from
+ * module B's plan, fold under one detail. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy, runBusy = busy }: StepRowProps) {
+export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy, runBusy = busy, open, onToggle, progressOf }: StepRowProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   // A skipped step runs with what is typed in its row, as the current step does (PC-3, PC-4).
@@ -53,9 +61,12 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
   const definitionKind = step?.step?.kind ?? null;
   const kind = definitionKind === null ? null : stepKindOfDefinition(definitionKind);
   const optional = step?.start === "on_request";
+  const description = step?.step?.description ?? "";
+  // A skipped step's inputs are edited for its rerun, so they stay out of the fold (PC-3, PC-4).
+  const editsInputs = onRun !== null;
   return (
     <li className={classNames("pl-3", kind === null ? "" : `app-step-strip app-step-kind-${kind}`, optional ? "app-step-optional" : "")}>
-      <details>
+      <details open={open} onToggle={(event) => { onToggle(event.currentTarget.open); }}>
         <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm">
           <StepNumber number={number} />
           <span className="app-text">{stepName(stepKey)}</span>
@@ -94,16 +105,30 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
             </AppButton>
           )}
         </summary>
-        <div className="mt-1 space-y-1.5 pb-1 pl-1">
-          {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
-          {shownPlan === undefined ? null : (
-            <>
-              <RunsWithCard plan={shownPlan} />
-              <PlannedInputsList prompt={shownPlan.prompt} inputs={shownPlan.inputs} stepName={stepName} values={onRun === null ? null : draft.values} onChange={onRun === null ? NO_CHANGE : draft.change} />
-              <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} />
-            </>
-          )}
-        </div>
+        {open ? (
+          <div className="mt-1 space-y-1.5 pb-1 pl-1">
+            {description === "" ? null : <p className="text-sm">{description}</p>}
+            {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
+            {shownPlan === undefined ? null : (
+              <>
+                <RunsWithCard plan={shownPlan} />
+                {shownPlan.inputs.length === 0 ? null : (
+                  <p className={FORM_HELP_TEXT_CLASS}>{t("threads.steps.takes", { inputs: namesText(shownPlan.inputs.map((input) => input.label), t) })}</p>
+                )}
+                <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} progressOf={progressOf} />
+                {editsInputs ? <PlannedInputsList inputs={shownPlan.inputs} stepName={stepName} values={draft.values} onChange={draft.change} /> : null}
+                {shownPlan.prompt === null && (editsInputs || shownPlan.inputs.length === 0) ? null : (
+                  <details>
+                    <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
+                    <div className="mt-2">
+                      <PlannedInputsList prompt={shownPlan.prompt} inputs={editsInputs ? [] : shownPlan.inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />
+                    </div>
+                  </details>
+                )}
+              </>
+            )}
+          </div>
+        ) : null}
       </details>
     </li>
   );

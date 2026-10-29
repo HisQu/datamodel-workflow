@@ -1674,6 +1674,10 @@ first set up, and shown on the projects overview. A project can move to a newer 
 seamlessly by swapping it, or add another basis (for example "DMW v2") itself; project-specific
 items keep growing inside the project. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
+**Built (29 Oct, the move of RG's items).** The RG seed carries "Update the source" and "Render the
+regests", their steps and tools, as RG's own items (`server/seed/rg/items`), with their item IDs; no
+"RG library" project is made or pinned. The default basis on setup and the swap stay open.
+
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
 ## F64 · The regest viewer belongs fully in the Documents page
@@ -2479,7 +2483,7 @@ integrated? Seems not really in the intended design?"
 **What it is.**
 - The framed page is Daniel's viewer, pinned and not copied: RG's tool `render-regests.py` runs
   `HisQu/Ontology-Development` `src/viewer/regest_viewer.py` at `4afd98e0`, checked by SHA-256
-  (`server/seed/rg-library/items/tools/render-regests.py:55-84`), through a DMW subclass for term links
+  (`server/seed/rg/items/tools/render-regests.py:55-84`), through a DMW subclass for term links
   (`:330`).
 - The **Render the regests** Workflow runs it on the person's connector for this document; the stored page
   is shown sandboxed in `PresentationFrame` with DMW's colours mapped in
@@ -2511,7 +2515,7 @@ random ids and hashes all over the plaster no?" He asked what went wrong.
    the regest with its own components and using Daniel's viewer for its form and logic, was never put to
    him as an option, though `reuse-components` asks for options before reusing or rebuilding.
 2. **DMW itself made the IDs.** RG's tool names each entry and part `urn:dmw:entry:<id>@<commit>` and
-   `urn:dmw:segment:…` for the viewer (`server/seed/rg-library/items/tools/render-regests.py:185`, `:194`),
+   `urn:dmw:segment:…` for the viewer (`server/seed/rg/items/tools/render-regests.py:185`, `:194`),
    and Daniel's "Technical" level prints the names. Nobody checked what that level shows before keeping it.
 3. **Every check asked "does it work", none "is it what he meant".** Built and reviewed in one morning
    (`ae053875` 10:36, `138d310d` 10:53, Sol round `dc40ddfb` 11:30): Sol reviews code. The demo build
@@ -2641,7 +2645,7 @@ All his words: [Starting and running the modelling Workflow in a Thread](sources
 standard way for ordering and organizing this page"; favourites; and clear marks for "workflows that are parts of
 other workflows", "DMW base workflows" and those "specific to the Project".
 **Evidence.** The DMW library ships 21 Workflows (`server/seed/library/items/workflows/`), RG 2 (`render-the-regests`,
-`update-the-source` in `server/seed/rg-library/`). The chooser lists them flat, parts of others included: Prepare the
+`update-the-source` in `server/seed/rg/items/`). The chooser lists them flat, parts of others included: Prepare the
 entry, Select similar examples and Match equivalent terms are steps of Modelling mode. Nothing marks basis or project.
 F63 already decided project tooling lives in its project and the DMW basis is inherited.
 

@@ -1,7 +1,7 @@
 import type { SourceConnection } from "./sourceConnectionsApi";
 import type { ThreadDisplayStatus } from "../../threads/status/threadStatus";
 
-export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "running" | "waiting_for_you" | "proposed" | "failed";
+export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "waiting_for_approval" | "running" | "waiting_for_you" | "proposed" | "failed";
 
 export interface UpdateThread {
   /** The update Thread's one status, as the Thread list shows it: a failed step or a waiting human step counts. */
@@ -30,6 +30,8 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
     case "working":
     case "live":
       return "running";
+    case "approval":
+      return "waiting_for_approval";
     case "saved":
       return thread.connectorOnline ? "pending" : "waiting_for_host";
     case undefined:

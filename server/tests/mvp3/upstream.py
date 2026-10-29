@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.project import OntologyModuleContent, ShapesContent
 from dmw.data import ResultKey
 from dmw.kernel.checks import InferenceMode
-from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
 from dmw.seeding import read_process_seed, seed_processes
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.routes.threads.test_threads_routes import MCP_HEADERS
@@ -23,8 +25,10 @@ from tests.threads.fictional_threads import finished_payload
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.seeding.process_seed import ProcessSeed
     from tests.mvp3.live_stack import RoundTrip
 
+RG_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
 MODEL_PREFIXES: Final = PREFIXES + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
 ENTRIES_A: Final = {
     "1": "Fabelbach: Ortwin Fabelmann, cleric.\n"
@@ -89,6 +93,40 @@ def create_upstream(directory: Path) -> Upstream:
     return Upstream(repository, commit)
 
 
+def _rg_processes() -> ProcessSeed:
+    """RG's shipped Workflows, steps and tools as a library of their own, for this fictional
+    project to pin beside the DMW library: in RG they are the project's own items (F63)."""
+    with TemporaryDirectory(prefix="dmw-rg-processes-") as folder:
+        root = Path(folder)
+        for kind in ("workflows", "steps", "tools"):
+            shutil.copytree(RG_SEED / "items" / kind, root / "items" / kind)
+        (root / "items" / "artifacts").mkdir()
+        (root / "items" / "artifacts" / "bindings.json").write_bytes(
+            readable_json_bytes(
+                {
+                    "content": {"libraries": {}, "module": "library", "roles": {}},
+                    "derived_from": [],
+                    "description": "Declares a fictional library of RG's processes.",
+                    "format": "dmw-artifact/1",
+                    "item_id": "01a17e05-0da3-7355-ba09-d050a2e53dac",
+                    "media_type": "application/json",
+                    "name": "Fictional RG processes bindings",
+                    "schema": "dmw-bindings/1",
+                }
+            )
+        )
+        (root / "seed.json").write_bytes(
+            readable_json_bytes(
+                {
+                    "format": "dmw-seed/2",
+                    "items": ["items"],
+                    "libraries": [{"project": "DMW library"}],
+                }
+            )
+        )
+        return read_process_seed(root)
+
+
 def bind_library(state: RoundTrip) -> None:
     """Seed reviewed library history over HTTP and bind the project's fictional inputs."""
     api = state.seed_api
@@ -101,16 +139,11 @@ def bind_library(state: RoundTrip) -> None:
     )
     state.library_project_id = library.project_id
     state.library_version = api.project_content(library.project_id).latest_version
-    # The source converter left the DMW library for an RG library (ADR-0037 D4).
-    rg_library = seed_processes(
-        api,
-        read_process_seed(Path(__file__).parents[2] / "seed/rg-library"),
-        project_name="Fictional RG library",
-        user=user,
-    )
-    rg_library_version = api.project_content(rg_library.project_id).latest_version
+    # The source converter is RG's own process (F63); a project pins only libraries.
+    rg = seed_processes(api, _rg_processes(), project_name="Fictional RG processes", user=user)
+    rg_version = api.project_content(rg.project_id).latest_version
     workflows = {
-        "update_source": (rg_library.project_id, "01a17e05-1203-77a8-9c68-728782c41f6d"),
+        "update_source": (rg.project_id, "01a17e05-1203-77a8-9c68-728782c41f6d"),
         "extract": (library.project_id, "01a15e6f-3a8e-702a-97f7-3ac811a95a50"),
         "correct": (library.project_id, "01a15ec0-9928-7280-ba3b-cedf2aabee48"),
     }
@@ -170,7 +203,7 @@ def bind_library(state: RoundTrip) -> None:
                     "module": "project",
                     "libraries": {
                         library.project_id: state.library_version,
-                        rg_library.project_id: rg_library_version,
+                        rg.project_id: rg_version,
                     },
                     "roles": roles,
                     "workflows": [item for _, item in workflows.values()],

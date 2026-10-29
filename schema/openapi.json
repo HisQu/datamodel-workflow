@@ -9537,6 +9537,12 @@
       "ListedOpenTurn": {
         "additionalProperties": false,
         "properties": {
+          "awaiting_approval": {
+            "default": false,
+            "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+            "title": "Awaiting Approval",
+            "type": "boolean"
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -10640,6 +10646,7 @@
       "OpenTurnBody": {
         "additionalProperties": false,
         "properties": {
+          "awaiting_approval": {"default": false, "title": "Awaiting Approval", "type": "boolean"},
           "executor": {"$ref": "#/components/schemas/TurnExecutor"},
           "request_entry": {"title": "Request Entry", "type": "integer"},
           "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},

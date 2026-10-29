@@ -2,11 +2,12 @@ import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listReleases } from "../../../api/knowledgeData/releasesApi";
+import type { ReleaseSummary } from "../../../api/knowledgeData/releaseDecoders";
 import ReleaseButton from "../../../features/knowledgeData/releases/ReleaseButton";
 import ReleaseDownloads from "../../../features/knowledgeData/releases/ReleaseDownloads";
 import { onReleasesChanged } from "../../../features/knowledgeData/releases/releaseChanges";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
-import { useLoad } from "../../../shared/loading/useLoad";
+import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -17,17 +18,23 @@ import Section from "../../../ui/forms/Section";
  * Export in the project's settings (F11): the latest release with its download, and
  * "Release…" as on the Data model page. The whole project downloads as its save checkpoint
  * (F6) once savepoints are built (ADR-0027, accepted, not built); until then it is listed,
- * greyed out, and the release is the download.
+ * greyed out, and the release is the download. Hidden from someone who can't release while
+ * there is none (P-B, W-09c); loading and errors still show.
  */
 export default function ExportSection({ projectId, canRelease }: { projectId: string; canRelease: boolean }) {
   const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => listReleases(projectId, signal), [projectId]);
+  const releases = useLoad(load);
+  const { refresh } = releases;
+  useEffect(() => onReleasesChanged(refresh), [refresh]);
+  if (!canRelease && releases.state.status === "loaded" && releases.state.value.length === 0) return null;
   return (
     <Section title={t("projects.settings.export.title")} hint={t("projects.settings.export.hint")}>
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.latestRelease")}</h4>
         <ReleaseButton projectId={projectId} canRelease={canRelease} />
       </div>
-      <LatestRelease projectId={projectId} />
+      <LatestRelease releases={releases} />
       <div className="py-3 opacity-60" aria-disabled="true">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold">{t("projects.settings.planned.wholeProject.title")}</p>
@@ -39,12 +46,8 @@ export default function ExportSection({ projectId, canRelease }: { projectId: st
   );
 }
 
-function LatestRelease({ projectId }: { projectId: string }) {
+function LatestRelease({ releases }: { releases: LoadHandle<ReleaseSummary[]> }) {
   const { t, i18n } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listReleases(projectId, signal), [projectId]);
-  const releases = useLoad(load);
-  const { refresh } = releases;
-  useEffect(() => onReleasesChanged(refresh), [refresh]);
   if (releases.state.status !== "loaded") {
     return <LoadStatus state={releases.state} loadingLabel={t("common.loading")} onRetry={releases.reload} compact />;
   }

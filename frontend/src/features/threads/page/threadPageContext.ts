@@ -1,5 +1,6 @@
 import { createContext, useContext, type RefObject } from "react";
 import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
+import type { ToolApproval } from "../entries/toolApproval";
 import type { WorkProgress } from "../live/turnProgress";
 
 /** The open turn, from the live state (or the overview before it). */
@@ -14,6 +15,13 @@ export interface OpenTurnView {
   readonly requestedAt: string;
   /** A tool's latest count of its work, from the live progress; `null` before or without one. */
   readonly work: WorkProgress | null;
+  /**
+   * It waits for its tool's approval on the host's PC and runs once approved (TR-B1-01): what
+   * to approve, or `null` when it waits for none. Named once, by the current step (F104).
+   */
+  readonly awaitedApproval: ToolApproval | null;
+  /** It waits for an approval, even while its request isn't held to name the tool. */
+  readonly awaitingApproval: boolean;
 }
 
 /** What every entry of a shown Thread needs to know about it and about the viewer. */
@@ -45,9 +53,7 @@ export interface ThreadContextValue {
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
   /** The Workflow's name, once read; `null` before or without one. */
   readonly workflowName: string | null;
-  /** The step's last attempt failed: the current step offers to run it again (FR-WF-4, OW-08). */
-  readonly stepFailed: (stepKey: string) => boolean;
-  /** The current step's section: what "Return to failed step" and "Answer in the current step" bring into view (OW-08). */
+  /** The current step's section: what "Answer in the current step" brings into view (OW-08). */
   readonly currentStep: RefObject<HTMLElement | null>;
 }
 

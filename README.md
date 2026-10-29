@@ -36,7 +36,7 @@ connector from the app's **Connect this PC** page (account menu; Windows only, s
 | MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 5 s |
 | MVP 2 | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-mvp-2-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
 | Agents | `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a fourth PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 3–5 min, mostly the logins |
-| See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once, **Return to failed step**; then a Thread without a Workflow and a message to the agent ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
+| See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Thread without a Workflow and a message to the agent ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
 | See MVP 2 work | project **reports**: a Thread on **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import from **Input** in the Threads sidebar ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
 | RG (optional) | clone RG_data (needs SSH access to `HisQu/RG_data`), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
 
@@ -465,12 +465,24 @@ asks to connect to the server; say yes and approve the pairing in the browser. T
 to Claude Code or Codex, or add an API key, on the same page. A local install (this README)
 offers no installer: it runs the connector from the clone.
 
-**The connector on another PC with a clone.** Only for a server that offers no installer.
-The member runs their own connector from their own clone: the tools of step A1 without
-MongoDB, step A2, `just install` and `just configure-local`. Then pair and run against the
-app's address, for example `just origin=https://dmw.example.org connector-pair` and
-`just origin=https://dmw.example.org connector-run`, and add that origin under
-`[[servers]]` in `.local/dmw/connector.toml` as `pair` prints.
+**The connector on another PC with a clone.** For a PC with no installer (Mac or Linux), or
+a server that offers none. The member runs their own connector from their own clone: the
+tools of step A1 without MongoDB (Node 24 or newer), step A2, `just install` and
+`just configure-local`. `just install` also downloads a headless Chromium for the web app's
+checks; the connector does not need it. Then sign in to an agent and pair and run against the app's address:
+
+```sh
+just connector-login codex
+just connector-status
+just origin=https://dmw.example.org connector-pair
+just origin=https://dmw.example.org connector-run
+```
+
+`pair` saves the origin in `.local/dmw/connector.toml` itself. Without a browser on the PC,
+add `--no-browser` to `connector-pair`: it prints the page to open elsewhere. The PC is
+named `dmw-local`; rename it on the **Connect this PC** page. A recipe that talks to the
+server needs the same `origin=`: `just origin=https://dmw.example.org connector-approve-tool`
+and `connector-forget`.
 
 #### Providers
 
@@ -557,12 +569,12 @@ itself on the connector and agent you used last, or on your only ready one. If i
 **Choose an agent**, press it, choose your connector and the Claude Code agent, **Put live**.
 The step runs a reviewed tool on your PC, with no model.
 
-The first time, the step stops with **Approve render_annotation_guideline on the host's
-PC**: every tool version asks its PC's owner once before it runs there, and nobody can
-approve it from the web app. The connector opens its approval page in your browser (or
-choose **Open the approvals on** your PC in the Thread); check the author, runtime,
-dependencies and what it reads, choose **Approve**, then **Return to failed step** in the
-Thread. Within seconds it proposes the guideline as a change set; it waits for you in the
+The first time, the step shows **Waiting for approval** and the Thread **Pending approval**:
+every tool version asks its PC's owner once before it runs there, and nobody can approve it
+from the web app. The connector opens its approval page in your browser (or choose **Open
+the approvals on** your PC in the step); check the author, runtime, dependencies and what it
+reads, and choose **Approve**. The step runs by itself within seconds; there is nothing to
+retry. It then proposes the guideline as a change set; it waits for you in the
 Threads sidebar, under **Input**. Without a browser, approve in a terminal with
 `just connector-approve-tool` and type `y`. Each tool of MVP 2 and RG asks the same way the
 first time.
@@ -626,7 +638,7 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
 | `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
 | `just connector-status` shows Claude Code not ready, or a turn says the agent is not logged in | The dedicated profile has no login yet. Run `just connector-login claude-code` (or `codex`), then restart `just connector-run`. |
-| A step stops with "Approve … on the host's PC" | The tool version has not run on this PC before. Approve it on the connector's approval page (**Open the approvals on** your PC) or with `just connector-approve-tool`, then **Return to failed step** ([step 5](#5-run-a-first-thread)). |
+| A step shows **Waiting for approval** | The tool version has not run on this PC before. Approve it on the connector's approval page (**Open the approvals on** your PC) or with `just connector-approve-tool`; the step then runs by itself ([step 5](#5-run-a-first-thread)). |
 | The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Open the approvals on** your PC in the Thread, for a new one. |
 | **Put live** is disabled | No LLM is chosen, or the chosen one lacks what the Thread needs; the dialog says which. Choose a Claude Code LLM. |
 | The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |

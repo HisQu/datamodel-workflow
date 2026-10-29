@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   addComment,
@@ -30,14 +30,19 @@ interface DiscussionPanelProps {
   /** A discussion already loaded by the page (a review loads all its subjects at once). */
   readonly preloaded?: Discussion | null;
   readonly onChanged?: () => void;
+  /** The host's frame around the panel, such as its heading; hidden with it (W-09d). */
+  readonly frame?: (panel: ReactNode) => ReactNode;
 }
 
 /**
  * Comments and issues on one subject: an item, a term, a change set, a Thread entry or a
  * version (FR-VERSION-6). Usable on any item page. Writing needs `comment` in the project.
+ * Hidden, with the host's frame, from someone who can't comment while there is nothing to
+ * read (P-B, W-09d); loading and errors still show.
  */
-export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged }: DiscussionPanelProps) {
+export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged, frame = (panel) => panel }: DiscussionPanelProps) {
   const { t } = useTranslation();
+  const projects = useProjects();
   const { kind, value } = subject;
   // Keyed by the subject's parts, so a subject written inline does not reload on every render.
   const load = useCallback(
@@ -51,20 +56,22 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
     onChanged?.();
   };
 
-  return (
+  const shown = state.status === "loaded" ? filtered(state.value, subject) : null;
+  if (shown !== null && shown.comments.length === 0 && shown.issues.length === 0 && !chosenProjectPermits(projects, "comment")) return null;
+  return frame(
     <section className="space-y-2" aria-label={t("discussion.title")}>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact />
-      {state.status === "loaded" ? (
+      {shown === null ? null : (
         <DiscussionEntries
           projectId={projectId}
           subject={subject}
           changeSetId={changeSetId}
-          discussion={filtered(state.value, subject)}
+          discussion={shown}
           onChanged={changed}
         />
-      ) : null}
+      )}
       <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} onChanged={changed} />
-    </section>
+    </section>,
   );
 }
 
