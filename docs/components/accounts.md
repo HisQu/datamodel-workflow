@@ -71,7 +71,7 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `delete_project` | project | project administrators; administrators. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121)) |
-| `manage_deleted_projects` | installation | administrators: list, restore and purge deleted projects (F121, built provisionally) |
+| `manage_deleted_projects` | installation | administrators: list, restore and purge deleted projects (F121) |
 | `review_change` | item | members whose curation scopes cover the item |
 
 A project role is the strongest that a person's own membership or any of their groups
