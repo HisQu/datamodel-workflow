@@ -347,7 +347,13 @@
     "version": "Version {{version}}"
   },
   "layout": {
-    "options": {"horizontal": "Waagerecht", "vertical": "Senkrecht"}
+    "help": {
+      "horizontal": "Die Schritte laufen von links nach rechts",
+      "vertical": "Die Schritte laufen von oben nach unten"
+    },
+    "label": "In welche Richtung die Schritte laufen",
+    "options": {"horizontal": "Waagerecht", "vertical": "Senkrecht"},
+    "short": "Richtung:"
   },
   "legend": {
     "help": "Was jedes Zeichen bedeutet",

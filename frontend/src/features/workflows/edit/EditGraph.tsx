@@ -9,6 +9,7 @@ import WorkflowCanvas from "../graph/WorkflowCanvas";
 import { workflowGraph } from "../model/workflowGraph";
 import { definitionOfDraft, type Binding, type WorkflowRole } from "../model/workflowDraft";
 import { paletteDrop, type PaletteItem } from "./paletteDrag";
+import { useUserPreferences } from "../../profile/preferences/userPreferences";
 
 const NO_EXPANSION = new Set<string>();
 const NO_STATES = new Map<string, StepProgressState>();
@@ -37,6 +38,8 @@ interface EditGraphProps {
  * every input closed; each card shows every part a later step could bind, `answer` too.
  */
 export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, onSelect, onBind, canBind, onMove, onDropItem }: EditGraphProps) {
+  // The editor has no direction control of its own: its graph runs the user's default way (F59, as F76).
+  const orientation = useUserPreferences().preferences.workflowGraphLayout;
   const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true }), [draft, reference, catalogue]);
   const editing = useMemo<CanvasEditing>(
     () => ({
@@ -68,6 +71,7 @@ export default function EditGraph({ draft, reference, catalogue, density, select
         className="app-card overflow-hidden"
         sizing="content"
         density={density}
+        orientation={orientation}
         opened={NONE_OPEN}
         editing={editing}
       />

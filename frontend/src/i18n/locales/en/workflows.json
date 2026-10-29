@@ -347,7 +347,13 @@
     "version": "Version {{version}}"
   },
   "layout": {
-    "options": {"horizontal": "Horizontal", "vertical": "Vertical"}
+    "help": {
+      "horizontal": "The steps run left to right",
+      "vertical": "The steps run top to bottom"
+    },
+    "label": "Which way the steps run",
+    "options": {"horizontal": "Horizontal", "vertical": "Vertical"},
+    "short": "Direction:"
   },
   "legend": {
     "help": "What each mark means",
