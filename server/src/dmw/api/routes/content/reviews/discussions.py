@@ -32,8 +32,10 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     IssueRequestBody,
     OpenedIssueBody,
     ProblemReportBody,
+    people_of,
 )
 from dmw.content.public.reviews import (
+    Discussion,
     DiscussionSubject,
     IssueEvent,
     IssueId,
@@ -68,7 +70,9 @@ async def read_discussion(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     parsed = await _subject_of_project(project, subject_kind, subject, request, caller)
-    return DiscussionBody.of(await caller.content.discussions.discussion_of(project, (parsed,)))
+    return await _discussion_body(
+        await caller.content.discussions.discussion_of(project, (parsed,)), caller
+    )
 
 
 @discussions_router.get(
@@ -84,7 +88,7 @@ async def read_review_discussion(change_set_id: str, caller: Caller) -> Discussi
     discussion = await caller.content.discussions.discussion_of(
         collection.project_id, review_discussion_subjects(view)
     )
-    return DiscussionBody.of(discussion)
+    return await _discussion_body(discussion, caller)
 
 
 @discussions_router.post(
@@ -216,6 +220,13 @@ async def _change_issue(
         actor=caller.principal.user_id,
     )
     return IssueBody.of(changed)
+
+
+async def _discussion_body(discussion: Discussion, caller: ContentCaller) -> DiscussionBody:
+    """The discussion with its people's display names, from A, read after the caller was
+    allowed to read the discussion itself."""
+    names = await caller.accounts.users.display_names(people_of(discussion))
+    return DiscussionBody.of(discussion, names)
 
 
 async def _subject_of_project(

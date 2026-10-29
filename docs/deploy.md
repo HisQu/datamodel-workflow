@@ -305,6 +305,23 @@ first two on to agents:
 Browsers trust it by flag or import. Rehearsed on 28 Oct: with these, a Codex turn called
 `mcp.dmw.search_memories` and finished in 15 s.
 
+## D-13 · Bringing DMW v1's accounts over
+
+Where DMW v1 ran before, its user accounts move into v2 once, after the first administrator
+exists (D-6). The v1 export (`users.v1.jsonl`, one canonical-EJSON user per line) comes from
+v1's database while v1 still runs; on datamodel.hisqu.de the server transition's S-2 writes
+it. Then, on the server:
+
+```sh
+python3 scripts/deploy_setup.py --directory <folder> compose exec -T server     dmw-import-v1-accounts < users.v1.jsonl
+```
+
+It prints counts only. Each v1 user becomes an active member with the same email and password
+(v2 rehashes it at the first sign-in) and no project memberships; add people to projects in
+the app. People sign in with their email: v2 takes no username. An email v2 holds already,
+the administrator's say, is left as it is, so a second run imports nothing twice
+(carry-over CO-15).
+
 ## Guide for historians
 
 **1 · Your account.** Open the address you were given (`https://…`). Choose **Create

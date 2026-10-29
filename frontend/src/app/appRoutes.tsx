@@ -93,7 +93,7 @@ export const TAB_ROUTES: RouteObject[] = [
     children: [
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
       { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
-      { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
+      { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: asDetour(helpHandle("projectSettings"), appPaths.projects()) },
       { path: ROUTE_PATTERNS.projectIssues, element: <ProjectIssuesPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
       { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },

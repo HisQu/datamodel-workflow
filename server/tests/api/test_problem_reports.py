@@ -1,6 +1,6 @@
 """'Report a problem' files an issue on the installation's DMW project (F13, W-08): a person who
 may not open that project reports, on the DMW version the server runs, and the account
-administrators read it there. Fictional people and text only."""
+administrators read it there, with the reporter's name (W-08c). Fictional people and text only."""
 
 from __future__ import annotations
 
@@ -53,6 +53,14 @@ def test_anyone_signed_in_reports_a_problem_and_the_administrators_read_it(tmp_p
             listed = client.get(f"/api/projects/{dmw}/issues", headers=administrator)
             assert listed.status_code == 200, listed.text
             assert [item["title"] for item in listed.json()] == ["Start stays grey"]
+            # The administrator reads who reported it, though the reporter is no member (W-08c).
+            discussion = client.get(
+                f"/api/projects/{dmw}/discussion",
+                params={"subject_kind": issue["subject_kind"], "subject": issue["subject"]},
+                headers=administrator,
+            )
+            assert discussion.status_code == 200, discussion.text
+            assert discussion.json()["names"][issue["opened_by"]] == "Bo Fictional"
             unsigned = client.post("/api/problem-reports", json={"title": "Anonymous"})
             assert unsigned.status_code == 401
     finally:

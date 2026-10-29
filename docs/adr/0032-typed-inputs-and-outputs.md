@@ -305,8 +305,10 @@ The ADR's status above is unchanged.
   model (Q2, yes), and every kind that can be an input may carry them (D10). Neither is built
   yet: `types` is checked against the project's own model, and only Workflows and steps have it.
 - The three other fit checks (Workflow wiring, tool steps, tool turns) and the web app's port
-  check move onto D7's rule in a follow-up; until then they keep their own rules, which agree for
-  every stored short name.
+  check move onto D7's rule in a follow-up; until then they keep their own rules. Those rules
+  do not agree (BAD-S-01, 29 Oct): Workflow wiring accepts a part that shares any kind with the
+  input (`content/process/workflow_rules.py`, `isdisjoint`), a tool step requires the slot's
+  kinds to be a subset of the input's (`content/process/tool_step_checks.py`).
 - Cost: core vocabulary terms, a type hierarchy read per pinned closure, a format change of the
   declarations (no stored file uses the first draft's format), and the API and web types.
 - **Built provisionally, awaiting acceptance:** the vocabulary classes, the type hierarchy and
