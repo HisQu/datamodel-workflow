@@ -7,9 +7,12 @@ import "../../../../i18n";
 import { readAuthoredItem, type AuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { withLabel } from "../../../annotation/annotationEditing";
+import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 
 const save = vi.fn();
+const onClose = vi.fn();
+const requestClose = vi.fn();
 vi.mock("../../../threads/prepare/author/editStep", () => ({ useStepBeforeThread: () => ({ save, shownIn: null }) }));
 vi.mock("../../../../api/content/authoring/processAuthoringApi", async (original) => ({ ...await original(), readAuthoredItem: vi.fn() }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
@@ -52,7 +55,7 @@ afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
 // one Save proposes the edited set through the "Edit an item" step as a replace of the artifact.
 it("saves the edited set through the edit step as the artifact's new content", async () => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET })));
+    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose })));
     await Promise.resolve();
   });
   const relabel = async (index: number) => {
@@ -77,7 +80,7 @@ it("saves the edited set through the edit step as the artifact's new content", a
 // Spec: Sol S2: a second save starts from what the first saved, so it never undoes it.
 it("keeps a saved edit in the next save", async () => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET })));
+    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose })));
     await Promise.resolve();
   });
   const click = async (text: string) => {
@@ -94,4 +97,21 @@ it("keeps a saved edit in the next save", async () => {
   if (build === undefined) throw new Error("The save names one commit.");
   const [edit] = await build(null);
   expect((edit as { content: { content: { annotations: { label: string }[] } } }).content.content.annotations.map((annotation) => annotation.label)).toEqual(["place", "place"]);
+});
+
+// Spec: W-15 with Sol S1 and S3: closing asks the draft guard about this editor's edits only, never
+// about another editor's on the page.
+it("closes through the draft guard, about this editor only", async () => {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(DraftGuardContext.Provider, { value: { register: () => () => undefined, requestClose } },
+      createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose }))));
+    await Promise.resolve();
+  });
+  const close = [...host.querySelectorAll("button")].find((button) => button.textContent === "Close the editor");
+  await act(async () => { close?.click(); await Promise.resolve(); });
+  expect(requestClose).toHaveBeenCalledTimes(1);
+  const [closing, editorId] = requestClose.mock.calls[0] as [() => void, string | undefined];
+  expect(editorId).toEqual(expect.any(String));
+  closing();
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
