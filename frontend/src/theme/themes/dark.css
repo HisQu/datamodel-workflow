@@ -81,7 +81,8 @@
   border-color: var(--app-border) !important;
 }
 
-[data-theme="dark"] .app-button:disabled {
+[data-theme="dark"] .app-button:disabled,
+[data-theme="dark"] .app-button[aria-disabled="true"] {
   border-color: color-mix(in srgb, var(--app-border) 85%, #000) !important;
   background: color-mix(in srgb, var(--app-surface-muted) 92%, #000) !important;
   color: color-mix(in srgb, var(--app-text-faint) 80%, #000) !important;

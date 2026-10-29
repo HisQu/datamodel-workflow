@@ -11,7 +11,7 @@ import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
-import NewThreadBlocked from "./NewThreadBlocked";
+import NewThreadBlocked, { NewThreadReason } from "./NewThreadBlocked";
 import ProjectInbox from "./ProjectInbox";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -54,14 +54,20 @@ export default function ThreadsSidebar() {
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
     <div className="space-y-3 px-3 py-4">
-      {newThread.status === "may" ? (
-        <AppButton variant="primary" size="sm" fullWidth={true} onClick={newThread.start}>
+      {newThread.status === "checking" ? null : newThread.status === "failed" ? (
+        <NewThreadBlocked status="failed" />
+      ) : (
+        // Never hidden without saying why (F107, P-B): where it can't start, it stays and says so.
+        <AppButton
+          variant="primary"
+          size="sm"
+          fullWidth={true}
+          onClick={newThread.start}
+          unavailable={newThread.status === "may" ? undefined : <NewThreadReason status={newThread.status} />}
+        >
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
           {t("threads.prepare.run.newThread")}
         </AppButton>
-      ) : newThread.status === "checking" ? null : (
-        // Never hidden without saying why (F107, P-B).
-        <NewThreadBlocked status={newThread.status} />
       )}
       <Field labelHidden label={t("threads.search.label")}>
         {(control) => (

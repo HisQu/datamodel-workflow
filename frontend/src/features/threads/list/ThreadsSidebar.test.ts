@@ -54,24 +54,33 @@ function show() {
   act(() => { root.render(createElement(MemoryRouter, null, createElement(ThreadsSidebar))); });
 }
 
-it("says in the read-only DMW core why nothing starts, and where work starts (F107)", () => {
+function newThreadButton(): HTMLButtonElement | undefined {
+  return [...host.querySelectorAll("button")].find((element) => element.textContent.includes("threads.prepare.run.newThread"));
+}
+
+it("keeps New Thread in the read-only DMW core, unavailable, with the core's reason for screen readers and on focus (F107)", () => {
   chosen.core = true;
   chosen.mayPropose = false;
   show();
-  expect(host.textContent).toContain("threads.start.coreReadOnly");
-  expect(host.querySelector('a[href="/projects"]')).not.toBeNull();
-  expect(host.textContent).not.toContain("threads.prepare.run.newThread");
+  const button = newThreadButton();
+  expect(button?.getAttribute("aria-disabled")).toBe("true");
+  const reason = host.querySelector(`[id="${button?.getAttribute("aria-describedby") ?? ""}"]`);
+  expect(reason?.textContent).toContain("threads.start.coreReadOnly");
+  act(() => { button?.click(); });
+  expect(prepare).not.toHaveBeenCalled();
 });
 
 it("says why when the person's role can't start Threads", () => {
   chosen.mayPropose = false;
   show();
-  expect(host.textContent).toContain("threads.start.notPermitted");
+  const reason = host.querySelector(`[id="${newThreadButton()?.getAttribute("aria-describedby") ?? ""}"]`);
+  expect(reason?.textContent).toContain("threads.start.notPermitted");
 });
 
 it("starts a new Thread in the Thread view's preparation, as the one entry (F110)", () => {
   show();
-  const button = [...host.querySelectorAll("button")].find((element) => element.textContent.includes("threads.prepare.run.newThread"));
+  const button = newThreadButton();
+  expect(button?.hasAttribute("aria-disabled")).toBe(false);
   act(() => { button?.click(); });
   expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }));
 });

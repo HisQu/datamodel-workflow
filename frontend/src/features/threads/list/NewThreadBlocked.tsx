@@ -29,3 +29,12 @@ export default function NewThreadBlocked({ status }: { status: Extract<NewThread
     </p>
   );
 }
+
+/**
+ * The same reason as plain words, for New Thread's `unavailable` (F107): one key, the projects
+ * named without a link, since a tooltip can't hold one; the projects menu is the way there.
+ */
+export function NewThreadReason({ status }: { status: Extract<NewThreadStatus, "coreReadOnly" | "notPermitted"> }) {
+  const { t } = useTranslation();
+  return status === "coreReadOnly" ? <Trans i18nKey="threads.start.coreReadOnly" components={{ projects: <span /> }} /> : <>{t("threads.start.notPermitted")}</>;
+}

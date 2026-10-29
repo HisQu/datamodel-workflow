@@ -47,11 +47,12 @@
   transition: background var(--app-transition), color var(--app-transition), border-color var(--app-transition), transform var(--app-transition);
 }
 
-.app-button:hover:not(:disabled) {
+.app-button:hover:not(:disabled, [aria-disabled="true"]) {
   transform: translateY(-1px);
 }
 
-.app-button:disabled {
+.app-button:disabled,
+.app-button[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 1;
   border-color: var(--app-border) !important;
@@ -62,7 +63,8 @@
   transform: none !important;
 }
 
-.app-button:disabled:hover {
+.app-button:disabled:hover,
+.app-button[aria-disabled="true"]:hover {
   background: var(--app-surface-muted) !important;
   color: var(--app-text-faint) !important;
   border-color: var(--app-border) !important;
@@ -88,7 +90,7 @@
   color: var(--app-accent-contrast);
 }
 
-.app-button-primary:hover:not(:disabled) {
+.app-button-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--app-accent-hover);
 }
 
@@ -98,7 +100,7 @@
   color: var(--app-text);
 }
 
-.app-button-secondary:hover:not(:disabled) {
+.app-button-secondary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--app-surface-muted);
 }
 
@@ -108,7 +110,7 @@
   color: var(--app-danger);
 }
 
-.app-button-danger:hover:not(:disabled) {
+.app-button-danger:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--app-danger-soft);
 }
 
@@ -117,7 +119,7 @@
   color: var(--app-danger-contrast);
 }
 
-.app-button-danger-solid:hover:not(:disabled) {
+.app-button-danger-solid:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--app-danger-hover);
 }
 
@@ -126,7 +128,7 @@
   color: var(--app-text);
 }
 
-.app-button-ghost:hover:not(:disabled) {
+.app-button-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--app-surface-muted);
 }
 
@@ -137,7 +139,7 @@
   transition: background var(--app-transition), color var(--app-transition);
 }
 
-.app-icon-button:hover:not(:disabled) {
+.app-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--app-surface-muted);
   color: var(--app-text-muted);
 }
