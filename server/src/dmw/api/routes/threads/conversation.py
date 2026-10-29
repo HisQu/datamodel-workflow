@@ -39,6 +39,10 @@ from dmw.api.routes.threads.fork_bodies import (
     ForkPreviewBody,
     ForkRequestBody,
 )
+from dmw.api.routes.threads.tool_approval_bodies import (
+    ToolApprovalAnswerBody,
+    ToolApprovalAnsweredBody,
+)
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
@@ -347,6 +351,31 @@ async def cancel_turn(thread_id: str, turn_id: str, caller: Caller) -> TurnBody:
         thread.thread_id, TurnId.parse(turn_id), caller.principal.user_id
     )
     return TurnBody.of(turn)
+
+
+@threads_router.post(
+    "/threads/{thread_id}/turns/{turn_id}/tool-approval",
+    summary="Answer the tool version a turn waits for, on your PC (host only)",
+    description=(
+        "The server relays the answer to the PC's connector, which records it only for its "
+        "own paired account and that exact waiting request, once, before it expires, and "
+        "only while its owner allows answers from the web app (connector.md TA-6). The "
+        "connector's page and terminal still answer; the first answer wins."
+    ),
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def answer_tool_approval(
+    thread_id: str, turn_id: str, body: ToolApprovalAnswerBody, caller: Caller
+) -> ToolApprovalAnsweredBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    outcome = await caller.threads.tool_approvals.answer(
+        thread.thread_id,
+        TurnId.parse(turn_id),
+        request_id=body.request_id,
+        choice=body.answer,
+        actor=caller.principal.user_id,
+    )
+    return ToolApprovalAnsweredBody(outcome=outcome)
 
 
 @threads_router.post(

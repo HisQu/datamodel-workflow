@@ -2,7 +2,8 @@
 the connector's retriable `tool_consent_required` puts the turn back in the queue, its record
 and the Thread's overview say it waits for the approval, the Thread may still be snoozed, and
 the same turn is sent again until the connector accepts it once approved, which wakes the
-snooze as work starting does. Fictional data only."""
+snooze as work starting does. The host may answer in the Thread; the server relays the answer
+to the connector, which decides (connector.md TA-6). Fictional data only."""
 
 from __future__ import annotations
 
@@ -13,10 +14,16 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
-from dmw.kernel.ids import TurnId
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId, UserId, generate_uuid7
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.placements import PlacementEvent, PlacementState
+from dmw.threads.protocol.tool_approval_messages import (
+    TOOL_APPROVALS_FEATURE,
+    ToolApprovalChoice,
+    ToolApprovalOutcome,
+)
 from tests.support import at
 from tests.threads.fictional_threads import capability_report
 from tests.threads.hub_support import connected
@@ -53,11 +60,14 @@ async def _tool_thread(world: World) -> ThreadId:
     return loaded.thread.thread_id
 
 
-def _not_approved(socket: FakeConnectorSocket, start: object) -> None:
+def _not_approved(
+    socket: FakeConnectorSocket, start: object, pending: dict[str, object] | None = None
+) -> None:
     turn_id = str(at(start, "turn_id"))
     socket.push(
         "turn.rejected",
         {
+            **({} if pending is None else {"pending_approval": pending}),
             "turn_id": turn_id,
             "attempt": at(start, "attempt"),
             "retriable": True,
@@ -138,3 +148,112 @@ async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it
     assert woke is PlacementState.WOKE, "work starting once approved wakes the snooze (F44)"
     log = (await world.threads.runner.load(thread_id)).view
     assert log.step_progress["expand"].state.value == "in_progress", "the step never failed"
+
+
+def _pending_approval(start: object, request_id: str) -> dict[str, object]:
+    """The request the fictional connector reports, as `tool_approvals/1` does (TA-6)."""
+    tool = at(at(start, "tool"), "tool")
+    return {
+        "request_id": request_id,
+        "input_digest": at(start, "input_digest"),
+        "expires_at": "2026-10-29T14:12:00.000Z",
+        "web_app_answers": "accepted",
+        "tool": {
+            "tool_ref": at(tool, "ref"),
+            "tool_name": at(tool, "name"),
+            "description": "Expands the abbreviations of a fictional entry.",
+            "runtime": "node",
+            "requires_python": None,
+            "dependencies": [],
+            "author": "Fictional author",
+            "reviewers": ["Fictional curator"],
+            "provenance_known": True,
+            "model_use": "none",
+            "model": None,
+            "limits": None,
+            "input_kinds": ["text_units"],
+            "workspace_files": [],
+            "reads_sources": False,
+        },
+    }
+
+
+async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_records_it(
+    world: World,
+) -> None:
+    """TA-6: the waiting request the connector reports shows with the open turn; the host's
+    answer is relayed to that connector, bound to the request, and once the connector
+    recorded it the turn is sent again at once. Nobody else answers, a stale request is not
+    sent on, and the server keeps no answer of its own."""
+    thread_id = await _tool_thread(world)
+    without_llms = {**capability_report(), "agents": [], "api_routes": []}
+    request_id = str(generate_uuid7())
+    features = [TOOL_RUNS, TOOL_APPROVALS_FEATURE]
+    async with connected(world, features=features, report=without_llms) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        first = at(socket.of_type("turn.start")[0], "payload")
+        _not_approved(socket, first, pending=_pending_approval(first, request_id))
+        waiting = await _record(world, first, TurnState.QUEUED)
+        assert waiting.pending_approval is not None
+        assert waiting.pending_approval.request_id == request_id
+        body = OpenTurnBody.of(await world.threads.reads.overview(thread_id))
+        assert body is not None
+        assert body.pending_approval == waiting.pending_approval
+
+        turn_id = TurnId.parse(str(at(first, "turn_id")))
+        answers = world.threads.tool_approvals
+        with pytest.raises(DmwError) as stranger:
+            await answers.answer(
+                thread_id,
+                turn_id,
+                request_id=request_id,
+                choice=ToolApprovalChoice.APPROVED,
+                actor=UserId(generate_uuid7()),
+            )
+        assert stranger.value.code is ErrorCode.PERMISSION_DENIED
+        stale = await answers.answer(
+            thread_id,
+            turn_id,
+            request_id=str(generate_uuid7()),
+            choice=ToolApprovalChoice.APPROVED,
+            actor=world.host,
+        )
+        assert stale is ToolApprovalOutcome.NOT_PENDING
+        assert socket.of_type("tool_approval.answer") == [], "a stale request is not sent on"
+
+        answering = asyncio.create_task(
+            answers.answer(
+                thread_id,
+                turn_id,
+                request_id=request_id,
+                choice=ToolApprovalChoice.APPROVED,
+                actor=world.host,
+            )
+        )
+        await socket.wait_for("tool_approval.answer")
+        relayed = socket.of_type("tool_approval.answer")[0]
+        assert at(relayed, "payload") == {
+            "request_id": request_id,
+            "turn_id": str(turn_id),
+            "tool_ref": at(at(at(first, "tool"), "tool"), "ref"),
+            "input_digest": at(first, "input_digest"),
+            "answer": "approved",
+            "answered_by": str(world.host),
+        }
+        socket.push(
+            "tool_approval.answered",
+            {"outcome": "recorded"},
+            in_reply_to=str(relayed["message_id"]),
+        )
+        assert await answering is ToolApprovalOutcome.RECORDED
+        # Sent again now, not after the retry pause: the clock has not moved.
+        await socket.wait_for("turn.start", count=2)
+        again = at(socket.of_type("turn.start")[1], "payload")
+        socket.push(
+            "turn.accepted", {"turn_id": at(again, "turn_id"), "attempt": at(again, "attempt")}
+        )
+        running = await _record(world, again, TurnState.RUNNING)
+
+    assert running.pending_approval is None
+    assert not running.awaiting_approval

@@ -59,29 +59,29 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
   it("records no request for a run whose level never asks", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-never-asks"));
     const asked: string[] = [];
-    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, () => at);
+    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, "accepted", () => at);
     const turn = toolTurnStartMessage().payload;
-    expect(gate.check(turn, "never_asks")).toBe("run");
+    expect(gate.check(turn, "never_asks")).toEqual({ decision: "run" });
     expect(asked).toEqual([]);
     expect(store.openRequests()).toEqual([]);
-    expect(gate.check(turn, "asks")).toBe("ask");
+    expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
     expect(asked).toEqual([turn.tool.tool.ref]);
   });
 
   it("asks the owner once per version while the server sends the waiting turn again (TR-B1-01)", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-asked-once"));
     const asked: string[] = [];
-    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, () => at);
+    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, "accepted", () => at);
     const turn = toolTurnStartMessage().payload;
-    expect(gate.check(turn, "asks")).toBe("ask");
-    expect(gate.check(turn, "asks")).toBe("ask");
+    expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
+    expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
     expect(asked).toEqual([turn.tool.tool.ref]);
     expect(store.openRequests()).toHaveLength(1);
   });
 
   it("never lets the page answer a version this PC was not asked about", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-unknown"));
-    expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().tool.tool.ref, answer: "approved" }, at)).toBe(false);
+    expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().tool.tool.ref, answer: "approved", waiting_only: false }, at)).toBe("not_offered");
     expect(store.answers()).toEqual([]);
   });
 
@@ -158,9 +158,9 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
   it("records one answer per version, keeps a declined version declined, and lets the waiting tool run", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-library"));
     const requests: ToolConsentRequest[] = [];
-    const gate = toolConsentGate(store, { onRequest: (request) => requests.push(request) }, () => at);
+    const gate = toolConsentGate(store, { onRequest: (request) => requests.push(request) }, "accepted", () => at);
     const turn = libraryTurn();
-    expect(gate.check(turn, "asks")).toBe("ask");
+    expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
     expect(requests[0]?.library).toEqual({ project_id: library, name: "Fictional library", version: libraryVersion });
     const pythonRef = libraryOf(turn).tools[1]?.tool.ref ?? "";
     store.answer(pythonRef, "fake_python_tool", "denied", at, "page");
@@ -172,13 +172,13 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
       back_url: `https://dmw.example.invalid/threads/${encodeURIComponent(turn.thread_id)}${turn.step_key === "ad_hoc" ? "" : `?step=${encodeURIComponent(turn.step_key)}`}`,
     });
     expect(view.waiting[0]).toHaveProperty("description");
-    expect(applyPageAction(store, { kind: "approve_library", version: libraryVersion }, at)).toBe(true);
+    expect(applyPageAction(store, { kind: "approve_library", version: libraryVersion }, at)).toBe("applied");
     expect(store.answers()).toEqual([
       expect.objectContaining({ tool_ref: pythonRef, answer: "denied", via: "page" }),
       expect.objectContaining({ tool_ref: turn.tool.tool.ref, answer: "approved", via: "library", note: `Fictional library ${libraryVersion}` }),
     ]);
     expect(store.openLibraryOffers()).toEqual([]);
-    expect(gate.check(turn, "asks")).toBe("run");
-    expect(applyPageAction(store, { kind: "approve_library", version: "unknown@version" }, at)).toBe(false);
+    expect(gate.check(turn, "asks")).toEqual({ decision: "run" });
+    expect(applyPageAction(store, { kind: "approve_library", version: "unknown@version" }, at)).toBe("not_offered");
   });
 });

@@ -11,8 +11,8 @@ import type { ToolDetails } from "./toolDetails.js";
  */
 export type ToolConsentAnswer = "approved" | "denied";
 
-/** How the answer was given: typed, clicked, or as part of a library version. */
-export type ToolConsentVia = "terminal" | "page" | "library";
+/** How the answer was given: typed, clicked on this PC's page or in the web app (TA-6), or as part of a library version. */
+export type ToolConsentVia = "terminal" | "page" | "web_app" | "library";
 
 export interface ToolConsentRecord {
   readonly tool_ref: string;
@@ -32,6 +32,15 @@ export interface LibraryLabel {
   readonly version: string;
 }
 
+/** One turn waiting on a request, which an answer relayed from the web app must name (TA-6). */
+export interface ToolConsentAsk {
+  readonly turn_id: string;
+  /** The turn's `input_digest`: the tool's code and this run's inputs. */
+  readonly input_digest: string;
+  /** This PC's clock: the answer must come within `webAppAnswerLifetimeMilliseconds`. */
+  readonly asked_at: string;
+}
+
 /** What the owner is shown for a waiting tool version, and where it was asked for. */
 export interface ToolConsentRequest extends ToolDetails {
   readonly project_id: string;
@@ -41,6 +50,10 @@ export interface ToolConsentRequest extends ToolDetails {
   readonly requested_at: string;
   /** The library version the tool came from, when the server sent it and every file checked out. */
   readonly library: LibraryLabel | null;
+  /** Made when the version is first asked, kept while it waits. Absent in requests stored before 29 Oct. */
+  readonly request_id?: string;
+  /** The turns that asked within the lifetime of an answer from the web app, newest last. */
+  readonly asks?: readonly ToolConsentAsk[];
 }
 
 /** Every tool version of a library version, for one decision (connector.md TA-2). */
@@ -126,11 +139,17 @@ export class ToolConsentStore {
     this.answerAll([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via, note);
   }
 
-  /** Forgets the answer for a tool version, so it is asked again; whether there was one. */
+  /**
+   * Forgets the answer for a tool version, so it is asked again; whether there was one. The
+   * request it answered goes too, so the next one gets a new ID and an answer relayed for
+   * the old one finds nothing (TA-6).
+   */
   forget(toolRef: string): boolean {
     const answers = this.answers();
     const kept = answers.filter((record) => record.tool_ref !== toolRef);
     if (kept.length === answers.length) return false;
+    const requests = this.requests().filter((request) => request.tool_ref !== toolRef);
+    writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests } satisfies RequestsFile);
     writeJsonFileAtomically(this.answersFile, { format: "dmw-tool-consent/1", answers: kept } satisfies AnswersFile);
     return true;
   }

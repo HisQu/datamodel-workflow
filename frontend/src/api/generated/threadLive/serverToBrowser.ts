@@ -862,6 +862,57 @@ export type AwaitingApproval = boolean;
  */
 export type TurnExecutor = "agent" | "tool";
 /**
+ * After this, the connector takes no answer relayed for this turn; each attempt renews it.
+ */
+export type ExpiresAt = string;
+/**
+ * The turn's `input_digest`: the tool's code and this run's inputs.
+ */
+export type InputDigest1 = string;
+/**
+ * Made by the connector; it stays while the tool version waits.
+ */
+export type RequestId = string;
+/**
+ * Who opened the change set that merged the version; `None` when not known.
+ */
+export type Author1 = string | null;
+/**
+ * A Python tool's pinned dependencies; Node tools use built-in modules only.
+ */
+export type Dependencies = string[];
+/**
+ * What the tool does, in its own header's words.
+ */
+export type Description1 = string | null;
+export type InputKinds = string[];
+/**
+ * `<id>@<revision>` of an embedding model.
+ */
+export type Model1 = string | null;
+/**
+ * What a tool version uses a model for, as its owner is told.
+ */
+export type ToolModelUseShown = "none" | "local_embedding" | "api_embedding";
+export type ProvenanceKnown = boolean;
+/**
+ * Whether it reads the project's source documents through the server.
+ */
+export type ReadsSources = boolean;
+export type RequiresPython = string | null;
+export type Reviewers = string[];
+export type ToolName1 = string;
+export type ToolRef = string;
+/**
+ * Workspace files the step gives it, by the path the participant named.
+ */
+export type WorkspaceFiles = string[];
+/**
+ * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
+ * web_app_answers`).
+ */
+export type WebAppAnswers = "accepted" | "off";
+/**
  * When it was requested: what the step's elapsed time counts from.
  */
 export type RequestedAt = string;
@@ -970,7 +1021,7 @@ export type Instance = string;
 /**
  * ID of the request; it appears in every server log line.
  */
-export type RequestId = string;
+export type RequestId1 = string;
 /**
  * HTTP status code.
  */
@@ -2043,6 +2094,11 @@ export interface ThreadStateMessage {
 export interface OpenTurnState {
   awaiting_approval?: AwaitingApproval;
   executor: TurnExecutor;
+  /**
+   * While it waits: the request as the PC's connector holds it, which the host may answer
+   * in the Thread (connector.md TA-6).
+   */
+  pending_approval?: PendingToolApproval | null;
   requested_at: RequestedAt;
   /**
    * `None` while the turn's record is being written.
@@ -2051,6 +2107,41 @@ export interface OpenTurnState {
   step_key: StepKey8;
   turn_id: TurnId7;
   turn_kind: TurnKind1;
+}
+/**
+ * The request a tool turn waits on, as the connector holds it.
+ */
+export interface PendingToolApproval {
+  expires_at: ExpiresAt;
+  input_digest: InputDigest1;
+  request_id: RequestId;
+  tool: ToolApprovalDetails;
+  web_app_answers: WebAppAnswers;
+}
+/**
+ * What the PC owner sees about a tool version before answering, the same on the PC's
+ * own page and in the web app: names, versions and declared facts, no code and no paths
+ * outside the workspace files the step names.
+ */
+export interface ToolApprovalDetails {
+  author: Author1;
+  dependencies: Dependencies;
+  description: Description1;
+  input_kinds: InputKinds;
+  /**
+   * `None`: the header names none, so the server's defaults apply.
+   */
+  limits: ToolRunLimits | null;
+  model: Model1;
+  model_use: ToolModelUseShown;
+  provenance_known: ProvenanceKnown;
+  reads_sources: ReadsSources;
+  requires_python: RequiresPython;
+  reviewers: Reviewers;
+  runtime: ToolRuntimeKind;
+  tool_name: ToolName1;
+  tool_ref: ToolRef;
+  workspace_files: WorkspaceFiles;
 }
 export interface WorkflowProgress {
   [k: string]: StepProgressState;
@@ -2188,7 +2279,7 @@ export interface ProblemDetails {
   detail: Detail1;
   details: Details1;
   instance: Instance;
-  request_id: RequestId;
+  request_id: RequestId1;
   status: Status1;
   title: Title8;
   type: Type8;

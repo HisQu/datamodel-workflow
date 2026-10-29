@@ -24,6 +24,7 @@ from dmw.kernel.problem_details import ProblemDetails
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
+from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
 from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind, WorkProgressEvent
 
 MAXIMUM_LISTED_THREADS: Final = 200
@@ -100,6 +101,9 @@ class OpenTurnState(LiveModel):
     """When it was requested: what the step's elapsed time counts from."""
     awaiting_approval: bool = False
     """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
+    pending_approval: PendingToolApproval | None = None
+    """While it waits: the request as the PC's connector holds it, which the host may answer
+    in the Thread (connector.md TA-6)."""
 
 
 class ThreadStateMessage(LiveModel):

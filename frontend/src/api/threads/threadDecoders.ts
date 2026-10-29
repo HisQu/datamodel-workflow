@@ -14,10 +14,12 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import {
+  readPendingToolApproval,
   readThreadBindings,
   readThreadEntry,
   readThreadListing,
   readThreadSettings,
+  type PendingToolApproval,
   type ThreadBindings,
   type ThreadEntry,
   type ThreadListing,
@@ -79,6 +81,8 @@ export interface OpenTurn {
   readonly requestedAt: string;
   /** It waits for its tool's approval on the host's PC, and runs once approved (TR-B1-01). */
   readonly awaitingApproval: boolean;
+  /** While it waits: the request as that PC's connector holds it, which the host may answer here (TA-6). */
+  readonly pendingApproval: PendingToolApproval | null;
 }
 
 /** `GET /threads/{id}`: everything the page header and the composer need. */
@@ -354,6 +358,7 @@ function decodeOpenTurn(turn: JsonObject): OpenTurn {
     requestEntry: readInteger(turn, "request_entry"),
     requestedAt: readString(turn, "requested_at"),
     awaitingApproval: turn["awaiting_approval"] === true,
+    pendingApproval: turn["pending_approval"] == null ? null : readPendingToolApproval(turn["pending_approval"]),
   };
 }
 

@@ -1088,6 +1088,35 @@ export const connectorToServerSchema: object = {
       "title": "PageOpening",
       "type": "string"
     },
+    "PendingToolApproval": {
+      "description": "The request a tool turn waits on, as the connector holds it.",
+      "properties": {
+        "expires_at": {
+          "description": "After this, the connector takes no answer relayed for this turn; each attempt renews it.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "input_digest": {
+          "description": "The turn's `input_digest`: the tool's code and this run's inputs.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Made by the connector; it stays while the tool version waits.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "tool": {"$ref": "#/$defs/ToolApprovalDetails"},
+        "web_app_answers": {"$ref": "#/$defs/WebAppAnswers"}
+      },
+      "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+      "title": "PendingToolApproval",
+      "type": "object"
+    },
     "PersonalInstructionFile": {
       "properties": {
         "bytes": {"minimum": 0, "title": "Bytes", "type": "integer"},
@@ -1502,6 +1531,153 @@ export const connectorToServerSchema: object = {
       "title": "StopReason",
       "type": "string"
     },
+    "ToolApprovalAnswered": {
+      "properties": {
+        "outcome": {"$ref": "#/$defs/ToolApprovalOutcome"}
+      },
+      "required": ["outcome"],
+      "title": "ToolApprovalAnswered",
+      "type": "object"
+    },
+    "ToolApprovalAnsweredMessage": {
+      "description": "Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its\nmessage ID.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/ToolApprovalAnswered"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "tool_approval.answered", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "ToolApprovalAnsweredMessage",
+      "type": "object"
+    },
+    "ToolApprovalDetails": {
+      "description": "What the PC owner sees about a tool version before answering, the same on the PC's\nown page and in the web app: names, versions and declared facts, no code and no paths\noutside the workspace files the step names.",
+      "properties": {
+        "author": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "Who opened the change set that merged the version; `None` when not known.",
+          "title": "Author"
+        },
+        "dependencies": {
+          "description": "A Python tool's pinned dependencies; Node tools use built-in modules only.",
+          "items": {"type": "string"},
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "description": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "What the tool does, in its own header's words.",
+          "title": "Description"
+        },
+        "input_kinds": {
+          "items": {"type": "string"},
+          "title": "Input Kinds",
+          "type": "array"
+        },
+        "limits": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolRunLimits"},
+            {"type": "null"}
+          ],
+          "description": "`None`: the header names none, so the server's defaults apply."
+        },
+        "model": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "`<id>@<revision>` of an embedding model.",
+          "title": "Model"
+        },
+        "model_use": {"$ref": "#/$defs/ToolModelUseShown"},
+        "provenance_known": {"title": "Provenance Known", "type": "boolean"},
+        "reads_sources": {
+          "description": "Whether it reads the project's source documents through the server.",
+          "title": "Reads Sources",
+          "type": "boolean"
+        },
+        "requires_python": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Requires Python"
+        },
+        "reviewers": {
+          "items": {"type": "string"},
+          "title": "Reviewers",
+          "type": "array"
+        },
+        "runtime": {"$ref": "#/$defs/ToolRuntimeKind"},
+        "tool_name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string"},
+        "tool_ref": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Tool Ref",
+          "type": "string"
+        },
+        "workspace_files": {
+          "description": "Workspace files the step gives it, by the path the participant named.",
+          "items": {"type": "string"},
+          "title": "Workspace Files",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tool_ref",
+        "tool_name",
+        "description",
+        "runtime",
+        "requires_python",
+        "dependencies",
+        "author",
+        "reviewers",
+        "provenance_known",
+        "model_use",
+        "model",
+        "limits",
+        "input_kinds",
+        "workspace_files",
+        "reads_sources"
+      ],
+      "title": "ToolApprovalDetails",
+      "type": "object"
+    },
+    "ToolApprovalOutcome": {
+      "description": "What came of a `tool_approval.answer`, as the connector reports it.",
+      "enum": ["recorded", "not_pending", "expired", "off", "not_owner"],
+      "title": "ToolApprovalOutcome",
+      "type": "string"
+    },
     "ToolCallEvent": {
       "properties": {
         "kind": {"const": "tool_call", "title": "Kind", "type": "string"},
@@ -1585,6 +1761,37 @@ export const connectorToServerSchema: object = {
       "enum": ["local", "api"],
       "title": "ToolModelLocation",
       "type": "string"
+    },
+    "ToolModelUseShown": {
+      "description": "What a tool version uses a model for, as its owner is told.",
+      "enum": ["none", "local_embedding", "api_embedding"],
+      "title": "ToolModelUseShown",
+      "type": "string"
+    },
+    "ToolRunLimits": {
+      "properties": {
+        "memory_megabytes": {
+          "description": "The heap limit (`--max-old-space-size`).",
+          "minimum": 16,
+          "title": "Memory Megabytes",
+          "type": "integer"
+        },
+        "output_megabytes": {
+          "description": "The most `out/` may hold (`tool_output_too_large`).",
+          "minimum": 1,
+          "title": "Output Megabytes",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`).",
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        }
+      },
+      "required": ["timeout_seconds", "memory_megabytes", "output_megabytes"],
+      "title": "ToolRunLimits",
+      "type": "object"
     },
     "ToolRunReport": {
       "properties": {
@@ -2041,6 +2248,14 @@ export const connectorToServerSchema: object = {
       "description": "Nothing was contacted. `retriable`: the same turn may be sent again unchanged, as\nthe next attempt.",
       "properties": {
         "attempt": {"minimum": 1, "title": "Attempt", "type": "integer"},
+        "pending_approval": {
+          "anyOf": [
+            {"$ref": "#/$defs/PendingToolApproval"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `tool_consent_required`, from a connector that speaks `tool_approvals/1`: the\nrequest the turn waits on, for the Thread to show (connector.md TA-6)."
+        },
         "problem": {"$ref": "#/$defs/Problem"},
         "retriable": {"title": "Retriable", "type": "boolean"},
         "turn_id": {
@@ -2361,6 +2576,12 @@ export const connectorToServerSchema: object = {
       "title": "ValueKind",
       "type": "string"
     },
+    "WebAppAnswers": {
+      "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
+      "enum": ["accepted", "off"],
+      "title": "WebAppAnswers",
+      "type": "string"
+    },
     "WorkProgressEvent": {
       "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",
       "properties": {
@@ -2389,6 +2610,7 @@ export const connectorToServerSchema: object = {
     {"$ref": "#/$defs/AgentSessionClosedMessage"},
     {"$ref": "#/$defs/PageOpenedMessage"},
     {"$ref": "#/$defs/AgentSignInStartedMessage"},
+    {"$ref": "#/$defs/ToolApprovalAnsweredMessage"},
     {"$ref": "#/$defs/HeartbeatMessage"},
     {"$ref": "#/$defs/ErrorMessage"}
   ],

@@ -36,6 +36,17 @@ export function thisPcViewOf(pcs: readonly ListedConnector[], mark: ThisPcMark):
   return { kind: "this_pc", pc, others: pcs.filter((other) => other !== pc) };
 }
 
+/**
+ * Whether this browser is known to be on another PC than `connectorId`: the person said so, or
+ * marked another of their PCs as this one. Never guessed from a single paired PC, unlike the
+ * Connectors page's first answer: a Thread only says "not this PC" when it is sure. Pure.
+ */
+export function isAnotherPc(pcs: readonly ListedConnector[], mark: ThisPcMark, connectorId: string): boolean {
+  if (mark === null) return false;
+  if (mark === "none") return true;
+  return mark !== connectorId && pcs.some((pc) => pc.connectorId === mark);
+}
+
 /** The address parameter the connector adds to the pairing page it opens on its own PC. */
 export const ON_THIS_PC_PARAMETER = "on_this_pc";
 

@@ -1,0 +1,132 @@
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { parseConfiguration } from "../../src/config/loadConfiguration.js";
+import { parseServerOrigin } from "../../src/config/serverOrigin.js";
+import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
+import { silentLogger } from "../../src/logging/logger.js";
+import type { PendingToolApproval, ToolTurnStart } from "../../src/protocol/messages.js";
+import { runConnector } from "../../src/runtime/connectorRuntime.js";
+import { FakeHubServer } from "../fakes/fakeHubServer.js";
+import { builtInAgentsOffToml, eventually, temporaryDirectory } from "../support/fixtures.js";
+import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
+import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
+
+const connectorId = "0192f0d0-9999-7000-8000-000000000009";
+/** The account the fake hub's welcome names: the one this fictional pairing belongs to. */
+const pairedUserId = "0192f0d0-7777-7000-8000-000000000007";
+
+const stops: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const stop of stops.splice(0)) await stop();
+});
+
+/** The real connector runtime against a scripted hub: a fictional pairing, no agents, its own page on 127.0.0.1. */
+async function runningConnector() {
+  const identity = DeviceIdentity.generate();
+  const hub = new FakeHubServer({ connectorId, publicKeyBase64Url: identity.publicKeyBase64Url() });
+  const origin = parseServerOrigin(await hub.origin());
+  const deviceKeys = new InMemorySecretStore();
+  identity.save(deviceKeys, origin);
+  const dataDirectory = temporaryDirectory("web-app-answers-runtime");
+  const serverDirectory = path.join(dataDirectory, "server");
+  fs.mkdirSync(serverDirectory, { recursive: true });
+  const configuration = parseConfiguration(`[tool_consent.page]\nopen_browser = "never"\n\n${builtInAgentsOffToml}`, "walk.toml");
+  const said: string[] = [];
+  const stop = new AbortController();
+  const stopped = runConnector(
+    {
+      configuration,
+      configurationFile: path.join(dataDirectory, "connector.toml"),
+      origin,
+      pairing: { server_origin: origin, connector_id: connectorId, public_key: identity.publicKeyBase64Url(), paired_at: "2026-10-29T13:00:00.000Z" },
+      dataDirectory,
+      serverDirectory,
+      apiKeyStore: new InMemorySecretStore(),
+      deviceKeyStore: deviceKeys,
+      logger: silentLogger,
+      say: (line) => said.push(line),
+    },
+    stop.signal,
+  );
+  stops.push(async () => {
+    stop.abort();
+    await stopped;
+    await hub.stop();
+  });
+  await eventually(() => hub.messagesOfType("connector.hello.ack").length > 0 || hub.messagesOfType("connector.hello").length > 0, 20_000);
+  return { hub, said };
+}
+
+type Hub = Awaited<ReturnType<typeof runningConnector>>["hub"];
+
+/** Sends the turn and waits for the request it then waits on. */
+async function waitingOn(hub: Hub, turn: ToolTurnStart): Promise<PendingToolApproval> {
+  const before = hub.messagesOfType("turn.rejected").length;
+  hub.send("turn.start", turn);
+  await eventually(() => hub.messagesOfType("turn.rejected").length > before, 10_000);
+  const rejected = hub.messagesOfType("turn.rejected").at(-1)?.payload;
+  expect(rejected).toMatchObject({ turn_id: turn.turn_id, retriable: true, problem: { code: "tool_consent_required" } });
+  return rejected?.["pending_approval"] as PendingToolApproval;
+}
+
+/** Relays an answer as the server does and returns the connector's outcome. */
+async function relay(hub: Hub, turn: ToolTurnStart, pending: PendingToolApproval, answer: "approved" | "denied"): Promise<unknown> {
+  const before = hub.messagesOfType("tool_approval.answered").length;
+  hub.send("tool_approval.answer", { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer, answered_by: pairedUserId });
+  await eventually(() => hub.messagesOfType("tool_approval.answered").length > before, 10_000);
+  return hub.messagesOfType("tool_approval.answered").at(-1)?.payload["outcome"];
+}
+
+function post(url: string, body: unknown, headers: Record<string, string> = {}): Promise<{ status: number; body: string }> {
+  const target = new URL(url);
+  return new Promise((resolve, reject) => {
+    const request = http.request(target, { method: "POST", headers: { host: target.host, origin: target.origin, "content-type": "application/json", ...headers } }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => { resolve({ status: response.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }); });
+    });
+    request.on("error", reject);
+    request.end(JSON.stringify(body));
+  });
+}
+
+describe("a waiting tool version answered in the web app, through the running connector (connector.md TA-6)", () => {
+  it("records the owner's approval and runs the step, records a decline, and lets an answer on the PC's page win", async () => {
+    const { hub, said } = await runningConnector();
+
+    // Approved in the web app: recorded, and the next attempt runs the tool.
+    const first = toolTurnStartMessage().payload;
+    const firstPending = await waitingOn(hub, first);
+    expect(firstPending).toMatchObject({ input_digest: first.input_digest, web_app_answers: "accepted", tool: { tool_ref: first.tool.tool.ref } });
+    expect(await relay(hub, first, firstPending, "approved")).toBe("recorded");
+    hub.send("turn.start", { ...first, attempt: 2 });
+    await eventually(() => hub.messagesOfType("turn.finished").some((message) => message.payload["turn_id"] === first.turn_id), 20_000);
+    expect(hub.messagesOfType("turn.accepted").map((message) => message.payload["turn_id"])).toContain(first.turn_id);
+    expect(await relay(hub, first, firstPending, "approved")).toBe("not_pending");
+
+    // Declined in the web app: the next attempt is refused as a declined version.
+    const second = toolTurnStartMessage({ variant: "another version" }).payload;
+    const secondPending = await waitingOn(hub, second);
+    expect(await relay(hub, second, secondPending, "denied")).toBe("recorded");
+    const rejections = hub.messagesOfType("turn.rejected").length;
+    hub.send("turn.start", { ...second, attempt: 2 });
+    await eventually(() => hub.messagesOfType("turn.rejected").length > rejections, 10_000);
+    expect(hub.messagesOfType("turn.rejected").at(-1)?.payload).toMatchObject({ turn_id: second.turn_id, retriable: false, problem: { code: "item_tools_denied" } });
+
+    // Answered on the PC's own page first: the web app's answer then finds nothing.
+    const third = toolTurnStartMessage({ variant: "a third version" }).payload;
+    const thirdPending = await waitingOn(hub, third);
+    const link = said.findLast((line) => line.includes("#unlock="))?.split(" ").at(-1) ?? "";
+    const page = new URL(link);
+    const { session } = JSON.parse((await post(`${page.origin}/api/session`, { token: page.hash.replace("#unlock=", "") })).body) as { session: string };
+    const answered = await post(`${page.origin}/api/answer`, { tool_ref: third.tool.tool.ref, answer: "approved", waiting_only: true }, { authorization: `Bearer ${session}` });
+    expect(answered.status).toBe(200);
+    expect(JSON.parse(answered.body)).toMatchObject({ waiting: [], answers: expect.arrayContaining([expect.objectContaining({ tool_ref: first.tool.tool.ref, via: "web_app" })]) as unknown });
+    expect(await relay(hub, third, thirdPending, "denied")).toBe("not_pending");
+  }, 60_000);
+});

@@ -85,14 +85,20 @@ The connector then refuses the turn with `tool_consent_required`, as a wait (TR-
 the server keeps the turn queued and sends it again, and the step runs once approved. The
 Thread shows **Pending approval**, the current step **Waiting for approval**, and its notice says:
 
-- in one sentence, that only the owner of the hosting PC allows this new version, once, on that PC's approval page;
-- for the host, **Open the approvals on ‹PC›**, which opens that page on the PC through the server (F85);
+- for the host, where that PC takes answers from the web app (connector.md TA-6, 29 Oct; built provisionally,
+  awaiting acceptance): "‹tool› wants to run on ‹PC›", who wrote and reviewed it, **Approve** and **Decline**,
+  the details on demand, and "Runs on ‹PC›, not on this PC" when this browser is known to be on another PC.
+  The answer goes through the server to that PC's connector, which decides; its answer shows beside the
+  buttons. Otherwise one sentence, that only the owner of the hosting PC allows this new version, once, on that
+  PC's approval page;
+- for the host, **Open the approvals on ‹PC›**, which opens that page on the PC through the server (F85), the
+  second place to answer; the first answer wins;
 - folded under **Use a command instead** (F47: the console is only the backup; DR-C-01, 29 Oct): the tool
   and its version, and one command, copied by one click, `dmw-connector tools approve --server <origin>` in
   a terminal on that PC. Developer variants (`--config`, `just connector-approve-tool`) stay in the
   connector's docs;
 - that it waits for the approval on ‹PC› and runs by itself once approved, so there is nothing
-  to retry. Nothing here approves anything; approval stays on the PC.
+  to retry. The Thread's header says "Runs on: ‹PC›, not this PC" in the same case.
 
 ## WA-4 · Tool calls, condensed per agent turn
 

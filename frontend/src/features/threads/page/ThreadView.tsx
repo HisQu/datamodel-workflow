@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
+import type { PendingToolApproval } from "../../../api/threads/liveMessages";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useOpenedProject } from "../../../projects/useOpenedProject";
@@ -93,15 +94,15 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
   const progress = live?.progress ?? null;
   const workOf = (turnId: string) => (progress?.turnId === turnId ? progress.work : null);
-  const openTurnOf = (turnId: string, awaitingApproval: boolean) => ({
+  const openTurnOf = (turnId: string, awaitingApproval: boolean, pendingApproval: PendingToolApproval | null) => ({
     work: workOf(turnId),
     awaitingApproval,
-    awaitedApproval: awaitingApproval ? awaitedToolApproval(entries, turnId, window.location.origin) : null,
+    awaitedApproval: awaitingApproval ? awaitedToolApproval(entries, threadId, turnId, window.location.origin, pendingApproval) : null,
   });
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval) }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true) };
+      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval, overview.openTurn.pendingApproval) }
+      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true, liveOpenTurn.pending_approval ?? null) };
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.

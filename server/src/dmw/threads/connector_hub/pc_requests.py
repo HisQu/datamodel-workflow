@@ -1,9 +1,10 @@
 """What a person asks of their own PC through the server, and waits on: open the connector's
-page there at a section (F85), or start one agent's sign-in there (F122).
+page there at a section (F85), start one agent's sign-in there (F122), or answer a tool
+version waiting there (TA-6).
 
 The server sends the request and waits up to `PC_REQUEST_ANSWER_SECONDS` for the
-connector's one answer, `in_reply_to` the request. The PC does the rest itself; nothing
-secret passes the server. An answer nobody waits for any more is dropped.
+connector's one answer, `in_reply_to` the request. The PC decides and does the rest itself;
+nothing secret passes the server. An answer nobody waits for any more is dropped.
 """
 
 from __future__ import annotations

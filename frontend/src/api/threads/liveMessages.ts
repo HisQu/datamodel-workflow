@@ -1,6 +1,7 @@
 import type { ValidateFunction } from "ajv";
-import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing } from "../generated/threadLive/validators.mjs";
+import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing, validatePendingToolApproval } from "../generated/threadLive/validators.mjs";
 import type {
+  PendingToolApproval,
   ServerToBrowserMessage,
   ThreadBindings,
   ThreadEntry,
@@ -39,6 +40,7 @@ export type {
   MessagePayload,
   OpenTurnState,
   OutcomeNoticePayload,
+  PendingToolApproval,
   PlanEntry,
   PlanEvent,
   ProblemPayload,
@@ -109,6 +111,15 @@ export function readThreadEntry(value: unknown): ThreadEntry {
 }
 
 /** A Thread's settings in an HTTP response: module C's own model, as in the live schema. */
+/** The request a tool turn waits on, as the host's connector holds it (connector.md TA-6). */
+export function readPendingToolApproval(value: unknown): PendingToolApproval {
+  if (!validatePendingToolApproval(value)) {
+    throw violation(validatePendingToolApproval, "waiting tool approval");
+  }
+  // Checked against the schema the type is generated from.
+  return value as PendingToolApproval;
+}
+
 export function readThreadSettings(value: unknown): ThreadSettings {
   if (!validateSettings(value)) {
     throw violation(validateSettings, "Thread settings");

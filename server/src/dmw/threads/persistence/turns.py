@@ -32,6 +32,7 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRunOutcome
+from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
 from dmw.threads.protocol.turns import AgentSessionMode
 
 if TYPE_CHECKING:
@@ -80,6 +81,10 @@ class StoredTurn(StoredDocument):
     awaiting_approval: bool = False
     """The host's connector waits for its owner to approve the tool version (TR-B1-01): the
     turn is queued and sent again, not failed; cleared once it is accepted."""
+    pending_approval: dict[str, JsonValue] | None = None
+    """While `awaiting_approval`: the request as the connector last reported it, for the
+    Thread to show (connector.md TA-6). A copy for display; the connector decides whether it
+    still waits. Absent from connectors without `tool_approvals/1`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +110,7 @@ class TurnRecord:
     lease_expires_at: datetime | None
     recorded_run: ToolRunOutcome | None = None
     awaiting_approval: bool = False
+    pending_approval: PendingToolApproval | None = None
 
     @classmethod
     def of(cls, stored: StoredTurn) -> TurnRecord:
@@ -140,6 +146,11 @@ class TurnRecord:
                 else None
             ),
             awaiting_approval=stored.awaiting_approval,
+            pending_approval=(
+                PendingToolApproval.model_validate(stored.pending_approval)
+                if stored.awaiting_approval and stored.pending_approval is not None
+                else None
+            ),
         )
 
 

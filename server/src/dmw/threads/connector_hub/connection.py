@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening
+    from dmw.threads.protocol.tool_approval_messages import ToolApprovalOutcome
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -44,6 +45,8 @@ class ConnectorConnection:
     """The web requests waiting for a `page.opened`."""
     sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)
     """The web requests waiting for an `agent_sign_in.started`."""
+    tool_approval_answers: AnswerWaits[ToolApprovalOutcome] = field(default_factory=AnswerWaits)
+    """The web requests waiting for a `tool_approval.answered`."""
     closed: bool = False
     _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 

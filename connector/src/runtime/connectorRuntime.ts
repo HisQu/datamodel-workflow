@@ -27,6 +27,7 @@ import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
+import { answerFromWebApp } from "../tools/consent/webAppAnswers.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { UvProgram } from "../tools/python/uvProgram.js";
 import { ApiKeyPageControl } from "./apiKeyPageControl.js";
@@ -204,7 +205,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           input.onToolConsentRequest?.(request);
           page.toolWaits();
         },
-      }),
+      }, configuration.tool_consent.web_app_answers),
       journal,
       sessions,
       agentIsReady: (agentId) => reporter.agentIsReady(agentId),
@@ -307,6 +308,14 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             const outcome = agentControl?.signIn(message.payload.agent_id) ?? "not_available";
             logger.log("info", "agent_sign_in_requested", { agent_id: message.payload.agent_id, outcome });
             hub.send(buildConnectorMessage("agent_sign_in.started", { outcome }, message.message_id));
+            return;
+          }
+          case "tool_approval.answer": {
+            // The owner answered in the web app (TA-6); the same answer the page records, if it may.
+            const answer = message.payload;
+            const outcome = answerFromWebApp(consentStore, answer, { webAppAnswers: configuration.tool_consent.web_app_answers, pairedUserId: hub.pairedUserId, now: new Date() });
+            logger.log("info", "tool_approval_relayed", { tool_ref: answer.tool_ref, turn_id: answer.turn_id, answer: answer.answer, outcome });
+            hub.send(buildConnectorMessage("tool_approval.answered", { outcome }, message.message_id));
             return;
           }
           default:

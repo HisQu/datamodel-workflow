@@ -47,9 +47,11 @@ SCHEMA_ROOT: Final = Path(__file__).resolve().parents[4] / "schema"
 PROTOCOL_DIRECTORY: Final = SCHEMA_ROOT / CONNECTOR_PROTOCOL_DIRECTORY_NAME
 EXAMPLES_DIRECTORY: Final = PROTOCOL_DIRECTORY / "examples"
 EXAMPLE_FILES: Final = sorted(EXAMPLES_DIRECTORY.glob("*.json"))
-VARIANT_SUFFIXES: Final = (".tool.python", ".tool")
+VARIANT_SUFFIXES: Final = (".tool.python", ".tool", ".tool_consent")
 """`<type>.tool.json` shows the tool-turn payload of a type (feature `tool_runs/1`);
-`<type>.tool.python.json` a Python tool's, with a workspace file and an uploaded output."""
+`<type>.tool.python.json` a Python tool's, with a workspace file and an uploaded output;
+`<type>.tool_consent.json` a tool turn waiting for its owner, with the request it waits on
+(feature `tool_approvals/1`)."""
 
 
 def _message_type(path: Path) -> str:

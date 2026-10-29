@@ -19,6 +19,7 @@ export type ServerToConnectorMessage =
   | WorkspaceSourceMovedMessage
   | PageOpenMessage
   | AgentSignInStartMessage
+  | ToolApprovalAnswerMessage
   | HeartbeatAckMessage
   | ConnectorRevokedMessage
   | ErrorMessage;
@@ -628,13 +629,21 @@ export type InReplyTo15 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId15 = string;
-export type ServerTime2 = string;
+export type ToolApprovalChoice = "approved" | "denied";
+/**
+ * The signed-in account that answered; the connector takes only its own paired one.
+ */
+export type AnsweredBy = string;
+export type InputDigest2 = string;
+export type RequestId1 = string;
+export type ToolRef = string;
+export type TurnId4 = string;
 export type Protocol15 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt15 = string;
-export type Type16 = "heartbeat.ack";
+export type Type16 = "tool_approval.answer";
 /**
  * The message this one answers.
  */
@@ -643,12 +652,13 @@ export type InReplyTo16 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId16 = string;
+export type ServerTime2 = string;
 export type Protocol16 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt16 = string;
-export type Type17 = "connector.revoked";
+export type Type17 = "heartbeat.ack";
 /**
  * The message this one answers.
  */
@@ -662,7 +672,21 @@ export type Protocol17 = "dmw-connector/1";
  * The sender's clock; informational.
  */
 export type SentAt17 = string;
-export type Type18 = "error";
+export type Type18 = "connector.revoked";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo18 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId18 = string;
+export type Protocol18 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt18 = string;
+export type Type19 = "error";
 
 export interface AuthChallengeMessage {
   in_reply_to: InReplyTo;
@@ -1133,13 +1157,36 @@ export interface AgentSignInStartMessage {
 export interface AgentSignInRequest {
   agent_id: AgentId2;
 }
-export interface HeartbeatAckMessage {
+/**
+ * Feature `tool_approvals/1`: the PC owner's answer in the web app to a waiting tool
+ * version. Lossy: answered once with `tool_approval.answered`, never repeated.
+ */
+export interface ToolApprovalAnswerMessage {
   in_reply_to: InReplyTo15;
   message_id: MessageId15;
-  payload: HeartbeatAck;
+  payload: ToolApprovalAnswer;
   protocol: Protocol15;
   sent_at: SentAt15;
   type: Type16;
+}
+/**
+ * The PC owner's answer in the web app to one waiting request.
+ */
+export interface ToolApprovalAnswer {
+  answer: ToolApprovalChoice;
+  answered_by: AnsweredBy;
+  input_digest: InputDigest2;
+  request_id: RequestId1;
+  tool_ref: ToolRef;
+  turn_id: TurnId4;
+}
+export interface HeartbeatAckMessage {
+  in_reply_to: InReplyTo16;
+  message_id: MessageId16;
+  payload: HeartbeatAck;
+  protocol: Protocol16;
+  sent_at: SentAt16;
+  type: Type17;
 }
 export interface HeartbeatAck {
   server_time: ServerTime2;
@@ -1148,24 +1195,24 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  in_reply_to: InReplyTo16;
-  message_id: MessageId16;
+  in_reply_to: InReplyTo17;
+  message_id: MessageId17;
   payload: EmptyPayload;
-  protocol: Protocol16;
-  sent_at: SentAt16;
-  type: Type17;
+  protocol: Protocol17;
+  sent_at: SentAt17;
+  type: Type18;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo17;
-  message_id: MessageId17;
+  in_reply_to: InReplyTo18;
+  message_id: MessageId18;
   payload: ProblemPayload;
-  protocol: Protocol17;
-  sent_at: SentAt17;
-  type: Type18;
+  protocol: Protocol18;
+  sent_at: SentAt18;
+  type: Type19;
 }
 export interface ProblemPayload {
   problem: Problem;

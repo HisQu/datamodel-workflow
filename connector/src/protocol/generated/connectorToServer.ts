@@ -16,6 +16,7 @@ export type ConnectorToServerMessage =
   | AgentSessionClosedMessage
   | PageOpenedMessage
   | AgentSignInStartedMessage
+  | ToolApprovalAnsweredMessage
   | HeartbeatMessage
   | ErrorMessage;
 /**
@@ -359,6 +360,70 @@ export type InReplyTo4 = string | null;
  */
 export type MessageId4 = string;
 export type Attempt1 = number;
+/**
+ * After this, the connector takes no answer relayed for this turn; each attempt renews it.
+ */
+export type ExpiresAt = string;
+/**
+ * The turn's `input_digest`: the tool's code and this run's inputs.
+ */
+export type InputDigest = string;
+/**
+ * Made by the connector; it stays while the tool version waits.
+ */
+export type RequestId1 = string;
+/**
+ * Who opened the change set that merged the version; `None` when not known.
+ */
+export type Author = string | null;
+/**
+ * A Python tool's pinned dependencies; Node tools use built-in modules only.
+ */
+export type Dependencies = string[];
+/**
+ * What the tool does, in its own header's words.
+ */
+export type Description = string | null;
+export type InputKinds = string[];
+/**
+ * The heap limit (`--max-old-space-size`).
+ */
+export type MemoryMegabytes = number;
+/**
+ * The most `out/` may hold (`tool_output_too_large`).
+ */
+export type OutputMegabytes = number;
+/**
+ * Wall time; the process tree is killed when it passes (`tool_timed_out`).
+ */
+export type TimeoutSeconds = number;
+/**
+ * `<id>@<revision>` of an embedding model.
+ */
+export type Model = string | null;
+/**
+ * What a tool version uses a model for, as its owner is told.
+ */
+export type ToolModelUseShown = "none" | "local_embedding" | "api_embedding";
+export type ProvenanceKnown = boolean;
+/**
+ * Whether it reads the project's source documents through the server.
+ */
+export type ReadsSources = boolean;
+export type RequiresPython = string | null;
+export type Reviewers = string[];
+export type ToolRuntimeKind = "node" | "python";
+export type ToolName = string;
+export type ToolRef = string;
+/**
+ * Workspace files the step gives it, by the path the participant named.
+ */
+export type WorkspaceFiles = string[];
+/**
+ * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
+ * web_app_answers`).
+ */
+export type WebAppAnswers = "accepted" | "off";
 export type Retriable = boolean;
 export type TurnId2 = string;
 export type Protocol4 = "dmw-connector/1";
@@ -600,7 +665,6 @@ export type ToolModelLocation = "local" | "api";
  * The checkpoint's full commit ID.
  */
 export type Revision1 = string;
-export type ToolRuntimeKind = "node" | "python";
 /**
  * For Node, `process.version` without the `v`: `24.3.0`; for Python, the
  * interpreter's version: `3.13.5`.
@@ -693,14 +757,16 @@ export type InReplyTo12 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId12 = string;
-export type FreeTurnSlots = number;
-export type RunningTurnIds = string[];
+/**
+ * What came of a `tool_approval.answer`, as the connector reports it.
+ */
+export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "off" | "not_owner";
 export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt12 = string;
-export type Type13 = "heartbeat";
+export type Type13 = "tool_approval.answered";
 /**
  * The message this one answers.
  */
@@ -709,12 +775,28 @@ export type InReplyTo13 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId13 = string;
+export type FreeTurnSlots = number;
+export type RunningTurnIds = string[];
 export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt13 = string;
-export type Type14 = "error";
+export type Type14 = "heartbeat";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo14 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId14 = string;
+export type Protocol14 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt14 = string;
+export type Type15 = "error";
 
 export interface AuthResponseMessage {
   in_reply_to: InReplyTo;
@@ -978,9 +1060,54 @@ export interface TurnRejectedMessage {
  */
 export interface TurnRejected {
   attempt: Attempt1;
+  /**
+   * With `tool_consent_required`, from a connector that speaks `tool_approvals/1`: the
+   * request the turn waits on, for the Thread to show (connector.md TA-6).
+   */
+  pending_approval?: PendingToolApproval | null;
   problem: Problem;
   retriable: Retriable;
   turn_id: TurnId2;
+}
+/**
+ * The request a tool turn waits on, as the connector holds it.
+ */
+export interface PendingToolApproval {
+  expires_at: ExpiresAt;
+  input_digest: InputDigest;
+  request_id: RequestId1;
+  tool: ToolApprovalDetails;
+  web_app_answers: WebAppAnswers;
+}
+/**
+ * What the PC owner sees about a tool version before answering, the same on the PC's
+ * own page and in the web app: names, versions and declared facts, no code and no paths
+ * outside the workspace files the step names.
+ */
+export interface ToolApprovalDetails {
+  author: Author;
+  dependencies: Dependencies;
+  description: Description;
+  input_kinds: InputKinds;
+  /**
+   * `None`: the header names none, so the server's defaults apply.
+   */
+  limits: ToolRunLimits | null;
+  model: Model;
+  model_use: ToolModelUseShown;
+  provenance_known: ProvenanceKnown;
+  reads_sources: ReadsSources;
+  requires_python: RequiresPython;
+  reviewers: Reviewers;
+  runtime: ToolRuntimeKind;
+  tool_name: ToolName;
+  tool_ref: ToolRef;
+  workspace_files: WorkspaceFiles;
+}
+export interface ToolRunLimits {
+  memory_megabytes: MemoryMegabytes;
+  output_megabytes: OutputMegabytes;
+  timeout_seconds: TimeoutSeconds;
 }
 export interface TurnStatusMessage {
   in_reply_to: InReplyTo5;
@@ -1341,15 +1468,30 @@ export interface AgentSignInAnswer {
   outcome: AgentSignInStart;
 }
 /**
- * Lossy: never repeated.
+ * Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its
+ * message ID.
  */
-export interface HeartbeatMessage {
+export interface ToolApprovalAnsweredMessage {
   in_reply_to: InReplyTo12;
   message_id: MessageId12;
-  payload: Heartbeat;
+  payload: ToolApprovalAnswered;
   protocol: Protocol12;
   sent_at: SentAt12;
   type: Type13;
+}
+export interface ToolApprovalAnswered {
+  outcome: ToolApprovalOutcome;
+}
+/**
+ * Lossy: never repeated.
+ */
+export interface HeartbeatMessage {
+  in_reply_to: InReplyTo13;
+  message_id: MessageId13;
+  payload: Heartbeat;
+  protocol: Protocol13;
+  sent_at: SentAt13;
+  type: Type14;
 }
 export interface Heartbeat {
   free_turn_slots: FreeTurnSlots;
@@ -1360,12 +1502,12 @@ export interface Heartbeat {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo13;
-  message_id: MessageId13;
+  in_reply_to: InReplyTo14;
+  message_id: MessageId14;
   payload: ProblemPayload;
-  protocol: Protocol13;
-  sent_at: SentAt13;
-  type: Type14;
+  protocol: Protocol14;
+  sent_at: SentAt14;
+  type: Type15;
 }
 export interface ProblemPayload {
   problem: Problem;

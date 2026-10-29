@@ -2,6 +2,8 @@ import type { ToolConsentConfiguration } from "../../src/config/generated/connec
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
 import type { ServerMessageOfType, ToolModelIdentity, ToolRunRequest, ToolTurnStart } from "../../src/protocol/messages.js";
+import { consentRequestOf, type ToolConsentCheck } from "../../src/tools/consent/toolConsent.js";
+import { askedAgain, pendingApprovalOf } from "../../src/tools/consent/webAppAnswers.js";
 import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
 import { fakeToolSource } from "./fixtures.js";
 
@@ -29,6 +31,8 @@ export interface ToolTurnOptions {
   readonly workspaceFile?: string;
   /** Declares the output with an upload of its `documents` field. */
   readonly uploadedOutput?: boolean;
+  /** Appends this comment to the tool file: another version of the same tool. */
+  readonly variant?: string;
   /** Changes the request after its digests are computed, as a tampered message would. */
   readonly tamper?: (request: ToolRunRequest) => ToolRunRequest;
 }
@@ -51,7 +55,7 @@ export const fictionalLocalModel: ToolModelIdentity = {
 export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnStartMessage {
   toolTurnCounter += 1;
   const suffix = String(toolTurnCounter).padStart(12, "0");
-  const text = fakeToolSource();
+  const text = options.variant === undefined ? fakeToolSource() : `${fakeToolSource()}\n// ${options.variant}\n`;
   const blobId = gitBlobIdOf(text, 40);
   const request: ToolRunRequest = {
     tool: { ref: `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${blobId}`, blob_id: blobId, name: "fake_tool", file_name: "fake_tool.mjs", text },
@@ -93,6 +97,13 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
 export function consentSettings(overrides: Partial<ToolConsentConfiguration> = {}): ToolConsentConfiguration {
   return {
     page: { enabled: false, port: 0, open_browser: "never" },
+    web_app_answers: "accepted",
     ...overrides,
   };
+}
+
+/** The gate's answer for a turn whose version waits for its owner, as the real gate builds it (TA-6). */
+export function askingCheck(turn: ToolTurnStart, at: Date = new Date()): ToolConsentCheck {
+  const { request, ask } = askedAgain(consentRequestOf(turn, null, at), undefined, turn, at);
+  return { decision: "ask", pending: pendingApprovalOf(request, ask, "accepted") };
 }

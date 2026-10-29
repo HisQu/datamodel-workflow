@@ -5,7 +5,13 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict
 
-from dmw.threads import ThreadOverview, TurnExecutor, TurnKind, TurnState
+from dmw.threads import (
+    PendingToolApproval,
+    ThreadOverview,
+    TurnExecutor,
+    TurnKind,
+    TurnState,
+)
 
 
 class OpenTurnBody(BaseModel):
@@ -22,6 +28,9 @@ class OpenTurnBody(BaseModel):
     awaiting_approval: bool = False
     """It waits for the host PC's owner to approve its tool version (TR-B1-01); it runs once
     approved, without a retry."""
+    pending_approval: PendingToolApproval | None = None
+    """While it waits: the request as the PC's connector holds it, which the host may answer
+    here (connector.md TA-6); `None` from a connector that can't be answered from here."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self | None:
@@ -38,4 +47,5 @@ class OpenTurnBody(BaseModel):
             request_entry=open_turn.request_entry,
             requested_at=open_turn.requested_at,
             awaiting_approval=record is not None and record.awaiting_approval,
+            pending_approval=record.pending_approval if record is not None else None,
         )
