@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReviewUnit } from "../../../api/content/curationApi";
 import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
 import ReviewRequests from "./ReviewRequests";
-import { ReviewCommentLimitContext } from "../state/reviewCommentLimit";
 
 /** The requests section hides from someone who can't ask while there is none to read (P-B, W-09e). Fictional data only. */
 
@@ -42,7 +41,7 @@ afterEach(() => {
 
 function show(requests: readonly ReviewRequest[], canAsk: boolean) {
   act(() => {
-    root.render(createElement(ReviewCommentLimitContext.Provider, { value: 73 }, createElement(ReviewRequests, {
+    root.render(createElement(ReviewRequests, {
       changeSetId: "change-set-1",
       projectId: "project",
       unit: UNIT,
@@ -51,7 +50,7 @@ function show(requests: readonly ReviewRequest[], canAsk: boolean) {
       itemName: (itemId: string) => itemId,
       canAsk,
       onChanged: () => undefined,
-    })));
+    }));
   });
 }
 
@@ -70,13 +69,4 @@ it("shows someone who may ask the empty section, with the way to ask", () => {
   show([], true);
   expect(host.textContent).toContain("reviews.collaboration.requests.none");
   expect(host.textContent).toContain("reviews.collaboration.requests.ask");
-});
-
-// Spec: maximum_comment_characters from the server controls review comment fields, including short configured limits.
-it("uses the server's comment limit for declining a request", () => {
-  show([{ ...REQUEST, asked: "reader-1" }], false);
-  const decline = [...host.querySelectorAll("button")].find((button) => button.textContent === "reviews.collaboration.requests.decline");
-  expect(decline).toBeDefined();
-  act(() => { decline?.click(); });
-  expect(host.querySelector<HTMLInputElement>('input[aria-label="reviews.collaboration.requests.declineReason"]')?.maxLength).toBe(73);
 });

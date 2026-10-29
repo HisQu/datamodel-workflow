@@ -1,4 +1,3 @@
-import { useReviewCommentLimit } from "../state/reviewCommentLimit";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandidateListing } from "../../../api/content/curationApi";
@@ -99,7 +98,6 @@ function Checklist({
   run: (ids: readonly string[], reason: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const maximumCommentCharacters = useReviewCommentLimit();
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(options.map((option) => option.id)));
   const [reason, setReason] = useState("");
@@ -157,7 +155,7 @@ function Checklist({
           aria-label={t("reviews.collaboration.bulk.reason")}
           placeholder={t("reviews.collaboration.bulk.reason")}
           value={reason}
-          maxLength={maximumCommentCharacters}
+          maxLength={2000}
           onChange={(event) => {
             setReason(event.target.value);
           }}

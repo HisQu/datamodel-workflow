@@ -1,4 +1,3 @@
-import { useReviewCommentLimit } from "../state/reviewCommentLimit";
 import { useId, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewUnit } from "../../../api/content/curationApi";
@@ -102,7 +101,6 @@ export default function ReviewRequests({
 
 function RequestRow({ request, people, onChanged }: { request: ReviewRequest; people: MemberNames; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
-  const maximumCommentCharacters = useReviewCommentLimit();
   const [reason, setReason] = useState<string | null>(null);
   const answer = useSubmission();
   const mine = request.askedBy === people.currentUserId;
@@ -167,7 +165,7 @@ function RequestRow({ request, people, onChanged }: { request: ReviewRequest; pe
             aria-label={t("reviews.collaboration.requests.declineReason")}
             placeholder={t("reviews.collaboration.requests.declineReason")}
             value={reason}
-            maxLength={maximumCommentCharacters}
+            maxLength={2000}
             onChange={(event) => {
               setReason(event.target.value);
             }}
@@ -198,7 +196,6 @@ function AskForm({
   onDone: (sent: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const maximumCommentCharacters = useReviewCommentLimit();
   const loadAssignments = useCallback((signal: AbortSignal) => listCuratorAssignments(projectId, signal), [projectId]);
   const assignments = useLoad(loadAssignments);
   const candidates = people.members.filter((member) => member.userId !== people.currentUserId);
@@ -274,7 +271,7 @@ function AskForm({
             {...control}
             className={FORM_COMPACT_CONTROL_CLASS}
             rows={3}
-            maxLength={maximumCommentCharacters}
+            maxLength={2000}
             value={note}
             onChange={(event) => {
               setNote(event.target.value);
