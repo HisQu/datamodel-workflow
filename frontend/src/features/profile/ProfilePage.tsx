@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { SignedInAccount } from "../../api/accountsApi";
-import { appPaths, PROFILE_PREFERENCES_ANCHOR } from "../../shared/routing/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import PersonAvatar from "../../ui/avatars/PersonAvatar";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
@@ -10,32 +9,17 @@ import { useWorkspace } from "../../shell/workspace";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
-import PersonalPreferences from "./preferences/PersonalPreferences";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
 import ExternalConnections from "./connections/ExternalConnections";
 
-/**
- * `/profile`: the account, then Personal preferences (F14, option A, PM-8) as option cards
- * (F71), which the account menu opens at `#preferences`.
- */
+/** `/profile`: the account and its outside connections. Personal preferences are a profile page of their own (F79). */
 export default function ProfilePage() {
-  const { t } = useTranslation();
   const { session } = useSession();
-  const { hash } = useLocation();
-  const preferencesRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (hash === `#${PROFILE_PREFERENCES_ANCHOR}`) preferencesRef.current?.scrollIntoView({ block: "start" });
-  }, [hash]);
-
   return (
     <div className="app-card w-full max-w-2xl p-6 shadow-sm">
       {session.status === "signedIn" ? <AccountDetails account={session.session.account} /> : null}
       {session.status === "signedIn" ? <ExternalConnections /> : null}
-      <section ref={preferencesRef} id={PROFILE_PREFERENCES_ANCHOR} aria-labelledby="profile-preferences-title" className="mt-8 scroll-mt-20 border-t pt-6">
-        <h2 id="profile-preferences-title" className="app-title text-lg font-semibold">{t("profile.preferences.title")}</h2>
-        <PersonalPreferences />
-      </section>
     </div>
   );
 }

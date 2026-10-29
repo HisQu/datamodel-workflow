@@ -1,18 +1,18 @@
 # Your profile and preferences
 
 Your avatar at the right of the top bar opens the account menu: whose account it is, then
-**Profile and account**, **Personal preferences**, **Connectors**, **Administration** for
-administrators, and **Sign out**. The menu opens on a click and closes with Escape or a click
+your own pages, **Account**, **Personal preferences**, **Connect this PC** and **My memories**,
+then **Administration** for administrators, and **Sign out**. The menu opens on a click and closes with Escape or a click
 outside. It is in the help's top bar too.
 
 ## Your account {#account}
 
-**Profile and account** shows your name, email and role, and what you may do yourself. The
-profile has three pages: **Account**, **Connectors** and **My memories**.
+**Account** shows your name, email and role, and what you may do yourself. Your profile has
+the same four pages as the menu, as tabs.
 
 ## Personal preferences {#preferences}
 
-**Personal preferences** is a section of your profile:
+**Personal preferences** is a page of your profile:
 
 | Setting | What it does |
 |---|---|
@@ -35,7 +35,7 @@ closes that tab and takes you back. Turn it off to have help take the place of t
 
 ## Your connectors, connections and memories {#connectors-memories}
 
-**Connectors** lists the PCs paired with your account; see [Connect your PC](/help/connectors).
+**Connect this PC** lists the PCs paired with your account; see [Connect your PC](/help/connectors).
 **Connections** on the account page links your account to outside services such as GitHub;
 see [Connect GitHub](/help/github).
 **My memories** lists your personal memories in the chosen project; see

@@ -201,8 +201,9 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
 - **The account menu** (F14, option A, decided 27 Oct; `.local/ux-review/profile-menu/report.md`
   PM-3, PM-6, PM-8). The top bar ends with the person's avatar, a menu button (`MenuButton`)
   that opens and closes on click or tap, never on hover; Escape and a click outside close
-  it. It shows whose account it is (avatar, name, email), then **Profile and account**,
-  **Personal preferences** (the profile page's section, `#preferences`), **Connectors**,
+  it. It shows whose account it is (avatar, name, email), then the person's own pages as the
+  profile tabs name them, from one list (`features/profile/profilePages.ts`, F79): **Account**,
+  **Personal preferences** (`/profile/preferences`), **Connect this PC**, **My memories**; then
   **Administration** for administrators, and **Sign out**. Language and theme left the top
   bar for Personal preferences; a lost connection stays on the bar. The avatar is the
   person's initials (`ui/avatars/`) until the generated and uploaded avatars are decided.
