@@ -1,10 +1,9 @@
 import { Fragment, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { readProject } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
 import { useProjects } from "../projectContext";
-import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { RELEASE_ACTION } from "../../features/knowledgeData/releases/releasePermission";
@@ -46,7 +45,6 @@ export default function ProjectSettingsPage() {
   return (
     <div className="max-w-4xl space-y-8 p-4">
       <header className="space-y-1">
-        <Link to={appPaths.projects()} className="app-link text-sm">{t("projects.settings.allProjects")}</Link>
         <h2 className="app-title text-xl font-bold">{t("projects.settings.title", { project: summary.name })}</h2>
       </header>
       {/* One key for every section: another project starts them all afresh. */}
