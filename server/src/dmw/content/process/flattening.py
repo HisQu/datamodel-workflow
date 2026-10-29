@@ -15,7 +15,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Annotated, Final
+
+from pydantic import StringConstraints
 
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
@@ -43,6 +45,10 @@ if TYPE_CHECKING:
     from dmw.content.process.workflows import StepStart
 
 KEY_SEPARATOR: Final = "."
+FLAT_STEP_KEY_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}(\.[a-z][a-z0-9_]{0,62}){0,7}$"
+FlatStepKey = Annotated[str, StringConstraints(pattern=FLAT_STEP_KEY_PATTERN)]
+"""A step's key in the flattened Workflow, `<outer key>.<inner key>` inside sub-workflows, as
+every module that records a step's run names it."""
 
 type DefinitionReader = Callable[[VersionRef], ProcessContent | None]
 """The definition a pinned reference names, or `None` if there is none."""
@@ -73,6 +79,14 @@ class FlatWorkflow:
 
     def step(self, key: str) -> FlatStep | None:
         return next((step for step in self.steps if step.key == key), None)
+
+    def placement(self, step: FlatStep) -> tuple[VersionRef, str]:
+        """The Workflow version that places `step` itself, and its key there: this Workflow
+        for a top-level step, else the innermost sub-workflow around it (`dmwp:WorkflowStep`)."""
+        if not step.enclosing:
+            return self.workflow, step.key
+        around = step.enclosing[-1]
+        return self.sub_workflows[around], step.key.removeprefix(f"{around}{KEY_SEPARATOR}")
 
 
 def flatten_workflow(

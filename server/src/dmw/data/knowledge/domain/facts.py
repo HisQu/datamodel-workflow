@@ -13,6 +13,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
+from dmw.content.public.process import FlatStepKey
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText
 from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
 from dmw.kernel.ids import ChangeSetId, ThreadId
@@ -103,6 +104,14 @@ class RecordedRoute(KnowledgeModel):
     """`None` keeps the agent's default model."""
 
 
+class RecordedPlacement(KnowledgeModel):
+    """Where the step that made a result is placed: the Workflow version that places it itself
+    and its key there, as module C recorded it (W-13)."""
+
+    workflow: VersionRefText
+    key: KeyName
+
+
 class RecordedAgent(KnowledgeModel):
     """What the connector reported actually ran."""
 
@@ -118,7 +127,7 @@ class AgentGeneration(KnowledgeModel):
     turn_id: TurnIdText
     request_entry: EntryNumber
     result_entry: EntryNumber
-    step_key: KeyName | None
+    step_key: FlatStepKey | None
     workflow: VersionRefText | None
     step: VersionRefText | None
     prompt: VersionRefText | None
@@ -141,6 +150,10 @@ class AgentGeneration(KnowledgeModel):
     started_at: datetime | None
     finished_at: datetime | None
     server_version: ShortText
+    placement: RecordedPlacement | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """`None` in results recorded before W-13."""
 
 
 class HumanGeneration(KnowledgeModel):
@@ -148,10 +161,14 @@ class HumanGeneration(KnowledgeModel):
 
     kind: Literal["human_review"]
     step_request_entry: EntryNumber
-    step_key: KeyName
+    step_key: FlatStepKey
     step: VersionRefText
     reviewer: UserIdText
     reviewed_output: ResultKeyText | None
+    placement: RecordedPlacement | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """`None` in results recorded before W-13."""
     """The exact result the step showed; older records name its original output entry."""
 
 

@@ -31,6 +31,7 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.route_status import choose_route
 from dmw.threads.domain.turn_entries import (
     PlaceholderUse,
+    StepPlacement,
     TurnRequestedPayload,
     TurnSkill,
     VersionsUsed,
@@ -227,6 +228,7 @@ class TurnBuilder:
                 ),
                 compaction=body.compaction,
                 server_version=self._policy.server_version,
+                placement=self._placement(outline, plan),
             ),
             route=route,
             permission_profile=settings.permission_profile,
@@ -367,6 +369,14 @@ class TurnBuilder:
                 )
             )
         return tuple(skills)
+
+    @staticmethod
+    def _placement(outline: WorkflowOutline | None, plan: TurnPlan) -> StepPlacement | None:
+        """Where a step's turn's step is placed (W-13); none for a reply."""
+        if plan.turn_kind is not TurnKind.STEP or outline is None or plan.step_key is None:
+            return None
+        outline_step = outline.step(plan.step_key)
+        return None if outline_step is None else outline_step.placement
 
     def _step_reference(self, outline: WorkflowOutline | None, plan: TurnPlan) -> VersionRef:
         if plan.step is not None:

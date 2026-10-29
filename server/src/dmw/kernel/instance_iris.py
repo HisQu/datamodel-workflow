@@ -5,19 +5,24 @@ Project content (B) writes them into the process graph and knowledge data (D) in
 graphs, so they live here and both use one implementation. D's `KnowledgeIris` adds the
 forms only it issues and the resolver. Vocabularies are not instances: their namespaces
 are fixed constants, never under the base.
+
+A run's activities are here too (V6, W-13), so a run export and D's provenance name them
+alike: the Thread, one run of a step (its flattened key and the entry that requested it), an
+agent's turn, and a person's answer; and the workflow step a run corresponds to (P-Plan).
 """
 
 from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
+    from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
 
 LOCAL_ENTITY_NAMESPACE: Final = "urn:dmw:entity:"
@@ -25,6 +30,14 @@ LOCAL_ENTITY_NAMESPACE: Final = "urn:dmw:entity:"
 agent writes `entity:fabelbach`, with `entity:` bound to this namespace. The graph builder
 replaces each local name by the stable IRI of the result's lineage (Q-118)."""
 LOCAL_ENTITY_NAME: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._~-]{0,99}$")
+DEFAULT_LLM: Final = "default"
+"""An IRI's segment for a route or agent that runs its own default LLM."""
+
+
+def workflow_step_of(workflow: Iri, step_key: str) -> Iri:
+    """A step's placement under its key in one Workflow version (`dmwp:WorkflowStep`), the
+    process graph's and a run's alike."""
+    return workflow.child("steps", step_key)
 
 
 class InstanceIris:
@@ -79,6 +92,30 @@ class InstanceIris:
 
     def thread_entry(self, entry: ThreadEntryRef) -> Iri:
         return self.thread(entry.thread_id).child("entries", str(entry.entry_number))
+
+    def step_run(self, request: ThreadEntryRef, step_key: str) -> Iri:
+        """One run of a step in a Thread: its flattened key (`<outer>.<inner>`) and the entry
+        that requested it, since each attempt starts with a request of its own."""
+        return self.thread(request.thread_id).child(
+            "steps", quote(step_key, safe=""), "runs", str(request.entry_number)
+        )
+
+    def turn(self, thread_id: ThreadId, turn_id: TurnId) -> Iri:
+        return self.thread(thread_id).child("turns", str(turn_id))
+
+    def answer(self, entry: ThreadEntryRef) -> Iri:
+        """A person's answer to a step: the activity whose record is the entry."""
+        return self.thread(entry.thread_id).child("answers", str(entry.entry_number))
+
+    def workflow_step(self, workflow: VersionRef, step_key: str) -> Iri:
+        return workflow_step_of(self.item_version(workflow), step_key)
+
+    def llm_route(self, kind: str, name: str, llm: str | None) -> Iri:
+        """An LLM route (`dmwp:LlmRoute`): its kind, its agent or API route, and the LLM it
+        asks for, `default` for the agent's own."""
+        return self._base.child(
+            "routes", *(quote(part, safe="") for part in (kind, name, llm or DEFAULT_LLM))
+        )
 
     def user(self, user_id: UserId) -> Iri:
         return self._base.child("users", str(user_id))

@@ -4713,6 +4713,8 @@ export interface components {
              * @enum {string}
              */
             kind: "agent_turn";
+            /** @description `None` in results recorded before W-13. */
+            placement?: components["schemas"]["RecordedPlacement"] | null;
             /** Prompt */
             prompt: string | null;
             ran: components["schemas"]["RecordedAgent"] | null;
@@ -9022,10 +9024,9 @@ export interface components {
              * @enum {string}
              */
             kind: "human_review";
-            /**
-             * Reviewed Output
-             * @description The exact result the step showed; older records name its original output entry.
-             */
+            /** @description `None` in results recorded before W-13. */
+            placement?: components["schemas"]["RecordedPlacement"] | null;
+            /** Reviewed Output */
             reviewed_output: string | null;
             /** Reviewer */
             reviewer: string;
@@ -9148,6 +9149,8 @@ export interface components {
              * @enum {string}
              */
             kind: "human_step_requested";
+            /** @description Where the step is placed in the Workflow; `None` in requests recorded before W-13. */
+            placement?: components["schemas"]["StepPlacement"] | null;
             /**
              * Response
              * @description The step's response definition: text, choice or review_output.
@@ -12475,6 +12478,17 @@ export interface components {
             user_ids: string[];
         };
         /**
+         * RecordedPlacement
+         * @description Where the step that made a result is placed: the Workflow version that places it itself
+         *     and its key there, as module C recorded it (W-13).
+         */
+        RecordedPlacement: {
+            /** Key */
+            key: string;
+            /** Workflow */
+            workflow: string;
+        };
+        /**
          * RecordedProblem
          * @description A problem as the log keeps it: the kernel's problem details without the request
          *     they first appeared in (NFR-5).
@@ -14497,6 +14511,17 @@ export interface components {
             part: string;
             /** Turn Id */
             turn_id: string;
+        };
+        /**
+         * StepPlacement
+         * @description Where a step of the Thread's Workflow is placed: the Workflow version that places it
+         *     itself (a sub-workflow's, inside one) and its key there (module B's flattened plan).
+         */
+        StepPlacement: {
+            /** Key */
+            key: string;
+            /** Workflow */
+            workflow: string;
         };
         /** StepPlanBody */
         StepPlanBody: {
@@ -16753,6 +16778,11 @@ export interface components {
             input_entries: number[];
             /** Placeholders */
             placeholders: components["schemas"]["PlaceholderUse"][];
+            /**
+             * @description The step's placement, for a step's turn; `None` for a reply and in turns recorded
+             *     before it (W-13).
+             */
+            placement?: components["schemas"]["StepPlacement"] | null;
             /** Prompt */
             prompt: string | null;
             /**
