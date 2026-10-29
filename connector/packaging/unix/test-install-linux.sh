@@ -42,7 +42,7 @@ cleanup() {
         printf 'METRIC %s peak_memory_bytes=%s\n' "$container" "${peak:-unavailable}"
     done
     printf 'METRIC packaged-install wall_seconds=%s exit_code=%s\n' "$((SECONDS-started))" "$code"
-    docker rm -f "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
+    docker rm -f "$run-build" "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
     docker network rm "$run" >/dev/null 2>&1 || true
     docker image rm "$run-server" "$run-web" "$run-client" >/dev/null 2>&1 || true
     rm -rf "$work"
@@ -82,7 +82,7 @@ if [ -z "$release_folder" ]; then
             (cd "$repository" && git archive HEAD)
         fi
     }
-    release_source | docker run -i --rm "${label[@]}" --memory 3g --cpus 2 \
+    release_source | docker run -i --rm "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
         -v "$(host_path "$release_folder"):/release" \
         ubuntu:24.04 bash -ec '
             mkdir /build

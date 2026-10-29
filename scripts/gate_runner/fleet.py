@@ -191,15 +191,18 @@ def job(
         "--packaged-install" in gate_options
         and gate_options[gate_options.index("--packaged-install") + 1] == "run"
         and not target.focused
+        and "--tests" not in gate_options
     ):
-        # Serialized after the other checks. Initial bounded ask; replace from the proof's
-        # elapsed time and cgroup peaks before accepting this stage.
+        # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
+        # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
+        # 5 GB covers the larger peak plus over a third; six minutes leaves two minutes
+        # beyond the measured run for cold Docker layers and network variation.
         spec["requires"] = {
             **requirements,
             "has": ["docker"],
-            "ram_gb": max(target.ram_gb, 8),
+            "ram_gb": max(target.ram_gb, 5),
         }
-        spec["est_min"] = target.est_min + 10
+        spec["est_min"] = target.est_min + 6
     if target.prefer:
         spec["prefer"] = list(target.prefer)
     if owner := os.environ.get("FLEET_OWNER"):

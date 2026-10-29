@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 RECIPE = "test-connector-install-linux"
 PREFIXES = ("connector/", "tools/", "server/seed/", "scripts/gate_runner/", "scripts/tool_wheels.")
-FILES = {"versions.toml", "justfile"}
+FILES = {"versions.toml", "justfile", ".github/workflows/connector-release.yml"}
 
 
 def touches_package(paths: list[str]) -> bool:
