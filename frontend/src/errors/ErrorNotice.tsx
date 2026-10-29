@@ -13,6 +13,8 @@ interface ErrorNoticeProps {
   compact?: boolean;
   /** What failed, in the page's words, such as "Your PC list couldn't be loaded"; the error's own title otherwise. */
   title?: string;
+  /** The page's more specific remedy when it knows the rejected operation's context. */
+  message?: string;
   className?: string;
 }
 
@@ -21,12 +23,12 @@ interface ErrorNoticeProps {
  * what to do, in the user's language, from the error's kind and code. It stays in the pane
  * that failed; the rest of the app keeps working.
  */
-export default function ErrorNotice({ error, onRetry, compact = false, className, title: failedWhat }: ErrorNoticeProps) {
+export default function ErrorNotice({ error, onRetry, compact = false, className, title: failedWhat, message: remedy }: ErrorNoticeProps) {
   const { t } = useTranslation();
 
   const description = describeUiError(error);
   const title = failedWhat ?? t(description.titleKey, description.messageValues);
-  const message = t(description.messageKey, description.messageValues);
+  const message = remedy ?? t(description.messageKey, description.messageValues);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
   const retry = reload ?? (description.retryable ? onRetry : undefined);

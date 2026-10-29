@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { isProblemWithCode } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { useThreadContext } from "../page/threadPageContext";
@@ -19,7 +20,7 @@ interface AttachConnectorDialogProps {
  */
 export default function AttachConnectorDialog({ lastEntryNumber, onClose }: AttachConnectorDialogProps) {
   const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
+  const { threadId, overview, runApprovals } = useThreadContext();
   // The view's overview, at the number the host saw (T-1).
   const thread = { ...overview, lastEntryNumber };
   const { state, submit } = useSubmission();
@@ -44,7 +45,12 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
       <div className="space-y-3">
         {state.status === "failed" ? (
           <div ref={errorRef} tabIndex={-1} className="outline-none">
-            <ErrorNotice error={state.error} />
+            <ErrorNotice
+              error={state.error}
+              {...(isProblemWithCode(state.error, "thread_busy") && runApprovals.size > 0 ? {
+                message: t("threads.hosting.approvalBlocksMove", { tools: [...runApprovals.values()].map((approval) => approval.toolName).join(", ") }),
+              } : {})}
+            />
           </div>
         ) : null}
         <HostingChoiceForm

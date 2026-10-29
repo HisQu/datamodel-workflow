@@ -125,7 +125,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const openTurnOf = (turnId: string, awaitingApproval: boolean) => ({
     work: workOf(turnId),
     awaitingApproval,
-    awaitedApproval: awaitingApproval ? approvalOf(turnId) : null,
   });
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
@@ -133,7 +132,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
       : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true) };
   const runApprovals: RunApprovals = new Map(
     awaiting.flatMap((wait) => {
-      const approval = wait.turn_id === openTurn?.turnId ? null : approvalOf(wait.turn_id);
+      const approval = approvalOf(wait.turn_id);
       return approval === null ? [] : [[wait.turn_id, approval] as const];
     }),
   );
