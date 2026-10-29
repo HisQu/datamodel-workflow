@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { StructuredOutput } from "../../../api/threads/liveMessages";
 import { newClientKey, talkWithAgent, type HumanInputRequest } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -11,6 +12,8 @@ interface TalkWithAgentProps {
   readonly threadId: string;
   /** The waiting review step's request. */
   readonly reviewEntry: number;
+  /** What the review shows, by its output kind, so the prompt names it; `null` when unknown. */
+  readonly reviewed: StructuredOutput["output_kind"] | null;
   /** The result as the review form holds it now, edits included; `null` when unchanged. */
   readonly result: HumanInputRequest["result"];
   readonly disabled: boolean;
@@ -22,8 +25,9 @@ interface TalkWithAgentProps {
  * Talk with the agent of a waiting review (F105): the person's edits and request go to the
  * agent that made the reviewed result, in its own session; the review then asks again with
  * its new result. The server decides whether the review offers it and which session runs it.
+ * The prompt says so before sending (TR-B1b-04): sending renews the review, also for a question.
  */
-export default function TalkWithAgent({ threadId, reviewEntry, result, disabled, onSent }: TalkWithAgentProps) {
+export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result, disabled, onSent }: TalkWithAgentProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [request, setRequest] = useState("");
@@ -46,7 +50,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, result, disabled,
   };
   return (
     <div className="space-y-2">
-      <Field label={t("threads.talk.request")}>
+      <Field label={t("threads.talk.request")} hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}>
         {(control) => (
           <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={request} disabled={settled} onChange={(event) => { setRequest(event.target.value); }} />
         )}
@@ -62,4 +66,9 @@ export default function TalkWithAgent({ threadId, reviewEntry, result, disabled,
       </div>
     </div>
   );
+}
+
+/** The reviewed item's word in the prompt's hint; a result of any other kind is "the result". */
+function renewedItem(reviewed: StructuredOutput["output_kind"] | null): "annotations" | "instance_data" | "result" {
+  return reviewed === "annotations" || reviewed === "instance_data" ? reviewed : "result";
 }

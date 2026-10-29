@@ -51,6 +51,7 @@ from dmw.accounts.services.server_key_users import ServerKeyUsers
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
 from dmw.accounts.services.user_preferences import UserPreferencesService
 from dmw.accounts.services.users import UserAdministrationService
+from dmw.accounts.services.v1_accounts_import import V1AccountsImport
 from dmw.kernel.config import EmailSenderKind
 
 if TYPE_CHECKING:
@@ -89,6 +90,8 @@ class AccountsModule:
     invitations: InvitationService
     users: UserAdministrationService
     seed_accounts: SeedAccountService
+    v1_accounts: V1AccountsImport
+    """Brings DMW v1's user accounts in, once (dmw.import_v1_accounts)."""
     preferences: UserPreferencesService
     """Each user's own view settings."""
     connector_setup_guide: ConnectorSetupGuideService
@@ -279,6 +282,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
 
     return AccountsModule(
         seed_accounts=SeedAccountService(storage.users, access, clock, history),
+        v1_accounts=V1AccountsImport(users=storage.users, hasher=hasher, history=history),
         settings=settings,
         clock=clock,
         ensure_storage_ready=preparation.run,

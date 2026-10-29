@@ -32,6 +32,7 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import SegmentRef, VersionRef
+from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
 from dmw.threads.domain.quote_occurrences import occurrence_at
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
@@ -57,7 +58,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.corpus import CorpusDocument
-    from dmw.threads.domain.entries import HumanStepRequestedPayload, ThreadEntry
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.preparation.review_changes import Span
     from dmw.threads.protocol.turns import TurnRoute
@@ -111,6 +112,25 @@ def retried_talk(path: Sequence[ThreadEntry], request_entry: int) -> TalkPlan:
             details={"entry_number": request_entry},
         )
     return TalkPlan.retry_of(talk)
+
+
+def with_talk(
+    path: Sequence[ThreadEntry], review: HumanStepRequestedPayload
+) -> HumanStepRequestedPayload:
+    """A review request as its talk stands (F105): it offers its talk only where an agent
+    step made what it reviews, and a review renewed by a talk records that talk's request
+    and the agent's answer, shown with the review (TR-B1b-04)."""
+    request_entry = reviewed_agent_turn(path, review)
+    if request_entry is None:
+        response = {key: value for key, value in review.response.items() if key != "talk"}
+        return review.model_copy(update={"response": response})
+    made_by = earlier_turn(path, request_entry)
+    talk = made_by.request.talk
+    if talk is None:
+        return review
+    messages = made_by.finished.agent_messages if made_by.finished is not None else ()
+    answered = AnsweredTalk(request=talk.request, answer=messages[-1] if messages else None)
+    return review.model_copy(update={"answered_talk": answered})
 
 
 def reviewed_agent_turn(

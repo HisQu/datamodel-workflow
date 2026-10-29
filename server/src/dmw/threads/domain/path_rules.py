@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.process import ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.domain.entries import HostingChange, HostingReason
+from dmw.threads.domain.entries import HostingChange, HostingReason, RunValues
 from dmw.threads.domain.lifecycles import (
     STEP_PROGRESS_STATE_MACHINE,
     THREAD_STATE_MACHINE,
@@ -126,12 +126,32 @@ class FoldHeader:
     last_turn_outcome: TurnOutcome | None = None
     run_to: str | None = None
     """The step the host runs the Workflow to (`run_to`), until it settles."""
+    run_values: RunValues | None = None
+    """The values sent with the run for its current step, until that step is requested."""
+
+    def start_run_to(self, target: str | None, values: RunValues | None) -> None:
+        self.run_to, self.run_values = target, values
+
+    def end_run_to(self) -> None:
+        self.run_to, self.run_values = None, None
 
     def spend_run_to(self, steps: Mapping[str, StepProgress]) -> bool:
         """A run to a step ends once that step is done or skipped (F100): a later rerun of an
-        earlier step reopens it, but doesn't start the run again. `True` when this ended it."""
-        target = steps.get(self.run_to) if self.run_to is not None else None
-        if target is None or target.state not in _RUN_TO_SPENT:
+        earlier step reopens it, but doesn't start the run again. `True` when this ended it.
+        It also ends when a step on the way fails, unless the runner tries that step again by
+        itself (`retry_fresh`): the host tries it again and runs on (Terra TR-B1b-05). The
+        run's values go once their step is requested or skipped."""
+        values = steps.get(self.run_values.step_key) if self.run_values is not None else None
+        if values is None or values.state is not StepProgressState.DUE:
+            self.run_values = None
+        if self.run_to is None or self.run_to not in steps:
+            return False
+        keys = list(steps)
+        for key in keys[: keys.index(self.run_to) + 1]:
+            if steps[key].state is StepProgressState.FAILED and not steps[key].retry_fresh:
+                self.end_run_to()
+                return False
+        if steps[self.run_to].state not in _RUN_TO_SPENT:
             return False
         self.run_to = None
         return True

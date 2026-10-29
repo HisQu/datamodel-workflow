@@ -12,7 +12,7 @@ const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f
 
 const KEYS = vi.hoisted(() => ({ made: 0 }));
 vi.mock("../../../api/threads/threadsApi", () => ({ postMessage: vi.fn(() => Promise.resolve()), newClientKey: () => `fictional-key-${String(++KEYS.made)}` }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "fictional-thread", overview: { projectId: "fictional-project" } }) }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "fictional-thread", overview: { projectId: "fictional-project", title: "Fictional Thread" } }) }));
 vi.mock("./useSuggestionSources", () => ({ useSuggestionSources: () => ({ catalogue: [TOOL], documents: [], someFailed: false }) }));
 // The library search finds the same tool; Add… is the picker's button.
 vi.mock("../../search", async () => {
@@ -69,6 +69,21 @@ const click = async (label: string) => {
   await act(async () => { button(label)?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
 };
 const sentMentions = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].mentions;
+
+describe("references sent to the chat while this Thread takes no messages (TR-B3-01)", () => {
+  it("stay in view in the saved Thread's composer, beside its Fork, and can be dropped", async () => {
+    const onFork = vi.fn();
+    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, threadState: "saved", viewerIsHost: false }, onFork })); await Promise.resolve(); });
+    await act(async () => {
+      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: "A written message" });
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Letter");
+    expect(container.textContent).toContain(i18n.t("chatReferences.withFork"));
+    expect(container.textContent).toContain(i18n.t("threads.fork.atLatest"));
+    expect(container.querySelector("textarea")).toBeNull();
+  });
+});
 
 describe("text selected in another view and sent to the chat (F96)", () => {
   const ENTRY = "0190c2d4-1c2a-7b1e-9f00-0000000000b2#7";

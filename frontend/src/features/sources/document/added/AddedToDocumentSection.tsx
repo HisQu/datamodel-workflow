@@ -8,7 +8,7 @@ import { useLoad } from "../../../../shared/loading/useLoad";
 import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../../../shared/formatting/relativeTimes";
-import { useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
@@ -127,13 +127,12 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
 
 function StatementsItem({ item, shown }: { item: AddedStatements; shown: string }) {
   const { t, i18n } = useTranslation();
-  const workspace = useWorkspace();
   return (
     <li className="app-surface flex flex-wrap items-center gap-2 rounded border p-2 text-sm">
       <CurationStateBadge state={item.state} />
-      <button type="button" className="app-link" onClick={() => { workspace.open(proposalPath(item.source), { placement: "beside" }); }}>
+      <WorkspaceLink route={proposalPath(item.source)} placement="beside" className="app-link">
         {t("sources.document.added.statementCount", { count: item.statements })}
-      </button>
+      </WorkspaceLink>
       <EarlierVersion document={item.document} shown={shown} />
       <span className="app-text-muted text-xs">{formatTimeAgo(item.recordedAt, i18n.resolvedLanguage)}</span>
       <OpenReview source={item.source} state={item.state} review={item.review} />
@@ -154,10 +153,9 @@ function EarlierVersion({ document, shown }: { document: string; shown: string }
 
 function TargetLink({ target }: { target: AddedTarget }) {
   const { t } = useTranslation();
-  const workspace = useWorkspace();
   switch (target.kind) {
     case "result":
-      return <button type="button" className="app-link text-xs" onClick={() => { workspace.open(proposalPath(target.source), { placement: "beside" }); }}>{t("sources.document.added.openResult")}</button>;
+      return <WorkspaceLink route={proposalPath(target.source)} placement="beside" className="app-link text-xs">{t("sources.document.added.openResult")}</WorkspaceLink>;
     case "review":
       return (
         <>

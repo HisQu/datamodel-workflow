@@ -4,7 +4,7 @@
   "converter_version": "1.2.0",
   "payload_sha256": "sha256:7a89ef007b9e2cd33785e846fb1b120f587008f085505391d01b0ba6bfdc5835",
   "repository": "https://github.com/HisQu/RG_data.git",
-  "segmentation_sha256": "sha256:4bc6e2d4f0ee49119ec5d741f27686a2efd6a1ea51a729c5b074bccf1a99539b",
+  "segmentation_sha256": "sha256:7d3be43bd420c063657f435102ce4f4830f657491695363c8db363596d339207",
   "selection": [
     "10100001",
     "10100097",

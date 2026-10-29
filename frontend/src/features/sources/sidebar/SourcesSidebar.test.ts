@@ -9,6 +9,8 @@ import * as sourcesApi from "../../../api/content/sourcesApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
 import "../../../i18n";
 import CorpusSelectionProvider from "../corpus/CorpusSelectionProvider";
+import { READ_THROUGH } from "../document/sourceDocumentCache";
+import { SourceDocumentContext } from "../document/useSourceDocument";
 import SourcesSidebar from "./SourcesSidebar";
 
 const corpusOf = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {} });
@@ -17,6 +19,7 @@ vi.mock("../../../projects/projectContext", () => ({
   chosenProjectPermits: () => false,
 }));
 vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../api/content/corporaApi", () => ({
   listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
 }));
@@ -25,6 +28,10 @@ vi.mock("../../../api/content/sourcesApi", () => ({
     corpusVersion, totalDocumentCount: 1, documents: [{ ref: { documentId: `${corpusVersion.collectionId}-1`, version: "d1" }, key: `${corpusVersion.collectionId} 1`, attached: corpusVersion.collectionId === "letters" ? [ANNOTATED] : [] }],
   })),
   pickRandomDocument: vi.fn(),
+  // The open document's read names its corpus: "plays-77" lies in "plays" (E11).
+  readSourceDocument: vi.fn((ref: { documentId: string; version: string }) => Promise.resolve({
+    ref, corpusId: ref.documentId.split("-")[0], key: ref.documentId, metadata: {}, fullText: "", segments: [],
+  })),
 }));
 vi.mock("../../../api/content/searchApi", async (original) => ({
   ...await original(),
@@ -43,8 +50,8 @@ function PathProbe() {
 }
 
 async function render(start = "/documents") {
-  await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: [start] }, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar), createElement(PathProbe)))); await Promise.resolve(); });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: [start] }, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar), createElement(PathProbe))))); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
 const ANNOTATED = { kind: "https://w3id.org/hisqu/dmw/process#Annotation", state: "https://w3id.org/hisqu/dmw/process#Accepted" };
 const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
@@ -107,6 +114,16 @@ describe("Documents sidebar with several corpora", () => {
     expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[2]).toEqual(listedWith);
   });
 
+  // Spec: F41 with start-corpus' E11: a document opened by reference that lies beyond its corpus's
+  // loaded page still makes the buttons browse its own corpus, as its read names it.
+  it("browses the corpus a document opened by reference lies in, beyond the loaded page", async () => {
+    window.localStorage.setItem("dmw.selectedCorpus.project", "letters");
+    await render("/documents/plays-77@d77");
+    const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
+    await act(async () => { random?.click(); await Promise.resolve(); });
+    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
+  });
+
   // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.
   it("keeps the other pane's choice when this one hides a corpus", async () => {
     await render();
@@ -147,7 +164,7 @@ describe("Documents sidebar with several corpora", () => {
 
   // Spec: F20, F31: the one search sits in the Documents sidebar, over the corpora switched on, and a hit opens its document.
   it("searches the shown corpora from the sidebar and opens a hit", async () => {
-    const hit = { corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null, documentKey: "letters 1", snippet: "a [charter]", attached: [] };
+    const hit = { corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null, documentKey: "letters 1", snippet: "a [charter]", attached: [], byKey: false };
     vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [hit] });
     window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["plays"]));
     await render();
@@ -158,7 +175,8 @@ describe("Documents sidebar with several corpora", () => {
       await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
     });
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
-    const row = [...host.querySelectorAll<HTMLButtonElement>("li button")].find((button) => button.textContent.includes("charter"));
+    // A hit is a link (F90 Q2): a plain click opens it in this tab.
+    const row = [...host.querySelectorAll<HTMLAnchorElement>("li a")].find((link) => link.textContent.includes("charter"));
     await act(async () => { row?.click(); await Promise.resolve(); });
     expect(shownPath).toBe("/documents/letters-1@d1");
   });

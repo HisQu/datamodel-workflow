@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Chip from "../../../ui/feedback/Chip";
+import type { TFunction } from "i18next";
+import CommandFold from "../CommandFold";
 import CommandLine from "../CommandLine";
 import OpenOnPc from "../pcPage/OpenOnPc";
 import { providerCardsOf, type ProviderCard, type ProviderOnPc, type ProviderState } from "./providersOfConnectors";
@@ -37,10 +39,10 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
   // The state says what is missing; only a provider that fails needs the connector's own words.
   const problem = card.pcs.find((pc) => pc.state === "not_working" && pc.problem !== null)?.problem ?? null;
   return (
-    <li className="app-card flex flex-col gap-2 p-3" aria-label={card.name}>
+    <li className="app-card flex flex-col gap-2 p-3" aria-label={cardTitle(t, card)}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="app-title truncate text-sm font-semibold">{card.name}</h3>
+          <h3 className="app-title truncate text-sm font-semibold">{cardTitle(t, card)}</h3>
           <p className="app-text-muted text-xs">
             {/* Agents lead the list; only an API key says what it is (F78). */}
             {[card.kind === "api_key" ? t("connectors.providers.apiKey") : null, card.models > 0 ? t("connectors.providers.models", { count: card.models }) : null]
@@ -72,26 +74,28 @@ function StateChip({ state }: { state: ProviderState }) {
   return <Chip tone={STATE_TONES[state]} className="shrink-0">{t(`connectors.providers.states.${state}`)}</Chip>;
 }
 
+/** An agent by its own name; an API route by its provider, and its host where the kind alone doesn't say (DR-C-08). */
+function cardTitle(t: TFunction, card: ProviderCard): string {
+  if (card.provider === null) return card.name;
+  const { api, host } = card.provider;
+  return api === null || api === "openai_compatible" ? host : t(`connectors.routes.apiKinds.${api}`);
+}
+
 /**
  * What repairs a provider on the PCs that need it (OW-05), each named. An online PC with its own
- * page gets a button that opens that page there, through the server (F85); a PC without one,
- * or a page that couldn't open, gets the command to type there instead. An offline PC gets
- * nothing here: its line above says to start its connector (P-B).
+ * page gets a button that opens that page there, through the server (F85): its agents to sign
+ * in or set up, its keys to add one. A PC without one, or a page that couldn't open, offers the
+ * command, folded away (F47). An offline PC gets nothing here: its line above says to start its
+ * connector (P-B).
  */
 function ConnectAction({ card }: { card: ProviderCard }) {
   const { t, i18n } = useTranslation();
   const listOf = (pcs: readonly ProviderOnPc[]) => new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcs.map((onPc) => onPc.pcLabel));
   if (card.repairOn.length === 0) return null;
-  if (card.kind === "api_key") {
-    return (
-      <div className="space-y-1">
-        <p className="app-help-text text-xs">{t("connectors.providers.addKey", { pcs: listOf(card.repairOn) })}</p>
-        <CommandLine command={`dmw-connector keys set ${card.routeId}`} />
-      </div>
-    );
-  }
   const withPage = card.repairOn.filter((onPc) => onPc.hasPage);
   const withoutPage = card.repairOn.filter((onPc) => !onPc.hasPage);
+  const labelOf = (onPc: ProviderOnPc) =>
+    t(card.kind === "api_key" ? "connectors.providers.addKeyOn" : onPc.state === "needs_sign_in" ? "connectors.providers.signInOn" : "connectors.providers.setUpOn", { pc: onPc.pcLabel });
   return (
     <div className="mt-auto space-y-2">
       {withPage.map((onPc) => (
@@ -99,22 +103,27 @@ function ConnectAction({ card }: { card: ProviderCard }) {
           key={onPc.connectorId}
           connectorId={onPc.connectorId}
           pc={onPc.pcLabel}
-          section="agents"
-          label={t(onPc.state === "needs_sign_in" ? "connectors.providers.signInOn" : "connectors.providers.setUpOn", { pc: onPc.pcLabel })}
+          section={card.kind === "api_key" ? "keys" : "agents"}
+          label={labelOf(onPc)}
           command={repairCommand(card, onPc)}
         />
       ))}
       {withoutPage.length === 0 ? null : (
-        <div className="space-y-1">
-          <p className="app-help-text text-xs">{t("connectors.providers.inTerminal", { pcs: listOf(withoutPage) })}</p>
+        <CommandFold>
+          <p>{t("connectors.providers.inTerminal", { pcs: listOf(withoutPage) })}</p>
           <CommandLine command={repairCommand(card, withoutPage[0])} />
-        </div>
+        </CommandFold>
       )}
     </div>
   );
 }
 
-/** The terminal's way to the same repair: a sign-in, or the PC's own page, which sets an agent up. */
+/**
+ * The terminal's way to the same repair: an agent's sign-in, or the PC's own page, which sets
+ * agents up. For a key, `status` names the exact `keys set` command, since the key's name is
+ * the PC's own; it works also where the page is off or too old for keys.
+ */
 function repairCommand(card: ProviderCard, onPc: ProviderOnPc | undefined): string {
+  if (card.kind === "api_key") return "dmw-connector status";
   return onPc?.state === "needs_sign_in" ? `dmw-connector agents login ${card.routeId}` : "dmw-connector tools page";
 }

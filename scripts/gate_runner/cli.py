@@ -129,6 +129,11 @@ def main(argv: list[str] | None = None) -> int:
             on_fleet = not (arguments.local or arguments.fleet_job)
             if on_fleet and (code := fleet_gate(arguments)) is not None:
                 return code
+            if on_fleet:
+                # Said aloud to run here instead: the target's own options still apply.
+                parser().parse_args(
+                    list(fleet.TARGETS[arguments.on].gate_options), namespace=arguments
+                )
             return local_gate(arguments)
         except GateError as error:
             print(f"\nGATE FAILED: {error}", file=sys.stderr)
@@ -137,6 +142,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def fleet_gate(arguments: argparse.Namespace) -> int | None:
     """The gate as a fleet job; None, said aloud, when it runs here instead."""
+    if fleet.TARGETS[arguments.on].focused and not arguments.tests:
+        message = f"--on {arguments.on} runs the server tests you name: add --tests PATH ..."
+        raise GateError(message)
     if (cli := fleet.fleet_cli()) is None:
         print(f"No fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH): the gate runs on this PC.")
         return None

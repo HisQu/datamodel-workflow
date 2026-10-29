@@ -60,6 +60,10 @@ class CorpusSearchHitBody(_Body):
     attached: list[AttachedFormBody] = Field(
         description="Data attached to the document, the most developed first; empty if raw."
     )
+    by_key: bool = Field(
+        description="The query is this document's key, in full or in a short form its corpus "
+        "declares (`key_forms`); such hits come first."
+    )
 
 
 class SearchEngineBody(_Body):
@@ -93,6 +97,7 @@ class CorpusSearchResultBody(_Body):
                     snippet=hit.snippet,
                     score=hit.score,
                     attached=attached_forms(result.attachments.get(hit.document.item_id)),
+                    by_key=hit.by_key,
                 )
                 for hit in result.hits
             ],

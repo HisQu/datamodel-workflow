@@ -3,6 +3,7 @@ import type { Logger } from "../logging/logger.js";
 import type { PageOpening, PageSection } from "../protocol/messages.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import type { AgentControl } from "./agentControl.js";
+import type { ApiKeyControl } from "./apiKeyControl.js";
 import { ApprovalPageServer } from "./approvalPageServer.js";
 import { Throttle } from "./pageAccess.js";
 import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddress.js";
@@ -45,6 +46,7 @@ export async function startApprovalPage(
   open: (url: string) => Promise<boolean> = openInBrowser,
   agents?: AgentControl,
   toolRuntimes?: ToolRuntimeControl,
+  apiKeys?: ApiKeyControl,
 ): Promise<RunningApprovalPage> {
   if (!settings.page.enabled) return noPage;
   let page: ApprovalPageServer;
@@ -56,6 +58,7 @@ export async function startApprovalPage(
       logger: logger.child({ component: "approval_page" }),
       ...(agents === undefined ? {} : { agents }),
       ...(toolRuntimes === undefined ? {} : { toolRuntimes }),
+      ...(apiKeys === undefined ? {} : { apiKeys }),
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
         // `never` means the link is only printed: no browser opens, asked or not.

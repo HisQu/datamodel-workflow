@@ -7,7 +7,7 @@ the stored shape and the live-socket shape (threads.md T-17); nothing is defined
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
@@ -44,7 +44,6 @@ from dmw.threads import (
     TurnRecord,
     TurnRoute,
     TurnState,
-    WorkflowEventKind,
 )
 
 if TYPE_CHECKING:
@@ -264,19 +263,6 @@ class RenameBody(_Body):
     title: Title
 
 
-class WorkflowActionBody(_Body):
-    event: Literal[
-        WorkflowEventKind.SKIPPED,
-        WorkflowEventKind.LEFT,
-        WorkflowEventKind.RESUMED,
-        WorkflowEventKind.STARTED,
-        WorkflowEventKind.RUN_TO,
-    ]
-    step_key: str | None = None
-    workflow: VersionRefText | None = None
-    expected_last_entry_number: int
-
-
 class AttachBody(_Body):
     connector_id: str
 
@@ -343,6 +329,8 @@ class ThreadBody(_Body):
     workflow_progress: dict[str, StepProgressState]
     workflow_run_to: str | None = None
     """The step the host runs the Workflow to (F100), until it is done or skipped."""
+    workflow_run_skips: dict[str, list[str]] = Field(default_factory=dict)
+    """For each step, the steps on request a run to it skips (PC-4)."""
     settings: ThreadSettings
     bindings: ThreadBindings
     last_entry_number: int
@@ -384,6 +372,7 @@ class ThreadBody(_Body):
             workflow_completed=view.workflow_completed,
             workflow_progress={key: p.state for key, p in view.step_progress.items()},
             workflow_run_to=view.run_to,
+            workflow_run_skips={key: list(skips) for key, skips in overview.run_skips.items()},
             settings=view.settings,
             bindings=view.bindings,
             last_entry_number=view.last_number,
