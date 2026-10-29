@@ -9,15 +9,14 @@
  * run specification as the connector makes it (`toolRunSpecificationOf`), the tool's own
  * declared limits, the real launcher and its grants, inputs sent by reference staged through
  * the turn's source reads, and a workspace only where its fixture holds one. The fixture
- * (`server/seed/<library>/tool-fixtures/<tool file>.json`) is a request the server could
- * send; the server's tests/seed/test_tool_fixtures.py holds it to the tool's interface. A
- * tool that can't run yet is in the baseline next to this file, with its reason.
+ * (`server/seed/<library seed>/tool-fixtures/<tool file>.json`) is a request the server could
+ * send, naming its tool; the server's tests/seed/test_tool_fixtures.py holds it to the tool's
+ * interface and gives every tool of a library seed a fixture or a baseline entry with its reason.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parse as parseToml } from "smol-toml";
 import { describe, expect, it } from "vitest";
 
 import type { Logger } from "../../src/logging/logger.js";
@@ -36,11 +35,10 @@ import { systemUv, temporaryDirectory, testConfiguration, uvIsInstalled } from "
 import { fixtureSourceReader, frozenScope, sourceVersionRepository, type ScopeUnit } from "../support/sourceFixtures.js";
 
 const seed = fileURLToPath(new URL("../../../server/seed", import.meta.url));
-/** The libraries whose tools projects run: DMW's library (a project seed's own tools are its own). */
-const libraries = ["library"] as const;
-const baselineFile = fileURLToPath(new URL("./libraryToolSandbox.baseline.toml", import.meta.url));
 
 interface ToolFixture {
+  /** The tool's file, by its path in the library seed that holds the fixture. */
+  readonly tool: string;
   readonly parameters: Readonly<Record<string, JsonValue>>;
   readonly inputs: Readonly<Record<string, { readonly kind: string; readonly value: JsonValue }>>;
   readonly scopes?: Readonly<Record<string, { readonly scope: JsonValue; readonly units: readonly ScopeUnit[] }>>;
@@ -48,24 +46,19 @@ interface ToolFixture {
   readonly checkouts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-const tools = libraries.flatMap((library) => fs.readdirSync(path.join(seed, library, "items", "tools")).map((file) => `${library}/${file}`));
-const ratchet = new Map((parseToml(fs.readFileSync(baselineFile, "utf8"))["tools"] as { path: string; reason: string }[]).map((entry) => [entry.path, entry.reason]));
-const fixtureFile = (tool: string): string => {
-  const [library = "", file = ""] = tool.split("/");
-  return path.join(seed, library, "tool-fixtures", `${file}.json`);
-};
-const runnable = tools.filter((tool) => !ratchet.has(tool));
+/** Each library seed's fixtures, by the path below `seed/` of the tool each names. */
+const fixtures = fs.readdirSync(seed).flatMap((library) => {
+  const folder = path.join(seed, library, "tool-fixtures");
+  if (!fs.existsSync(folder)) return [];
+  return fs.readdirSync(folder).map((file) => {
+    const fixture = JSON.parse(fs.readFileSync(path.join(folder, file), "utf8")) as ToolFixture;
+    return { tool: `${library}/${fixture.tool}`, fixture };
+  });
+});
 
 describe("the library tools in the connector's sandbox", () => {
-  it("has a fixture for every library tool not in the baseline, and a baseline of tools that exist", () => {
-    expect(runnable.filter((tool) => !fs.existsSync(fixtureFile(tool)))).toEqual([]);
-    expect([...ratchet.keys()].filter((tool) => !tools.includes(tool))).toEqual([]);
-    expect([...ratchet].filter(([tool, reason]) => fs.existsSync(fixtureFile(tool)) || reason.trim() === "")).toEqual([]);
-    const fixtures = libraries.flatMap((library) => {
-      const folder = path.join(seed, library, "tool-fixtures");
-      return fs.existsSync(folder) ? fs.readdirSync(folder).map((file) => `${library}/${file.replace(/\.json$/, "")}`) : [];
-    });
-    expect(fixtures.filter((tool) => !tools.includes(tool))).toEqual([]);
+  it("has fixtures to run", () => {
+    expect(fixtures.length).toBeGreaterThan(0);
   });
 
   describe.skipIf(!uvIsInstalled())("each runnable tool, once", () => {
@@ -84,15 +77,13 @@ describe("the library tools in the connector's sandbox", () => {
       return new ToolRunner({ dataDirectory, runtimes: [python, new NodeToolRuntime()], stderrLogBytes: 16_384, logger });
     };
 
-    it.each(runnable.map((tool, index) => [tool, index] as const))("%s completes on its fixture", async (tool, index) => {
-      const [library = "", file = ""] = tool.split("/");
-      const text = fs.readFileSync(path.join(seed, library, "items", "tools", file), "utf8");
+    it.each(fixtures.map(({ tool, fixture }, index) => [tool, fixture, index] as const))("%s completes on its fixture", async (tool, fixture, index) => {
+      const text = fs.readFileSync(path.join(seed, tool), "utf8");
       const blobId = gitBlobIdOf(text, 40);
       const reference = `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${blobId}`;
       const details = toolDetailsOfFile(reference, text, null);
       if (details === null || details.limits === null) throw new Error(`${tool}: its header names no runtime or no limits.`);
       expect(details.model_use, "a tool that runs a model is in the baseline").toBe("none");
-      const fixture = JSON.parse(fs.readFileSync(fixtureFile(tool), "utf8")) as ToolFixture;
 
       const scopes = Object.fromEntries(Object.entries(fixture.scopes ?? {}).map(([name, given]) => [name, frozenScope(given.scope, given.units)]));
       const workspace = fixture.workspace === undefined && fixture.checkouts === undefined ? null : temporaryDirectory("library-tool-workspace");
@@ -106,7 +97,7 @@ describe("the library tools in the connector's sandbox", () => {
         ...Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, { kind: "text_units", value: scope.descriptor as unknown as JsonValue }])),
       };
       const request: ToolRunRequest = {
-        tool: { ref: reference, blob_id: blobId, name: details.tool_name, file_name: `${details.tool_name}${path.extname(file)}`, text },
+        tool: { ref: reference, blob_id: blobId, name: details.tool_name, file_name: `${details.tool_name}${path.extname(tool)}`, text },
         runtime: details.runtime as ToolRunRequest["runtime"],
         model_use: "none",
         parameters: { ...fixture.parameters },

@@ -1,15 +1,16 @@
-# The library tools the sandbox check (libraryToolSandbox.test.ts) does not run yet, each with why
-# and what lifts it. This list only shrinks: give the tool a fixture in
-# server/seed/<library>/tool-fixtures/<tool file>.json and remove its entry here.
+# The library tools without a sandbox fixture yet, so the connector's check
+# (connector/test/tools/libraryToolSandbox.test.ts) does not run them; each with why and what
+# lifts it. Paths are below server/seed. This list only shrinks: give the tool a fixture in
+# <library seed>/tool-fixtures/<tool file>.json and remove its entry here.
 
 [[tools]]
-path = "library/embed-units.py"
+path = "library/items/tools/embed-units.py"
 reason = "Pins embedding[encode,faiss]==0.5.0, built by `just tool-wheels` from HisQu/Embedding over the user's SSH, and runs a model whose files `just embedding-model-fetch` puts in the model folder; a test host has neither, and the CPU torch stack is gigabytes. Lifts when the check gets a provisioned wheel and model folder (the opt-in DMW_TEST_NUMERIC path of pythonNumericRuntime.test.ts)."
 
 [[tools]]
-path = "library/vector-query.py"
+path = "library/items/tools/vector-query.py"
 reason = "As embed-units: the Embedding package and model files, plus the index embed-units derives. Lifts with embed-units."
 
 [[tools]]
-path = "library/convert-text-documents.py"
+path = "library/items/tools/convert-text-documents.py"
 reason = "Pins dmw-text-corpus==0.2.0, a package of this repository that reaches tools only as the wheel `just tool-wheels` builds into the connector's find_links folder (scripts/tool_wheels.toml); the check's runner has none. Lifts when the check builds the repository's tool wheels first, with fixtures for its documents and rules."

@@ -62,5 +62,6 @@
         }
       ]
     }
-  }
+  },
+  "tool": "items/tools/check-trigger-coverage.mjs"
 }

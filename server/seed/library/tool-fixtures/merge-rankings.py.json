@@ -28,5 +28,6 @@
       ]
     }
   },
-  "parameters": {"depth": 100, "k": 60, "maximum_results": 100}
+  "parameters": {"depth": 100, "k": 60, "maximum_results": 100},
+  "tool": "items/tools/merge-rankings.py"
 }

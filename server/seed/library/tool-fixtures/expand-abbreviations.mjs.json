@@ -41,5 +41,6 @@
       ]
     }
   },
-  "parameters": {}
+  "parameters": {},
+  "tool": "items/tools/expand-abbreviations.mjs"
 }

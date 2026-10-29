@@ -72,5 +72,6 @@
     "language": "en",
     "snippet_words": 3,
     "title": "Annotation guideline"
-  }
+  },
+  "tool": "items/tools/render-annotation-guideline.mjs"
 }

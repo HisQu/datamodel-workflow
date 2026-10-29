@@ -20,5 +20,6 @@
       ]
     }
   },
-  "parameters": {"depth": 100, "exclude_exact": true}
+  "parameters": {"depth": 100, "exclude_exact": true},
+  "tool": "items/tools/lexical-match.py"
 }

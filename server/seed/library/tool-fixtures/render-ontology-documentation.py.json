@@ -14,5 +14,6 @@
       }
     }
   },
-  "parameters": {}
+  "parameters": {},
+  "tool": "items/tools/render-ontology-documentation.py"
 }
