@@ -20,6 +20,7 @@ from dmw.content.public.process import (
     LabelListSelector,
     OntologyTermRendering,
     OntologyTermsSelector,
+    ReferenceVocabulariesSelector,
     SourceScopeSelector,
     SourceVersionSelector,
     SubjectRendering,
@@ -140,7 +141,12 @@ class SelectorReader:
                     )
                 text = await read_context(self._storage, bindings.context_outputs)
                 return RenderedSelector((text,), bindings.context_outputs, None)
-            case SourceScopeSelector() | SourceVersionSelector() | AcceptedInstanceDataSelector():
+            case (
+                SourceScopeSelector()
+                | SourceVersionSelector()
+                | AcceptedInstanceDataSelector()
+                | ReferenceVocabulariesSelector()
+            ):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
                     f"Selector '{selector.kind}' is a tool input; use a tool step to consume it.",

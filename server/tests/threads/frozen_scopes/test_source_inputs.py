@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
-from dmw.content.public.process import SourceScopeSelector
+from dmw.content.public.process import ArtifactContent, SourceScopeSelector
 from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
 from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -260,3 +260,78 @@ async def test_composable_segments_items_and_terms(processes_world: World) -> No
     assert terms.unit_count == 1
     text = await sources.texts(terms, (page.units[0].unit,))
     assert text.units[0].text.startswith("Lantern")
+
+
+_TAXONOMY = (
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+    '<urn:fictional:Scribe> a owl:Class ; rdfs:label "Scribe"@en .\n'
+)
+
+
+def _artifact(name: str, schema: str, content: JsonValue) -> ArtifactContent:
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": name,
+            "description": f"The fictional {name.lower()}.",
+            "media_type": "text/markdown" if schema == "markdown" else "application/json",
+            "schema": schema,
+            "derived_from": [],
+            "content": content,
+        }
+    )
+
+
+# Larger than one source unit (1 MiB), as Sol's r1 witness was.
+_LARGE_TAXONOMY = _TAXONOMY + "".join(
+    f'<urn:fictional:Office{number}> a owl:Class ; rdfs:label "Office {number}"@en .\n'
+    for number in range(20_000)
+)
+
+
+@pytest.mark.parametrize("turtle", [_TAXONOMY, _LARGE_TAXONOMY], ids=["one part", "several parts"])
+async def test_bound_reference_vocabularies_go_by_reference_as_their_turtle(
+    processes_world: World, turtle: str
+) -> None:
+    # TR-B1b-01: a tool gets each bound vocabulary's Turtle through the connector's paged,
+    # digest-checked reads, so the host's PC needs no copy and no workspace. A vocabulary
+    # larger than a unit goes as ordered parts, which join back to its Turtle.
+    world = processes_world
+    proposal = Proposal(world)
+    taxonomy = await proposal.add(
+        _artifact("Fictional taxonomy", "markdown", f"# Taxonomy\n\n```turtle\n{turtle}```\n")
+    )
+    descriptor = await proposal.add(
+        _artifact(
+            "Reference vocabularies",
+            "dmw-reference-vocabularies/1",
+            {"vocabularies": [{"name": "Taxonomy", "artifact": taxonomy.split("@")[0]}]},
+        )
+    )
+    await proposal.add(
+        _artifact(
+            "Bindings",
+            "dmw-bindings/1",
+            {"module": "project", "roles": {"reference_vocabularies": descriptor.split("@")[0]}},
+        )
+    )
+    version = await proposal.merge()
+    bindings = world.bindings.model_copy(update={"content_version": str(version)})
+    sources = world.threads.source_inputs
+
+    frozen, read = await sources.freeze_vocabularies(bindings)
+
+    assert read == (taxonomy,)
+    assert frozen.scope == {"kind": "reference_vocabularies"}
+    page = await sources.page(frozen, offset=0, limit=128)
+    units = [unit.unit for unit in page.units]
+    assert units == [f"{taxonomy}#part-{number:04d}" for number in range(1, len(units) + 1)]
+    assert {unit.kind for unit in page.units} == {"item"}
+    assert (len(units) > 1) == (turtle is _LARGE_TAXONOMY)
+    texts = []
+    for unit in page.units:
+        (text,) = (await sources.texts(frozen, (unit.unit,))).units
+        assert text.text_sha256 == unit.text_sha256
+        texts.append(text.text)
+    assert "".join(texts) == turtle

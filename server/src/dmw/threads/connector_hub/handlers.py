@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.connector_messages import ConnectorToServerMessage
+    from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
     from dmw.threads.protocol.values import Problem
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
@@ -247,7 +248,9 @@ class MessageHandlers:
         async with parts.runner.locks.held(turn.thread_id):
             started_at = parts.now()
             accepted = await self._move(
-                turn, TurnEvent.ACCEPTED, {"accepted_at": started_at, "awaiting_approval": False}
+                turn,
+                TurnEvent.ACCEPTED,
+                {"accepted_at": started_at, "awaiting_approval": False, "pending_approval": None},
             )
         if accepted is not None:
             await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
@@ -270,18 +273,26 @@ class MessageHandlers:
         if turn.attempt != rejection.attempt:
             return  # a late answer to an earlier attempt
         if rejection.retriable:
-            # A tool version waiting for its owner's approval waits as a busy connector does.
+            # A tool version waiting for its owner's approval waits as a busy connector does,
+            # with the request the connector holds for the Thread to show (TA-6).
             waits = error_from_problem(rejection.problem).code is ErrorCode.TOOL_CONSENT_REQUIRED
+            pending = rejection.pending_approval if waits else None
             moved = await self._move(
                 turn,
                 TurnEvent.REJECTED_RETRIABLE,
-                {"attempt": turn.attempt + 1, "awaiting_approval": waits},
+                {
+                    "attempt": turn.attempt + 1,
+                    "awaiting_approval": waits,
+                    "pending_approval": pending.model_dump(mode="json") if pending else None,
+                },
             )
             if moved is not None:
                 parts.sender.hold_back(
                     turn.turn_id, parts.now() + parts.hub.policy.busy_retry_after
                 )
-                if waits != turn.awaiting_approval:
+                if waits != turn.awaiting_approval or _shown(pending) != _shown(
+                    turn.pending_approval
+                ):
                     await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
             return
         failed = await self._move(turn, TurnEvent.REJECTED_FINAL, {})
@@ -450,6 +461,11 @@ class MessageHandlers:
             turn.connector_id if turn is not None else None, connection.connector_id
         )
         return turn
+
+
+def _shown(pending: PendingToolApproval | None) -> object:
+    """What the Thread shows of a waiting request: each attempt renews only its expiry."""
+    return None if pending is None else pending.model_dump(exclude={"expires_at"})
 
 
 def _close_reason(stored: str | None) -> AgentSessionCloseReason:

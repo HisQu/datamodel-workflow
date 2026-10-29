@@ -103,9 +103,19 @@ describe("the hub client against a scripted server", () => {
     await eventually(() => hub.connectionState === "ready");
     server.send("turn.cancel", { turn_id: "0192f0d0-2222-7000-8000-000000000002", reason: "participant" });
     server.send("agent_sign_in.start", { agent_id: "claude-code" });
+    server.send("tool_approval.answer", {
+      request_id: "0192f0d0-6666-7000-8000-000000000060",
+      turn_id: "0192f0d0-2222-7000-8000-000000000032",
+      tool_ref: `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${"d7".repeat(20)}`,
+      input_digest: `sha256-jcs:${"64".repeat(32)}`,
+      answer: "approved",
+      answered_by: "0192f0d0-7777-7000-8000-000000000007",
+    });
     server.send("turn.teleport", {});
-    await eventually(() => delegate.handled.length === 2 && server.messagesOfType("error").length === 1);
-    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start"]);
+    await eventually(() => delegate.handled.length === 3 && server.messagesOfType("error").length === 1);
+    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start", "tool_approval.answer"]);
+    // The account the server paired it with, which a relayed answer must come from (TA-6).
+    expect(hub.pairedUserId).toBe("0192f0d0-7777-7000-8000-000000000007");
     expect(server.messagesOfType("error")[0]?.payload["problem"]).toMatchObject({ code: "message_type_unsupported" });
     expect(hub.connectionState).toBe("ready");
   });

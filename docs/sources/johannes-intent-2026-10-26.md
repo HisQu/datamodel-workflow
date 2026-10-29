@@ -1671,3 +1671,58 @@ On the open decisions the orchestrator listed (F122's pairing ticket, the connec
 builds, the one-command install's provisional choices, F126 withdrawing a waiting review on a switch, F123's work areas):
 
 > accept all the recommendations yes
+
+To the orchestrator, 29 Oct, about 14:05 to 14:25, during the live demo:
+
+> connector seems not connecting, i disconnected the one at home at khaleesi so i can use the one here, because the tool approval didn't work for me because it opened at home on khaleesi while i am at kraris gptler :/
+> can you do a fix for the connector connecting here now live i am in the demo and then still fix the underlying problem
+
+> the people can still not use their connector and the connector here on my PC is also still not working ?
+
+To the orchestrator, 29 Oct, about 14:40 to 15:00:
+
+> My collegue got it working but under finding term candidatesit got an error. I would like you to
+> 1. route the tool approval to the frontend of where we are at instead of opening a page on the PC... is that possible?-> reroute that pages input maybe
+> 2. then test end to end the workflows that we ahve in sandboxes with sol and Terra subagents by describing them exactly and guiding them what to do there so that we can make sure it actually works
+
+> also that the regest viewerr actually is fully integrated with the DMW
+
+> Can't do it now live in the demo still, you can figure it out with the end to end tests with multiple configurations on phuoc-Yu or sth like that
+>
+> and i want to have also end to end tested connectors working in sandboxes, you can use my own codex and claude connections where necessary
+>
+> any decisions or thigns i need to do? My collegue presents now
+
+On F121's provisional choices (restore stays possible after the 30 days until a purge starts; the state is called "gelöscht"; only administrators restore and purge):
+
+> Sounds good
+
+On whether a SHACL violation should block a merge (29 Oct, about 15:05):
+
+> Yes please, it needs to do a SHACL revision, either or a revision on the modelling itself, so that we can be sure it actually stays consistant
+
+On the ontology 2.0.0 release (29 Oct, about 15:05):
+
+> Can you elaborate
+
+To the orchestrator, 29 Oct, about 15:10, with a screenshot of the tab area:
+
+> On single tabs the splitting with tabs currently is broken, can we get that working again
+
+> what do i do with the open threads under my accountthat ask for freigeben?
+
+With a screenshot of a colleague's annotations:
+
+> :)
+
+After the demo, 29 Oct, about 15:15:
+
+> we are past demo we can now take a breather and properly assess, make sure we actually do a good job doing all the remaining packages going forward and having Sol 6.1 and Terra subagents for validation in sandboxes, let me know if you need sth for that
+
+On the ontology 2.0.0 release, choosing "(b) collect the breaking changes into one 2.0.0 that ships together with the SHACL change" (29 Oct, about 15:50):
+
+> Collect some more, what are the changes right now?
+
+On testing the connector on macOS without a Mac in the fleet (29 Oct, about 15:50):
+
+> Is there some way to emulate that in a sandbox?

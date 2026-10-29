@@ -1,7 +1,8 @@
-import type { ToolTurnStart } from "../../protocol/messages.js";
+import type { PendingToolApproval, ToolTurnStart, WebAppAnswers } from "../../protocol/messages.js";
 import type { LibraryLabel, ToolConsentAnswer, ToolConsentRequest, ToolConsentStore } from "./consentStore.js";
 import { libraryOfferOf } from "./libraryOffer.js";
 import { toolDetailsOfTurn } from "./toolDetails.js";
+import { askedAgain, pendingApprovalOf } from "./webAppAnswers.js";
 
 /** What admission does with a tool version: run it, refuse it, or refuse it and ask the owner. */
 export type ToolConsentDecision = "run" | "denied" | "ask";
@@ -34,9 +35,14 @@ export function consentRequestOf(turn: ToolTurnStart, library: LibraryLabel | nu
   };
 }
 
+/** Admission's answer for one turn: with "ask", the request it waits on, for the server to show (TA-6). */
+export type ToolConsentCheck =
+  | { readonly decision: "run" | "denied" }
+  | { readonly decision: "ask"; readonly pending: PendingToolApproval };
+
 /** Admission's view of consent: decides, and records the request when the owner must be asked. */
 export interface ToolConsentGate {
-  check(turn: ToolTurnStart, level: ApprovalLevel): ToolConsentDecision;
+  check(turn: ToolTurnStart, level: ApprovalLevel): ToolConsentCheck;
 }
 
 export interface ToolConsentEvents {
@@ -46,22 +52,23 @@ export interface ToolConsentEvents {
 
 /**
  * The gate: an earlier answer or the run's level decides first. Otherwise the request is
- * recorded, with its library version on offer, and the owner is asked.
+ * recorded, with its library version on offer, and the owner is asked: on this PC, and in
+ * the web app as far as `webAppAnswers` allows (TA-6).
  */
-export function toolConsentGate(store: ToolConsentStore, events: ToolConsentEvents, now: () => Date = () => new Date()): ToolConsentGate {
+export function toolConsentGate(store: ToolConsentStore, events: ToolConsentEvents, webAppAnswers: WebAppAnswers, now: () => Date = () => new Date()): ToolConsentGate {
   return {
     check(turn, level) {
       const decision = consentDecision(level, store.answerFor(turn.tool.tool.ref));
-      if (decision !== "ask") return decision;
+      if (decision !== "ask") return { decision };
       const at = now();
       const offer = libraryOfferOf(turn, at);
       if (offer !== null) store.recordLibraryOffer(offer);
-      const request = consentRequestOf(turn, offer, at);
       // The server sends a waiting turn again until it runs: the owner is asked once per version.
-      const asked = store.openRequests().some((open) => open.tool_ref === request.tool_ref);
+      const open = store.openRequests().find((existing) => existing.tool_ref === turn.tool.tool.ref);
+      const { request, ask } = askedAgain(consentRequestOf(turn, offer, at), open, turn, at);
       store.recordRequest(request);
-      if (!asked) events.onRequest(request);
-      return "ask";
+      if (open === undefined) events.onRequest(request);
+      return { decision: "ask", pending: pendingApprovalOf(request, ask, webAppAnswers) };
     },
   };
 }

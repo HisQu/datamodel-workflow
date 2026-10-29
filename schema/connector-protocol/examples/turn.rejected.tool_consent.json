@@ -1,0 +1,45 @@
+{
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000031",
+  "message_id": "0192f0d0-0000-7000-8000-000000000063",
+  "payload": {
+    "attempt": 1,
+    "pending_approval": {
+      "expires_at": "2026-10-19T12:13:00.000Z",
+      "input_digest": "sha256-jcs:64077a9cf0e035edb866c3b99df6ef914dac23922e8023373c1c4c3880008f11",
+      "request_id": "0192f0d0-6666-7000-8000-000000000060",
+      "tool": {
+        "author": "Fictional author",
+        "dependencies": [],
+        "description": "Expands the abbreviations a regest uses.",
+        "input_kinds": ["text"],
+        "limits": null,
+        "model": null,
+        "model_use": "none",
+        "provenance_known": true,
+        "reads_sources": false,
+        "requires_python": null,
+        "reviewers": ["Fictional curator"],
+        "runtime": "node",
+        "tool_name": "expand_abbreviations",
+        "tool_ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@d7c3e53bb31c4a4ed9ae5aede3c02e9fa63bb497",
+        "workspace_files": []
+      },
+      "web_app_answers": "accepted"
+    },
+    "problem": {
+      "code": "tool_consent_required",
+      "detail": "This tool version has not run on the host's PC before. Its owner approves it in the Thread, on the connector's approval page or with `dmw-connector tools approve`; the step runs once it is approved.",
+      "details": {},
+      "instance": "urn:dmw:connector-message:0192f0d0-0000-7000-8000-000000000031",
+      "request_id": "0192f0d0-0000-7000-8000-000000000031",
+      "status": 403,
+      "title": "Approve this tool on the host's PC",
+      "type": "urn:dmw:error:tool_consent_required"
+    },
+    "retriable": true,
+    "turn_id": "0192f0d0-2222-7000-8000-000000000032"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:11:00.050Z",
+  "type": "turn.rejected"
+}

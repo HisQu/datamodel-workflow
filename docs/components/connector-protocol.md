@@ -181,6 +181,7 @@ at transport level. State is rebuilt from the hello:
 | `workspace.source_moved` | feature `workspaces/1`: `workspace_id`, `source_id`, `old`, `new`, `policy` | a mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`); `workspace.changed` carries the new state |
 | `page.open` | feature `pages/1`: `section`: `agents`, `approvals` | the person asked in the web app to open this PC's own page there (F85); lossy, answered once with `page.opened` |
 | `agent_sign_in.start` | feature `agent_sign_in/1`: `agent_id` | the person asked in the web app to sign one of this PC's agents in (F122); the connector starts the agent's own login, the one its page and `agents login` start, and only the person at the PC completes it; lossy, answered once with `agent_sign_in.started` |
+| `tool_approval.answer` | feature `tool_approvals/1`: `request_id`, `turn_id`, `tool_ref`, `input_digest`, `answer`: `approved`, `denied`; `answered_by` (user ID) | the host answered a waiting tool version in the Thread ([connector.md TA-6](connector.md#ta-6--answering-in-the-thread-relayed-by-the-server-29-oct)); the connector decides; lossy, answered once with `tool_approval.answered` |
 | `heartbeat.ack` | `server_time` | |
 | `connector.revoked` | `{}` | then close 4403 |
 | `error` | `problem` | a non-fatal problem with the message `in_reply_to` |
@@ -213,7 +214,7 @@ at transport level. State is rebuilt from the hello:
 | `connector.hello` | `report: CapabilityReport`, `running_turns: [{turn_id, state}]`, `live_agent_sessions: [key]`, `pending_result_turn_ids: [id]` | reliable |
 | `capabilities.changed` | `report: CapabilityReport` | after configuration or login changes, or a refresh |
 | `turn.accepted` | `turn_id`, `attempt` | journaled before it is sent |
-| `turn.rejected` | `turn_id`, `attempt`, `retriable: bool`, `problem` | nothing was contacted; `retriable` means the same turn may be sent again unchanged, as the next attempt |
+| `turn.rejected` | `turn_id`, `attempt`, `retriable: bool`, `problem`; with `tool_consent_required` and feature `tool_approvals/1`, `pending_approval`: `request_id`, `input_digest`, `expires_at`, `web_app_answers`: `accepted`, `off`, and the `tool`'s details as the PC's page shows them | nothing was contacted; `retriable` means the same turn may be sent again unchanged, as the next attempt; the server shows `pending_approval` in the Thread and keeps no answer of its own (TA-6) |
 | `turn.status` | `turn_id`, `state`: `accepted`, `running`, `cancelling`, `finishing`, `delivered`, `unknown` | answer to a repeated `turn.start` |
 | `turn.progress` | `turn_id`, `progress_sequence`, `events: [ProgressEvent]` | lossy; coalesced to at most `progress_events_per_second` |
 | `turn.finished` | `TurnFinished` (below) | reliable |
@@ -221,6 +222,7 @@ at transport level. State is rebuilt from the hello:
 | `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted` | |
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `agent_sign_in.started` | feature `agent_sign_in/1`: `outcome`: `started`, `already_open`, `not_available` | `in_reply_to` the `agent_sign_in.start`; `not_available`: no such agent is on, or the connector is starting or stopping, so the web app opens the page instead; no credential reaches the server |
+| `tool_approval.answered` | feature `tool_approvals/1`: `outcome`: `recorded`, `not_pending`, `expired`, `off`, `not_owner` | `in_reply_to` the `tool_approval.answer`; `recorded` only for the paired account, for that exact waiting request, once, before it expires, and while the PC's owner allows answers from the web app |
 | `heartbeat` | `running_turn_ids`, `free_turn_slots` | lossy |
 | `error` | `problem` | |
 | `keychain.get`, `keychain.put` | (after the MVP) | below |

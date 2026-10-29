@@ -153,7 +153,9 @@ def test_pages_and_the_budget_cut_the_cards_but_never_the_first() -> None:
     assert tight.next_offset == 1
 
 
-async def _project(content: ContentModule, *, bind: bool = True) -> CollectionVersionRef:
+async def _project(
+    content: ContentModule, *, bind: bool = True, workspace_copy: bool = True
+) -> CollectionVersionRef:
     """A project that binds a fictional taxonomy to the role, as the RG project does."""
     project = ProjectId.generate()
     vocabulary = await _merged(
@@ -175,9 +177,13 @@ async def _project(content: ContentModule, *, bind: bool = True) -> CollectionVe
                             {
                                 "name": "Taxonomy",
                                 "artifact": vocabulary_id.split("@")[0],
-                                "path": "fictional/taxonomy.ttl",
-                                "sha256": "0" * 64,
                                 "trigger_properties": [f"{TAX}form"],
+                                # Retired (RGC-14), still valid in older descriptors.
+                                **(
+                                    {"path": "fictional/taxonomy.ttl", "sha256": "0" * 64}
+                                    if workspace_copy
+                                    else {}
+                                ),
                             }
                         ]
                     },
@@ -331,3 +337,19 @@ async def test_first_readers_of_a_vocabulary_version_share_its_one_parse(
     assert len(parses) == 1
     assert first.indexes == again.indexes
     assert first.indexes[0] is again.indexes[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("workspace_copy", [True, False], ids=["older descriptor", "without path"])
+async def test_a_tool_reads_each_bound_vocabularys_turtle_by_its_artifact_version(
+    content_module: ContentModule, *, workspace_copy: bool
+) -> None:
+    # TR-B1b-01: the vocabulary reaches a tool by reference, cut from its artifact by the one
+    # rule that cuts it (`vocabulary_turtle`); a descriptor's path is read by nothing.
+    version = await _project(content_module, workspace_copy=workspace_copy)
+
+    (text,) = await content_module.reference_vocabularies.texts(version)
+
+    assert text.name == "Taxonomy"
+    assert text.turtle == TAXONOMY
+    assert await content_module.reference_vocabularies.text_of(version, text.reference) == TAXONOMY

@@ -785,7 +785,9 @@ Thread, its log and the other participants' lists don't change.
   Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
   waiting for the PC owner's approval holds its turn queued (TR-B1-01): the connector rejects
   a tool version not yet approved there as retriable (`tool_consent_required`), the turn
-  record keeps `awaiting_approval` and the hub sends it again until it is accepted. Waiting
+  record keeps `awaiting_approval`, and the request the connector reports (`pending_approval`,
+  a copy for display that the host may answer in the Thread, connector.md TA-6), and the hub
+  sends it again until it is accepted. Waiting
   for an approval is not work, so such a Thread can still be settled or snoozed (T3 Code
   would refuse a pending approval). Its acceptance wakes the snoozes begun before it
   (`ApprovedTurnStarted`), as a requested turn's entry does. A placement is written only

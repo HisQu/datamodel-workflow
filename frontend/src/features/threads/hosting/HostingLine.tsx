@@ -8,6 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
+import { isAnotherPc, readThisPcMark } from "../../connectors/thisPc/thisPc";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { useThreadContext } from "../page/threadPageContext";
 import AttachConnectorDialog from "./AttachConnectorDialog";
@@ -26,12 +27,12 @@ import TakeOver from "./TakeOver";
  * decline. Someone else's Thread: `TakeOver`.
  */
 export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: number }) {
-  const { overview, viewerIsHost } = useThreadContext();
+  const { overview, viewerIsHost, currentUserId } = useThreadContext();
   if (overview.state === "closed") return null;
   if (!viewerIsHost) return <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} />;
   return (
     <>
-      <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} />
+      <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} />
       <RequestsForYourRole threadId={overview.threadId} lastEntryNumber={lastEntryNumber} />
     </>
   );
@@ -40,7 +41,7 @@ export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: numb
 /** How often a Thread that doesn't run looks for your connectors again: the setup guide's idle pace. */
 const NOT_RUNNING_POLL_MILLISECONDS = 15_000;
 
-function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
+function OwnHosting({ overview, lastEntryNumber, currentUserId }: { overview: ThreadOverview; lastEntryNumber: number; currentUserId: string | null }) {
   const { t } = useTranslation();
   const threadId = overview.threadId;
   // The PCs by name, and where the server would run the Thread without asking (F55, BA12-02).
@@ -75,9 +76,11 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   const dialog = changing ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setChanging(false); }} /> : null;
 
   if (overview.state === "live") {
+    // Plainly when it is another PC than this browser's, as far as the person said which (TA-6).
+    const elsewhere = currentUserId !== null && overview.attachedConnector !== null && isAnotherPc(connectors, readThisPcMark(currentUserId), overview.attachedConnector);
     return (
       <HostingRow>
-        <span>{t("threads.header.runsOn", { place: pcOf(overview.attachedConnector) })}</span>
+        <span>{t(elsewhere ? "threads.header.runsOnAnotherPc" : "threads.header.runsOn", { place: pcOf(overview.attachedConnector) })}</span>
         <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t("threads.header.change")}</AppButton>
         {dialog}
       </HostingRow>

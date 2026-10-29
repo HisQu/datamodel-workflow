@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches import BatchRuns
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.maintenance import HubMaintenance
+    from dmw.threads.connector_hub.tool_approvals import ToolApprovals
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.knowledge_recording.wiring import KnowledgeRecording
     from dmw.threads.live.hub import LiveHub
@@ -69,6 +70,8 @@ class ThreadsModule:
     """Where a Thread runs without asking (F55): the server's one decision (BA12-02)."""
     tool_support: ToolSupport
     tool_runs: AgentToolRuns
+    tool_approvals: ToolApprovals
+    """The host's answers in the web app to a tool version waiting on their PC (TA-6)."""
     connector_hub: ConnectorHub
     live: LiveHub
     presence: ConnectorPresence

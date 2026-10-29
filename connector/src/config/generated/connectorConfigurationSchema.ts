@@ -456,14 +456,19 @@ export const connectorConfigurationSchema: object = {
     },
     "ToolConsentConfiguration": {
       "additionalProperties": false,
-      "description": "The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).",
+      "description": "The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal, on the connector's local approval page, or in the DMW web app's Thread (connector.md Tool approval).",
       "properties": {
         "page": {
           "$ref": "#/$defs/ToolApprovalPageConfiguration",
           "default": {}
+        },
+        "web_app_answers": {
+          "default": "accepted",
+          "description": "accepted: the owner may also answer a waiting tool version in the DMW web app's Thread, signed in as the account this PC is paired with; the server relays the answer, and the connector takes it only for that exact waiting request, once, before it expires (connector.md TA-6). off: only this PC's page and terminal answer.",
+          "enum": ["accepted", "off"]
         }
       },
-      "required": ["page"],
+      "required": ["page", "web_app_answers"],
       "type": "object"
     },
     "ToolRuntimesConfiguration": {

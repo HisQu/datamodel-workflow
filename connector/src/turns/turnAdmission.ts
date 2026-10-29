@@ -1,14 +1,21 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import type { TurnStart } from "../protocol/messages.js";
+import type { PendingToolApproval, TurnStart } from "../protocol/messages.js";
 import type { ConnectorProblemCode } from "../protocol/problems.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import type { LiveSessionSummary, SessionDirectory } from "../routes/sessionDirectory.js";
 
 export type TurnAdmission =
   | { readonly kind: "accept" }
-  | { readonly kind: "reject"; readonly code: ConnectorProblemCode; readonly detail: string; readonly retriable: boolean };
+  | {
+      readonly kind: "reject";
+      readonly code: ConnectorProblemCode;
+      readonly detail: string;
+      readonly retriable: boolean;
+      /** With `tool_consent_required`: the request the turn waits on, for the Thread to show (TA-6). */
+      readonly pendingApproval?: PendingToolApproval;
+    };
 
 export interface AdmissionContext {
   readonly configuration: ConnectorConfiguration;

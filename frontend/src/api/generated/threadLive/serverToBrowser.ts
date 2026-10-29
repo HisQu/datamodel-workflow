@@ -878,13 +878,69 @@ export type LastEntryNumber = number;
 export type ThreadId3 = string;
 export type Type1 = "resync_required";
 export type AttachedConnector = string | null;
+/**
+ * After this, the connector takes no answer relayed for this turn; each attempt renews it.
+ */
+export type ExpiresAt = string;
+/**
+ * The turn's `input_digest`: the tool's code and this run's inputs.
+ */
+export type InputDigest1 = string;
+/**
+ * Made by the connector; it stays while the tool version waits.
+ */
+export type RequestId = string;
+/**
+ * Who opened the change set that merged the version; `None` when not known.
+ */
+export type Author1 = string | null;
+/**
+ * A Python tool's pinned dependencies; Node tools use built-in modules only.
+ */
+export type Dependencies = string[];
+/**
+ * What the tool does, in its own header's words.
+ */
+export type Description1 = string | null;
+export type InputKinds = string[];
+/**
+ * `<id>@<revision>` of an embedding model.
+ */
+export type Model1 = string | null;
+/**
+ * What a tool version uses a model for, as its owner is told.
+ */
+export type ToolModelUseShown = "none" | "local_embedding" | "api_embedding";
+export type ProvenanceKnown = boolean;
+/**
+ * Whether it reads the project's source documents through the server.
+ */
+export type ReadsSources = boolean;
+export type RequiresPython = string | null;
+export type Reviewers = string[];
+export type ToolName1 = string;
+export type ToolRef = string;
+/**
+ * Workspace files the step gives it, by the path the participant named.
+ */
+export type WorkspaceFiles = string[];
+/**
+ * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
+ * web_app_answers`).
+ */
+export type WebAppAnswers = "accepted" | "off";
+export type TurnId7 = string;
+/**
+ * Every open turn of the Thread that waits for its tool's approval (TA-6).
+ */
+export type AwaitingApprovals = AwaitingApproval[];
 export type ConnectorOnline = boolean;
 export type Host1 = string;
 export type LastEntryNumber1 = number;
 /**
  * It waits for the host PC's owner to approve its tool version (TR-B1-01).
  */
-export type AwaitingApproval = boolean;
+export type AwaitingApproval1 = boolean;
 /**
  * Who runs it: the agent, or a tool (no agent works on a tool step).
  */
@@ -896,7 +952,7 @@ export type RequestedAt = string;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
 export type StepKey8 = string | null;
-export type TurnId7 = string;
+export type TurnId8 = string;
 export type TurnKind1 = string;
 export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
@@ -923,7 +979,7 @@ export type Total = number;
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
-export type TurnId8 = string;
+export type TurnId9 = string;
 export type Type3 = "turn_progress";
 export type Messages = string[];
 export type ProgressSequence1 = number;
@@ -931,7 +987,7 @@ export type ThreadId6 = string;
 export type Title6 = string;
 export type ToolCallId2 = string;
 export type ToolCalls = ToolCallSnapshot[];
-export type TurnId9 = string;
+export type TurnId10 = string;
 export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
 /**
@@ -966,8 +1022,8 @@ export type OpenHumanStepEntry = number | null;
 /**
  * It waits for the host PC's owner to approve its tool version (TR-B1-01).
  */
-export type AwaitingApproval1 = boolean;
-export type TurnId10 = string;
+export type AwaitingApproval2 = boolean;
+export type TurnId11 = string;
 /**
  * The fork point `<thread id>#<number>`, or `None` for a started Thread.
  */
@@ -998,7 +1054,7 @@ export type Instance = string;
 /**
  * ID of the request; it appears in every server log line.
  */
-export type RequestId = string;
+export type RequestId1 = string;
 /**
  * HTTP status code.
  */
@@ -2080,6 +2136,7 @@ export interface ResyncRequired {
 }
 export interface ThreadStateMessage {
   attached_connector: AttachedConnector;
+  awaiting_approvals?: AwaitingApprovals;
   connector_online: ConnectorOnline;
   host: Host1;
   last_entry_number: LastEntryNumber1;
@@ -2090,8 +2147,55 @@ export interface ThreadStateMessage {
   workflow_progress: WorkflowProgress;
   workflow_run_to?: WorkflowRunTo;
 }
+/**
+ * A turn of the Thread that waits for its tool version's approval on the host's PC
+ * (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).
+ */
+export interface AwaitingApproval {
+  /**
+   * The request as that PC's connector holds it, which the host may answer in the Thread
+   * (connector.md TA-6); `None` from a connector that can't be answered from there.
+   */
+  pending_approval: PendingToolApproval | null;
+  turn_id: TurnId7;
+}
+/**
+ * The request a tool turn waits on, as the connector holds it.
+ */
+export interface PendingToolApproval {
+  expires_at: ExpiresAt;
+  input_digest: InputDigest1;
+  request_id: RequestId;
+  tool: ToolApprovalDetails;
+  web_app_answers: WebAppAnswers;
+}
+/**
+ * What the PC owner sees about a tool version before answering, the same on the PC's
+ * own page and in the web app: names, versions and declared facts, no code and no paths
+ * outside the workspace files the step names.
+ */
+export interface ToolApprovalDetails {
+  author: Author1;
+  dependencies: Dependencies;
+  description: Description1;
+  input_kinds: InputKinds;
+  /**
+   * `None`: the header names none, so the server's defaults apply.
+   */
+  limits: ToolRunLimits | null;
+  model: Model1;
+  model_use: ToolModelUseShown;
+  provenance_known: ProvenanceKnown;
+  reads_sources: ReadsSources;
+  requires_python: RequiresPython;
+  reviewers: Reviewers;
+  runtime: ToolRuntimeKind;
+  tool_name: ToolName1;
+  tool_ref: ToolRef;
+  workspace_files: WorkspaceFiles;
+}
 export interface OpenTurnState {
-  awaiting_approval?: AwaitingApproval;
+  awaiting_approval?: AwaitingApproval1;
   executor: TurnExecutor;
   requested_at: RequestedAt;
   /**
@@ -2099,7 +2203,7 @@ export interface OpenTurnState {
    */
   state: TurnState | null;
   step_key: StepKey8;
-  turn_id: TurnId7;
+  turn_id: TurnId8;
   turn_kind: TurnKind1;
 }
 export interface WorkflowProgress {
@@ -2112,7 +2216,7 @@ export interface TurnProgressMessage {
   events: Events;
   progress_sequence: ProgressSequence;
   thread_id: ThreadId5;
-  turn_id: TurnId8;
+  turn_id: TurnId9;
   type: Type3;
 }
 export interface MessageDeltaEvent {
@@ -2153,7 +2257,7 @@ export interface TurnSnapshotMessage {
   progress_sequence: ProgressSequence1;
   thread_id: ThreadId6;
   tool_calls: ToolCalls;
-  turn_id: TurnId9;
+  turn_id: TurnId10;
   type: Type4;
   /**
    * A tool's latest count of its work, for its progress bar (F67).
@@ -2200,12 +2304,12 @@ export interface ThreadListing {
   workflow_step_failed: WorkflowStepFailed;
 }
 export interface ListedOpenTurn {
-  awaiting_approval?: AwaitingApproval1;
+  awaiting_approval?: AwaitingApproval2;
   /**
    * `None` while the turn's record is being written.
    */
   state: TurnState | null;
-  turn_id: TurnId10;
+  turn_id: TurnId11;
 }
 /**
  * A Thread of a followed project was started, forked or changed.
@@ -2238,7 +2342,7 @@ export interface ProblemDetails {
   detail: Detail1;
   details: Details1;
   instance: Instance;
-  request_id: RequestId;
+  request_id: RequestId1;
   status: Status1;
   title: Title8;
   type: Type8;

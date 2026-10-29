@@ -13,6 +13,7 @@ import {
   workspacesFeature,
   pagesFeature,
   agentSignInFeature,
+  toolApprovalsFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -73,6 +74,7 @@ export class HubClient {
   private reconnectTimer: NodeJS.Timeout | null = null;
   private silenceLimitMilliseconds = 0;
   private stopReason: HubStopReason | null = null;
+  private welcomedUserId: string | null = null;
   private readonly stateListeners: ((state: HubConnectionState) => void)[] = [];
   private readonly stoppedPromise: Promise<HubStopReason>;
   private resolveStopped: (reason: HubStopReason) => void = () => undefined;
@@ -86,6 +88,11 @@ export class HubClient {
 
   get connectionState(): HubConnectionState {
     return this.state;
+  }
+
+  /** The account this connector is paired with, as the server last said (`connection.welcome`); `null` before. */
+  get pairedUserId(): string | null {
+    return this.welcomedUserId;
   }
 
   onStateChange(listener: (state: HubConnectionState) => void): void {
@@ -174,7 +181,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature, agentSignInFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -189,6 +196,7 @@ export class HubClient {
           return;
         }
         this.frameLimit = Math.min(this.options.maximumFrameBytes, welcome.maximum_frame_bytes);
+        this.welcomedUserId = welcome.user_id;
         this.startHeartbeat(welcome.heartbeat_interval_seconds * 1000);
         const helloId = newMessageId();
         this.transition("greeting");
@@ -228,6 +236,7 @@ export class HubClient {
       case "workspace.source_moved":
       case "page.open":
       case "agent_sign_in.start":
+      case "tool_approval.answer":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
         return;
     }

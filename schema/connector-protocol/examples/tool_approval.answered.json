@@ -1,0 +1,8 @@
+{
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000061",
+  "message_id": "0192f0d0-0000-7000-8000-000000000062",
+  "payload": {"outcome": "recorded"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:12:00.040Z",
+  "type": "tool_approval.answered"
+}

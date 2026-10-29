@@ -101,6 +101,7 @@ from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePa
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
+    AwaitingApproval,
     BrowserToServerMessage,
     LiveErrorMessage,
     ServerToBrowserMessage,
@@ -156,6 +157,11 @@ from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
+from dmw.threads.protocol.tool_approval_messages import (
+    PendingToolApproval,
+    ToolApprovalChoice,
+    ToolApprovalOutcome,
+)
 from dmw.threads.protocol.tool_turns import tool_value_digest
 from dmw.threads.protocol.turns import (
     AgentRoute,
@@ -244,6 +250,7 @@ __all__ = [
     "AuthenticatedConnectorIdentity",
     "AutoSettlePolicy",
     "AutomaticHost",
+    "AwaitingApproval",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",
@@ -323,6 +330,7 @@ __all__ = [
     "PassageAnswer",
     "PauseReason",
     "PcRequestUnanswered",
+    "PendingToolApproval",
     "PersonalMemoryPolicyName",
     "PlacementEvent",
     "PlacementState",
@@ -387,6 +395,8 @@ __all__ = [
     "ThreadStepPlan",
     "ThreadsModule",
     "ThreadsStepCatalogue",
+    "ToolApprovalChoice",
+    "ToolApprovalOutcome",
     "ToolCallLine",
     "ToolCallRecord",
     "ToolUploadGrant",

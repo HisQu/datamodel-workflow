@@ -4540,6 +4540,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/turns/{turn_id}/tool-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the tool version a turn waits for, on your PC (host only)
+         * @description The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires, and only while its owner allows answers from the web app (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.
+         */
+        post: operations["answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/workflow-actions": {
         parameters: {
             query?: never;
@@ -5548,6 +5568,20 @@ export interface components {
         AvatarBody: {
             /** Version */
             version: string | null;
+        };
+        /**
+         * AwaitingApproval
+         * @description A turn of the Thread that waits for its tool version's approval on the host's PC
+         *     (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).
+         */
+        AwaitingApproval: {
+            /**
+             * @description The request as that PC's connector holds it, which the host may answer in the Thread
+             *     (connector.md TA-6); `None` from a connector that can't be answered from there.
+             */
+            pending_approval: components["schemas"]["PendingToolApproval"] | null;
+            /** Turn Id */
+            turn_id: string;
         };
         /** BatchBody */
         BatchBody: {
@@ -11631,6 +11665,30 @@ export interface components {
             /** Source */
             source: string;
         };
+        /**
+         * PendingToolApproval
+         * @description The request a tool turn waits on, as the connector holds it.
+         */
+        PendingToolApproval: {
+            /**
+             * Expires At
+             * @description After this, the connector takes no answer relayed for this turn; each attempt renews it.
+             * @example 2026-10-19T12:00:00.000Z
+             */
+            expires_at: string;
+            /**
+             * Input Digest
+             * @description The turn's `input_digest`: the tool's code and this run's inputs.
+             */
+            input_digest: string;
+            /**
+             * Request Id
+             * @description Made by the connector; it stays while the tool version waits.
+             */
+            request_id: string;
+            tool: components["schemas"]["ToolApprovalDetails"];
+            web_app_answers: components["schemas"]["WebAppAnswers"];
+        };
         /** PerItemChangeSets */
         PerItemChangeSets: {
             /**
@@ -13106,6 +13164,26 @@ export interface components {
              */
             vocabulary: string;
         };
+        /**
+         * ReferenceVocabulariesSelector
+         * @description The reference vocabularies the project binds to the role `reference_vocabularies` at
+         *     the Thread's content version, as `text_units` for a tool input: each vocabulary's Turtle in
+         *     ordered parts of at most a unit each, named `<artifact version>#part-<n>`, which the tool
+         *     joins. Sent by reference whatever their size, so a tool needs no copy on the host's PC
+         *     (RGC-14).
+         */
+        ReferenceVocabulariesSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reference_vocabularies";
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+        };
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */
@@ -14269,12 +14347,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**
@@ -15743,6 +15821,8 @@ export interface components {
         ThreadBody: {
             /** Attached Connector */
             attached_connector: string | null;
+            /** Awaiting Approvals */
+            awaiting_approvals?: components["schemas"]["AwaitingApproval"][];
             bindings: components["schemas"]["ThreadBindings"];
             /** Connector Online */
             connector_online: boolean;
@@ -16070,6 +16150,91 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ToolApprovalAnswerBody */
+        ToolApprovalAnswerBody: {
+            answer: components["schemas"]["ToolApprovalChoice"];
+            /**
+             * Request Id
+             * @description The waiting request, as the Thread shows it.
+             */
+            request_id: string;
+        };
+        /**
+         * ToolApprovalAnsweredBody
+         * @description What came of the answer, as the PC's connector reports it.
+         */
+        ToolApprovalAnsweredBody: {
+            /**
+             * Outcome
+             * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.
+             */
+            outcome: components["schemas"]["ToolApprovalOutcome"] | components["schemas"]["PcRequestUnanswered"];
+        };
+        /**
+         * ToolApprovalChoice
+         * @enum {string}
+         */
+        ToolApprovalChoice: "approved" | "denied";
+        /**
+         * ToolApprovalDetails
+         * @description What the PC owner sees about a tool version before answering, the same on the PC's
+         *     own page and in the web app: names, versions and declared facts, no code and no paths
+         *     outside the workspace files the step names.
+         */
+        ToolApprovalDetails: {
+            /**
+             * Author
+             * @description Who opened the change set that merged the version; `None` when not known.
+             */
+            author: string | null;
+            /**
+             * Dependencies
+             * @description A Python tool's pinned dependencies; Node tools use built-in modules only.
+             */
+            dependencies: string[];
+            /**
+             * Description
+             * @description What the tool does, in its own header's words.
+             */
+            description: string | null;
+            /** Input Kinds */
+            input_kinds: string[];
+            /** @description `None`: the header names none, so the server's defaults apply. */
+            limits: components["schemas"]["ToolRunLimits"] | null;
+            /**
+             * Model
+             * @description `<id>@<revision>` of an embedding model.
+             */
+            model: string | null;
+            model_use: components["schemas"]["ToolModelUseShown"];
+            /** Provenance Known */
+            provenance_known: boolean;
+            /**
+             * Reads Sources
+             * @description Whether it reads the project's source documents through the server.
+             */
+            reads_sources: boolean;
+            /** Requires Python */
+            requires_python: string | null;
+            /** Reviewers */
+            reviewers: string[];
+            runtime: components["schemas"]["ToolRuntimeKind"];
+            /** Tool Name */
+            tool_name: string;
+            /** Tool Ref */
+            tool_ref: string;
+            /**
+             * Workspace Files
+             * @description Workspace files the step gives it, by the path the participant named.
+             */
+            workspace_files: string[];
+        };
+        /**
+         * ToolApprovalOutcome
+         * @description What came of a `tool_approval.answer`, as the connector reports it.
+         * @enum {string}
+         */
+        ToolApprovalOutcome: "recorded" | "not_pending" | "expired" | "off" | "not_owner";
         /**
          * ToolCallLine
          * @description A tool call in one plain line, what it did and what came back, in each UI language.
@@ -16294,6 +16459,12 @@ export interface components {
          * @enum {string}
          */
         ToolModelUse: "none" | "embedding";
+        /**
+         * ToolModelUseShown
+         * @description What a tool version uses a model for, as its owner is told.
+         * @enum {string}
+         */
+        ToolModelUseShown: "none" | "local_embedding" | "api_embedding";
         /** ToolOutput */
         ToolOutput: {
             /** Description */
@@ -17361,6 +17532,13 @@ export interface components {
             /** Workflow */
             workflow: string | null;
         };
+        /**
+         * WebAppAnswers
+         * @description Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
+         *     web_app_answers`).
+         * @enum {string}
+         */
+        WebAppAnswers: "accepted" | "off";
         /** WireBody */
         WireBody: {
             /**
@@ -41773,6 +41951,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TurnBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolApprovalAnswerBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolApprovalAnsweredBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

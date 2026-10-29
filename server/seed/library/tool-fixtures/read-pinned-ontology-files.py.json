@@ -1,0 +1,16 @@
+{
+  "checkouts": {
+    "upstream/checkout": {
+      "fictional-core.ttl": "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n<https://fictional.example/core> a owl:Ontology ; rdfs:label \"Fictional core\"@en .\n<https://fictional.example/core#Provision> a owl:Class ; rdfs:label \"Provision\"@en ;\n    skos:definition \"A fictional grant of a benefice.\"@en .\n<https://fictional.example/core#grants> a owl:ObjectProperty ; rdfs:label \"grants\"@en ; rdfs:domain <https://fictional.example/core#Provision> .\n"
+    }
+  },
+  "format": "dmw-tool-fixture/1",
+  "inputs": {
+    "manifest": {"kind": "text", "value": "upstream/pins.json"}
+  },
+  "parameters": {},
+  "tool": "items/tools/read-pinned-ontology-files.py",
+  "workspace": {
+    "upstream/pins.json": "{\n  \"repository\": \"https://fictional.example/upstream.git\",\n  \"commit\": \"d0c95fe58fd8869199d6dad79cfcfda6d302865d\",\n  \"checkout\": \"upstream/checkout\",\n  \"licence\": \"CC BY 4.0\",\n  \"modules\": [\n    {\n      \"path\": \"fictional-core.ttl\",\n      \"name\": \"Fictional core\"\n    }\n  ]\n}\n"
+  }
+}
