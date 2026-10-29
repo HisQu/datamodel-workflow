@@ -35,11 +35,17 @@ from dmw.kernel.errors import DmwError, ErrorCode
 RELEASE_RECORD: Final = "released-ontologies.toml"
 _CITED_DIGITS: Final = 12
 """Hex digits of the SHA-256 a citation carries, as Git's short IDs."""
-_VERSION_INFO: Final = re.compile(rb'owl:versionInfo\s+"([^"]+)"')
-"""The one `owl:versionInfo` statement of a shipped file's ontology header. The kernel reads
-no Turtle otherwise (pyoxigraph stays in content and data); the readers that parse the file
-check that it names one version (`vocabulary.py`)."""
-_PRE_RELEASE: Final = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$")
+_VERSION_INFO: Final = re.compile(
+    rb'(?:owl:versionInfo|<http://www\.w3\.org/2002/07/owl#versionInfo>)\s+"([^"]+)"'
+)
+"""Each `owl:versionInfo` statement of a shipped file, in either spelling. The kernel reads no
+Turtle otherwise (pyoxigraph stays in content and data); a test parses each shipped file and
+checks it names one version, the one read here."""
+_NUMBER: Final = r"(?:0|[1-9][0-9]*)"
+_RELEASE_TEXT: Final = rf"{_NUMBER}\.{_NUMBER}\.{_NUMBER}"
+_IDENTIFIER: Final = rf"(?:{_NUMBER}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+_PRE_RELEASE: Final = re.compile(rf"^{_RELEASE_TEXT}-{_IDENTIFIER}(?:\.{_IDENTIFIER})*$")
+"""A SemVer 2.0 pre-release version, such as `1.2.0-dev` or `1.2.0-rc.1`."""
 
 
 class _ReleaseEntry(BaseModel):
@@ -49,7 +55,7 @@ class _ReleaseEntry(BaseModel):
     """Its path in the `dmw` package, read without importing the package that holds it, so
     the kernel's own reader depends on no module above it."""
     name: str = Field(min_length=1)
-    version: str = Field(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")
+    version: str = Field(pattern=rf"^{_RELEASE_TEXT}$")
     """The last release."""
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     """The last release's SHA-256."""
