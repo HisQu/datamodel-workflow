@@ -17,6 +17,7 @@ vi.mock("../../../projects/projectContext", () => ({
   chosenProjectPermits: () => false,
 }));
 vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../api/content/corporaApi", () => ({
   listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
 }));
@@ -158,7 +159,8 @@ describe("Documents sidebar with several corpora", () => {
       await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
     });
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
-    const row = [...host.querySelectorAll<HTMLButtonElement>("li button")].find((button) => button.textContent.includes("charter"));
+    // A hit is a link (F90 Q2): a plain click opens it in this tab.
+    const row = [...host.querySelectorAll<HTMLAnchorElement>("li a")].find((link) => link.textContent.includes("charter"));
     await act(async () => { row?.click(); await Promise.resolve(); });
     expect(shownPath).toBe("/documents/letters-1@d1");
   });

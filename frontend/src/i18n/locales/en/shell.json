@@ -24,6 +24,8 @@
     "more": "More tabs",
     "moveBeside": "Move to the side",
     "moveGroup": "Move this group",
+    "openBeside": "Open beside",
+    "openNewTab": "Open in new tab",
     "page": {
       "batch": "Batch run",
       "importProposal": "Import proposal",

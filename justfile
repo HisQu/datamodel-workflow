@@ -409,6 +409,10 @@ check-server-tests:
 check-web:
     npm --prefix frontend run check
 
+# Check in a browser that two Threads in two tab groups both stay in view: nothing around a tab's page is scrolled by code (F90, F45, TR-B3-02; frontend/scripts/check-tab-frames.mjs); needs the app running, DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD of an account with fictional data, and DMW_CHECK_CA for an https origin with its own root.
+check-tab-frames thread beside project="" $DMW_CHECK_ORIGIN=origin:
+    node frontend/scripts/check-tab-frames.mjs {{quote(thread)}} {{quote(beside)}} {{project}}
+
 # The headless Chromium the web app's pinned playwright-core installs (`chromium-headless-shell`), once per PC; the browser checks use it, CHECK_CHROMIUM names another.
 check-browser:
     npm --prefix frontend exec -- playwright-core install chromium-headless-shell
