@@ -468,7 +468,8 @@ offers no installer: it runs the connector from the clone.
 **The connector on another PC with a clone.** For a PC with no installer (Mac or Linux), or
 a server that offers none. The member runs their own connector from their own clone: the
 tools of step A1 without MongoDB (Node 24 or newer), step A2, `just install` and
-`just configure-local`. Then sign in to an agent and pair and run against the app's address:
+`just configure-local`. `just install` also downloads a headless Chromium for the web app's
+checks; the connector does not need it. Then sign in to an agent and pair and run against the app's address:
 
 ```sh
 just connector-login codex
