@@ -108,6 +108,27 @@ def test_a_carried_input_is_planned_as_carried_and_a_run_value_still_wins() -> N
     assert (typed.source, typed.value) == (ValueSource.RUN_VALUE, "Typed here")
 
 
+def test_a_produced_wire_fills_a_carried_slot_first_as_the_run_reads_it() -> None:
+    """A branch can give a carried slot a wire that produced, such as `@fork_point` (Sol
+    S11): the plan says what the run reads. In CHAIN, `draft.feedback` is wired to
+    `outline`; while that hasn't produced, the carried output fills it."""
+    carried = MappingProxyType({"draft.feedback": "Earlier notes"})
+    produced = WiringFacts(
+        produced=frozenset({("outline", "result")}),
+        settled=frozenset({"outline"}),
+        outputs={("outline", "result"): "Three points about harbour fees."},
+        carried=carried,
+    )
+    (wired,) = _plans(produced)[1].inputs
+    assert (wired.source, wired.value) == (
+        ValueSource.WIRED_OUTPUT,
+        "Three points about harbour fees.",
+    )
+
+    (pending,) = _plans(WiringFacts(carried=carried))[1].inputs
+    assert (pending.source, pending.value) == (ValueSource.CARRIED_OUTPUT, "Earlier notes")
+
+
 def test_the_person_may_choose_another_fitting_output_but_not_one_the_input_does_not_take() -> None:
     notes = WorkflowInputDeclaration(**NOTES.model_dump(), destination="outline.annotations")
     entry = WorkflowListingEntry(

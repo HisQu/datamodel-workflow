@@ -77,6 +77,8 @@ _FILLED: Final[tuple[str, str]] = ("", "")
 """In `step_values`: the wire of a slot a picked entry fills."""
 _NO_WIRES: Final[Mapping[str, tuple[str, str]]] = MappingProxyType({})
 _NO_VALUES: Final[Mapping[str, JsonValue]] = MappingProxyType({})
+_AT_HAND: Final = frozenset({ValueSource.RUN_VALUE, ValueSource.WIRED_OUTPUT})
+"""The sources a slot takes before an output carried in by a switch (F126)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,12 +245,11 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         takes = target is InputTarget.PARAMETER or (
             target is InputTarget.SLOT and name in takes_values
         )
-        if target is InputTarget.SLOT and name in carried and name not in values:
+        source, value = _source(declaration, target, wire, facts, values, takes=takes, types=types)
+        # A carried output fills a slot that no run value or produced wire fills, the order
+        # a run reads them in (`turn_inputs.wired_or_carried`).
+        if target is InputTarget.SLOT and name in carried and source not in _AT_HAND:
             source, value = ValueSource.CARRIED_OUTPUT, carried[name]
-        else:
-            source, value = _source(
-                declaration, target, wire, facts, values, takes=takes, types=types
-            )
         if source is ValueSource.MISSING and takes:
             source, value = default_source, default
         planned.append(
