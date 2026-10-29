@@ -1718,3 +1718,11 @@ With a screenshot of a colleague's annotations:
 After the demo, 29 Oct, about 15:15:
 
 > we are past demo we can now take a breather and properly assess, make sure we actually do a good job doing all the remaining packages going forward and having Sol 6.1 and Terra subagents for validation in sandboxes, let me know if you need sth for that
+
+On the ontology 2.0.0 release, choosing "(b) collect the breaking changes into one 2.0.0 that ships together with the SHACL change" (29 Oct, about 15:50):
+
+> Collect some more, what are the changes right now?
+
+On testing the connector on macOS without a Mac in the fleet (29 Oct, about 15:50):
+
+> Is there some way to emulate that in a sandbox?
