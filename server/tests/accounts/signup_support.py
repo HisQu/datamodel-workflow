@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
 from dmw.accounts import (
+    AccountState,
     DisplayName,
     EmailTemplate,
     MessageLocale,
@@ -15,6 +16,9 @@ from dmw.accounts import (
     Registration,
     SecretToken,
 )
+from dmw.accounts.persistence.users import USERS_COLLECTION_NAME, UserRepository
+from dmw.kernel.config import load_settings
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import CLIENT_ADDRESS, PASSWORD, email, open_test_accounts
 
 if TYPE_CHECKING:
@@ -73,9 +77,16 @@ async def register(accounts: AccountsModule, address: EmailAddress, name: str = 
     )
 
 
-async def placeholder_in(accounts: AccountsModule, admin: Principal, state: str) -> User:
-    """A seed placeholder, moved the way an installation can move it before its owner signs up:
-    approved unverified on a no-mail install, or verified by its owner's verification link."""
+async def placeholder_in(
+    accounts: AccountsModule,
+    admin: Principal,
+    state: str,
+    *,
+    legacy_configuration: Path | None = None,
+) -> User:
+    """A seed placeholder, optionally verified or stored as an old approved placeholder.
+    New administrator decisions cannot create the legacy approved state.
+    """
     actor = await accounts.seed_accounts.resolve(
         admin,
         email=email("placeholder.actor"),
@@ -84,7 +95,16 @@ async def placeholder_in(accounts: AccountsModule, admin: Principal, state: str)
     )
     assert actor is not None
     if state == "approved_unverified":
-        actor = await accounts.users.approve(admin, actor.id)
+        assert legacy_configuration is not None
+        settings = load_settings(local_configuration_file=legacy_configuration)
+        async with open_mongo_database_connection(settings.mongo) as connection:
+            users = UserRepository(connection.document_collection(USERS_COLLECTION_NAME))
+            changed = await users.change_state(
+                actor.id, expected=actor.state, target=AccountState.ACTIVE
+            )
+        assert changed is not None
+        await accounts.permission_history.account_changed(changed, actor.state, actor=admin.user_id)
+        actor = changed
     elif state == "verified":
         await accounts.registration.request_verification(actor.email, CLIENT_ADDRESS)
         actor = await accounts.registration.confirm_verification(

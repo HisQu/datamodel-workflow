@@ -82,6 +82,42 @@ async def test_pending_registrations_exclude_unclaimed_seed_actors(
         ]
 
 
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+@pytest.mark.parametrize("verified", [False, True])
+async def test_administrator_decisions_refuse_unclaimed_seed_actors(
+    tmp_path: Path, clock: ControlledClock, *, decision: str, verified: bool
+) -> None:
+    """Spec: pending-account contract S1: hidden actors cannot be approved or rejected,
+    even after email proof; refusal preserves the account and its invitation claim path.
+    """
+    async with signup_accounts(tmp_path, clock) as accounts:
+        admin = principal_of(await set_up_administrator(accounts))
+        actor = await placeholder_in(accounts, admin, "verified" if verified else "pending")
+        assert await accounts.users.list_pending(admin) == []
+        before = await accounts.permission_history.account_history(admin)
+        decide = accounts.users.approve if decision == "approve" else accounts.users.reject
+        with pytest.raises(DmwError) as refused:
+            await decide(admin, actor.id)
+        assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+        assert actor in await accounts.users.list_users(admin)
+        assert await accounts.permission_history.account_history(admin) == before
+        if not verified:
+            issued = await accounts.invitations.invite(
+                admin,
+                InvitationTerms(
+                    email=actor.email, account_role=AccountRole.MEMBER, membership=None
+                ),
+            )
+            accepted = await accounts.invitations.accept(
+                issued.acceptance_token, password=PASSWORD, display_name=actor.display_name
+            )
+            assert accepted.user in await accounts.users.list_pending(admin)
+            decided = await decide(admin, accepted.user.id)
+            assert decided.state is (
+                AccountState.ACTIVE if decision == "approve" else AccountState.REJECTED
+            )
+
+
 async def test_seed_actors_match_verified_accounts_and_invite_unknown_people(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
@@ -187,7 +223,17 @@ async def test_legacy_email_proof_backfills_only_recorded_self_verification(
         await accounts.registration.prove_email(
             verified.id, generation=verified.credential_generation
         )
-        await accounts.users.approve(admin, unverified.id)
+        # A stored approval from before unclaimed actors were excluded from decisions.
+        await connection.document_collection(USERS_COLLECTION_NAME).update_one(
+            {"_id": unverified.id.value}, {"$set": {"state": AccountState.ACTIVE.value}}
+        )
+        await accounts.permission_history.account_changed(
+            next(
+                user for user in await accounts.users.list_users(admin) if user.id == unverified.id
+            ),
+            unverified.state,
+            actor=admin.user_id,
+        )
         await connection.document_collection(USERS_COLLECTION_NAME).update_one(
             {"_id": verified.id.value}, {"$unset": {"email_verified": ""}}
         )
@@ -254,7 +300,9 @@ async def test_signup_never_takes_over_a_seed_placeholder_but_a_reset_link_prove
     that address sets a password, clears the placeholder and verifies the email."""
     async with signup_accounts(tmp_path, clock, self_registration=self_registration) as accounts:
         admin = principal_of(await set_up_administrator(accounts))
-        actor = await placeholder_in(accounts, admin, state)
+        actor = await placeholder_in(
+            accounts, admin, state, legacy_configuration=tmp_path / "local.toml"
+        )
         assert actor.state is expected_state
         await register(accounts, actor.email, "A stranger")
         (unchanged,) = [u for u in await accounts.users.list_users(admin) if u.id == actor.id]
@@ -296,7 +344,9 @@ async def test_invitations_claim_only_an_unverified_pending_placeholder(
             email=email("placeholder.actor"), account_role=AccountRole.MEMBER, membership=None
         )
         issued = await accounts.invitations.invite(admin, terms)
-        actor = await placeholder_in(accounts, admin, "approved_unverified")
+        actor = await placeholder_in(
+            accounts, admin, "approved_unverified", legacy_configuration=tmp_path / "local.toml"
+        )
         with pytest.raises(DmwError) as accepted:
             await accounts.invitations.accept(
                 issued.acceptance_token, password=PASSWORD, display_name=DisplayName("A stranger")
