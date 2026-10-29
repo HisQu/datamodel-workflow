@@ -29,7 +29,7 @@
 # [inputs.vocabularies]
 # accepts = ["text_units"]
 # required = true
-# description = "Each bound reference vocabulary's Turtle, one unit per artifact version, sent by reference."
+# description = "Each bound reference vocabulary's Turtle, sent by reference as ordered parts of its artifact version."
 #
 # [parameters.shortlist]
 # type = "boolean"
