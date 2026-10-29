@@ -292,6 +292,8 @@ class ThreadStarts:
                 corpus_version=corpus_version,
             ),
         )
+        # A fork of an edit Thread that keeps its Workflow edits the same item (ADR-0031 D2).
+        parent = await context.storage.threads.find(plan.owner)
         record = await self._insert(
             thread_id=ThreadId.generate(),
             project_id=ProjectId.parse(plan.point.view.project_id),
@@ -302,7 +304,11 @@ class ThreadStarts:
             client_key=client_key,
             workflow=plan.workflow,
             start_intent=None,
-            edited_item=None,
+            edited_item=(
+                parent.edited_item
+                if parent is not None and parent.workflow == plan.workflow
+                else None
+            ),
         )
         await context.log.append(
             record,

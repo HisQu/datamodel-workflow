@@ -137,3 +137,18 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     subject = await world.content.review_subjects.find(ChangeSetId.parse(str(change_set_id)))
     assert subject is not None
     assert subject.thread_id == thread_id
+
+    # A fork at the edit request, keeping the Workflow, edits the same item (Sol R2-2).
+    fork = await world.threads.starts.fork(
+        thread_id,
+        at_entry=request.number,
+        title="A fictional fork of the edit",
+        bindings=None,
+        workflow=None,
+        continue_with_step=None,
+        actor=world.host,
+        client_key="edit-fork",
+    )
+    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    forked = str(fork.thread.thread_id)
+    assert [line.edited_item for line in listed if line.thread_id == forked] == [edited]
