@@ -150,6 +150,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Choosing a Workflow:**
   - the Workflow carries into the Thread ([F52](decisions-frontend.md#f52--run-this-workflow-carries-the-workflow-into-the-thread));
   - choosing one closes the list and moves the focus to its inputs ([F98](decisions-frontend.md#f98--choosing-a-workflow-closes-the-list-and-moves-the-focus-to-its-inputs)).
+- **Switching Workflow at any step** ("really important", [F126](decisions-frontend.md#f126--at-any-step-of-a-thread-switch-to-another-workflow-fed-by-the-outputs-so-far-29-oct), 29 Oct): choose a different Workflow, fed by the
+  outputs so far. The Thread shows which Workflows are compatible, which of their inputs are missing, and which outputs
+  exist. Easy to understand and guiding.
 - **Inputs:**
   - inputs are asked at the step that needs them; a person may give a required input there (W-7 option B, [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them));
   - Start never looks possible while an input the first step needs is missing, and says what to do ([F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input)).
@@ -418,6 +421,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
   - a release permission;
+  - adding people to a project and giving them roles, findable by an administrator; for the demo, the server's
+    previous accounts are in RG ([F127](decisions-frontend.md#f127--the-servers-other-accounts-arent-members-of-rg-29-oct), 29 Oct);
   - groups: installation-level groups given access to particular projects, like GitHub's organisation teams on
     repositories (settled by the orchestrator (practice), 29 Oct, reversible).
 - **Members** ([F12](decisions-frontend.md#f12--the-last-project-administrators-controls-are-greyed-out), [F15](decisions-frontend.md#f15--adding-members-one-field-with-suggestions)):
