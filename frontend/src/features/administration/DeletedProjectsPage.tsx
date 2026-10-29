@@ -102,7 +102,7 @@ function DeletedProjectRow({ project, onChanged }: { project: DeletedProject; on
         <ConfirmAction
           title={t("administration.deletedProjects.purgeTitle", { project: project.name })}
           confirmLabel={t("administration.deletedProjects.purge")}
-          tone="danger"
+          tone="dangerSolid"
           typedConfirmation={project.name}
           onConfirm={async () => {
             await purgeProject(project.projectId, project.name);

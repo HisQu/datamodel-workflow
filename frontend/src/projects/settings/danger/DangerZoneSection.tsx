@@ -41,7 +41,7 @@ export default function DangerZoneSection({ projectId, projectName, restoreDays 
         <ConfirmAction
           title={t("projects.settings.danger.confirmTitle", { project: projectName })}
           confirmLabel={t("projects.settings.danger.confirm")}
-          tone="danger"
+          tone="dangerSolid"
           typedConfirmation={projectName}
           onConfirm={async () => {
             await deleteProject(projectId, projectName);

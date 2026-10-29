@@ -4,6 +4,7 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../buttons/AppButton";
 import Field from "../forms/Field";
+import type { ButtonVariant } from "../styles/buttonStyles";
 import { FORM_CONTROL_CLASS } from "../styles/formStyles";
 import ModalShell from "./ModalShell";
 
@@ -12,8 +13,9 @@ interface ConfirmActionProps {
   /** What will happen and what it cannot undo. */
   children: ReactNode;
   confirmLabel: string;
-  /** `danger` for what removes or revokes something. */
-  tone?: "primary" | "danger";
+  /** `danger` for what removes or revokes something; `dangerSolid`, red, for what can't be
+   * undone at all, such as deleting a project (F121). */
+  tone?: Extract<ButtonVariant, "primary" | "danger" | "dangerSolid">;
   /** For what is hardest to undo, such as deleting a project (F121, GitHub's pattern): the
    * button works only once this text, such as the project's name, is typed exactly. */
   typedConfirmation?: string;
