@@ -62,10 +62,11 @@ async function refresh(force) {
   if (force || shown !== lastShown || (notice && Date.now() > notice.until)) render(data);
 }
 
-async function act(path, body, done) {
+/** back: where the notice leads afterwards, such as the step that asked (TR-B1b-03). */
+async function act(path, body, done, back) {
   const { status, data } = await call("POST", path, body);
   if (status === 401) { localStorage.removeItem(sessionKey); return renderLocked(); }
-  notice = status === 200 ? { text: done, until: Date.now() + noticeMilliseconds } : { problem: true, text: data.problem || "That did not work.", until: Date.now() + noticeMilliseconds };
+  notice = status === 200 ? { text: done, back: back || null, until: Date.now() + noticeMilliseconds } : { problem: true, text: data.problem || "That did not work.", until: Date.now() + noticeMilliseconds };
   if (status === 200) render(data); else refresh(true);
 }
 
@@ -109,34 +110,47 @@ function details(tool) {
   return el("dl", {}, tool.rows.map(([term, value]) => [el("dt", {}, term), el("dd", term === "Version" ? { class: "ref" } : {}, value)]));
 }
 
+/** Back to the Thread and step that asked, in the DMW web app. */
+function backLink(url) {
+  return el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Back to the step");
+}
+
+/** Version, project, library, runtime and dependencies: there for whoever checks them, not in the way (P-I). */
+function technicalDetails(tool) {
+  return el("details", {}, el("summary", {}, "Details"), el("p", { class: "ref" }, tool.tool_name), details(tool));
+}
+
+/** One tool asking to run here: what it does, who vouches for it, and the decision, first (TR-B1b-03). */
 function waitingSlip(request) {
   const ref = request.tool_ref;
+  const name = request.description || request.tool_name;
   return el("article", { class: "slip", "aria-label": request.tool_name },
-    el("h3", {}, request.tool_name),
+    el("h3", {}, name),
     vouch(request),
-    details(request),
     el("div", { class: "actions" },
-      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved" }, "Approved " + request.tool_name + ". Run the step again in the web app.") }, "Approve"),
-      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied" }, "Declined " + request.tool_name + ". Steps that use it fail on this PC.") }, "Decline"),
+      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved" }, "Approved.", request.back_url) }, "Approve"),
+      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied" }, "Declined. Steps that use it don't run on this PC.", request.back_url) }, "Decline"),
       el("button", { class: "later", type: "button", onclick: () => { setAside.add(ref); refresh(true); } }, "Later"),
     ),
+    el("p", {}, backLink(request.back_url)),
+    technicalDetails(request),
   );
 }
 
+/** A library's other tools at once: a second choice, folded away, after the single request (TR-B1b-03). */
 function librarySlip(offer) {
   const tools = offer.tools.map((tool) => el("details", {},
-    el("summary", {}, el("strong", {}, tool.tool_name), " ", el("span", { class: "state" }, tool.answer === null ? "waiting" : tool.answer === "approved" ? "already approved" : "declined; stays declined")),
+    el("summary", {}, el("strong", {}, tool.description || tool.tool_name), " ", el("span", { class: "state" }, tool.answer === null ? "waiting" : tool.answer === "approved" ? "already approved" : "declined; stays declined")),
     vouch(tool),
-    details(tool),
+    technicalDetails(tool),
   ));
-  const versions = offer.unanswered + " tool version" + (offer.unanswered === 1 ? "" : "s");
-  return el("article", { class: "slip library", "aria-label": offer.name },
-    el("h3", {}, offer.name),
-    el("p", {}, "Library version ", el("span", { class: "ref" }, offer.version), ". One decision approves its " + versions + " still waiting; each is recorded on its own."),
-    el("p", { class: "ref" }, "Library ID " + offer.project_id),
+  const versions = offer.unanswered + " tool" + (offer.unanswered === 1 ? "" : "s");
+  return el("details", { class: "slip library", "aria-label": offer.name },
+    el("summary", {}, "Approve all " + versions + " of " + offer.name + " at once"),
+    el("p", {}, "Each is recorded on its own. Library version ", el("span", { class: "ref" }, offer.version), "."),
     tools,
     el("div", { class: "actions" },
-      el("button", { class: "approve", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ". Run the step again in the web app.") }, "Approve all " + versions),
+      el("button", { class: "later", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ".") }, "Approve all " + versions),
     ),
   );
 }
@@ -294,12 +308,12 @@ function render(view) {
   const aside = view.waiting.length - waiting.length;
   show(
     header(),
-    notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text) : null,
+    notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text, notice.back ? [" ", backLink(notice.back)] : null) : null,
     el("h2", { id: "approvals" }, view.waiting.length === 0 ? "Nothing waits for you" : view.waiting.length + " waiting"),
-    waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here. The step fails until you answer; then run it again in the web app.") : null,
+    waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here.") : null,
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
-    view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
+    view.libraries.length > 0 ? view.libraries.map(librarySlip) : null,
     agentsSection(view),
     keysSection(view),
     toolRuntimesSection(view),

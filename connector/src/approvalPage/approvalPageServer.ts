@@ -211,7 +211,7 @@ export class ApprovalPageServer {
 
   /** Everything the signed-in page shows: tool approvals, the PC's agents (F49) and its tool runtimes. */
   private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
-    return { ...approvalPageView(this.options.store), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [], api_keys: this.options.apiKeys?.entries() ?? [] };
+    return { ...approvalPageView(this.options.store, this.options.webAppOrigin), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [], api_keys: this.options.apiKeys?.entries() ?? [] };
   }
 
   /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */
