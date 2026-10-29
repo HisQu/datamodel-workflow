@@ -118,7 +118,12 @@ function ConnectAction({ card }: { card: ProviderCard }) {
   );
 }
 
-/** The terminal's way to the same repair: an agent's sign-in, or the PC's own page, which sets agents up and takes keys. */
+/**
+ * The terminal's way to the same repair: an agent's sign-in, or the PC's own page, which sets
+ * agents up. For a key, `status` names the exact `keys set` command, since the key's name is
+ * the PC's own; it works also where the page is off or too old for keys.
+ */
 function repairCommand(card: ProviderCard, onPc: ProviderOnPc | undefined): string {
-  return card.kind === "agent" && onPc?.state === "needs_sign_in" ? `dmw-connector agents login ${card.routeId}` : "dmw-connector tools page";
+  if (card.kind === "api_key") return "dmw-connector status";
+  return onPc?.state === "needs_sign_in" ? `dmw-connector agents login ${card.routeId}` : "dmw-connector tools page";
 }

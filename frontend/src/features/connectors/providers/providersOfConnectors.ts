@@ -79,7 +79,8 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
       const state: ProviderState = !route.keyPresent || blocked ? "needs_key" : route.status === "ready" ? "ready" : "not_working";
       return {
         card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId, provider: { api: route.api, host: route.baseUrlHost } },
-        pc: onPc(state, state === "ready" ? null : route.problem, false),
+        // Its key is added on the PC's own page too (DR-C-08).
+        pc: onPc(state, state === "ready" ? null : route.problem, pageOnPc),
         models: route.models.length,
       };
     }),

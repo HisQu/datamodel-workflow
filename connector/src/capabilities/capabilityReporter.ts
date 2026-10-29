@@ -188,9 +188,9 @@ export class CapabilityReporter implements AgentObservations {
     else this.observeStatus(id, "failed", refreshed.detail);
   }
 
-  /** Every API route from GTA, reported when done (at start, in the background). */
-  async refreshApiRoutes(): Promise<void> {
-    await this.reportIfChanged(() => this.apiRoutes.discoverAll());
+  /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
+  async refreshApiRoutes(force = false): Promise<void> {
+    await this.reportIfChanged(() => this.apiRoutes.discoverAll(force));
   }
 
   /**

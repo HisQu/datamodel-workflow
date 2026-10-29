@@ -1,4 +1,3 @@
-import { keyAccepted } from "../../routes/apiKey/apiFailures.js";
 import { checkApiKey } from "../../capabilities/apiKeyCheck.js";
 import { createCommandContext, UsageError, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine, promptHidden } from "../terminal.js";
@@ -52,10 +51,8 @@ async function checkKey(context: CommandContext, keyName: string, key: string): 
   }
   printLine("Checking the key with the provider (model listing only; nothing is billed)…");
   const check = await checkApiKey(context.configuration, keyName, key, (routes, use) => withCommandGta(context, use, routes));
-  for (const report of check.reports) {
-    const routeAccepted = report.problem === null || keyAccepted(report.problem.code);
-    const state = report.provider_status?.state ?? report.problem?.code ?? "ok";
-    printLine(`  ${report.route_id}: ${state}, ${report.models.length} model(s)${routeAccepted ? "" : `: ${report.problem?.detail ?? ""}`}`);
+  for (const route of check.routes) {
+    printLine(`  ${route.routeId}: ${route.problem?.code ?? "ok"}, ${route.models} model(s)${route.accepted ? "" : `: ${route.problem?.detail ?? ""}`}`);
   }
   const firstRoute = Object.values(context.configuration.api_routes).find((route) => route?.key === keyName);
   if (!check.accepted) printLine(`Not stored. Check the key, then run ${keyHintOf(firstRoute ?? { key: keyName })} again.`);

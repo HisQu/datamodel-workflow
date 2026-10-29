@@ -124,6 +124,11 @@ export class GtaSidecar {
     return this.running?.child.pid ?? null;
   }
 
+  /** A key was stored or replaced: the next request reads the routes and their keys again, at once. */
+  keysChanged(): void {
+    if (this.running !== null) this.running.routesReadAt = 0;
+  }
+
   onStateChange(listener: (state: GtaSidecarState) => void): void {
     this.stateListeners.push(listener);
   }

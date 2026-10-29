@@ -42,7 +42,7 @@ describe("one card per provider on the person's PCs (F49)", () => {
     expect(cards.map((card) => card.repairOn.map((onPc) => [onPc.pcLabel, onPc.hasPage]))).toEqual([
       [["fictional-one", true], ["fictional-two", true]],
       [["fictional-two", true]],
-      [["fictional-two", false]],
+      [["fictional-two", true]],
     ]);
   });
 

@@ -30,6 +30,7 @@ import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { UvProgram } from "../tools/python/uvProgram.js";
 import { ApiKeyPageControl } from "./apiKeyPageControl.js";
+import { gtaInstaller } from "../gta/gtaInstallation.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
@@ -117,7 +118,9 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // One uv for GTA and Python tools, also with Python tools off (BA12-04).
     const uv = await UvProgram.ofConnector(configuration.tool_runtimes.python, input.dataDirectory, downloads);
     // Started on first use of an API-key route, and stopped with the connector (ADR-0020).
-    const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger, uv);
+    // One installer for every GTA of this connector, the key checks' included (W-06).
+    const gtaInstall = gtaInstaller(configuration, input.dataDirectory, logger.child({ component: "gta" }), uv);
+    const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger, uv, gtaInstall);
     gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
     const factStore = new FactStore(input.dataDirectory);
     const unsupportedFacts = factStore.unsupportedFormat();
@@ -135,7 +138,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const toolRuntimes = offeredToolRuntimes(configuration, input.dataDirectory, logger, uv);
     // A key typed on this PC's own page is checked, stored, and the routes reported again (DR-C-08).
     let reportKeys = (): void => undefined;
-    const keyControl = new ApiKeyPageControl({ configuration, dataDirectory: input.dataDirectory, store: input.apiKeyStore, keys: apiKeys, logger: logger.child({ component: "api_keys" }), uv, afterStored: () => { reportKeys(); } });
+    const keyControl = new ApiKeyPageControl({ configuration, dataDirectory: input.dataDirectory, store: input.apiKeyStore, keys: apiKeys, logger: logger.child({ component: "api_keys" }), uv, install: gtaInstall, afterStored: () => { reportKeys(); } });
     await keyControl.readPresence();
     const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl, runtimeToolControl(toolRuntimes.uv), keyControl);
     approvalPage = page;
@@ -161,7 +164,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       task.catch(() => { logger.log("error", event); });
     };
     inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed");
-    reportKeys = () => { inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed"); };
+    reportKeys = () => {
+      // GTA reads the new key now, not at its next periodic check, and lists past its cache.
+      gta.keysChanged();
+      inBackground(reporter.refreshApiRoutes(true), "api_route_discovery_failed");
+    };
     // A probe must never end the connector (F-1).
     inBackground(reporter.observeUnknownModels(), "model_observation_failed");
 

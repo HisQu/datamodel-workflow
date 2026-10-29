@@ -1,6 +1,7 @@
 import type { ApiKeyControl, ApiKeyPageEntry, ApiKeySaving } from "../approvalPage/apiKeyControl.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
+import type { GtaInstaller } from "../gta/gtaInstallation.js";
 import { routeHost } from "../gta/gtaRoutes.js";
 import type { Logger } from "../logging/logger.js";
 import { checkApiKey } from "../capabilities/apiKeyCheck.js";
@@ -17,6 +18,8 @@ interface ApiKeyPageControlDependencies {
   readonly keys: ApiKeyResolver;
   readonly logger: Logger;
   readonly uv: UvProgram;
+  /** The connector's one GTA installer, shared with its main GTA. */
+  readonly install: GtaInstaller;
   /** After a key was stored: the routes are checked and reported again. */
   readonly afterStored: () => void;
 }
@@ -27,6 +30,8 @@ interface ApiKeyPageControlDependencies {
  */
 export class ApiKeyPageControl implements ApiKeyControl {
   private stored = new Map<string, boolean>();
+  /** One check at a time: each starts a GTA of its own for the candidate key. */
+  private saving: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly dependencies: ApiKeyPageControlDependencies) {}
 
@@ -45,11 +50,17 @@ export class ApiKeyPageControl implements ApiKeyControl {
     return [...byKey.entries()].map(([keyName, providers]) => ({ key_name: keyName, providers, stored: this.stored.get(keyName) ?? false }));
   }
 
-  async save(keyName: string, key: string): Promise<ApiKeySaving | null> {
-    const { configuration, dataDirectory, logger, uv } = this.dependencies;
+  save(keyName: string, key: string): Promise<ApiKeySaving | null> {
+    const next = this.saving.catch(() => undefined).then(() => this.saveNow(keyName, key));
+    this.saving = next;
+    return next;
+  }
+
+  private async saveNow(keyName: string, key: string): Promise<ApiKeySaving | null> {
+    const { configuration, dataDirectory, logger, uv, install } = this.dependencies;
     if (!this.routes().some(([, route]) => route.key === keyName)) return null;
     const check = await checkApiKey(configuration, keyName, key, async (routes, use) => {
-      const gta = createConnectorGta(routes.configuration, dataDirectory, routes.apiKeys, logger, uv);
+      const gta = createConnectorGta(routes.configuration, dataDirectory, routes.apiKeys, logger, uv, install);
       try {
         return await use(gta);
       } finally {
@@ -57,7 +68,7 @@ export class ApiKeyPageControl implements ApiKeyControl {
       }
     });
     if (!check.accepted) {
-      const refused = check.reports.find((report) => report.problem !== null);
+      const refused = check.routes.find((route) => !route.accepted);
       logger.log("info", "api_key_refused", { key_name: keyName });
       return { outcome: "refused", detail: refused?.problem?.detail ?? "The provider did not accept the key." };
     }
