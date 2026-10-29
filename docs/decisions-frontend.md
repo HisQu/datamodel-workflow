@@ -2181,6 +2181,13 @@ their project, and no library. He can say in the morning whether project memorie
 [His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
 [His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
 
+**Answered (29 Oct, about 03:45, J-01 (a)):** memories are personal only. Project knowledge goes into reviewed
+items, skills or artifacts, and existing project memories are offered to their authors. A person manages their own
+memories completely, deleting included. "Clean up memories", for administrators, stays only for former members'
+memories and bulk clean-up. His words: `sources/johannes-intent-2026-10-26.md:1420` ("5 (J-01, project-wide
+memories): Yes a") and `:1437` ("clean up the failed memory implementation … memories are personal and we can ofc still
+manage them there"). Recorded in the orchestrator's commits `190c0e37` and `d2cce55e`.
+
 ## F84 · Before the next demo: the orchestrator's end-to-end design pass
 
 **His direction (28 Oct).** The F81-style details wait for the next demo. At that demo he wants to

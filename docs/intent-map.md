@@ -385,10 +385,12 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the sidebar layout, language, theme, auto-settle time, the split choice, the default density and the graph
     direction.
 - **The Account page** offers actions, not dead displays ([F82](decisions-frontend.md#f82--the-account-page-actions-instead-of-dead-displays)).
-- **Memories** are personal and keep their existing design ([F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct), withdrawn as project data; [F23](decisions-frontend.md#f23--memories-are-made-and-reviewed-by-workflows-that-ship-with-dmw)).
-
-**Open**
-- [F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct): does "personal work only" keep project memories? They are kept provisionally.
+- **Memories are personal only** ([F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct); J-01 (a), answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1420`,
+  `:1437`):
+  - there are no project-wide memories; project knowledge goes into reviewed items, skills or artifacts;
+  - existing project memories are offered to their authors;
+  - a person manages their own memories completely, deleting included;
+  - "Clean up memories", for administrators, only handles former members' memories and bulk clean-up.
 
 **Journeys:**
 - set a picture;
