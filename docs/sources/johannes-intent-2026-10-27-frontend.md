@@ -1609,6 +1609,66 @@ On the companion's explanation ("Each piece was built to match its own ticket, n
 
 > Ok that is a big yikes then the orchestrator is not doing a good job can you give it input and feedback here so that this does not happen, and the subagetns all have the ability to check against the overall intent and make good decisions on their own to the entirety of the plattform?
 
+## Edit a Workflow: two buttons; the DMW core; RG preinstalled (F116, 29 Oct)
+
+His screenshot: Edit on the Modelling mode Workflow opens a Thread tab "Vorbereiten · An einem Element arbeiten", with "Wie": Mit dem Agenten, Von Hand, then every Workflow of the library (Modelling mode, Build the annotation guideline, Extraction mode, Improve this process, Prepare the entry, Update the corpus …, Draft shapes, Select similar examples …). Three tabs read "Threads".
+
+> This is not a choice for a thread view, this bearbeiten should be two buttons, one for Bearbeiten ... (changing the workflow page to the one where you can edit, and clickign save in that exact button location saving the workflow, creating the necessary thigns that represent the bearbeiten workflow step itself in the backgroudn for provenence) and the button 'Bearbeiten im Thread' or sth like that (the wording needs to be simialr to the other ones that open a thread) and then it opens a thread and has the workflow as the item of input preselected and fits which steps have that input and lets you select one of those, with the input already selected that can handle it, the most specific one first
+
+On the companion's answer that in the DMW project even administrators can only read:
+
+> I would expect the very reason we have the DMW editable in the DMW ist that admins can develop it further along. But ok for now just read only that will shift in the future!
+
+On the companion's answer that loading RG is a separate step after deploying:
+
+> Ok then i ll try the connector thing first so i can actually do the RG loading project. I thought just that i asked for the deployment to come with the RG project preinstalled!
+
+## The connector offers to download Claude Code he already has (F117, 29 Oct)
+
+His screenshot: the connector's dialog "Connect this PC to DMW": "Claude Code is Anthropic's AI agent. DMW runs your turns with it on this PC. Download Claude Code with the connector? You can change this later in the DMW Connector menu: Agents › Set up agents on this PC." Buttons Download, Don't download.
+
+> This came up even though i already have claude code. And it should jsut detect it then and offer to connect with it. not ask for downloading it again
+>
+> Same for codex ofc...
+
+## Edit in the Thread, filled by the edit page; widths (F116, F80, 29 Oct)
+
+> thats why i wa against same size for all threads widths, the threads need to stretch widths based on elements that are occupying it
+
+On the companion's "This changes how ADR-0031 D2 and F51 have been read so far: there, Edit opens the Thread and you edit inside it. Your design keeps the provenance record but lets you edit on the page. The orchestrator will propose the reconciliation for you to confirm.":
+
+> Well this is not wrong, its the edit page that basically runs in the thread but the thread view is just bascially occupied by that edit page right
+
+## After pairing: "Starten" asks for a console command that isn't found (F118, 29 Oct)
+
+His screenshots: "Diesen PC einrichten", step "Starten": "Starten Sie den DMW Connector auf Kraris-GPTler. Er verbindet sich von selbst. Oder mit einem Befehl: dmw-connector run · Warte auf Ihren Connector …"; then a Git Bash window: "$ dmw-connector run / bash: dmw-connector: command not found".
+
+> after i clicked some stuff and it said PC connected i got here
+>
+> And thats confusing why it asks me to run a console thing i asked specifically not to run a console thing. And i would have assumed the connector already running at that point and being connected somethign is wrong here
+>
+> anyways i opened a console and did this
+>
+> But as expected it wasnt even recognized. This is frustrating. I wanted an easy time to click once and connect and all to be guided and autodetected with buttons for the historians with console etup being a backup. And both don'T seem to work?! Can you verify whats going on here
+
+## Loose guidance, not overkill; intents without conflicts (29 Oct)
+
+On the companion's five proposals to the orchestrator (an intent map by screen; briefs naming its sections; reviews of the whole screen; a walk-through before each demo or deploy; automatic checks for repeat mistakes):
+
+> Ok is that overkill? I wuld just like loose guidance tso the agents can find the relvant information for this, and we should make sure the itnents are non-conflicting
+
+## No workarounds: the real setup has to work (F117, F118, 29 Oct)
+
+On the companion's workaround for F117 (add `%USERPROFILE%\.local\bin` to the user PATH, restart the tray, set up the agents again; or download a second Claude Code):
+
+> I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
+
+## The Account page: preferences higher, connections condensed at the bottom (F119, 29 Oct)
+
+His screenshot, marked with red arrows: the Account page's "Verbindungen" (an explanation paragraph, "Was bewirkt eine Verbindung?", "GitHub · GitHub-Verbindung nicht eingerichtet.") above "Persönliche Einstellungen" (nine option cards); the arrows move the preferences up and the connections down.
+
+> i would like the personal preferences to be higher up and the connection thing that seems kinda useless more condensed, so it is clearer and on the bottom of that page for the aaccount
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
