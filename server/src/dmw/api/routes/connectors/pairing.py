@@ -3,18 +3,20 @@
 
 Starting and polling are the connector's and need no session: the device code is the
 poller's proof. Looking up, approving and denying need the browser session (and its CSRF
-token); listing and revoking too. No `from __future__ import annotations`: FastAPI reads
-route annotations at runtime.
+token); listing and revoking too. A pairing ticket (F122) is made with the session; looking
+one up is the connector app's, the ticket its proof. No `from __future__ import annotations`:
+FastAPI reads route annotations at runtime.
 """
 
 from http import HTTPStatus
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 
 from dmw.accounts import (
     DeviceDescription,
     DevicePublicKey,
+    PairingTicketId,
     SecretToken,
     UserCode,
 )
@@ -28,6 +30,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.routes.connectors.bodies import (
     CapabilitiesRefreshRequestBody,
+    ConnectorAgentSignInBody,
     ConnectorBody,
     ConnectorListItemBody,
     ConnectorPageOpenBody,
@@ -39,9 +42,14 @@ from dmw.api.routes.connectors.bodies import (
     DeviceAuthorizationStartedBody,
     DevicePollBody,
     DevicePollRequestBody,
+    PairingTicketBody,
+    PairingTicketHolderBody,
+    PairingTicketIssuedBody,
+    PairingTicketLookUpRequestBody,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
+from dmw.threads import LocalName
 
 VERIFICATION_PATH: Final = "/connectors/pair"
 """The web app's page where a user approves a code, under the server's public origin."""
@@ -68,6 +76,13 @@ async def admit_device_pairing(request: Request) -> None:
     summary="Start pairing a connector: get a device code to poll with and a user code",
     status_code=HTTPStatus.CREATED,
     responses={
+        404: problem_response_documentation(
+            "`resource_not_found`: the pairing ticket is used, superseded or expired; nothing "
+            "was started."
+        ),
+        409: problem_response_documentation(
+            "`connector_limit_reached`: the ticket's account has its most connectors."
+        ),
         422: problem_response_documentation("`invalid_value`: key, label or platform."),
         500: problem_response_documentation(
             "`configuration_invalid`: threads.connector_hub.public_origin is not set."
@@ -84,7 +99,8 @@ async def start_device_authorization(
             platform_os=body.platform.os,
             platform_arch=body.platform.arch,
             connector_version=body.connector_version,
-        )
+        ),
+        None if body.pairing_ticket is None else SecretToken(body.pairing_ticket),
     )
     verification_uri = f"{accounts.connector_policy.server_origin}{VERIFICATION_PATH}"
     authorization = started.authorization
@@ -152,6 +168,71 @@ async def deny_device_authorization(
     code = UserCode.parse(user_code)
     authorization = await accounts.connector_pairing.deny(principal, code)
     return DeviceAuthorizationBody.of(authorization, code, accounts.clock.now())
+
+
+@connectors_router.post(
+    "/pairing-tickets",
+    summary='Make a pairing ticket for this browser\'s "Connect this PC" link',
+    description=(
+        "The connector app on the PC that opens the link shows the server and this account; "
+        "once the person connects there, the connector's authorization starts approved "
+        "(F122). One use, as long as a device authorization lives; a newer one ends it."
+    ),
+    status_code=HTTPStatus.CREATED,
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        500: problem_response_documentation(
+            "`configuration_invalid`: threads.connector_hub.public_origin is not set."
+        ),
+    },
+)
+async def issue_pairing_ticket(
+    accounts: Accounts, principal: CurrentPrincipal
+) -> PairingTicketIssuedBody:
+    issued = await accounts.connector_pairing.issue_ticket(principal)
+    ticket = issued.ticket
+    return PairingTicketIssuedBody(
+        ticket=issued.secret.value,
+        ticket_id=str(ticket.id),
+        expires_in=int((ticket.expires_at - ticket.issued_at).total_seconds()),
+    )
+
+
+@connectors_router.post(
+    "/pairing-tickets/look-up",
+    dependencies=[Depends(admit_device_pairing)],
+    summary="The account a pairing ticket pairs with, to show on the PC before connecting",
+    responses={
+        404: problem_response_documentation(
+            "`resource_not_found`: used, superseded, expired, or never made."
+        )
+    },
+)
+async def look_up_pairing_ticket(
+    body: PairingTicketLookUpRequestBody, accounts: Accounts
+) -> PairingTicketHolderBody:
+    holder = await accounts.connector_pairing.look_up_ticket(SecretToken(body.ticket))
+    return PairingTicketHolderBody(
+        email=holder.user.email.normalised,
+        expires_in=max(0, int((holder.expires_at - accounts.clock.now()).total_seconds())),
+    )
+
+
+@connectors_router.get(
+    "/pairing-tickets/{ticket_id}",
+    summary="Your pairing ticket: whether a PC paired with it, and which",
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no ticket of yours."),
+    },
+)
+async def read_pairing_ticket(
+    ticket_id: str, accounts: Accounts, principal: CurrentPrincipal
+) -> PairingTicketBody:
+    ticket = await accounts.connector_pairing.own_ticket(
+        principal, PairingTicketId.parse(ticket_id)
+    )
+    return PairingTicketBody.of(ticket, accounts.clock.now())
 
 
 @connectors_router.get(
@@ -235,6 +316,33 @@ async def open_connector_page(
     connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
     hub = application_resources(request).threads.connector_hub
     return ConnectorPageOpenBody(outcome=await hub.open_page(connector.id, body.section))
+
+
+@connectors_router.post(
+    "/{connector_id}/agents/{agent_id}/sign-in",
+    summary="Ask your connected connector to start an agent's own sign-in on its PC",
+    description=(
+        "The connector starts the agent's own login, which opens in its PC's browser, and "
+        "answers whether it started (F122). Only the person there completes it; no "
+        "credential reaches the server."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+        422: problem_response_documentation("`invalid_value`: not an agent ID."),
+    },
+)
+async def start_connector_agent_sign_in(
+    connector_id: str,
+    agent_id: Annotated[LocalName, Path(description="The agent, as the connector names it.")],
+    request: Request,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> ConnectorAgentSignInBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    return ConnectorAgentSignInBody(outcome=await hub.start_agent_sign_in(connector.id, agent_id))
 
 
 @connectors_router.patch(

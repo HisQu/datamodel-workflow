@@ -1,0 +1,8 @@
+{
+  "in_reply_to": "0192f0d0-0000-7000-8000-000000000049",
+  "message_id": "0192f0d0-0000-7000-8000-000000000050",
+  "payload": {"outcome": "started"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:06:01.000Z",
+  "type": "agent_sign_in.started"
+}

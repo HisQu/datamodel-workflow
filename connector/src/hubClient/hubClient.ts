@@ -12,6 +12,7 @@ import {
   statementUnitsFeature,
   workspacesFeature,
   pagesFeature,
+  agentSignInFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -173,7 +174,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature, agentSignInFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

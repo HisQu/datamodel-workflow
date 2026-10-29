@@ -180,6 +180,7 @@ at transport level. State is rebuilt from the hello:
 | `workspace.changed` | feature `workspaces/1`: `project_id`, `workspace_id`, `revision`, `clone_path` (`/git/<id>.git`), `user_branch`, `device_branch`, `git_token` and `token_expires_at` (for this connector and project), `mounts`: `source_id`, `name`, `pinned`, `head`, `policy` (`automatic`, `on_demand`), `update_available`, `selection` (paths to materialise; empty: nothing) | sent after the welcome and after every change; the connector applies it between turns |
 | `workspace.source_moved` | feature `workspaces/1`: `workspace_id`, `source_id`, `old`, `new`, `policy` | a mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`); `workspace.changed` carries the new state |
 | `page.open` | feature `pages/1`: `section`: `agents`, `approvals` | the person asked in the web app to open this PC's own page there (F85); lossy, answered once with `page.opened` |
+| `agent_sign_in.start` | feature `agent_sign_in/1`: `agent_id` | the person asked in the web app to sign one of this PC's agents in (F122); the connector starts the agent's own login, the one its page and `agents login` start, and only the person at the PC completes it; lossy, answered once with `agent_sign_in.started` |
 | `heartbeat.ack` | `server_time` | |
 | `connector.revoked` | `{}` | then close 4403 |
 | `error` | `problem` | a non-fatal problem with the message `in_reply_to` |
@@ -219,6 +220,7 @@ at transport level. State is rebuilt from the hello:
 | `turn.cancel.ack` | `turn_id`, `state`: `cancelling`, `already_finished`, `unknown` | |
 | `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted` | |
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
+| `agent_sign_in.started` | feature `agent_sign_in/1`: `outcome`: `started`, `already_open`, `not_available` | `in_reply_to` the `agent_sign_in.start`; `not_available`: no such agent is on, or the connector is starting or stopping, so the web app opens the page instead; no credential reaches the server |
 | `heartbeat` | `running_turn_ids`, `free_turn_slots` | lossy |
 | `error` | `problem` | |
 | `keychain.get`, `keychain.put` | (after the MVP) | below |
@@ -385,6 +387,49 @@ sequenceDiagram
   they started themselves (RFC 8628 §5.4, remote phishing).
 - Polling faster than `interval` gets `slow_down`. A user has at most
   `maximum_connectors_per_user` active connectors.
+
+### Pairing ticket (F122, built provisionally, awaiting acceptance)
+
+The web app's "Connect this PC" link carries a ticket, so the PC pairs with one
+confirmation, on the PC itself, as Tailscale's device approval does. Records are module A's
+(`accounts_pairing_tickets`).
+
+```mermaid
+sequenceDiagram
+  actor U as User in the browser
+  participant S as Server
+  participant T as Connector app (tray)
+  participant C as Connector
+  U->>S: POST /connectors/pairing-tickets (logged in)
+  S-->>U: ticket dmwp_…, ticket_id
+  U->>T: dmw-connector://pair?server=…&ticket=…
+  T->>C: pair <server> --ticket-stdin --look-up
+  C->>S: POST /connectors/pairing-tickets/look-up (ticket)
+  S-->>C: the account's email
+  T->>U: "Connect this PC to <server> as <email>?" Connect
+  T->>C: pair <server> --ticket-stdin
+  C->>S: POST /connectors/device-authorizations (…, pairing_ticket)
+  S-->>C: device_code, approved for the ticket's account
+  C->>S: POST …/poll → approved (connector_id)
+```
+
+| Route | Auth | Body → result |
+|---|---|---|
+| `POST /connectors/pairing-tickets` | session, CSRF | → `ticket` (`dmwp_`, 32 random bytes), `ticket_id`, `expires_in`; the account's older pending tickets end |
+| `POST /connectors/pairing-tickets/look-up` | the ticket | `ticket` → the account's `email`, `expires_in`; `resource_not_found` for any ticket that no longer counts |
+| `GET /connectors/pairing-tickets/{ticket_id}` | session | the user's own ticket: `state`, `connector_id` once used, so the browser that made it marks that PC as the one it is on (W-06) |
+| `POST /connectors/device-authorizations` with `pairing_ticket` | the ticket | approved for the ticket's account at once; an invalid ticket starts nothing (`resource_not_found`), and the connector then pairs the browser's way |
+
+- The ticket is the account's approval, made in its own signed-in page; the person's
+  Connect in the tray, after reading the server and the account, is the PC's. The server
+  can't tell the two apart from a stolen ticket, so a ticket is used at most once (a
+  conditional write, like a decision), lives `device_authorization_lifetime_seconds`, only
+  the account's newest counts, and it ends with the account's credentials (a reset) or
+  the account's activity.
+- Only its SHA-256 is stored. The tray passes it to the connector on input, never as an
+  argument, and shows the account by its email, which no other account can have.
+- A link without a ticket, or one whose account the server doesn't name, pairs as above,
+  approved in the browser.
 
 ## Schema and generated types
 

@@ -212,17 +212,42 @@ export function versionIn(output: string): string | null {
 }
 
 /**
- * The one line a person reads when the program is missing; `null` otherwise. For the own
- * choice, with the official install page (O-3). Its version is never flagged: newer
- * versions are expected, and what they can do is discovered at run time.
+ * Why the program is missing, as facts each surface says in its own words: the PC's page in
+ * its language, the tray and the report in English (`programLineOf`). Its version is never
+ * flagged: newer versions are expected, and what they can do is discovered at run time.
  */
-export function agentProgramLine(check: AgentProgramCheck | null): string | null {
+export type ProgramMissing =
+  | { readonly kind: "own_not_installed"; readonly program: string }
+  | { readonly kind: "no_bundled"; readonly program: string }
+  | { readonly kind: "bundled_not_downloaded"; readonly program: string; readonly version: string }
+  | { readonly kind: "bundled_missing"; readonly program: string; readonly version: string };
+
+export function programMissingOf(check: AgentProgramCheck | null): ProgramMissing | null {
   if (check?.kind !== "missing") return null;
-  const { name, installUrl } = check.program;
-  if (check.choice === "own") return `${name} is not installed on this PC. Install it from ${installUrl}, then check again.`;
-  if (check.bundled === null) return `DMW has no bundled ${name} for this system. Use your own install.`;
-  if (check.bundled.downloadable) return `The bundled ${name} ${check.bundled.version} is not downloaded yet.`;
-  return `The bundled ${name} ${check.bundled.version} is missing from the connector's packages. Reinstall them, or use your own install.`;
+  const program = check.program.name;
+  if (check.choice === "own") return { kind: "own_not_installed", program };
+  if (check.bundled === null) return { kind: "no_bundled", program };
+  return { kind: check.bundled.downloadable ? "bundled_not_downloaded" : "bundled_missing", program, version: check.bundled.version };
+}
+
+/** The one English line a person reads when the program is missing; for the own choice, with its official install page (O-3). */
+export function programLineOf(missing: ProgramMissing | null, installUrl: string | null): string | null {
+  switch (missing?.kind) {
+    case undefined:
+      return null;
+    case "own_not_installed":
+      return `${missing.program} is not installed on this PC. Install it${installUrl === null ? "" : ` from ${installUrl}`}, then check again.`;
+    case "no_bundled":
+      return `DMW has no bundled ${missing.program} for this system. Use your own install.`;
+    case "bundled_not_downloaded":
+      return `The bundled ${missing.program} ${missing.version} is not downloaded yet.`;
+    case "bundled_missing":
+      return `The bundled ${missing.program} ${missing.version} is missing from the connector's packages. Reinstall them, or use your own install.`;
+  }
+}
+
+export function agentProgramLine(check: AgentProgramCheck | null): string | null {
+  return programLineOf(programMissingOf(check), check?.program.installUrl ?? null);
 }
 
 /** Whether the page offers the install page: for the own choice, when the program is missing. */

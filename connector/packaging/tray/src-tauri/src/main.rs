@@ -64,20 +64,25 @@ fn main() {
 }
 
 fn open_link(app: &tauri::AppHandle, link: &url::Url) {
-    match links::pairing_server(link) {
-        Some(server_origin) => {
-            trace(&format!("pairing link for {server_origin}"));
-            // Any web page can open this link: the person confirms the server first.
+    match links::pairing_link(link) {
+        Some(pairing) => {
+            trace(&format!("pairing link for {}", pairing.server_origin));
             let app = app.clone();
-            app.dialog()
-                .message(format!("Connect this PC to {server_origin}?\n\nDMW turns from that server will run on this PC with your agents. Your browser opens to approve it."))
-                .title("Connect this PC to DMW")
-                .buttons(MessageDialogButtons::OkCancelCustom("Connect".into(), "Cancel".into()))
-                .show(move |confirmed| {
-                    if confirmed {
-                        connector::pair(&app, server_origin);
-                    }
-                });
+            // The server names the ticket's account, off the main thread; then the person decides.
+            std::thread::spawn(move || {
+                let account = pairing.ticket.as_deref().and_then(|ticket| connector::ticket_account(&app, &pairing.server_origin, ticket));
+                // Any web page can open this link: the person confirms the server, and its account, first.
+                let confirmed = app
+                    .dialog()
+                    .message(links::confirmation(&pairing.server_origin, account.as_deref()))
+                    .title("Connect this PC to DMW")
+                    .buttons(MessageDialogButtons::OkCancelCustom("Connect".into(), "Cancel".into()))
+                    .blocking_show();
+                if confirmed {
+                    // Only a ticket whose account the person saw approves the pairing.
+                    connector::pair(&app, pairing.server_origin, account.and(pairing.ticket));
+                }
+            });
         }
         None => {
             trace("refused link");

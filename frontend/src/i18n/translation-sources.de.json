@@ -716,6 +716,8 @@
   "connectors.pcPage.answers.noPage": "c4a929fb02671729",
   "connectors.pcPage.answers.offline": "c23cff826ed6e785",
   "connectors.pcPage.answers.opened": "71fcb8a48ce90db0",
+  "connectors.pcPage.answers.signInOpen": "54383ace63521619",
+  "connectors.pcPage.answers.signInStarted": "88062f9a4ec1a1c9",
   "connectors.pcPage.answers.tooSoon": "41047345014e5167",
   "connectors.pcPage.answers.updateNeeded": "bd4e856342b8b304",
   "connectors.pcPage.asking": "15aab21d86474324",

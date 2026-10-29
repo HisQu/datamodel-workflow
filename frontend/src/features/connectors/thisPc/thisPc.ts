@@ -4,11 +4,12 @@ import { readStoredString, writeStoredString } from "../../../shared/storage/sto
 
 /**
  * Which paired PC this browser is on (F78, F86; W-06 design B, signed off 29 Oct): the browser
- * the connector opened for pairing marks itself (`on_this_pc=1` on the pairing page), and the
- * person can say it themselves. The mark lives in this browser only, keyed to the signed-in
- * account, so a shared browser never shows one person's PC as another's, and it goes when that
- * account signs out here. The server learns nothing, and the mark never authorises anything:
- * every action still names its PC.
+ * the connector opened for pairing marks itself (`on_this_pc=1` on the pairing page), and so
+ * does the browser whose "Connect this PC" link paired a PC with its ticket (F122), once the
+ * server says which; the person can say it themselves. The mark lives in this browser only,
+ * keyed to the signed-in account, so a shared browser never shows one person's PC as
+ * another's, and it goes when that account signs out here. The server learns nothing new, and
+ * the mark never authorises anything: every action still names its PC.
  */
 
 /** A paired PC's ID, or `none` once the person said this browser is on none of them (IDs are UUIDs, never "none"). */
@@ -51,4 +52,20 @@ export function writeThisPcMark(userId: string, mark: ThisPcMark): void {
   writeStoredString(storageKeyOf(userId), mark);
 }
 
-onSignOut((userId) => { writeThisPcMark(userId, null); });
+function ticketStorageKeyOf(userId: string): string {
+  return `dmw.thisPcTicket.${userId}`;
+}
+
+/** The ID, not the secret, of the ticket this browser's last "Connect this PC" link carried, until its pairing is known. */
+export function readPairingTicketId(userId: string): string | null {
+  return readStoredString(ticketStorageKeyOf(userId));
+}
+
+export function writePairingTicketId(userId: string, ticketId: string | null): void {
+  writeStoredString(ticketStorageKeyOf(userId), ticketId);
+}
+
+onSignOut((userId) => {
+  writeThisPcMark(userId, null);
+  writePairingTicketId(userId, null);
+});

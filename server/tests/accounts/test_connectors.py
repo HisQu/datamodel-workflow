@@ -17,6 +17,7 @@ from dmw.accounts import (
     DeviceDescription,
     DevicePollStatus,
     DevicePublicKey,
+    PairingTicketState,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.support import (
@@ -127,6 +128,69 @@ async def test_approving_twice_at_once_pairs_exactly_one_account(
         await pairing.list_connectors(principal_of(member))
     )
     assert len(paired) == 1
+
+
+async def test_a_pairing_ticket_names_its_account_then_pairs_that_pc_at_once(
+    connector_accounts: AccountsModule,
+) -> None:
+    """F122: the ticket made in the signed-in page names its account to the PC before the
+    person connects; the connector's authorization then starts approved, and only the
+    browser's own account learns which PC it paired (W-06)."""
+    administrator = await set_up_administrator(connector_accounts)
+    member = await invite_and_accept(connector_accounts, administrator, "mira.member")
+    pairing = connector_accounts.connector_pairing
+    issued = await pairing.issue_ticket(principal_of(member))
+
+    holder = await pairing.look_up_ticket(issued.secret)
+    started = await pairing.start(_device(Ed25519PrivateKey.generate()), issued.secret)
+    polled = await pairing.poll(started.device_code)
+
+    assert holder.user.id == member.id
+    assert polled.status is DevicePollStatus.APPROVED
+    assert [c.id for c in await pairing.list_connectors(principal_of(member))] == [
+        polled.connector_id
+    ]
+    ticket = await pairing.own_ticket(principal_of(member), issued.ticket.id)
+    assert (ticket.stored_state, ticket.connector_id) == (
+        PairingTicketState.USED,
+        polled.connector_id,
+    )
+    with pytest.raises(DmwError) as not_theirs:
+        await pairing.own_ticket(principal_of(administrator), issued.ticket.id)
+    assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+
+async def test_a_pairing_ticket_pairs_one_pc_only_while_it_is_the_newest_and_unexpired(
+    connector_accounts: AccountsModule, clock: ControlledClock
+) -> None:
+    """F122: a ticket is used at most once, even by two PCs at once; a newer one ends the
+    older; an expired one, or any other token, starts nothing."""
+    administrator = await set_up_administrator(connector_accounts)
+    pairing = connector_accounts.connector_pairing
+    principal = principal_of(administrator)
+    older = await pairing.issue_ticket(principal)
+    newest = await pairing.issue_ticket(principal)
+    refused: list[DmwError] = []
+    with pytest.raises(DmwError) as superseded:
+        await pairing.start(_device(Ed25519PrivateKey.generate()), older.secret)
+    refused.append(superseded.value)
+
+    outcomes = await asyncio.gather(
+        pairing.start(_device(Ed25519PrivateKey.generate()), newest.secret),
+        pairing.start(_device(Ed25519PrivateKey.generate()), newest.secret),
+        return_exceptions=True,
+    )
+    expiring = await pairing.issue_ticket(principal)
+    clock.advance(timedelta(minutes=11))
+    device_code = (await pairing.start(_device(Ed25519PrivateKey.generate()))).device_code
+    for secret in (newest.secret, expiring.secret, device_code):
+        with pytest.raises(DmwError) as refusal:
+            await pairing.start(_device(Ed25519PrivateKey.generate()), secret)
+        refused.append(refusal.value)
+
+    assert [isinstance(outcome, DmwError) for outcome in outcomes].count(True) == 1
+    assert len(await pairing.list_connectors(principal)) == 1
+    assert {error.code for error in refused} == {ErrorCode.RESOURCE_NOT_FOUND}
 
 
 async def test_a_signed_challenge_authenticates_once_and_only_with_the_device_key(

@@ -1,5 +1,5 @@
-"""Device authorizations and connector devices. Codes are stored as SHA-256 digests;
-devices hold their public key only."""
+"""Device authorizations, pairing tickets and connector devices. Codes and tickets are
+stored as SHA-256 digests; devices hold their public key only."""
 
 from __future__ import annotations
 
@@ -16,8 +16,11 @@ from dmw.accounts.domain.connectors import (
     DeviceAuthorizationState,
     DeviceDescription,
     DevicePublicKey,
+    PairingTicket,
+    PairingTicketState,
 )
-from dmw.accounts.domain.identifiers import DeviceAuthorizationId
+from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -27,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 DEVICE_AUTHORIZATIONS_COLLECTION_NAME: Final = "accounts_device_authorizations"
+PAIRING_TICKETS_COLLECTION_NAME: Final = "accounts_pairing_tickets"
 CONNECTOR_DEVICES_COLLECTION_NAME: Final = "accounts_connector_devices"
 _HOUSEKEEPING_DELAY_SECONDS: Final = 86_400
 
@@ -40,6 +44,23 @@ DEVICE_AUTHORIZATION_INDEXES: Final = (
         name="user_code_digest_unique",
         keys=(("user_code_digest", SortDirection.ASCENDING),),
         unique=True,
+    ),
+    IndexDefinition(
+        # Housekeeping only, a day after expiry; expiry is decided by `observed_state`.
+        name="expires_at_ttl",
+        keys=(("expires_at", SortDirection.ASCENDING),),
+        expire_after_seconds=_HOUSEKEEPING_DELAY_SECONDS,
+    ),
+)
+PAIRING_TICKET_INDEXES: Final = (
+    IndexDefinition(
+        name="ticket_digest_unique",
+        keys=(("ticket_digest", SortDirection.ASCENDING),),
+        unique=True,
+    ),
+    IndexDefinition(
+        name="user_state",
+        keys=(("user_id", SortDirection.ASCENDING), ("stored_state", SortDirection.ASCENDING)),
     ),
     IndexDefinition(
         # Housekeeping only, a day after expiry; expiry is decided by `observed_state`.
@@ -183,6 +204,89 @@ class DeviceAuthorizationRepository:
                     "decided_by": decided_by.value,
                     "decided_at": now,
                     "connector_id": connector_id.value if connector_id is not None else None,
+                }
+            },
+        )
+
+
+class _PairingTicketDocument(StoredDocument):
+    id: uuid.UUID = Field(alias="_id")
+    ticket_digest: str
+    user_id: uuid.UUID
+    stored_state: PairingTicketState
+    issued_at: datetime
+    expires_at: datetime
+    finished_at: datetime | None
+    credential_generation: int
+    connector_id: uuid.UUID | None
+
+
+def _ticket_from(document: Document) -> PairingTicket:
+    stored = _PairingTicketDocument.from_document(document)
+    return PairingTicket(
+        id=PairingTicketId(stored.id),
+        user_id=UserId(stored.user_id),
+        stored_state=stored.stored_state,
+        issued_at=stored.issued_at,
+        expires_at=stored.expires_at,
+        finished_at=stored.finished_at,
+        credential_generation=stored.credential_generation,
+        connector_id=ConnectorId(stored.connector_id) if stored.connector_id is not None else None,
+    )
+
+
+class PairingTicketRepository:
+    __slots__ = ("_collection",)
+
+    def __init__(self, collection: DocumentCollection) -> None:
+        self._collection = collection
+
+    async def supersede_pending(self, user_id: UserId, *, now: datetime) -> int:
+        """Mark the user's pending tickets superseded; only the next one counts."""
+        return await self._collection.update_many(
+            {"user_id": user_id.value, "stored_state": PairingTicketState.PENDING.value},
+            {"$set": {"stored_state": PairingTicketState.SUPERSEDED.value, "finished_at": now}},
+        )
+
+    async def insert(self, ticket: PairingTicket, ticket_digest: TokenDigest) -> None:
+        document = _PairingTicketDocument(
+            id=ticket.id.value,
+            ticket_digest=ticket_digest.hexadecimal,
+            user_id=ticket.user_id.value,
+            stored_state=ticket.stored_state,
+            issued_at=ticket.issued_at,
+            expires_at=ticket.expires_at,
+            finished_at=ticket.finished_at,
+            credential_generation=ticket.credential_generation,
+            connector_id=None,
+        )
+        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A new pairing ticket is not unique.")
+
+    async def find_by_digest(self, ticket_digest: TokenDigest) -> PairingTicket | None:
+        document = await self._collection.find_one({"ticket_digest": ticket_digest.hexadecimal})
+        return _ticket_from(document) if document is not None else None
+
+    async def find_by_id(self, ticket_id: PairingTicketId) -> PairingTicket | None:
+        document = await self._collection.find_one({"_id": ticket_id.value})
+        return _ticket_from(document) if document is not None else None
+
+    async def use(
+        self, ticket_id: PairingTicketId, *, connector_id: ConnectorId, now: datetime
+    ) -> bool:
+        """Mark the ticket used for the connector it pairs, conditional on it being pending
+        and unexpired. Of concurrent uses, at most one succeeds."""
+        return await self._collection.update_one(
+            {
+                "_id": ticket_id.value,
+                "stored_state": PairingTicketState.PENDING.value,
+                "expires_at": {"$gt": now},
+            },
+            {
+                "$set": {
+                    "stored_state": PairingTicketState.USED.value,
+                    "finished_at": now,
+                    "connector_id": connector_id.value,
                 }
             },
         )

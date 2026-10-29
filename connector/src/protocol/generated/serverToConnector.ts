@@ -18,6 +18,7 @@ export type ServerToConnectorMessage =
   | WorkspaceChangedMessage
   | WorkspaceSourceMovedMessage
   | PageOpenMessage
+  | AgentSignInStartMessage
   | HeartbeatAckMessage
   | ConnectorRevokedMessage
   | ErrorMessage;
@@ -612,13 +613,13 @@ export type InReplyTo14 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId14 = string;
-export type ServerTime2 = string;
+export type AgentId2 = string;
 export type Protocol14 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt14 = string;
-export type Type15 = "heartbeat.ack";
+export type Type15 = "agent_sign_in.start";
 /**
  * The message this one answers.
  */
@@ -627,12 +628,13 @@ export type InReplyTo15 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId15 = string;
+export type ServerTime2 = string;
 export type Protocol15 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt15 = string;
-export type Type16 = "connector.revoked";
+export type Type16 = "heartbeat.ack";
 /**
  * The message this one answers.
  */
@@ -646,7 +648,21 @@ export type Protocol16 = "dmw-connector/1";
  * The sender's clock; informational.
  */
 export type SentAt16 = string;
-export type Type17 = "error";
+export type Type17 = "connector.revoked";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo17 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId17 = string;
+export type Protocol17 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt17 = string;
+export type Type18 = "error";
 
 export interface AuthChallengeMessage {
   in_reply_to: InReplyTo;
@@ -1102,13 +1118,28 @@ export interface PageOpenMessage {
 export interface PageOpen {
   section: PageSection;
 }
-export interface HeartbeatAckMessage {
+/**
+ * Feature `agent_sign_in/1`. Lossy: answered once with `agent_sign_in.started`, never
+ * repeated.
+ */
+export interface AgentSignInStartMessage {
   in_reply_to: InReplyTo14;
   message_id: MessageId14;
-  payload: HeartbeatAck;
+  payload: AgentSignInRequest;
   protocol: Protocol14;
   sent_at: SentAt14;
   type: Type15;
+}
+export interface AgentSignInRequest {
+  agent_id: AgentId2;
+}
+export interface HeartbeatAckMessage {
+  in_reply_to: InReplyTo15;
+  message_id: MessageId15;
+  payload: HeartbeatAck;
+  protocol: Protocol15;
+  sent_at: SentAt15;
+  type: Type16;
 }
 export interface HeartbeatAck {
   server_time: ServerTime2;
@@ -1117,24 +1148,24 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  in_reply_to: InReplyTo15;
-  message_id: MessageId15;
+  in_reply_to: InReplyTo16;
+  message_id: MessageId16;
   payload: EmptyPayload;
-  protocol: Protocol15;
-  sent_at: SentAt15;
-  type: Type16;
+  protocol: Protocol16;
+  sent_at: SentAt16;
+  type: Type17;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo16;
-  message_id: MessageId16;
+  in_reply_to: InReplyTo17;
+  message_id: MessageId17;
   payload: ProblemPayload;
-  protocol: Protocol16;
-  sent_at: SentAt16;
-  type: Type17;
+  protocol: Protocol17;
+  sent_at: SentAt17;
+  type: Type18;
 }
 export interface ProblemPayload {
   problem: Problem;

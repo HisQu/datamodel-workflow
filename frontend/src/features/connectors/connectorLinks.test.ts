@@ -7,8 +7,11 @@ function download(os: string, arch: string): ConnectorDownload {
 }
 
 describe("the connector app's pairing link and downloads (CI-4.3, O-5)", () => {
-  it("names the server in a pairing link", () => {
-    expect(connectorPairingLink("https://dmw.example.invalid")).toBe("dmw-connector://pair?server=https%3A%2F%2Fdmw.example.invalid");
+  it("names the server in a pairing link, and the account's ticket when it has one (F122)", () => {
+    expect(connectorPairingLink("https://dmw.example.invalid", null)).toBe("dmw-connector://pair?server=https%3A%2F%2Fdmw.example.invalid");
+    expect(connectorPairingLink("https://dmw.example.invalid", "dmwp_fictional-ticket")).toBe(
+      "dmw-connector://pair?server=https%3A%2F%2Fdmw.example.invalid&ticket=dmwp_fictional-ticket",
+    );
   });
 
   it("offers the installer of the browser's own system, Apple Silicon first on a Mac", () => {

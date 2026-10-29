@@ -25,6 +25,10 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
                                                       pair this PC with a DMW server; --no-browser
                                                       only prints the consent page's link; --program
                                                       records the setup's choice of program
+  dmw-connector pair <server-url> --ticket-stdin [--look-up]
+                                                      the DMW Connector app's: pair with its link's
+                                                      ticket, read from input; --look-up prints the
+                                                      account it pairs with
   dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
                                                       DMW Connector app, status on stdout, requests on stdin
   dmw-connector status                                pairings, agents, routes, journal
@@ -70,6 +74,8 @@ async function main(argv: readonly string[]): Promise<number> {
       "no-browser": { type: "boolean" },
       "dmw-only": { type: "boolean" },
       program: { type: "string", multiple: true },
+      "ticket-stdin": { type: "boolean" },
+      "look-up": { type: "boolean" },
       tray: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -77,7 +83,14 @@ async function main(argv: readonly string[]): Promise<number> {
   const flags = { config: values.config, server: values.server };
   switch (command) {
     case "pair":
-      return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"], programs: values.program });
+      return await pairCommand(positionals[0], {
+        ...flags,
+        label: values.label,
+        noBrowser: values["no-browser"],
+        programs: values.program,
+        ticketStdin: values["ticket-stdin"],
+        lookUp: values["look-up"],
+      });
     case "run":
       return await runCommand({ ...flags, tray: values.tray });
     case "status":

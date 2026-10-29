@@ -10,6 +10,7 @@ import { pcConnectorsOf } from "../setup/setupProgress";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { readThisPcMark, thisPcViewOf, writeThisPcMark, type ThisPcMark } from "../thisPc/thisPc";
+import { usePairedHere } from "../thisPc/usePairedHere";
 import ConnectorPcLine, { type PcLineAction } from "./ConnectorPcLine";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -45,7 +46,8 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   const { session } = useSession();
   const userId = session.status === "signedIn" ? session.session.account.userId : "";
   const [mark, setMark] = useState<ThisPcMark>(() => readThisPcMark(userId));
-  const remember = (next: ThisPcMark) => { writeThisPcMark(userId, next); setMark(next); };
+  const remember = useCallback((next: ThisPcMark) => { writeThisPcMark(userId, next); setMark(next); }, [userId]);
+  usePairedHere(userId, remember);
   const pcs = pcConnectorsOf(connectors);
   // A "DMW server" host a key-use grant paired is not a PC: never this one, listed after the PCs.
   const hosts = connectors.filter((connector) => connector.state === "active" && connector.hostedByServer);

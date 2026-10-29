@@ -28,8 +28,11 @@ from dmw.accounts.persistence.connectors import (
     CONNECTOR_DEVICES_COLLECTION_NAME,
     DEVICE_AUTHORIZATION_INDEXES,
     DEVICE_AUTHORIZATIONS_COLLECTION_NAME,
+    PAIRING_TICKET_INDEXES,
+    PAIRING_TICKETS_COLLECTION_NAME,
     ConnectorDeviceRepository,
     DeviceAuthorizationRepository,
+    PairingTicketRepository,
 )
 from dmw.accounts.persistence.curators import (
     CURATOR_ASSIGNMENT_INDEXES,
@@ -103,6 +106,7 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (MEMBERSHIPS_COLLECTION_NAME, MEMBERSHIP_INDEXES),
     (CURATOR_ASSIGNMENTS_COLLECTION_NAME, CURATOR_ASSIGNMENT_INDEXES),
     (DEVICE_AUTHORIZATIONS_COLLECTION_NAME, DEVICE_AUTHORIZATION_INDEXES),
+    (PAIRING_TICKETS_COLLECTION_NAME, PAIRING_TICKET_INDEXES),
     (CONNECTOR_DEVICES_COLLECTION_NAME, CONNECTOR_DEVICE_INDEXES),
     (SCOPED_TOKENS_COLLECTION_NAME, SCOPED_TOKEN_INDEXES),
     (EMAIL_TOKENS_COLLECTION_NAME, EMAIL_TOKEN_INDEXES),
@@ -142,6 +146,7 @@ class MongoAccountRecords:
         "groups",
         "invitations",
         "memberships",
+        "pairing_tickets",
         "permission_events",
         "projects",
         "scoped_tokens",
@@ -167,6 +172,9 @@ class MongoAccountRecords:
         )
         self.device_authorizations: Final = DeviceAuthorizationRepository(
             self._collections[DEVICE_AUTHORIZATIONS_COLLECTION_NAME]
+        )
+        self.pairing_tickets: Final = PairingTicketRepository(
+            self._collections[PAIRING_TICKETS_COLLECTION_NAME]
         )
         self.connector_devices: Final = ConnectorDeviceRepository(
             self._collections[CONNECTOR_DEVICES_COLLECTION_NAME]
