@@ -51,6 +51,7 @@ from dmw.content.services.process.process_listing import (
     StepListingEntry,
     WorkflowListing,
     WorkflowListingEntry,
+    search_texts,
 )
 from dmw.content.services.process.type_contracts import (
     TypeContract,
@@ -194,4 +195,5 @@ __all__ = [
     "WorkflowListing",
     "WorkflowListingEntry",
     "review_subjects",
+    "search_texts",
 ]

@@ -20,7 +20,7 @@ vi.mock("../../../shell/workspace", () => ({
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null }] }),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }] }),
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../api/threads/threadsApi", async () => ({
@@ -116,7 +116,7 @@ it("starts on the model version the intent names, not the newest", async () => {
   vi.mocked(listContentVersions).mockResolvedValueOnce(versions as unknown as Awaited<ReturnType<typeof listContentVersions>>);
   vi.mocked(listWorkflows).mockImplementation((_project, commit) => Promise.resolve({
     version: `project@${String(commit)}`,
-    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null }],
+    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
   }));
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], corpusVersion: null, contentVersion: "project@older" });
   const start = await preparedStart();
@@ -174,7 +174,7 @@ it("a second preparation in the same tab starts from its own intent, not the fir
 
 const EDIT_LISTING = {
   version: "project@model",
-  workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "edit_item" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null }],
+  workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "edit_item" as const, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
 };
 
 it("edits by hand in the \"Edit an item\" step's view: opening it starts nothing, its save starts the Thread and answers the step (ADR-0031 D2, WA-11)", async () => {

@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@fca1c4f0e7ccbb83496b49f75ca7d83f2e3cc0ad"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@dc9dca8100d1c333a6a34c7ee232132354441fac"],
   "description": "Apply the pinned model to one entry by writing individuals and evidenced statements, reviewing them and recording them as knowledge data, never changing the model.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@e7116f004372f2b145cd4d702b7c6bc3c030b2fc"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@7ee671a9ebc30a530544428176fb4643d7d5479f"
     },
     {
       "input_bindings": {
@@ -47,5 +47,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "knowledge_data"
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Wendet das gepinnte Modell auf einen Eintrag an, schreibt Individuen und belegte Aussagen, prüft sie und hält sie als Wissensdaten fest, ohne das Modell je zu ändern.",
+      "name": "Extraktion: Instanzdaten gewinnen"
+    }
+  }
 }

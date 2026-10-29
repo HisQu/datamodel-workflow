@@ -55,8 +55,9 @@ class Iri:
 
 @dataclass(frozen=True, slots=True, order=True)
 class Literal:
-    """A literal with its lexical form and datatype; `None` is `xsd:string`. Only instance
-    data (K-9) carries a language tag: its datatype is then `rdf:langString`, left as `None`."""
+    """A literal with its lexical form and datatype; `None` is `xsd:string`. Instance data
+    (K-9) and a process item's translated name and description (processes.md P-21) carry a
+    language tag: its datatype is then `rdf:langString`, left as `None`."""
 
     lexical: str
     datatype: Iri | None = None

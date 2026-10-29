@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { isProblemWithCode, UiErrorException, type UiError } from "../../errors/uiError";
 import { servedBuildIsNewer } from "../../serverStatus/appBuild";
 import { apiUrl, resolverUrl } from "./apiConfiguration";
@@ -124,6 +125,10 @@ export function isAbortError(error: unknown): boolean {
 /** Send the request with the session's CSRF header; reject unless the answer is a success. */
 async function send(request: ApiRequest): Promise<Response> {
   const headers = new Headers({ Accept: request.accept ?? ACCEPTED_MEDIA_TYPES });
+  // The person's language: content reads give names and descriptions in it (processes.md P-21).
+  if (i18n.resolvedLanguage !== undefined) {
+    headers.set("Accept-Language", i18n.resolvedLanguage);
+  }
   const csrfHeader = csrfHeaderForRequest(request.method);
   if (csrfHeader !== null) {
     headers.set(...csrfHeader);

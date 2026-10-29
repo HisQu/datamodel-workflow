@@ -33,5 +33,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Beschreibt die gewünschten Einschränkungen, entwirft einzeln geprüfte SHACL-Core-Formen mit vorgeführten Fehlerfällen und führt die Prüfungen aus.",
+      "name": "Formen entwerfen"
+    }
+  }
 }

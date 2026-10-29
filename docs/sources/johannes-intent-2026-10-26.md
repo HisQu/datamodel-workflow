@@ -1622,3 +1622,52 @@ On the parked packages:
 > -> let lotta know in the issue when the plattform is up and running and she can try the connector on linux or mac or windows however she likes, just a 1 sentence notification then
 
 > the sub orchestrator pickup would be betterr routet through you when you get enough capacity, keep amount of subagents limited to like 3-4 max
+
+To the orchestrator, 29 Oct, about 08:20 to 11:15:
+
+> started up and i can'T see where the user accounts are that actually exist here from v1, how can i give permissions and so on?
+
+> ok i ll do a review with DMW Grilling for gettng all things sorted that need to be done b4 the demo
+>
+> Give me an update what is still missing from the packages that we had, what is still open, and if its possible to do with a few opus subagents and mostly sol 6.1 subagents to finish those off with clear intent
+
+> i believeyou can continue now, we can do another update a 11 the demo is actually at 13
+
+> Please guide your subagents on these questions :)
+
+> what do we currently do forthe SHACL validation
+
+> please fix it asap!
+
+> its fine if it is updated with the rest together :)
+
+> how are we doing, are we getting over the line for the things i requested? Anythingthat might be still unclear?
+
+> shit: I found a bug: The sidebar is always on the very left side, even if its belongs to a tab, the sidebar alwys belongs to the tab view and we can have two side bars open one for each subarea, can you please fix that?
+
+> thank you i ll go eat lunch now!
+
+To the orchestrator, 29 Oct, about 11:55 to 12:05:
+
+> how far along is it?
+
+> any of these that can be pushed, let me know if i need to do anything, then we can do one more update
+
+> is the project deletion for admins possible now? (and owners of the project=
+
+> does the connector work (orthe command) on linux and mac?
+
+> command i would expect to like downloadthe package from somewhere and install it and do all the stuff for you that it can
+
+To the orchestrator, 29 Oct, about 12:40 to 13:00:
+
+> just update now before the demo if possible
+
+> thats fine as long as the updatime interruption is no more than 2 minutes
+
+> feel free to add up to 3 extra sol subagents for small tasks
+
+On the open decisions the orchestrator listed (F122's pairing ticket, the connector release workflow on `main` for macOS
+builds, the one-command install's provisional choices, F126 withdrawing a waiting review on a switch, F123's work areas):
+
+> accept all the recommendations yes

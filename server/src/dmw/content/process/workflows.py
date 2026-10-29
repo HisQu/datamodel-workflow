@@ -29,6 +29,7 @@ from dmw.content.process.definition_values import (
     is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
+from dmw.content.process.translations import Translations
 from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes
 from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_purposes import WorkflowPurpose
@@ -123,6 +124,8 @@ class WorkflowContent(DefinitionModel):
     theme: WorkArea | None = Field(default=None, exclude_if=is_unset)
     """What it is for: the work area it serves, by which every Workflow list groups it
     (processes.md P-20, F123); `None`, left out of the file, for none."""
+    translations: Translations = None
+    """Its name and description in more languages, by language (processes.md P-21)."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

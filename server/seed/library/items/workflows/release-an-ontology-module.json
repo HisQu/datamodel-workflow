@@ -43,5 +43,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Prüft die Modellversion, erstellt die Dokumentation des gebundenen Moduls, lässt sie prüfen und veröffentlicht die Version am Veröffentlichungsziel des Projekts.",
+      "name": "Ein Ontologiemodul veröffentlichen"
+    }
+  }
 }

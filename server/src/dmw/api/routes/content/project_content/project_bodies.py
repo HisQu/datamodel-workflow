@@ -19,6 +19,7 @@ from dmw.content.public.process import (
     StepContent,
     ToolContent,
     WorkflowContent,
+    translated,
 )
 from dmw.content.public.project import (
     CompetencyQuestionContent,
@@ -200,7 +201,15 @@ class ItemMadeByBody(_Body):
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
-    name: str
+    name: str = Field(
+        description="Its name, a Workflow's in the person's language where it has one "
+        "(`Accept-Language`, processes.md P-21); `definition` keeps its own words."
+    )
+    description: str | None = Field(
+        default=None,
+        description="A Workflow's description, in the person's language where it has one "
+        "(P-21); null for other items.",
+    )
     rdf: RdfItemBody | None = Field(description="Set for ontology modules and shapes.")
     competency_question: CompetencyQuestionContent | None = Field(
         description="Set for competency questions."
@@ -218,7 +227,7 @@ class ItemVersionBody(_Body):
     )
 
     @classmethod
-    def of(cls, item_version: ProjectItemVersion) -> Self:
+    def of(cls, item_version: ProjectItemVersion, language: str | None) -> Self:
         if isinstance(item_version, CompetencyQuestionVersion):
             return cls(
                 reference=str(item_version.reference),
@@ -239,13 +248,20 @@ class ItemVersionBody(_Body):
                 definition=None,
             )
         if isinstance(item_version, ProcessItemVersion):
+            content = item_version.content
+            name, description = (
+                translated(content.name, content.description, content.translations, language)
+                if isinstance(content, WorkflowContent)
+                else (content.name, None)
+            )
             return cls(
                 reference=str(item_version.reference),
                 kind=item_version.kind,
-                name=item_version.content.name,
+                name=name,
+                description=description,
                 rdf=None,
                 competency_question=None,
-                definition=item_version.content,
+                definition=content,
             )
         return cls(
             reference=str(item_version.reference),

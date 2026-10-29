@@ -24,7 +24,7 @@ function step(name: string, library: string | null, input: DataTypeRef, output: 
   };
 }
 
-const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null });
+const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: "" });
 
 // Fictional: one own step, two from a pinned library, one proposed, and two Workflows.
 const ITEMS: PickerItems = {
@@ -54,5 +54,13 @@ describe("the step picker's entries", () => {
   it("finds a step by a type it takes or gives, in words", () => {
     const found = searchPicker(pickerGroups(ITEMS, "self"), "text unit", english);
     expect(found.flatMap((group) => group.entries.map((entry) => entry.item.reference))).toEqual(["expand-abbreviations@1", "expand-abbreviations@2", "annotate-entries@1"]);
+  });
+
+  // Spec: P-21 (Sol German names S5): a Workflow is found by what module B says it is found by, in every language it has,
+  // so its own English words find it while it is shown in German.
+  it("finds a Workflow shown in German by its own words", () => {
+    const german = { ...workflow("prepare@1", "Den Eintrag vorbereiten"), searchText: ["Den Eintrag vorbereiten", "Prepare the entry"].join(" "), proposedIn: null };
+    const groups = pickerGroups({ steps: [], workflows: [german] }, "self");
+    expect(searchPicker(groups, "prepare the entry", english).flatMap((group) => group.entries.map((entry) => entry.item.name))).toEqual(["Den Eintrag vorbereiten"]);
   });
 });

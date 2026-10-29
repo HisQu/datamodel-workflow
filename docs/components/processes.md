@@ -715,7 +715,9 @@ Johannes, 29 Oct ([F123](../decisions-frontend.md#f123--the-arbeit-starten-choos
 "still no proper grouping and organization for workflows"; earlier "some better industry
 standard way for ordering and organizing" (F97, F111). Designed by the orchestrator's coder
 from established practice (DCAT themes on catalogue entries; GitHub's starter-workflow
-categories); built provisionally, awaiting acceptance.
+categories). The five work areas (Korpus, Ontologie, Wissensdaten, Erinnerungen, Prozess) were
+accepted by Johannes on 29 Oct, about 13:00 ("accept all the recommendations yes"), as the
+orchestrator passed it on.
 
 | Field | On | Value | Rule |
 |---|---|---|---|
@@ -733,6 +735,38 @@ categories); built provisionally, awaiting acceptance.
   DMW library's Workflows each name one; a project gets them with the DMW library update it
   is offered (ADR-0037 D3).
 - **Not yet:** a project's own work areas.
+
+### P-21 · A Workflow's name and description in more languages
+
+Decided by the orchestrator on 29 Oct ([F123](../decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct):
+the Workflow names and descriptions were English on the German page): language-tagged names
+and descriptions, established practice (`rdfs:label`/`schema:name` with a language tag); built
+provisionally, awaiting acceptance.
+
+| Field | On | Value | Rule |
+|---|---|---|---|
+| `translations` | a Workflow | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the Workflow's own |
+
+- **Source text:** `name` and `description` stay the item's own words; a translation adds one
+  language and never replaces them.
+- **Process graph:** a translation is a `schema:name` and a `schema:description` with its
+  language tag (`"Textdokumente einlesen"@de`); the item's own stay untagged. PS-1 and PS-5
+  check them as they check the item's own.
+- **One name everywhere (P-E):** the web app sends the person's language with every request
+  (`Accept-Language`) and reads a pane again when it changes. The Workflow listing gives each
+  Workflow's name and description in it where the Workflow has them (else in its primary
+  language, else its own), and so the names of the Workflows it is part of and of its more
+  general Workflow; an item read gives a Workflow's `name` and `description` the same way,
+  beside its `definition`, which keeps its own words, and the project's item listing names
+  it so. One rule picks (`process/translations.py`), and language tags compare without
+  regard to case. What a Workflow is found by is module B's (`search_texts`: its name and
+  description in every language it has, and its inputs' labels); the listing sends it as
+  `search_text`, and every list's search and the listing's own `query` find a Workflow when
+  every word is in it. The editor keeps translations as they are.
+- **Format:** an optional field, left out when unset, so older files keep their bytes. The
+  DMW library's Workflows each carry German; a project gets them with the DMW library update
+  it is offered (ADR-0037 D3).
+- **Not yet:** translations on steps, prompts and other items, and editing them in the app.
 
 ## Provided interface
 

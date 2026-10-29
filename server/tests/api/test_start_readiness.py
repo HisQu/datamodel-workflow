@@ -23,6 +23,7 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
 __all__ = ["api_world"]
 
 MODELLING_MODE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+PREPARE_THE_ENTRY: Final = "01a15806-d722-75c5-a78e-28bfc594d292"
 SELECT_SIMILAR_EXAMPLES: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
 MATCH_EQUIVALENT_TERMS: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 
@@ -87,6 +88,62 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     assert modelling["step_count"] == len(steps)
     # The listing says what it is for, by which Workflow lists group it (P-20, F123).
     assert modelling["theme"] == "https://w3id.org/hisqu/dmw/process#OntologyWork"
+    assert modelling["name"] == "Modelling mode: annotate and model"
+    _assert_named_in_german(
+        world, library, api.item_reference(library, PREPARE_THE_ENTRY), workflow
+    )
+
+
+def _assert_named_in_german(
+    world: ApiWorld, library: str, prepare: str | None, workflow: str | None
+) -> None:
+    # Asked in German (Accept-Language), it names Modelling mode in German, and so its parts
+    # name it; a German search finds a German name; its own read names it in German too (P-21).
+    in_german = {**world.headers, "Accept-Language": "de-DE,de;q=0.9,en;q=0.5"}
+
+    def german_listing(query: str | None = None) -> list[JsonValue]:
+        params = {} if query is None else {"query": query}
+        rows = _ok(
+            world.client.get(
+                f"/api/projects/{world.project_id}/content/workflows",
+                headers=in_german,
+                params=params,
+            )
+        )["workflows"]
+        assert isinstance(rows, list)
+        return rows
+
+    by_reference = {item["reference"]: item for item in german_listing() if isinstance(item, dict)}
+    assert by_reference[workflow]["name"] == "Modellierungsmodus: annotieren und modellieren"
+    parents = by_reference[prepare]["part_of"]
+    assert isinstance(parents, list)
+    assert "Modellierungsmodus: annotieren und modellieren" in [
+        parent["name"] for parent in parents if isinstance(parent, dict)
+    ]
+    found = [item["reference"] for item in german_listing("vorbereiten") if isinstance(item, dict)]
+    assert prepare in found
+    # Its own words find it too, in a German list (Sol S3).
+    found = [
+        item["reference"] for item in german_listing("prepare entry") if isinstance(item, dict)
+    ]
+    assert prepare in found
+    # The library's item listing names it in German too (Sol S-detail, one name everywhere).
+    items = _ok(
+        world.client.get(
+            f"/api/projects/{library}/content/items",
+            headers=in_german,
+            params={"limit": 500},
+        )
+    )["items"]
+    assert isinstance(items, list)
+    assert "Den Eintrag vorbereiten" in [
+        item["name"] for item in items if isinstance(item, dict) and item["reference"] == prepare
+    ]
+    read = _ok(world.client.get(f"/api/content/items/{workflow}", headers=in_german))
+    assert read["name"] == "Modellierungsmodus: annotieren und modellieren"
+    definition = read["definition"]
+    assert isinstance(definition, dict)
+    assert definition["name"] == "Modelling mode: annotate and model"
 
 
 def _reasons(prepared: dict[str, JsonValue]) -> list[tuple[JsonValue, JsonValue]]:

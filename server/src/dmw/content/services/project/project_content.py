@@ -133,9 +133,15 @@ class ProjectContentService:
         return CollectionVersionRef(collection_id=latest.collection_id, commit=commit)
 
     async def list_items(
-        self, version: CollectionVersionRef, *, offset: int, limit: int
+        self,
+        version: CollectionVersionRef,
+        *,
+        offset: int,
+        limit: int,
+        language: str | None = None,
     ) -> ProjectItemListing:
-        """One page of the items in a model version: by kind, then in creation order."""
+        """One page of the items in a model version: by kind, then in creation order;
+        `language`: Workflows named in it where they have it (processes.md P-21)."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         page_size = self._context.checked_page_size(limit)
 
@@ -145,7 +151,7 @@ class ProjectContentService:
             page = item_files[max(offset, 0) : max(offset, 0) + page_size]
             return ProjectItemListing(
                 version=version,
-                items=tuple(_item_entry(store, item_file) for item_file in page),
+                items=tuple(_item_entry(store, item_file, language) for item_file in page),
                 total_item_count=len(item_files),
             )
 
@@ -238,12 +244,14 @@ class ProjectContentService:
         return record.project_id
 
 
-def _item_entry(store: VersionStore, item_file: StoredItemFile) -> ProjectItemEntry:
+def _item_entry(
+    store: VersionStore, item_file: StoredItemFile, language: str | None
+) -> ProjectItemEntry:
     kind = item_file.location.kind
     return ProjectItemEntry(
         kind=kind,
         item_id=item_file.location.item_id,
-        name=display_name(kind, required_blob(store, item_file.file.blob)),
+        name=display_name(kind, required_blob(store, item_file.file.blob), language),
         reference=VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob),
     )
 

@@ -9130,6 +9130,14 @@
             ],
             "description": "Set for prompts, label lists, steps, Workflows, tools, skills and artifacts."
           },
+          "description": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A Workflow's description, in the person's language where it has one (P-21); null for other items.",
+            "title": "Description"
+          },
           "few_shot_example": {
             "anyOf": [
               {"$ref": "#/components/schemas/FewShotExampleContent"},
@@ -9145,7 +9153,11 @@
             ],
             "description": "Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread."
           },
-          "name": {"title": "Name", "type": "string"},
+          "name": {
+            "description": "Its name, a Workflow's in the person's language where it has one (`Accept-Language`, processes.md P-21); `definition` keeps its own words.",
+            "title": "Name",
+            "type": "string"
+          },
           "rdf": {
             "anyOf": [
               {"$ref": "#/components/schemas/RdfItemBody"},
@@ -19264,6 +19276,16 @@
         "title": "TransitionBody",
         "type": "object"
       },
+      "Translation": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "name": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["name", "description"],
+        "title": "Translation",
+        "type": "object"
+      },
       "TriggerEvidenceBody": {
         "additionalProperties": false,
         "properties": {
@@ -20746,6 +20768,19 @@
               {"type": "null"}
             ]
           },
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
+          },
           "types": {
             "anyOf": [
               {
@@ -20985,6 +21020,11 @@
             "title": "Runs In Project",
             "type": "boolean"
           },
+          "search_text": {
+            "description": "What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).",
+            "title": "Search Text",
+            "type": "string"
+          },
           "step_count": {
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
             "title": "Step Count",
@@ -21008,7 +21048,8 @@
           "runs_in_project",
           "inputs",
           "outputs",
-          "kind_class"
+          "kind_class",
+          "search_text"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -29941,6 +29982,18 @@
             "name": "reference",
             "required": true,
             "schema": {"title": "Reference", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {
@@ -34516,6 +34569,18 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {
@@ -34614,6 +34679,18 @@
               ],
               "description": "Commit ID of the model version.",
               "title": "Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
             }
           }
         ],
@@ -36014,6 +36091,18 @@
               ],
               "description": "Text in the name or description.",
               "title": "Query"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
             }
           }
         ],

@@ -64,9 +64,9 @@ export function workflowGroups(workflows: readonly WorkflowSummary[], favourites
   return groups.filter((group) => group.workflows.length > 0);
 }
 
-/** Whether a Workflow matches every word searched for, in its name, its description or its inputs' labels. */
+/** Whether a Workflow matches every word searched for, in what the server says it is found by (`searchText`, P-21). */
 export function matchesSearch(workflow: WorkflowSummary, words: readonly string[]): boolean {
-  const text = [workflow.name, workflow.description, ...workflow.inputs.map((input) => input.label)].join(" ").toLocaleLowerCase();
+  const text = workflow.searchText.toLocaleLowerCase();
   return words.every((word) => text.includes(word));
 }
 

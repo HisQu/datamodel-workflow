@@ -19,6 +19,7 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.graph.item_triples import version_class
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.translations import Translation
 from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import WorkflowContent
@@ -244,6 +245,18 @@ def test_a_workflow_states_what_it_is_for_as_its_dcat_theme() -> None:
     assert f"{version} <http://www.w3.org/ns/dcat#theme> <{corpus}>" in triples
 
 
+def test_a_translated_workflow_states_its_name_and_description_with_their_language() -> None:
+    """P-21 (F123): a translation is a language-tagged schema:name and schema:description."""
+    workflow = _seed(ProjectItemKind.WORKFLOW)
+    assert isinstance(workflow, WorkflowContent)
+    german = Translation(name="Fiktiv gewinnen", description="Gewinnt Fiktives.")
+    translated = new_version(workflow.model_copy(update={"translations": {"de": german}}))
+    triples = {line.removesuffix(" .") for line in graph_of([translated]).decode().splitlines()}
+    version = f"<{IRIS.item_version(translated.reference).value}>"
+    assert f'{version} <https://schema.org/name> "Fiktiv gewinnen"@de' in triples
+    assert f'{version} <https://schema.org/description> "Gewinnt Fiktives."@de' in triples
+
+
 def test_every_shipped_workflow_names_the_work_area_it_serves() -> None:
     """F123: every Workflow list groups the DMW basis by work area, so each Workflow the
     library ships names the one it serves."""
@@ -254,3 +267,14 @@ def test_every_shipped_workflow_names_the_work_area_it_serves() -> None:
     }
     assert themes, "the library ships Workflows"
     assert {name for name, theme in themes.items() if theme is None} == set()
+
+
+def test_every_shipped_workflow_has_its_german_name() -> None:
+    """F123: the DMW library's Workflows are named in German too (P-21)."""
+    untranslated = {
+        version.content.name
+        for version in library_versions()
+        if isinstance(version.content, WorkflowContent)
+        and "de" not in (version.content.translations or {})
+    }
+    assert untranslated == set()
