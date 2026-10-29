@@ -1651,6 +1651,12 @@ His screenshots: "Diesen PC einrichten", step "Starten": "Starten Sie den DMW Co
 >
 > But as expected it wasnt even recognized. This is frustrating. I wanted an easy time to click once and connect and all to be guided and autodetected with buttons for the historians with console etup being a backup. And both don'T seem to work?! Can you verify whats going on here
 
+## Loose guidance, not overkill; intents without conflicts (29 Oct)
+
+On the companion's five proposals to the orchestrator (an intent map by screen; briefs naming its sections; reviews of the whole screen; a walk-through before each demo or deploy; automatic checks for repeat mistakes):
+
+> Ok is that overkill? I wuld just like loose guidance tso the agents can find the relvant information for this, and we should make sure the itnents are non-conflicting
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

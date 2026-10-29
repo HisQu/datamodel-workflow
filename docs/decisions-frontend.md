@@ -3111,6 +3111,19 @@ the entirety of the plattform".
 - The map is [intent-map.md](intent-map.md) (`0764fed4`). The companion keeps it: every new F-item goes into its
   section there as it is recorded.
 
+**His direction (29 Oct): loose guidance, and intents without conflicts.** "is that overkill? I wuld just like loose
+guidance tso the agents can find the relvant information for this, and we should make sure the itnents are
+non-conflicting".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#loose-guidance-not-overkill-intents-without-conflicts-29-oct)
+- **The map stays,** as the place agents find the relevant intent. It isn't a checklist.
+- **The process additions stay light.** A pointer in the brief is enough, not mandatory verdict fields or extra
+  review rounds.
+- **The open points get resolved,** so that no two intents contradict each other. The map lists 24 of them under
+  "Open" (29 Oct).
+  - Where his recorded words or the field's practice settle one, the orchestrator settles it.
+  - Only what is truly his comes to him, batched, with a recommendation each.
+  - Each answer is recorded, and the losing item is marked superseded, so the map holds one intent per point.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
