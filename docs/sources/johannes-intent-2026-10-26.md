@@ -1828,3 +1828,7 @@ To the orchestrator, 30 Oct, about 00:10, with the share link of the R10 researc
 To the orchestrator, 30 Oct, about 00:10, quoting its note "Each pattern is its own ontology module, with its own namespace and its own graph … This also settles where a DMW-written pattern lives (Q-4) …":
 
 > Ok we can make a PR with the request but first check industry standards for this is this even feasable i thought patters all together go to one extra named graphor ontology not each their own?
+
+To the orchestrator, 30 Oct, about 00:15, after its check that ODPA and MODL keep one ontology per pattern in one library:
+
+> Create a very small PR text and PR for Daniel being super precise in plain english, no extras, just like i would have wrote it, make sure a sol agent checks the writing and gives it a passing grade based on what i wrote so far in the thread with you here
