@@ -6,7 +6,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "../setup/ConnectSteps";
 import { GUIDE_STARTS_AT_PAIRING, WAITING_POLL_MILLISECONDS, useRefreshWhile } from "../setup/useConnectorSetup";
-import { pcConnectorsOf } from "../setup/setupProgress";
+import { pcConnectorsOf, reportedPcsOf } from "../setup/setupProgress";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { readThisPcMark, thisPcViewOf, writeThisPcMark, type ThisPcMark } from "../thisPc/thisPc";
@@ -27,8 +27,9 @@ export default function ConnectorsPage() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
   const { state, reload, refresh } = useLoad(load);
-  // The first PC pairs from the connector app, with no page coming back here (F122).
-  useRefreshWhile(state.status === "loaded" && pcConnectorsOf(state.value).length === 0, WAITING_POLL_MILLISECONDS, refresh);
+  // The first PC pairs from the connector app, with no page coming back here (F122); it is
+  // asked again until a PC has reported its agents, as the setup waits for it.
+  useRefreshWhile(state.status === "loaded" && reportedPcsOf(state.value).length === 0, WAITING_POLL_MILLISECONDS, refresh);
 
   return (
     <div className="w-full max-w-3xl space-y-6">
