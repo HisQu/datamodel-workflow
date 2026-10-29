@@ -25,7 +25,7 @@
     "loading": "Vorgeschlagene Versionen werden gelesen …",
     "mayChangeMethod": "Major, wenn es ändert, was der Schritt tut",
     "new": "Neu: beginnt bei 1.0.0",
-    "planFailed": "Ohne den Vorschlag übernimmt die Zusammenführung DMWs vorgeschlagene Versionen unbestätigt.",
+    "planFailed": "Ohne den Vorschlag verwendet DMW bei der Übernahme seine vorgeschlagenen Versionen unbestätigt.",
     "proposedBump": "{{bump}} (vorgeschlagen)",
     "removed": "Entfernt: erhält keine neue Version",
     "title": "Versionen",

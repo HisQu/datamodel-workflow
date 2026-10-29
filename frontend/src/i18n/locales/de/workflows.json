@@ -238,7 +238,7 @@
     "stepVersion": "Schrittversion {{version}}",
     "termFilter": {
       "all": "alle Begriffe",
-      "labels_matching_subject": "Begriffe, deren Labels zum Eintrag passen"
+      "labels_matching_subject": "Begriffe, deren Bezeichnungen zum Eintrag passen"
     },
     "unbound": "nichts gebunden",
     "whole": "ganz",

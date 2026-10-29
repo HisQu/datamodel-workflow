@@ -157,7 +157,7 @@
     "note": "Begründung",
     "notePlaceholder": "Woher das Team das weiß",
     "removeEntry": "Entfernen",
-    "reviewNotice": "Nach dem Mergen nutzen Threads, die an die neue Inhaltsversion gebunden sind, diese Overrides.",
+    "reviewNotice": "Nach dem Übernehmen nutzen Threads, die an die neue Inhaltsversion gebunden sind, diese Overrides.",
     "routeKind": "Route",
     "routeKinds": {"agent": "Agent (ACP)", "api_key": "API mit Schlüssel"},
     "unnamed": "ohne Namen",
@@ -322,7 +322,7 @@
     "intro": "Ein Skill ist eine geprüfte Anleitung, die ein Agent lädt, wenn ihre Beschreibung zur Aufgabe passt, mit Dateien, die er lesen darf: geprüften Werkzeugen und Artefakten. Schritte bieten ihrem Agenten Skills an; Kuratorinnen und Kuratoren von Skills prüfen den Text, bevor Agenten ihn nutzen.",
     "name": "Name",
     "nameHelp": "Kleingeschriebene Wörter mit Bindestrichen, wie der Agent ihn sieht: document-navigation.",
-    "newNotice": "Kuratorinnen und Kuratoren von Skills prüfen ihn. Nach dem Zusammenführen ist er Version 1; Schritte können ihn dann ihrem Agenten anbieten.",
+    "newNotice": "Kuratorinnen und Kuratoren von Skills prüfen ihn. Nach dem Übernehmen ist er Version 1; Schritte können ihn dann ihrem Agenten anbieten.",
     "newTitle": "Neuer Skill",
     "noFiles": "Keine Dateien.",
     "problems": {
