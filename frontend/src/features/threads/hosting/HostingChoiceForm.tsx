@@ -168,7 +168,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />
       <ContextSizeField option={optionOf(options, offeredRoute)} />
-      <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
+      <FallbackRoutesField llmChoices={optionsState.status === "loaded" ? optionsState.value : []} onRefresh={refresh} connector={connector} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
         <AppButton

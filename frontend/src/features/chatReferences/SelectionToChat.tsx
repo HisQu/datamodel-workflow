@@ -1,16 +1,19 @@
 import { ChatBubbleLeftEllipsisIcon, CheckIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useWorkspace } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
 import AppButton from "../../ui/buttons/AppButton";
 import SelectionToolbar from "../../ui/overlays/SelectionToolbar";
-import { selectedRangeIn } from "../../shared/selection/selectedRange";
+import { clearSelection, selectedRangeIn } from "../../shared/selection/selectedRange";
 import { referenceWithQuote, type ChatReference } from "./chatReference";
 import { sendToChat } from "./referenceTray";
 
 /** The attribute that marks a selection's subject; the innermost one holding a selection takes it. */
 const SUBJECT_ATTRIBUTE = "data-chat-subject";
+
+/** The subject a nested one lies in, which its selection sends too (PC-6). */
+const EnclosingSubject = createContext<Omit<ChatReference, "quote"> | null>(null);
 
 interface SelectionToChatProps {
   projectId: string;
@@ -33,13 +36,16 @@ interface Selected {
  * Select text in what an agent or a person made, and ask about it (F96): a selection inside
  * shows "Ask in chat", which sends `subject` with the selected text to the chat
  * (`referenceTray`), as selecting text in T3 fills its message box; and "Edit" where the
- * thing can be edited in place. Nested subjects narrow it: a label inside a term card is
- * the label's. Keyboard selections count as mouse ones do.
+ * thing can be edited in place. Nested subjects narrow it: a span in an annotation set's
+ * segment goes as the segment, quoted, and the set goes with it, so the agent reads the labels
+ * the person saw (PC-6); a subject with its enclosing one's reference sends it once. Keyboard
+ * selections count as mouse ones do.
  */
 export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage = false, className, children }: SelectionToChatProps) {
   const { t } = useTranslation();
   const workspace = useWorkspace();
   const id = useId();
+  const enclosing = useContext(EnclosingSubject);
   const container = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Selected | null>(null);
   const [sent, setSent] = useState(false);
@@ -52,8 +58,9 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
     };
     // A selection is read once it is made: after the pointer or key that made it is released.
     const afterRelease = () => { requestAnimationFrame(read); };
+    // A selection cleared, or no longer in this view, hides the toolbar at once.
     const onSelectionChange = () => {
-      if (window.getSelection()?.isCollapsed ?? true) read();
+      if (selectedRangeIn(container.current) === null) read();
     };
     const hide = () => { setSelected(null); };
     document.addEventListener("pointerup", afterRelease);
@@ -70,7 +77,7 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
 
   return (
     <div ref={container} {...{ [SUBJECT_ATTRIBUTE]: id }} className={className}>
-      {children}
+      <EnclosingSubject.Provider value={subject}>{children}</EnclosingSubject.Provider>
       {selected !== null ? (
         <SelectionToolbar selection={selected.rect} label={t("chatReferences.selection")} onClose={() => { setSelected(null); }}>
           {sent ? (
@@ -83,6 +90,8 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
               variant="ghost"
               size="xs"
               onClick={() => {
+                // The thing it lies in goes too, as it is: a span's annotation set carries the labels (PC-6).
+                if (enclosing !== null && enclosing.reference !== subject.reference) sendToChat(projectId, { ...enclosing, quote: null });
                 sendToChat(projectId, referenceWithQuote(subject, selected.text));
                 setSent(true);
               }}
@@ -102,7 +111,7 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
               variant="ghost"
               size="xs"
               onClick={() => {
-                window.getSelection()?.removeAllRanges();
+                clearSelection();
                 setSelected(null);
                 onEdit();
               }}

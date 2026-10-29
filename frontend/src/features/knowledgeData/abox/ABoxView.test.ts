@@ -22,7 +22,7 @@ const statements: InstanceStatement[] = [
   { number: 3, iri: "https://example.invalid/claim/3", note: "", triples: ['<https://example.invalid/Ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.invalid/Scholar> .'], evidence: [span(7, 15)] },
 ];
 const source: SourceDocument = {
-  ref: { documentId: "fictional", version: "version" }, key: "Fictional people", metadata: {},
+  ref: { documentId: "fictional", version: "version" }, corpusId: "fictional-corpus", key: "Fictional people", metadata: {},
   fullText: "Intro \u{1F600}Ada Bert unmodelled.",
   segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 26 }],
 };

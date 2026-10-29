@@ -1,20 +1,7 @@
-"""A server installation's helpers behind the justfile's deploy-* recipes (docs/deploy.md).
-
-The installation's folder (DEPLOY_DIRECTORY, default .local/deploy, which Git ignores) holds
-everything that is not in the repository:
-
-    deploy.env              compose.production.yml's variables; no secrets
-    mongo.env, mongot.env   MongoDB's users and the replica set's key (compose.yaml's format)
-    server/                 mounted read-only into the server container at /run/secrets/dmw:
-      dmw.toml              the server's configuration (from deploy/dmw.toml)
-      vault-kek             the vault's key-encryption key
-      github-app.pem, github-client-secret   optional: the GitHub App's files
-    connector-releases/     the connector releases the server offers
-    project-files/          files a project's settings name
-    backups/                what `backup` writes
-
-This script owns the compose command line of the installation, so every recipe runs the same
-files. Standard library only; it never prints a secret, except `setup-token` on request.
+"""A server installation's commands behind the justfile's deploy-* recipes (docs/deploy.md):
+configure, check, up, setup-token, backup and restore. The installation itself (its folder,
+its front and its compose command line) is deploy_installation.py's, so every recipe runs the
+same files. Standard library only; it never prints a secret, except `setup-token` on request.
 """
 
 from __future__ import annotations
@@ -27,7 +14,6 @@ import secrets
 import subprocess
 import sys
 import tomllib
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -41,15 +27,19 @@ from compose_mongo_secrets import (
     mongo_environment,
     mongot_environment,
 )
+from deploy_installation import (
+    DEFAULT_DIRECTORY,
+    REPOSITORY_ROOT,
+    Front,
+    Installation,
+    loopback_address_problem,
+)
 from local_settings import read_environment_file, write_atomically
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
-DEFAULT_DIRECTORY: Final = REPOSITORY_ROOT / ".local" / "deploy"
 SERVER_TEMPLATE: Final = REPOSITORY_ROOT / "deploy" / "dmw.toml"
-COMPOSE_FILES: Final = ("compose.yaml", "compose.production.yml")
 CONTAINER_SECRETS: Final = "/run/secrets/dmw/"
 """Where the server container sees the installation's server/ folder."""
 CONTAINER_RELEASES: Final = "/srv/dmw/connector-releases"
@@ -91,45 +81,6 @@ sys.exit(1 if problems else 0)
 """
 
 
-@dataclass(frozen=True)
-class Installation:
-    directory: Path
-
-    @property
-    def environment_file(self) -> Path:
-        return self.directory / "deploy.env"
-
-    @property
-    def server_directory(self) -> Path:
-        return self.directory / "server"
-
-    @property
-    def server_configuration(self) -> Path:
-        return self.server_directory / "dmw.toml"
-
-    @property
-    def mongo_environment(self) -> Path:
-        return self.directory / "mongo.env"
-
-    @property
-    def mongot_environment(self) -> Path:
-        return self.directory / "mongot.env"
-
-    def variables(self) -> dict[str, str]:
-        return read_environment_file(self.environment_file)
-
-    def compose(self) -> list[str]:
-        command = ["docker", "compose", "--env-file", str(self.environment_file)]
-        for name in COMPOSE_FILES:
-            command += ["--file", str(REPOSITORY_ROOT / name)]
-        return command
-
-    def origin(self) -> str:
-        variables = self.variables()
-        port = variables.get("DEPLOY_HTTPS_PORT", "443")
-        return f"https://{variables['DEPLOY_DOMAIN']}" + ("" if port == "443" else f":{port}")
-
-
 def _say(text: str) -> None:
     print(text, flush=True)
 
@@ -149,6 +100,17 @@ def _private(path: Path, *, readable_by_containers: bool = False) -> None:
 
 
 def configure(installation: Installation, arguments: argparse.Namespace) -> int:
+    front = Front.CADDY if arguments.behind_proxy is None else Front.HOST_PROXY
+    if front is Front.CADDY and not arguments.tls:
+        _say("Name the ACME email address (or `internal`), or use --behind-proxy ADDRESS.")
+        return 2
+    if front is Front.HOST_PROXY:
+        if arguments.tls:
+            _say("Behind the host's proxy, that proxy ends https: give no ACME email.")
+            return 2
+        if problem := loopback_address_problem(arguments.behind_proxy):
+            _say(f"--behind-proxy: {problem}.")
+            return 2
     directory = installation.directory
     directory.mkdir(parents=True, exist_ok=True)
     _private(directory)
@@ -158,13 +120,18 @@ def configure(installation: Installation, arguments: argparse.Namespace) -> int:
     (directory / "backups").mkdir(exist_ok=True)
     _private(directory / "backups")
 
+    front_lines = (
+        f"DEPLOY_TLS={arguments.tls}\nDEPLOY_HTTP_PORT={arguments.http_port}\n"
+        if front is Front.CADDY
+        else f"DEPLOY_WEB_ADDRESS={arguments.behind_proxy}\n"
+    )
     write_atomically(
         installation.environment_file,
-        "# compose.production.yml's variables (`just deploy-configure`). No secrets.\n"
+        "# The compose files' variables (`just deploy-configure`). No secrets.\n"
         f"DEPLOY_NAME={arguments.name}\n"
         f"DEPLOY_DOMAIN={arguments.domain}\n"
-        f"DEPLOY_TLS={arguments.tls}\n"
-        f"DEPLOY_HTTP_PORT={arguments.http_port}\n"
+        f"DEPLOY_FRONT={front}\n"
+        f"{front_lines}"
         f"DEPLOY_HTTPS_PORT={arguments.https_port}\n"
         f"DEPLOY_DIRECTORY={directory.resolve().as_posix()}\n",
     )
@@ -197,6 +164,8 @@ def configure(installation: Installation, arguments: argparse.Namespace) -> int:
 
     _say(f"Wrote the installation in {directory} (secrets not shown).")
     _say(f"The public origin: {origin}")
+    if front is Front.HOST_PROXY:
+        _say(f"The host's proxy forwards {origin} to http://{arguments.behind_proxy} (D-2).")
     _say("Next: `just deploy-check`, then `just deploy-up`. Back up the folder offline.")
     return 0
 
@@ -233,13 +202,36 @@ def _host_problems(installation: Installation) -> list[str]:  # noqa: PLR0912 - 
         if not required.is_file():
             return [f"{required} is missing: run `just deploy-configure` first"]
     variables = installation.variables()
+    try:
+        front = installation.front()
+    except ValueError:
+        fronts = ", ".join(Front)
+        return [f"deploy.env's DEPLOY_FRONT is {variables['DEPLOY_FRONT']!r}, not one of {fronts}"]
+    front_variable = "DEPLOY_TLS" if front is Front.CADDY else "DEPLOY_WEB_ADDRESS"
     problems = [
         f"deploy.env lacks {name}"
-        for name in ("DEPLOY_NAME", "DEPLOY_DOMAIN", "DEPLOY_TLS", "DEPLOY_DIRECTORY")
+        for name in ("DEPLOY_NAME", "DEPLOY_DOMAIN", front_variable, "DEPLOY_DIRECTORY")
         if not variables.get(name)
     ]
     if problems:
         return problems
+    if front is Front.HOST_PROXY and (
+        problem := loopback_address_problem(variables["DEPLOY_WEB_ADDRESS"])
+    ):
+        problems.append(f"DEPLOY_WEB_ADDRESS: {problem}")
+    # Compose prefers the shell's variables to deploy.env's, so a checked value must be the one
+    # it uses. DEPLOY_DIRECTORY is a path: any spelling of the checked folder will do.
+    problems += [
+        f"the environment's {name} overrides deploy.env's; unset it"
+        for name, value in variables.items()
+        if name != "DEPLOY_DIRECTORY" and os.environ.get(name, value) != value
+    ]
+    # Empty counts too: Compose's `${DEPLOY_DIRECTORY:-…}` then takes the default folder.
+    inherited_directory = os.environ.get("DEPLOY_DIRECTORY")
+    if inherited_directory is not None and (
+        not inherited_directory or Path(inherited_directory).resolve() != installation.directory
+    ):
+        problems.append("the environment's DEPLOY_DIRECTORY names another folder; unset it")
     if Path(variables["DEPLOY_DIRECTORY"]).resolve() != installation.directory.resolve():
         problems.append("deploy.env's DEPLOY_DIRECTORY names another folder")
     origin = installation.origin()
@@ -305,7 +297,9 @@ def compose(installation: Installation, arguments: Sequence[str]) -> int:
 def up(installation: Installation) -> int:
     if check(installation, in_container=False) != 0:
         return 1
-    return compose(installation, ["up", "--build", "--detach", "--wait"])
+    # --remove-orphans: after a change of front, the previous one's container goes (its volumes
+    # stay), so Caddy doesn't keep 80 and 443 from the host's proxy.
+    return compose(installation, ["up", "--build", "--detach", "--wait", "--remove-orphans"])
 
 
 def print_setup_token(installation: Installation) -> int:
@@ -434,11 +428,21 @@ def _parser() -> argparse.ArgumentParser:
     configure_command = commands.add_parser("configure", help="write the installation's folder")
     configure_command.add_argument("domain", help="the public host name, such as dmw.example.org")
     configure_command.add_argument(
-        "tls", help="the ACME account's email address, or `internal` for Caddy's own CA"
+        "tls",
+        nargs="?",
+        help="Caddy's front: the ACME account's email address, or `internal` for its own CA",
+    )
+    configure_command.add_argument(
+        "--behind-proxy",
+        metavar="ADDRESS",
+        help="no Caddy: the host's own proxy ends https and forwards to `web` at this loopback "
+        "address, such as 127.0.0.1:3012",
     )
     configure_command.add_argument("--name", default="dmw", help="the compose project's name")
-    configure_command.add_argument("--http-port", type=int, default=80)
-    configure_command.add_argument("--https-port", type=int, default=443)
+    configure_command.add_argument("--http-port", type=int, default=80, help="Caddy's http port")
+    configure_command.add_argument(
+        "--https-port", type=int, default=443, help="the public https port (the origin's)"
+    )
     check_command = commands.add_parser("check", help="check the installation without starting it")
     check_command.add_argument(
         "--host-only", action="store_true", help="skip building the server image to check inside it"

@@ -4,7 +4,7 @@ import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort } from "../../../api/connectorStatus";
 import type { RouteOptionListing } from "../../../api/threads/routeOptions";
-import type { StarredLlm } from "../../../api/userPreferencesApi";
+import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
 import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
 import { routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
 
@@ -74,16 +74,7 @@ function modelNameOf(choice: RouteChoice, modelId: string | null): string | null
 
 /** Whether the person starred this LLM: on its route, on any PC. */
 export function isStarred(stars: readonly StarredLlm[], star: StarredLlm | null): boolean {
-  return star !== null && stars.some((candidate) => sameStar(candidate, star));
-}
-
-/** The stars with this one added, or taken off when it was starred. */
-export function toggledStar(stars: readonly StarredLlm[], star: StarredLlm): readonly StarredLlm[] {
-  return isStarred(stars, star) ? stars.filter((candidate) => !sameStar(candidate, star)) : [...stars, star];
-}
-
-function sameStar(left: StarredLlm, right: StarredLlm): boolean {
-  return left.routeKind === right.routeKind && left.route === right.route && left.modelId === right.modelId;
+  return star !== null && stars.some((candidate) => sameStarredLlm(candidate, star));
 }
 
 /** A route without its reasoning effort: the server's options name routes without one. */

@@ -1,6 +1,6 @@
 # C-N · Connector
 
-Status: draft for M3 (account keychain: M4) · Owner: the connector program ·
+Status: draft for M3 (account keychain: after the MVP) · Owner: the connector program ·
 Container: each user's PC · Language: TypeScript on Node 24 LTS (`connector/`, ADR-0005)
 
 ## Responsibility
@@ -10,7 +10,7 @@ keys, inside the limits the user set, and report exactly what happened.
 
 ## Satisfies
 
-FR-CONN-1 to 7 (FR-CONN-4's account keychain in M4), C-3, FR-THREAD-9 (DMW's tools for
+FR-CONN-1 to 7 (FR-CONN-4's account keychain after the MVP), C-3, FR-THREAD-9 (DMW's tools for
 the agent); NFR-5, NFR-6, NFR-12 to NFR-14 for its part.
 
 ## Owns
@@ -379,7 +379,8 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 ### CN-10 · The optional account keychain, end-to-end encrypted
 
 So a user can have their keys on every PC they pair, while the server holds nothing
-readable (FR-CONN-4, Q-17: "state of the art"). Built in M4. Format `dmw-keychain/1`
+readable (FR-CONN-4, Q-17: "state of the art"). Not built; after the MVP (requirements §11:
+Johannes, 28 Oct, night, "keychain postpone i will pick it up myself when it is time"). Format `dmw-keychain/1`
 (ADR-0010):
 
 ```mermaid
@@ -409,7 +410,7 @@ flowchart TB
 - **Server side** (module A, `accounts_keychains`): the recipient, the wrapped
   identities, the entries and a revision. Writes are conditional on the revision.
   Transport: protocol messages `keychain.get` and `keychain.put`
-  ([connector-protocol.md](connector-protocol.md#keychain-m4)).
+  ([connector-protocol.md](connector-protocol.md#keychain-after-the-mvp)).
 - **Never in the browser:** the secret is typed into the connector only. Script served by
   the server could read anything typed into a web page, which would defeat end-to-end
   encryption. The web app only shows that a keychain exists and can delete it.

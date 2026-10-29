@@ -5194,6 +5194,11 @@ export interface components {
             labels: components["schemas"]["AttachedLabelCountBody"][];
             /** Terms */
             terms: components["schemas"]["AttachedTermCountBody"][];
+            /**
+             * Terms Named At
+             * @description The model version (`<collection>@<commit>`) to name the terms by: the project's latest; null without project content.
+             */
+            terms_named_at: string | null;
         };
         /** AttachedFormBody */
         AttachedFormBody: {
@@ -7696,6 +7701,11 @@ export interface components {
         };
         /** DocumentBody */
         DocumentBody: {
+            /**
+             * Corpus Id
+             * @description The corpus that holds the document: a start on it binds a version of this corpus (BA16-07).
+             */
+            corpus_id: string;
             /** Item Id */
             item_id: string;
             /** Key */
@@ -14145,6 +14155,15 @@ export interface components {
             route: string;
             route_kind: components["schemas"]["StarredRouteKind"];
         };
+        /** StarredLlmChangeBody */
+        StarredLlmChangeBody: {
+            llm: components["schemas"]["StarredLlmBody"];
+            /**
+             * Starred
+             * @description `true` stars it, after the others; `false` unstars it.
+             */
+            starred: boolean;
+        };
         /**
          * StarredRouteKind
          * @enum {string}
@@ -16490,11 +16509,8 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
-            /**
-             * Starred Llms
-             * @description The whole list of starred LLMs, replacing the stored one.
-             */
-            starred_llms?: components["schemas"]["StarredLlmBody"][] | null;
+            /** @description Star or unstar one LLM; the others stay as they are. */
+            starred_llm?: components["schemas"]["StarredLlmChangeBody"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
             workflow_graph_layout?: components["schemas"]["WorkflowGraphLayout"] | null;
         };

@@ -51,7 +51,8 @@ export default defineConfig(({ command, mode }) => {
       // unseen until the cache was deleted (28 Oct, TermDetailCard.test.ts).
       fsModuleCache: false,
       // The worker budget for local checks (CHECK_WORKERS, justfile); unset, Vitest takes every CPU.
-      ...(environment["CHECK_WORKERS"] ? { maxWorkers: environment["CHECK_WORKERS"] } : {}),
+      // Read from the process: loadEnv above keeps only DMW_ variables, so it never had it.
+      ...(process.env["CHECK_WORKERS"] ? { maxWorkers: process.env["CHECK_WORKERS"] } : {}),
     },
   };
 });
