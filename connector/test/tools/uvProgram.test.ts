@@ -54,6 +54,15 @@ describe("uv on demand (plan CI-4.6)", () => {
     expect(pinnedUvOf("D:/data", versions, { platform: "linux", arch: "riscv64" })).toBeNull();
   });
 
+  it.each([["x64", "x86_64"], ["arm64", "aarch64"]])("resolves a pinned glibc uv on Linux %s without a host uv (CL-1)", (arch, target) => {
+    const versions = fs.readFileSync(new URL("../../../versions.toml", import.meta.url), "utf8");
+    expect(pinnedUvOf("/data", versions, { platform: "linux", arch })).toMatchObject({
+      name: "uv", executable: "uv",
+      url: expect.stringMatching(new RegExp(`/uv-${target}-unknown-linux-gnu\\.tar\\.gz$`)) as unknown,
+      integrity: expect.stringMatching(/^sha256-[A-Za-z0-9+/]{43}=$/) as unknown,
+    });
+  });
+
   it("downloads the pinned uv when a tool first needs it, on a PC without one", async () => {
     const dataDirectory = temporaryDirectory("uv-on-demand");
     const bytes = fictionalRelease();

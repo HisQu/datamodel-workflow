@@ -171,6 +171,11 @@ def job(
         argv.append("--gta-from-fleet-input")
     argv += ["--workers", str(workers or target.cores)]
     step = ["sh", "-c", LINUX_STEP, "gate", *argv] if target.linux else ["python", *argv]
+    requirements: dict[str, object] = {
+        **target.requires,
+        "cores": target.cores,
+        "ram_gb": target.ram_gb,
+    }
     spec: dict[str, object] = {
         "id": f"dmw-gate-{target_name}-{commit[:8]}-{secrets.token_hex(2)}",
         "group": GROUP,
@@ -179,9 +184,26 @@ def job(
         "priority_reason": PRIORITY_REASON,
         "est_min": target.est_min,
         "steps": [step],
-        "requires": {**target.requires, "cores": target.cores, "ram_gb": target.ram_gb},
+        "requires": requirements,
         "inputs": inputs,
     }
+    if (
+        "--packaged-install" in gate_options
+        and gate_options[gate_options.index("--packaged-install") + 1] == "run"
+        and not target.focused
+        and "--tests" not in gate_options
+        and "--static-only" not in target.gate_options
+    ):
+        # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
+        # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
+        # 5 GB covers the larger peak plus over a third; six minutes leaves two minutes
+        # beyond the measured run for cold Docker layers and network variation.
+        spec["requires"] = {
+            **requirements,
+            "has": ["docker"],
+            "ram_gb": max(target.ram_gb, 5),
+        }
+        spec["est_min"] = target.est_min + 6
     if target.prefer:
         spec["prefer"] = list(target.prefer)
     if owner := os.environ.get("FLEET_OWNER"):
