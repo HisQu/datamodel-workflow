@@ -1818,3 +1818,9 @@ To the orchestrator, 30 Oct, about 00:00, quoting its note that the R10 report i
 To the orchestrator, 30 Oct, about 00:02, answering Q-1 of the ontology-patterns design ("where should the historian patterns live? (a) take them from Daniel's ontologies, which stay their home …"):
 
 > A i agree on the proposal about the design patterns an d it might be useful to make them in their own namespace/own graph/own ontology module instead of adding them in the midst of the historians terms
+
+To the orchestrator, 30 Oct, about 00:10, with the share link of the R10 research conversation:
+
+> Shared link
+>
+> Also how far has the optimizer subagent come, make sure it takes priority
