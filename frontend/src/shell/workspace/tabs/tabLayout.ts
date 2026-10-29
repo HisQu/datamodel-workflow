@@ -53,10 +53,11 @@ export function freshLayout(route: AppPath): Model {
   });
 }
 
-/** A saved layout, or `null` when it can't be read: then the app starts fresh, never blocked. */
-export function restoredLayout(saved: unknown): Model | null {
+/** A saved layout from its JSON, or `null` when there is none or it can't be read: then the app starts fresh, never blocked. */
+export function restoredLayout(saved: string | null): Model | null {
+  if (saved === null) return null;
   try {
-    const model = Model.fromJson({ ...(saved as IJsonModel), global: LAYOUT_SETTINGS });
+    const model = Model.fromJson({ ...(JSON.parse(saved) as IJsonModel), global: LAYOUT_SETTINGS });
     const places = tabsOf(model).map(tabPlace);
     if (places.length === 0 || places.some((place) => place === null)) return null;
     for (const place of places) lastOpened = Math.max(lastOpened, place?.opened ?? 0);

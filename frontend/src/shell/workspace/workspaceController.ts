@@ -19,7 +19,7 @@ export interface WorkspaceWindow {
   readonly isWorkspacePath: (path: AppPath) => boolean;
 }
 
-/** What the window's chrome and the tabs read: the tab worked in, where it is, and what is open. */
+/** What the window's chrome and the tabs read: the tab worked in, where it is, what is open, and which tabs' sidebars are closed. */
 export interface WorkspaceSnapshot {
   readonly activeTab: TabId;
   readonly activeLocation: Path;
@@ -28,7 +28,6 @@ export interface WorkspaceSnapshot {
   readonly openRoutes: readonly AppPath[];
   /** The open tabs' names, which the narrow screen's tab list shows. */
   readonly tabNames: readonly string[];
-  /** The tabs whose sidebar is closed; each tab draws its own sidebar in its pane (F90). */
   readonly closedSidebars: readonly TabId[];
 }
 
@@ -108,7 +107,7 @@ export class WorkspaceController {
     if (legacy?.kind === "pair" && legacy.side !== null) this.pendingSide = legacy.side;
     if (legacy?.kind === "subjectOfThread") this.pendingSide = { subjectOfThread: legacy.threadId };
 
-    const restored = restoredLayout(this.readSaved());
+    const restored = restoredLayout(readStoredString(this.storageKey));
     this.model = restored ?? freshLayout(start);
     if (restored !== null) {
       // A link opens its page as a tab in the restored layout; a tab already on it is focused.
@@ -485,15 +484,6 @@ export class WorkspaceController {
     }
     this.snapshot = next;
     for (const listener of this.listeners) listener();
-  }
-
-  private readSaved(): unknown {
-    const saved = readStoredString(this.storageKey);
-    try {
-      return saved === null ? null : JSON.parse(saved);
-    } catch {
-      return null;
-    }
   }
 
   private scheduleSave(): void {
