@@ -1814,3 +1814,7 @@ To the orchestrator, 30 Oct, about 00:00, quoting its note that the R10 report i
 
 > If its on me let me know else fix it yourself.
 > You mean the research report, i am on the phone so I can't download the markdown file but you could open a browser with a terra subagent computeruser that you clean up afterwards, open the chatgpt website and download that markdown file from the respective thread (should be at the top)
+
+To the orchestrator, 30 Oct, about 00:02, answering Q-1 of the ontology-patterns design ("where should the historian patterns live? (a) take them from Daniel's ontologies, which stay their home …"):
+
+> A i agree on the proposal about the design patterns an d it might be useful to make them in their own namespace/own graph/own ontology module instead of adding them in the midst of the historians terms
