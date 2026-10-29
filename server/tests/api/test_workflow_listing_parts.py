@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from tests.api.threads_setup import ApiWorld
 
-pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
+pytestmark = pytest.mark.mongo_integration
 __all__ = ["api_world"]
 
 PREPARE_THE_ENTRY: Final = "Prepare the entry"

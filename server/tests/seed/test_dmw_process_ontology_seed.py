@@ -116,7 +116,7 @@ async def test_the_development_shapes_find_a_missing_german_label_in_either_onto
 
 
 @pytest.mark.mongo_integration
-@pytest.mark.library_seed
+@pytest.mark.library_install
 def test_dmw_checks_its_own_ontologies_and_the_page_reads_one_closure(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path)
     try:

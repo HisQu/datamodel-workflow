@@ -45,7 +45,7 @@ UNDESCRIBED_PROMPT: Final[dict[str, JsonValue]] = {
 
 
 @pytest.mark.mongo_integration
-@pytest.mark.library_seed
+@pytest.mark.library_install
 def test_a_process_violation_is_an_open_finding_in_the_same_check_run(tmp_path: Path) -> None:
     with running_application(tmp_path, dmw_library=LIBRARY_SEED) as client:
         api = DmwApiClient(TestClientTransport(client))

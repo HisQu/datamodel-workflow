@@ -47,7 +47,7 @@ _PAGE: Final = 100
 """Items listed, and their versions labelled, per request."""
 
 
-@pytest.mark.library_seed
+@pytest.mark.library_install
 def test_the_shipped_library_reads_1_0_0_and_keeps_its_start(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path)
     published = partial(_wait_for, within=_SHIPPED_INSTALLED_WITHIN_SECONDS)

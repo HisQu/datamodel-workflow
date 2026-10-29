@@ -16,6 +16,7 @@ from dmw.kernel.config import TEST_MONGO_URL_ENVIRONMENT_VARIABLE
 from dmw.kernel.structured_logging import JsonLogFormatter
 from tests.mongo_databases import TEST_MONGO_URL, drop_leased_databases
 from tests.support import (
+    LIBRARY_INSTALL_MARKER,
     LIBRARY_SEED_MARKER,
     MONGO_INTEGRATION_MARKER,
     JsonLogCapture,
@@ -58,6 +59,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker(LIBRARY_SEED_MARKER) is not None:
             _join_library_seed_group(item)
+    _library_installs_first(items)
     if TEST_MONGO_URL is not None:
         return
     skip_without_mongo = pytest.mark.skip(
@@ -74,13 +76,20 @@ def pytest_sessionfinish() -> None:
 
 
 def _join_library_seed_group(item: pytest.Item) -> None:
-    """Under `--dist=loadgroup`, every library seed runs on one worker, one at a time. Before
-    xdist reads the groups (tryfirst): it joins a test's group names into a new group, so a
-    library test in a second group would leave this one."""
+    """Under `--dist=loadgroup`, the tests of the session's seeded library run on one worker,
+    which seeds it once. Before xdist reads the groups (tryfirst): it joins a test's group
+    names into a new group, so a library test in a second group would leave this one."""
     if item.get_closest_marker(XDIST_GROUP_MARKER) is not None:
-        message = f"{item.nodeid} seeds the library and is in another xdist group as well."
+        message = f"{item.nodeid} uses the seeded library and is in another xdist group as well."
         raise pytest.UsageError(message)
     item.add_marker(pytest.mark.xdist_group(LIBRARY_SEED_GROUP))
+
+
+def _library_installs_first(items: list[pytest.Item]) -> None:
+    """Each library install takes minutes, so it starts first: `--dist=loadgroup` hands out
+    the groups, then single tests in collection order, so the installs start at once on
+    separate workers instead of queueing behind each other at the end. The sort is stable."""
+    items.sort(key=lambda item: item.get_closest_marker(LIBRARY_INSTALL_MARKER) is None)
 
 
 @pytest.fixture(autouse=True)

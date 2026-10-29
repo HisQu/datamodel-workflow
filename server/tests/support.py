@@ -24,8 +24,11 @@ if TYPE_CHECKING:
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 LIBRARY_SEED_MARKER: Final = "library_seed"
-"""A test that seeds the fictional library (`server/seed/library`), the largest seed the suite
-loads: these tests share one xdist group, so at most one library database lives at a time."""
+"""A test of the session's seeded library (`tests/api/routes/conftest.py`): these tests share
+one xdist group, so one worker seeds it once."""
+LIBRARY_INSTALL_MARKER: Final = "library_install"
+"""A test that installs the shipped library (`server/seed/library`) in a database of its own,
+which takes minutes: these tests run first, side by side on separate xdist workers."""
 
 
 def settings_with_local_configuration(tmp_path: Path, local_configuration: str) -> DmwSettings:
