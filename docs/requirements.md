@@ -325,7 +325,7 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | NFR-3 | Provenance | Every result traces back to its evidence. | No extracted statement lacks a provenance link. | [S21] |
 | NFR-4 | Reproducibility | A version is fixed and on its own enough to satisfy FAIR. | Re-reading any version later gives byte-identical content. | [S21] |
 | NFR-5 | Error model | One consistent error model; nothing swallowed, nothing misbehaving silently. | Every failure reaches the user or log in one documented form. | [S21] |
-| NFR-6 | Security | No leaked keys. | The server stores no readable key; keys never appear in logs, Threads or exports. | [S20; S21] |
+| NFR-6 | Security | No leaked keys. | Keys the server holds are stored encrypted and are never readable back; keys never appear in logs, Threads or exports. This covers the administrators' server keys (ADR-0023), and the tokens of GitHub connections and the GitHub App's key (ADR-0035). The root secrets, the key-encryption key and the App's private key, are secret files outside the database. Amended 28 Oct (night) ([S30]). | [S20; S21; S30] |
 | NFR-7 | Flexibility | No corset: users are not locked into one Workflow. | See FR-WF-4. | [S23] |
 | NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Cost per document is reported; targets open (Q-27). | [S2] |
 | NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | Targets open (Q-27). | [S1 §5, ¶3] |
@@ -336,26 +336,19 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | NFR-14 | Central concerns | One central place per cross-cutting concern (configuration, errors, providers, storage, and so on). | Each concern has one owner module. | [S25 point 7] |
 | NFR-16 | Linkage | Linking the systems is a core engineering challenge: every link between items (sources, versions, Threads, Workflows, data) is versioned and FAIR, so results are reproducible. | Following any link gives the exact version it pointed to when it was made. | [S26] |
 | NFR-15 | Few components | Fewer, less fragmented components. | See the overview's three programs and four modules. | [S19] |
-| NFR-17 | Reuse of HisQu's own components (agreed 2026-10-20) | HisQu's own working components are reused as pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, MongoDBAPI, the Ontology-Development tools (`rg_ontology_processor`) and haiu where still used. Each keeps its own repository and owner; DMW improves it by pull requests there. A rebuild or port inside DMW needs a written trade-off (benefits, concerns, downsides) that Johannes has decided. Carries v1's non-goal V1-NG4, "Rewriting GTA, Embedding or MongoDBAPI". | Every such component is a pinned dependency (commit or release) with a carry-over row; no DMW code duplicates its function without a decided trade-off on record. | [S27], [S28]; [V1-NG4](carry-over/v1-requirements-digest.md); ADR-0020 |
+| NFR-17 | Reuse of HisQu's own components (agreed 2026-10-20, revised 2026-10-26 and 2026-10-28) | Large, maintained HisQu components with a use of their own elsewhere are reused as pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, and MongoDBAPI. Each keeps its own repository and owner; DMW improves it by pull requests there. Small code only DMW needs moves into the DMW module that owns its job, with attribution, and its copies elsewhere go by a pull request there. Moving, porting or rebuilding either kind needs a written trade-off (benefits, concerns, downsides) that Johannes has decided. Decided moves: the Ontology-Development processor scripts (27 Oct; the upstream removal PR follows once they are incorporated and understood) and haiu's lexical selectors, schema closure and gold set, re-implemented with attribution (CO-13, 27 Oct). Carries v1's non-goal V1-NG4. **Refactor branches** (28 Oct, night): while a component's refactor is under way, DMW pins its refactor branch by name and records the exact commit; the component merges its `main` into that branch regularly; at the refactor's release everything is merged in one sweep, a major version is tagged, DMW pins the tag and the other dependents move to it. | Every large component is a pinned dependency with a carry-over row; every moved piece has a carry-over row naming Johannes's decision and its attribution; no DMW code duplicates a pinned component's function without a decided trade-off. A refactor-branch pin names the branch and its exact commit. | [S27], [S28], [S30]; [the processor scripts' move](sources/johannes-intent-2026-10-26.md#rg-base-ontology-daniels-regest-viewer-the-upstream-hook-and-the-processor-scripts-27-oct-after-midnight); [V1-NG4](carry-over/v1-requirements-digest.md); ADR-0020 |
 
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), NFR-17** (28 Oct, spec
-> consistency SC-10). Records the reuse rule of 26 Oct (AGENTS.md `reuse-components`), the
-> processor scripts' move ("The ontology processor scripts will probably better live in the DMW",
-> [verbatim](sources/johannes-intent-2026-10-26.md#rg-base-ontology-daniels-regest-viewer-the-upstream-hook-and-the-processor-scripts-27-oct-after-midnight))
-> and CO-13 (haiu, "In the DMW with attribution to haiu and Martin"). The row above keeps its text
-> until he accepts. New row: "Reuse of HisQu's own components (agreed 2026-10-20, revised
-> 2026-10-26) | Large, maintained HisQu components with a use of their own elsewhere are reused as
-> pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, and MongoDBAPI.
-> Each keeps its own repository and owner; DMW improves it by pull requests there. Small code only
-> DMW needs moves into the DMW module that owns its job, with attribution, and its copies
-> elsewhere go by a pull request there. Moving, porting or rebuilding either kind needs a written
-> trade-off (benefits, concerns, downsides) that Johannes has decided. Decided moves: the
-> Ontology-Development processor scripts (27 Oct; the upstream removal PR follows once they are
-> incorporated and understood) and haiu's lexical selectors, schema closure and gold set,
-> re-implemented with attribution (CO-13, 27 Oct). Carries v1's non-goal V1-NG4. | Every large
-> component is a pinned dependency with a carry-over row; every moved piece has a carry-over row
-> naming Johannes's decision and its attribution; no DMW code duplicates a pinned component's
-> function without a decided trade-off."
+Where DMW pins them today:
+
+- **GTA:** its `dev` branch, by exact commit, in `gta_requirement`: the server's in
+  `server/src/dmw/kernel/configuration_defaults.toml` (`[threads.server_keys]`), the connector's
+  as the default in `connector/schema/connector-config.schema.json`. Both name commit `8844849`;
+  the branch is named in [provider-routes.md](components/provider-routes.md), not in the
+  requirement string.
+- **MongoDBAPI:** not a dependency of DMW today. DMW re-implemented its regest search (carry-over
+  CO-12, "MongoDBAPI itself is not used") and records the source as branch
+  `feature/regest_search` at `81a2cf6c` (`server/src/dmw/content/search/attached.py`). A pin, once
+  DMW depends on it, follows the practice above.
 
 ## 8. Constraints
 
@@ -410,7 +403,7 @@ architecture (Q-16):
   FR-THREAD-1 to 9).
 - Annotation steps (FR-MODEL-7).
 - The connector with both routes, keys on the PC, and capability filtering
-  (FR-CONN-1 to 7).
+  (FR-CONN-1 to 7), without the optional account keychain of FR-CONN-4.
 - Provenance and forward export (FR-DATA-3, 4, 7; the forward part of FR-DATA-5).
 - Own accounts and per-process curators (FR-ACCESS-1, 3).
 - The existing frontend reused, with Threads and Workflows wired on top, after a UX
@@ -419,8 +412,10 @@ architecture (Q-16):
 **Designed in, built after the MVP:** the backward exchange and the ResearchSpace
 connection (FR-DATA-5), shared login (FR-ACCESS-2), mirroring to an external Git host
 (FR-VERSION-8), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
-large orchestrated extraction (FR-DATA-1, 2), and the ontology file download for Protégé
-(FR-MODEL-6).
+large orchestrated extraction (FR-DATA-1, 2), the ontology file download for Protégé
+(FR-MODEL-6), and the optional account keychain (FR-CONN-4, ADR-0010), which Johannes
+postponed: "keychain postpone i will pick it up myself when it is time" (28 Oct, night,
+[S30]).
 
 **Later:** FactGrid (FR-DATA-6), the final view design (FR-UI-2 to 4), and model
 scores from reviewed outputs (the second part of FR-CONN-6).
@@ -458,6 +453,7 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | [S27] | [On reusing working components](sources/johannes-intent-2026-10-20.md#on-reusing-working-components-probing-and-adr-0017-same-day-verbatim) (2026-10-20): "Molecularity is a design chose we settled on at the very start", "one source of truth, clear ownership" |
 | [S28] | [Accepting NFR-17](sources/johannes-intent-2026-10-20.md#accepting-nfr-17-and-mongodb-search-same-day-verbatim) (2026-10-20) |
 | [S29] | [Answers to the open-decisions list](sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening) (2026-10-27): "(FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes" |
+| [S30] | [Answers on tonight's decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-28, night): ADR-0023 with the NFR-6 wording, "3. accept" (`:1307`); NFR-17's refactor branches, "Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version." (`:1321`); the keychain, "keychain postpone i will pick it up myself when it is time" (`:1345`) |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -469,3 +465,4 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-20 | NFR-17 (reuse of HisQu's own components, V1-NG4) added as a draft, awaiting Johannes | Claude |
 | 2026-10-20 | NFR-17 agreed ([S28]) | Johannes |
 | 2026-10-27 | FR-MODEL-6 amended: DMW's forms and agents in Threads edit the model; Protégé views a downloaded ontology file with its imports, no round trip ([S29]) | Johannes |
+| 2026-10-28 | NFR-6 amended for keys the server holds (ADR-0023, ADR-0035); NFR-17's amendment of 26 Oct accepted, with the refactor-branch pins; the optional account keychain moved after the MVP (§11) ([S30]) | Johannes |

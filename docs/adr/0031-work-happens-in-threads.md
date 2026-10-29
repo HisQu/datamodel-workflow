@@ -60,6 +60,9 @@ Option A.
   today's form or editor is that step's view. Then comes ADR-0026's review tail. Saving the form
   answers the step. The change set's review subject is that Thread, so D3's ensured review Thread
   is needed only for changes made outside the web app (API, companion apps, imports).
+  Being built by CP-06 (package `wt/edit-item-step`, 28 Oct, night): the in-place editor
+  becomes the view of the "Edit an item" step. The decision is unchanged
+  ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1340`).
 - **D3 · New items (F36, F37).** "New …" opens a Thread view in preparation (WA-11). It offers
   every Workflow whose output is that item kind, by agent or by hand, matched by ADR-0032's
   declared inputs and outputs. Until ADR-0032 is built, the library marks these Workflows

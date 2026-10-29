@@ -15678,6 +15678,20 @@
         "title": "StarredLlmBody",
         "type": "object"
       },
+      "StarredLlmChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "llm": {"$ref": "#/components/schemas/StarredLlmBody"},
+          "starred": {
+            "description": "`true` stars it, after the others; `false` unstars it.",
+            "title": "Starred",
+            "type": "boolean"
+          }
+        },
+        "required": ["llm", "starred"],
+        "title": "StarredLlmChangeBody",
+        "type": "object"
+      },
       "StarredRouteKind": {
         "enum": ["agent", "api_key"],
         "title": "StarredRouteKind",
@@ -19862,17 +19876,12 @@
               {"type": "null"}
             ]
           },
-          "starred_llms": {
+          "starred_llm": {
             "anyOf": [
-              {
-                "items": {"$ref": "#/components/schemas/StarredLlmBody"},
-                "maxItems": 200,
-                "type": "array"
-              },
+              {"$ref": "#/components/schemas/StarredLlmChangeBody"},
               {"type": "null"}
             ],
-            "description": "The whole list of starred LLMs, replacing the stored one.",
-            "title": "Starred Llms"
+            "description": "Star or unstar one LLM; the others stay as they are."
           },
           "workflow_graph_density": {
             "anyOf": [
