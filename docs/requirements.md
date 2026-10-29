@@ -286,21 +286,23 @@ also shows which patterns really matter.
 
 ## 7. Quality requirements
 
-Measures are mostly still open: Johannes has named the qualities but not yet the targets.
-They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-and-sign-off).
+The targets below are measured and reported, never a gate for a deployment, and the first
+deployment may meet looser values where a row says so (Johannes, 29 Oct, J-03: "don't want to
+artificially block the deployment by these though and for the first deployment looser targets
+are fine too", [S31]).
 
 | ID | Quality | Requirement | Measure | Source |
 |---|---|---|---|---|
-| NFR-1 | Usability, first and foremost | DMW must not be hard to use; ontology design must be easier, and better, than the standard way. | Open (Q-27). | [S21; S22] |
-| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open (Q-27). | [S1 §5; S21] |
+| NFR-1 | Usability, first and foremost | DMW must not be hard to use; ontology design must be easier, and better, than the standard way. | An interaction shows its result or its progress within 200 ms (Core Web Vitals' "good" INP); for the first deployment, 500 ms (the bound of "needs improvement"). Each live round runs scripted tasks (connect a PC, start a Workflow on an entry, review, accept) and records unaided task success and the System Usability Scale. | [S21; S22; S31] |
+| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open: not part of the targets accepted on 29 Oct. | [S1 §5; S21] |
 | NFR-3 | Provenance | Every result traces back to its evidence. | No extracted statement lacks a provenance link. | [S21] |
 | NFR-4 | Reproducibility | A version is fixed and on its own enough to satisfy FAIR. | Re-reading any version later gives byte-identical content. | [S21] |
 | NFR-5 | Error model | One consistent error model; nothing swallowed, nothing misbehaving silently. | Every failure reaches the user or log in one documented form. | [S21] |
 | NFR-6 | Security | No leaked keys. | Keys the server holds are stored encrypted and are never readable back; keys never appear in logs, Threads or exports. This covers the administrators' server keys (ADR-0023), and the tokens of GitHub connections and the GitHub App's key (ADR-0035). The root secrets, the key-encryption key and the App's private key, are secret files outside the database. Amended 28 Oct (night) ([S30]). | [S20; S21; S30] |
 | NFR-7 | Flexibility | No corset: users are not locked into one Workflow. | See FR-WF-4. | [S23] |
-| NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Cost per document is reported; targets open (Q-27). | [S2] |
-| NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | Targets open (Q-27). | [S1 §5, ¶3] |
-| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. Checks and reasoning have clear memory bounds and efficient internal scheduling without overhead, so the app never runs out of memory. May follow the MVP, but the design must make it easy to add. | Memory budget open (Q-27). | [S1 §3; S11; S26] |
+| NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Every batch reports the cost per document for each route; the target is the cheapest route that meets the step's requirements (FR-CONN-6). No figure in euros until the first full run is measured. | [S2; S31] |
+| NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | At most 50 users, 10 working at once; corpora up to a million entries (20 Oct, Q-27). A Documents page and a search answer within 1 s at the 95th percentile at a million entries and a million results; for the first deployment, at the corpora it serves (RG: about 160,000 regests), until the Documents list is built for full scale (W-32). | [S1 §5, ¶3; S31] |
+| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. Checks and reasoning have clear memory bounds and efficient internal scheduling without overhead, so the app never runs out of memory. May follow the MVP, but the design must make it easy to add. | The whole DMW stack fits the share of the server host that its other apps leave it (16 GB, no swap), measured after the switch to v2 and kept 20 % below that share; a single check stays within its configured limits. For the first deployment the share is measured and reported, without the 20 % margin. | [S1 §3; S11; S26; S31] |
 | NFR-11 | Maintainability | Concerns properly separated; state-of-the-art code quality; performance-heavy code in a compiled language such as Rust via PyO3. | Architecture rules enforced in CI. | [S19; S25 point 7] |
 | NFR-12 | Replaceability | Every dependency isolated and swappable per component; good open source used instead of reimplementation, without deep lock-in. | Replacing one dependency touches only its component. | [S25 point 7] |
 | NFR-13 | Configurability | Configurable to the core; no hardcoded defaults. | Every default lives in central configuration. | [S13; S25 point 7] |
@@ -326,7 +328,7 @@ Where DMW pins them today:
 | ID | Constraint | Reason | Source |
 |---|---|---|---|
 | C-1 | Runs fully locally, and on a server without GPU. | Where the team works. | [S1 §3] |
-| C-2 | No Java if possible; nothing memory-hungry. | Limited server resources. | [S11] |
+| C-2 | No Java if possible; nothing memory-hungry. | Limited server resources; measured by NFR-10's memory target. | [S11; S31] |
 | C-3 | All model calls go from users' PCs, from their IPs. | Users bring their own subscriptions and keys. | [S13] |
 | C-4 | The corpus is a stack of similar text documents. | Defines DMW's purpose. | [S1 §2; S24] |
 | C-5 | Built-in Git-based versioning with DMW's own reviews, issues and comments. | Accepted decision. | [ADR-0003] |
@@ -377,12 +379,16 @@ architecture (Q-16):
   (FR-CONN-1 to 7), without the optional account keychain of FR-CONN-4.
 - Provenance and forward export (FR-DATA-3, 4, 7; the forward part of FR-DATA-5).
 - Own accounts and per-process curators (FR-ACCESS-1, 3).
+- A project checkpoint download and a backup to the project owner's own account: push-only
+  copies of the project's own Git (F6; W-54). Johannes, 29 Oct, J-02 (a) [S31].
 - The existing frontend reused, with Threads and Workflows wired on top, after a UX
   review (FR-UI-1, 5).
 
 **Designed in, built after the MVP:** the backward exchange and the ResearchSpace
-connection (FR-DATA-5), shared login (FR-ACCESS-2), mirroring to an external Git host
-(FR-VERSION-8), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
+connection (FR-DATA-5), with writing corrections back to a cloud source (F8; it needs a
+reverse converter for each source format and a reviewed upstream flow; J-02 (a) [S31]),
+shared login (FR-ACCESS-2), mirroring to an external Git host with pushes returning as
+proposals (FR-VERSION-8; the push-only backup above is in the MVP), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
 large orchestrated extraction (FR-DATA-1, 2), the ontology file download for Protégé
 (FR-MODEL-6), and the optional account keychain (FR-CONN-4, ADR-0010), which Johannes
 postponed: "keychain postpone i will pick it up myself when it is time" (28 Oct, night,
@@ -439,3 +445,4 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-27 | FR-MODEL-6 amended: DMW's forms and agents in Threads edit the model; Protégé views a downloaded ontology file with its imports, no round trip ([S29]) | Johannes |
 | 2026-10-28 | NFR-6 amended for keys the server holds (ADR-0023, ADR-0035); NFR-17's amendment of 26 Oct accepted, with the refactor-branch pins; the optional account keychain moved after the MVP (§11) ([S30]) | Johannes |
 | 2026-10-29 | FR-THREAD-3, 4, 6, 7, FR-CONN-6 and FR-MODEL-4 amended as proposed (J-04, AM-1 to AM-3; [S31]) | Johannes |
+| 2026-10-29 | §7: NFR-1, 8, 9, 10 and C-2 take measured, reported targets that never gate a deployment, looser for the first deployment where a row says so (J-03); §11: the checkpoint download and the backup join the MVP, write-back stays after it (J-02 (a)) ([S31]) | Johannes |
