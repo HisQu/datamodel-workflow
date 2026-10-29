@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
@@ -10,9 +11,9 @@ import ThreadMemories from "../../memories/ThreadMemories";
 import { agentMemorySave } from "../../memories/agentSave";
 import { memoryUnderReview } from "../../memories/memoryUnderReview";
 import { useMemberNames } from "../data/useMemberNames";
-import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
+import { nameOfStep, NO_STEP_NAMES, stepNamesOf, withEarlierNames } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
-import { useThreadProcess } from "../data/useThreadProcess";
+import { useEarlierProcesses, useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
 import { awaitedToolApproval } from "../entries/toolApproval";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
@@ -27,6 +28,8 @@ import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
 import WorkflowSteps from "./steps/WorkflowSteps";
+import WorkflowAttach from "./switch/WorkflowAttach";
+import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
 import { useStepFocus } from "./currentStep/useStepFocus";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -71,9 +74,31 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   useAcknowledgeWoke(overview.projectId, threadId);
   const preparation = useThreadPreparation();
   // The run reads its project items at the Thread's bound content version (F103).
-  const process = useThreadProcess(overview.workflow, overview.projectId, parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null);
+  const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;
+  const process = useThreadProcess(overview.workflow, overview.projectId, commit);
+  // The content version's Workflows: what a switch offers and how the log names them (F126).
+  const { state: workflowListing } = useThreadWorkflows(overview.projectId, commit);
+  const listing = workflowListing.status === "loaded" ? workflowListing.value : null;
+  const workflowNameOf = useCallback(
+    (reference: string) => {
+      const item = itemIdOf(reference);
+      return listing?.workflows.find((workflow) => itemIdOf(workflow.reference) === item)?.name ?? null;
+    },
+    [listing],
+  );
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
-  const stepNames = useMemo(() => (loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess)), [loadedProcess]);
+  const earlierProcesses = useEarlierProcesses(overview.earlierWorkflows, overview.projectId, commit);
+  const stepNames = useMemo(
+    () => withEarlierNames(loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess), [...earlierProcesses.values()].map(stepNamesOf)),
+    [loadedProcess, earlierProcesses],
+  );
+  const stepNameIn = useCallback(
+    (workflow: string, stepKey: string) => {
+      const found = workflow === overview.workflow ? loadedProcess : (earlierProcesses.get(workflow) ?? null);
+      return found === null ? null : (stepNamesOf(found).byKey.get(stepKey) ?? null);
+    },
+    [overview.workflow, loadedProcess, earlierProcesses],
+  );
   const entries = useMemo(() => live?.log.entries ?? [], [live?.log.entries]);
   // This Thread's log: Keep as memory reads only selections made in it (BA16-01).
   const log = useRef<HTMLDivElement>(null);
@@ -143,6 +168,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     openTurn,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
+    workflowNameOf,
+    stepNameIn,
     currentStep,
   };
 
@@ -160,7 +187,11 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         <div ref={log} className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
-        {followsWorkflow ? <WorkflowSteps focus={focus} progress={facts.workflowProgress} runTo={facts.workflowRunTo} runner={runner} /> : null}
+        {followsWorkflow ? (
+          <WorkflowSteps focus={focus} progress={facts.workflowProgress} runTo={facts.workflowRunTo} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
+        ) : (
+          <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
+        )}
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, facts.openHumanStepEntry, facts.state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}

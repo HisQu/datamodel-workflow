@@ -2,7 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { VALUE_KINDS, type ValueKind } from "../content/authoring/selectorDecoders";
 import { readPreparedWorkflow, type PreparedWorkflow } from "../content/stepPlans";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readArray, readInteger, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readThreadEntry, type ThreadEntry } from "./liveMessages";
 import { threadPath } from "./threadsApi";
 
@@ -22,6 +22,8 @@ export interface MadeOutput {
   readonly part: string;
   /** The step that made it, a key of `workflow`. */
   readonly stepKey: string;
+  /** That step's name; `null` when its version no longer reads. */
+  readonly stepName: string | null;
   /** The Workflow version the step ran under. */
   readonly workflow: string;
   readonly kind: ValueKind;
@@ -96,6 +98,7 @@ export function decodeSwitchOptions(object: JsonObject): WorkflowSwitchOptions {
         entry: readInteger(made, "entry"),
         part: readString(made, "part"),
         stepKey: readString(made, "step_key"),
+        stepName: readNullableString(made, "step_name"),
         workflow: readString(made, "workflow"),
         kind: readOneOf(made, "kind", VALUE_KINDS),
         preview: readString(made, "preview"),

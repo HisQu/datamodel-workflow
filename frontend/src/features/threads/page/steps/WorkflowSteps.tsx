@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import type { MadeOutput } from "../../../../api/threads/workflowSwitchApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../../shell/workspace";
@@ -15,6 +17,9 @@ import CurrentStep from "../currentStep/CurrentStep";
 import { mayRunStep } from "../currentStep/stepRunPermission";
 import type { StepFocusView } from "../currentStep/useStepFocus";
 import { useRunDraft } from "../currentStep/useRunDraft";
+import OutputsSoFar from "../switch/OutputsSoFar";
+import { useSwitchOptions } from "../switch/useWorkflowSwitch";
+import WorkflowSwitch from "../switch/WorkflowSwitch";
 import { NO_REACH, runReach } from "./runReach";
 import StepRow from "./StepRow";
 
@@ -24,6 +29,10 @@ interface WorkflowStepsProps {
   /** The step the host runs the Workflow to, from the server; `null` when no run to a step goes on. */
   readonly runTo: string | null;
   readonly runner: StepRunner;
+  /** The content version's Workflows, which a switch offers (F126); `null` while they load. */
+  readonly listing: WorkflowListing | null;
+  /** The log's last entry, live: a switch appends on it. */
+  readonly lastEntryNumber: number;
 }
 
 /**
@@ -33,11 +42,14 @@ interface WorkflowStepsProps {
  * The Workflow's name opens this run beside the Thread, with every step's state and what it
  * reads (F103). The host runs one step at a time, all of them ("Run all"), or up to a step
  * ("Run to here"); the server runs the steps up to it (`run_to`), and this shows how far it
- * runs, with Stop.
+ * runs, with Stop. At any step the host may switch to another Workflow fed by the outputs so
+ * far, which show folded at the foot; the Workflows left fold into a line each (F126).
  */
-export default function WorkflowSteps({ focus, progress, runTo, runner }: WorkflowStepsProps) {
+export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
+  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName, workflowNameOf } = useThreadContext();
+  const [switching, setSwitching] = useState(false);
+  const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
   const { steps, plans } = focus;
   // The typed values of the current step: Run, "Run to here" and "Run all" each send them (PC-3).
@@ -144,8 +156,25 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
           {current !== null || earlier.length === 0 ? null : (
             <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
           )}
+          {mayRun && !switching ? (
+            <AppButton variant="ghost" size="xs" onClick={() => { setSwitching(true); }}>{t("threads.switch.open")}</AppButton>
+          ) : null}
         </span>
       </header>
+      {leftWorkflows(switchOptions.options?.made ?? [], workflow).map(({ left, lastStep }) => (
+        <p key={left} className="app-text-muted text-xs">
+          {lastStep === null
+            ? t("threads.switch.earlierUnsettled", { workflow: workflowNameOf(left) ?? t("threads.switch.someWorkflow") })
+            : t("threads.switch.earlier", { workflow: workflowNameOf(left) ?? t("threads.switch.someWorkflow"), step: lastStep })}
+        </p>
+      ))}
+      {switching ? (
+        switchOptions.options === null ? (
+          switchOptions.error === null ? <p className="app-text-muted text-xs">{t("threads.prepare.run.loadingWorkflows")}</p> : <ErrorNotice error={switchOptions.error} compact={true} />
+        ) : (
+          <WorkflowSwitch options={switchOptions.options} listing={listing} lastEntryNumber={lastEntryNumber} onClose={() => { setSwitching(false); }} />
+        )
+      ) : null}
       {before.length === 0 ? null : current === null ? (
         <ol className="space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
       ) : (
@@ -161,6 +190,16 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
         </ol>
       )}
       {current === null && runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
+      <OutputsSoFar made={switchOptions.options?.made ?? []} />
     </section>
   );
+}
+
+/** Each Workflow the Thread left, in the order its steps made something, with the name of its last step that did. */
+function leftWorkflows(made: readonly MadeOutput[], current: string): { readonly left: string; readonly lastStep: string | null }[] {
+  const left = new Map<string, string | null>();
+  for (const output of made) {
+    if (output.workflow !== current) left.set(output.workflow, output.stepName);
+  }
+  return [...left].map(([workflow, lastStep]) => ({ left: workflow, lastStep }));
 }
