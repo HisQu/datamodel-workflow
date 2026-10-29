@@ -10,6 +10,7 @@ import pytest
 from dmw.content.public.process import PromptContent
 from dmw.seeding import DmwApiClient, SeedReport, read_process_seed, seed_processes
 from dmw.seeding.command import _report_text
+from dmw.seeding.document_versions import documents_of, load_documents
 from dmw.seeding.saved_run_seeding import seed_saved_runs
 from dmw.seeding.saved_runs import export_saved_run, recorded_change_set
 from tests.seed.seed_files import SEED_DIRECTORY
@@ -81,7 +82,10 @@ def test_incompatible_runs_are_reported_without_replay_and_later_runs_import(
     change_set = recorded_change_set(api, proposed.change_set.change_set_id)
     incompatible = compatible.model_copy(update={"thread": thread, "change_sets": (change_set,)})
 
-    reports = seed_saved_runs(api, seeded.project_id, corpus.corpus_id, (incompatible, compatible))
+    runs = (incompatible, compatible)
+    recorded = [document for run in runs for document in documents_of(run.thread)]
+    loaded = load_documents(api, corpus.corpus_version, recorded)
+    reports = seed_saved_runs(api, seeded.project_id, runs, loaded=loaded)
 
     omitted, imported = reports
     assert omitted.thread_id is None
