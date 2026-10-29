@@ -33,6 +33,8 @@ const CONNECTOR: Connector = {
   connectorId: "connector-fictional",
   userId: "user-fictional",
   state: "active",
+  name: PENDING.device.label,
+  givenName: null,
   device: PENDING.device,
   pairedAt: "2026-10-19T10:01:00Z",
   revokedAt: null,

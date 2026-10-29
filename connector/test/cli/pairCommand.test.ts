@@ -6,8 +6,8 @@ const origin = "https://dmw.example.invalid";
 const page = `${origin}/connectors/pair?code=FICT-IONA`;
 
 describe("the consent page pair opens in the browser (connector.md CN-2)", () => {
-  it("opens the paired server's page by default", () => {
-    expect(pairingPageToOpen(page, origin, { noBrowser: false, openBrowser: "on_request" })).toBe(page);
+  it("opens the paired server's page by default, marked as opened on this PC (W-06)", () => {
+    expect(pairingPageToOpen(page, origin, { noBrowser: false, openBrowser: "on_request" })).toBe(`${page}&on_this_pc=1`);
   });
 
   it("only prints it with --no-browser or open_browser = never", () => {

@@ -21,6 +21,8 @@ class PageSection(StrEnum):
     """The agents on that PC: bundled or own program, download, sign-in."""
     APPROVALS = "approvals"
     """The tool versions waiting for the PC owner's approval."""
+    KEYS = "keys"
+    """The API keys that PC's routes use: entered there, checked with the provider (DR-C-08)."""
 
 
 class PageOpening(StrEnum):

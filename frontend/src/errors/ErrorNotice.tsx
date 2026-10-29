@@ -37,7 +37,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
       <div className={className ?? "px-2 py-3 text-xs"} role="alert">
         <p className="app-status-text-error font-semibold">{title}</p>
         <p className="app-text-muted">{message}</p>
-        {description.technicalDetail ? <p className="app-text-muted break-words font-mono">{description.technicalDetail}</p> : null}
+        {description.technicalDetail ? <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="app-text-muted" /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
             {retryLabel}
@@ -52,7 +52,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
       <StatusMessage tone={description.tone} title={title}>
         <p>{message}</p>
         {description.technicalDetail ? (
-          <p className="mt-2 break-words font-mono text-xs">{t("errors.technicalDetail", { detail: description.technicalDetail })}</p>
+          <TechnicalDetail detail={description.technicalDetail} folded={description.technicalDetailFolded === true} className="mt-2 text-xs" />
         ) : null}
         {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
@@ -62,6 +62,22 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         ) : null}
       </StatusMessage>
     </div>
+  );
+}
+
+/**
+ * The server's own explanation, in English. A technical one, such as a tool's own message,
+ * is folded behind Details: it is there for whoever needs it, not in the main text (P-C).
+ */
+function TechnicalDetail({ detail, folded, className }: { detail: string; folded: boolean; className: string }) {
+  const { t } = useTranslation();
+  const text = <p className="break-words font-mono">{folded ? detail : t("errors.technicalDetail", { detail })}</p>;
+  if (!folded) return <div className={className}>{text}</div>;
+  return (
+    <details className={className}>
+      <summary className="cursor-pointer">{t("errors.details")}</summary>
+      <div className="mt-1">{text}</div>
+    </details>
   );
 }
 

@@ -6,7 +6,7 @@ import SkillForm from "./SkillForm";
 export default function NewSkillPage() {
   const { t } = useTranslation();
   return (
-    <AuthoringPage tab="skills" title={t("authoring.skill.newTitle")} intro={t("authoring.skill.intro")}>
+    <AuthoringPage title={t("authoring.skill.newTitle")} intro={t("authoring.skill.intro")}>
       {(projectId, options) => <SkillForm projectId={projectId} options={options} />}
     </AuthoringPage>
   );

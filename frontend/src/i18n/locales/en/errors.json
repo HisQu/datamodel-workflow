@@ -3,6 +3,7 @@
     "message": "Reload the page to continue with the new version.",
     "title": "DMW was updated"
   },
+  "details": "Details",
   "invalidAddress": {
     "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above.",
     "title": "Nothing to open at this address"
@@ -55,6 +56,10 @@
     "connector_offline": {
       "message": "That connector is not running. Start it on your PC, then try again.",
       "title": "Connector offline"
+    },
+    "connector_revoked": {
+      "message": "That PC can no longer run steps. Connect it again on the Connect this PC page, or let another PC run this Thread.",
+      "title": "This PC's connector was revoked"
     },
     "content_limit_exceeded": {
       "message": "This is larger than the server allows. Split it into smaller parts, or ask the person who runs DMW to raise the limit.",
@@ -152,6 +157,10 @@
       "message": "A version is written as ID@version. Check the link or input and try again.",
       "title": "This version reference is not valid"
     },
+    "item_tools_denied": {
+      "message": "Either its owner declined this tool there, or that PC's profile doesn't let tools run. Only the PC's owner can change it: on that PC's approval page, or in its connector settings. The connector's reason is below.",
+      "title": "That PC doesn't let this tool run"
+    },
     "last_project_administrator": {
       "message": "Every project needs at least one project administrator. Make someone else one first.",
       "title": "The last project administrator must stay"
@@ -191,6 +200,14 @@
     "project_limit_reached": {
       "message": "You have created as many projects as this installation allows. Ask an administrator to create another one for you.",
       "title": "Project limit reached"
+    },
+    "provider_authentication_failed": {
+      "message": "Add a valid key where this one is kept: for a PC's key, on the Connect this PC page; for a server key, under Server keys in Administration. Then try again.",
+      "title": "The provider refused the key"
+    },
+    "provider_insufficient_credits": {
+      "message": "Top up the account at the provider, or let another agent or key run this Thread. Then run the step again.",
+      "title": "The provider's credit is used up"
     },
     "provider_rate_limited": {
       "message": "The LLM provider asks to slow down. Try again in a moment.",
@@ -253,6 +270,10 @@
       "message": "This installation creates accounts by invitation only. Ask an administrator.",
       "title": "Registration is closed"
     },
+    "skill_server_unavailable": {
+      "message": "Run the step again in a moment. If it keeps failing, tell this installation's administrator.",
+      "title": "The skills this step needs couldn't be reached"
+    },
     "stored_content_invalid": {
       "message": "The server found stored content it cannot read. Please report this with the reference below.",
       "title": "Stored content cannot be read"
@@ -285,9 +306,41 @@
       "message": "This version of the tool has not run on the host's PC before. Its owner approves it on that PC's approval page; then run the step again.",
       "title": "Approve this tool on the host's PC"
     },
+    "tool_environment_failed": {
+      "message": "Run the step again; setting it up the first time needs an internet connection. The tool's own message is under Details.",
+      "title": "The tool couldn't be set up on that PC"
+    },
+    "tool_failed": {
+      "message": "Its own message is under Details. Run the step again once the cause is fixed.",
+      "title": "The tool stopped with an error"
+    },
+    "tool_input_unavailable": {
+      "message": "It may be a file on that PC that has moved, or a document the server couldn't send. Details say which; run the step again once it's there.",
+      "title": "An input the tool needs isn't available"
+    },
     "tool_not_allowed": {
       "message": "The agent asked for a DMW tool this turn may not use.",
       "title": "Tool not allowed"
+    },
+    "tool_not_reviewed": {
+      "message": "It runs once its change is merged into the project. Ask a curator to review it.",
+      "title": "This tool version hasn't been reviewed yet"
+    },
+    "tool_output_too_large": {
+      "message": "Run it on a smaller part of the documents. Details name the limit.",
+      "title": "The tool's result is too large"
+    },
+    "tool_output_upload_failed": {
+      "message": "Run the step again. If it keeps failing, check that PC's internet connection. Details say which output.",
+      "title": "The tool's result couldn't be sent to DMW"
+    },
+    "tool_runtime_unavailable": {
+      "message": "Update the DMW Connector on that PC, then run the step again. Details say what is missing.",
+      "title": "That PC can't run this kind of tool"
+    },
+    "tool_timed_out": {
+      "message": "Its own status is below. A stopped tool needs a smaller part of the documents, or more time from the step's author.",
+      "title": "The tool ran out of time"
     },
     "turn_interrupted": {
       "message": "The connector restarted during the turn. It may have reached the provider, so it is not repeated by itself; run it again if needed.",
@@ -300,6 +353,10 @@
     "unknown": {
       "message": "The server answered with the code “{{code}}” (HTTP {{status}}), which this version of the app does not know yet.",
       "title": "The server reported a problem"
+    },
+    "workspace_access_denied": {
+      "message": "The PC's owner decides which folders tools may read, in the connector's settings on that PC.",
+      "title": "The tool may not read files on that PC"
     }
   },
   "referenceLabel": "Reference {{requestId}}",
