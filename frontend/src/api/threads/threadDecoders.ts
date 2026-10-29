@@ -99,6 +99,8 @@ export interface ThreadOverview {
   readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
   /** The step the host runs the Workflow to (F100), until it is done or skipped. */
   readonly workflowRunTo: string | null;
+  /** For each step, the steps on request a run to it skips (PC-4), from the server's runner. */
+  readonly workflowRunSkips: Readonly<Record<string, readonly string[]>>;
   readonly settings: ThreadSettings;
   readonly bindings: ThreadBindings;
   readonly lastEntryNumber: number;
@@ -230,6 +232,7 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     workflowCompleted: readBoolean(thread, "workflow_completed"),
     workflowProgress: readStepProgress(thread["workflow_progress"]),
     workflowRunTo: thread["workflow_run_to"] === undefined ? null : readNullableString(thread, "workflow_run_to"),
+    workflowRunSkips: thread["workflow_run_skips"] === undefined ? {} : readStepLists(thread["workflow_run_skips"]),
     settings: readThreadSettings(thread["settings"]),
     bindings: readThreadBindings(thread["bindings"]),
     lastEntryNumber: readInteger(thread, "last_entry_number"),
@@ -346,6 +349,12 @@ function decodeOpenTurn(turn: JsonObject): OpenTurn {
     requestEntry: readInteger(turn, "request_entry"),
     requestedAt: readString(turn, "requested_at"),
   };
+}
+
+/** `workflow_run_skips`: step key → the step keys a run to it skips. */
+function readStepLists(value: unknown): Readonly<Record<string, readonly string[]>> {
+  const lists = readObject(value, "workflow_run_skips");
+  return Object.fromEntries(Object.keys(lists).map((stepKey) => [stepKey, readArray(lists[stepKey], stepKey, (item) => readString({ item }, "item"))] as const));
 }
 
 function readStepProgress(value: unknown): Readonly<Record<string, StepProgressState>> {

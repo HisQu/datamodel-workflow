@@ -2297,6 +2297,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/problem-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a problem with DMW: an issue on the installation's DMW project */
+        post: operations["report_problem_api_problem_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -4646,7 +4663,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -5013,6 +5030,22 @@ export interface components {
             label_list_placeholder: string;
             /** Required */
             required: boolean;
+        };
+        /**
+         * AnsweredTalk
+         * @description The talk whose run made the output a review shows again (F105, TR-B1b-04).
+         */
+        AnsweredTalk: {
+            /**
+             * Answer
+             * @description The agent's last message in that run; `None` when it gave none.
+             */
+            answer: string | null;
+            /**
+             * Request
+             * @description What the person asked the agent.
+             */
+            request: string;
         };
         AnyProposalTarget: components["schemas"]["ProposalTarget"] | components["schemas"]["CorpusProposalTarget"];
         /**
@@ -9061,6 +9094,11 @@ export interface components {
         };
         /** HumanStepRequestedPayload */
         HumanStepRequestedPayload: {
+            /**
+             * @description A renewed review after a talk: the person's request and the agent's answer, shown
+             *     with the review. Absent otherwise, so earlier requests keep their bytes.
+             */
+            answered_talk?: components["schemas"]["AnsweredTalk"] | null;
             /** Inputs */
             inputs: components["schemas"]["HumanStepInput"][];
             /** Instructions */
@@ -11641,6 +11679,17 @@ export interface components {
             kind: "problem";
             problem: components["schemas"]["RecordedProblem"];
         };
+        /** ProblemReportBody */
+        ProblemReportBody: {
+            /**
+             * Body
+             * @description What happened, Markdown; may be empty.
+             * @default
+             */
+            body: string;
+            /** Title */
+            title: string;
+        };
         /**
          * ProcessCheckReportBody
          * @description The checks of the process graph in the same run (process-governance.md PG-3).
@@ -13378,6 +13427,18 @@ export interface components {
             rules: string[];
         };
         /**
+         * RunValues
+         * @description The values typed for one step's inputs, by name, sent with a run to a step (PC-3).
+         */
+        RunValues: {
+            /** Step Key */
+            step_key: string;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
          * RunsWithBody
          * @description An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
          *     input. The Thread's settings choose the route; the step only says what it needs.
@@ -15107,6 +15168,10 @@ export interface components {
             workflow_progress: {
                 [key: string]: components["schemas"]["StepProgressState"];
             };
+            /** Workflow Run Skips */
+            workflow_run_skips?: {
+                [key: string]: string[];
+            };
             /** Workflow Run To */
             workflow_run_to?: string | null;
         };
@@ -16680,6 +16745,10 @@ export interface components {
             event: "skipped" | "left" | "resumed" | "started" | "run_to";
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
+            /** Input Values */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             /** Step Key */
             step_key?: string | null;
             /** Workflow */
@@ -16750,6 +16819,11 @@ export interface components {
              * @enum {string}
              */
             kind: "workflow_event";
+            /**
+             * @description With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);
+             *     absent without them, and in older logs.
+             */
+            run_values?: components["schemas"]["RunValues"] | null;
             /** Step Key */
             step_key: string | null;
             /** Workflow */
@@ -28196,6 +28270,120 @@ export interface operations {
             };
             /** @description Unexpected server error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    report_problem_api_problem_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemReportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

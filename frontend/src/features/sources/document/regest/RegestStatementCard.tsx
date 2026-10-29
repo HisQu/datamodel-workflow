@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink } from "../../../../shell/workspace";
 import Chip from "../../../../ui/feedback/Chip";
 import DefinitionListItem from "../../../../ui/layout/DefinitionListItem";
 import { describeStatement, mostSpecificClasses, type Individual, type StatementDescription, type StatementValue } from "../../../knowledgeData/abox/aboxViewModel";
@@ -15,7 +15,6 @@ import type { PlacedStatement } from "./regestParts";
  */
 export default function RegestStatementCard({ placed, individuals }: { placed: PlacedStatement; individuals: readonly Individual[] }) {
   const { t } = useTranslation();
-  const workspace = useWorkspace();
   const cards = useTermCards(placed.modelCommit);
   const [main, ...others] = describeStatement(placed.statement, individuals, (iri) => cards?.has(iri) === true);
   const commit = placed.modelCommit;
@@ -24,9 +23,9 @@ export default function RegestStatementCard({ placed, individuals }: { placed: P
     <li className="app-card space-y-2 p-3 text-sm">
       <div className="flex flex-wrap items-baseline gap-2">
         {main === undefined ? null : <Heading individual={main.individual} cards={cards} commit={commit} quoted={quoted} />}
-        <button type="button" className="app-link ml-auto text-xs" onClick={() => { workspace.open(proposalPath(placed.source), { placement: "beside" }); }}>
+        <WorkspaceLink route={proposalPath(placed.source)} placement="beside" className="app-link ml-auto text-xs">
           {t("sources.document.added.openResult")}
-        </button>
+        </WorkspaceLink>
       </div>
       {placed.quotes.length === 0 ? null : (
         <blockquote className="app-text-muted border-l-2 border-[var(--app-border)] pl-2 italic">

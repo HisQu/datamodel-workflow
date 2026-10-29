@@ -270,6 +270,7 @@
           "manage_curators",
           "manage_project_settings",
           "manage_installation",
+          "report_problem",
           "review_change",
           "read_repository",
           "push_repository",
@@ -925,6 +926,28 @@
         },
         "required": ["kind", "label_list_placeholder", "required", "destination"],
         "title": "AnnotationsOutput",
+        "type": "object"
+      },
+      "AnsweredTalk": {
+        "additionalProperties": false,
+        "description": "The talk whose run made the output a review shows again (F105, TR-B1b-04).",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The agent's last message in that run; `None` when it gave none.",
+            "title": "Answer"
+          },
+          "request": {
+            "description": "What the person asked the agent.",
+            "title": "Request",
+            "type": "string"
+          }
+        },
+        "required": ["request", "answer"],
+        "title": "AnsweredTalk",
         "type": "object"
       },
       "AnyProposalTarget": {
@@ -7603,6 +7626,13 @@
       "HumanStepRequestedPayload": {
         "additionalProperties": false,
         "properties": {
+          "answered_talk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AnsweredTalk"},
+              {"type": "null"}
+            ],
+            "description": "A renewed review after a talk: the person's request and the agent's answer, shown\nwith the review. Absent otherwise, so earlier requests keep their bytes."
+          },
           "inputs": {
             "items": {"$ref": "#/components/schemas/HumanStepInput"},
             "title": "Inputs",
@@ -11783,6 +11813,21 @@
         "title": "ProblemPayload",
         "type": "object"
       },
+      "ProblemReportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "default": "",
+            "description": "What happened, Markdown; may be empty.",
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["title"],
+        "title": "ProblemReportBody",
+        "type": "object"
+      },
       "ProcessCheckReportBody": {
         "additionalProperties": false,
         "description": "The checks of the process graph in the same run (process-governance.md PG-3).",
@@ -14464,6 +14509,27 @@
         },
         "required": ["name", "rules"],
         "title": "RuleSetBody",
+        "type": "object"
+      },
+      "RunValues": {
+        "additionalProperties": false,
+        "description": "The values typed for one step's inputs, by name, sent with a run to a step (PC-3).",
+        "properties": {
+          "step_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key",
+            "type": "string"
+          },
+          "values": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/JsonValue"}
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": ["step_key", "values"],
+        "title": "RunValues",
         "type": "object"
       },
       "RunsWithBody": {
@@ -17365,6 +17431,14 @@
             "title": "Workflow Progress",
             "type": "object"
           },
+          "workflow_run_skips": {
+            "additionalProperties": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "title": "Workflow Run Skips",
+            "type": "object"
+          },
           "workflow_run_to": {
             "anyOf": [
               {"type": "string"},
@@ -20252,6 +20326,16 @@
             "type": "string"
           },
           "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"},
+          "input_values": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Values"
+          },
           "step_key": {
             "anyOf": [
               {"type": "string"},
@@ -20424,6 +20508,13 @@
         "properties": {
           "event": {"$ref": "#/components/schemas/WorkflowEventKind"},
           "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
+          "run_values": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RunValues"},
+              {"type": "null"}
+            ],
+            "description": "With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);\nabsent without them, and in older logs."
+          },
           "step_key": {
             "anyOf": [
               {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
@@ -32033,6 +32124,112 @@
         },
         "summary": "Whether the installation has a ResearchSpace, and how it runs",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/problem-reports": {
+      "post": {
+        "operationId": "report_problem_api_problem_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProblemReportBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/IssueBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed` or `invalid_value`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+          }
+        },
+        "summary": "Report a problem with DMW: an issue on the installation's DMW project",
+        "tags": ["discussions"]
       }
     },
     "/api/projects": {

@@ -203,6 +203,15 @@ class HumanStepInput(ThreadsModel):
     """The structured input, for `review_output` responses."""
 
 
+class AnsweredTalk(ThreadsModel):
+    """The talk whose run made the output a review shows again (F105, TR-B1b-04)."""
+
+    request: str
+    """What the person asked the agent."""
+    answer: str | None
+    """The agent's last message in that run; `None` when it gave none."""
+
+
 class HumanStepRequestedPayload(ThreadsModel):
     kind: Literal["human_step_requested"]
     step_key: StepKey
@@ -211,6 +220,9 @@ class HumanStepRequestedPayload(ThreadsModel):
     inputs: tuple[HumanStepInput, ...]
     response: dict[str, JsonValue]
     """The step's response definition: text, choice or review_output."""
+    answered_talk: AnsweredTalk | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A renewed review after a talk: the person's request and the agent's answer, shown
+    with the review. Absent otherwise, so earlier requests keep their bytes."""
     placement: StepPlacement | None = Field(default=None, exclude_if=lambda value: value is None)
     """Where the step is placed in the Workflow; `None` in requests recorded before W-13."""
 
@@ -341,11 +353,21 @@ class WorkflowEventKind(StrEnum):
     start by themselves until that step settles; no `step_key` stops it."""
 
 
+class RunValues(ThreadsModel):
+    """The values typed for one step's inputs, by name, sent with a run to a step (PC-3)."""
+
+    step_key: StepKey
+    values: dict[KeyName, JsonValue]
+
+
 class WorkflowEventPayload(ThreadsModel):
     kind: Literal["workflow_event"]
     event: WorkflowEventKind
     step_key: StepKey | None
     workflow: VersionRefText | None
+    run_values: RunValues | None = Field(default=None, exclude_if=lambda value: value is None)
+    """With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);
+    absent without them, and in older logs."""
 
 
 class HostChangedPayload(ThreadsModel):

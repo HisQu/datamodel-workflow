@@ -50,10 +50,4 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);
   });
-
-  it("passes the milestone to the text of a feature that is not available yet", () => {
-    expect(describeUiError({ kind: "featureUnavailable", feature: "issueReports", schedule: "M2" }).messageValues).toEqual({
-      milestone: "M2",
-    });
-  });
 });

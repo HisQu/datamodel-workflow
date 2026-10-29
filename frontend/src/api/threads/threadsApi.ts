@@ -130,20 +130,6 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
   });
 }
 
-/**
- * Start the project's presentation of one document version (F84 D-07): the server finds the
- * Workflow that presents documents and the hosted source it reads. The key makes a repeated
- * request return the same Thread.
- */
-export function startDocumentPresentation(projectId: string, subject: string, clientRequestId: string): Promise<ThreadOverview> {
-  const body = { subject, client_request_id: clientRequestId } satisfies ApiSchema<"StartPresentationBody">;
-  return requestJson({
-    method: "POST",
-    path: `/projects/${encodeURIComponent(projectId)}/document-presentations`,
-    body: jsonBody(body),
-    decodeResponse: decodeThreadOverview,
-  });
-}
 
 export interface StartPreparation {
   readonly projectId: string;
@@ -459,6 +445,8 @@ export function workflowAction(
   event: Exclude<WorkflowActionEvent, "started">,
   stepKey: string | null,
   expectedLastEntryNumber: number,
+  /** With `run_to`: the values typed into the current step, which its run takes (PC-3). */
+  inputValues?: Readonly<Record<string, unknown>>,
 ): Promise<ThreadEntry> {
   const body = {
     event,
@@ -466,5 +454,6 @@ export function workflowAction(
     workflow: null,
     expected_last_entry_number: expectedLastEntryNumber,
   } satisfies ApiSchema<"WorkflowActionBody">;
-  return requestJson({ method: "POST", path: threadPath(threadId, "/workflow-actions"), body: jsonBody(body), decodeResponse: readThreadEntry });
+  const sent = inputValues === undefined || Object.keys(inputValues).length === 0 ? body : { ...body, input_values: inputValues };
+  return requestJson({ method: "POST", path: threadPath(threadId, "/workflow-actions"), body: jsonBody(sent), decodeResponse: readThreadEntry });
 }

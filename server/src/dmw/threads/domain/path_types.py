@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
+    from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload, RunValues
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
@@ -181,6 +181,8 @@ class PathView:
     run_to: str | None = None
     """The step the host runs the Workflow to (F100): until it is done or skipped, the steps
     up to it start by themselves, also those that start on request."""
+    run_values: RunValues | None = None
+    """The values sent with that run for its current step, until that step is requested."""
     sent_back_comments: Mapping[str, UncoveredMessage] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -190,3 +192,8 @@ class PathView:
     """Turn ID → request entry of each tool run an agent's `run_tool` call asked for that
     has not finished; these run inside their agent turn, beside `open_turn` (W2-6)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""
+
+    def run_values_for(self, step_key: str | None) -> Mapping[str, JsonValue]:
+        """The values a run to a step sent for `step_key` (PC-3); none for another step."""
+        values = self.run_values
+        return {} if values is None or values.step_key != step_key else values.values
