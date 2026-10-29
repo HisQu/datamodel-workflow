@@ -35,6 +35,8 @@ export default function AnnotationSetEdit({ projectId, reference, name, set }: A
   const defaultTitle = t("threads.prepare.author.editTitle", { name });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: defaultTitle });
   const [saved, setSaved] = useState<StepSave | null>(null);
+  // What this editor last saved: the next edits start from it, so a second save keeps the first (Sol S2).
+  const [baseline, setBaseline] = useState(set);
   const session = useEditSession<AnnotationSet>(async (edits) => {
     const edited = edits.at(-1);
     if (edited === undefined) return;
@@ -43,8 +45,9 @@ export default function AnnotationSetEdit({ projectId, reference, name, set }: A
     const artifact = { ...item.content.definition, content: annotationSetContent(edited) };
     const target = { itemId: item.itemId, base: reference };
     setSaved(await step.save(projectId, choice, [async (head) => [await itemEditAt(projectId, head, target, artifact)]]));
+    setBaseline(edited);
   });
-  const shown = session.stagedOf(EDITED_SET)?.edit ?? set;
+  const shown = session.stagedOf(EDITED_SET)?.edit ?? baseline;
   return (
     <div className="space-y-3">
       <EditableAnnotationSet set={shown} onChange={(next) => { session.stage(EDITED_SET, next); }} />

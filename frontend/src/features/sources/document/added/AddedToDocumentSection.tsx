@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
@@ -24,6 +24,7 @@ import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import { chosenProjectPermits, useProjects } from "../../../../projects/projectContext";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
+import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import { documentActivity } from "./documentActivity";
 
 interface AddedToDocumentSectionProps {
@@ -119,6 +120,8 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
   const { t } = useTranslation();
   const projects = useProjects();
   const [editing, setEditing] = useState(false);
+  // Closing with unsaved edits asks first (Save, Discard or Keep), as every editor in place does.
+  const { requestClose } = useContext(DraftGuardContext);
   const subject = { reference: item.key, name: t("chatReferences.annotations") };
   const editable = item.target.kind === "item" && chosenProjectPermits(projects, "propose_change") ? item.target : null;
   return (
@@ -131,7 +134,7 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
           {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
           <AskInChatButton projectId={projectId} subject={subject} />
           {editable === null ? null : (
-            <AppButton size="xs" variant="ghost" aria-pressed={editing} onClick={() => { setEditing(!editing); }}>
+            <AppButton size="xs" variant="ghost" aria-pressed={editing} onClick={() => { if (editing) requestClose(() => { setEditing(false); }); else setEditing(true); }}>
               {t(editing ? "sources.document.added.stopEditing" : "sources.document.added.edit")}
             </AppButton>
           )}

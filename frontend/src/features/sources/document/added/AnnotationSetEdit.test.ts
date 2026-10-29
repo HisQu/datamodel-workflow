@@ -13,10 +13,10 @@ const save = vi.fn();
 vi.mock("../../../threads/prepare/author/editStep", () => ({ useStepBeforeThread: () => ({ save, shownIn: null }) }));
 vi.mock("../../../../api/content/authoring/processAuthoringApi", async (original) => ({ ...await original(), readAuthoredItem: vi.fn() }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
-// The span editor's own interaction is the annotation feature's; here it relabels the first span.
+// The span editor's own interaction is the annotation feature's; here one button relabels each span.
 vi.mock("../../../annotation/EditableAnnotationSet", () => ({
-  default: ({ set, onChange }: { set: AnnotationSet; onChange: (next: AnnotationSet) => void }) =>
-    createElement("button", { type: "button", onClick: () => { onChange(withLabel(set, 0, "place")); } }, `label: ${set.annotations[0]?.label ?? ""}`),
+  default: ({ set, onChange }: { set: AnnotationSet; onChange: (next: AnnotationSet) => void }) => createElement("div", null,
+    set.annotations.map((annotation, index) => createElement("button", { key: index, type: "button", onClick: () => { onChange(withLabel(set, index, "place")); } }, `label ${String(index)}: ${annotation.label}`))),
 }));
 
 const ITEM = "01a18493-0000-7000-8000-000000000001";
@@ -26,7 +26,10 @@ const SET: AnnotationSet = {
   output_kind: "annotations",
   document: DOCUMENT,
   label_list: `01a18493-0000-7000-8000-000000000003@${"b".repeat(40)}`,
-  annotations: [{ segment: `${DOCUMENT}#head`, start: 0, end: 7, quote: "Ortwin ", label: "person", note: "" }],
+  annotations: [
+    { segment: `${DOCUMENT}#head`, start: 0, end: 6, quote: "Ortwin", label: "person", note: "" },
+    { segment: `${DOCUMENT}#head`, start: 7, end: 16, quote: "Fabelmann", label: "person", note: "" },
+  ],
 };
 const STORED: AuthoredItem = {
   reference: `${ITEM}@${BLOB}`, itemId: ITEM, kind: "artifact", name: "Annotations of a fictional entry", madeBy: null,
@@ -52,9 +55,12 @@ it("saves the edited set through the edit step as the artifact's new content", a
     root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET })));
     await Promise.resolve();
   });
-  const editor = [...host.querySelectorAll("button")].find((button) => button.textContent.startsWith("label:"));
-  await act(async () => { editor?.click(); await Promise.resolve(); });
-  expect(editor?.textContent).toBe("label: place");
+  const relabel = async (index: number) => {
+    const span = [...host.querySelectorAll("button")].find((button) => button.textContent.startsWith(`label ${String(index)}:`));
+    await act(async () => { span?.click(); await Promise.resolve(); });
+  };
+  await relabel(0);
+  expect(host.textContent).toContain("label 0: place");
 
   const propose = [...host.querySelectorAll("button")].find((button) => button.textContent === "Propose the changes");
   await act(async () => { propose?.click(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
@@ -64,6 +70,28 @@ it("saves the edited set through the edit step as the artifact's new content", a
   const [build] = builders;
   if (build === undefined) throw new Error("The save names one commit.");
   const [edit] = await build(null);
-  expect(edit).toMatchObject({ operation: "replace", item_id: ITEM, based_on: BLOB, content: { schema: "dmw-annotation-set/1", content: { document: DOCUMENT, annotations: [{ label: "place" }] } } });
+  expect(edit).toMatchObject({ operation: "replace", item_id: ITEM, based_on: BLOB, content: { schema: "dmw-annotation-set/1", content: { document: DOCUMENT, annotations: [{ label: "place" }, { label: "person" }] } } });
   expect((edit as { content: { content: Record<string, unknown> } }).content.content).not.toHaveProperty("output_kind");
+});
+
+// Spec: Sol S2: a second save starts from what the first saved, so it never undoes it.
+it("keeps a saved edit in the next save", async () => {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET })));
+    await Promise.resolve();
+  });
+  const click = async (text: string) => {
+    const button = [...host.querySelectorAll("button")].find((each) => each.textContent.startsWith(text));
+    await act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+  };
+  await click("label 0:");
+  await click("Propose the changes");
+  await click("label 1:");
+  await click("Propose the changes");
+  expect(save).toHaveBeenCalledTimes(2);
+  const [, , builders] = save.mock.calls[1] as [string, unknown, readonly ((head: string | null) => Promise<readonly unknown[]>)[]];
+  const [build] = builders;
+  if (build === undefined) throw new Error("The save names one commit.");
+  const [edit] = await build(null);
+  expect((edit as { content: { content: { annotations: { label: string }[] } } }).content.content.annotations.map((annotation) => annotation.label)).toEqual(["place", "place"]);
 });
