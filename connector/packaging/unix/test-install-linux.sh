@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# The Linux install script end to end, in disposable containers (docs/connector-release.md RE-7).
+# A fictional DMW server (MongoDB, and the server and web images built from this checkout)
+# offers a Linux release. A fictional person, ada, on an Ubuntu with systemd and GNOME Keyring:
+#   1. installs the connector with the one command, without a terminal, and the server approves it;
+#   2. runs it again in a terminal: an upgrade in place that keeps the pairing and asks the setup's questions;
+#   3. removes it all with --uninstall.
+# It also checks that a connector path the server doesn't know is a 404, never the web app's page.
+#
+# Usage: bash connector/packaging/unix/test-install-linux.sh <release folder>
+#   <release folder>: `current` and `<version>/` with a linux-x86_64 package and the install
+#   script, as `just connector-release-unsigned` writes them on Linux.
+# Every container, the network and the images carry the label dmw.owner=connector-install-test
+# and the run's ID, and go on every exit.
+set -euo pipefail
+
+[ $# -eq 1 ] && [ -f "$1/current" ] || { echo "Usage: $0 <release folder with current and <version>/>" >&2; exit 2; }
+release_folder=$(cd "$1" && pwd)
+repository=$(cd "$(dirname "$0")/../../.." && pwd)
+run="dmw-install-test-$(date +%s)"
+label=(--label dmw.owner=connector-install-test --label "dmw.run=$run")
+work=$(mktemp -d)
+origin=http://127.0.0.1:8080
+export MSYS_NO_PATHCONV=1
+
+# Docker on Windows takes Windows paths for its mounts.
+host_path() {
+    if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
+}
+
+cleanup() {
+    docker rm -f "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
+    docker network rm "$run" >/dev/null 2>&1 || true
+    docker image rm "$run-server" "$run-web" "$run-client" >/dev/null 2>&1 || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+step() { printf '\n== %s\n' "$*"; }
+pass() { printf 'PASS %s\n' "$*"; }
+fail() { printf 'FAIL %s\n' "$*" >&2; exit 1; }
+
+in_client() { docker exec -i "$run-client" "$@"; }
+# A command as ada in her session: her user bus, her keyring, her systemd user manager.
+as_ada() {
+    in_client runuser -u ada -- env HOME=/home/ada USER=ada LOGNAME=ada SHELL=/bin/bash \
+        XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus \
+        PATH=/usr/local/bin:/usr/bin:/bin "$@"
+}
+api() { in_client curl -sS -H "Authorization: Bearer $token" "$@"; }
+online() { api -fsS "$origin/api/connectors" | grep -q '"online": *true'; }
+
+wait_for() {
+    local seconds=$1 description=$2; shift 2
+    for _ in $(seq "$seconds"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done
+    fail "$description within $seconds s"
+}
+
+step "Images from this checkout"
+docker build -q "${label[@]}" -t "$run-server" "$(host_path "$repository/server")" >/dev/null
+docker build -q "${label[@]}" -t "$run-web" "$(host_path "$repository/frontend")" >/dev/null
+cat >"$work/Dockerfile" <<'EOF'
+FROM ubuntu:24.04
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+       systemd systemd-sysv dbus dbus-user-session gnome-keyring libsecret-tools curl ca-certificates procps \
+    && rm -rf /var/lib/apt/lists/*
+RUN useradd --create-home --uid 1001 --shell /bin/bash ada
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]
+EOF
+docker build -q "${label[@]}" -t "$run-client" "$(host_path "$work")" >/dev/null
+mongo_image=$(sed -n '/^name = "mongo"$/,/^digest/{s/^digest = "\(.*\)"$/mongo@\1/p}' "$repository/versions.toml")
+
+step "A fictional DMW server offering the release"
+mkdir "$work/config"
+cat >"$work/config/dmw.toml" <<EOF
+[mongo]
+connection_url = "mongodb://$run-mongo:27017/?directConnection=true"
+[content]
+search_engine = "sqlite_fts5"
+[accounts]
+first_administrator_setup_token = "fictional-setup-token-of-the-install-test"
+[accounts.session_cookie]
+secure = false
+[threads.connector_hub]
+public_origin = "$origin"
+release_folder = "/srv/dmw/connector-releases"
+[data.identifiers]
+iri_base = "$origin/id"
+EOF
+docker network create "${label[@]}" "$run" >/dev/null
+docker run -d --rm "${label[@]}" --name "$run-mongo" --network "$run" --memory 1g --cpus 1 "$mongo_image" \
+    mongod --bind_ip_all --replSet rs0 >/dev/null
+wait_for 60 "MongoDB starts" docker exec "$run-mongo" mongosh --quiet --eval 'db.runCommand({ping: 1})'
+docker exec "$run-mongo" mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: '$run-mongo:27017'}]})" >/dev/null
+docker run -d --rm "${label[@]}" --name "$run-server" --network "$run" --network-alias server --memory 2g --cpus 2 \
+    -v "$(host_path "$work/config"):/config:ro" -v "$(host_path "$release_folder"):/srv/dmw/connector-releases:ro" \
+    -e DMW_LOCAL_CONFIGURATION_FILE=/config/dmw.toml "$run-server" >/dev/null
+docker run -d --rm "${label[@]}" --name "$run-web" --network "$run" --memory 256m --cpus 1 "$run-web" >/dev/null
+# ada's PC shares the web container's network, so the server is at its loopback origin.
+docker run -d --rm "${label[@]}" --name "$run-client" --network "container:$run-web" --privileged --cgroupns=private \
+    --tmpfs /run --tmpfs /run/lock --memory 2g --cpus 2 "$run-client" >/dev/null
+wait_for 120 "the server answers through the web container" in_client curl -fsS "$origin/api/health/live"
+
+step "The connector paths belong to the server, never to the web app"
+status=$(in_client curl -s -o /dev/null -w '%{http_code} %{content_type}' "$origin/connector/nothing-here.sh")
+case $status in
+    404\ *html*) fail "/connector/nothing-here.sh: $status" ;;
+    404\ *) pass "/connector/nothing-here.sh is $status" ;;
+    *) fail "/connector/nothing-here.sh: $status" ;;
+esac
+headers=$(in_client curl -fsS -D - -o /dev/null "$origin/connector/install.sh" | tr -d '\r')
+grep -qi '^content-type: text/x-shellscript' <<<"$headers" || fail "install.sh content type: $headers"
+{ [ "$(grep -ci '^cache-control:' <<<"$headers")" = 1 ] && grep -qi '^cache-control: no-cache$' <<<"$headers"; } || fail "install.sh caching: $headers"
+in_client curl -fsS "$origin/connector/install.sh" | grep -qx "server_origin='$origin'" || fail "install.sh names another server"
+pass "install.sh is a shell script, never cached, naming $origin"
+
+step "ada's session: systemd user manager, session bus, unlocked GNOME Keyring"
+in_client loginctl enable-linger ada
+wait_for 60 "ada's user bus" in_client test -S /run/user/1001/bus
+as_ada sh -c 'printf fictional-keyring-password | gnome-keyring-daemon --unlock --components=secrets --daemonize >/dev/null'
+wait_for 20 "the Secret Service on ada's bus" as_ada busctl --user status org.freedesktop.secrets
+
+step "1. Install with the one command, no terminal"
+as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh" </dev/null >"$work/install.log" 2>&1 &
+installer=$!
+wait_for 180 "the pairing code" grep -q '^Code: ' "$work/install.log"
+code=$(sed -n 's/^Code: //p' "$work/install.log")
+in_client curl -fsS -H 'Content-Type: application/json' -o /dev/null "$origin/api/accounts/first-administrator" \
+    -d '{"setup_token": "fictional-setup-token-of-the-install-test", "email": "ada.admin@example.invalid", "password": "fictional-password-of-the-install-test", "display_name": "Ada Admin"}'
+token=$(in_client curl -fsS -H 'Content-Type: application/json' "$origin/api/accounts/sessions" \
+    -d '{"email": "ada.admin@example.invalid", "password": "fictional-password-of-the-install-test", "transport": "bearer"}' |
+    sed -n 's/.*"session_token": *"\([^"]*\)".*/\1/p')
+[ -n "$token" ] || fail "no session for the fictional administrator"
+api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$code/approve"
+wait "$installer" || { cat "$work/install.log"; fail "the install script failed"; }
+cat "$work/install.log"
+grep -q '^The connector runs now' "$work/install.log" || fail "the service didn't start"
+as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-connector.service isn't active"
+as_ada test -L /home/ada/.local/bin/dmw-connector || fail "no dmw-connector in ada's .local/bin"
+as_ada grep -q 'added by the DMW Connector' /home/ada/.profile || fail "ada's .local/bin isn't added to PATH"
+[ -n "$(as_ada secret-tool search --all service dmw-connector-device 2>&1)" ] || fail "the device key isn't in ada's keyring"
+wait_for 60 "the connector online on the server" online
+connector_id=$(api -fsS "$origin/api/connectors" | grep -o '"connector_id": *"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+pass "installed, paired as $connector_id, running as a systemd user service, online"
+
+step "2. Run it again in a terminal: an upgrade in place that asks about the agents"
+# script gives the command a terminal. ada answers each question once it shows, as a person
+# does: a terminal drops what is typed before a program reads it.
+as_ada sh -c 'cat >/tmp/answer-in-a-terminal.sh' <<EOF
+mkfifo /tmp/answers
+script -qec "sh -c 'cd && curl -fsSL $origin/connector/install.sh | sh'" /dev/null </tmp/answers >/tmp/upgrade.log 2>&1 &
+exec 3>/tmp/answers
+for question in 'Download Claude Code' 'Download Codex'; do
+    for _ in \$(seq 120); do grep -q "\$question" /tmp/upgrade.log && break; sleep 1; done
+    sleep 1
+    printf 'n\n' >&3
+done
+wait \$!
+EOF
+as_ada sh /tmp/answer-in-a-terminal.sh || { as_ada cat /tmp/upgrade.log; fail "the second run failed"; }
+as_ada cat /tmp/upgrade.log | tr -d '\r' >"$work/upgrade.log"
+cat "$work/upgrade.log"
+grep -q "Already paired with $origin as $connector_id" "$work/upgrade.log" || fail "the second run paired again"
+grep -q 'Download Claude Code with the connector' "$work/upgrade.log" || fail "the setup didn't ask about Claude Code"
+grep -q 'Claude Code: not downloaded' "$work/upgrade.log" || fail "the answer about Claude Code wasn't kept"
+as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-connector.service isn't active after the upgrade"
+wait_for 60 "the connector online again" online
+[ "$(api -fsS "$origin/api/connectors" | grep -o '"connector_id"' | wc -l)" = 1 ] || fail "a second connector was paired"
+pass "upgraded in place, the same pairing, asked about the agents, online again"
+
+step "3. Remove it all"
+as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh -s -- --uninstall" >"$work/uninstall.log" 2>&1 ||
+    { cat "$work/uninstall.log"; fail "--uninstall failed"; }
+cat "$work/uninstall.log"
+for gone in /home/ada/.local/share/dmw-connector /home/ada/.local/bin/dmw-connector /home/ada/.config/systemd/user/dmw-connector.service \
+    /home/ada/.config/dmw /home/ada/.local/share/dmw; do
+    if as_ada test -e "$gone"; then fail "$gone is still there"; fi
+done
+if as_ada grep -q 'added by the DMW Connector' /home/ada/.profile; then fail "the PATH line is still in ada's .profile"; fi
+if as_ada systemctl --user is-active --quiet dmw-connector.service; then fail "dmw-connector.service still runs"; fi
+[ -z "$(as_ada secret-tool search --all service dmw-connector-device 2>&1)" ] || fail "the device key is still in the keyring"
+pass "program, link, service, PATH line, configuration, data and keys removed"
+
+printf '\nAll steps passed.\n'

@@ -465,7 +465,14 @@ asks to connect to the server; say yes and approve the pairing in the browser. T
 to Claude Code or Codex, or add an API key, on the same page. A local install (this README)
 offers no installer: it runs the connector from the clone.
 
-**The connector on another PC with a clone.** For a PC with no installer (Mac or Linux), or
+**The connector on Linux or macOS, with one command.** A server whose release has Linux and
+macOS packages (docs/connector-release.md, RE-7) shows them one line on the same page, to paste
+into a terminal: `curl -fsSL https://dmw.example.org/connector/install.sh | sh`. It installs the
+connector for you alone, without sudo, starts it at sign-in, pairs the PC (approve it in the
+browser) and asks about Claude Code and Codex. Run it again to upgrade; add `-s -- --uninstall`
+after `sh` to remove it all.
+
+**The connector on another PC with a clone.** For a PC with no installer or package, or
 a server that offers none. The member runs their own connector from their own clone: the
 tools of step A1 without MongoDB (Node 24 or newer), step A2, `just install` and
 `just configure-local`. `just install` also downloads a headless Chromium for the web app's

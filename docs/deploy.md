@@ -201,8 +201,11 @@ scp -r .local/dmw/connector-releases/* you@server:dmw/.local/deploy/connector-re
 No restart is needed. Windows warns once at install, because the installer is not code-signed
 yet (RE-4).
 
-**Only Windows (x64) has an installer today.** The Connectors page offers it to every browser;
-on a Mac or Linux PC it says there is no installer for that system.
+For Linux and macOS, run the same recipe on a Linux PC or a Mac (or in a Linux container with
+Node and uv) and copy its files into the same version folder: it adds that system's package
+and the install script (RE-7). Their browsers then see one command to copy,
+`curl -fsSL https://<domain>/connector/install.sh | sh`; a system without a package is told
+there is no installer for it yet.
 
 | System | Installer | How it is built |
 |---|---|---|
