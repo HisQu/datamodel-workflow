@@ -1792,3 +1792,7 @@ To the orchestrator, 29 Oct, about 23:42, quoting its "What I'd change: next, pu
 To the orchestrator, 29 Oct, about 23:43, answering its question whether to raise the limit to 5 or 6 agents:
 
 > no keep the opus limit at 3 subagents and only exeptions a forth one for immediate tasks that take priority
+
+To the orchestrator, 29 Oct, about 23:45, after pasting the result of research task R10 (stored unchanged in `docs/research/2026-10-29-r10-ontology-design-patterns/original-report.md`):
+
+> Is the research that came back you can file it with the research assistant of yours
