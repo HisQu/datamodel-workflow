@@ -758,7 +758,7 @@
   },
   "turn": {
     "agent": "Agent",
-    "agentOnly": "agent {{agent}}",
+    "agentOnly": "Agent {{agent}}",
     "agentRoute": "Agent {{agent}}, {{model}}",
     "agentSetup": {
       "counts": "{{skills}} eigene Skills, {{servers}} MCP-Server, {{files}} Anweisungsdateien",
