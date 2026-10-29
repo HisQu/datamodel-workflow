@@ -13,11 +13,12 @@ socket, whatever else arrived meanwhile.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, final, overload
 
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
@@ -43,7 +44,7 @@ from dmw.threads.services.turns.review_subjects import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from datetime import datetime
 
     from dmw.content.public.project import ItemLocation
@@ -59,6 +60,25 @@ if TYPE_CHECKING:
     from dmw.threads.services.dependencies import ServiceContext
 
 _logger: Final = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class WrittenPlacement:
+    read: ThreadPlacement
+    """The placement as read before the write."""
+    placement: ThreadPlacement
+    """As written."""
+
+
+class PlacementChangedError(DmwError):
+    """Another write changed the placement twice while it was decided: the person tries again."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "The Thread's place in your list changed meanwhile. Try again.",
+            details={"state_machine": "placement"},
+        )
 
 
 class SnoozeWake(StrEnum):
@@ -132,7 +152,6 @@ class ThreadPlacements:
         snoozed_until: datetime | None,
     ) -> ThreadPlacement:
         runner = self._context.runner
-        repository = self._context.storage.placements
         # Under the lock turns are requested under, from the folded log (Sol S4): no turn can
         # start between the check and the write, and a turn requested after it wakes the snooze.
         async with runner.locks.held(thread.thread_id):
@@ -140,13 +159,15 @@ class ThreadPlacements:
                 loaded = await runner.load(thread.thread_id)
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
                 require_idle_for(event, activity_of(loaded.view, turn_awaits_approval=waits))
-            current = await repository.find(user_id, thread.thread_id)
-            placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
-            await repository.save(user_id, thread.project_id, placement)
+
+            def moved(current: ThreadPlacement) -> ThreadPlacement:
+                return placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
+
+            written = await self._write(user_id, thread, moved)
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
-        return placement
+        return written.placement
 
     async def settle_inactive(self) -> None:
         """Settle, in each person's own list, the Threads their auto-settle time has passed
@@ -218,32 +239,74 @@ class ThreadPlacements:
         message), so the log is read again after the write: one appended meanwhile puts the
         placement back (Sol round 1, S1); one appended later is activity after the settle."""
         runner = self._context.runner
-        repository = self._context.storage.placements
         async with runner.locks.held(thread.thread_id):
             loaded = await runner.load(thread.thread_id)
-            current = await repository.find(user_id, thread.thread_id)
-            if not settles_by_inactivity(
-                current,
-                activity_of(
-                    loaded.view,
-                    turn_awaits_approval=await _turn_awaits_approval(
-                        self._context.storage, loaded.view
-                    ),
+            activity = activity_of(
+                loaded.view,
+                turn_awaits_approval=await _turn_awaits_approval(
+                    self._context.storage, loaded.view
                 ),
-                last_entry_at=loaded.path[-1].at,
-                cutoff=cutoff,
-            ):
-                return
-            placement = placed(
-                current, PlacementEvent.AUTO_SETTLE, now=self._context.now(), snoozed_until=None
             )
-            await repository.save(user_id, thread.project_id, placement)
+
+            def settled(current: ThreadPlacement) -> ThreadPlacement | None:
+                if not settles_by_inactivity(
+                    current, activity, last_entry_at=loaded.path[-1].at, cutoff=cutoff
+                ):
+                    return None
+                return placed(
+                    current, PlacementEvent.AUTO_SETTLE, now=self._context.now(), snoozed_until=None
+                )
+
+            try:
+                written = await self._write(user_id, thread, settled)
+            except PlacementChangedError:
+                return  # changed twice meanwhile: the person's or the Thread's writes stand
+            if written is None:
+                return
             if await self._context.log.last_number(loaded.thread) != loaded.view.last_number:
-                # Announced too, so a list that read the settle meanwhile reads it again.
-                await repository.save(user_id, thread.project_id, current)
+                # Announced too, so a list that read the settle meanwhile reads it again; a
+                # write since the settle stands.
+                await self._context.storage.placements.save(
+                    user_id, thread.project_id, written.read, replacing=written.placement
+                )
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
+
+    @overload
+    async def _write(
+        self,
+        user_id: UserId,
+        thread: ThreadRecord,
+        decide: Callable[[ThreadPlacement], ThreadPlacement],
+    ) -> WrittenPlacement: ...
+
+    @overload
+    async def _write(
+        self,
+        user_id: UserId,
+        thread: ThreadRecord,
+        decide: Callable[[ThreadPlacement], ThreadPlacement | None],
+    ) -> WrittenPlacement | None: ...
+
+    async def _write(
+        self,
+        user_id: UserId,
+        thread: ThreadRecord,
+        decide: Callable[[ThreadPlacement], ThreadPlacement | None],
+    ) -> WrittenPlacement | None:
+        """Read the person's placement of the Thread, `decide` what it becomes, and write that
+        in its place unless another write (a wake) changed it meanwhile; then read again and
+        decide anew, once (a lost update otherwise, Sol r5). `None` when `decide` leaves it."""
+        repository = self._context.storage.placements
+        for _attempt in range(2):
+            current = await repository.find(user_id, thread.thread_id)
+            placement = decide(current)
+            if placement is None:
+                return None
+            if await repository.save(user_id, thread.project_id, placement, replacing=current):
+                return WrittenPlacement(read=current, placement=placement)
+        raise PlacementChangedError
 
     async def order_pins(
         self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]
@@ -291,17 +354,16 @@ class ThreadPlacements:
         """A turn that waited for its tool's approval started (TR-B1-01): work starting wakes
         everyone's snoozes begun before it, as a requested turn's entry does. Its start time
         was taken under the lock placements are written under, so a snooze written while it
-        waited began before it and one written later, however late this runs, after it; the
-        wake is written under that lock too, so no placement write read before it (an unpin)
-        puts the snooze back (Sol r5)."""
+        waited began before it and one written later, however late this runs, after it. A
+        placement write read before the wake (an unpin) can't put the snooze back: it writes
+        only over the row as it read it (`PlacementRepository.save`)."""
         storage = self._context.storage
         thread = await storage.threads.find(event.thread_id)
         if thread is None:
             return
         # MongoDB keeps milliseconds: a snooze written in the start's one still began before.
         began_before = event.at + timedelta(milliseconds=1)
-        async with self._context.runner.locks.held(event.thread_id):
-            woken = await storage.placements.wake_snoozed(event.thread_id, began_before)
+        woken = await storage.placements.wake_snoozed(event.thread_id, began_before)
         if woken:
             await self._events.publish(
                 ThreadPlacementChanged(project_id=thread.project_id, user_ids=tuple(woken))

@@ -145,7 +145,9 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
             active_placement(thread), PlacementEvent.SETTLE, now=NOW, snoozed_until=None
         )
         for person, placement in ((ada, before), (bea, after), (cem, settled), (dan, before)):
-            await storage.placements.save(person, project, placement)
+            await storage.placements.save(
+                person, project, placement, replacing=active_placement(thread)
+            )
 
         asked_at = NOW + timedelta(minutes=30)
         assert sorted(await storage.placements.snoozing(thread, asked_at), key=str) == sorted(
@@ -343,8 +345,9 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
         del user_id
         return active_placement(found_thread)
 
-    async def save(*written: object) -> None:
-        stored.append(written)
+    async def save(*written: object, replacing: object) -> bool:
+        stored.append((*written, replacing))
+        return True
 
     async def publish(event: object) -> None:
         published.append(event)
