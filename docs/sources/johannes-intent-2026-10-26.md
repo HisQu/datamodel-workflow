@@ -1441,3 +1441,11 @@ On passing his decisions to the builders, and on W-02's two design questions (29
 On how to handle the many queued messages (about 04:10):
 
 > there is a big queue of messages that was posted to you you migth want to take it in not all one by one but batched and therefore reduce the overall straign on focus and then make sure everything is done throroughly!
+
+On the smoke-test account, frontend feedback on the live deployment, and F55 (29 Oct, about 04:05):
+
+> Done!
+>
+> also can i use that deployment to collect feedback on the frontend already with the DMW Grilling agent?
+>
+> (F55, splitting "Runs on: <PC> · <agent>" into "Runs on: <PC>" and a separate "Runs with" row, option a:) Yes its bascially same as in T3 code no?
