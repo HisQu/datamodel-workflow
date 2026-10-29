@@ -98,6 +98,8 @@ class OpenTurnState(LiveModel):
     step_key: str | None
     requested_at: datetime
     """When it was requested: what the step's elapsed time counts from."""
+    awaiting_approval: bool = False
+    """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
 
 
 class ThreadStateMessage(LiveModel):
@@ -148,6 +150,8 @@ class ListedOpenTurn(LiveModel):
     turn_id: str
     state: TurnState | None
     """`None` while the turn's record is being written."""
+    awaiting_approval: bool = False
+    """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
 
 
 class ThreadListing(LiveModel):
@@ -178,6 +182,10 @@ class ThreadListing(LiveModel):
     can_settle_or_snooze: bool
     """Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
     Module C's own rule, so the web app offers what the server accepts."""
+    edited_item: str | None = None
+    """What an "Edit an item" Thread edits, as its edit step's `item` input names it
+    (`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files
+    it under that item (ADR-0031 D2); `None` for any other Thread."""
 
 
 class ThreadListMessage(LiveModel):

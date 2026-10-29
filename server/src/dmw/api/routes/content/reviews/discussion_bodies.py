@@ -10,7 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.content.public.reviews import IssueEvent, IssueState, SubjectKind
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.public.reviews import Comment, Discussion, Issue
+    from dmw.kernel.ids import UserId
 
 MAXIMUM_TITLE_CHARACTERS = 200
 _SUBJECT_DESCRIPTION = (
@@ -124,13 +127,28 @@ class IssueBody(_Body):
 class DiscussionBody(_Body):
     comments: list[CommentBody] = Field(description="Oldest first.")
     issues: list[IssueBody] = Field(description="Oldest first.")
+    names: dict[str, str] = Field(
+        description="The display name of each person who wrote, opened or changed something "
+        "in it, by user ID, members or not: a problem report's author need not be a member "
+        "of the project that reads it (W-08c)."
+    )
 
     @classmethod
-    def of(cls, discussion: Discussion) -> Self:
+    def of(cls, discussion: Discussion, names: Mapping[UserId, str]) -> Self:
         return cls(
             comments=[CommentBody.of(comment) for comment in discussion.comments],
             issues=[IssueBody.of(issue) for issue in discussion.issues],
+            names={str(user_id): name for user_id, name in names.items()},
         )
+
+
+def people_of(discussion: Discussion) -> set[UserId]:
+    """Everyone a discussion names: who wrote each comment, opened each issue, or changed one."""
+    return {
+        *(comment.author for comment in discussion.comments),
+        *(issue.opened_by for issue in discussion.issues),
+        *(entry.actor for issue in discussion.issues for entry in issue.history),
+    }
 
 
 class OpenedIssueBody(_Body):

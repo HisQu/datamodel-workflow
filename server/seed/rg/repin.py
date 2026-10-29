@@ -1,10 +1,10 @@
-"""Keep the RG library seed's process definitions canonical and pinned to each other's
-current versions.
+"""Keep the RG seed's process definitions canonical and pinned to each other's current
+versions: RG's own Workflows, steps and tools (F63; until 29 Oct 2026 the "RG library").
 
 Run from `server/`:
 
-    uv run python seed/rg-library/repin.py           # rewrite files in place
-    uv run python seed/rg-library/repin.py --check   # report only; exit 1 if anything is off
+    uv run python seed/rg/repin.py           # rewrite files in place
+    uv run python seed/rg/repin.py --check   # report only; exit 1 if anything is off
 
 This runs the DMW library's steps (`seed/library/repin.py`) on this folder.
 """
@@ -38,7 +38,7 @@ def _library_repin() -> ModuleType:
 def main() -> int:
     return int(
         _library_repin().repin_seed(
-            SEED_DIRECTORY, {}, "Canonicalise and repin the RG library seed."
+            SEED_DIRECTORY, {}, "Canonicalise and repin the RG seed's process definitions."
         )
     )
 

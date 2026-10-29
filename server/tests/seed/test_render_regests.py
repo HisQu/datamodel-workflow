@@ -26,7 +26,7 @@ from rdflib.namespace import DCTERMS, RDF, RDFS
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-TOOL: Final = Path(__file__).resolve().parents[2] / "seed/rg-library/items/tools/render-regests.py"
+TOOL: Final = Path(__file__).resolve().parents[2] / "seed/rg/items/tools/render-regests.py"
 PERSON: Final = URIRef("https://example.invalid/fictional#Person")
 PLACE: Final = URIRef("https://example.invalid/fictional#Place")
 

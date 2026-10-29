@@ -2,32 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ReactModule from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import { appPaths, WORKFLOW_ADD_PARAMETER } from "../../../shared/routing/appPaths";
 import { workflowDraft } from "../model/workflowDraft";
 import { carriedItem, useCarriedItem } from "./useCarriedItem";
 
-const observed = vi.hoisted(() => ({ parameters: new URLSearchParams(), cleanup: undefined as (() => void) | undefined, replace: false }));
+// One editor's hook state: its effect runs at once, its ref lives as long as the editor.
+const observed = vi.hoisted(() => ({ cleanup: undefined as (() => void) | undefined, ref: { current: null } }));
 vi.mock("react", async (original) => ({
   ...await original<typeof ReactModule>(),
   useEffect: (effect: () => (() => void) | undefined) => { observed.cleanup = effect(); },
+  useRef: () => observed.ref,
 }));
-vi.mock("react-router", () => ({ useSearchParams: () => [observed.parameters, (update: (current: URLSearchParams) => URLSearchParams, options: { replace: boolean }) => {
-  observed.parameters = update(observed.parameters);
-  observed.replace = options.replace;
-}] }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
 const REFERENCE = `fictional-step@${"a".repeat(40)}`;
 const BASE: WorkflowContent = { kind: "workflow", name: "Fictional process", description: "", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null };
-beforeEach(() => { vi.mocked(readAuthoredItem).mockReset(); observed.parameters = new URLSearchParams(); observed.cleanup = undefined; observed.replace = false; });
+beforeEach(() => { vi.mocked(readAuthoredItem).mockReset(); observed.cleanup = undefined; observed.ref = { current: null }; });
 describe("workflow item handoff", () => {
-  it.each(["step", "workflow"] as const)("carries the exact %s version through navigation into the editor's existing add operation", async (kind) => {
-    const url = new URL(appPaths.workflowEdit(`target@${"b".repeat(40)}`, REFERENCE), "https://example.invalid");
-    expect(url.searchParams.get("mode")).toBe("edit");
-    const reference = url.searchParams.get(WORKFLOW_ADD_PARAMETER);
-    expect(reference).toBe(REFERENCE);
+  it.each(["step", "workflow"] as const)("carries the exact %s version into the editor's existing add operation", async (kind) => {
     vi.mocked(readAuthoredItem).mockResolvedValue({ kind, reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
     const signal = new AbortController().signal;
-    const item = await carriedItem(reference ?? "", "target", signal);
+    const item = await carriedItem(REFERENCE, "target", signal);
     expect(readAuthoredItem).toHaveBeenCalledWith(REFERENCE, signal);
     if (item === null) throw new Error("Missing handoff");
     const draft = workflowDraft(BASE, { type: "add", use: { kind: item.kind, reference: item.reference }, role: "main", name: item.name });
@@ -45,30 +38,28 @@ describe("workflow item handoff", () => {
     expect(await carriedItem(REFERENCE, "target", signal)).toBeNull();
   });
 
-  it("consumes the handoff once and preserves display state without adding a history entry", async () => {
-    observed.parameters = new URLSearchParams({ mode: "edit", display: "outline", add: REFERENCE });
+  it("adds the carried item to the draft once, also when the editor's callbacks change (Sol S4)", async () => {
     vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
     const add = vi.fn();
     const invalid = vi.fn();
-    useCarriedItem("target", add, invalid);
+    useCarriedItem(REFERENCE, "target", add, invalid);
     await vi.waitFor(() => { expect(add).toHaveBeenCalledTimes(1); });
     expect(add).toHaveBeenCalledWith({ kind: "step", reference: REFERENCE, name: "Find people" }, "main");
-    expect(observed.parameters.toString()).toBe("mode=edit&display=outline");
-    expect(observed.replace).toBe(true);
-    useCarriedItem("target", add, invalid);
-    expect(add).toHaveBeenCalledTimes(1);
+    // A language change makes new callbacks, so the effect runs again with the same carry.
+    const addAgain = vi.fn();
+    useCarriedItem(REFERENCE, "target", addAgain, vi.fn());
+    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+    expect(addAgain).not.toHaveBeenCalled();
     expect(readAuthoredItem).toHaveBeenCalledTimes(1);
     expect(invalid).not.toHaveBeenCalled();
   });
 
   it("does not mutate a draft after the editor unmounts", async () => {
-    observed.parameters = new URLSearchParams({ mode: "edit", add: REFERENCE });
     vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
     const add = vi.fn();
-    useCarriedItem("target", add, vi.fn());
+    useCarriedItem(REFERENCE, "target", add, vi.fn());
     observed.cleanup?.();
     await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
     expect(add).not.toHaveBeenCalled();
-    expect(observed.parameters.has("add")).toBe(true);
   });
 });

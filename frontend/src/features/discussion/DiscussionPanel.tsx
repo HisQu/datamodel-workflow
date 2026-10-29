@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   addComment,
@@ -30,14 +30,19 @@ interface DiscussionPanelProps {
   /** A discussion already loaded by the page (a review loads all its subjects at once). */
   readonly preloaded?: Discussion | null;
   readonly onChanged?: () => void;
+  /** The host's frame around the panel, such as its heading; hidden with it (W-09d). */
+  readonly frame?: (panel: ReactNode) => ReactNode;
 }
 
 /**
  * Comments and issues on one subject: an item, a term, a change set, a Thread entry or a
  * version (FR-VERSION-6). Usable on any item page. Writing needs `comment` in the project.
+ * Hidden, with the host's frame, from someone who can't comment while there is nothing to
+ * read (P-B, W-09d); loading and errors still show.
  */
-export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged }: DiscussionPanelProps) {
+export default function DiscussionPanel({ projectId, subject, changeSetId = null, preloaded = null, onChanged, frame = (panel) => panel }: DiscussionPanelProps) {
   const { t } = useTranslation();
+  const projects = useProjects();
   const { kind, value } = subject;
   // Keyed by the subject's parts, so a subject written inline does not reload on every render.
   const load = useCallback(
@@ -51,20 +56,22 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
     onChanged?.();
   };
 
-  return (
+  const shown = state.status === "loaded" ? filtered(state.value, subject) : null;
+  if (shown !== null && shown.comments.length === 0 && shown.issues.length === 0 && !chosenProjectPermits(projects, "comment")) return null;
+  return frame(
     <section className="space-y-2" aria-label={t("discussion.title")}>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact />
-      {state.status === "loaded" ? (
+      {shown === null ? null : (
         <DiscussionEntries
           projectId={projectId}
           subject={subject}
           changeSetId={changeSetId}
-          discussion={filtered(state.value, subject)}
+          discussion={shown}
           onChanged={changed}
         />
-      ) : null}
+      )}
       <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} onChanged={changed} />
-    </section>
+    </section>,
   );
 }
 
@@ -73,6 +80,7 @@ function filtered(discussion: Discussion, subject: DiscussionSubject): Discussio
   return {
     comments: discussion.comments.filter((comment) => same(comment.subject)),
     issues: discussion.issues.filter((issue) => same(issue.subject)),
+    names: discussion.names,
   };
 }
 
@@ -90,7 +98,7 @@ function DiscussionEntries({
   onChanged: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const people = useMemberNames(projectId);
+  const nameOf = useDiscussionNames(projectId, discussion);
   const loose = discussion.comments.filter((comment) => comment.issueId === null);
   if (discussion.comments.length === 0 && discussion.issues.length === 0) {
     return <p className="app-text-muted text-xs">{t("discussion.empty")}</p>;
@@ -110,7 +118,7 @@ function DiscussionEntries({
         {loose.map((comment) => (
           <li key={comment.commentId} className="app-surface rounded border px-2 py-1.5">
             <p className="app-text-muted text-xs">
-              {people.nameOf(comment.author)} · {formatTimeAgo(comment.at, i18n.resolvedLanguage)}
+              {nameOf(comment.author)} · {formatTimeAgo(comment.at, i18n.resolvedLanguage)}
             </p>
             <MarkdownRenderer content={comment.body} />
           </li>
@@ -139,7 +147,7 @@ function IssueBlock({
 }) {
   const { t } = useTranslation();
   const { projectId, subject, changeSetId } = context;
-  const people = useMemberNames(projectId);
+  const nameOf = useDiscussionNames(projectId, discussion);
   const submission = useSubmission();
   const projects = useProjects();
   const comments = discussion.comments.filter((comment) => comment.issueId === issue.issueId);
@@ -165,7 +173,7 @@ function IssueBlock({
           </AppButton>
         ) : null}
       </p>
-      <p className="app-text-muted text-xs">{t("discussion.openedBy", { name: people.nameOf(issue.openedBy) })}</p>
+      <p className="app-text-muted text-xs">{t("discussion.openedBy", { name: nameOf(issue.openedBy) })}</p>
       {comments.map((comment) => (
         <div key={comment.commentId} className="border-l-2 pl-2 text-sm">
           <MarkdownRenderer content={comment.body} />
@@ -248,4 +256,14 @@ function CommentForm({
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
     </div>
   );
+}
+
+/**
+ * A person's name in a discussion: "you" for the signed-in user, else the name the server
+ * read with the discussion, which covers non-members such as a problem's reporter (W-08c),
+ * else the project's members.
+ */
+function useDiscussionNames(projectId: string, discussion: Discussion): (userId: string) => string {
+  const people = useMemberNames(projectId);
+  return (userId) => (userId === people.currentUserId ? people.nameOf(userId) : (discussion.names.get(userId) ?? people.nameOf(userId)));
 }

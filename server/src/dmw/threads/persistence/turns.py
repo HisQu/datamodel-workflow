@@ -77,6 +77,9 @@ class StoredTurn(StoredDocument):
     recorded_run: dict[str, JsonValue] | None = None
     """A tool turn's result, kept until its result entry is recorded; absent before
     option A of ADR-0026."""
+    awaiting_approval: bool = False
+    """The host's connector waits for its owner to approve the tool version (TR-B1-01): the
+    turn is queued and sent again, not failed; cleared once it is accepted."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +104,7 @@ class TurnRecord:
     lease_token: FencingToken | None
     lease_expires_at: datetime | None
     recorded_run: ToolRunOutcome | None = None
+    awaiting_approval: bool = False
 
     @classmethod
     def of(cls, stored: StoredTurn) -> TurnRecord:
@@ -135,6 +139,7 @@ class TurnRecord:
                 if stored.recorded_run is not None
                 else None
             ),
+            awaiting_approval=stored.awaiting_approval,
         )
 
 

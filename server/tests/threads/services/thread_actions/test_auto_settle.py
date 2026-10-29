@@ -15,7 +15,7 @@ import pytest
 
 from dmw.accounts.domain.preferences import AutoSettleAfter
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     PlacementEvent,
@@ -99,7 +99,8 @@ def _record(thread_id: ThreadId, last_entry_at: datetime = OLD) -> SimpleNamespa
         thread_id=thread_id,
         project_id=PROJECT,
         last_entry_at=last_entry_at,
-        activity=lambda: IDLE,
+        open_turn_id=None,
+        activity=lambda **_: IDLE,
         quiet_position=QuietPosition(last_entry_at=last_entry_at, thread_id=thread_id),
     )
 
@@ -138,10 +139,16 @@ class _SweepStorage:
         return self.current.get(thread_id, active_placement(thread_id))
 
     async def save(
-        self, user_id: UserId, project_id: ProjectId, placement: ThreadPlacement
-    ) -> None:
-        del project_id
+        self,
+        user_id: UserId,
+        project_id: ProjectId,
+        placement: ThreadPlacement,
+        *,
+        replacing: ThreadPlacement,
+    ) -> bool:
+        del project_id, replacing
         self.saved.append((user_id, placement.thread_id, placement.state))
+        return True
 
 
 def _view(
@@ -161,6 +168,7 @@ def _sweep(
     last_entry_at: datetime = OLD,
     own_last: int | None = 1,
     first_own_number: int = 1,
+    turn_awaits_approval: bool = False,
 ) -> ThreadPlacements:
     """The sweep over fakes; the log's own last entry number is `own_last` (none in a fork
     with no entries of its own), read through the real `ThreadLog`."""
@@ -174,8 +182,13 @@ def _sweep(
             for person in people
         ]
 
+    async def find_turn(turn_id: object) -> SimpleNamespace:
+        del turn_id
+        return SimpleNamespace(awaiting_approval=turn_awaits_approval)
+
     storage = SimpleNamespace(
         threads=SimpleNamespace(quiet_page=memory.quiet_page),
+        turns=SimpleNamespace(find=find_turn),
         placements=SimpleNamespace(
             of_threads=memory.of_threads, find=memory.find, save=memory.save
         ),
@@ -248,12 +261,17 @@ async def test_a_change_made_after_the_page_was_read_keeps_the_thread_where_it_i
         await _sweep(memory, [person]).settle_inactive()
         assert memory.saved == [], name
 
-    turn = _view(open_turn=object())
+    turn = _view(open_turn=SimpleNamespace(turn_id=str(TurnId.generate())))
     asked = _view(open_human_step=object())
     for name, view in (("working", turn), ("asks for input", asked)):
         memory = _SweepStorage(quiet=[_record(thread)])
         await _sweep(memory, [person], view=view).settle_inactive()
         assert memory.saved == [], name
+
+    # A turn that only waits for its tool's approval on the host's PC is not work (TR-B1-01).
+    memory = _SweepStorage(quiet=[_record(thread)])
+    await _sweep(memory, [person], view=turn, turn_awaits_approval=True).settle_inactive()
+    assert memory.saved == [(person, thread, PlacementState.SETTLED)]
 
     memory = _SweepStorage(quiet=[_record(thread)])
     await _sweep(memory, [person], last_entry_at=NOW).settle_inactive()
@@ -342,19 +360,20 @@ def _stored_thread(last_entry_at: datetime, *, open_turn: bool = False) -> Store
 async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_stable_order(
     tmp_path: Path,
 ) -> None:
-    """BA12-05 on MongoDB: the page reads idle Threads older than the cutoff, oldest first,
-    Threads with the same time by ID, and goes on after a position without repeating one."""
+    """BA12-05 on MongoDB: the page reads Threads older than the cutoff that ask no one for
+    input, oldest first, Threads with the same time by ID, and goes on after a position
+    without repeating one. One with an open turn is read too: only its turn's record says
+    whether it works or waits for a tool's approval (TR-B1-01), and the settle decides."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()
-        same_time = [_stored_thread(OLD) for _ in range(3)]
+        same_time = [_stored_thread(OLD) for _ in range(2)] + [_stored_thread(OLD, open_turn=True)]
         oldest = _stored_thread(OLD - timedelta(days=1))
         for stored in (
             *same_time,
             oldest,
             _stored_thread(NOW),
-            _stored_thread(OLD, open_turn=True),
         ):
             await storage.threads.insert(stored)
         expected = [oldest.thread_id, *sorted(stored.thread_id for stored in same_time)]

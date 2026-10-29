@@ -137,7 +137,9 @@ class ThreadActivity:
     """What the Thread is doing now, as far as settling and snoozing go."""
 
     working: bool
-    """It has an open turn: queued, sent to the connector, running or being cancelled."""
+    """It has an open turn: queued, sent to the connector, running or being cancelled. A turn
+    that waits for its tool's approval on the host's PC is not work (TR-B1-01): the Thread
+    may still be settled or snoozed, as before the wait was kept (question 4, 27 Oct)."""
     asks_for_input: bool
     """A person step waits for an answer."""
 
@@ -146,10 +148,12 @@ NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.S
 """Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
 
 
-def activity_of(view: PathView) -> ThreadActivity:
-    """What the Thread does now, from its folded log (the projection mirrors it)."""
+def activity_of(view: PathView, *, turn_awaits_approval: bool) -> ThreadActivity:
+    """What the Thread does now, from its folded log (the projection mirrors it) and whether
+    its open turn's record waits for a tool approval."""
     return ThreadActivity(
-        working=view.open_turn is not None, asks_for_input=view.open_human_step is not None
+        working=view.open_turn is not None and not turn_awaits_approval,
+        asks_for_input=view.open_human_step is not None,
     )
 
 

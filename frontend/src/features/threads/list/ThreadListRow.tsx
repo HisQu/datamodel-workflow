@@ -8,8 +8,8 @@ import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
-import ThreadSubjectLink from "../page/ThreadSubjectLink";
 import type { InboxPlace } from "./inboxPlacement";
+import ThreadFiledUnder from "./ThreadFiledUnder";
 import ThreadRowActions from "./ThreadRowActions";
 import ThreadRowMeta from "./ThreadRowMeta";
 
@@ -115,11 +115,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           {place === "snoozed" && snoozedUntil !== null ? (
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}
-          {summary.subject == null ? null : (
-            <span className="min-w-0 flex-1 basis-10">
-              <ThreadSubjectLink subject={summary.subject} link={false} />
-            </span>
-          )}
+          <ThreadFiledUnder summary={summary} className="min-w-0 flex-1 basis-10" />
           <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
         </span>
       </Link>

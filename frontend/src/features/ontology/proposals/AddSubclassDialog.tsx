@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TermDetails } from "../../../api/content/ontologyApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
@@ -11,9 +10,11 @@ import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
+import type { ChangeSetStep, StepSave } from "../../processAuthoring/draft/changeSetStep";
+import StepSaveNotice from "../../processAuthoring/draft/StepSaveNotice";
 import { readDraft, type TermEditDraft, type TermEditRequest } from "./termEditDraft";
 import { patchOfTermEdit } from "./termPatches";
-import { proposeTermEdits } from "./termProposals";
+import { termEditCommit } from "./termProposals";
 import Field from "../../../ui/forms/Field";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
 
@@ -23,30 +24,32 @@ interface AddSubclassDialogProps {
   knownIris: readonly string[];
   /** The project's own modules, the only ones an edit may go into. */
   ownModules: ReadonlySet<string>;
+  /** The term card's "Edit an item" step, which the proposal answers (ADR-0031 D2). */
+  step: ChangeSetStep;
   onClose: () => void;
-  onProposed: (changeSetId: string) => void;
+  onProposed: (proposal: StepSave) => void;
 }
 
 const REQUEST: TermEditRequest = { kind: "addSubclass" };
 
 /** Propose a new subclass of a term, its label and IRI, as a triple patch in a change set, for
  * review. Labels and definitions are edited in place on the term instead (F96). */
-export default function AddSubclassDialog({ projectId, details, knownIris, ownModules, onClose, onProposed }: AddSubclassDialogProps) {
+export default function AddSubclassDialog({ projectId, details, knownIris, ownModules, step, onClose, onProposed }: AddSubclassDialogProps) {
   const { t, i18n } = useTranslation();
   const termName = orderedLabels(details.term.labels, i18n.language)[0]?.value ?? compactIri(details.term.iri);
   const title = t("ontologyViewer.proposals.titles.addSubclass", { name: termName });
   const [draft, setDraft] = useState<TermEditDraft>({ text: "", language: i18n.language.split("-")[0] ?? "en", iri: null });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title });
   const submission = useSubmission();
-  const [unchanged, setUnchanged] = useState(false);
+  const [unchanged, setUnchanged] = useState<StepSave | null>(null);
   const { edit, problem, subclassIri } = readDraft(REQUEST, draft, details.term.iri, new Set(knownIris));
   const patch = problem === null ? patchOfTermEdit(details.term.iri, edit) : null;
 
   const submit = () => {
     submission.submit(async () => {
-      const outcome = await proposeTermEdits(projectId, details, [edit], choice, ownModules);
-      setUnchanged(outcome.kind === "nothingToChange");
-      if (outcome.kind === "proposed") onProposed(outcome.changeSetId);
+      const outcome = await step.save(projectId, choice, [termEditCommit(projectId, details, [edit], ownModules)]);
+      if (outcome.kind === "nothingToChange") setUnchanged(outcome);
+      else onProposed(outcome);
     });
   };
 
@@ -119,7 +122,7 @@ export default function AddSubclassDialog({ projectId, details, knownIris, ownMo
           </div>
         ) : null}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
-        {unchanged && submission.state.status === "succeeded" ? <StatusMessage tone="info">{t("ontologyViewer.proposals.nothingToChange")}</StatusMessage> : null}
+        {unchanged !== null && submission.state.status === "succeeded" ? <StepSaveNotice saved={unchanged} shownIn={step.shownIn} /> : null}
       </div>
     </ModalShell>
   );

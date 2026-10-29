@@ -22,6 +22,9 @@ The shortest path from a fresh Windows PC to MVP 1, MVP 2 and the RG project, on
 with MongoDB in Docker. Each line links to its step below. Times were measured on
 26 October 2026 on a Windows 11 PC with a fast connection; a first download takes longer.
 
+On a hosted server such as datamodel.hisqu.de you need none of this: sign in, and install the
+connector from the app's **Connect this PC** page (account menu; Windows only, step 4).
+
 | Step | What you do | Time |
 |---|---|---|
 | Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([A1](#a1-install-the-tools), [B1](#b1-install-the-tools)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
@@ -33,8 +36,8 @@ with MongoDB in Docker. Each line links to its step below. Times were measured o
 | MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 5 s |
 | MVP 2 | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-mvp-2-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
 | Agents | `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a fourth PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 3–5 min, mostly the logins |
-| See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once, **Retry step**; then a Thread without a Workflow and a message to `@agent` ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
-| See MVP 2 work | project **reports**: a Thread on **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import under **Reviews** ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
+| See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Thread without a Workflow and a message to the agent ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
+| See MVP 2 work | project **reports**: a Thread on **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import from **Input** in the Threads sidebar ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
 | RG (optional) | clone RG_data (needs SSH access to `HisQu/RG_data`), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
 
 Each seed asks for the password of the administrator. Every tool version asks once on
@@ -371,7 +374,7 @@ reviewed converter tool turns each PDF into chapters on your PC; the PDF never l
    starter: the processes, and the empty corpus "Annual reports" with you as its curator.
 3. Pair and run the connector (step 4). `just configure-local` has already given it the
    permission profile `annual-reports`, which opens that workspace to reviewed tools and
-   nothing else; **Go live…** picks it for "Ingest a report".
+   nothing else; the **Put live** dialog picks it for "Ingest a report".
 4. Try it: [docs/demo/mvp2/README.md](docs/demo/mvp2/README.md).
 5. Only if a live step fails: `just seed-mvp2-prepared ada.curator@example.invalid` adds the
    prepared layer, which holds what the demo builds live (model, glossary, Workflows).
@@ -450,16 +453,36 @@ Then, in a fourth terminal (Path A) or a second one (Path B):
 just connector-run
 ```
 
-Leave it running. The app's top bar shows "Server connected", and **Go live…** in a Thread
-lists your connector as online. It also prints the address of its **tool approval page**,
-which step 5 uses.
+Leave it running. The app's top bar shows "Server connected", and the **Put live** dialog
+in a Thread lists your connector as online. It also prints the address of its **tool approval
+page**, which step 5 uses.
 
-**The connector on another PC.** Each member runs their own connector, from their own
-clone: the tools of step A1 without MongoDB, step A2, `just install` and
-`just configure-local`. Then pair and run against the app's address, for example
-`just origin=https://dmw.example.org connector-pair` and
-`just origin=https://dmw.example.org connector-run`, and add that origin under
-`[[servers]]` in `.local/dmw/connector.toml` as `pair` prints.
+**The connector from the installer.** A server that offers one (a hosted DMW, Windows only)
+needs no clone and none of the commands above. In the app, open **Connect this PC** in the
+account menu and download the installer. Windows says "Windows protected your PC", because
+the installer is not signed yet: choose **More info**, then **Run anyway**. The connector
+asks to connect to the server; say yes and approve the pairing in the browser. Then sign in
+to Claude Code or Codex, or add an API key, on the same page. A local install (this README)
+offers no installer: it runs the connector from the clone.
+
+**The connector on another PC with a clone.** For a PC with no installer (Mac or Linux), or
+a server that offers none. The member runs their own connector from their own clone: the
+tools of step A1 without MongoDB (Node 24 or newer), step A2, `just install` and
+`just configure-local`. `just install` also downloads a headless Chromium for the web app's
+checks; the connector does not need it. Then sign in to an agent and pair and run against the app's address:
+
+```sh
+just connector-login codex
+just connector-status
+just origin=https://dmw.example.org connector-pair
+just origin=https://dmw.example.org connector-run
+```
+
+`pair` saves the origin in `.local/dmw/connector.toml` itself. Without a browser on the PC,
+add `--no-browser` to `connector-pair`: it prints the page to open elsewhere. The PC is
+named `dmw-local`; rename it on the **Connect this PC** page. A recipe that talks to the
+server needs the same `origin=`: `just origin=https://dmw.example.org connector-approve-tool`
+and `connector-forget`.
 
 #### Providers
 
@@ -501,7 +524,8 @@ reports usage and each route's status: `ok`, `invalid_key`, `insufficient_credit
 API keys go into the OS keychain, never into a file. `just connector-key openai` asks for
 the key without showing it, checks it with the provider through GTA (the model listing,
 which costs nothing), and stores it only if the provider accepts it. It prints each
-route's status and how many models it lists.
+route's status and how many models it lists. The **Connect this PC** page does the same
+with **Add a key on** your PC, and needs no terminal.
 
 DMW hardcodes nothing about models. What a provider does not report stays unknown. A model
 is probed automatically, once, before its first turn with tools: one small request with a
@@ -511,14 +535,14 @@ again. Native tool calls are used where the probe saw one; otherwise GTA emulate
 - `just connector-capabilities` lists every fact with its source;
 - `just connector-probe <route> [model]` refreshes by hand: the route's model listing, or
   one model's probe;
-- in the app, **Profile → Connectors** shows each route's status and where its facts came
-  from; **Go live…** shows what DMW knows about the chosen model and offers to assert an
-  unknown capability for the project in a reviewed change set (a `capability_overrides`
-  item, [capabilities.md](docs/components/capabilities.md#as-built)).
+- in the app, **Connect this PC** (account menu) shows each route's status and where its
+  facts came from; the **Put live** dialog shows what DMW knows about the chosen model and
+  offers to assert an unknown capability for the project in a reviewed change set (a
+  `capability_overrides` item, [capabilities.md](docs/components/capabilities.md#as-built)).
 
 A route whose key was refused or whose credit is used up is skipped: the Thread's turns
-run on its next allowed route (its fallback routes, which **Go live…** lets you add and
-order). A turn whose credit runs out mid-way fails and names that next route.
+run on its next allowed route (its fallback routes, which the **Put live** dialog lets you
+add and order). A turn whose credit runs out mid-way fails and names that next route.
 
 #### Check an API key route with your key
 
@@ -529,9 +553,9 @@ OpenAI-compatible provider; no key was used to build them. To check one with you
    `kisski: ok, N model(s)`, or `invalid_key` and does not store the key.
 2. `just connector-status`: the route shows `ready, N model(s) listed by the provider,
    status ok` and the GTA version it runs.
-3. With `just connector-run` running, start a Thread, choose the route and a model under
-   **Go live…**, and send two messages in the same Thread, so the second turn continues
-   the first one's session.
+3. With `just connector-run` running, start a Thread, choose the route and a model in the
+   **Put live** dialog (**Choose an agent**), and send two messages in the same Thread, so
+   the second turn continues the first one's session.
 4. Open the second turn's details: its usage shows **cached input** tokens, the part of the
    prompt the provider read from its cache. A first turn shows none; OpenAI and Gemini
    cache only prompts above about 1,000 tokens, so a very short Thread may show none.
@@ -540,24 +564,25 @@ OpenAI-compatible provider; no key was used to build them. To check one with you
 ### 5. Run a first Thread
 
 In the app, choose the project **demo** in the top bar. Then **Threads → New Thread**, pick
-**Build the annotation guideline**, give it a title, **Start**, then **Go live…**, choose
-your connector and **Claude Agent (claude-code)**, **Put live**. The step runs a reviewed
-tool on your PC, with no model.
+**Build the annotation guideline**, give it a title, **Start**. The Thread goes live by
+itself on the connector and agent you used last, or on your only ready one. If it says
+**Choose an agent**, press it, choose your connector and the Claude Code agent, **Put live**.
+The step runs a reviewed tool on your PC, with no model.
 
-The first time, the step stops with **Approve render_annotation_guideline on the host's
-PC**: every tool version asks its PC's owner once before it runs there, and nobody can
-approve it from the web app. The connector opens its approval page in your browser (or
-choose **Approve on this PC** in the Thread); check the author, runtime, dependencies and
-what it reads, choose **Approve**, then **Retry step** in the Thread. Within seconds it
-proposes the guideline as a change set, under **Reviews**. Without a browser, approve in a
-terminal with `just connector-approve-tool` and type `y`. Each tool of MVP 2 and RG asks the
-same way the first time.
+The first time, the step shows **Waiting for approval** and the Thread **Pending approval**:
+every tool version asks its PC's owner once before it runs there, and nobody can approve it
+from the web app. The connector opens its approval page in your browser (or choose **Open
+the approvals on** your PC in the step); check the author, runtime, dependencies and what it
+reads, and choose **Approve**. The step runs by itself within seconds; there is nothing to
+retry. It then proposes the guideline as a change set; it waits for you in the
+Threads sidebar, under **Input**. Without a browser, approve in a terminal with
+`just connector-approve-tool` and type `y`. Each tool of MVP 2 and RG asks the same way the
+first time.
 
-**A real agent turn.** **New Thread**, **No Workflow**, a title, **Start**, **Go live…**
-with **Claude Agent (claude-code)** and a model (Haiku is the cheapest), **Put live**.
-Write `@agent Reply with one word: ready` and **Send**. The answer arrives in about a
-minute and shows its cost (under one cent on Haiku). Without `@agent`, the agent stays
-quiet unless **Agent answers** is set to **every message**.
+**A real agent turn.** **New Thread**, **No Workflow**, a title, **Start**, then **Put
+live** with the Claude Code agent and a model (Haiku is the cheapest), as above. Write
+`Reply with one word: ready` and **Send**. Every message in the Thread is a request to the
+agent. The answer arrives in about a minute and shows its cost (under one cent on Haiku).
 
 The full demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 
@@ -613,16 +638,16 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
 | `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
 | `just connector-status` shows Claude Code not ready, or a turn says the agent is not logged in | The dedicated profile has no login yet. Run `just connector-login claude-code` (or `codex`), then restart `just connector-run`. |
-| A step stops with "Approve … on the host's PC" | The tool version has not run on this PC before. Approve it on the connector's approval page (**Approve on this PC**) or with `just connector-approve-tool`, then **Retry step** ([step 5](#5-run-a-first-thread)). |
-| The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Approve on this PC** in the Thread, for a new one. |
-| **Put live** is disabled with "text unknown" | The chosen agent is not in the server's model list. Use Claude Code. |
+| A step shows **Waiting for approval** | The tool version has not run on this PC before. Approve it on the connector's approval page (**Open the approvals on** your PC) or with `just connector-approve-tool`; the step then runs by itself ([step 5](#5-run-a-first-thread)). |
+| The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Open the approvals on** your PC in the Thread, for a new one. |
+| **Put live** is disabled | No LLM is chosen, or the chosen one lacks what the Thread needs; the dialog says which. Choose a Claude Code LLM. |
 | The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |
 | `just mvp2-prepare` says the connector settings have no profile `annual-reports` | They were written before MVP 2. Run `just configure-local` again (it keeps the setup token), then `just mvp2-prepare`, and restart `just connector-run`. |
 | `just mvp2-prepare` fails with `No module named 'pdfplumber'` | `UV_NO_SYNC=1` is set in this terminal, so uv did not install the converter's packages. Run it in a terminal without it (`Remove-Item Env:UV_NO_SYNC`). |
 | `just mvp2-prepare` cannot download a report | The company's server refused it, or the file changed. [tools/annual-reports/README.md](tools/annual-reports/README.md) names each source; put the PDF into `.local/dmw/workspace/annual-reports/<report id>.pdf` by hand and run it again: the SHA-256 check decides. |
-| **Ingest a report** shows no **Go live…** | The first step waits for your answer: type the path, such as `annual-reports/bayer-2025-de.pdf`, **Answer**; then **Go live…** appears. |
+| **Ingest a report** shows no **Choose an agent** | The first step waits for your answer: type the path, such as `annual-reports/bayer-2025-de.pdf`, **Answer**; then the Thread asks for an agent. |
 | `just seed-rg` stops with a replay that "fails checks" | An earlier run stopped halfway, for example because the server stopped. Stop the server and connector, `just reset-local-data`, start again and seed again. |
-| "Convert the report" fails with `workspace_access_denied` | The Thread runs with a profile that does not open the workspace. Under **Go live…** choose `annual-reports`. |
+| "Convert the report" fails with `workspace_access_denied` | The Thread runs with a profile that does not open the workspace. In the **Put live** dialog, choose the permission profile `annual-reports`. |
 | "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing. Run `just mvp2-prepare`, then restart `just connector-run`. |
 
 ## Check your changes [`just check`]

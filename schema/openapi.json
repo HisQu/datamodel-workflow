@@ -4383,6 +4383,11 @@
             "title": "Attached",
             "type": "array"
           },
+          "by_key": {
+            "description": "The query is this document's key, in full or in a short form its corpus declares (`key_forms`); such hits come first.",
+            "title": "By Key",
+            "type": "boolean"
+          },
           "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
           "document_key": {"title": "Document Key", "type": "string"},
@@ -4403,7 +4408,8 @@
           "document_key",
           "snippet",
           "score",
-          "attached"
+          "attached",
+          "by_key"
         ],
         "title": "CorpusSearchHitBody",
         "type": "object"
@@ -5269,9 +5275,15 @@
             "items": {"$ref": "#/components/schemas/IssueBody"},
             "title": "Issues",
             "type": "array"
+          },
+          "names": {
+            "additionalProperties": {"type": "string"},
+            "description": "The display name of each person who wrote, opened or changed something in it, by user ID, members or not: a problem report's author need not be a member of the project that reads it (W-08c).",
+            "title": "Names",
+            "type": "object"
           }
         },
-        "required": ["comments", "issues"],
+        "required": ["comments", "issues", "names"],
         "title": "DiscussionBody",
         "type": "object"
       },
@@ -9227,11 +9239,29 @@
         "title": "KeyBudgetBody",
         "type": "object"
       },
+      "KeyForm": {
+        "additionalProperties": false,
+        "description": "One other way to write a document's key, and the key it stands for.",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/KeyTemplate",
+            "description": "The key it stands for, with `{name:N}` for each number padded to N digits, such as `1{volume:2}{entry:5}`."
+          },
+          "short": {
+            "$ref": "#/components/schemas/KeyTemplate",
+            "description": "How people write the key, with `{name}` for each number, such as `{volume}/{entry}`."
+          }
+        },
+        "required": ["short", "key"],
+        "title": "KeyForm",
+        "type": "object"
+      },
       "KeyState": {
         "enum": ["active", "revoked"],
         "title": "KeyState",
         "type": "string"
       },
+      "KeyTemplate": {"maxLength": 100, "minLength": 1, "type": "string"},
       "KeyUsageBody": {
         "additionalProperties": false,
         "description": "DMW's own count of the key's use this month, as its turns reported it.",
@@ -9522,6 +9552,12 @@
       "ListedOpenTurn": {
         "additionalProperties": false,
         "properties": {
+          "awaiting_approval": {
+            "default": false,
+            "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+            "title": "Awaiting Approval",
+            "type": "boolean"
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -10605,6 +10641,7 @@
       "OpenTurnBody": {
         "additionalProperties": false,
         "properties": {
+          "awaiting_approval": {"default": false, "title": "Awaiting Approval", "type": "boolean"},
           "executor": {"$ref": "#/components/schemas/TurnExecutor"},
           "request_entry": {"title": "Request Entry", "type": "integer"},
           "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
@@ -14992,6 +15029,14 @@
             "description": "Type of the segment that is the whole document, such as `entry`."
           },
           "format": {"const": "dmw-segmentation/1", "title": "Format", "type": "string"},
+          "key_forms": {
+            "default": [],
+            "description": "Other ways people write a document's key, such as `3/58` for `10300058` (`document_keys.py`); the search and references take them.",
+            "items": {"$ref": "#/components/schemas/KeyForm"},
+            "maxItems": 10,
+            "title": "Key Forms",
+            "type": "array"
+          },
           "rules": {
             "additionalProperties": {"$ref": "#/components/schemas/SplitRule"},
             "description": "Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input.",
@@ -17570,6 +17615,14 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "edited_item": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What an \"Edit an item\" Thread edits, as its edit step's `item` input names it\n(`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files\nit under that item (ADR-0031 D2); `None` for any other Thread.",
+            "title": "Edited Item"
           },
           "host": {"title": "Host", "type": "string"},
           "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},

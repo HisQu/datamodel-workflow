@@ -27,7 +27,7 @@ interface GroupsSectionProps {
  * awaiting acceptance), as GitHub's teams beside the people with access. A role reaches
  * everyone in the group and in the groups inside it; a person holds the strongest role their
  * membership or a group gives. Who may manage members gives roles and keeps the project's
- * own groups; everyone else reads it.
+ * own groups; everyone else reads it, and sees nothing while there are none.
  */
 export default function GroupsSection({ projectId, permitted, onChanged }: GroupsSectionProps) {
   const { t } = useTranslation();
@@ -42,6 +42,8 @@ export default function GroupsSection({ projectId, permitted, onChanged }: Group
   const changed = () => { refresh(); refreshGrantable(); onChanged(); };
   const known = grantable.status === "loaded" ? grantable.value : [];
 
+  // Hidden from someone who can't add a group while there are none (P-B, W-09b); loading and errors still show.
+  if (!mayManage && groups.status === "loaded" && groups.value.length === 0) return null;
   return (
     <Section title={t("projects.settings.groups.title")} hint={t("projects.settings.groups.hint")}>
       <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={refresh} />

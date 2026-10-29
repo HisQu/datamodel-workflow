@@ -313,14 +313,15 @@ New to DMW? The help in the app (`/help`) explains Threads, reviews and Workflow
    run is no longer imported because its source text changed.
 4. **Run one modelling turn live.** Pair the connector (`just connector-pair`, then `just
    connector-run`), open an entry from *Sources*, **Start a Thread with this document**,
-   choose *Modelling mode: annotate and model*, and **Go live** on Claude Code. Claude
+   choose *Modelling mode: annotate and model*. If the Thread asks, **Choose an agent**:
+   Claude Code, then **Put live**. Claude
    Code does not report its context size; the seed's modelling run brought the project's
    override for it (200,000 tokens, under the agent's own name
    `@agentclientprotocol/claude-agent-acp`), so nothing needs asserting. First handle
    [Morning approvals](#morning-approvals): expansion precedes annotation. Live timings
    depend on the selected agent and on first-time tool/model preparation.
 5. **Review it.** Confirm or correct the annotations in the Thread. When the change set is
-   proposed, open it under *Reviews*: the ontology diff, the few-shot example, the
+   proposed, open it from **Input** in the Threads sidebar: the ontology diff, the few-shot example, the
    competency question, the checks. **Approve**, then **Merge this version**; if the conflict check lists
    examples that use changed terms, acknowledge them with a note.
 
@@ -405,8 +406,9 @@ remain available for reuse.
 
 **See what changed:**
 
-- **Reviews** lists import proposals with added/modified/removed keys, character
-  and segment counts, source digests, and the exact head to merge or scrap. Merged
+- An import proposal, opened from **Input** in the Threads sidebar, lists
+  added/modified/removed keys, character and segment counts, source digests, and the
+  exact head to merge or scrap. Merged
   proposals link to current documents. This is an unpaginated change list without
   an inline old/new text diff.
 - `GET /api/projects/{project}/corpus-change-sets` lists proposals;
@@ -453,21 +455,21 @@ pinned model into this checkout's connector data folder. Run modelling Threads u
 `item_tools = "allow"` and the workspace (`annual-reports`), as the earlier modelling runs
 did, since the term matcher reads the taxonomy from it.
 
-First start the Thread and put it live. The first unapproved tool **does not run**:
-the connector records a consent request and the step fails. Approve it on the
+First start the Thread and put it live. The first unapproved tool **does not run yet**:
+the connector records a consent request and the step shows **Waiting for approval**. Approve it on the
 connector's own approval page ([connector.md, Tool approval](../../components/connector.md#tool-approval)):
 
 1. The connector's window prints `Approve it on this PC: http://127.0.0.1:<port>/#unlock=…`,
    a one-time sign-in link, and opens it in this PC's browser unless
-   `[tool_consent.page] open_browser = "never"`. The failed step's notice in the app offers
-   **Approve on this PC**, which opens the same page; on the locked page choose **Sign in
-   from this PC**. `dmw-connector tools page` does the same from another terminal.
+   `[tool_consent.page] open_browser = "never"`. The waiting step's notice in the app offers
+   **Open the approvals on** your PC, which opens the same page; on the locked page choose
+   **Sign in from this PC**. `dmw-connector tools page` does the same from another terminal.
 2. Check author, reviewers, runtime, dependencies, limits, model use and what it reads,
    then choose **Approve**, **Decline** or **Later**. A tool from a pinned library (in RG,
    the DMW library's matching and embedding tools) arrives with its library version:
    **Approve all** approves every tool version of that library version in one decision,
    each recorded on its own.
-3. Retry the failed step in the app; approval alone does not resume it.
+3. Nothing to retry: the server sends the step again every few seconds, and it runs once approved.
 
 Only the PC owner answers, on that PC; the app and the server cannot approve. A rule in
 `[tool_consent.auto_approve]` is not applied until reviews are signed; approve on the page.
@@ -485,8 +487,8 @@ just connector-approve-tool
 Replace `<web-port>` with your configured web port: 5173 by default, 5199 in the
 [Khaleesi setup](../2026-10-21/khaleesi-setup.md). The approval command needs a real
 terminal: review author, reviewers, runtime and dependencies, then type **`y`** to
-approve, `n` to decline, or Enter to decide later. Only the PC owner answers. Retry the
-failed step in the app after approval; approval alone does not resume it. Each changed
+approve, `n` to decline, or Enter to decide later. Only the PC owner answers. The waiting
+step runs by itself once approved. Each changed
 version needs new consent. Never disable consent to rehearse. The Workflow order is:
 
 1. **"Modelling mode: annotate and model"** on one RG entry, in this order:
@@ -496,7 +498,7 @@ version needs new consent. Never disable consent to rehearse. The Workflow order
    `merge_rankings` in that order. Consent is per tool version, so an identical version
    already approved by the other sub-Workflow needs no second answer. Then start or
    skip `plan`, run `propose`, run the checks, start or skip `assess`, and review the
-   proposed change set under **Reviews**.
+   proposed change set from **Input** in the Threads sidebar.
 2. **"Check trigger coverage"** in the RG project: `check_trigger_coverage` (the new
    version); it reads the whole bound corpus once.
 3. Left from the ontology move ([phase 2](ontology-move-phase-2.md#3-what-waits-for-johannes-at-the-pc)):

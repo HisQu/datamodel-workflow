@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_files import ItemFileCodec
 
 SEEDS: Final = Path(__file__).resolve().parents[3] / "seed"
-SHIPPED_SEEDS: Final = ("library", "rg", "rg-library", "text-corpus", "processes", "annual-reports")
+SHIPPED_SEEDS: Final = ("library", "rg", "text-corpus", "processes", "annual-reports")
 _SHAPES_ID: Final = ItemId.parse("019a1111-0000-7000-8000-0000000000a1")
 
 

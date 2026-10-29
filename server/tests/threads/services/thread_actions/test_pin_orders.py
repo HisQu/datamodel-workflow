@@ -100,10 +100,16 @@ class _PinStorage:
         return self.placements.get(thread_id, active_placement(thread_id))
 
     async def save(
-        self, user_id: UserId, project_id: ProjectId, placement: ThreadPlacement
-    ) -> None:
-        del user_id, project_id
+        self,
+        user_id: UserId,
+        project_id: ProjectId,
+        placement: ThreadPlacement,
+        *,
+        replacing: ThreadPlacement,
+    ) -> bool:
+        del user_id, project_id, replacing
         self.placements[placement.thread_id] = placement
+        return True
 
     async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ThreadPlacement]:
         del user_id, project_id
@@ -211,7 +217,9 @@ async def test_two_pin_orders_sent_at_once_end_as_one_of_them(tmp_path: Path) ->
                 now=NOW,
                 snoozed_until=None,
             )
-            await storage.placements.save(ada, PROJECT, pin)
+            await storage.placements.save(
+                ada, PROJECT, pin, replacing=active_placement(pin.thread_id)
+            )
         stored = await storage.placements.of_project(ada, PROJECT)
         a, b, c = (placement.thread_id for placement in stored)
         forwards = pin_order_entries([a, b, c], stored)

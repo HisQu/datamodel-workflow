@@ -654,8 +654,8 @@ live progress, human-step answers, run and cancel), the connector pairing page a
 connector list, on the generated API types and `schema/thread-live/`.
 
 **M4 then adds:** several users in one live Thread (permissions per Q-42), host offers and
-fork offers (T-9), forks (T-10), search in the web app (T-13), the account keychain
-([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
+fork offers (T-9), forks (T-10), search in the web app (T-13). The account keychain is after
+the MVP ([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
 "Save as Workflow" is M5 ([workflows.md W-12](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library)).
 
 ## As built in M3 (server)
@@ -777,10 +777,14 @@ Thread, its log and the other participants' lists don't change.
   write (Sol S4). Un-settling and waking stay open. Each list line carries
   `can_settle_or_snooze`, from the same rule (`can_settle_or_snooze`), and the web app offers
   Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
-  waiting for the PC owner's approval holds no turn: the connector rejects a tool version not
-  yet approved there (`tool_consent_required`, not retriable), the turn ends failed and the
-  step waits for a retry, so such a Thread can be snoozed (T3 Code would refuse a pending
-  approval; DMW has none pending in the Thread).
+  waiting for the PC owner's approval holds its turn queued (TR-B1-01): the connector rejects
+  a tool version not yet approved there as retriable (`tool_consent_required`), the turn
+  record keeps `awaiting_approval` and the hub sends it again until it is accepted. Waiting
+  for an approval is not work, so such a Thread can still be settled or snoozed (T3 Code
+  would refuse a pending approval). Its acceptance wakes the snoozes begun before it
+  (`ApprovedTurnStarted`), as a requested turn's entry does. A placement is written only
+  over its row as the writer read it (`PlacementRepository.save`), so no write read before a
+  wake (an unpin) puts the snooze back; the writer reads again and decides anew, once.
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due
@@ -1410,8 +1414,10 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   serves_participants=…)` uses it, and the guard `require_own_route` refuses a participant's
   explicit agent run on the host's PC. `services/turns/route_sharing.py` answers whether the
   attached connector serves participants, asking server keys (`ParticipantRoutes`, connected
-  by `build_server_keys`): a connector is a server host when a key-use grant names it, a fact
-  the server holds, never the connector's own report. Without server keys, none does.
+  by `build_server_keys`): a connector is a server host when the server holds a server-host
+  record for it (`server_keys/service.py`, `serves_participants`; one per person a project's
+  `server_key_groups` admits, ADR-0023), never the connector's own report. Without server
+  keys, none does.
 - **Overview.** `GET /threads/{t}` names `serves_participants` and `waiting_for_sender` (entry
   numbers). The web app marks a waiting message ("Waits until you take over…") and says so in
   the composer for a participant who doesn't hold the Thread.

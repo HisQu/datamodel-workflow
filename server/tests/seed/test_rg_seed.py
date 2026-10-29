@@ -21,7 +21,9 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
+from dmw.content.domain.document_keys import keys_written
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_rules import (
     DefinitionContext,
     EditedDefinition,
@@ -68,8 +70,12 @@ DATA_KINDS: Final = frozenset(
         ProjectItemKind.CAPABILITY_OVERRIDES,
     }
 )
-"""What a project holds besides its bindings: data, never Workflows, steps, prompts, tools
-or skills, which come from the library."""
+"""What a project holds besides its bindings and its own processes: data."""
+RG_PROCESS_KINDS: Final = frozenset(
+    {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.TOOL}
+)
+"""RG's own processes, which no other project needs: updating its source and presenting its
+regests (F63). Everything else comes from the DMW library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 OWL_NAMED_INDIVIDUAL: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#NamedIndividual")
 OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
@@ -107,14 +113,13 @@ def _blob(text: str) -> str:
 def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library(
     seed: ProcessSeed, library: ProcessSeed
 ) -> None:
-    assert {item.kind for item in seed.items} <= DATA_KINDS
+    assert {item.kind for item in seed.items} <= DATA_KINDS | RG_PROCESS_KINDS
     assert not {item.file.item_id for item in seed.items} & {
         item.file.item_id for item in library.items
     }
-    # The server installs the DMW library; the RG library holds RG's own processes (ADR-0037).
+    # The server installs the DMW library; RG's own processes are RG's items (F63).
     assert [(library.project, library.seed) for library in seed.libraries] == [
         ("DMW library", None),
-        ("RG library", "../rg-library"),
     ]
     bindings = [
         item.file.content
@@ -325,3 +330,13 @@ def _history_versions(histories: tuple[ChangeSetHistory, ...]) -> set[tuple[str,
         for item in items
         if item.file is not None
     }
+
+
+def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
+    """Johannes, 29 Oct: "switch seemless between 10300058 and 3/58", as v1 did: RG's corpus
+    configuration declares the short form, so no code knows RG's spelling (FR-CORPUS-1)."""
+    configuration = SegmentationConfiguration.model_validate(
+        json.loads((SEED_DIRECTORY / "corpus" / "segmentation.json").read_text(encoding="utf-8"))
+    )
+    assert keys_written("3/58", configuration.key_forms) == ("3/58", "10300058")
+    assert keys_written("10/1", configuration.key_forms) == ("10/1", "11000001")

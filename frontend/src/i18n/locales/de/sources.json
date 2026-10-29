@@ -17,6 +17,7 @@
       "running": "Aktualisierungs-Thread läuft",
       "up_to_date": "Auf dem neuesten Stand",
       "update_available": "Aktualisierung verfügbar",
+      "waiting_for_approval": "Aktualisierung wartet auf die Freigabe eines Werkzeugs auf dem PC des Hosts",
       "waiting_for_host": "Warten, bis der Connector des Hosts online ist",
       "waiting_for_you": "Aktualisierung wartet auf Sie"
     },
@@ -210,10 +211,10 @@
     "randomTitle": "Ein zufälliges Dokument öffnen"
   },
   "open": {
-    "invalid": "Geben Sie eine Dokument-ID ein, optional gefolgt von @ und einer Version sowie # und einem Segment.",
+    "invalid": "Geben Sie einen Dokumentschlüssel ein, wie ihn die Liste zeigt, oder einen Verweis: ID, ID@Version oder ID@Version#Abschnitt.",
     "label": "Ein Dokument oder Segment über seine Referenz öffnen",
-    "placeholder": "Dokumentverweis einfügen",
-    "syntax": "ID, ID@Version oder ID@Version#Segment"
+    "placeholder": "Dokumentschlüssel oder Verweis",
+    "syntax": "Ein Schlüssel wie in der Liste, vollständig oder kurz, oder ID, ID@Version oder ID@Version#Abschnitt"
   },
   "pages": {
     "openPdf": "PDF bei {{pages}} öffnen (neuer Tab)",
