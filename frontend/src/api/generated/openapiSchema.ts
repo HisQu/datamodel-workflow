@@ -5181,6 +5181,13 @@ export interface components {
         AttachBody: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Expected Last Entry Number
+             * @description With `settings`: the last entry the host saw.
+             */
+            expected_last_entry_number?: number | null;
+            /** @description The settings the host chose for it, written before it goes live there. */
+            settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /** AttachedChoicesBody */
         AttachedChoicesBody: {

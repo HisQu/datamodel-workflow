@@ -4,14 +4,16 @@ leaves holds the move. Fictional people and devices only."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId
+from dmw.kernel.ids import AgentSessionKey, ConnectorId
 from dmw.threads.domain.entries import HostingChange, HostingChangedPayload, HostingReason
-from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState
+from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
@@ -72,3 +74,60 @@ async def test_a_turn_open_on_the_pc_it_leaves_holds_the_move(world: World) -> N
     assert busy.value.code is ErrorCode.THREAD_BUSY
     view = (await world.threads.runner.load(thread_id)).view
     assert view.attached_connector == str(world.connector_id)
+
+
+async def test_a_move_closes_only_the_sessions_on_the_pc_it_leaves(world: World) -> None:
+    """Sol S1: a session the Thread's new PC opened once it went live there stays open."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+
+    def session(connector_id: ConnectorId) -> StoredAgentSession:
+        now = world.clock.now()
+        return StoredAgentSession(
+            session_key=AgentSessionKey.generate().value,
+            thread_id=thread_id.value,
+            project_id=world.project_id.value,
+            connector_id=connector_id.value,
+            route={"kind": "agent", "agent_id": "fake", "model_id": None},
+            permission_profile="dmw_tools_only",
+            skill_servers=(),
+            isolated=False,
+            state=AgentSessionState.ACTIVE,
+            opened_at=now,
+            token_expires_at=now + timedelta(hours=1),
+            closed_at=None,
+            close_reason=None,
+            close_delivered=False,
+        )
+
+    async with connected(world), connected(world, connector_id=laptop):
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        on_office, on_laptop = session(world.connector_id), session(laptop)
+        for stored in (on_office, on_laptop):
+            await world.threads.storage.sessions.insert(stored)
+        await world.threads.hosting.attach(thread_id, laptop, world.host)
+
+    still_active = await world.threads.storage.sessions.active_of_thread(thread_id)
+    assert [stored.session_key for stored in still_active] == [on_laptop.session_key]
+
+
+async def test_the_hosts_choice_and_the_move_are_one_step(world: World) -> None:
+    """Sol S2: the settings the host chose are written, then it goes live on the new PC, with
+    nothing run in between on the PC it leaves."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+    chosen = world.settings().model_copy(update={"permission_profile": "chosen-profile"})
+
+    async with connected(world), connected(world, connector_id=laptop):
+        live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        moved = await world.threads.hosting.attach(
+            thread_id,
+            laptop,
+            world.host,
+            settings=chosen,
+            expected_last_entry=live.view.last_number,
+        )
+
+    assert moved.view.settings.permission_profile == "chosen-profile"
+    entries = await world.threads.reads.entries(thread_id, after=live.view.last_number, limit=10)
+    assert [entry.kind.value for entry in entries] == ["settings_changed", "hosting_changed"]

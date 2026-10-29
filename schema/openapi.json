@@ -1205,7 +1205,22 @@
       "AttachBody": {
         "additionalProperties": false,
         "properties": {
-          "connector_id": {"title": "Connector Id", "type": "string"}
+          "connector_id": {"title": "Connector Id", "type": "string"},
+          "expected_last_entry_number": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "With `settings`: the last entry the host saw.",
+            "title": "Expected Last Entry Number"
+          },
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ],
+            "description": "The settings the host chose for it, written before it goes live there."
+          }
         },
         "required": ["connector_id"],
         "title": "AttachBody",
