@@ -1764,3 +1764,7 @@ To the orchestrator, 29 Oct, about 23:29, quoting its heading "Ontology Design P
 To the orchestrator, 29 Oct, about 23:31, quoting its ratings (usefulness of the idea for HisQu 8/10; usefulness today for a historian 5/10; engineering quality 7/10; process efficiency 5/10):
 
 > I would hope that to be fixed with the terra and sol computeruse verification loops and an opus orchestrator to work on the workflows and make also their llm-isms in the texts go away which sometimes still apear in the drontend with like llm redundancies and sayings of things out of place that state what things are not but nobody would have asked for that
+
+To the orchestrator, 29 Oct, about 23:33, quoting its ratings table again:
+
+> Bring that back tohether please we should focus here to get all properly dusted and made overall refactored code that is human comprehendible and well organized, tidy and modular and DRY and explicitly typed
