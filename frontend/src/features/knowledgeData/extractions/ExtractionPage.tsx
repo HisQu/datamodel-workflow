@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
@@ -43,16 +43,20 @@ export default function ExtractionPage() {
 
 function ExtractionHeader({ extraction }: { extraction: Extraction }) {
   const { t, i18n } = useTranslation();
+  // Statements are the user word for instance data (W-05, DR-C-07); their document is in the title.
+  const statements = extraction.instanceStatements.length > 0;
   return (
     <header className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="app-title text-xl font-bold">{t("data.extraction.title")}</h2>
+        <h2 className="app-title text-xl font-bold">
+          {statements ? <Trans i18nKey="data.extraction.statementsFrom" components={{ document: <DocumentVersionName reference={extraction.document} /> }} /> : t("data.extraction.title")}
+        </h2>
         <CurationStateBadge state={extraction.state} />
         <CopyReference value={extraction.iri} label={t("data.extraction.copyIri")} />
         <ResearchSpaceLink iri={extraction.iri} />
       </div>
       <p className="app-text-muted flex flex-wrap gap-x-3 text-sm">
-        <DocumentVersionName reference={extraction.document} />
+        {statements ? null : <DocumentVersionName reference={extraction.document} />}
         <span>
           {t("data.extraction.generatedWhen", {
             generation: t(`data.generation.${extraction.generation.kind}`),

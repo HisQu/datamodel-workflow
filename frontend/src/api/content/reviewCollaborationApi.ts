@@ -37,7 +37,8 @@ export interface InboxEntry {
   readonly sentBack: { readonly actor: string; readonly at: string; readonly reason: string } | null;
 }
 
-export const INBOX_SECTIONS = ["waitingForMe", "sentBackToMe", "myOpenProposals", "recentlyMerged"] as const;
+// Recently merged is no inbox section: the sidebar is the inbox, and merged work is settled (F108).
+export const INBOX_SECTIONS = ["waitingForMe", "sentBackToMe", "myOpenProposals"] as const;
 export type InboxSection = (typeof INBOX_SECTIONS)[number];
 export interface KnowledgeInboxEntry {
   readonly source: string;
@@ -114,7 +115,6 @@ export function readInbox(value: unknown): Inbox {
     waitingForMe: section("waiting_for_me"),
     sentBackToMe: section("sent_back_to_me"),
     myOpenProposals: section("my_open_proposals"),
-    recentlyMerged: section("recently_merged"),
   };
 }
 

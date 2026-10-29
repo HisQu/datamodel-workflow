@@ -16,10 +16,11 @@ import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft";
 import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../shell/appSections";
 import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
-import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
+import { TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
-import { LABELLED_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
+import { STEP_STATE_WORDS } from "../features/threads/status/stepStateWords";
+import { PROFILE_PAGES } from "../features/profile/profilePages";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
 import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
 import { SELECTOR_KINDS, VALUE_KINDS } from "../api/content/authoring/selectorDecoders";
@@ -115,8 +116,6 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.hosting.unavailable": ["not_installed", "not_logged_in", "failed", "no_key"],
   "threads.hosting.fit": ["no", "unknown"],
   "threads.hosting.capabilities": ["text", "reasoning", "tools", "skills", "image_input", "context_tokens"],
-  "threads.list.empty": ["all", "mine", "shared"],
-  "threads.list.filters": ["all", "mine", "shared"],
   "threads.progress.planStatus": ["pending", "in_progress", "completed"],
   "threads.progress.toolStatus": ["pending", "in_progress", "completed", "failed"],
   "threads.turn.inputPurposes": ["agent_instructions", "history_preamble", "pending_messages", "step_prompt", "turn_note"],
@@ -128,13 +127,12 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "workflow",
     "step",
     "prompt",
-    "contentVersion",
     "corpusVersion",
     "subject",
     "historyPreamble",
   ],
-  "threads.workflow.states": STEP_PROGRESS_STATES,
-  "threads.current.states": LABELLED_STEP_STATES,
+  "threads.stepStates": STEP_STATE_WORDS,
+  "profile.pages": PROFILE_PAGES.map((page) => page.id),
   "threads.toolTurn.valueKinds": VALUE_KINDS,
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
   "authoring.library.tabs": LIBRARY_TABS,

@@ -81,7 +81,7 @@
   color: var(--app-text);
 }
 
-[data-theme="retro"] .app-button-primary:hover:not(:disabled),
+[data-theme="retro"] .app-button-primary:hover:not(:disabled, [aria-disabled="true"]),
 [data-theme="retro"] .app-page-switcher-button.app-nav-item-active:hover:not(:disabled),
 [data-theme="retro"] .app-page-switcher-button.app-topbar-nav-button-active:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--app-accent-hover) 72%, #4f5f3c);
@@ -105,7 +105,7 @@
   color: var(--app-text);
 }
 
-[data-theme="retro"] .app-button-secondary:hover:not(:disabled),
+[data-theme="retro"] .app-button-secondary:hover:not(:disabled, [aria-disabled="true"]),
 [data-theme="retro"] .app-page-switcher-button:hover:not(:disabled) {
   background: linear-gradient(
     180deg,
@@ -131,7 +131,7 @@
   color: var(--app-text);
 }
 
-[data-theme="retro"] .app-button-danger:hover:not(:disabled) {
+[data-theme="retro"] .app-button-danger:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--app-danger-hover) 68%, #5f4034);
   background: linear-gradient(
     180deg,
@@ -151,7 +151,7 @@
   color: var(--app-text);
 }
 
-[data-theme="retro"] .app-button-danger-solid:hover:not(:disabled) {
+[data-theme="retro"] .app-button-danger-solid:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--app-danger-hover) 74%, #563328);
   background: linear-gradient(
     180deg,

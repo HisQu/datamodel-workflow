@@ -21,6 +21,7 @@ from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
+from dmw.seeding.document_versions import loaded_seed
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
 from dmw.seeding.item_replacement import bindings_keeping_pins, replaces, written_reference
@@ -149,6 +150,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     )
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
+    seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)
     history = tuple(replay_history(api, project_id, past, pins) for past in seed.history)
@@ -182,9 +184,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
             corpus.corpus_changed,
             f"{source.repository}@{source.commit} ({scope}; historical derivation unverified)",
         )
-    saved_runs = seed_saved_runs(
-        api, project_id, corpus.corpus_id if corpus is not None else None, seed.saved_runs, pins
-    )
+    saved_runs = seed_saved_runs(api, project_id, seed.saved_runs, pins, loaded)
     if pins is not None and seed.saved_runs:
         library_pins = pin_libraries(api, project_id, seed)  # the runs' replays pinned older
     # The project starts once loaded, its versions at 1.0.0 (I-7); the installation starts

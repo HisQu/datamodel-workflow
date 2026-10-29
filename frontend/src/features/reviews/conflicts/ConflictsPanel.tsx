@@ -8,6 +8,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import ConflictRowView from "./ConflictRowView";
+import { useConflictTermNames } from "./conflictTermNames";
 import { conflictRows } from "./conflictRows";
 
 /**
@@ -28,6 +29,7 @@ export default function ConflictsPanel({
   const projects = useProjects();
   const rerun = useSubmission();
   const check = review.conflictCheck;
+  const termNames = useConflictTermNames(check);
   const changedIds = new Set(review.items.map((item) => item.itemId));
   return (
     <section className="app-card space-y-3 p-3" aria-labelledby="review-conflicts">
@@ -68,7 +70,7 @@ export default function ConflictsPanel({
                     <ConflictRowView
                       key={row.kind === "item_relies_on" ? row.item.itemId : `single-${String(index)}`}
                       row={row}
-                      labels={check.termLabels}
+                      labels={termNames}
                       changedItemIds={changedIds}
                       onFocusItem={onFocusItem}
                     />

@@ -26,6 +26,28 @@ export function removePairingRecord(serverDirectory: string): void {
   fs.rmSync(path.join(serverDirectory, pairingFileName), { force: true });
 }
 
+const activeServerFileName = "active-server.json";
+
+/**
+ * The server this PC paired with last, recorded when a pairing succeeds (F118): with several
+ * servers, the one a command serves without `--server`. Recorded, not read from clocks, so a clock
+ * that was wrong at one pairing can't pick the other server.
+ */
+export function writeActiveServer(dataDirectory: string, origin: string): void {
+  writeJsonFileAtomically(path.join(dataDirectory, activeServerFileName), { server_origin: origin });
+}
+
+export function readActiveServer(dataDirectory: string): string | null {
+  const raw = readJsonFile(path.join(dataDirectory, activeServerFileName));
+  const origin = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>)["server_origin"] : undefined;
+  return typeof origin === "string" ? origin : null;
+}
+
+/** Forgetting the active server clears the record; forgetting another leaves it. */
+export function clearActiveServer(dataDirectory: string, origin: string): void {
+  if (readActiveServer(dataDirectory) === origin) fs.rmSync(path.join(dataDirectory, activeServerFileName), { force: true });
+}
+
 
 function isPairingRecord(value: unknown): value is PairingRecord {
   if (value === null || typeof value !== "object") return false;

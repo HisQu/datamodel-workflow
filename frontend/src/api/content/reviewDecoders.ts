@@ -10,6 +10,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
+import { readTermLabel, type TermLabel } from "./ontologyApi";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
 import { readItemBumps, readNullableVersionBump, type VersionBump } from "./versionDecoders";
 
@@ -155,8 +156,8 @@ export interface ConflictCheck {
   readonly baseChecked: boolean;
   readonly counts: Readonly<Record<ConflictLevel, number>>;
   readonly findings: readonly ConflictFinding[];
-  /** Labels of changed terms by IRI, for plain-language names. */
-  readonly termLabels: Readonly<Record<string, string>>;
+  /** Labels of changed terms by IRI, each with its language, for plain-language names (`conflictTermNames`). */
+  readonly termLabels: Readonly<Record<string, readonly TermLabel[]>>;
 }
 
 export interface OpenFindings {
@@ -330,12 +331,9 @@ function readCounts(object: JsonObject, member: string): Record<ConflictLevel, n
 
 function readConflictCheck(value: unknown): ConflictCheck {
   const run = readObject(value, "conflict check");
-  const termLabels: Record<string, string> = {};
+  const termLabels: Record<string, readonly TermLabel[]> = {};
   for (const change of readArray(run["term_changes"], "term changes", (item) => readObject(item, "term change"))) {
-    const [label] = readStringList(change, "labels");
-    if (label !== undefined) {
-      termLabels[readString(change, "iri")] = label;
-    }
+    termLabels[readString(change, "iri")] = readArray(change["labels"], "labels", readTermLabel);
   }
   return {
     conflictCheckId: readString(run, "conflict_check_id"),

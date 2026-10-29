@@ -1,7 +1,8 @@
 # DMW v2 requirements
 
 **Status:** agreed by Johannes on 2026-10-19 after review ("yes and yes to the rest,
-let's go") [S26], except the measures and acceptance scenarios still open in Q-27.
+let's go") [S26], except v2's acceptance scenarios, open in
+[Q-141](open-questions.md#q-141--which-end-to-end-scenarios-v2-must-pass); the quality targets are in §7 [S31].
 Structure follows [the outline](outlines/requirements.md). The next target is an MVP
 (§11).
 
@@ -140,7 +141,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-MODEL-1 | Keep the data model as OWL modules with SHACL shapes. | must | Modules and shapes load, are versioned and can be checked. | [S1 ¶4] |
 | FR-MODEL-2 | Check TBox changes with SHACL. | must | A proposed change that violates a shape shows the violation before review. | [S1 ¶4] |
 | FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
-| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
+| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question reports its outcome per model version, as [checks.md H-01](components/checks.md) defines it: pass, fail, cannot-run or not-checked. | [S10; S31] |
 | FR-MODEL-5 | Logical checks of the ontology: consistency and unsatisfiable classes at least, through a connected tool or reasoner; full reasoning (for example with NRESE) may follow the MVP. | must | Inconsistency is reported with the axioms involved. | [S11; S26] |
 | FR-MODEL-6 | People edit the model with DMW's simple forms and with agents in Threads. Protégé is for viewing only: a "Download the ontology file (with its imports)" action hands it the model, and DMW builds no round trip back from Protégé. Amended 2026-10-27 ([S29]); the download action is not built yet ([roadmap inputs §7](roadmap-inputs.md#7-knowledge-data-and-rdf)). | should | Classes, properties and axioms can be created and edited in DMW's forms or by an agent in a Thread, and browsed in DMW; the downloaded file, with its imports, opens in Protégé. | [S24; S26; S29] |
 | FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
@@ -192,55 +193,32 @@ All rows were agreed on 2026-10-19 [S26].
 |---|---|---|---|---|
 | FR-THREAD-1 | Running a Workflow creates a Thread, shown as a chat, saved and versioned, and continuable later. | must | A Thread can be closed, found and continued. | [S1 ¶2] |
 | FR-THREAD-2 | Fork a Thread at any output and continue with other steps, inputs or versions; nothing reruns by itself. | must | A fork shares history up to the fork point; sibling forks do not affect each other. | [S4] |
-| FR-THREAD-3 | Several users write in one shared Thread; the agent listens and answers. | must | Two users and the agent converse in one Thread with each message attributed. | [S3] |
-| FR-THREAD-4 | A shared Thread has one host whose connector runs the agent. While the host is online the Thread is live; offline, it is saved and can only be picked up as a fork. | must | When the host disconnects, others can fork but not continue the live Thread. | [S15] |
+| FR-THREAD-3 | Several users take part in one shared Thread: each talks to the agent in its chat and acts on its Workflow's person steps; people don't chat with each other there. | must | Two users each send a message to the agent and answer a person step in one Thread; every entry names its author. | [S3; S31] |
+| FR-THREAD-4 | A shared Thread has one owner and, while live, one host who controls execution. Each participant's agent turns run on that participant's own connector and subscription (Q-101). The host's route serves the host's own turns and declared shared routes (administrator-held server keys, FR-CONN-3). Offline, the Thread is saved; it continues in the same Thread after an accepted hand-off (FR-THREAD-6), or as a fork. | must | When the host disconnects, the Thread is saved and no one's agent runs on another person's subscription; after an accepted hand-off the new host continues the same Thread from the server's log. | [S15; S31] |
 | FR-THREAD-5 | One authoritative order of all entries, so no desyncs; all linked information is versioned and FAIR, so a Thread can be reproduced. | must | Messages sent at the same time by different users end up in one order for everyone; every entry names the exact versions it used. | [S15; S26] |
-| FR-THREAD-6 | Hand-off by passing the host role while live, or by offering a fork. | must | Both work, and the host change is recorded in the Thread. | [S3; S16] |
-| FR-THREAD-7 | The agent answers only when addressed or when a step is due by default; the host can change this per Thread. | must | With the default, a message between humans triggers no model call. | [S17] |
+| FR-THREAD-6 | Hand-off by passing the host role, by a participant asking for it and the host approving (F55), on a live or a saved Thread, or by offering a fork. | must | All three work; every host change is recorded in the Thread. | [S3; S16; S31] |
+| FR-THREAD-7 | Every chat message is a request to the agent and runs as one turn on its sender's route (FR-THREAD-4). Answering a person step never starts a model call. '@' inserts context (documents, artifacts, tools, memories) and '/' inserts skills and prompts; people are reached through person steps assigned to curators or groups. | must | A person-step answer triggers no model call; two participants' messages run as two turns, each on its sender's route. | [S17; S31] |
 | FR-THREAD-8 | All Threads can be searched, and referenced from other Threads by people (mentions) and agents (skills or tools). | must | An agent in a new Thread finds and quotes a relevant earlier Thread. | [S18] |
 | FR-THREAD-9 | The agent reaches DMW data through MCP tools and skills that shape and condense context to the relevant data and model parts. | must | A step can read a document slice and an ontology slice through tools, without the full corpus in context. | [S1 §1, ¶5] |
 
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-THREAD-3, 4, 6 and 7**
-> (28 Oct, spec consistency SC-09 and the design pass's K-01). Records Q-101 (b) (20 Oct: each
-> participant's turn runs on their own agent), the shared-Thread decisions of 26 Oct
-> ([decisions-pending-2026-10-26.md](decisions-pending-2026-10-26.md)), F55 (27 Oct: asking for
-> the host role) and F70 (28 Oct: "we don't chat with people here … its for communicating with the
-> agent", [verbatim](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)).
-> The rows above keep their text until he accepts. Lease timings stay open.
-> - **FR-THREAD-3:** "Several users take part in one shared Thread: each talks to the agent in its
->   chat and acts on its Workflow's person steps; people don't chat with each other there."
->   *Acceptance:* "Two users each send a message to the agent and answer a person step in one
->   Thread; every entry names its author."
-> - **FR-THREAD-4:** "A shared Thread has one owner and, while live, one host who controls
->   execution. Each participant's agent turns run on that participant's own connector and
->   subscription (Q-101). The host's route serves the host's own turns and declared shared routes
->   (administrator-held server keys, FR-CONN-3). Offline, the Thread is saved; it continues in the
->   same Thread after an accepted hand-off (FR-THREAD-6), or as a fork." *Acceptance:* "When the
->   host disconnects, the Thread is saved and no one's agent runs on another person's
->   subscription; after an accepted hand-off the new host continues the same Thread from the
->   server's log."
-> - **FR-THREAD-6:** "Hand-off by passing the host role, by a participant asking for it and the
->   host approving (F55), on a live or a saved Thread, or by offering a fork." *Acceptance:* "All
->   three work; every host change is recorded in the Thread."
-> - **FR-THREAD-7:** "Every chat message is a request to the agent and runs as one turn on its
->   sender's route (FR-THREAD-4). Answering a person step never starts a model call. '@' inserts
->   context (documents, artifacts, tools, memories) and '/' inserts skills and prompts; people are
->   reached through person steps assigned to curators or groups." *Acceptance:* "A person-step
->   answer triggers no model call; two participants' messages run as two turns, each on its
->   sender's route."
-
 > **Proposed new row (provisional, awaiting Johannes's acceptance), FR-THREAD-10** (28 Oct, spec
-> consistency SC-11). Records Q-20's revision of 21 Oct and ADR-0031 D5 (accepted 27 Oct) for the
-> existing memory design ([memory.md](components/memory.md)); F83's sharing was withdrawn on 28 Oct
-> ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
+> consistency SC-11; memory scope revised 29 Oct by J-01 (a), "Yes a", [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1420`,
+> and "memories are personal and we can ofc still manage them there", `:1437`). Records Q-20's
+> revisions and ADR-0031 D5 (accepted 27 Oct) for the memory design
+> ([memory.md](components/memory.md)).
 > "People and agents can keep memories: a note with the Thread passages it rests on, or a verbatim
-> passage alone. Thread history stays the main memory. Whether an agent's memory is kept at once or
-> waits for a person is a setting: the person's for personal memories, the project's for project
-> memories. Memories stay in their project and are never shared through a library or with another
-> project. Memories have an owner-visible catalogue, can be cleaned up at any time, and a cleanup
-> process retires memories not used for a long time." | should | *Acceptance:* "An agent in a new
-> Thread reads a memory's note and exact passages without searching Threads; a personal memory is
-> visible only to its owner; a memory unused past the configured period is retired by the cleanup."
+> passage alone. Thread history stays the main memory. Memories are personal: only their owner
+> sees them, and only turns the owner's agent runs read them. Whether an agent's memory is kept at
+> once or waits for its owner is the owner's setting. A person keeps, changes, retires, restores
+> and deletes their own memories in Threads, with the shipped Workflows. Memories stay in their
+> project and are never shared through a library or with another project; what a project shares
+> goes into reviewed items, skills or artifacts. Memories have an owner-visible catalogue, can be
+> cleaned up at any time, and a cleanup process retires memories not used for a long time; a
+> project administrator decides on the memories of former members." | should | *Acceptance:* "An
+> agent in a new Thread reads its owner's memory's note and exact passages without searching
+> Threads; a memory is visible only to its owner; a memory unused past the configured period is
+> retired by the cleanup; an administrator keeps or deletes a former member's memory in Clean up
+> memories."
 
 ### 6.6 Model access and connector (CONN)
 
@@ -251,7 +229,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-CONN-3 | All provider traffic leaves from the user's PC; the server never calls a provider. | must | With the connector offline, no model call happens anywhere. | [S13] |
 | FR-CONN-4 | Keys stay on the PC by default; optionally in an account keychain stored on the server with state-of-the-art end-to-end encryption. | must | The server holds no readable key. | [S20] |
 | FR-CONN-5 | The user configures what an agent may do on their PC, including local workspaces. | must | An agent can be limited to DMW tools, or given a chosen local folder. | [S13] |
-| FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills); later, add scores from reviewed outputs. | must | A model without tool use cannot be picked for a step that uses tools. | [S14] |
+| FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills): a known shortfall blocks, an unknown capability shows a warning and runs; later, add scores from reviewed outputs. | must | A model known to lack tool use cannot be picked for a step that uses tools; a model whose tool use is unknown can be picked, with a warning. | [S14; S31] |
 | FR-CONN-7 | Record usage metadata for every call where available. | must | Each step shows its model, route, tokens and cost where the provider reports them. | [S25 point 6] |
 
 > **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-CONN-3 and FR-CONN-4**
@@ -315,21 +293,24 @@ also shows which patterns really matter.
 
 ## 7. Quality requirements
 
-Measures are mostly still open: Johannes has named the qualities but not yet the targets.
-They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-and-sign-off).
+The targets below are measured and reported, never a gate for a deployment, and the first
+deployment may meet looser values where a row says so (Johannes, 29 Oct, J-03: "don't want to
+artificially block the deployment by these though and for the first deployment looser targets
+are fine too", [S31]). Those looser values are the agents' reading of that allowance, not
+numbers he gave.
 
 | ID | Quality | Requirement | Measure | Source |
 |---|---|---|---|---|
-| NFR-1 | Usability, first and foremost | DMW must not be hard to use; ontology design must be easier, and better, than the standard way. | Open (Q-27). | [S21; S22] |
-| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open (Q-27). | [S1 §5; S21] |
+| NFR-1 | Usability, first and foremost | DMW must not be hard to use; ontology design must be easier, and better, than the standard way. | An interaction shows its result or its progress within 200 ms (Core Web Vitals' "good" INP); for the first deployment, 500 ms (the bound of "needs improvement"). Each live round runs scripted tasks (connect a PC, start a Workflow on an entry, review, accept) and records unaided task success and the System Usability Scale. | [S21; S22; S31] |
+| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open ([Q-142](open-questions.md#q-142--the-fair-details-of-nfr-2)). | [S1 §5; S21] |
 | NFR-3 | Provenance | Every result traces back to its evidence. | No extracted statement lacks a provenance link. | [S21] |
 | NFR-4 | Reproducibility | A version is fixed and on its own enough to satisfy FAIR. | Re-reading any version later gives byte-identical content. | [S21] |
 | NFR-5 | Error model | One consistent error model; nothing swallowed, nothing misbehaving silently. | Every failure reaches the user or log in one documented form. | [S21] |
 | NFR-6 | Security | No leaked keys. | Keys the server holds are stored encrypted and are never readable back; keys never appear in logs, Threads or exports. This covers the administrators' server keys (ADR-0023), and the tokens of GitHub connections and the GitHub App's key (ADR-0035). The root secrets, the key-encryption key and the App's private key, are secret files outside the database. Amended 28 Oct (night) ([S30]). | [S20; S21; S30] |
 | NFR-7 | Flexibility | No corset: users are not locked into one Workflow. | See FR-WF-4. | [S23] |
-| NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Cost per document is reported; targets open (Q-27). | [S2] |
-| NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | Targets open (Q-27). | [S1 §5, ¶3] |
-| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. Checks and reasoning have clear memory bounds and efficient internal scheduling without overhead, so the app never runs out of memory. May follow the MVP, but the design must make it easy to add. | Memory budget open (Q-27). | [S1 §3; S11; S26] |
+| NFR-8 | Cost | Extraction as cheap as possible: right model per job, compacted context. | Every batch reports the cost per document for each route; the target is the cheapest route that meets the step's requirements (FR-CONN-6). No figure in euros until the first full run is measured. | [S2; S31] |
+| NFR-9 | Scalability and performance | Scales to mass extraction; performant and multitaskable. | At most 50 users, 10 working at once; corpora up to a million entries (20 Oct, Q-27). A Documents page and a search answer within 1 s at the 95th percentile at a million entries and a million results; for the first deployment, at the corpora it serves (RG: about 160,000 regests), until the Documents list is built for full scale (W-32). | [S1 §5, ¶3; S31] |
+| NFR-10 | Resource use | Low memory; runs on servers without GPU and on a local PC. Checks and reasoning have clear memory bounds and efficient internal scheduling without overhead, so the app never runs out of memory. May follow the MVP, but the design must make it easy to add. | The whole DMW stack fits the share of the server host that its other apps leave it (16 GB, no swap), measured after the switch to v2 and kept 20 % below that share; a single check stays within its configured limits. For the first deployment the share is measured and reported, without the 20 % margin. | [S1 §3; S11; S26; S31] |
 | NFR-11 | Maintainability | Concerns properly separated; state-of-the-art code quality; performance-heavy code in a compiled language such as Rust via PyO3. | Architecture rules enforced in CI. | [S19; S25 point 7] |
 | NFR-12 | Replaceability | Every dependency isolated and swappable per component; good open source used instead of reimplementation, without deep lock-in. | Replacing one dependency touches only its component. | [S25 point 7] |
 | NFR-13 | Configurability | Configurable to the core; no hardcoded defaults. | Every default lives in central configuration. | [S13; S25 point 7] |
@@ -355,7 +336,7 @@ Where DMW pins them today:
 | ID | Constraint | Reason | Source |
 |---|---|---|---|
 | C-1 | Runs fully locally, and on a server without GPU. | Where the team works. | [S1 §3] |
-| C-2 | No Java if possible; nothing memory-hungry. | Limited server resources. | [S11] |
+| C-2 | No Java if possible; nothing memory-hungry. | Limited server resources; measured by NFR-10's memory target. | [S11; S31] |
 | C-3 | All model calls go from users' PCs, from their IPs. | Users bring their own subscriptions and keys. | [S13] |
 | C-4 | The corpus is a stack of similar text documents. | Defines DMW's purpose. | [S1 §2; S24] |
 | C-5 | Built-in Git-based versioning with DMW's own reviews, issues and comments. | Accepted decision. | [ADR-0003] |
@@ -377,14 +358,15 @@ Where DMW pins them today:
 | A-2 | Users have their own model subscriptions or API keys. [S1 §3] | Ask each pilot user. |
 | A-3 | Agent CLIs can be driven from the connector, for example through the Agent Client Protocol (as T3 Code does). [S12] | A spike with Claude Code and Codex. |
 | A-4 | NRESE becomes deployable as the check engine; until then native stand-ins implement the same contract. [S11] | NRESE's own checkpoints. |
-| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version (Q-27). |
+| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version. The RG seed pins it today (`server/seed/rg/items/artifacts/upstream-ontology-modules.json`); carry-over CO-7 records the first pin. |
 | A-6 | ResearchSpace's deployed version supports OIDC, if shared login is wanted. [S9] | Check before relying on it. |
 | A-7 | Few-shot examples, where used, are versioned with the ontology. [S25 point 5] | Confirm when examples are specified. |
 
 ## 10. Acceptance
 
-Not yet stated by Johannes. Open: which end-to-end scenarios must pass for v2, and who
-signs them off (Q-27). A first-build scope is proposed in
+The MVP is signed off by Johannes and Patrick together (20 Oct, Q-27). Open: which end-to-end
+scenarios must pass for v2
+([Q-141](open-questions.md#q-141--which-end-to-end-scenarios-v2-must-pass)). A first-build scope is proposed in
 [Q-16](open-questions.md#q-16--first-build-scope).
 
 ## 11. MVP target
@@ -406,12 +388,16 @@ architecture (Q-16):
   (FR-CONN-1 to 7), without the optional account keychain of FR-CONN-4.
 - Provenance and forward export (FR-DATA-3, 4, 7; the forward part of FR-DATA-5).
 - Own accounts and per-process curators (FR-ACCESS-1, 3).
+- A project checkpoint download and a backup to the project owner's own account: push-only
+  copies of the project's own Git (F6; W-54). Johannes, 29 Oct, J-02 (a) [S31].
 - The existing frontend reused, with Threads and Workflows wired on top, after a UX
   review (FR-UI-1, 5).
 
 **Designed in, built after the MVP:** the backward exchange and the ResearchSpace
-connection (FR-DATA-5), shared login (FR-ACCESS-2), mirroring to an external Git host
-(FR-VERSION-8), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
+connection (FR-DATA-5), with writing corrections back to a cloud source (F8; it needs a
+reverse converter for each source format and a reviewed upstream flow; J-02 (a) [S31]),
+shared login (FR-ACCESS-2), mirroring to an external Git host with pushes returning as
+proposals (FR-VERSION-8; the push-only backup above is in the MVP), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
 large orchestrated extraction (FR-DATA-1, 2), the ontology file download for Protégé
 (FR-MODEL-6), and the optional account keychain (FR-CONN-4, ADR-0010), which Johannes
 postponed: "keychain postpone i will pick it up myself when it is time" (28 Oct, night,
@@ -454,6 +440,7 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | [S28] | [Accepting NFR-17](sources/johannes-intent-2026-10-20.md#accepting-nfr-17-and-mongodb-search-same-day-verbatim) (2026-10-20) |
 | [S29] | [Answers to the open-decisions list](sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening) (2026-10-27): "(FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes" |
 | [S30] | [Answers on tonight's decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-28, night): ADR-0023 with the NFR-6 wording, "3. accept" (`:1307`); NFR-17's refactor branches, "Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version." (`:1321`); the keychain, "keychain postpone i will pick it up myself when it is time" (`:1345`) |
+| [S31] | [Answers on the open decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-29, about 03:45): J-01 "Yes a" (`:1420`); J-02 "yes agree (a)" (`:1421`); J-03 "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too" (`:1422`–`:1423`); J-04 and AM-1 to AM-9 "just do them we can bring em up later for a new review round if necessary" (`:1424`) |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -466,3 +453,5 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-20 | NFR-17 agreed ([S28]) | Johannes |
 | 2026-10-27 | FR-MODEL-6 amended: DMW's forms and agents in Threads edit the model; Protégé views a downloaded ontology file with its imports, no round trip ([S29]) | Johannes |
 | 2026-10-28 | NFR-6 amended for keys the server holds (ADR-0023, ADR-0035); NFR-17's amendment of 26 Oct accepted, with the refactor-branch pins; the optional account keychain moved after the MVP (§11) ([S30]) | Johannes |
+| 2026-10-29 | FR-THREAD-3, 4, 6, 7, FR-CONN-6 and FR-MODEL-4 amended as proposed (J-04, AM-1 to AM-3; [S31]) | Johannes |
+| 2026-10-29 | §7: NFR-1, 8, 9, 10 and C-2 take measured, reported targets that never gate a deployment, looser for the first deployment where a row says so (J-03); §11: the checkpoint download and the backup join the MVP, write-back stays after it (J-02 (a)) ([S31]) | Johannes |

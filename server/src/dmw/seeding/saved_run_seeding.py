@@ -11,21 +11,20 @@ the same way, without a Thread.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
-from dmw.kernel.digests import sha256_digest
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
+from dmw.seeding.document_versions import documents_of
 from dmw.seeding.failures import SeedingFailedError
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.document_versions import LoadedDocuments
     from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, SavedRun
-
-_DOCUMENTS_PAGE: Final = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,17 +43,19 @@ class SavedRunReport:
 def seed_saved_runs(
     api: DmwApiClient,
     project_id: str,
-    corpus_id: str | None,
     runs: tuple[SavedRun | ChangeSetHistory, ...],
     pins: ProjectPins | None = None,
+    loaded: LoadedDocuments | None = None,
 ) -> tuple[SavedRunReport, ...]:
     """Import compatible runs in order, reporting document mismatches as omissions.
     Other failures still raise `SeedingFailedError`; they are not compatibility issues.
-    With `pins`, each replay first pins the libraries as its recording names them."""
+    With `pins`, each replay first pins the libraries as its recording names them. `loaded`:
+    the loaded corpus's version of each recorded document (document_versions.py); `None`
+    when the seed loaded no corpus."""
     return tuple(
         replay_history(api, project_id, run, pins)
         if isinstance(run, ChangeSetHistory)
-        else _seed_saved_run(api, project_id, corpus_id, run, pins)
+        else _seed_saved_run(api, project_id, loaded, run, pins)
         for run in runs
     )
 
@@ -82,17 +83,15 @@ def replay_history(
 def _seed_saved_run(
     api: DmwApiClient,
     project_id: str,
-    corpus_id: str | None,
+    loaded: LoadedDocuments | None,
     run: SavedRun,
     pins: ProjectPins | None,
 ) -> SavedRunReport:
+    corpus_id = loaded.corpus_id if loaded is not None else None
     corpus_version = _corpus_version(api, project_id, corpus_id) if run.names_a_corpus else None
-    documents = (
-        _documents_by_key(api, corpus_version, run.recorded_documents)
-        if corpus_version is not None
-        else {}
-    )
-    incompatible = _incompatible_documents(api, run, documents)
+    recorded = documents_of(run.thread) if loaded is not None else ()
+    documents = {d.version: loaded.versions[d] for d in recorded if loaded and d in loaded.versions}
+    incompatible = [loaded.reasons[d] for d in recorded if loaded and d in loaded.reasons]
     if incompatible:
         return SavedRunReport(
             title=str(run.thread.get("title")),
@@ -128,33 +127,6 @@ def _seed_saved_run(
     )
 
 
-def _incompatible_documents(
-    api: DmwApiClient, run: SavedRun, documents: dict[str, str]
-) -> list[str]:
-    """Check actual imported text before replaying any of this recording's changes.
-    Keep recordings and their digests unchanged, even when the corpus has moved on."""
-    reasons: list[str] = []
-    recorded = run.thread.get("documents", [])
-    for document in recorded if isinstance(recorded, list) else []:
-        if not isinstance(document, dict):
-            continue  # The import endpoint validates malformed recordings.
-        key, version = str(document["key"]), str(document["version"])
-        own = documents.get(version)
-        if own is None:
-            reasons.append(f"{key}: missing from the imported corpus")
-            continue
-        opened = api.json("GET", f"/content/documents/{own}")
-        if not isinstance(opened, dict) or not isinstance(opened.get("text"), str):
-            message = f"The server returned no text for corpus document {key}."
-            raise SeedingFailedError(message)
-        if opened.get("key") != key:
-            message = f"The server mapped corpus document {key} to another key."
-            raise SeedingFailedError(message)
-        if sha256_digest(str(opened["text"]).encode()) != document["text_sha256"]:
-            reasons.append(f"{key}: recorded text differs from the imported corpus")
-    return reasons
-
-
 def _edited_titles(
     change_sets: tuple[ReplayedChangeSet, ...], replays: list[ChangeSetReplay]
 ) -> tuple[str, ...]:
@@ -171,24 +143,3 @@ def _corpus_version(api: DmwApiClient, project_id: str, corpus_id: str | None) -
         message = "A saved run names corpus documents, but the seed loaded no corpus."
         raise SeedingFailedError(message)
     return corpora[0].latest_version
-
-
-def _documents_by_key(
-    api: DmwApiClient, corpus_version: str, recorded: tuple[tuple[str, str], ...]
-) -> dict[str, str]:
-    """Recorded version → this corpus version's document of the same key, if present."""
-    corpus_id, commit = corpus_version.split("@")
-    wanted = dict(recorded)
-    found: dict[str, str] = {}
-    offset = 0
-    while len(found) < len(wanted):
-        query = {"offset": str(offset), "limit": str(_DOCUMENTS_PAGE)}
-        page = api.json("GET", f"/corpora/{corpus_id}/versions/{commit}/documents", query=query)
-        documents = page.get("documents", []) if isinstance(page, dict) else []
-        if not isinstance(documents, list) or not documents:
-            break
-        for document in documents:
-            if isinstance(document, dict) and document.get("key") in wanted:
-                found[wanted[str(document["key"])]] = str(document["reference"])
-        offset += len(documents)
-    return found

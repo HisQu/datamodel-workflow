@@ -14,7 +14,7 @@ import { parseCollectionVersionRef } from "../../../shared/references/contentRef
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import { appPaths, PREPARATION_INTENT_PARAMETER, PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
 import type { AppPath } from "../../../shell/workspace";
-import type { EntryPassageRef, RunEntries, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
+import type { EditWay, EntryPassageRef, RunEntries, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
 
 /**
  * The preparation view's address (WA-11): `/threads/new?intent=<JSON>&request=<key>`. The
@@ -73,7 +73,7 @@ function readIntent(value: unknown): ThreadIntent {
         itemKind: readOneOf(intent, "itemKind", ITEM_KINDS),
         item: readString(intent, "item"),
         name: readString(intent, "name"),
-        ...(intent["byHand"] === true ? { byHand: true } : {}),
+        ...editWayOf(intent),
         ...(carry === undefined ? {} : { carry }),
       };
     }
@@ -129,4 +129,11 @@ function readPassage(value: unknown, threadId: string): EntryPassageRef {
   const passage = readObject(value, "passage");
   const entry = passage["entry"] === undefined ? formatThreadEntryRef({ threadId, number: readInteger(passage, "entryNumber") }) : readString(passage, "entry");
   return { entry, quote: readString(passage, "quote"), occurrence: readInteger(passage, "occurrence") };
+}
+
+/** The edit's way; an address written before ways had names said `byHand: true`. */
+function editWayOf(intent: Readonly<Record<string, unknown>>): { readonly way?: EditWay } {
+  const way = intent["way"];
+  if (way === "by_hand" || way === "with_the_agent") return { way };
+  return intent["byHand"] === true ? { way: "by_hand" } : {};
 }

@@ -6,6 +6,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { classNames } from "../../../ui/styles/classNames";
 import type { ItemAtVersion } from "../../threads/prepare";
 import { STEP_PROGRESS_CHIP } from "../../threads/status/stepProgressChip";
+import { stepProgressText } from "../../threads/status/stepStateWords";
 import EditItemButton from "../inputCards/EditItemButton";
 import { isExpandable, type GraphNode } from "../model/workflowGraph";
 import { useGraphActions } from "./graphActions";
@@ -170,11 +171,11 @@ export function StepStateChip({ state, link = null, title = "" }: { state: StepP
   const { t } = useTranslation();
   const className = classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_PROGRESS_CHIP[state]);
   if (link === null) {
-    return <span className={className}>{t(`threads.workflow.states.${state}`)}</span>;
+    return <span className={className}>{stepProgressText(state, t)}</span>;
   }
   return (
     <Link to={link} className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} aria-label={t("workflows.node.showInThreadNamed", { name: title })}>
-      {t(`threads.workflow.states.${state}`)}
+      {stepProgressText(state, t)}
     </Link>
   );
 }

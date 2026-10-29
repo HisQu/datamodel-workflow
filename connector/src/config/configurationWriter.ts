@@ -29,6 +29,25 @@ export class ConfigurationWriter {
   }
 
   /**
+   * Removes the server's `[[servers]]` table, which pairing added (`forget`, F118). Only a file that
+   * then names every other server still, and this one no longer, is written; anything else is left
+   * to the owner.
+   */
+  removeServer(serverUrl: string): ConfigurationChange {
+    const origin = parseServerOrigin(serverUrl);
+    const text = this.read();
+    const current = parseConfiguration(text, this.configurationFile).servers.map((server) => parseServerOrigin(server.origin));
+    if (!current.includes(origin)) return "unchanged";
+    const unsafe = new ConfigurationError(this.configurationFile, [`the server ${origin} is written in a way DMW cannot remove safely; remove its [[servers]] entry by hand`]);
+    const edited = withoutServerTable(text, origin);
+    if (edited === null) throw unsafe;
+    const remaining = parseConfiguration(edited, this.configurationFile).servers.map((server) => parseServerOrigin(server.origin));
+    if (remaining.length !== current.length - 1 || remaining.includes(origin)) throw unsafe;
+    this.write(edited);
+    return "changed";
+  }
+
+  /**
    * Turns an agent on or off (`[agents.<id>] enabled`). A built-in agent needs no table to
    * be on; any other agent must be in the file already.
    */
@@ -112,6 +131,40 @@ const tableHeader = /^\s*\[\s*[^\]]/;
 function isHeaderOf(line: string, agentId: string): boolean {
   const match = /^\s*\[\s*agents\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?$/.exec(line);
   return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId;
+}
+
+/**
+ * The text without the `[[servers]]` table whose `origin` is `origin`, and the blank line before it;
+ * `null` when no such table is written on its own lines.
+ */
+function withoutServerTable(text: string, origin: string): string | null {
+  const lines = text.split(/\r?\n/);
+  for (let header = 0; header < lines.length; header += 1) {
+    if (!/^\s*\[\[\s*servers\s*\]\]\s*(?:#.*)?$/.test(lines[header] ?? "")) continue;
+    let end = lines.findIndex((line, index) => index > header && tableHeader.test(line));
+    if (end === -1) end = lines.length;
+    let written: unknown;
+    try {
+      written = (parseToml(lines.slice(header + 1, end).join("\n")) as { origin?: unknown }).origin;
+    } catch {
+      continue;
+    }
+    // The origin as parseServerOrigin writes it, without its checks: this only finds the table.
+    if (typeof written !== "string" || !URL.canParse(written) || new URL(written).origin.toLowerCase() !== origin) continue;
+    const start = header > 0 && (lines[header - 1] ?? "").trim() === "" ? header - 1 : header;
+    // Comments and blank lines after the table's last line belong to what follows, as a comment
+    // written above the next table does.
+    let last = end;
+    while (last > header + 1 && isBlankOrComment(lines[last - 1] ?? "")) last -= 1;
+    lines.splice(start, last - start);
+    return lines.join(lineBreakOf(text));
+  }
+  return null;
+}
+
+function isBlankOrComment(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed === "" || trimmed.startsWith("#");
 }
 
 /** Sets `setting` (`key = value`) in the agent's `[agents.<id>]` table, adding the table at the end if it has none. */

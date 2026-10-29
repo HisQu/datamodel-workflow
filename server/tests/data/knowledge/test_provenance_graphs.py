@@ -11,13 +11,34 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
-from dmw.data import ExtractionFacts, KnowledgeIris, ResultKey, load_provenance_mapping
+from dmw.content.public.process import DMWP
+from dmw.data import (
+    ExtractionFacts,
+    KnowledgeIris,
+    ResultKey,
+    SourceDocument,
+    SourceSegment,
+    load_provenance_mapping,
+)
 from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRelease
-from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
-from dmw.kernel.ids import UserId
+from dmw.data.knowledge.graphs.packages import (
+    extraction_graphs,
+    package_quads,
+    version_metadata_quads,
+)
+from dmw.data.knowledge.graphs.release_graphs import source_graph_quads
+from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMWT_NAMESPACE, ProvenanceRole
+from dmw.kernel.ids import ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
-from dmw.kernel.rdf_vocabularies import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
-from dmw.kernel.refs import SegmentRef, VersionRef
+from dmw.kernel.rdf_vocabularies import (
+    DCTERMS,
+    OA,
+    P_PLAN,
+    PROV,
+    RDF_TYPE,
+    XSD_NON_NEGATIVE_INTEGER,
+)
+from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
 if TYPE_CHECKING:
@@ -89,6 +110,114 @@ def test_provenance_names_versions_model_host_and_never_copies_model_text() -> N
         assert annotation.quote not in text
         if annotation.note:
             assert "made-up" not in text
+
+
+def test_a_turn_is_part_of_its_step_run_which_corresponds_to_its_workflow_step() -> None:
+    """W-13, DR-B-03: the process graph and the provenance join, on the kernel's IRIs."""
+    facts = fictional.agent_facts()
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    thread = ThreadId.parse(fictional.THREAD)
+    turn = IRIS.turn(thread, TurnId.parse(fictional.TURN))
+    request = ThreadEntryRef(thread, facts.output_entry - 2)
+    run = IRIS.step_run(request, "annotate")
+
+    assert _objects(provenance, IRIS.extraction(facts.source), PROV["wasGeneratedBy"]) == {turn}
+    assert _objects(provenance, turn, DCTERMS["isPartOf"]) == {run}
+    assert _objects(provenance, run, DCTERMS["isPartOf"]) == {IRIS.thread(thread)}
+    assert _objects(provenance, run, P_PLAN["correspondsToStep"]) == {
+        IRIS.workflow_step(VersionRef.parse(fictional.WORKFLOW), "annotate")
+    }
+    (route,) = _objects(provenance, turn, DMWP.term("runsWith"))
+    assert isinstance(route, Iri)
+    assert _objects(provenance, route, RDF_TYPE) == {DMWP.term("AgentRoute")}
+
+
+def test_a_step_run_corresponds_to_the_placement_module_c_recorded() -> None:
+    """Sol round 3, S1: D writes the placement C recorded from B's flattened plan; it reads
+    nothing into the flattened key. A step inside a sub-workflow is placed by that one."""
+    sub_workflow = f"{ItemId.generate()}@{'6' * 40}"
+    data = fictional.agent_facts().model_dump(mode="json")
+    generation = data["generation"]
+    assert isinstance(generation, dict)
+    generation["step_key"] = "tagging.annotate"
+    generation["placement"] = {"workflow": sub_workflow, "key": "annotate"}
+    nested = extraction_graphs(ExtractionFacts.model_validate(data), MAPPING, IRIS).provenance
+    del generation["placement"]
+    before_w13 = extraction_graphs(ExtractionFacts.model_validate(data), MAPPING, IRIS).provenance
+
+    assert {quad.object for quad in nested if quad.predicate == P_PLAN["correspondsToStep"]} == {
+        IRIS.workflow_step(VersionRef.parse(sub_workflow), "annotate")
+    }
+    assert not any(quad.predicate == P_PLAN["correspondsToStep"] for quad in before_w13)
+
+
+def test_a_persons_answer_is_part_of_its_step_run_too() -> None:
+    facts = fictional.human_facts()
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    thread = ThreadId.parse(fictional.THREAD)
+    run = IRIS.step_run(ThreadEntryRef(thread, facts.output_entry - 1), "review")
+
+    assert _objects(provenance, IRIS.answer(facts.source), DCTERMS["isPartOf"]) == {run}
+    assert _objects(provenance, run, P_PLAN["correspondsToStep"]) == {
+        IRIS.workflow_step(VersionRef.parse(fictional.WORKFLOW), "review")
+    }
+
+
+def test_the_graphs_write_only_declared_dmw_terms_the_same_under_every_base() -> None:
+    """ID-6, W-13: no term is minted under an installation's base, and each `dmwt:` term a
+    provenance, metadata or released-document graph writes is declared in dmw-terms."""
+    declared = {
+        str(quad.subject.value)
+        for quad in pyoxigraph.parse(DMW_TERMS_TURTLE, pyoxigraph.RdfFormat.TURTLE)
+        if isinstance(quad.subject, pyoxigraph.NamedNode)
+        and quad.subject.value.startswith(DMWT_NAMESPACE)
+    }
+    for base in ("http://dmw.example.invalid/id", "https://other.example.invalid/data"):
+        iris = KnowledgeIris(base)
+        facts = (fictional.agent_facts(), fictional.human_facts())
+        quads = [
+            *(quad for one in facts for quad in extraction_graphs(one, MAPPING, iris).provenance),
+            *version_metadata_quads(_release(iris)),
+            *source_graph_quads(_document(), iris),
+        ]
+        written = {
+            term.value
+            for quad in quads
+            for term in (quad.subject, quad.predicate, quad.object)
+            if isinstance(term, Iri) and "#" in term.value
+        }
+        assert not {iri for iri in written if iri.startswith(f"{base}/")}
+        assert {iri for iri in written if iri.startswith(DMWT_NAMESPACE)} <= declared
+    assert {role.iri.value for role in ProvenanceRole} <= declared
+
+
+def _release(iris: KnowledgeIris) -> DatasetRelease:
+    return DatasetRelease(
+        dataset_id=fictional.PROJECT,
+        project_id=fictional.PROJECT,
+        number=1,
+        metadata=DatasetMetadata(
+            title="Fictional release", description="", licence="CC-BY-4.0", keywords=()
+        ),
+        members=(),
+        decisions=(),
+        mapping=MAPPING,
+        iri_base=iris.base.value,
+        created_by=fictional.HOST,
+        created_at=fictional.AT,
+    )
+
+
+def _document() -> SourceDocument:
+    return SourceDocument(
+        reference=VersionRef.parse(fictional.DOCUMENT),
+        key="letter-3",
+        text="Fictional letter text.",
+        segments=(
+            SourceSegment(path="", segment_type="letter", ordinal=None, start=0, end=22),
+            SourceSegment(path="paragraph.1", segment_type="paragraph", ordinal=1, start=0, end=9),
+        ),
+    )
 
 
 @pytest.mark.parametrize("revision", [0, 1])

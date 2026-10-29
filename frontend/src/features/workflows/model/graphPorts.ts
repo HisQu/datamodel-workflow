@@ -2,6 +2,7 @@ import type { ValueKind } from "../../../api/content/authoring/selectorDecoders"
 import { selectorVersionKey, type OutputPartReference, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { sourceItemKind } from "./graphSources";
 import { isSourceNode, type GraphEdge, type GraphNode, type GraphPort, type PortNeed, type PortSide } from "./workflowGraph";
+import type { Binding } from "./workflowDraft";
 import { stepPorts } from "./workflowPorts";
 
 /**
@@ -21,6 +22,21 @@ export const portHandle = {
 
 export function portOfHandle(handle: string | null | undefined, side: "in" | "out"): string | null {
   return handle?.startsWith(`${side}:`) === true ? handle.slice(side.length + 1) : null;
+}
+
+/** A line drawn on the canvas, from a card's output handle to another's input handle. */
+export interface DrawnConnection {
+  readonly source: string;
+  readonly target: string;
+  readonly sourceHandle?: string | null;
+  readonly targetHandle?: string | null;
+}
+
+/** The binding a drawn line asks for: input `slot` of step `key` from `from`; `null` if it joins no output to an input. */
+export function bindingOfConnection(connection: DrawnConnection): { readonly key: string; readonly slot: string; readonly from: Binding } | null {
+  const part = portOfHandle(connection.sourceHandle, "out");
+  const slot = portOfHandle(connection.targetHandle, "in");
+  return part === null || slot === null ? null : { key: connection.target, slot, from: { from_step: connection.source, part } };
 }
 
 /** The one output of a source (an artifact, a selection, ontology terms, an item). */

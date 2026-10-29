@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { labelOf, useVersionLabels } from "./useVersionLabels";
 import VersionLabelText from "./VersionLabelText";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 interface BoundVersionsProps {
   projectId: string;
@@ -48,7 +50,7 @@ export default function BoundVersions({ projectId, workflow, contentVersion, cor
   return (
     <dl className="space-y-1">
       {rows.map((row) => (
-        <DefinitionListItem key={row.key} term={t(`threads.versions.${row.key}`)}>
+        <DefinitionListItem key={row.key} term={row.key === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`threads.versions.${row.key}`)}>
           <VersionLabelText name={row.name} label={labelOf(labels, row.reference)} unlabelled={row.unlabelled} />
         </DefinitionListItem>
       ))}

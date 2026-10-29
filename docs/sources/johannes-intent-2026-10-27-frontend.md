@@ -1566,6 +1566,129 @@ After all findings were passed on:
 
 > ok when its alldone and dusted for now and handed off i can go home for now and the demo can be taken offline, questions can be raised if things are not fully clear by the orchstrator to me directly
 
+## The deployed demo (29 Oct): the Threads page, New Thread and the Workflow lists (F107 to F111)
+
+On datamodel.hisqu.de, project "DMW" chosen. His screenshots: the Threads page (Eingabe, An mich zurückgegeben, Meine offenen Vorschläge, Zuletzt übernommen with ten seed change sets, three marked "Prüfungen schlagen fehl"); its empty state "Noch keine Threads. Starten Sie einen an einem Dokument oder führen Sie einen Workflow aus." with "Ein Dokument wählen" and "Einen Workflow wählen"; the Workflows page with its sidebar list. Collect only; not passed on yet.
+
+> Ok we start with another revision and please collect notes for now, no need to propagate jsut yet
+>
+> i am unsure what this overview of zuletzt übernommen means.
+>
+> Clicking on this Einen Workflow wählen does not keep me in the Threadsview to select one in a new thread, that is awkward. And i am also confused where the New Thread button went that was previously on the left top in the nav bar, which i would have hoped to be the main entry point instead. I am not sure why there even is any such overview page on the threads page with these things (pic one) at all, when the thread organization and filtering should live in the left side bar. We had a pretty strict rule to just do what t3 code does in the absence of better direction for threads
+>
+> Would like to understand what's going on here. Just because a thread was shared to us does not mean we can't do that through showing it in a category on the left. Just like settled is one
+>
+> anyways arriving at the new thread:
+>
+> i still can'T find the organized overview over what workflows to choose from with proper sorting into categories that make sense, like what was supplied by the DMW and is used for DMW internal stuff vs what is for the Project, and for that we might have some starred or the ability to click favorits. That was already recorded i hoped, and i am not seeing it here...
+>
+> But the main problem is, we are not in the tThreadview anymore. 8so sidebar of workflows needs to also use the organization and sorting, unified design) and a thread view for a new thread that should have been startable just like before, should still contain the thigns. WHy this drifted? Can you find an explanation?
+
+## The Workflow graph: the legend and editing (F112, F113, 29 Oct)
+
+His screenshot: the Workflow graph's expanded "Was jedes Zeichen bedeutet" (names and sentences, no marks; "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht."). Collect only.
+
+> This legend is compeltely useless
+> And i think the main problem is that you never really explained the legend of the actual icons to me that is above that has at least some icons and names which is missing in the legend thats expandable
+>
+> also when i click edit workflow i want to have the native abiity to edit it by adding nodes, connecting them with arrows if their output and input types maatch, selecting those nodes from steps, using the given vocabulary for the DMW this should be easily implemented already
+
+## Administrator, the profile picture and the missing RG project (F114, F115, 29 Oct)
+
+His screenshots: the Projects page lists only "DMW · Geschützte Basis · gewählt"; the Profile page's picture field shows "Diese Datei ist kein Bild, das Ihr Browser öffnen kann." after he chose a JPEG.
+
+> Ah ok i thought i was administrator?
+>
+> Just checked profile and when trying to set my picture i got an error 8mensa_johannes.jpg or so, the latest one in downloads)
+>
+> Ok help me set up the RG project from the seed, i thought that woudl have been deployed with the deployment?
+
+## Feedback to the orchestrator on the drift (29 Oct)
+
+On the companion's explanation ("Each piece was built to match its own ticket, not your intent as a whole. Nothing compared the finished screens with 'do what T3 Code does' (P-I). Having two Workflow lists is the same 'one component per job' problem as P-K."):
+
+> Ok that is a big yikes then the orchestrator is not doing a good job can you give it input and feedback here so that this does not happen, and the subagetns all have the ability to check against the overall intent and make good decisions on their own to the entirety of the plattform?
+
+## Edit a Workflow: two buttons; the DMW core; RG preinstalled (F116, 29 Oct)
+
+His screenshot: Edit on the Modelling mode Workflow opens a Thread tab "Vorbereiten · An einem Element arbeiten", with "Wie": Mit dem Agenten, Von Hand, then every Workflow of the library (Modelling mode, Build the annotation guideline, Extraction mode, Improve this process, Prepare the entry, Update the corpus …, Draft shapes, Select similar examples …). Three tabs read "Threads".
+
+> This is not a choice for a thread view, this bearbeiten should be two buttons, one for Bearbeiten ... (changing the workflow page to the one where you can edit, and clickign save in that exact button location saving the workflow, creating the necessary thigns that represent the bearbeiten workflow step itself in the backgroudn for provenence) and the button 'Bearbeiten im Thread' or sth like that (the wording needs to be simialr to the other ones that open a thread) and then it opens a thread and has the workflow as the item of input preselected and fits which steps have that input and lets you select one of those, with the input already selected that can handle it, the most specific one first
+
+On the companion's answer that in the DMW project even administrators can only read:
+
+> I would expect the very reason we have the DMW editable in the DMW ist that admins can develop it further along. But ok for now just read only that will shift in the future!
+
+On the companion's answer that loading RG is a separate step after deploying:
+
+> Ok then i ll try the connector thing first so i can actually do the RG loading project. I thought just that i asked for the deployment to come with the RG project preinstalled!
+
+## The connector offers to download Claude Code he already has (F117, 29 Oct)
+
+His screenshot: the connector's dialog "Connect this PC to DMW": "Claude Code is Anthropic's AI agent. DMW runs your turns with it on this PC. Download Claude Code with the connector? You can change this later in the DMW Connector menu: Agents › Set up agents on this PC." Buttons Download, Don't download.
+
+> This came up even though i already have claude code. And it should jsut detect it then and offer to connect with it. not ask for downloading it again
+>
+> Same for codex ofc...
+
+## Edit in the Thread, filled by the edit page; widths (F116, F80, 29 Oct)
+
+> thats why i wa against same size for all threads widths, the threads need to stretch widths based on elements that are occupying it
+
+On the companion's "This changes how ADR-0031 D2 and F51 have been read so far: there, Edit opens the Thread and you edit inside it. Your design keeps the provenance record but lets you edit on the page. The orchestrator will propose the reconciliation for you to confirm.":
+
+> Well this is not wrong, its the edit page that basically runs in the thread but the thread view is just bascially occupied by that edit page right
+
+## After pairing: "Starten" asks for a console command that isn't found (F118, 29 Oct)
+
+His screenshots: "Diesen PC einrichten", step "Starten": "Starten Sie den DMW Connector auf Kraris-GPTler. Er verbindet sich von selbst. Oder mit einem Befehl: dmw-connector run · Warte auf Ihren Connector …"; then a Git Bash window: "$ dmw-connector run / bash: dmw-connector: command not found".
+
+> after i clicked some stuff and it said PC connected i got here
+>
+> And thats confusing why it asks me to run a console thing i asked specifically not to run a console thing. And i would have assumed the connector already running at that point and being connected somethign is wrong here
+>
+> anyways i opened a console and did this
+>
+> But as expected it wasnt even recognized. This is frustrating. I wanted an easy time to click once and connect and all to be guided and autodetected with buttons for the historians with console etup being a backup. And both don'T seem to work?! Can you verify whats going on here
+
+## Loose guidance, not overkill; intents without conflicts (29 Oct)
+
+On the companion's five proposals to the orchestrator (an intent map by screen; briefs naming its sections; reviews of the whole screen; a walk-through before each demo or deploy; automatic checks for repeat mistakes):
+
+> Ok is that overkill? I wuld just like loose guidance tso the agents can find the relvant information for this, and we should make sure the itnents are non-conflicting
+
+## No workarounds: the real setup has to work (F117, F118, 29 Oct)
+
+On the companion's workaround for F117 (add `%USERPROFILE%\.local\bin` to the user PATH, restart the tray, set up the agents again; or download a second Claude Code):
+
+> I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
+
+## The Account page: preferences higher, connections condensed at the bottom (F119, 29 Oct)
+
+His screenshot, marked with red arrows: the Account page's "Verbindungen" (an explanation paragraph, "Was bewirkt eine Verbindung?", "GitHub · GitHub-Verbindung nicht eingerichtet.") above "Persönliche Einstellungen" (nine option cards); the arrows move the preferences up and the connections down.
+
+> i would like the personal preferences to be higher up and the connection thing that seems kinda useless more condensed, so it is clearer and on the bottom of that page for the aaccount
+
+## "RG library" on the server: F63 isn't built (F120, 29 Oct)
+
+His screenshot: the project menu during the RG load lists "DMW" (locked), "RG library" and "RG". Said after the companion relayed the orchestrator's note that the loader also creates "RG library" because F63 isn't live yet:
+
+> obvously its not. there is the RG Library so this is wrong
+
+On the RG load still running:
+
+> ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
+
+On the orchestrator's fresh database at the morning update:
+
+> if database including the other projects is fine then we don'T need to worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and RG project then it is fine
+
+## Deleting a project: a danger zone for administrators (F121, 29 Oct)
+
+On the companion's "The server has no way to delete a project through its normal interface":
+
+> Then for admins there needs to be a button to remove it and its in a danger zone where you have the button be red and type the porjects name once more when you remove it first
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

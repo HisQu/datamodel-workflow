@@ -10,11 +10,11 @@ import { preparationPath } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
 import ThreadPreparationPage from "./ThreadPreparationPage";
 
-const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn() }));
+const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn(), back: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({
   usePaneQuery: () => [workspace.query, vi.fn()],
-  useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, setTitle: vi.fn() }),
+  useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, back: workspace.back, setTitle: vi.fn() }),
 }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
@@ -142,6 +142,14 @@ it("closing beside the context closes its tab and starts nothing", async () => {
   expect(startThread).not.toHaveBeenCalled();
 });
 
+it("cancelling a new Thread steps back, as /threads itself is the draft and would open another (F108, Sol r1 S1)", async () => {
+  await show({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null });
+  await act(async () => { button("common.cancel").click(); await Promise.resolve(); });
+  expect(workspace.back).toHaveBeenCalledWith("/documents");
+  expect(workspace.open).not.toHaveBeenCalledWith("/threads");
+  expect(startThread).not.toHaveBeenCalled();
+});
+
 it("a second preparation in the same tab starts from its own intent, not the first one's", async () => {
   const letter = (id: string) => ({ document: { documentId: id, version: "v1" }, label: id });
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/a@v1", workflow: null, entries: [letter("a")], corpusVersion: "letters@c1" }, "request-a");
@@ -182,7 +190,7 @@ it("edits by hand in the \"Edit an item\" step's view: opening it starts nothing
 
 it("opens an old form address's preparation on the manual way, so the step's view shows at once (CP-06)", async () => {
   vi.mocked(listWorkflows).mockResolvedValueOnce(EDIT_LISTING);
-  await show({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", byHand: true });
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", way: "by_hand" });
   expect(button("save the form")).toBeTruthy();
   expect(startThread).not.toHaveBeenCalled();
 });

@@ -222,8 +222,8 @@ cancel_grace_seconds = 10
   Code): an old list is marked by its `observed_at`.
 - **Matching happens on the server** (module C), so there is one place for it (NFR-14).
   The shipped manifest this point first named is replaced by discovered facts with sources
-  and reviewed overrides ([capabilities.md](capabilities.md#as-built); ADR-0017); unknown
-  still counts as missing.
+  and reviewed overrides ([capabilities.md](capabilities.md#as-built); ADR-0017). How an
+  unknown capability counts is [capabilities.md CAP-3](capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server)'s rule: it warns.
 
 ### CN-5 · Running a turn through ACP (the subscription route)
 
@@ -485,7 +485,11 @@ stateDiagram-v2
 ## Configuration
 
 `connector.toml` (CN-3). Command-line flags: `--server` (pair), `--config` (another
-file), `--trace-protocol`. Values the server announces (heartbeat interval, frame limit)
+file), `--trace-protocol`. Without `--server`, a command serves the only server in the file, or of several the one
+this PC paired with last, which pairing records (`active-server.json` in the data folder; pairings from
+before that record go by their pairing times), so the tray's `run` after pairing serves the server just
+paired (F118). Commands a running connector advertises name its server with `--server`. `forget` removes
+what pairing added: the key, the pairing record and the server's `[[servers]]` entry. Values the server announces (heartbeat interval, frame limit)
 override nothing local; the connector takes the smaller frame limit of the two.
 
 ## Quality
@@ -695,8 +699,10 @@ merges that with the user's file, and Codex runs them without asking. Only `prof
 "dedicated"` (its own `CODEX_HOME`, logged in once with `dmw-connector agents login codex`)
 keeps them out; the local template should default to it ([roadmap inputs](../roadmap-inputs.md)).
 
-**Agent commands** are found on `PATH`; on Windows an npm `.cmd` program is started through
-`cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
+**Agent commands** are found on `PATH`. Claude Code's and Codex's own installs are also found in the folders their
+installers document (`AgentProgram.installPlaces`: Claude Code's native `~/.local/bin`, npm's global folder on
+Windows, Homebrew), which a connector started outside a shell may not have on `PATH` (F117). On Windows an npm
+`.cmd` program is started through `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.
 
 **Agents' LLMs before the first turn.** At start, `run` opens one session without a

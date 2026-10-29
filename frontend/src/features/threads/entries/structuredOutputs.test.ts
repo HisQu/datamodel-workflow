@@ -156,13 +156,13 @@ describe("Thread annotation entries", () => {
     expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(2);
   });
 
-  it("names the document, data model version and evidence segments of instance data", async () => {
+  it("names the document, the content version of its data model and the evidence segments of statements", async () => {
     const modelRef = "c0de0000-0000-4000-8000-000000000003@d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5";
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: {
       output_kind: "instance_data", document: documentRef, model: modelRef,
       statements: [{ triples: ["<urn:dmw:entity:ada> <http://www.w3.org/2000/01/rdf-schema#label> \"Ada\" ."], note: "", evidence: [{ segment: `${documentRef}#petition.1`, start: 18, end: 28, quote: "Valdorien." }] }],
     } } }));
-    expect(host.querySelector("p")?.textContent).toBe("1 statement of instance data about V12/0003 against the data model @d4e5f6");
+    expect(host.querySelector("p")?.textContent).toBe("1 statement about V12/0003 against the data model @d4e5f6");
     expect(host.textContent).toContain("Valdorien. petition 1");
     expect(host.textContent).not.toContain("0d0c0000");
     expect(host.textContent).not.toContain("c0de0000");

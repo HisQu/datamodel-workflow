@@ -3,11 +3,11 @@ import { pathToFileURL } from "node:url";
 import { claudeAdapter, codexAdapter } from "../config/agentCatalogue.js";
 
 /**
- * The commands the connector runs only as its own child (plan CI-2.2, CI-4.1). They are
- * dispatched before the command line loads, so a Node tool's process, which runs under the
- * permission model, loads nothing it does not need.
+ * The commands the connector runs only as its own child (plan CI-2.2, CI-4.1), or its installer
+ * runs (`__user-path`, F118). They are dispatched before the command line loads, so a Node tool's
+ * process, which runs under the permission model, loads nothing it does not need.
  */
-export const internalCommandNames = ["__adapter", "__node-tool"] as const;
+export const internalCommandNames = ["__adapter", "__node-tool", "__user-path"] as const;
 export type InternalCommandName = (typeof internalCommandNames)[number];
 
 export function isInternalCommand(command: string | undefined): command is InternalCommandName {
@@ -35,6 +35,7 @@ export function isCarriedAdapter(packageName: string): boolean {
  * Returns an exit code for a call it cannot run; otherwise the adapter or tool owns the process.
  */
 export async function runInternalCommand(command: InternalCommandName, args: readonly string[]): Promise<number | null> {
+  if (command === "__user-path") return (await import("./userPath.js")).runUserPathCommand(args);
   const [target] = args;
   if (target === undefined) return 2;
   // Keep [runtime, script] and drop the internal command and its target, so the adapter or

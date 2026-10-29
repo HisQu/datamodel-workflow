@@ -5,6 +5,8 @@ import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowContentVersions from "../../../versions/contentVersions/WorkflowContentVersions";
 import { labelOf, useVersionLabels } from "../../../versions/labels/useVersionLabels";
 import { versionChoiceText } from "../../../versions/labels/versionChoiceText";
+import { processTerm } from "../../../../api/content/processTerms";
+import { classText } from "../../../workflows/inputCards/typeWords";
 
 interface RunVersionsProps {
   projectId: string;
@@ -36,7 +38,7 @@ export default function RunVersions({ projectId, versions, chosen, workflow, onC
         {workflow !== null ? (
           <WorkflowContentVersions projectId={projectId} workflow={workflow} chosen={chosen} onChoose={(version) => { onChoose(version.reference); }} />
         ) : (
-          <Field label={t("threads.prepare.run.contentVersion")} hint={t("threads.prepare.run.contentVersionHint")}>
+          <Field label={classText(processTerm("ContentVersion"), t)} hint={t("threads.prepare.run.contentVersionHint")}>
             {(control) => (
               <select {...control} className={FORM_SELECT_CLASS} value={chosen ?? ""} onChange={(event) => { onChoose(event.target.value); }}>
                 {versions.map((version, index) => (

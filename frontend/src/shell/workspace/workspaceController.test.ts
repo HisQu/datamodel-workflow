@@ -50,6 +50,44 @@ const groupCount = (controller: WorkspaceController) => {
 afterEach(() => { localStorage.clear(); });
 
 describe("the workspace owner (F90)", () => {
+  it("keeps a redirect the tab's own router made before registering, as an old address's PaneRedirect does (Sol r2b M1)", async () => {
+    const { controller, address, active } = start("/documents");
+    controller.open(active(), "/memories", "newTab");
+    const fresh = active();
+    const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/memories"] });
+    await router.navigate("/profile/memories", { replace: true });
+    controller.mountTab(fresh, router);
+    await settle();
+    expect(createPath(router.state.location)).toBe("/profile/memories");
+    expect(address()).toBe("/profile/memories");
+  });
+
+  it("lets a page move its new tab before the tab registers its router, as /threads does (F108, Sol r2 N1)", async () => {
+    const { controller, active } = start("/documents");
+    controller.open(active(), "/threads", "newTab");
+    const fresh = active();
+    // TabHost creates the router at the tab's route, the page's effect moves the tab, then TabHost registers the router.
+    const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/threads"] });
+    controller.open(fresh, "/threads/new?request=fictional", "active", true);
+    controller.mountTab(fresh, router);
+    await settle();
+    expect(createPath(router.state.location)).toBe("/threads/new?request=fictional");
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it("opens a route in place of the current one, without a step to go back to, when asked to replace (F108)", async () => {
+    const { controller, address, active, tabRouter, browser } = start("/documents");
+    const first = active();
+    await tabRouter(first).navigate("/threads");
+    await settle();
+    controller.open(first, "/threads/new?request=fictional", "active", true);
+    await settle();
+    expect(address()).toBe("/threads/new?request=fictional");
+    await browser.router.navigate(-1);
+    await settle();
+    expect(address()).toBe("/documents");
+  });
+
   it("shows the active tab's route in the address, and Back returns across tabs to exactly the previous place (F87)", async () => {
     const { controller, mountAll, address, active, tabRouter, browser } = start("/threads");
     const first = active();

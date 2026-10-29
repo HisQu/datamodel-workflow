@@ -92,6 +92,13 @@ function mcpBridgeCommand(): { command: string; args: string[] } {
   return { command: bridge.command, args: [...bridge.args] };
 }
 
+/** The server `run` serves has no device key on this PC: an answer the person acts on, shown plainly (F118). */
+export class NoDeviceKeyError extends Error {
+  constructor(readonly origin: string) {
+    super(`This PC has no device key for ${origin}; pair it again.`);
+  }
+}
+
 /**
  * `dmw-connector run`: recovers the journal, discovers capabilities, and serves turns over
  * the hub until stopped. Resolves with the reason the hub stopped.
@@ -99,7 +106,7 @@ function mcpBridgeCommand(): { command: string; args: string[] } {
 export async function runConnector(input: ConnectorRuntimeInput, stopSignal: AbortSignal): Promise<HubStopReason> {
   const { configuration, logger } = input;
   const identity = DeviceIdentity.load(input.deviceKeyStore, input.origin);
-  if (identity === null) throw new Error("This PC has no device key for that server; pair it again.");
+  if (identity === null) throw new NoDeviceKeyError(input.origin);
   const lock = ProcessLock.acquire(input.serverDirectory);
   let approvalPage: RunningApprovalPage | null = null;
   let agentControl: RuntimeAgentControl | null = null;

@@ -5,6 +5,7 @@ volume, before it is started or stopped. Docker is replaced by fakes (mongo_supp
 from __future__ import annotations
 
 import subprocess
+from itertools import pairwise
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -172,6 +173,27 @@ def test_a_new_port_gets_a_new_container_with_its_own_volume(
     assert "dmw-mongo-27141-data:/data/db" in run
 
 
+# Spec: F39 review S1 (29 Oct 2026): a first Path A start applies the same
+# open-file and log limits as the other Mongo containers, retaining its named volume.
+def test_a_first_start_limits_open_files_and_logs_on_the_persistent_mongod(
+    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    docker = FakeDocker(mongo, {})
+    docker.install(mongo, monkeypatch)
+
+    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
+
+    (run,) = docker.calls
+    options = set(pairwise(run[: run.index(mongo.MONGO_IMAGE)]))
+    assert ("--ulimit", "nofile=64000:64000") in options
+    assert ("--log-driver", "json-file") in options
+    assert ("--log-opt", "max-size=50m") in options
+    assert ("--log-opt", "max-file=3") in options
+    assert ("--volume", "dmw-mongo-27141-data:/data/db") in options
+    assert "--rm" not in run
+    assert "--tmpfs" not in run
+
+
 def test_a_stopped_outdated_container_is_replaced_on_the_same_volume(
     mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -205,6 +227,79 @@ def test_a_stopped_container_of_the_pinned_image_is_started(
     assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
 
     assert docker.calls == [("start", "dmw-mongo-27141")]
+
+
+# Spec: F39 review S2: an otherwise-current container with old host limits is
+# recreated on its named volume when stopped, and refused without changes when running.
+@pytest.mark.parametrize(
+    "drift", ["missing", "soft", "hard", "driver", "max-size", "max-file", None]
+)
+@pytest.mark.parametrize("running", [False, True])
+def test_existing_containers_must_have_the_current_file_and_log_limits(
+    mongo: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    drift: str | None,
+    *,
+    running: bool,
+) -> None:
+    name, volume = "dmw-mongo-27141", "dmw-mongo-27141-data"
+    current = mongo._container_current  # noqa: SLF001 - exercise the real currentness check
+    docker = FakeDocker(
+        mongo, {name: ("running" if running else "exited", published(mongo, OTHER_PORT, volume))}
+    )
+    if running:
+        docker.answering.add(OTHER_PORT)
+    docker.install(mongo, monkeypatch)
+    monkeypatch.setattr(mongo, "_container_current", current)
+    limits = {"Name": "nofile", "Soft": 64000, "Hard": 64000}
+    options = {"max-size": "50m", "max-file": "3"}
+    if drift in {"soft", "hard"}:
+        limits[drift.capitalize()] = 1024
+    elif drift is not None and drift in options:
+        options.pop(drift)
+    found = {
+        "image": mongo.MONGO_IMAGE,
+        "command": list(mongo.mongo_search.MONGOD_COMMAND),
+        "networks": {f"{name}-net": {}},
+        "ulimits": None if drift == "missing" else [limits],
+        "logging": {
+            "Type": "local" if drift == "driver" else "json-file",
+            "Config": {} if drift == "missing" else options,
+        },
+    }
+
+    def inspect(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        assert argv[:3] == ["docker", "container", "inspect"]
+        return subprocess.CompletedProcess(argv, 0, compact_json_text(found), "")
+
+    monkeypatch.setattr(mongo.subprocess, "run", inspect)
+
+    code = mongo.start_database(OTHER_PORT, settings_record(tmp_path))
+
+    if running:
+        assert code == int(drift is not None)
+        assert docker.calls == [], "a running server is never replaced"
+        if drift is not None:
+            assert docker.search == []
+            assert any("`just db-stop`, then `just db-start`" in said for said in docker.said)
+    else:
+        assert code == 0
+        if drift is None:
+            assert docker.calls == [("start", name)]
+        else:
+            assert len(docker.calls) == 2, "old host limits require replacement, not docker start"
+            removal, run = docker.calls
+            assert removal == ("rm", name)
+            assert ("--volume", f"{volume}:/data/db") in set(pairwise(run))
+            assert "--rm" not in run
+            assert set(
+                zip(
+                    mongo.mongo_search.MONGO_CONTAINER_LIMITS[::2],
+                    mongo.mongo_search.MONGO_CONTAINER_LIMITS[1::2],
+                    strict=True,
+                )
+            ) <= set(pairwise(run))
 
 
 # ---------------------------------------------------------------- already answering

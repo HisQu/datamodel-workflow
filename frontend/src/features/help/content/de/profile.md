@@ -1,19 +1,19 @@
 # Ihr Profil und Ihre Einstellungen
 
-Ihr Avatar rechts in der oberen Leiste öffnet das Kontomenü: wessen Konto es ist, dann
-**Profil und Konto**, **Persönliche Einstellungen**, **Diesen PC verbinden**, **Administration** für
-Administratorinnen und Administratoren, und **Abmelden**. Das Menü öffnet sich per Klick und
-schließt sich mit Escape oder einem Klick daneben. Es steht auch in der oberen Leiste der
-Hilfe.
+Ihr Avatar rechts in der oberen Leiste öffnet das Kontomenü: wessen Konto es ist, dann Ihre
+eigenen Seiten, **Konto**, **Persönliche Einstellungen**, **Diesen PC verbinden** und **Meine
+Erinnerungen**, dann **Administration** für Administratorinnen und Administratoren, und
+**Abmelden**. Das Menü öffnet sich per Klick und schließt sich mit Escape oder einem Klick
+daneben. Es steht auch in der oberen Leiste der Hilfe.
 
 ## Ihr Konto {#account}
 
-**Profil und Konto** zeigt Ihren Namen, Ihre E-Mail-Adresse und Rolle und was Sie selbst tun
-dürfen. Das Profil hat drei Seiten: **Konto**, **Diesen PC verbinden** und **Meine Erinnerungen**.
+**Konto** zeigt Ihren Namen, Ihre E-Mail-Adresse und Rolle und was Sie selbst tun dürfen. Ihr
+Profil hat dieselben vier Seiten wie das Menü, als Reiter.
 
 ## Persönliche Einstellungen {#preferences}
 
-**Persönliche Einstellungen** ist ein Abschnitt Ihres Profils:
+**Persönliche Einstellungen** ist eine Seite Ihres Profils:
 
 | Einstellung | Was sie bewirkt |
 |---|---|

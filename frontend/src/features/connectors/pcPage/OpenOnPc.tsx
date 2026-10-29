@@ -6,7 +6,7 @@ import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CommandFold from "../CommandFold";
-import CommandLine from "../CommandLine";
+import ConnectorCommandLine, { type ConnectorCommand } from "../ConnectorCommandLine";
 
 /** The connector's answer, or that it went offline before it could give one. */
 type Answer = ConnectorPageOutcome | "offline";
@@ -31,7 +31,7 @@ interface OpenOnPcProps {
   /** The button's words, naming the PC. */
   readonly label: string;
   /** What to type on that PC when no page opens there. */
-  readonly command: string;
+  readonly command: ConnectorCommand;
   readonly variant?: "primary" | "secondary";
 }
 
@@ -65,7 +65,7 @@ export default function OpenOnPc({ connectorId, pc, section, label, command, var
       <div role="status" aria-live="polite" className="space-y-1">
         {state.status === "submitting" ? <p className="app-text-muted text-xs">{t("connectors.pcPage.asking", { pc })}</p> : null}
         {text === null ? null : <p className="app-text text-xs">{t(`connectors.pcPage.answers.${text.key}`, { pc })}</p>}
-        {text?.withCommand ? <CommandFold><CommandLine command={command} /></CommandFold> : null}
+        {text?.withCommand ? <CommandFold><ConnectorCommandLine command={command} /></CommandFold> : null}
       </div>
     </div>
   );

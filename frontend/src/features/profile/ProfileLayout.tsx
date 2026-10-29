@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { appPaths } from "../../shared/routing/appPaths";
 import PageNav from "../../ui/navigation/PageNav";
+import { PROFILE_PAGES } from "./profilePages";
 
 /**
- * The profile area (UX-29: one route each): the account, the user's connectors and
- * personal memories. What the installation sets is in Administration (web-app.md WA-8).
+ * The profile area (UX-29: one route each): the person's own pages (`PROFILE_PAGES`, F79), the
+ * same as in the account menu. What the installation sets is in Administration (web-app.md WA-8).
  */
 export default function ProfileLayout() {
   const { t } = useTranslation();
@@ -13,11 +13,7 @@ export default function ProfileLayout() {
     <div className="app-main h-full space-y-5 p-6">
       <PageNav
         label={t("profile.pages.label")}
-        pages={[
-          { path: appPaths.profile(), label: t("profile.pages.account"), end: true },
-          { path: appPaths.profileConnectors(), label: t("profile.pages.connectors") },
-          { path: appPaths.profileMemories(), label: t("profile.pages.memories") },
-        ]}
+        pages={PROFILE_PAGES.map((page) => ({ path: page.path, label: t(`profile.pages.${page.id}`), end: page.end }))}
       />
       <Outlet />
     </div>

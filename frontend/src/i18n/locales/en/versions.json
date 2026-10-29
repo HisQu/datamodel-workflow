@@ -3,8 +3,7 @@
   "confirmed": {"bump": "{{subject}}: {{bump}}", "changeLine": "Change line: {{line}}"},
   "contentVersions": {
     "loading": "Reading the content versions…",
-    "none": "No content version has changed what this Workflow reads.",
-    "title": "Content version"
+    "none": "No content version has changed what this Workflow reads."
   },
   "corpus": "Corpus",
   "edit": {
@@ -39,6 +38,7 @@
     "documents_changed": "documents changed",
     "documents_removed": "documents removed",
     "editorial": "wording only",
+    "graph_changed": "moved between the data model and the process ontology",
     "inputs_accept_less": "inputs accept less",
     "inputs_added": "optional inputs added",
     "inputs_became_required": "inputs became required",

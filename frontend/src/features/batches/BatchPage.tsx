@@ -49,7 +49,7 @@ export default function BatchPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <nav className="text-xs">
-        <Link to={appPaths.threads()} className="app-link underline">{t("sections.threads")}</Link>
+        <Link to={appPaths.sources()} className="app-link underline">{t("sections.sources")}</Link>
       </nav>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? <BatchView batch={state.value} onChanged={refresh} /> : null}

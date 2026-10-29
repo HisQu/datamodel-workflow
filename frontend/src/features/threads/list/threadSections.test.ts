@@ -27,7 +27,7 @@ const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPla
   threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
 });
 const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[]) => {
-  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW);
+  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada");
   return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
 };
 
@@ -58,6 +58,7 @@ it("puts each Thread in the first section that fits, as T3 Code does", () => {
     pinned: ["pinned", "pinned-working"],
     active: ["woke", "idle"],
     working: ["working"],
+    shared: [],
     snoozed: ["snoozed", "pinned-snoozed"],
     settled: ["settled"],
   });
@@ -92,6 +93,7 @@ it("orders each section as T3 Code does", () => {
     pinned: ["pin-new", "pin-old"],
     active: ["old-but-returned", "busy-yesterday", "new"],
     working: [],
+    shared: [],
     snoozed: ["wakes-soon", "wakes-late"],
     settled: ["settled-last", "settled-first"],
   });
@@ -110,4 +112,20 @@ it("orders by turns and what people wrote, not by any newer entry", () => {
       [],
     ),
   ).toMatchObject({ active: ["b", "a"], working: ["w2", "w1"] });
+});
+
+// Spec: F109, Johannes (29 Oct): "Just because a thread was shared to us does not mean we can't do that through showing it in a category on the left. Just like settled is one."
+it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed or settled", () => {
+  expect(
+    sectionsOf(
+      [
+        thread("mine"),
+        thread("theirs", { host: "bo" }),
+        thread("theirs-working", { host: "bo", openTurn: { turnId: "t", state: "running", awaitingApproval: false } }),
+        thread("theirs-pinned", { host: "bo" }),
+        thread("theirs-settled", { host: "bo" }),
+      ],
+      [placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" }), placement("theirs-settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" })],
+    ),
+  ).toMatchObject({ pinned: ["theirs-pinned"], active: ["mine"], shared: ["theirs", "theirs-working"], settled: ["theirs-settled"] });
 });

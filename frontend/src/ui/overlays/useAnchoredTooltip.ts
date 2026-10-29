@@ -9,7 +9,8 @@ export interface ShownTooltip<T> {
 /**
  * When an `AnchoredTooltip` shows, and what it says: while its element is hovered or
  * focused. Hover wins over focus, and leaving one keeps the other. It follows its element
- * when a pane scrolls or the window resizes, and Escape dismisses it (WCAG 1.4.13).
+ * when a pane scrolls or the window resizes, and Escape dismisses it (WCAG 1.4.13). An
+ * element a render removes, such as an action that went away, takes its tooltip with it.
  * `content` says which element's text to show, for a tooltip shared by several; one
  * element alone needs none.
  */
@@ -20,6 +21,22 @@ export function useAnchoredTooltip<T = void>() {
   const candidate = hovered ?? focused;
   const shown = candidate?.anchor.isConnected ? candidate : null;
   const open = shown !== null;
+  const anchor = shown?.anchor ?? null;
+
+  // A render that removes the element ran the check above while it was still there, and no
+  // event says it left; render again once it has, so its tooltip goes with it.
+  useEffect(() => {
+    if (anchor === null) {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!anchor.isConnected) follow();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+    };
+  }, [anchor]);
 
   useEffect(() => {
     if (!open) {

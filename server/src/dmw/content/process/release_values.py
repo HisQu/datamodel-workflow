@@ -20,7 +20,8 @@ from pydantic import Field, StringConstraints
 from dmw.content.process.definition_values import DefinitionModel
 
 ModelVersionText = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
-"""A merged commit of the project content: the model version the members are checked against."""
+"""A merged commit of the project content: the content version whose data model the members are
+checked against (D21). The field keeps its stored name, `model_version`."""
 
 ResultKeyText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 """An accepted extraction result, `<thread>#<n>` or `<thread>#<n>/r<revision>`."""

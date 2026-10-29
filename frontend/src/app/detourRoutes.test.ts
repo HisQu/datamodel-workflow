@@ -21,6 +21,8 @@ it("marks the Data model's result and authoring as detours, and not the work the
   expect(isDetour("/report-a-problem")).toBe(true);
   // A vita opened first returns to its batch, which its own link used to name (Sol W-11c S1).
   expect(returnOf(appPaths.batchVita("fictional-batch", "fictional-vita"))).toBe(appPaths.batch("fictional-batch"));
+  // Imports live with the documents now; /threads would open a new Thread's draft (F108, Sol r3 B-S1).
+  expect(returnOf(appPaths.importProposal("fictional-import"))).toBe(appPaths.sources());
   expect(isDetour(appPaths.ontology())).toBe(false);
   expect(isDetour(appPaths.workflows())).toBe(false);
 });

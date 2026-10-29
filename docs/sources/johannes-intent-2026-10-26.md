@@ -1410,3 +1410,215 @@ On finding a document by its key in the one search (29 Oct, about 00:30, with a 
 > You know the problem was that the search field was not working as in v1 and didnt follow the unified design where you could switch seemeless between 10300058 and 3/58 as the reference for the 58th petentenvitae in RG3
 >
 > Also the ram is almost full and the CPU maxed we migth wanna check which inefficiencies are going on?
+
+On the open decisions the orchestrator listed (29 Oct, about 03:45), item by item (the item labels are the orchestrator's list; the answers are his words):
+
+> 1 (approve the fictional smoke-test account): I approve and we need to be sure its cleaned up after and not in the database on the server
+> 2 (install the T3 fix for the Codex leftovers): DO that asap let the OWL-RS agent also know and coordinate the shutdown of the current running agents for a pause if necessary
+> 3 (where the Codex sign-in for computer-use tests may live): Coordiante setup with OWL-RS for that and it can live on khaleesi, phuoc-Yu and office i think. GamerGrill is low on ram and i woudnt use it for that
+> 4 (the two Node.js firewall rules): Ok if they are not needed go ahead and remove em, we ll find out later if they were necessary
+> 5 (J-01, project-wide memories): Yes a
+> 6 (J-02, backup and write-back in the MVP): yes agree (a)
+> 7 (J-03, measurable quality targets): are these realistic? If so sure
+> -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too we can optimize later as long as the codebase is done well
+> 8 (J-04 and AM-1 to AM-9): just do them we can bring em up later for a new review round if necessary
+> 9. 10. and 11. accepted but i would like it done properly if possible. Just don'T block yourself from the next deployment!
+> 12 (library step 18's release line): Whats that about, whats the context and implications?
+> 13 (wording): Hope its done soon :)
+> 14 (views as data): Not sure elaborate, but the view for now doesn'T need to be data that we built out of the inspiration of the regest viewer by Daniel
+> 15 (a comment on dominate's issue #226): Yes
+> (but we should just make sure our deployment works for now, we ll pick up that later if necessary)
+> 16 (ontology release 1.2.0) / the 06:00 steps: Setup what i needto do and guide me on it if i need to do anything manually
+
+On passing his decisions to the builders, and on W-02's two design questions (29 Oct, about 04:05):
+
+> I would like you to add the intent and code quality introspection and challenge design and find correct abstraction levels to do this and reuse exsting design patters in the code rather than doing everything new from scratch
+>
+> yes and pelase just clean up the failed memory implementation and make that all consistant with the personal choice we did for memories, so that memories are personal and we can ofc still manage them there
+
+(The second answers: the change set bound to its "Review a change set" Thread like a Thread to its document; one "Change a memory" Workflow for edit, retire and restore, with an administrator deleting in "Clean up memories".)
+
+On how to handle the many queued messages (about 04:10):
+
+> there is a big queue of messages that was posted to you you migth want to take it in not all one by one but batched and therefore reduce the overall straign on focus and then make sure everything is done throroughly!
+
+On the smoke-test account, frontend feedback on the live deployment, and F55 (29 Oct, about 04:05):
+
+> Done!
+>
+> also can i use that deployment to collect feedback on the frontend already with the DMW Grilling agent?
+>
+> (F55, splitting "Runs on: <PC> · <agent>" into "Runs on: <PC>" and a separate "Runs with" row, option a:) Yes its bascially same as in T3 code no?
+
+His messages of 29 Oct, about 01:40 to 03:00, not recorded until now (recorded at about 04:45, verbatim, in order):
+
+On the leftover processes (about 01:40):
+
+> Untrue not all is killed. There are countless cmd processes and node and python and bash and just and bash and powershell and even uv etc running extra that must be too many for just the few Agents running, there must be stale ones i woudl assume that have clogged the CPU and take its time no? Why is CPU still at about 80%?
+
+> the main finding is the immense amount of noe and python processes i cannot believe that these are all runnign at the same time there is somethign wrong
+
+On the restart (about 01:55):
+
+> Lets do it
+> Ok i think it might even be good we just restart this PC after you got there before starting up all the processes to finish the DMW again ;)
+
+After the restart (about 02:10):
+
+> please pick back up the fleet job might need to be restarted after fleet is coming back online so the gate runs, pick up all the opus subagents and work that we want to get done for the finishign of the DMW
+
+On the Codex leftovers (about 02:15):
+
+> you see the Taskmanager is still full of node and python and bash processes so even after you said you closed all there is still a lot seems like you did not manage to actually find what is stale/left over and leaked from earlier codex runs, we need to make sure that there is a proper fix for the codex computer use adapter so that we can clean up after its ended and we need to make sure that the agents we gave the computeruse to, also close it down properly and close it afterwards so it does not keep running after the agents stopped and retired
+
+> Just fix the bug in codex goddamit, that they start a computeruse helper is that really something that bloats the PC? I think if we had 10 codex agents running at best we woudn'T get 50 stale processes. The problem is not hem starting the thigns, the problem is the way you handle subagents does not close them when their turn is over
+
+On models (about 02:15):
+
+> Don'T ffs use luna or Terra for anything important diagnostic wise it jsut takes longer and is unreliable
+
+> If you have Lords Command you know which agents to use for what, why aren'T we listening to the set up rules and skills right now?
+
+On Kraris and the computer-use runs (about 02:20):
+
+> But be mindful of the resources and actually use the office and phuoc Yu PC for the codex computer use try out stuff not this PC that was what we agreed on right?
+> (or use Khaleesi!)
+
+On the exclusions and the gate's speed (about 02:45):
+
+> The exclusion was already agreed by me ages ago
+>
+> Also 17 minutes is an opus agent see what it could optimize to make that faster, one turn, and digest its feedback
+
+On the gate-speed proposals, the Codex subagents and the queue (about 03:00):
+
+> Why not just do it first, that will save time for every other worker man!
+> ok Admin created
+> i want to know why the codex subagents aren't used anywhere can you give me shortly your understanding of how the subagents are supposed to be used and for what types of jobs?
+> clicked yes on the nodejs prompt was that the right one?
+> you are bottlenecking yourself, there are a lot of messages queued, i asked you earlier to route through sub-orchestrators is that still getting done?
+
+On running the v1 backup (about 02:40):
+
+> wha?
+
+On the issue for the student assistant (about 02:55):
+
+> And my hiwis feedback will be written in a git issue, prepare that for her very brief plain german for LoFr711 on the hisqu project, it should contain
+> - how to access the DMW through the url or alternatively set it up herself via the readme instructions or just recipee (which need to be up to date by then)
+> - how to setup the connector
+> - a few scenarios to test and what feedback to give
+>
+> The issue should be on the dmw repo and make sure the writing is human and like i would have wrote it in german and not more than a fews sentences and notes (stichpunkte)
+
+> Trimmed down the issue text a little bit to be less cringe but its really fail. Lotta will be on the Office PC trying this out, she will if setting up the DMW not be on windows so what is this doing there assumign she would be
+
+> Codex is already on the PC installed why is it not described in a way that it will work with that
+
+> if editing issu edit only very little from what it has now
+
+On the khaleesi Windows side (about 04:35):
+
+> Ok but you can use Khaleesi normal windows no?
+
+On the five open points of the intent map (29 Oct, about 04:50; the labels are the orchestrator's question, the answers his words):
+
+> (ADR-0031 D4, "The Threads list is the inbox": a sidebar group or an inbox page?) The sidebar IS the Inbox
+>
+> (F106, the LLM per agent step or per Thread?) Per thread and then propagated through agent steps, andcontext handoff for the same thread, if thats not possible, then per step and inside the step and review process we need to make sure to hit cache!
+>
+> (F95 against ADR-0026, review and merge as the Workflow's last step or in the inbox?) The review steps are jsut steps in a workflow and reviews are done with agent or by hand and can be saved after each review step and can loop until finally completed, merge is the final step for the modellign workflow to merge with the datamodel, you can check how v1 did it, i thought we already guilt that why need to ask?
+>
+> (F94, Daniel's page in a frame or DMW's own rendering?) WE DISCUSSED THIS ALREADY We said we will take daniels page as inspiration, nobody ever wanted daniels page in a frame, we said we want a regest view like that, and also annotations added just like in v1 baiscally to the documents page directly based on wahts present for a given document and linked to it through the datamodel
+>
+> (Tabs, ADR-0039: are F22's left/right marks and F42's split question settled?) Yes done!
+>
+> (On fixing the plain bugs among F107 to F117, a fictional account for the journey walk, a restart after the morning update with the T3 fix:) elaborate
+
+On the orchestrator's four open questions (a fresh database at the morning update, Docker Engine in khaleesi-wsl, a fictional account for the journey walk, a restart combined with the T3 fix) (29 Oct, about 04:55):
+
+> please decide these thigns for me for now unless they are very unclear, only ask thigns t hat haven'Ät been decided yet
+
+On the process changes adopted after his review, relayed by DMW Grilling (29 Oct, about 05:00; record decisions-frontend.md "Process feedback", 87eae4cd):
+
+> Ok is that overkill? I wuld just like loose guidance tso the agents can find the relvant information for this, and we should make sure the itnents are non-conflicting
+
+On F117 and F118, the connector setup, relayed by DMW Grilling (record F118, 67f90a37):
+
+> I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
+
+On the 06:00 deployment (29 Oct, about 05:05):
+
+> I want 6:00 be the time where the server deployment is done and thigns are all in, what doesn't hit the cut is not in, and you let me know what you think you can'T hit so i can decide if its worth to swait for
+
+Relayed by DMW Grilling, on stopping tonight's RG load (about 04:55):
+
+> ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
+
+Relayed to the orchestrator, on the fresh start of the server (29 Oct, about 05:00):
+
+> If the database is fresh including the accounts being there and the DMW and RG project then it is fine
+
+To deploy-ready, after the server database had been wiped on the orchestrator's relayed "fresh database after all" (29 Oct, 05:08 to 05:10):
+
+> i don'T udnerstand why i thought i was clear that i have already an admin account in the DMW databsae on the server
+
+> the whole useraccoujnts are kept from v1 that was agreed already did you not talk with orchestrator?
+
+> we didnt need to delete the database in the first place
+
+To the orchestrator (29 Oct, 05:10 to 05:18):
+
+> how is all the work coming along, how much can we get to the deployed state at 6:00?
+
+> let's get as much collected as possible and delay to 5.30 for the deploy build gate start
+
+> i am not planning on restarting my PC at 7.00 unless there is something significant that warrants that action
+
+> jsut get my admin accoutn back so i can use that
+
+> and ofc the user accounts from the previous v1 database too and then setup fresh DMW with the newest ontology for it and RG
+
+To the orchestrator, from the 06:00 deployment into the morning (29 Oct, about 05:22 to 06:05):
+
+> Uff then we should make sure its proepr this time to not have to reload again and make sure we can keep usingthe Database from then on
+
+> it seems to me like the process has become very inefficient at poitns, and i would like that to be improved so that you don'T have deprecated stuff to deal with or multiple agents working on the same stuff superseeding each other, it needs to slow down a bit and become less chaotic while still pushing for a good release at 9:00
+> especially as claude tokens are going lower and we can only really let the subagents do so much now
+
+> ok iagreed on the nod js runtime access prompt again
+
+> slow thigns down and give me an overview of where we stand, what got in and what didn'T make the cut so far
+
+> can you explain why the RG proejct setup will take that long?
+
+> (i mean its just a few mb and mongoDB is supposedly fast? so there must be some otehr inefficiency...)
+
+On the tray's link into DMW, the Run button and project deletion being parked:
+
+> What is the hold up of these? Are these all that didnt make the cut with the project delete?
+
+> If thats fast do it its worth the wait lotta is here in office already and waiting for the DMW test so get that doen then deploy thats crucial
+
+On the parked packages:
+
+> Would it be possible with context handoffs to Sol6.1 agents to finish them off, making sure they stay in line and just finish the work packages?
+
+> (your thread stays opus...)
+
+> you can use Phuoc-Yu for the gate job for DMW right?
+
+> pls explain or analyze with a sol 6.1 still why the mongoDB load of a few MB takes so long
+> -> and propose efficiency gains if there are any
+> Ok claude tokens empty now
+
+> all claude jobs stop now besides yours
+> you can finish off almost done jpbs with SOL 6.1 hand offs
+> and clean the queues and make that a better condensed message each thead that needs it
+
+> hope we can get the thing up and running and then continued for the rest to get done for todays demonstration with the historians, do i need to be present for anything? If so make sure thats done now i ll need some sleep now
+
+> i am not here, so make sure you handle everything and check also on the remaining tokens every once in a while to make sure you have enough room ti finish the jobs with 6.1 sol subagents
+> -> let lotta know in the issue when the plattform is up and running and she can try the connector on linux or mac or windows however she likes, just a 1 sentence notification then
+
+> the sub orchestrator pickup would be betterr routet through you when you get enough capacity, keep amount of subagents limited to like 3-4 max

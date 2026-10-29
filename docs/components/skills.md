@@ -166,7 +166,7 @@ by age or by a newer LLM alone (IMP-175).
   - `{capability, equals}` or `{capability, at_least}`: CAP-5's shape over resolved
     capability facts (ADR-0017).
   - The cookbook's list narrows the skill's own (both must match). Absent means all
-    LLMs. Unknown counts as no match, as in CAP-3; the host may assert a match for the
+    LLMs. Unknown counts as no match for a skill; the host may assert a match for the
     Thread, recorded like `capability_assertions`.
 - **Not applicable:** an offered skill that does not apply is omitted with reason
   `not_applicable`. A requested one stops the turn with a `problem`

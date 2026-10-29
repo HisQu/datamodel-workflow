@@ -32,6 +32,11 @@ VISIBLE_IDS_RECIPE: Final = "check-visible-ids"
 MEMORY_LIMIT: Final = "2g"
 CPU_LIMIT: Final = "2"
 READY_TIMEOUT_SECONDS: Final = 240
+# No server test runs longer: past it, pytest dumps every thread's traceback and ends that
+# worker, so a hang fails with evidence instead of holding the gate (a fleet proof on gamergrill
+# sat 80 minutes on one test, 29 Oct 2026). Three times the longest measured test: a shipped
+# library install, 289 s on this PC (dmw-gate-this-pc-060bfd15-d3d5-re1).
+TEST_TIMEOUT_SECONDS: Final = 900
 # Explicit opt-in exclusions: these stacks are not started by this gate.
 OPT_IN_EXCLUSIONS: Final = {
     "tests/data/knowledge/test_real_researchspace.py": "requires the owned ResearchSpace stack",

@@ -13,6 +13,7 @@ import { plainTermText, termFieldChanges } from "./termFieldChanges";
 import { changeToneClass } from "../../../ui/styles/changeStyles";
 import { classNames } from "../../../ui/styles/classNames";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { useConflictTermNames } from "../conflicts/conflictTermNames";
 
 /**
  * One term of the change set (curation-ui.md CU-3): a sentence first, then each field
@@ -41,7 +42,7 @@ export default function TermUnit({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
-  const labels = review.conflictCheck?.termLabels ?? {};
+  const labels = useConflictTermNames(review.conflictCheck);
   const changes = termFieldChanges(unit, labels);
   const term = unit.term ?? "";
   const kind = t(`reviews.curation.kinds.${group}`);

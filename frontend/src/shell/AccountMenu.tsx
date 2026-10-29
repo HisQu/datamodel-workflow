@@ -6,6 +6,7 @@ import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
 import { appPaths } from "../shared/routing/appPaths";
 import { useConnectorSetupGlow } from "../features/connectors/setup/useConnectorSetup";
+import { PROFILE_PAGES } from "../features/profile/profilePages";
 import PersonAvatar from "../ui/avatars/PersonAvatar";
 import MenuButton, { type MenuSection } from "../ui/overlays/MenuButton";
 import { classNames } from "../ui/styles/classNames";
@@ -13,9 +14,9 @@ import { classNames } from "../ui/styles/classNames";
 /**
  * The account menu (F14, option A; `.local/ux-review/profile-menu/report.md` PM-3, PM-6):
  * the avatar is a menu button that opens and closes on click or tap, never on hover;
- * Escape and a click outside close it (`MenuButton`). Below whose account it is: Profile
- * and account, Personal preferences, Connectors, Administration for administrators, and
- * Sign out.
+ * Escape and a click outside close it (`MenuButton`). Below whose account it is: the person's
+ * own pages, as the profile tabs name them (`PROFILE_PAGES`, F79), Administration for
+ * administrators, and Sign out.
  */
 export default function AccountMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -30,11 +31,12 @@ export default function AccountMenu({ className }: { className?: string }) {
   const sections: MenuSection[] = [
     {
       id: "personal",
-      items: [
-        { id: "profile", label: t("shell.account.profile"), action: { kind: "select", onSelect: go(appPaths.profile()) } },
-        { id: "preferences", label: t("shell.account.preferences"), action: { kind: "select", onSelect: go(appPaths.profilePreferences()) } },
-        { id: "connectors", label: t("shell.account.connectors"), action: { kind: "select", onSelect: go(appPaths.profileConnectors()) }, className: glow ? "app-connector-glow" : undefined },
-      ],
+      items: PROFILE_PAGES.map((page) => ({
+        id: page.id,
+        label: t(`profile.pages.${page.id}`),
+        action: { kind: "select", onSelect: go(page.path) },
+        className: glow && page.id === "connectors" ? "app-connector-glow" : undefined,
+      })),
     },
     {
       id: "administration",

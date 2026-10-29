@@ -21,6 +21,7 @@ import AdministrationLayout from "../features/administration/AdministrationLayou
 import GroupsPage from "../features/administration/GroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
+import PreferencesPage from "../features/profile/preferences/PreferencesPage";
 import MyMemoriesPage from "../features/memories/MyMemoriesPage";
 import ImportProposalPage from "../features/importProposals/ImportProposalPage";
 import ItemPage from "../features/items/ItemPage";
@@ -36,7 +37,7 @@ import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
-import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
+import ThreadsHome from "../features/threads/list/ThreadsHome";
 import BatchVitaPage from "../features/batches/BatchVitaPage";
 import BatchPage from "../features/batches/BatchPage";
 import ThreadPage from "../features/threads/page/ThreadPage";
@@ -120,7 +121,7 @@ export const TAB_ROUTES: RouteObject[] = [
       },
       // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
       { path: ROUTE_PATTERNS.memories, element: <PaneRedirect to={ROUTE_PATTERNS.profileMemories} /> },
-      { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
+      { path: ROUTE_PATTERNS.threads, element: <ThreadsHome />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
@@ -137,7 +138,7 @@ export const TAB_ROUTES: RouteObject[] = [
       // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
       { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
       { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
-      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: asDetour(helpHandle("reviews"), appPaths.threads()) },
+      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: asDetour(helpHandle("reviews"), appPaths.sources()) },
       { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
       { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditAddress />, handle: asDetour(helpHandle("workflows")) },
       {
@@ -145,6 +146,7 @@ export const TAB_ROUTES: RouteObject[] = [
         handle: asDetour({}),
         children: [
           { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
+          { path: ROUTE_PATTERNS.profilePreferences, element: <PreferencesPage />, handle: helpHandle("preferences") },
           { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
           { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage />, handle: helpHandle("memories") },
         ],

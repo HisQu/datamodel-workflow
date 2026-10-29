@@ -6,16 +6,18 @@ import { inboxPlace, type InboxPlace } from "./inboxPlacement";
 /**
  * The person's Thread list in sections, as T3 Code's sidebar has them (F44; Johannes, 27 Oct:
  * "sorted and being pinnable in the sidebar like in t3 code ... by category"): Pinned, Active,
- * Working, Snoozed, Settled, in that order. The one owner of which section a Thread is in and
- * of each section's order; the Threads page's "needs you" groups read the same order. Pure.
+ * Working, Shared, Snoozed, Settled, in that order. The one owner of which section a Thread is
+ * in and of each section's order. Pure.
  *
- * A Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke
- * Threads among them). Live, Saved and Closed are statuses, not sections: they show as the
- * row's badge in whichever section it is.
+ * A Thread is in the first that fits: snoozed, settled, pinned, shared (someone else hosts it;
+ * F109, "Just because a thread was shared to us does not mean we can't do that through showing
+ * it in a category on the left. Just like settled is one."), working, else active (Woke Threads
+ * among them). Live, Saved and Closed are statuses, not sections: they show as the row's badge
+ * in whichever section it is.
  */
-export type ThreadSection = "pinned" | "active" | "working" | "snoozed" | "settled";
+export type ThreadSection = "pinned" | "active" | "working" | "shared" | "snoozed" | "settled";
 
-export const THREAD_SECTIONS: readonly ThreadSection[] = ["pinned", "active", "working", "snoozed", "settled"];
+export const THREAD_SECTIONS: readonly ThreadSection[] = ["pinned", "active", "working", "shared", "snoozed", "settled"];
 
 export interface PlacedThread {
   readonly summary: ThreadSummary;
@@ -25,9 +27,10 @@ export interface PlacedThread {
 
 export type ThreadSections = Readonly<Record<ThreadSection, readonly PlacedThread[]>>;
 
-function sectionOf(thread: PlacedThread): ThreadSection {
+function sectionOf(thread: PlacedThread, currentUserId: string | null): ThreadSection {
   if (thread.place === "snoozed" || thread.place === "settled") return thread.place;
   if (thread.placement?.pinnedAt != null) return "pinned";
+  if (currentUserId !== null && thread.summary.host !== currentUserId) return "shared";
   return threadDisplayStatus(listedStatusFacts(thread.summary)) === "working" ? "working" : "active";
 }
 
@@ -73,23 +76,20 @@ const ORDER: Readonly<Record<ThreadSection, (now: number) => (left: PlacedThread
       ),
     ),
   working: () => newestFirst((thread) => Math.max(time(thread.summary.createdAt), time(thread.summary.latestPersonWrittenAt))),
+  shared: (now) => ORDER.active(now),
   snoozed: () => (left, right) =>
     time(left.placement?.snoozedUntil) - time(right.placement?.snoozedUntil) || left.summary.threadId.localeCompare(right.summary.threadId),
   settled: () => newestFirst((thread) => time(thread.placement?.settledAt)),
 };
 
-export function threadSections(threads: readonly ThreadSummary[], placements: ReadonlyMap<string, ThreadPlacement>, now: number): ThreadSections {
-  const sections: Record<ThreadSection, PlacedThread[]> = { pinned: [], active: [], working: [], snoozed: [], settled: [] };
+/** `currentUserId`: whose list it is, so a Thread someone else hosts is Shared; `null` before the session is known. */
+export function threadSections(threads: readonly ThreadSummary[], placements: ReadonlyMap<string, ThreadPlacement>, now: number, currentUserId: string | null): ThreadSections {
+  const sections: Record<ThreadSection, PlacedThread[]> = { pinned: [], active: [], working: [], shared: [], snoozed: [], settled: [] };
   for (const summary of threads) {
     const placement = placements.get(summary.threadId);
     const thread = { summary, placement, place: inboxPlace(placement, now) };
-    sections[sectionOf(thread)].push(thread);
+    sections[sectionOf(thread, currentUserId)].push(thread);
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;
-}
-
-/** The sections the person sees first, in the list's order: Pinned, Active, Working. */
-export function inFrontOf(sections: ThreadSections): readonly PlacedThread[] {
-  return [...sections.pinned, ...sections.active, ...sections.working];
 }

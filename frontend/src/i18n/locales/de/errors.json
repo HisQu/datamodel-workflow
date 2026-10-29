@@ -86,7 +86,7 @@
       "title": "Die Anfrage wurde nicht angenommen"
     },
     "dataset_checks_failed": {
-      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Veröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Datenmodellversion warum nicht bestand.",
+      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Veröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Inhaltsversion warum nicht bestand.",
       "title": "Veröffentlichungsprüfungen nicht bestanden"
     },
     "dataset_member_invalid": {
@@ -178,7 +178,7 @@
       "title": "LLM nicht verfügbar"
     },
     "ontology_release_checks_failed": {
-      "message": "Die Prüfungen der Datenmodellversion sind nicht bestanden, deshalb wird ihr Ontologiemodul nicht veröffentlicht. Der Bericht des Prüfschritts sagt, welche Prüfung nicht bestand.",
+      "message": "Die Prüfungen des Datenmodells dieser Inhaltsversion sind nicht bestanden, deshalb wird ihr Ontologiemodul nicht veröffentlicht. Der Bericht des Prüfschritts sagt, welche Prüfung nicht bestand.",
       "title": "Veröffentlichungsprüfungen nicht bestanden"
     },
     "output_invalid": {
@@ -283,7 +283,7 @@
       "title": "Gespeicherte Daten sind beschädigt"
     },
     "thread_busy": {
-      "message": "Ein Zug des Agenten läuft oder ein Schritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut.",
+      "message": "Ein Zug des Agenten läuft oder ein Personenschritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut.",
       "title": "Der Thread ist beschäftigt"
     },
     "thread_log_conflict": {
