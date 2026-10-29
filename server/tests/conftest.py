@@ -86,9 +86,10 @@ def _join_library_seed_group(item: pytest.Item) -> None:
 
 
 def _library_installs_first(items: list[pytest.Item]) -> None:
-    """Each library install takes minutes, so it starts first: `--dist=loadgroup` hands out
-    the groups, then single tests in collection order, so the installs start at once on
-    separate workers instead of queueing behind each other at the end. The sort is stable."""
+    """Each library install takes minutes, so it starts first: with `--no-loadscope-reorder`
+    (pyproject.toml), `--dist=loadgroup` hands out its scopes, groups included, in collection
+    order, so the installs start at once on separate workers instead of queueing behind each
+    other or behind the largest groups. The sort is stable."""
     items.sort(key=lambda item: item.get_closest_marker(LIBRARY_INSTALL_MARKER) is None)
 
 

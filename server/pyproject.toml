@@ -151,7 +151,9 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "-ra"]
+# --no-loadscope-reorder: xdist hands out scopes in collection order, not largest group first,
+# so the library installs tests/conftest.py sorts to the front start at once (BV-1).
+addopts = ["--strict-markers", "--strict-config", "-ra", "--no-loadscope-reorder"]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
