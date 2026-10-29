@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { classNames } from "../../ui/styles/classNames";
 import CommandLine from "./CommandLine";
 import { useConnectorServerAddress } from "./useConnectorServerAddress";
 
@@ -8,10 +10,18 @@ export interface ConnectorCommand {
   readonly aboutServer: boolean;
 }
 
-/** `dmw-connector <args>`, with `--server <address>` for a command about this server. */
+/**
+ * `dmw-connector <args>`, with `--server <address>` for a command about this server. While the
+ * address is unknown it shows nothing; without one configured, it says so instead of a command that
+ * could reach another server.
+ */
 export default function ConnectorCommandLine({ command, className }: { command: ConnectorCommand; className?: string }) {
+  const { t } = useTranslation();
   const server = useConnectorServerAddress();
-  if (command.aboutServer && server.kind === "loading") return null;
-  const named = command.aboutServer && server.kind === "known" ? ` --server ${server.address}` : "";
-  return <CommandLine command={`dmw-connector ${command.args}${named}`} className={className} />;
+  if (!command.aboutServer) return <CommandLine command={`dmw-connector ${command.args}`} className={className} />;
+  if (server.kind === "loading") return null;
+  if (server.kind === "not_configured") {
+    return <p className={classNames("app-text-muted text-xs", className)}>{t("connectors.pairCommand.notConfigured")}</p>;
+  }
+  return <CommandLine command={`dmw-connector ${command.args} --server ${server.address}`} className={className} />;
 }

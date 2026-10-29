@@ -67,7 +67,7 @@ export async function pairCommand(
         if (!(error instanceof ConfigurationError)) throw error;
         printLine(`The agent programs were not saved: ${error.message}. Choose them on this PC's page.`);
       }
-      printLine("Start it with: dmw-connector run");
+      printLine(`Start it with: dmw-connector run --server ${origin}`);
       return 0;
     case "denied":
       printLine("The pairing was denied in the browser.");
