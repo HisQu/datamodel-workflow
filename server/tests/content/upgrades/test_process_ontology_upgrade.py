@@ -388,7 +388,7 @@ def test_a_version_named_in_prose_or_an_artifact_stays_as_it_is(client: TestClie
     ]
 
 
-@pytest.mark.library_seed
+@pytest.mark.library_install
 def test_the_installation_replays_the_library_history_into_its_own_project(
     tmp_path: Path,
 ) -> None:
