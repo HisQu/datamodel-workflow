@@ -4,14 +4,15 @@ import { useTranslation } from "react-i18next";
 import { useMatch } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
-import { useThreadPreparation } from "../prepare";
+import { useNewThread } from "../prepare";
+import NewThreadBlocked from "./NewThreadBlocked";
 import { SidebarWaitingForYou } from "./ProjectInbox";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
@@ -38,8 +39,7 @@ export default function ThreadsSidebar() {
   const [filter, setFilter] = useState<ThreadFilter>("all");
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
-  const preparation = useThreadPreparation();
-  const mayStart = chosenProjectPermits(projects, "propose_change");
+  const newThread = useNewThread(projectId);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -56,12 +56,15 @@ export default function ThreadsSidebar() {
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
     <div className="space-y-3 px-3 py-4">
-      {mayStart ? (
-        <AppButton variant="primary" size="sm" fullWidth={true} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null }); }}>
+      {newThread.status === "may" ? (
+        <AppButton variant="primary" size="sm" fullWidth={true} onClick={newThread.start}>
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
           {t("threads.prepare.run.newThread")}
         </AppButton>
-      ) : null}
+      ) : newThread.status === "checking" ? null : (
+        // Never hidden without saying why (F107, P-B).
+        <NewThreadBlocked status={newThread.status} />
+      )}
       <Field labelHidden label={t("threads.search.label")}>
         {(control) => (
           <div className="relative">

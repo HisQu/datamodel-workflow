@@ -53,7 +53,6 @@ export default function ThreadPreparationPage() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="app-text-muted text-xs uppercase tracking-wide">{t("threads.prepare.label")}</p>
           <h2 className="app-title text-lg font-semibold">{t(`threads.prepare.titles.${intent.kind}`)}</h2>
         </div>
         {/* The one control that leaves a preparation cancels it (F87, W-11). */}

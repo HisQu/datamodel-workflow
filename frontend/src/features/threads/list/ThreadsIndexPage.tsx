@@ -17,6 +17,9 @@ import { threadSections } from "./threadSections";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
+import AppButton from "../../../ui/buttons/AppButton";
+import { useNewThread } from "../prepare";
+import NewThreadBlocked from "./NewThreadBlocked";
 
 /**
  * `/threads`: the inbox (ADR-0031 D4): the review and acceptance steps waiting for you, then
@@ -51,7 +54,7 @@ function WhatNeedsYou({ projectId }: { projectId: string }) {
   const placements = useThreadPlacements(projectId);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value.length === 0) {
-    return <NoThreadsYet />;
+    return <NoThreadsYet projectId={projectId} />;
   }
   const groups = threadsNeedingAttention(threadSections(state.value, placements.byThread, placements.now));
   if (groups.length === 0) {
@@ -83,15 +86,28 @@ function AttentionSection({ group, hostName }: { group: AttentionGroup; hostName
   );
 }
 
-/** An empty project: where Threads come from, as the next thing to do. */
-function NoThreadsYet() {
+/**
+ * An empty project: where Threads come from, as the next thing to do. Choosing a Workflow
+ * opens the Thread view's chooser, as New Thread does (F110); where nothing can start, it says
+ * why instead of inviting (F107).
+ */
+function NoThreadsYet({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
+  const newThread = useNewThread(projectId);
+  if (newThread.status === "checking") return null;
+  if (newThread.status !== "may") {
+    return (
+      <div className="app-card p-4">
+        <NewThreadBlocked status={newThread.status} />
+      </div>
+    );
+  }
   return (
     <div className="app-card space-y-3 p-4">
       <p className="text-sm">{t("threads.index.empty")}</p>
       <div className="flex flex-wrap gap-2">
         <ButtonLink to={appPaths.sources()} variant="primary">{t("threads.index.pickDocument")}</ButtonLink>
-        <ButtonLink to={appPaths.workflows()}>{t("threads.index.pickWorkflow")}</ButtonLink>
+        <AppButton onClick={newThread.start}>{t("threads.index.pickWorkflow")}</AppButton>
       </div>
     </div>
   );

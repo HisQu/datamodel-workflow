@@ -522,7 +522,6 @@
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
-    "label": "Prepare",
     "memory": {
       "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and the project's memory policy decides whether someone confirms it.",
       "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
@@ -618,6 +617,11 @@
     "results": "Search results",
     "searching": "Searching…",
     "titleMatch": "Title"
+  },
+  "start": {
+    "coreReadOnly": "The DMW core is read-only for now, so nothing can be started here. Work starts in a project.",
+    "notPermitted": "Your role in this project can't start Threads. A project administrator can change that.",
+    "toProjects": "Choose a project"
   },
   "status": {
     "approval": {

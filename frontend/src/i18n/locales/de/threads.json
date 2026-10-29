@@ -527,7 +527,6 @@
     },
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
-    "label": "Vorbereiten",
     "memory": {
       "how": "Start öffnet den eigenen kleinen Thread der Erinnerung, einen Lauf von „{{workflow}}“: Dort geben Sie ihr einen Titel, und die Erinnerungsregel des Projekts entscheidet, ob jemand sie bestätigt.",
       "noWorkflowBody": "Es führt keinen Workflow „Erinnerung behalten“ aus. Binden Sie in den Projekteinstellungen die DMW-Bibliothek ein, die ihn mitbringt.",
@@ -623,6 +622,11 @@
     "results": "Suchergebnisse",
     "searching": "Suche läuft …",
     "titleMatch": "Titel"
+  },
+  "start": {
+    "coreReadOnly": "Der DMW-Kern ist vorerst nur lesbar, deshalb lässt sich hier nichts starten. Arbeit beginnt in einem Projekt.",
+    "notPermitted": "Ihre Rolle in diesem Projekt kann keine Threads starten. Eine Projektadministration kann das ändern.",
+    "toProjects": "Ein Projekt wählen"
   },
   "status": {
     "approval": {
