@@ -73,8 +73,24 @@ choice and picks any one of a term's labels, so the page is made from a copy tha
 the English label or comment wherever a term has one in several languages; the module itself
 is never changed. This is the logic of `scripts/dmw-vocabulary-docs.py` in HisQu/hisqu.github.io
 pull request #23, which made the site's first pages by hand.
+
+A run may write only its outputs and its temporary folder, and opens no socket. Two library
+habits break that, and the tool works around each where it happens:
+- pyLODE caches its background ontologies as a pickle inside its installed package, and
+  handles only a missing folder there; the tool points it at a copy of those files in the
+  run's temporary folder.
+- dominate, which writes pyLODE's HTML, calls `asyncio.get_event_loop()` only to ask whether
+  a loop runs; on Windows that makes a loop whose self-pipe binds a socket. The tool gives it
+  `asyncio.get_running_loop`, which answers the same question and opens nothing.
 """
 
+import asyncio
+import shutil
+import tempfile
+from pathlib import Path
+
+import dominate.dom_tag
+import pylode.utils
 from pylode import OntPub
 from rdflib import Graph, Literal
 
@@ -106,8 +122,23 @@ def english_only(graph: Graph) -> Graph:
     return graph
 
 
+def background_folder_in_temporary() -> None:
+    """pyLODE's background ontologies, copied where this run may write their cache."""
+    folder = Path(tempfile.mkdtemp(prefix="pylode-"))
+    for source in Path(pylode.utils.RDF_FOLDER).glob("*.ttl"):
+        shutil.copyfile(source, folder / source.name)
+    pylode.utils.RDF_FOLDER = folder
+
+
+def no_event_loop_for_dominate() -> None:
+    """dominate asks whether an event loop runs; it treats `RuntimeError` as "none"."""
+    dominate.dom_tag.get_event_loop = asyncio.get_running_loop
+
+
 def main() -> None:
     request = read_request()
+    background_folder_in_temporary()
+    no_event_loop_for_dominate()
     graph = english_only(Graph().parse(data=module_turtle(request["inputs"]["module"]), format="turtle"))
     html = OntPub(graph.serialize(format="turtle"), sort_subjects=True).make_html()
     path = output_folder("page") / "documentation.html"

@@ -10,7 +10,7 @@ import { changePreferences, useUserPreferences } from "../../profile/preferences
 import RefreshFactsButton from "../hosting/RefreshFactsButton";
 import type { TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
-import { choosesRoute, isStarred, llmOptionsOf, matchesSearch, toggledStar, withEffort, type ConnectorOptions, type LlmOption } from "./llmOptions";
+import { choosesRoute, isStarred, llmOptionsOf, matchesSearch, withEffort, type ConnectorOptions, type LlmOption } from "./llmOptions";
 
 export interface LlmChoice {
   readonly connectorId: string;
@@ -116,7 +116,8 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
               starred={isStarred(stars, option.star)}
               note={blockedReason(option) ?? (option.fit.kind === "uncertain" ? gapsText(t, option.fit.gaps) : null)}
               onStar={() => {
-                if (option.star !== null) void changePreferences({ starredLlms: toggledStar(stars, option.star) });
+                // One star action, never the whole list: another device's stars stay (BA16-04).
+                if (option.star !== null) void changePreferences({ starredLlm: { llm: option.star, starred: !isStarred(stars, option.star) } });
               }}
             />
           )}

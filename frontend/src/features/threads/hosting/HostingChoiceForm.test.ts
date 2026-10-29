@@ -5,6 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
 import i18n from "../../../i18n";
+import { changePreferences } from "../../profile/preferences/userPreferences";
+import type { ConnectorOptions } from "../llmChoice/llmOptions";
+import FallbackRoutesField from "./FallbackRoutesField";
 import HostingChoiceForm from "./HostingChoiceForm";
 import type { HostingChoice } from "./routeChoices";
 
@@ -122,4 +125,72 @@ it("goes live with no route rather than a lacking LLM where no agent step needs 
   expect(goLive?.disabled).toBe(false);
   await act(async () => { goLive?.click(); await Promise.resolve(); });
   expect(submitted.map((choice) => [choice.connectorId, choice.route])).toEqual([["pc-b", null]]);
+});
+
+// Spec: BA16-04: a star is one membership action, never the whole list rebuilt from this browser, so another device's stars stay.
+it("stars an LLM with one star action", async () => {
+  const withModel = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([withModel]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const star = [...container.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "Star Model A");
+
+  await act(async () => { star?.click(); await Promise.resolve(); });
+  expect(changePreferences).toHaveBeenCalledExactlyOnceWith({ starredLlm: { llm: { routeKind: "agent", route: "fictional-agent", modelId: "model-a" }, starred: true } });
+});
+
+// Spec: BA16-08 with Sol R1 S2: a fallback is chosen in the one LLM picker, its effort too; the fallback field keeps only the order.
+it("adds a fallback chosen in the LLM picker, with its effort, to the ordered list", async () => {
+  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([withModels]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const submitted: HostingChoice[] = [];
+  const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const button = (text: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === text);
+
+  await act(async () => { button("Add a fallback route…")?.click(); await Promise.resolve(); });
+  const lists = container.querySelectorAll('[role="listbox"]');
+  const modelB = [...(lists[lists.length - 1]?.querySelectorAll('[role="option"]') ?? [])].find((option) => option.textContent.includes("Model B"));
+  await act(async () => { modelB?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
+  expect(container.querySelector("ol")?.textContent ?? "").not.toContain("Model B");
+  const high = [...container.querySelectorAll("button")].filter((candidate) => candidate.textContent === "High");
+  await act(async () => { high[high.length - 1]?.click(); await Promise.resolve(); });
+  await act(async () => { button("Add")?.click(); await Promise.resolve(); });
+
+  expect(container.querySelector("ol")?.textContent).toContain("fictional-agent · Model B · High");
+  await act(async () => { button("Go live")?.click(); await Promise.resolve(); });
+  expect(submitted[0]?.fallbackRoutes).toEqual([{ kind: "agent", agent_id: "fictional-agent", model_id: "model-b", reasoning_effort: "high" }]);
+});
+
+// Spec: Sol R2 S3 on BA16-08: a fallback picked before the LLMs are read again is not added from the old read; the picker's newest read decides.
+it("retires a picked fallback when the LLMs are read again", async () => {
+  const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", models: [{ modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
+  const read = (): readonly ConnectorOptions[] => [{ connector: withModels, listing }];
+  const render = async (llmChoices: readonly ConnectorOptions[]) => {
+    await act(async () => {
+      root.render(createElement(FallbackRoutesField, { llmChoices, onRefresh: () => undefined, connector: withModels, own: null, value: [], onChange: () => undefined }));
+      await Promise.resolve();
+    });
+  };
+  const button = (text: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === text);
+  const first = read();
+  await render(first);
+  await act(async () => { button("Add a fallback route…")?.click(); await Promise.resolve(); });
+  const modelB = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model B"));
+  await act(async () => { modelB?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
+  expect(button("Add")?.disabled).toBe(false);
+
+  await render(read());
+
+  expect(button("Add")?.disabled).toBe(true);
 });
