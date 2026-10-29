@@ -1805,3 +1805,7 @@ Queued for the orchestrator, 29 Oct, about 23:50:
 
 > Make sure that the orchestrator of the end to end tests keeps cleaning up after its codex terra and sol subagents and computeruse tools it creates
 > Especially on ram and processes to free up!!!
+
+To the orchestrator, 29 Oct, about 23:56:
+
+> sol (and terra even more probably) for coding needs to be very strictly bound and even then it often creates unnecessary code without checking for ownership level or if things already existed, so be a bit careful. Else better just move a bit slower for now. But yes i agree you can use the sol subagents here and there but mostly for reviews and questions that need thorough investigation or creative thinking, but for deep creative thinking of the most hard tasks astra might shine even more
