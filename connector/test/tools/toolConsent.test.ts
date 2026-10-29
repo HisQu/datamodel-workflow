@@ -165,8 +165,13 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
     const pythonRef = libraryOf(turn).tools[1]?.tool.ref ?? "";
     store.answer(pythonRef, "fake_python_tool", "denied", at, "page");
 
-    const view = approvalPageView(store);
+    const view = approvalPageView(store, "https://dmw.example.invalid");
     expect(view.libraries[0]).toMatchObject({ version: libraryVersion, unanswered: 1 });
+    // The single request leads back to the Thread and the step that asked, and says what the tool does (TR-B1b-03).
+    expect(view.waiting[0]).toMatchObject({
+      back_url: `https://dmw.example.invalid/threads/${encodeURIComponent(turn.thread_id)}${turn.step_key === "ad_hoc" ? "" : `?step=${encodeURIComponent(turn.step_key)}`}`,
+    });
+    expect(view.waiting[0]).toHaveProperty("description");
     expect(applyPageAction(store, { kind: "approve_library", version: libraryVersion }, at)).toBe(true);
     expect(store.answers()).toEqual([
       expect.objectContaining({ tool_ref: pythonRef, answer: "denied", via: "page" }),

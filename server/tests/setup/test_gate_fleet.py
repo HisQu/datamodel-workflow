@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 if TYPE_CHECKING:
+    import argparse
     from types import ModuleType
 
 SCRIPTS: Final = Path(__file__).resolve().parents[3] / "scripts"
@@ -31,7 +32,7 @@ def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess([], code, stdout, "")
 
 
-@pytest.mark.parametrize("target", ["this-pc", "docker-host", "linux"])
+@pytest.mark.parametrize("target", ["this-pc", "docker-host", "linux", "docker-pytest"])
 def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
     fleet: ModuleType, target: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -77,6 +78,51 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
     assert "--static-only" in static["steps"][0]
     assert static["prefer"] == ["khaleesi-wsl", "gamergrill"]
     assert static["steps"][0][-2:] == ["--workers", "3"]
+
+
+def test_focused_pytest_is_a_docker_job_for_the_named_tests_without_the_exchange_stack(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    spec = fleet.job("docker-pytest", COMMIT, Path("/c"), ["--tests", "tests/api/a.py"], None)
+    step = spec["steps"][0]
+
+    assert spec["kind"] == "dmw.gate"
+    assert spec["requires"] == {"has": ["docker"], "os": "linux", "cores": 4, "ram_gb": 6}
+    assert "--only-mongo" in step
+    assert step[step.index("--tests") :][:2] == ["--tests", "tests/api/a.py"]
+    assert "--static-only" not in step
+
+
+def test_a_focused_target_without_named_tests_is_refused_before_any_job(
+    fleet: ModuleType,
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+
+    with pytest.raises(fleet.GateError, match="--tests"):
+        cli.fleet_gate(cli.parser().parse_args(["--on", "docker-pytest"]))
+
+
+@pytest.mark.usefixtures("fleet")
+@pytest.mark.parametrize(
+    ("target", "option"), [("docker-pytest", "only_mongo"), ("linux", "static_only")]
+)
+def test_a_gate_that_runs_here_instead_keeps_its_targets_options(
+    monkeypatch: pytest.MonkeyPatch, target: str, option: str
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    ran: list[argparse.Namespace] = []
+
+    def local_gate(arguments: argparse.Namespace) -> int:
+        ran.append(arguments)
+        return 0
+
+    monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: None)
+    monkeypatch.setattr(cli, "local_gate", local_gate)
+
+    assert cli.main(["--on", target, "--tests", "tests/api"]) == 0
+    assert getattr(ran[0], option)
+    assert ran[0].tests == ["tests/api"]
 
 
 def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(

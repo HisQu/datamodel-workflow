@@ -752,6 +752,14 @@ export type SdkVersion = string | null;
 export type Version5 = string;
 export type StartedAt2 = string | null;
 export type TurnId6 = string;
+/**
+ * The agent's last message in that run; `None` when it gave none.
+ */
+export type Answer = string | null;
+/**
+ * What the person asked the agent.
+ */
+export type Request1 = string;
 export type FromEntry = number | null;
 export type Part1 = string | null;
 export type Slot = string;
@@ -1803,12 +1811,24 @@ export interface ToolRuntimeUsed {
   version: Version5;
 }
 export interface HumanStepRequestedPayload {
+  /**
+   * A renewed review after a talk: the person's request and the agent's answer, shown
+   * with the review. Absent otherwise, so earlier requests keep their bytes.
+   */
+  answered_talk?: AnsweredTalk | null;
   inputs: Inputs2;
   instructions: Instructions;
   kind: Kind18;
   response: Response;
   step: Step4;
   step_key: StepKey4;
+}
+/**
+ * The talk whose run made the output a review shows again (F105, TR-B1b-04).
+ */
+export interface AnsweredTalk {
+  answer: Answer;
+  request: Request1;
 }
 /**
  * One input a human step shows, frozen when it was requested.

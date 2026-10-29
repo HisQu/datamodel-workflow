@@ -28,6 +28,7 @@ export function consentRequestOf(turn: ToolTurnStart, library: LibraryLabel | nu
     ...toolDetailsOfTurn(turn),
     project_id: turn.project_id,
     thread_id: turn.thread_id,
+    step_key: turn.step_key === "ad_hoc" ? null : turn.step_key,
     requested_at: requestedAt.toISOString(),
     library: library === null ? null : { project_id: library.project_id, name: library.name, version: library.version },
   };

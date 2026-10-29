@@ -3,7 +3,6 @@ import { refreshConnectorCapabilities, type ListedConnector } from "../../../api
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import ConnectorExplanation from "../ConnectorExplanation";
 import CommandLine from "../CommandLine";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "./ConnectSteps";
@@ -21,7 +20,6 @@ export function WelcomeStep({ busy, onStart, onNotNow }: { busy: boolean; onStar
   return (
     <div className="space-y-4">
       <p className="app-text text-sm">{t("connectors.setup.welcome.body")}</p>
-      <ConnectorExplanation />
       <div className="flex flex-wrap gap-2">
         <AppButton variant="primary" size="sm" disabled={busy} onClick={onStart}>{t("connectors.setup.welcome.start")}</AppButton>
         <AppButton variant="secondary" size="sm" disabled={busy} onClick={onNotNow}>{t("connectors.setup.welcome.notNow")}</AppButton>
@@ -53,7 +51,7 @@ export function PairStep({ waiting }: { waiting: boolean }) {
 /** Paired, not connected yet: only the PC can start its connector (P-B), so no button. */
 export function StartStep({ connectors }: { connectors: readonly ListedConnector[] }) {
   const { t, i18n } = useTranslation();
-  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectorsOf(connectors).map((connector) => connector.device.label));
+  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectorsOf(connectors).map((connector) => connector.name));
   return (
     <div className="space-y-2">
       <p className="app-text text-sm">{t("connectors.setup.start.body", { pcs })}</p>

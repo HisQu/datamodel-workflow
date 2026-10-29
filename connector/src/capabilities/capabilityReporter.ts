@@ -70,7 +70,7 @@ export class CapabilityReporter implements AgentObservations {
   private readonly rediscoveredFor = new Map<string, string | null>();
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
-    this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta });
+    this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta, ...(dependencies.probeOptions.logger === undefined ? {} : { logger: dependencies.probeOptions.logger }) });
   }
 
   onChange(listener: () => void): void {
@@ -188,9 +188,9 @@ export class CapabilityReporter implements AgentObservations {
     else this.observeStatus(id, "failed", refreshed.detail);
   }
 
-  /** Every API route from GTA, reported when done (at start, in the background). */
-  async refreshApiRoutes(): Promise<void> {
-    await this.reportIfChanged(() => this.apiRoutes.discoverAll());
+  /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
+  async refreshApiRoutes(force = false): Promise<void> {
+    await this.reportIfChanged(() => this.apiRoutes.discoverAll(force));
   }
 
   /**

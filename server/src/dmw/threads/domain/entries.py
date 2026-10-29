@@ -202,6 +202,15 @@ class HumanStepInput(ThreadsModel):
     """The structured input, for `review_output` responses."""
 
 
+class AnsweredTalk(ThreadsModel):
+    """The talk whose run made the output a review shows again (F105, TR-B1b-04)."""
+
+    request: str
+    """What the person asked the agent."""
+    answer: str | None
+    """The agent's last message in that run; `None` when it gave none."""
+
+
 class HumanStepRequestedPayload(ThreadsModel):
     kind: Literal["human_step_requested"]
     step_key: StepKey
@@ -210,6 +219,9 @@ class HumanStepRequestedPayload(ThreadsModel):
     inputs: tuple[HumanStepInput, ...]
     response: dict[str, JsonValue]
     """The step's response definition: text, choice or review_output."""
+    answered_talk: AnsweredTalk | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A renewed review after a talk: the person's request and the agent's answer, shown
+    with the review. Absent otherwise, so earlier requests keep their bytes."""
 
     def reviewed_input(self) -> HumanStepInput | None:
         """The input a `review_output` response names for confirming or editing."""

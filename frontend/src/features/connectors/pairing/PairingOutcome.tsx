@@ -32,9 +32,6 @@ export default function PairingOutcome({ state, onEnterOtherCode }: PairingOutco
             <ButtonLink to={appPaths.connectorSetup()} variant="primary">
               {t("connectors.setup.continue")}
             </ButtonLink>
-            <ButtonLink to={appPaths.profileConnectors()}>
-              {t("connectors.pairing.showConnectors")}
-            </ButtonLink>
           </>
         ) : null}
         <AppButton type="button" variant="secondary" size="sm" onClick={onEnterOtherCode}>

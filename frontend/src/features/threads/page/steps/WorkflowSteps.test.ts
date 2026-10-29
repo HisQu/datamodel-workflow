@@ -13,7 +13,7 @@ import WorkflowSteps from "./WorkflowSteps";
 // to here" and "Run all" ask the server to run the Workflow to a step, and Stop ends that.
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
+vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
 vi.mock("../currentStep/CurrentStep", () => ({ default: () => "the-current-step" }));
 vi.mock("./StepReads", () => ({ default: () => null }));
 // The values typed into the current step (PC-3), as the step list's draft holds them.

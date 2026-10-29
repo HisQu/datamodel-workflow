@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { decodeConnectorStatus, type ConnectorStatus } from "./connectorStatus";
-import { requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
+import { jsonBody, requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
 import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
@@ -40,6 +40,11 @@ export interface Connector {
   readonly connectorId: string;
   readonly userId: string;
   readonly state: ConnectorState;
+  /** The PC's name every view shows: the one its owner gave, else the computer's own (F78). */
+  readonly name: string;
+  /** The name its owner gave it; `null` until renamed. */
+  readonly givenName: string | null;
+  /** What the connector says about itself; `device.label` is the computer's own name. */
   readonly device: ConnectorDeviceDescription;
   /** ISO 8601. */
   readonly pairedAt: string;
@@ -121,6 +126,16 @@ export function readConnectorServerAddress(signal?: AbortSignal): Promise<string
   });
 }
 
+/** Name one of your PCs (F78); `null` goes back to the computer's own name. */
+export function renameConnector(connectorId: string, name: string | null): Promise<Connector> {
+  return requestJson({
+    method: "PATCH",
+    path: `/connectors/${encodeURIComponent(connectorId)}`,
+    body: jsonBody({ name }),
+    decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
+  });
+}
+
 /** Revoke a connector: it can no longer connect. Its record stays, marked revoked. */
 export function revokeConnector(connectorId: string): Promise<Connector> {
   return requestJson({
@@ -187,6 +202,8 @@ function decodeConnector(connector: JsonObject): Connector {
     connectorId: readString(connector, "connector_id"),
     userId: readString(connector, "user_id"),
     state: readOneOf(connector, "state", CONNECTOR_STATES),
+    name: readString(connector, "name"),
+    givenName: readNullableString(connector, "given_name"),
     device: decodeDevice(readObject(connector["device"], "device")),
     pairedAt: readString(connector, "paired_at"),
     revokedAt: readNullableString(connector, "revoked_at"),

@@ -597,7 +597,7 @@ export type InReplyTo13 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId13 = string;
-export type PageSection = "agents" | "approvals";
+export type PageSection = "agents" | "approvals" | "keys";
 export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.

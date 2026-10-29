@@ -90,8 +90,11 @@ class DiscussionService:
         change_set_id: ChangeSetId | None,
         actor: UserId,
     ) -> tuple[Issue, Comment | None]:
-        """Open an issue, with `body` as its first comment if it is not empty."""
+        """Open an issue, with `body` as its first comment if it is not empty. Both are
+        checked before anything is written, so a refused issue leaves nothing behind."""
         self._check_text(title, MAXIMUM_ISSUE_TITLE_CHARACTERS, "title")
+        if body.strip():
+            self._check_text(body, self._context.maximum_comment_characters, "body")
         await self._context.records.ensure_ready()
         issue = Issue(
             issue_id=IssueId.generate(),

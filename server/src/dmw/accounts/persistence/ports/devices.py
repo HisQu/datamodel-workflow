@@ -71,6 +71,10 @@ class ConnectorDeviceRecords(Protocol):
 
     async def count_active_of_user(self, user_id: UserId) -> int: ...
 
+    async def rename(self, connector_id: ConnectorId, given_name: str | None) -> bool:
+        """Set or clear the name its owner gave an active device; False if it is not active now."""
+        ...
+
     async def revoke(self, connector_id: ConnectorId, *, revoked_by: UserId, now: datetime) -> bool:
         """Revoke an active device; False if it is not active now."""
         ...

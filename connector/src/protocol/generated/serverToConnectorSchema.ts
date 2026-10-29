@@ -721,7 +721,7 @@ export const serverToConnectorSchema: object = {
       "type": "object"
     },
     "PageSection": {
-      "enum": ["agents", "approvals"],
+      "enum": ["agents", "approvals", "keys"],
       "title": "PageSection",
       "type": "string"
     },

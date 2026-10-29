@@ -32,6 +32,7 @@ from dmw.api.routes.connectors.bodies import (
     ConnectorListItemBody,
     ConnectorPageOpenBody,
     ConnectorPageOpenRequestBody,
+    ConnectorRenameRequestBody,
     ConnectorServerAddressBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
@@ -234,6 +235,28 @@ async def open_connector_page(
     connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
     hub = application_resources(request).threads.connector_hub
     return ConnectorPageOpenBody(outcome=await hub.open_page(connector.id, body.section))
+
+
+@connectors_router.patch(
+    "/{connector_id}",
+    summary="Rename one of your PCs (F78); a null name goes back to the computer's own",
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: not one of your PCs."),
+        409: problem_response_documentation("`illegal_state_transition`: the PC is revoked."),
+        422: problem_response_documentation("`invalid_value`: not one line of printable text."),
+    },
+)
+async def rename_connector(
+    connector_id: str,
+    body: ConnectorRenameRequestBody,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> ConnectorBody:
+    connector = await accounts.connector_pairing.rename(
+        principal, ConnectorId.parse(connector_id), body.name
+    )
+    return ConnectorBody.of(connector)
 
 
 @connectors_router.delete(

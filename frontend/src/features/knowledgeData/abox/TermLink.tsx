@@ -1,5 +1,5 @@
 import { appPaths } from "../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTermName } from "../../ontology/terms/termNames";
 
 /**
@@ -8,12 +8,11 @@ import { useTermName } from "../../ontology/terms/termNames";
  * that version the name stays plain text.
  */
 export default function TermLink({ iri, commit }: { iri: string; commit: string | null }) {
-  const workspace = useWorkspace();
   const name = useTermName(iri, commit);
   if (commit === null) return <span title={iri}>{name}</span>;
   return (
-    <button type="button" className="app-link" title={iri} onClick={() => { workspace.open(appPaths.ontology({ version: commit, termIri: iri }), { placement: "beside" }); }}>
+    <WorkspaceLink route={appPaths.ontology({ version: commit, termIri: iri })} placement="beside" className="app-link" title={iri}>
       {name}
-    </button>
+    </WorkspaceLink>
   );
 }

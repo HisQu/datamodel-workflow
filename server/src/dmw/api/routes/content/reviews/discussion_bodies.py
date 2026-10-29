@@ -45,6 +45,11 @@ class IssueRequestBody(SubjectBody):
     change_set_id: str | None = Field(default=None)
 
 
+class ProblemReportBody(_Body):
+    title: str = Field(min_length=1, max_length=MAXIMUM_TITLE_CHARACTERS)
+    body: str = Field(default="", description="What happened, Markdown; may be empty.")
+
+
 class IssueChangeBody(_Body):
     expected_revision: int = Field(ge=1, description="The issue revision the caller read.")
     reason: str = Field(min_length=1)

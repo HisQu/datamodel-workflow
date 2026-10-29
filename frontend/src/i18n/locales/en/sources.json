@@ -211,10 +211,10 @@
     "randomTitle": "Open a random document"
   },
   "open": {
-    "invalid": "Enter one document ID, optionally followed by @ and a version, and # and a segment.",
+    "invalid": "Enter a document key, such as the one the list shows, or a reference: ID, ID@version or ID@version#segment.",
     "label": "Open a document or segment by its reference",
-    "placeholder": "Paste a document reference",
-    "syntax": "ID, ID@version or ID@version#segment"
+    "placeholder": "Document key or reference",
+    "syntax": "A key as the list shows it, in full or short, or ID, ID@version or ID@version#segment"
   },
   "pages": {
     "openPdf": "Open the PDF at {{pages}} (new tab)",
