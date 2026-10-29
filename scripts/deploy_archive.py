@@ -46,6 +46,7 @@ def write_archive(commit: str, output: Path) -> None:
         (REPOSITORY_ROOT, commit, PREFIX),
         (mirrored(gta_commit), gta_commit, PREFIX + GTA_FOLDER),
     )
+    output.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(output, "w:gz") as archive:
         for repository, revision, prefix in parts:
             tree = _git(repository, "archive", "--format=tar", f"--prefix={prefix}", revision)
