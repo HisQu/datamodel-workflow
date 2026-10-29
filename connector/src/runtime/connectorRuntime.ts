@@ -17,7 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import type { PageOpening, PageSection } from "../protocol/messages.js";
+import type { PageOpening, PageSection, ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -313,7 +313,14 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           case "tool_approval.answer": {
             // The owner answered in the web app (TA-6); the same answer the page records, if it may.
             const answer = message.payload;
-            const outcome = answerFromWebApp(consentStore, answer, { webAppAnswers: configuration.tool_consent.web_app_answers, pairedUserId: hub.pairedUserId, now: new Date() });
+            let outcome: ToolApprovalOutcome;
+            try {
+              outcome = answerFromWebApp(consentStore, answer, { webAppAnswers: configuration.tool_consent.web_app_answers, pairedUserId: hub.pairedUserId, now: new Date() });
+            } catch (error) {
+              // The consent files stayed busy: no answer, so the server says none came and the person tries again.
+              logger.log("warn", "tool_approval_relay_failed", { tool_ref: answer.tool_ref, problem: error instanceof Error ? error.message : "unknown" });
+              return;
+            }
             logger.log("info", "tool_approval_relayed", { tool_ref: answer.tool_ref, turn_id: answer.turn_id, answer: answer.answer, outcome });
             hub.send(buildConnectorMessage("tool_approval.answered", { outcome }, message.message_id));
             return;

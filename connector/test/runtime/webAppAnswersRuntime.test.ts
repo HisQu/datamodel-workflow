@@ -59,7 +59,7 @@ async function runningConnector() {
     await hub.stop();
   });
   await eventually(() => hub.messagesOfType("connector.hello.ack").length > 0 || hub.messagesOfType("connector.hello").length > 0, 20_000);
-  return { hub, said };
+  return { hub, said, serverDirectory };
 }
 
 type Hub = Awaited<ReturnType<typeof runningConnector>>["hub"];
@@ -128,5 +128,19 @@ describe("a waiting tool version answered in the web app, through the running co
     expect(answered.status).toBe(200);
     expect(JSON.parse(answered.body)).toMatchObject({ waiting: [], answers: expect.arrayContaining([expect.objectContaining({ tool_ref: first.tool.tool.ref, via: "web_app" })]) as unknown });
     expect(await relay(hub, third, thirdPending, "denied")).toBe("not_pending");
+  }, 60_000);
+
+  it("keeps running when the consent files stay busy, answering nothing, so the person tries again (Sol r2 S4)", async () => {
+    const { hub, serverDirectory } = await runningConnector();
+    const turn = toolTurnStartMessage({ variant: "busy lock" }).payload;
+    const pending = await waitingOn(hub, turn);
+    // A lock a moment old, as one left by a process that just ended: not stale yet, so the answer waits and gives up.
+    const lock = path.join(serverDirectory, "tool-consent.lock");
+    fs.writeFileSync(lock, "999999");
+    hub.send("tool_approval.answer", { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer: "approved", answered_by: pairedUserId });
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    expect(hub.messagesOfType("tool_approval.answered")).toEqual([]);
+    fs.rmSync(lock);
+    expect(await relay(hub, turn, pending, "approved")).toBe("recorded");
   }, 60_000);
 });

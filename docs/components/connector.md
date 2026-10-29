@@ -1160,7 +1160,8 @@ from the PC; it is the question for Johannes below.
   waits ("answered meanwhile" otherwise), checked and written in one step: every answer is
   read and written under a lock file in the server's data folder (`tool-consent.lock`),
   shared by `run` and the `tools` command; a lock older than five seconds was left by a
-  process that ended. The
+  process that ended. When the lock stays taken for two seconds, the relayed answer gets no
+  reply, so the step says the PC did not answer and the person tries again. The
   page reads its view every few seconds, so its card closes; the Thread's prompt closes
   when the turn runs or fails. Changing a given answer stays possible from the page's list.
 - **Turning it off.** `web_app_answers = "off"` under `[tool_consent]` in `connector.toml`:
