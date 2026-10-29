@@ -44,9 +44,6 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
   const changeSet = value.changeSet;
   return (
     <header className="space-y-1">
-      <p className="text-xs">
-        <Link to={appPaths.threads()} className="app-link underline">{t("reviews.page.back")}</Link>
-      </p>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="app-title flex-1 text-xl font-bold">{changeSet.title}</h2>
         <ReviewStateBadge state={changeSet.state} />
