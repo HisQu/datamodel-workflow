@@ -1404,3 +1404,9 @@ On when v2 goes live and how it is updated (29 Oct, about 02:45):
 On what the deployed server holds (29 Oct, about 02:55):
 
 > Deployed should be the full version with just the RG project and the DMW project
+
+On finding a document by its key in the one search (29 Oct, about 00:30, with a screenshot of the RAM and CPU monitor; recorded late, at about 03:10):
+
+> You know the problem was that the search field was not working as in v1 and didnt follow the unified design where you could switch seemeless between 10300058 and 3/58 as the reference for the 58th petentenvitae in RG3
+>
+> Also the ram is almost full and the CPU maxed we migth wanna check which inefficiencies are going on?
