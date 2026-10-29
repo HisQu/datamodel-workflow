@@ -2,9 +2,5 @@
   "document short-hash": {
     "count": 1,
     "reason": "Documents' header names the document version by its short blob hash (DocumentHeader.tsx, sources.document.version). Not allowed by F77 or a decision: a version is named by its label (F102 CP-02, DocumentVersionName); owner: Documents."
-  },
-  "term short-hash": {
-    "count": 1,
-    "reason": "The Data model's version selector names a version without a release by its short commit. F77 decided release numbers, falling back to the date, never a commit; owner: the Data model page (F102 CP-02, version labels)."
   }
 }
