@@ -228,6 +228,7 @@
     "title": "{{host}} bietet Ihnen die Host-Rolle an"
   },
   "hosting": {
+    "approvalBlocksMove": "{{tools}} wartet auf Freigabe. Im Thread beantworten oder abbrechen, dann erneut versuchen.",
     "attach": "Live schalten",
     "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Thread.",
     "attachTitle": "Wo er läuft",

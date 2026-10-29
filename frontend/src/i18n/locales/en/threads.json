@@ -223,6 +223,7 @@
     "title": "{{host}} offers you the host role"
   },
   "hosting": {
+    "approvalBlocksMove": "{{tools}} is waiting for approval. Answer or cancel it in the Thread, then try again.",
     "attach": "Put live",
     "attachSubtitle": "Your PC runs the agent through your connector, for everyone in this Thread.",
     "attachTitle": "Where it runs",

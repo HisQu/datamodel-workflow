@@ -27,7 +27,6 @@ import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
-import ToolApprovalNotice from "../../entries/ToolApprovalNotice";
 import { mayRunStep } from "./stepRunPermission";
 import StepReads from "../steps/StepReads";
 import { currentStepStateText } from "../../status/stepStateWords";
@@ -141,9 +140,6 @@ export default function CurrentStep({ focus, progress, runner, draft }: CurrentS
           {step === undefined ? null : <StepReads reads={step.reads} bindings={focus.bindings} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
-          ) : null}
-          {current.state === "waitingForApproval" && openTurn?.awaitedApproval != null ? (
-            <ToolApprovalNotice approval={openTurn.awaitedApproval} waiting={true} hostConnectorId={viewerIsHost ? overview.attachedConnector : null} />
           ) : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
           {current.state === "running" || current.state === "waitingForApproval" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
