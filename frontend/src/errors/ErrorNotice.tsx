@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { useIssueReport } from "../features/issueReports/issueReportContext";
-import ComingInMilestone from "../milestones/ComingInMilestone";
 import AppButton from "../ui/buttons/AppButton";
 import StatusMessage from "../ui/feedback/StatusMessage";
 import { describeUiError } from "./errorDescriptions";
@@ -24,10 +23,6 @@ interface ErrorNoticeProps {
  */
 export default function ErrorNotice({ error, onRetry, compact = false, className, title: failedWhat }: ErrorNoticeProps) {
   const { t } = useTranslation();
-
-  if (error.kind === "featureUnavailable") {
-    return <ComingInMilestone feature={error.feature} compact={compact} className={className} />;
-  }
 
   const description = describeUiError(error);
   const title = failedWhat ?? t(description.titleKey, description.messageValues);

@@ -3,11 +3,6 @@
     "message": "Reload the page to continue with the new version.",
     "title": "DMW was updated"
   },
-  "featureUnavailable": {
-    "message": "This arrives with milestone {{milestone}}.",
-    "title": "Not available yet",
-    "unscheduledMessage": "No milestone is set for this yet."
-  },
   "invalidAddress": {
     "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above.",
     "title": "Nothing to open at this address"

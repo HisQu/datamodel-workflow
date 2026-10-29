@@ -27,6 +27,7 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   manage_server_keys: true,
   use_server_keys: true,
   manage_installation: true,
+  report_problem: true,
 });
 
 /** Decode a `permitted_actions` list of a server response. */

@@ -270,6 +270,7 @@
           "manage_curators",
           "manage_project_settings",
           "manage_installation",
+          "report_problem",
           "review_change",
           "read_repository",
           "push_repository",
@@ -11761,6 +11762,21 @@
         },
         "required": ["kind", "problem", "concerns"],
         "title": "ProblemPayload",
+        "type": "object"
+      },
+      "ProblemReportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "default": "",
+            "description": "What happened, Markdown; may be empty.",
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["title"],
+        "title": "ProblemReportBody",
         "type": "object"
       },
       "ProcessCheckReportBody": {
@@ -31975,6 +31991,112 @@
         },
         "summary": "Whether the installation has a ResearchSpace, and how it runs",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/problem-reports": {
+      "post": {
+        "operationId": "report_problem_api_problem_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProblemReportBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/IssueBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed` or `invalid_value`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+          }
+        },
+        "summary": "Report a problem with DMW: an issue on the installation's DMW project",
+        "tags": ["discussions"]
       }
     },
     "/api/projects": {
