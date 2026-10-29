@@ -41,6 +41,8 @@ function UnavailableButton({ reason, onClick: _ignored, "aria-describedby": desc
       <button
         {...props}
         aria-disabled="true"
+        // A press does nothing, a form's submit included.
+        onClick={(event) => { event.preventDefault(); }}
         aria-describedby={describedBy === undefined ? reasonId : `${describedBy} ${reasonId}`}
         {...tooltip.hoverProps()}
         {...tooltip.focusProps()}

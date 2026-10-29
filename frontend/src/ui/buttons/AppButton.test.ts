@@ -48,3 +48,10 @@ it("acts as before without a reason", () => {
   act(() => { button?.click(); });
   expect(pressed).toHaveBeenCalledOnce();
 });
+
+it("doesn't submit its form while unavailable (Sol r1 S2)", () => {
+  const submitted = vi.fn((event: Event) => { event.preventDefault(); });
+  act(() => { root.render(createElement("form", { onSubmit: submitted }, createElement(AppButton, { type: "submit", unavailable: "Fictional reason" }, "Send"))); });
+  act(() => { host.querySelector("button")?.click(); });
+  expect(submitted).not.toHaveBeenCalled();
+});

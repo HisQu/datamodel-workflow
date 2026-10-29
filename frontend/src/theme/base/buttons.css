@@ -70,6 +70,12 @@
   border-color: var(--app-border) !important;
 }
 
+/* An unavailable button stays focusable to say why (AppButton `unavailable`, F107), so it shows where focus is. */
+.app-button[aria-disabled="true"]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-focus-ring) 85%, transparent);
+  outline-offset: 2px;
+}
+
 .app-button-xs {
   font-size: var(--app-font-size-xs);
   padding: var(--app-space-1) var(--app-space-2);
