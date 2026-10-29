@@ -75,6 +75,8 @@ flowchart LR
 
 ## Decisions
 
+<a id="p-1--three-step-kinds-one-runner"></a>
+
 ### P-1 · Four step kinds, one runner
 
 A step definition's `kind` is one of four. This table is the one list; W-3, W-11 and the
