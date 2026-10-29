@@ -41,6 +41,14 @@
   --flexlayout-color-toolbar-button-hover: var(--app-nav-hover-bg);
 }
 
+/* Only a tab's own page scrolls (F45). FlexLayout makes each tab's movable box a scroller
+   (inline `overflow`); absolute descendants of the page, such as its screen-reader labels,
+   stretch that box, and a log's scroll to its end then moved it, out of anyone's reach, so the
+   tab went blank (TR-B3-02). A clipping box is no scroller: code can't move it. */
+.app-tabs .flexlayout__tab_moveable {
+  overflow: clip !important;
+}
+
 .app-tabs .flexlayout__tab_button {
   border-top: 2px solid transparent;
   border-radius: 0;
