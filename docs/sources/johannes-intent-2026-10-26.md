@@ -1772,3 +1772,7 @@ To the orchestrator, 29 Oct, about 23:33, quoting its ratings table again:
 To the orchestrator, 29 Oct, about 23:35, quoting its ratings table again (process efficiency 5/10: "Careful and safe, but slow: serial gates fail late, and review rounds are too heavy for small fixes"):
 
 > True we need to make sure that we can elevate that to a level where 'Verhältnismäßigkeit' is ruled and we have different levels for that and it just makes sense, so improve that
+
+To the orchestrator, 29 Oct, about 23:36, quoting its "What I'll do now, unless you'd rather I didn't" (start the papercuts package; raise a second full-gate host with the fleet owner; scale review rounds to risk; after batch B ships, start PK-2 and PK-4 in parallel):
+
+> Yes to all 4 if not already done
