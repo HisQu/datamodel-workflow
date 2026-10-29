@@ -55,7 +55,7 @@ Option 1 for item tools; vetted built-in tools (the checks) run on the server.
 - Status: accepted 2026-10-25 by Johannes, guards included ([verbatim](../sources/johannes-intent-2026-10-25.md)): "sure we
   can also run reviewed ones, that is the whole point of the tool stuff. And for the server we only allow people we
   trust to actually build the account there and have tooling there, so make sure security is still guarded." Then,
-  on the six guards below: "Ok yses approved".
+  on the six guards below: "Ok yses approved". Guard 2 as amended below: accepted by Johannes, 28 Oct (night).
 - Context: "Update the source" converts a hosted source with a reviewed converter (Q-124). On a host's connector it
   waits while that person is offline. The server is "one more host" with the connector protocol in-process (D-1 as
   revised), so it can run the same tool turn.
@@ -64,20 +64,26 @@ The server's in-process host may run an item tool only when every guard holds:
 
 1. **Deterministic converters only.** The tool declares no model calls and no network; a tool with a model route never
    runs on the server (C-3 stands).
-2. **Reviewed and signed.** The exact version is reachable from project content's `main` and carries signed reviews,
-   the same bar as auto-approval.
-   *Context (28 Oct, rule-context audit R1).* "The same bar as auto-approval" pointed to the
-   connector's 21 Oct condition, "signed reviews before automatic approval", given when he
-   said "Yes to all the recommendations / We move forward" to unblock a run
-   ([verbatim](../sources/johannes-intent-2026-10-21.md)). On the owner's own PC that condition is
-   replaced: approval follows the agent's permission mode, as in Claude Code and Codex (D38,
-   26 Oct; MA-B1 and "Just follow industry leading standards", 28 Oct;
-   [verbatim](../sources/johannes-intent-2026-10-26.md); connector.md TA-3, as the d38-approval
-   package rewrites it). His words of
-   25 Oct for the server stand: "make sure security is still guarded". Signed reviews (H-1
-   fix 4) are not built, so as written this guard keeps every server-run converter from
-   running. Open for Johannes: keep "signed", or read the guard as "reachable from `main`
-   with its reviews", with signing as later hardening and guards 3 and 4 as the trust boundary.
+2. **Reviewed.** The exact version is reachable from project content's `main` with its recorded reviews: the check
+   every tool run already passes (P-5, `tool_not_reviewed`, in `server/src/dmw/threads/preparation/tool_turns.py`).
+   Signed reviews (H-1 fix 4) are later hardening; guards 3 and 4 are the trust boundary.
+   Accepted by Johannes, 28 Oct (night): "5. yes ofc accept"
+   ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
+   `:1309`).
+   *Context (28 Oct, rule-context audit R1).* The guard first read "reviewed and signed … the
+   same bar as auto-approval", the connector's 21 Oct condition "signed reviews before
+   automatic approval", given when he said "Yes to all the recommendations / We move forward"
+   to unblock a run ([verbatim](../sources/johannes-intent-2026-10-21.md)). On the owner's own
+   PC that condition is replaced: approval follows the agent's permission mode, as in Claude
+   Code and Codex (D38, 26 Oct; MA-B1 and "Just follow industry leading standards", 28 Oct;
+   [verbatim](../sources/johannes-intent-2026-10-26.md); connector.md TA-3). His words of 25 Oct
+   for the server stand: "make sure security is still guarded".
+   *As built (28 Oct).* No code checks signatures: the connector's always-false
+   `reviewEvidenceIsVerifiable` went with the auto-approval rule (`44ee84fe4`, D38). Server-run
+   converters are not built yet: the server host offers no tool runtime
+   (`server/src/dmw/threads/server_keys/server_host.py`), so item tools, converters included,
+   run on a PC's connector. When the server host gains one, guard 2 is the existing check above,
+   not a second one.
 3. **Opt-in per project, off by default.** A server administrator enables server-run converters per project and per
    tool; the grant names the tool and is recorded with who granted it.
 4. **Trusted accounts only.** Only accounts an administrator approved for tooling may set up a source connection that

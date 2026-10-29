@@ -2,9 +2,10 @@
 
 How to put DMW on a Linux server under its own domain, with https, full search and the
 connector download. The stack is `compose.yaml` (web app, server, MongoDB as an authenticated
-replica set with mongot) plus `compose.production.yml`, which adds Caddy for https and takes
-every secret from the installation's folder. The last section is a one-page guide for the
-people who use it.
+replica set with mongot) plus `compose.production.yml`, which takes every secret from the
+installation's folder, and one front that ends https: Caddy (`compose.caddy.yml`), or the
+server's own proxy when it already holds 80 and 443 (`compose.host-proxy.yml`, D-2). The last
+section is a one-page guide for the people who use it.
 
 ```mermaid
 flowchart LR
@@ -21,8 +22,10 @@ flowchart LR
 - **Linux, x86_64**, such as Ubuntu 24.04, with a public IP address.
 - **Docker Engine** with the compose plugin, version 2.24.4 or later (`docker compose version`).
 - **git, just and uv** for the recipes: `just` 1.43 or later, `uv` 0.9 (it fetches Python 3.13
-  by itself for the scripts).
-- **Ports 80 and 443** open to the internet (443 over TCP and UDP). Nothing else is published.
+  by itself for the scripts). Without them, `python3 scripts/deploy_setup.py <command>` (Python
+  3.12 or later, standard library only) runs the same steps as the `deploy-*` recipes.
+- **Ports 80 and 443** open to the internet (443 over TCP and UDP), held by Caddy or by the
+  server's own proxy. Nothing else is published.
 - **Memory:** at least 8 GB, 16 GB for room. The limits per container:
 
   | Container | Limit | What it is |
@@ -37,9 +40,9 @@ flowchart LR
 - **Disk:** 20 GB to start: images about 3 GB, the full RG corpus with its search index a few
   GB, and backups.
 
-## D-2 · DNS and TLS
+## D-2 · DNS, TLS and the front
 
-Point the domain's `A` record (and `AAAA` if the server has IPv6) at the server before the
+**With Caddy** (the default; nothing else on the server holds 80 and 443): point the domain's `A` record (and `AAAA` if the server has IPv6) at the server before the
 first start. Caddy then gets a Let's Encrypt certificate by itself on the first request and
 renews it. The ACME account's email address is the `tls` argument below. Keep the
 `caddy-data` volume: it holds the certificates, and Let's Encrypt limits how often it issues
@@ -47,6 +50,40 @@ new ones.
 
 Caddy redirects http to https, and forwards websockets (`wss://`) unchanged, which the
 connector hub and the live Thread updates use.
+
+**Behind the server's own proxy** (an nginx with certbot that already serves other sites on 80
+and 443): no Caddy runs, the proxy keeps its certificate, and `web` is published on a loopback
+address only. Configure with `--behind-proxy` instead of the ACME email (D-4):
+
+```sh
+just deploy-configure dmw.example.org --behind-proxy 127.0.0.1:3012
+```
+
+`deploy-check` refuses an address that isn't loopback: the network would reach `web` past the
+proxy, its TLS and its client address. The origin stays `https://<domain>`. In the proxy's
+server block for the domain (the `listen 443 ssl` one; leave certbot's lines and the http
+redirect as they are):
+
+```nginx
+client_max_body_size 101m;              # /git/ pushes take up to 100 MiB
+
+location / {
+    proxy_pass http://127.0.0.1:3012;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;    # the client alone, never appended
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;           # wss: connector hub, live Threads
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;                          # web allows 120 s on /api/, 300 s on /git/
+    proxy_send_timeout 300s;
+}
+```
+
+`web` trusts `X-Forwarded-For` only from the compose network's gateway, where connections to
+the loopback port arrive (`frontend/nginx.conf`, `set_real_ip_from`), and sends HSTS when the
+proxy says `X-Forwarded-Proto: https`. Then `nginx -t`, and only if it passes,
+`systemctl reload nginx`.
 
 ## D-3 · Get the code onto the server
 
@@ -72,7 +109,7 @@ place; keep it outside the checkout if you replace checkouts on upgrade). It hol
 
 | File | What |
 |---|---|
-| `deploy.env` | the domain, the TLS mode, the ports; no secrets |
+| `deploy.env` | the domain, the front (Caddy with its TLS mode, or the loopback address behind the host's proxy), the ports; no secrets |
 | `mongo.env`, `mongot.env` | MongoDB's root, DMW and mongot passwords and the replica set's key |
 | `server/dmw.toml` | the server's configuration, from `deploy/dmw.toml` |
 | `server/vault-kek` | the vault's key-encryption key |

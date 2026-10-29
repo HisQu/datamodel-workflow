@@ -148,7 +148,7 @@ item_tools_workspace = "read"
 
 describe("the agents' models before the first turn (CN-4)", () => {
   // Spec: F106 Design C reports the default model and offered efforts from the same probe/session, with no invented values.
-  it("reports the probe's default model and grouped reasoning efforts, and replaces them from later sessions", async () => {
+  it("reports the fresh probe's default model and grouped reasoning efforts, which later sessions leave as they are", async () => {
     const { reporter } = reporterFor("", listed, {});
     await reporter.discoverAgents();
     expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000005").agents[0]).toMatchObject({ default_model_id: null, reasoning_efforts: [] });
@@ -159,13 +159,29 @@ describe("the agents' models before the first turn (CN-4)", () => {
       reasoning_efforts: [{ effort_id: "medium", display_name: "Medium" }, { effort_id: "high", display_name: "High" }],
     });
 
-    const changed = vi.fn();
-    reporter.onChange(changed);
+    // BA16-05: a later session, such as a resumed one on another model, is that session's own;
+    // only the fresh probe says which model, and which efforts, a new session starts with.
     reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] }]);
-    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({ default_model_id: "fake-model-b", reasoning_efforts: [] });
-    expect(changed).toHaveBeenCalled();
     reporter.observeSession("fake", []);
-    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({ default_model_id: null, reasoning_efforts: [] });
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({
+      default_model_id: "fake-model-a",
+      reasoning_efforts: [{ effort_id: "medium", display_name: "Medium" }, { effort_id: "high", display_name: "High" }],
+    });
+  });
+
+  // Spec: BA16-05 with Sol R1 S1: a resumed session's effort support is its own model's, never the default route's.
+  it("keep a later session's reasoning claim on that session's model, not on the default route", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    await reporter.observeUnknownModels();
+    const reasoning = () => (reporter.buildReport("0192f0d0-0000-7000-8000-000000000009").facts ?? []).filter((fact) => fact.key === "reasoning" && fact.subject.route_id === "fake").map((fact) => fact.subject.model_id);
+    expect(reasoning()).toEqual([]);
+
+    reporter.observeSession("fake", [
+      { id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] },
+      { id: "effort", name: "Effort", category: "thought_level", type: "select", currentValue: "high", options: [{ value: "high", name: "High" }] },
+    ]);
+    expect(reasoning()).toEqual(["fake-model-b"]);
   });
 
   it("are observed at start with one session without a prompt, for agents whose models are not known yet", async () => {
