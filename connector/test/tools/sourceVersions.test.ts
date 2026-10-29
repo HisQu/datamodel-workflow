@@ -10,88 +10,46 @@ import { describe, expect, it, vi } from "vitest";
 // Real Git on a busy Windows PC can take longer than the default 15 seconds.
 vi.setConfig({ testTimeout: 120_000 });
 
-import { canonicalJsonText } from "../../src/protocol/canonicalJson.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { httpSourceInputReader } from "../../src/turns/sourceInputRead.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { prepareRunFolder } from "../../src/tools/runFolder.js";
 import { SourceInputCache } from "../../src/tools/sourceInputs/cache.js";
 import { gitTreeId } from "../../src/tools/sourceInputs/gitTree.js";
-import { stageSourceVersions } from "../../src/tools/sourceInputs/sourceVersions.js";
-import { frozenSourceVersion, plainSourcePath, type FrozenSourceVersion, type SourceInputReader, type SourceTreeEntry, type SourceTreePage } from "../../src/tools/sourceInputs/types.js";
+import { listingDigestOf, stageSourceVersions } from "../../src/tools/sourceInputs/sourceVersions.js";
+import { frozenSourceVersion, plainSourcePath, type FrozenSourceVersion, type SourceInputReader, type SourceTreeEntry } from "../../src/tools/sourceInputs/types.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue, ToolRunSpecification } from "../../src/tools/toolRunTypes.js";
 import { temporaryDirectory } from "../support/fixtures.js";
+import { fixtureSourceReader, sourceVersionRepository } from "../support/sourceFixtures.js";
 
 function gitIsInstalled(): boolean {
   try { execFileSync("git", ["--version"], { stdio: "ignore", windowsHide: true }); return true; }
   catch { return false; }
 }
 
-function listingDigest(entries: readonly SourceTreeEntry[]): string {
-  return `sha256:${createHash("sha256").update(entries.map((entry) => `${canonicalJsonText(entry)}\n`).join("")).digest("hex")}`;
-}
+const files = new Map<string, Buffer>([
+  ["selected/binary.dat", Buffer.from([0, 255, 128, 13, 10])],
+  ["selected/nested/run.sh", Buffer.from("#!/bin/sh\necho fictional\n")],
+  ["selected/.hidden", Buffer.from("Fictional dotfile.\r\n")],
+  [".gitignore", Buffer.from("fictional-output/\n")],
+  ["other/unselected.txt", Buffer.from("Never staged.")],
+  ["link", Buffer.from("selected/binary.dat")],
+]);
+const modes: Readonly<Record<string, SourceTreeEntry["mode"]>> = { "selected/nested/run.sh": "100755", link: "120000" };
 
-function repositoryFixture() {
-  const directory = temporaryDirectory("source-version-repository");
-  const git = (args: string[], input?: Buffer): Buffer => execFileSync("git", args, {
-    cwd: directory, windowsHide: true, ...(input === undefined ? {} : { input }),
-    env: { ...process.env, GIT_AUTHOR_NAME: "Fictional Author", GIT_AUTHOR_EMAIL: "fictional@example.invalid", GIT_COMMITTER_NAME: "Fictional Author", GIT_COMMITTER_EMAIL: "fictional@example.invalid" },
-  });
-  git(["init", "-q", "--object-format=sha1"]);
-  const bodies = new Map<string, Buffer>();
-  const files = new Map<string, Buffer>();
-  for (const [file, mode, body] of [
-    ["selected/binary.dat", "100644", Buffer.from([0, 255, 128, 13, 10])],
-    ["selected/nested/run.sh", "100755", Buffer.from("#!/bin/sh\necho fictional\n")],
-    ["selected/.hidden", "100644", Buffer.from("Fictional dotfile.\r\n")],
-    [".gitignore", "100644", Buffer.from("fictional-output/\n")],
-    ["other/unselected.txt", "100644", Buffer.from("Never staged.")],
-    ["link", "120000", Buffer.from("selected/binary.dat")],
-  ] as const) {
-    const destination = path.join(directory, file);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.writeFileSync(destination, body);
-    const blob = git(["hash-object", "-w", "--stdin"], body).toString("utf8").trim();
-    git(["update-index", "--add", "--cacheinfo", `${mode},${blob},${file}`]);
-    bodies.set(blob, body);
-    files.set(file, body);
-  }
-  git(["update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},submodule`]);
-  const tree = git(["write-tree"]).toString("utf8").trim();
-  const commit = git(["commit-tree", tree, "-m", "Fictional source version"]).toString("utf8").trim();
-  const entries: SourceTreeEntry[] = git(["ls-tree", "-r", "-z", "-l", tree]).toString("utf8").split("\0").filter(Boolean).map((line) => {
-    const match = /^(100644|100755|120000|160000) (?:blob|commit) ([0-9a-f]+) +([0-9]+|-)\t([\s\S]+)$/.exec(line);
-    if (match === null) throw new Error("Unexpected fictional Git listing.");
-    return { path: match[4] as string, mode: match[1] as SourceTreeEntry["mode"], blob: match[2] as string, size: match[3] === "-" ? 0 : Number(match[3]) };
-  });
-  const selected = entries.filter((entry) => entry.path.startsWith("selected/"));
-  const version: FrozenSourceVersion = {
-    format: "dmw-source-version/1", source: `fictional-collection@${commit}`, commit, tree,
-    commit_object: git(["cat-file", "commit", commit]).toString("base64"), paths: ["selected"],
-    entry_count: entries.length, selected_count: selected.length, selected_bytes: selected.reduce((total, entry) => total + entry.size, 0), listing_digest: listingDigest(entries),
-  };
-  return { version, entries, bodies, files };
-}
-
-let repository: ReturnType<typeof repositoryFixture> | null = null;
+let repository: ReturnType<typeof sourceVersionRepository> | null = null;
 
 function fixture() {
-  const { version, entries, bodies, files } = repository ??= repositoryFixture();
-  const treeRead = vi.fn((_input: string, offset: number): Promise<SourceTreePage> => {
-    const page = entries.slice(offset, offset + 2);
-    return Promise.resolve({ source: version.source, entry_count: entries.length, offset, next_offset: offset + page.length < entries.length ? offset + page.length : null, entries: page });
-  });
-  const blobRead = vi.fn((_input: string, blob: string): Promise<Buffer> => {
-    const body = bodies.get(blob);
-    if (body === undefined) throw new Error("Unlisted fictional blob.");
-    return Promise.resolve(body);
-  });
-  const reader: SourceInputReader = {
-    page: () => { throw new Error("No source scope in this fixture."); },
-    texts: () => { throw new Error("No source scope in this fixture."); },
-    tree: treeRead, blob: blobRead,
-  };
+  const { version, entries, bodies } = repository ??= sourceVersionRepository(
+    [...files].map(([file, body]) => [file, modes[file] ?? "100644", body] as const),
+    ["selected"],
+    (git) => git(["update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},submodule`]),
+  );
+  const served = fixtureSourceReader({}, { repository }, 2);
+  const treeRead = vi.fn((input: string, offset: number, signal: AbortSignal) => served.tree(input, offset, signal));
+  const blobRead = vi.fn((input: string, blob: string, signal: AbortSignal) => served.blob(input, blob, signal));
+  const reader: SourceInputReader = { ...served, tree: treeRead, blob: blobRead };
   const data = temporaryDirectory("source-version-runs");
   const cache = new SourceInputCache(path.join(data, "cache"), 1024 * 1024);
   let run = 0;
@@ -195,7 +153,7 @@ describe.skipIf(!available)("frozen source version staging", () => {
     const tree = gitTreeId(entries, 40);
     const body = Buffer.from(`tree ${tree}\n\nFictional commit.\n`);
     const commit = createHash("sha1").update(`commit ${String(body.length)}\0`).update(body).digest("hex");
-    const version = { ...source.version, tree, commit, source: `fictional@${commit}`, commit_object: body.toString("base64"), entry_count: entries.length, listing_digest: listingDigest(entries) };
+    const version = { ...source.version, tree, commit, source: `fictional@${commit}`, commit_object: body.toString("base64"), entry_count: entries.length, listing_digest: listingDigestOf(entries) };
     const run = source.stage(version, { ...source.reader, tree: () => Promise.resolve({ source: version.source, entry_count: entries.length, offset: 0, next_offset: null, entries }) });
     await expect(run.result).rejects.toThrow(/Windows/);
   });

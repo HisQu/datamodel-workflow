@@ -1,15 +1,15 @@
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
-import { canonicalJsonText, sha256Digest } from "../../src/protocol/canonicalJson.js";
+import { sha256Digest } from "../../src/protocol/canonicalJson.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { PythonEnvironments } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { SourceInputCache } from "../../src/tools/sourceInputs/cache.js";
+import { ScopeDigest } from "../../src/tools/sourceInputs/stage.js";
 import type { FrozenSourceScope, FrozenSourceUnit, SourceInputReader, SourceUnitText } from "../../src/tools/sourceInputs/types.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { ToolRunSpecification } from "../../src/tools/toolRunTypes.js";
@@ -25,9 +25,9 @@ function corpus(count: number, changed = false, kind: FrozenSourceUnit["kind"] =
   });
   const units: FrozenSourceUnit[] = texts.map((unit) => ({ unit: unit.unit, kind, text_sha256: unit.text_sha256, size_bytes: Buffer.byteLength(unit.text) }));
   const versions = { content_version: contentVersion, corpus_version: changed ? corpusVersion.replaceAll("b", "c") : corpusVersion, rendering_version: 1 as const };
-  const hash = createHash("sha256").update(`${canonicalJsonText(versions)}\n`);
-  for (const unit of units) hash.update(`${canonicalJsonText(unit)}\n`);
-  const scope: FrozenSourceScope = { format: "dmw-source-scope/1", scope: kind === "statement" ? { kind: "accepted_instance_data", document: null } : { corpus: "bound" }, scope_digest: `sha256:${hash.digest("hex")}`, unit_count: count, ...versions };
+  const digest = new ScopeDigest(versions);
+  for (const unit of units) digest.add(unit);
+  const scope: FrozenSourceScope = { format: "dmw-source-scope/1", scope: kind === "statement" ? { kind: "accepted_instance_data", document: null } : { corpus: "bound" }, scope_digest: digest.digest(), unit_count: count, ...versions };
   let pageReads = 0;
   let bodyReads = 0;
   let fetchedUnits = 0;

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, type Hash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -63,8 +63,28 @@ async function stageManifest(name: string, scope: FrozenSourceScope, file: strin
   cache.put(key, file);
 }
 
+/**
+ * A frozen scope's digest (`scope_digest`): its versions, then each unit of its manifest in
+ * order, one canonical JSON line each. The server computes the same when it freezes a scope.
+ */
+export class ScopeDigest {
+  private readonly hash: Hash;
+
+  constructor(versions: Pick<FrozenSourceScope, "content_version" | "corpus_version" | "rendering_version">) {
+    this.hash = createHash("sha256").update(`${canonicalJsonText({ content_version: versions.content_version, corpus_version: versions.corpus_version, rendering_version: versions.rendering_version })}\n`);
+  }
+
+  add(unit: FrozenSourceUnit): void {
+    this.hash.update(`${canonicalJsonText(unit)}\n`);
+  }
+
+  digest(): string {
+    return `sha256:${this.hash.digest("hex")}`;
+  }
+}
+
 async function verifyManifest(file: string, scope: FrozenSourceScope, signal: AbortSignal): Promise<void> {
-  const hash = createHash("sha256").update(`${canonicalJsonText({ content_version: scope.content_version, corpus_version: scope.corpus_version, rendering_version: scope.rendering_version })}\n`);
+  const digest = new ScopeDigest(scope);
   let count = 0;
   let previous: string | null = null;
   for await (const unit of manifestUnits(file)) {
@@ -72,9 +92,9 @@ async function verifyManifest(file: string, scope: FrozenSourceScope, signal: Ab
     count += 1;
     if (count > scope.unit_count || (previous !== null && Buffer.compare(Buffer.from(previous), Buffer.from(unit.unit)) >= 0)) throw new Error("Source manifest references are duplicated or unordered.");
     previous = unit.unit;
-    hash.update(`${canonicalJsonText(unit)}\n`);
+    digest.add(unit);
   }
-  if (count !== scope.unit_count || `sha256:${hash.digest("hex")}` !== scope.scope_digest) throw new Error("Source manifest does not match its frozen digest and count.");
+  if (count !== scope.unit_count || digest.digest() !== scope.scope_digest) throw new Error("Source manifest does not match its frozen digest and count.");
 }
 
 async function* manifestUnits(file: string): AsyncGenerator<FrozenSourceUnit> {

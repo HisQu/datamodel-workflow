@@ -52,7 +52,6 @@ export async function stageSourceVersions(folder: RunFolder, inputs: Readonly<Re
 
 async function readTree(name: string, version: FrozenSourceVersion, reader: SourceInputReader, signal: AbortSignal): Promise<SourceTreeEntry[]> {
   const entries: SourceTreeEntry[] = [];
-  const digest = createHash("sha256");
   let previous: Buffer | null = null;
   for (;;) {
     signal.throwIfAborted();
@@ -64,19 +63,30 @@ async function readTree(name: string, version: FrozenSourceVersion, reader: Sour
       const current = Buffer.from(entry.path, "utf8");
       if (previous !== null && Buffer.compare(previous, current) >= 0) throw new Error("Source tree paths are duplicated or unordered.");
       previous = current;
-      digest.update(`${canonicalJsonText(entry)}\n`);
       entries.push(entry);
     }
     const next = entries.length < version.entry_count ? entries.length : null;
     if (page.next_offset !== next || (next !== null && entries.length === offset)) throw new Error("Source tree paging made no progress.");
     if (next === null) break;
   }
-  if (entries.length !== version.entry_count || `sha256:${digest.digest("hex")}` !== version.listing_digest) throw new Error("Source listing differs from its frozen digest and count.");
+  if (entries.length !== version.entry_count || listingDigestOf(entries) !== version.listing_digest) throw new Error("Source listing differs from its frozen digest and count.");
   return entries;
 }
 
+/** A source version's `listing_digest`: every entry of its tree in path order, one canonical JSON line each. */
+export function listingDigestOf(entries: readonly SourceTreeEntry[]): string {
+  const digest = createHash("sha256");
+  for (const entry of entries) digest.update(`${canonicalJsonText(entry)}\n`);
+  return `sha256:${digest.digest("hex")}`;
+}
+
+/** Whether a source version selects the entry at `file`: under one of its `paths`, or any when it names none. */
+export function selects(paths: readonly string[], file: string): boolean {
+  return paths.length === 0 || paths.some((selection) => file === selection || file.startsWith(`${selection}/`));
+}
+
 function selectedEntries(entries: readonly SourceTreeEntry[], version: FrozenSourceVersion): SourceTreeEntry[] {
-  const selected = entries.filter((entry) => version.paths.length === 0 || version.paths.some((selection) => entry.path === selection || entry.path.startsWith(`${selection}/`)));
+  const selected = entries.filter((entry) => selects(version.paths, entry.path));
   const windowsPaths = new Map<string, string>();
   let bytes = 0;
   for (const entry of selected) {
