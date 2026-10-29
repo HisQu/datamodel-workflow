@@ -24,10 +24,10 @@ it("names a tab after what it shows: a Workflow as 'Workflow: …', a Thread, a 
       await Promise.resolve();
     });
   };
-  await show({ kind: "workflow", name: "Annotate the regests" });
-  await show({ kind: "thread", name: "Annotate RG 4711" });
-  await show({ kind: "document", name: "RG 4711" });
+  await show({ kind: "workflow", name: "Annotate the letters" });
+  await show({ kind: "thread", name: "Annotate letter 12" });
+  await show({ kind: "document", name: "Letter 12" });
   await show(null);
-  expect(setTitle.mock.calls).toEqual([["Workflow: Annotate the regests"], ["Annotate RG 4711"], ["RG 4711"], [null]]);
+  expect(setTitle.mock.calls).toEqual([["Workflow: Annotate the letters"], ["Annotate letter 12"], ["Letter 12"], [null]]);
   act(() => { root.unmount(); });
 });
