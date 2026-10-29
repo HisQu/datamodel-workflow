@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, JsonValue, StringConstraints, model_validator
 
 from dmw.content.corpus.source_scopes import SegmentType
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS, BaseType, stored_type
@@ -43,13 +43,21 @@ def _no_classes(value: tuple[str, ...]) -> bool:
     return not value
 
 
+def _omitted_default(schema: dict[str, JsonValue]) -> None:
+    """Omitted facets have no wire default: generated clients must keep them optional."""
+    schema.pop("default", None)
+
+
 class _Typed(DefinitionModel):
-    many: bool = Field(default=False, exclude_if=_not_many)
+    many: bool = Field(default=False, exclude_if=_not_many, json_schema_extra=_omitted_default)
     """Several values, in order; one value also fills a port that takes many."""
     segment_type: SegmentType | None = Field(default=None, exclude_if=is_unset)
     """With a segment: the segment type of the bound corpus; `None` takes any."""
     holds: tuple[TypeIri, ...] = Field(
-        default=(), max_length=MAXIMUM_HELD_CLASSES, exclude_if=_no_classes
+        default=(),
+        max_length=MAXIMUM_HELD_CLASSES,
+        exclude_if=_no_classes,
+        json_schema_extra=_omitted_default,
     )
     """With a change set: the item classes it may hold; empty: any or unknown."""
 
