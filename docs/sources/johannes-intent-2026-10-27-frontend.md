@@ -1566,6 +1566,24 @@ After all findings were passed on:
 
 > ok when its alldone and dusted for now and handed off i can go home for now and the demo can be taken offline, questions can be raised if things are not fully clear by the orchstrator to me directly
 
+## The deployed demo (29 Oct): the Threads page, New Thread and the Workflow lists (F107 to F111)
+
+On datamodel.hisqu.de, project "DMW" chosen. His screenshots: the Threads page (Eingabe, An mich zurückgegeben, Meine offenen Vorschläge, Zuletzt übernommen with ten seed change sets, three marked "Prüfungen schlagen fehl"); its empty state "Noch keine Threads. Starten Sie einen an einem Dokument oder führen Sie einen Workflow aus." with "Ein Dokument wählen" and "Einen Workflow wählen"; the Workflows page with its sidebar list. Collect only; not passed on yet.
+
+> Ok we start with another revision and please collect notes for now, no need to propagate jsut yet
+>
+> i am unsure what this overview of zuletzt übernommen means.
+>
+> Clicking on this Einen Workflow wählen does not keep me in the Threadsview to select one in a new thread, that is awkward. And i am also confused where the New Thread button went that was previously on the left top in the nav bar, which i would have hoped to be the main entry point instead. I am not sure why there even is any such overview page on the threads page with these things (pic one) at all, when the thread organization and filtering should live in the left side bar. We had a pretty strict rule to just do what t3 code does in the absence of better direction for threads
+>
+> Would like to understand what's going on here. Just because a thread was shared to us does not mean we can't do that through showing it in a category on the left. Just like settled is one
+>
+> anyways arriving at the new thread:
+>
+> i still can'T find the organized overview over what workflows to choose from with proper sorting into categories that make sense, like what was supplied by the DMW and is used for DMW internal stuff vs what is for the Project, and for that we might have some starred or the ability to click favorits. That was already recorded i hoped, and i am not seeing it here...
+>
+> But the main problem is, we are not in the tThreadview anymore. 8so sidebar of workflows needs to also use the organization and sorting, unified design) and a thread view for a new thread that should have been startable just like before, should still contain the thigns. WHy this drifted? Can you find an explanation?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

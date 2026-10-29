@@ -2759,6 +2759,94 @@ state of the art app".
   has no term for "the LLM this step runs on", or the generator doesn't show it.
 **Status:** for the orchestrator: diagnose vocabulary versus generator, then a design proposal for him.
 
+## F107 to F111 · The deployed demo (29 Oct): the Threads page, New Thread and the Workflow lists
+
+He reviewed datamodel.hisqu.de with the project "DMW" chosen. **Collected, not passed on** ("please collect notes for
+now, no need to propagate jsut yet").
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-deployed-demo-29-oct-the-threads-page-new-thread-and-the-workflow-lists-f107-to-f111)
+The evidence is from the code at `a27297c8`. The companion did not check which commit the server runs, or his account's
+roles there (it never accesses the server).
+
+### F107 · The New Thread button is gone
+
+**His finding.** The New Thread button at the top left, "the main entry point", is missing.
+**Evidence.**
+- The button is still there (`frontend/src/features/threads/list/ThreadsSidebar.tsx:58-63`). It shows only when the
+  chosen project grants `propose_change` (`:42`).
+- His screenshot has the project **DMW** chosen. That is the installation's protected core (F62, ADR-0037). There,
+  account administrators get only reading (`RELEASE_ONLY_ACTIONS`), and "other people may do nothing there"
+  (`server/src/dmw/accounts/domain/permissions.py:214-216`, `:253`). So nobody can start a Thread in DMW, and the button
+  disappears without a word.
+- The empty state still says "Starten Sie einen aus einem Workflow oder einem Dokument", which isn't possible there.
+  In a project where his role may propose changes, such as RG, the button would show. His roles on the server weren't checked.
+**Open for him.**
+- Should DMW-internal work, such as "Improve this process", run in the core at all? Or in a project that uses the
+  DMW basis (F63)?
+- Either way, a hidden button with no reason given breaks P-B. The page should say why it can't start a Thread here,
+  and where it can.
+
+### F108 · The Threads page is an inbox page beside the sidebar, not T3 Code's sidebar
+
+**His finding.** He doesn't know what "Zuletzt übernommen" means. Why is there an overview page at all, when Thread
+organisation and filtering belong in the sidebar? "We had a pretty strict rule to just do what t3 code does in the
+absence of better direction for threads."
+**Evidence: why it drifted.**
+- ADR-0031 D4, accepted 27 Oct: "The Threads list is the inbox. Its 'Waiting for you' group holds the review and
+  acceptance steps" (`docs/adr/0031-work-happens-in-threads.md:70`). That text means a group in the list.
+- The build (`4f70ea78`, 27 Oct 10:53) did two things. It put that group in the sidebar (`SidebarWaitingForYou`). It
+  also kept and grew the page body: CU-10's four review sections (Input, Sent back to me, My open proposals,
+  Recently merged), the project's batches, and "What needs you" from 20 Oct (`09e4f945`). See
+  `frontend/src/features/threads/list/ThreadsIndexPage.tsx:21-44` and `features/reviews/inbox/InboxView.tsx:15`.
+- So "waiting for you" now shows twice, once in the sidebar and once on the page. "Recently merged" doesn't come
+  from his intent; it comes from the curation spec's sections.
+- His T3 references: "mirror the behaviour of the threads getting sorted and being pinnable in the sidebar like in
+  t3 code on the left by category" (`sources/johannes-intent-2026-10-26.md:789`); "we already agreed we take T3 as the
+  reference for the behavior" (`johannes-intent-2026-10-27-frontend.md:935`). F44 built the T3 sidebar, but nobody
+  questioned the page body against them.
+- "Zuletzt übernommen" lists the last ten merged change sets. In DMW those are the seed library loads ("Seed
+  library: items", "ADR-0031: edit an item …"). Three of them say "Prüfungen schlagen fehl". Merged seed change sets
+  whose checks fail is a defect of its own, for the orchestrator to diagnose.
+
+### F109 · "Shared" is a filter; it could be a sidebar category, like Settled
+
+**His finding.** "Just because a thread was shared to us does not mean we can't do that through showing it in a
+category on the left. Just like settled is one."
+**Evidence.** The sidebar sorts Threads into sections: pinned, active, working, snoozed and settled
+(`threadSections.ts:16-31`). "Alle / Meine / Geteilte" is a separate segmented filter on top; Shared means "hosted
+by someone else" (`ThreadsSidebar.tsx:232-241`).
+
+### F110 · "Einen Workflow wählen" leaves the Thread view
+
+**His finding.** The empty state's "Einen Workflow wählen" doesn't keep him in the Threads view to choose a Workflow
+for a new Thread. "The main problem is, we are not in the tThreadview anymore."
+**Evidence.**
+- The button links to the Workflows section (`ThreadsIndexPage.tsx:94`, `appPaths.workflows()`), a link from 20 Oct.
+- The sidebar's New Thread instead opens the Thread view in preparation, with the chooser
+  (`preparation.prepare({ kind: "run", … })`, `ThreadsSidebar.tsx:59`).
+- So the same intent has two entry points that lead to different places.
+
+### F111 · The grouped Workflow list with favourites exists in one of two lists
+
+**His finding.** He can't find the organised Workflow overview, sorted into DMW-supplied, DMW-internal and project
+Workflows, with stars or favourites. He hoped it was recorded, and it was: F97. The Workflows sidebar should use the
+same organisation, in one design.
+**Evidence.**
+- F97 was built on 28 Oct (`e5ff5144`, `091e09b8`, `8cc1dd17`), but only in the Thread view's chooser
+  (`frontend/src/features/threads/prepare/run/WorkflowChoice.tsx:38-49`, `workflowGroups.ts`). It has favourites,
+  project, DMW basis, kinds, and parts folded away.
+- The Workflows section's sidebar is a second, flat list (`features/workflows/library/WorkflowsSidebar.tsx`,
+  `WorkflowLibrary`). That is the list he reached through F110.
+- In DMW he couldn't open the chooser anyway (F107). Whether the server runs a commit with F97 wasn't checked.
+- This is P-K again: one component per job. Two Workflow lists, and F97 applied to only one of them.
+
+**The drift, in one line.** Each piece was built against its own item, not against his whole intent:
+- D4 "the list is the inbox" became an inbox page;
+- F97 went into one of two lists;
+- a 20 Oct link was never revisited;
+- a permission hid the main entry silently.
+
+No check compared the screens with "do what T3 Code does" (P-I).
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
