@@ -48,7 +48,7 @@ export interface InvitationAcceptance {
   readonly password: string;
 }
 
-const ACCOUNT_ROLES = enumMembers<AccountRole>({ administrator: true, member: true });
+export const ACCOUNT_ROLES = enumMembers<AccountRole>({ administrator: true, member: true });
 
 /** Whether this installation still waits for its first administrator. */
 export function readFirstAdministratorSetupOpen(signal?: AbortSignal): Promise<boolean> {

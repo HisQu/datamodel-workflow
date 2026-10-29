@@ -1,4 +1,16 @@
 {
+  "accounts": {
+    "empty": "No accounts.",
+    "historyOnly": "History only",
+    "states": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "pending_approval": "Pending approval",
+      "pending_verification": "Email not confirmed",
+      "rejected": "Rejected"
+    },
+    "title": "All accounts"
+  },
   "groups": {
     "atTop": "At the top",
     "change": "Rename or move",
