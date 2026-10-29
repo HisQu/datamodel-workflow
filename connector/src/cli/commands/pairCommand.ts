@@ -7,7 +7,7 @@ import type { ToolApprovalPageConfiguration } from "../../config/generated/conne
 import { ConfigurationError } from "../../config/loadConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
-import { writeActiveServer } from "../../identity/pairingRecord.js";
+import { readPairingRecord, writeActiveServer } from "../../identity/pairingRecord.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
 import { pairDevice } from "../../pairing/pairDevice.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
@@ -17,15 +17,25 @@ import { printLine } from "../terminal.js";
 /**
  * `dmw-connector pair <server-url>` (connector.md CN-2). With `--program <agent>=bundled|own`,
  * the setup's answers (the tray asks them): written once the PC is paired, so a chosen
- * bundled program downloads when the connector runs.
+ * bundled program downloads when the connector runs. With `--if-not-paired`, a PC that holds
+ * a pairing and its key for that server already stays as it is: the install script runs
+ * again to upgrade (docs/connector-release.md RE-7).
  */
 export async function pairCommand(
   serverUrl: string | undefined,
-  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined; programs?: readonly string[] | undefined },
+  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined; programs?: readonly string[] | undefined; ifNotPaired?: boolean | undefined },
 ): Promise<number> {
-  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]...");
+  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--if-not-paired]");
   const context = createCommandContext(flags);
   const origin = parseServerOrigin(serverUrl);
+  // The keychain is read before a code is shown: a PC without one can't keep the key (Q-48),
+  // so it stops here, not after the person approved it.
+  const heldKey = context.deviceKeys.read(origin) !== null;
+  const pairing = readPairingRecord(serverDataDirectory(context.paths.dataDirectory, origin));
+  if (flags.ifNotPaired === true && heldKey && pairing?.server_origin === origin) {
+    printLine(`Already paired with ${origin} as ${pairing.connector_id}.`);
+    return 0;
+  }
   const programs = setupChoicesOf(context.configuration, flags.programs ?? []);
   const outcome = await pairDevice({
     origin,

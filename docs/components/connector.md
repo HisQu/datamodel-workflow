@@ -104,7 +104,14 @@ Q-6: "i just need the barebones functionality really"):
 - Only `https` origins are accepted; `http` only for a loopback server. Redirects are
   not followed during pairing (v1 Connect did the same,
   `legacy/dmw/datamodel-workflow-refactor/connect/README.md`).
-- `forget` deletes the local key; revoking happens in the web app.
+- `forget` deletes the local key; revoking happens in the web app. `forget --all` deletes
+  everything the connector keeps on the PC: every pairing and device key of this data folder,
+  the API keys, the configuration and the data. It asks first; `--yes` answers for the install
+  script's `--uninstall` without a terminal ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
+- **Before the code (29 Oct):** `pair` reads the keychain before it asks the server for a
+  code, so a PC without one (Q-48) stops before anyone approves it. `--if-not-paired` keeps a
+  pairing the PC holds with its key and exits 0: the install script runs `pair` every time,
+  and a second run upgrades without pairing again.
 - **Opening the browser (2026-10-26):** `pair` opens the verification page in the default
   browser only if it is on the server being paired. It only prints the link with
   `--no-browser`, or with `[tool_consent.page] open_browser = "never"`, the setting that
@@ -856,7 +863,10 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   the carried adapter's lockfile pins. The setup offers it to download with the connector as
   an opt-out (Johannes, 27 Oct): when the tray connects the PC, it asks per agent, Download
   first, from `dmw-connector agents offer`; an agent whose own install is found gets `own`
-  without a question; `pair --program` writes the answers once paired. A packaged connector
+  without a question; `pair --program` writes the answers once paired. In a terminal,
+  `agents setup` asks the same questions, in the same words but naming the PC's page as the
+  place to change them later, and writes the answers; without a terminal it writes only those
+  that need no question. The Linux and macOS install script runs it after `pair`. A packaged connector
   downloads a chosen bundled program by itself, and one nobody chose on **Download**; it
   checks it against the lockfile's sha512 and keeps it in `agent-programs/`. Own is the
   install on `PATH` or where `env` names it, with its version. Capabilities are discovered at
