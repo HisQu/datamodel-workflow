@@ -31,8 +31,6 @@ from dmw.content.public.process import AnnotationDestination, OutputPartName
 from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
-    WorkflowEventKind,
-    WorkflowEventPayload,
 )
 from dmw.threads.domain.path_rules import superseded_requests
 from dmw.threads.domain.turn_entries import (
@@ -41,6 +39,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:

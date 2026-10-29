@@ -35,7 +35,6 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
     SettingsChangedPayload,
     ThreadStartedPayload,
-    WorkflowEventPayload,
 )
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.message_entries import MessagePayload
@@ -59,6 +58,7 @@ from dmw.threads.domain.turn_entries import (
     ToolCallPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.services.thread_log.log import EntryDraft

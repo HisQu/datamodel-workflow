@@ -18,7 +18,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import WorkflowPurpose
+from dmw.content.public.process import WorkflowPurpose, offered_each
 from dmw.content.public.services import PrepareIntent, RunScope
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -238,7 +238,7 @@ class ThreadStarts:
             CollectionVersionRef.parse(bindings.content_version),
             available_types(bindings),
             None,
-            started_from=entry_types(bindings),
+            begins_with=offered_each(entry_types(bindings)),
         )
         return tuple(entry.reference for entry in eligible)
 

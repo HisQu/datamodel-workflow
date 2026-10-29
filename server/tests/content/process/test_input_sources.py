@@ -32,8 +32,8 @@ from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.tools import parse_tool
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import StepStart, WorkflowRole
-from dmw.content.services.process.process_contracts import PrepareIntent, _prepared
 from dmw.content.services.process.process_listing import WorkflowListingEntry
+from dmw.content.services.process.workflow_preparation import PrepareIntent, prepared_workflow
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_definitions import proposal_step
@@ -266,7 +266,7 @@ def test_a_start_value_by_an_exposed_inputs_destination_is_checked_as_that_input
             workflow=CHAIN.workflow,
             values=values,
         )
-        prepared = _prepared(entry, intent, TYPES)
+        prepared = prepared_workflow(entry, intent, TYPES, ())
         return [(reason.code, reason.input) for reason in prepared.readiness.reasons]
 
     assert reasons({"outline.annotations": 42}) == [(DisabledCode.INVALID_VALUE, "annotations")]

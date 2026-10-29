@@ -43,8 +43,8 @@ from dmw.threads.batches.persistence.items import (
     stored_turns,
 )
 from dmw.threads.batches.services.plan_execution import PlanExecution
-from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
@@ -261,7 +261,6 @@ class BatchItems:
                 thread_id,
                 event=WorkflowEventKind.SKIPPED,
                 step_key=step_key,
-                workflow=None,
                 expected_last_entry=last_number,
                 actor=batch.created_by,
             )

@@ -17,6 +17,7 @@ export type DisabledCode = ApiSchema<"DisabledCode">;
 export const VALUE_SOURCES = enumMembers<ValueSource>({
   run_value: true,
   wired_output: true,
+  carried_output: true,
   context: true,
   workflow_default: true,
   step_default: true,

@@ -245,6 +245,29 @@ export const serverToBrowserSchema: object = {
       "title": "CapabilitySource",
       "type": "string"
     },
+    "CarriedOutput": {
+      "additionalProperties": false,
+      "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting\nacceptance).",
+      "properties": {
+        "destination": {
+          "description": "`<flat step key>.<input>` of the Workflow started.",
+          "maxLength": 700,
+          "minLength": 3,
+          "title": "Destination",
+          "type": "string"
+        },
+        "entry": {
+          "description": "The entry of the output, which with `part` names it among the outputs made so far.",
+          "minimum": 1,
+          "title": "Entry",
+          "type": "integer"
+        },
+        "part": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Part", "type": "string"}
+      },
+      "required": ["destination", "entry", "part"],
+      "title": "CarriedOutput",
+      "type": "object"
+    },
     "ChangeSetEvent": {
       "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"],
       "title": "ChangeSetEvent",
@@ -3593,7 +3616,40 @@ export const serverToBrowserSchema: object = {
     "WorkflowEventPayload": {
       "additionalProperties": false,
       "properties": {
+        "after_step": {
+          "anyOf": [
+            {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `from_workflow`: the step of it that settled last, as the switch was made.",
+          "title": "After Step"
+        },
+        "carried": {
+          "default": [],
+          "description": "With `started`: the outputs made so far that fill inputs of the Workflow started.",
+          "items": {"$ref": "#/$defs/CarriedOutput"},
+          "maxItems": 60,
+          "title": "Carried",
+          "type": "array"
+        },
         "event": {"$ref": "#/$defs/WorkflowEventKind"},
+        "from_workflow": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `started` on a Thread that followed a Workflow: that Workflow, which the Thread\nleaves for `workflow` (F126). Absent on a free Thread, and in older logs, where a\nWorkflow was only ever attached to a free Thread.",
+          "title": "From Workflow"
+        },
+        "input_values": {
+          "additionalProperties": {"$ref": "#/$defs/JsonValue"},
+          "description": "With `started`: the values given the Workflow's step inputs, by destination, as a\nstart's `input_values`; each step run of that Workflow takes its own.",
+          "maxProperties": 60,
+          "title": "Input Values",
+          "type": "object"
+        },
         "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
         "run_values": {
           "anyOf": [
@@ -3609,6 +3665,15 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "title": "Step Key"
+        },
+        "supersedes": {
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `started`: the waiting human step request the switch withdraws (RF-03).",
+          "title": "Supersedes"
         },
         "workflow": {
           "anyOf": [

@@ -16,10 +16,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ReviewMemoryResponse, WorkflowPurpose
-from dmw.threads.domain.entries import HumanStepRequestedPayload, WorkflowEventKind
+from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.memories.domain.memory import MemoryScope
 from dmw.threads.memories.domain.states import MemoryState
 from dmw.threads.protocol.turns import TurnKind
@@ -151,7 +152,6 @@ class MemoryThreads:
                 thread_id,
                 event=WorkflowEventKind.SKIPPED,
                 step_key=step_key,
-                workflow=None,
                 expected_last_entry=loaded.view.last_number,
                 actor=owner,
             )

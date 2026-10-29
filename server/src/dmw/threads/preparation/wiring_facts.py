@@ -1,7 +1,8 @@
 """What a Thread tells module B about its Workflow's steps (ADR-0032 D7; Johannes, 27 Oct,
 point 8; built provisionally, awaiting acceptance): what its bindings are, which step
 parts have an output and a preview of each (F56: what has a value is shown), which steps
-settled, and the start's values. Module B decides from
+settled, the start's values, and the outputs a switch carried into its inputs (F126).
+Module B decides from
 these where each input's value comes from and what each step waits for
 (`input_sources.py`); nothing here decides that. Pure.
 """
@@ -72,12 +73,21 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
         available=available_types(view.bindings),
         values=view.start_values,
         outputs=MappingProxyType(
-            {wire: _preview(output) for wire, output in view.outputs.items()} if previews else {}
+            {wire: output_preview(output) for wire, output in view.outputs.items()}
+            if previews
+            else {}
+        ),
+        carried=MappingProxyType(
+            {
+                destination: output_preview(carried.output) if previews else None
+                for destination, carried in view.carried.items()
+            }
         ),
     )
 
 
-def _preview(output: PartOutput) -> str:
+def output_preview(output: PartOutput) -> str:
+    """What an output gave, as far as a person reads it before opening its entry."""
     text = (
         structured_output_text(output.structured)
         if output.structured is not None

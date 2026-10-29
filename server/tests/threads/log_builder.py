@@ -42,8 +42,6 @@ from dmw.threads.domain.entries import (
     SettingsChangedPayload,
     ThreadEntry,
     ThreadStartedPayload,
-    WorkflowEventKind,
-    WorkflowEventPayload,
     user_author,
 )
 from dmw.threads.domain.message_entries import MessagePayload
@@ -58,6 +56,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
     VersionsUsed,
 )
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import (
     AgentSessionMode,

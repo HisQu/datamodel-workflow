@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import OutputPartName, StepStart
 from dmw.kernel.ids import TurnId
-from dmw.threads.domain.entries import RunValues, WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
@@ -24,6 +23,11 @@ from dmw.threads.domain.runner import (
     RequestAgentTurn,
     RequestHumanStep,
     decide,
+)
+from dmw.threads.domain.workflow_event_entries import (
+    RunValues,
+    WorkflowEventKind,
+    WorkflowEventPayload,
 )
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 from tests.threads.log_builder import OUTLINE, WORKFLOW, LogBuilder

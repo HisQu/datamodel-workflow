@@ -25,11 +25,10 @@ from dmw.threads.domain.entries import (
     ForkOriginPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
-    WorkflowEventKind,
-    WorkflowEventPayload,
 )
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import StepPlacement
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

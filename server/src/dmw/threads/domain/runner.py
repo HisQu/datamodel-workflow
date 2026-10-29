@@ -41,8 +41,8 @@ from typing import TYPE_CHECKING, Final, Literal
 from dmw.content.public.process import StepStart, at_step
 from dmw.kernel.ids import UserId
 from dmw.threads.domain.answering import own_messages, replies
-from dmw.threads.domain.entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:

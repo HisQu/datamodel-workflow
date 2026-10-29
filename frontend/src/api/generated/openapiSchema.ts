@@ -4384,7 +4384,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Skip a step, leave or resume the Workflow, or attach one (host only) */
+        /** Skip a step, leave or resume the Workflow, run it to a step, or start another Workflow on the Thread, fed by the outputs made so far (host only) */
         post: operations["workflow_action_api_threads__thread_id__workflow_actions_post"];
         delete?: never;
         options?: never;
@@ -4403,6 +4403,23 @@ export interface paths {
         put?: never;
         /** Propose a Workflow made from entries of the Thread's path */
         post: operations["save_as_workflow_api_threads__thread_id__workflow_saves_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workflow-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What the Thread's steps made so far and the Workflows that can start on it with those outputs, each with what it carries and what it still misses; or the one named (F126); writes nothing */
+        post: operations["read_workflow_switch_api_threads__thread_id__workflow_switch_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5897,6 +5914,44 @@ export interface components {
             note: string;
             /** Revises */
             revises: string;
+        };
+        /** CarriedInputBody */
+        CarriedInputBody: {
+            /**
+             * Candidates
+             * @description Every output made so far the input takes, by index in `made`, newest first.
+             */
+            candidates: number[];
+            /**
+             * Destination
+             * @description `<flat step key>.<input>` the output fills.
+             */
+            destination: string;
+            /**
+             * Output
+             * @description The index in `made` of the output that fills it.
+             */
+            output: number;
+        };
+        /**
+         * CarriedOutput
+         * @description An output a step of the Workflow the Thread left made, which a switch carries into an
+         *     input of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting
+         *     acceptance).
+         */
+        CarriedOutput: {
+            /**
+             * Destination
+             * @description `<flat step key>.<input>` of the Workflow started.
+             */
+            destination: string;
+            /**
+             * Entry
+             * @description The entry of the output, which with `part` names it among the outputs made so far.
+             */
+            entry: number;
+            /** Part */
+            part: string;
         };
         /** ChangeCountsBody */
         ChangeCountsBody: {
@@ -10404,6 +10459,40 @@ export interface components {
             password: string;
             transport: components["schemas"]["SessionTransport"];
         };
+        /**
+         * MadeOutputBody
+         * @description An output the Thread's steps made so far.
+         */
+        MadeOutputBody: {
+            /**
+             * Entry
+             * @description The entry that holds it.
+             */
+            entry: number;
+            kind: components["schemas"]["ValueKind"];
+            /** Part */
+            part: string;
+            /**
+             * Preview
+             * @description What it gave, as far as it is shown before its entry.
+             */
+            preview: string;
+            /**
+             * Step Key
+             * @description The step that made it, in `workflow`.
+             */
+            step_key: string;
+            /**
+             * Step Name
+             * @description That step's name; `null` when its version no longer reads.
+             */
+            step_name: string | null;
+            /**
+             * Workflow
+             * @description The Workflow version the step ran under.
+             */
+            workflow: string;
+        };
         /** MarkRequestBody */
         MarkRequestBody: {
             /**
@@ -11111,6 +11200,16 @@ export interface components {
             outcome: components["schemas"]["ChangeSetEvent"];
             /** Reason */
             reason: string;
+        };
+        /**
+         * OutputChoiceBody
+         * @description An output made so far in the Thread, by its entry and part.
+         */
+        OutputChoiceBody: {
+            /** Entry */
+            entry: number;
+            /** Part */
+            part: string;
         };
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
         /** OutputDeclaration */
@@ -14775,6 +14874,50 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * SwitchRefusal
+         * @enum {string}
+         */
+        SwitchRefusal: "batch_item";
+        /** SwitchWorkflowBody */
+        SwitchWorkflowBody: {
+            /**
+             * Asked
+             * @description The step inputs no exposed input fills that the start asks for, by destination: a required one nothing fills, or one given a value.
+             */
+            asked: components["schemas"]["AskedInputBody"][];
+            /**
+             * Carried
+             * @description The inputs an output made so far fills, in step order.
+             */
+            carried: components["schemas"]["CarriedInputBody"][];
+            /** Description */
+            description: string;
+            /** Disabled Reasons */
+            disabled_reasons: components["schemas"]["DisabledReasonBody"][];
+            /**
+             * Form Schema
+             * @description The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`.
+             */
+            form_schema: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Inputs */
+            inputs: components["schemas"]["PreparedInputBody"][];
+            /** Library */
+            library: string | null;
+            /** Name */
+            name: string;
+            /** Ready */
+            ready: boolean;
+            /** Reference */
+            reference: string;
+            /**
+             * Steps
+             * @description Each step's plan before anything ran: which step fills which input, what it waits for, and what it asks for on their behalf.
+             */
+            steps: components["schemas"]["StepPlanBody"][];
+        };
         /** SystemAuthor */
         SystemAuthor: {
             /**
@@ -16734,7 +16877,7 @@ export interface components {
          * ValueSource
          * @enum {string}
          */
-        ValueSource: "run_value" | "wired_output" | "context" | "workflow_default" | "step_default" | "wired_pending" | "missing";
+        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "wired_pending" | "missing";
         VariableName: string;
         /**
          * VersionBump
@@ -16876,6 +17019,13 @@ export interface components {
         /** WorkflowActionBody */
         WorkflowActionBody: {
             /**
+             * Carried
+             * @description With `started`: the output made so far chosen for an input of the Workflow, by destination; an input it can fill that is not named takes the newest output that fits (F126).
+             */
+            carried?: {
+                [key: string]: components["schemas"]["OutputChoiceBody"];
+            } | null;
+            /**
              * Event
              * @enum {string}
              */
@@ -16950,7 +17100,33 @@ export interface components {
         WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
         /** WorkflowEventPayload */
         WorkflowEventPayload: {
+            /**
+             * After Step
+             * @description With `from_workflow`: the step of it that settled last, as the switch was made.
+             */
+            after_step?: string | null;
+            /**
+             * Carried
+             * @description With `started`: the outputs made so far that fill inputs of the Workflow started.
+             * @default []
+             */
+            carried: components["schemas"]["CarriedOutput"][];
             event: components["schemas"]["WorkflowEventKind"];
+            /**
+             * From Workflow
+             * @description With `started` on a Thread that followed a Workflow: that Workflow, which the Thread
+             *     leaves for `workflow` (F126). Absent on a free Thread, and in older logs, where a
+             *     Workflow was only ever attached to a free Thread.
+             */
+            from_workflow?: string | null;
+            /**
+             * Input Values
+             * @description With `started`: the values given the Workflow's step inputs, by destination, as a
+             *     start's `input_values`; each step run of that Workflow takes its own.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -16963,6 +17139,11 @@ export interface components {
             run_values?: components["schemas"]["RunValues"] | null;
             /** Step Key */
             step_key: string | null;
+            /**
+             * Supersedes
+             * @description With `started`: the waiting human step request the switch withdraws (RF-03).
+             */
+            supersedes?: number | null;
             /** Workflow */
             workflow: string | null;
         };
@@ -17112,6 +17293,38 @@ export interface components {
             steps: components["schemas"]["WorkflowPickBody"][];
         };
         WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"];
+        /**
+         * WorkflowSwitchBody
+         * @description What the switch options are asked for: every compatible Workflow, or the one named
+         *     with the person's choices so far.
+         */
+        WorkflowSwitchBody: {
+            /** Carried */
+            carried?: {
+                [key: string]: components["schemas"]["OutputChoiceBody"];
+            };
+            /** Input Values */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Workflow */
+            workflow?: string | null;
+        };
+        /** WorkflowSwitchOptionsBody */
+        WorkflowSwitchOptionsBody: {
+            /**
+             * Made
+             * @description What the steps made so far, oldest first.
+             */
+            made: components["schemas"]["MadeOutputBody"][];
+            /** @description Why no Workflow can start on this Thread: `batch_item`, it runs one item of a batch, which follows its batch's Workflow; `null` when one can. */
+            refused: components["schemas"]["SwitchRefusal"] | null;
+            /**
+             * Workflows
+             * @description The Workflows compatible with what the Thread made, without the one it follows; or the one named.
+             */
+            workflows: components["schemas"]["SwitchWorkflowBody"][];
+        };
         /** WorkspaceBody */
         WorkspaceBody: {
             /** Mounts */
@@ -40778,6 +40991,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_workflow_switch_api_threads__thread_id__workflow_switch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSwitchBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSwitchOptionsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

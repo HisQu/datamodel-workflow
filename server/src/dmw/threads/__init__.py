@@ -67,7 +67,6 @@ from dmw.threads.domain.entries import (
     OutcomeNoticePayload,
     ReleaseAnswer,
     ThreadEntry,
-    WorkflowEventKind,
 )
 from dmw.threads.domain.lifecycles import (
     HostOfferState,
@@ -96,6 +95,7 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
     TurnSkill,
 )
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePage
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
@@ -205,6 +205,11 @@ from dmw.threads.services.thread_actions.imports import (
 )
 from dmw.threads.services.thread_actions.memory_answers import KeepMemoryAnswer, PassageAnswer
 from dmw.threads.services.thread_actions.offers import OpenHostOffer
+from dmw.threads.services.thread_actions.workflow_switches import (
+    OutputChoice,
+    SwitchOptions,
+    SwitchRefusal,
+)
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHost
 from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
@@ -307,6 +312,7 @@ __all__ = [
     "OpenHostOffer",
     "OriginKind",
     "OutcomeNoticePayload",
+    "OutputChoice",
     "PageOpenUnanswered",
     "PageOpening",
     "PageSection",
@@ -356,6 +362,8 @@ __all__ = [
     "StructuredOutput",
     "Subscribe",
     "SubscribeProject",
+    "SwitchOptions",
+    "SwitchRefusal",
     "TalkRequest",
     "TextFrame",
     "TextPage",
