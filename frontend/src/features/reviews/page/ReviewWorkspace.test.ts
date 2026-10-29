@@ -3,18 +3,26 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { UnitsAndMarks } from "../../../api/content/curationApi";
 import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
 interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState }
 
-const { redirect, review, pending } = vi.hoisted(() => {
+const { redirect, review, pending, pane, may, loaded } = vi.hoisted(() => {
   const shown: FictionalReview = { subject: null, state: "open" };
-  return { redirect: vi.fn(), review: shown, pending: () => new Promise<never>(() => undefined) };
+  return {
+    redirect: vi.fn(),
+    review: shown,
+    pending: () => new Promise<never>(() => undefined),
+    pane: { query: "unit=item:core" },
+    may: { comment: true },
+    loaded: { units: null as UnitsAndMarks | null },
+  };
 });
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
+vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams(pane.query), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
 vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
   return {
@@ -24,16 +32,18 @@ vi.mock("../../../api/content/reviewsApi", async () => {
     },
   };
 });
-vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: pending, markUnit: vi.fn() }));
+vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: () => (loaded.units === null ? pending() : Promise.resolve(loaded.units)), markUnit: vi.fn() }));
 vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => true }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: (_projects: unknown, action: string) => action !== "comment" || may.comment }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
 vi.mock("../state/useReviewPresence", () => ({ useReviewPresence: () => ({ present: [], newHead: false }) }));
 vi.mock("./ReviewHeader", () => ({ default: () => "header" }));
 vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
 vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
+vi.mock("../focus/FocusPane", () => ({ default: ({ canMark }: { canMark: boolean }) => `focus canMark=${String(canMark)} ` }));
+vi.mock("../context/ContextPane", () => ({ default: ({ canMark }: { canMark: boolean }) => `context canMark=${String(canMark)} ` }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -55,6 +65,9 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
+  pane.query = "unit=item:core";
+  may.comment = true;
+  loaded.units = null;
   vi.unstubAllGlobals();
 });
 
@@ -86,4 +99,30 @@ it("in a fork, names the owning Thread instead of offering an answer that would 
   await show({ kind: "step", threadId: "fork-of-thread-1" });
   expect(container.textContent).toContain("reviews.inThread.elsewhere");
   expect(container.textContent).not.toContain("decision");
+});
+
+const CONVERSATION: UnitsAndMarks = {
+  head: "h1",
+  units: [{ key: "conversation", kind: "conversation", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0 }],
+  marks: [],
+};
+
+it("offers no mark on the conversation to someone who can't comment, as the server refuses it (W-09f, Sol r1 S1)", async () => {
+  review.subject = null;
+  pane.query = "unit=conversation";
+  loaded.units = CONVERSATION;
+  may.comment = false;
+  await show({ kind: "address" });
+  // So FocusPane shows no mark buttons and ContextPane hides its empty Marks section.
+  expect(container.textContent).toContain("focus canMark=false");
+  expect(container.textContent).toContain("context canMark=false");
+});
+
+it("offers the mark on the conversation to someone who may comment", async () => {
+  review.subject = null;
+  pane.query = "unit=conversation";
+  loaded.units = CONVERSATION;
+  await show({ kind: "address" });
+  expect(container.textContent).toContain("focus canMark=true");
+  expect(container.textContent).toContain("context canMark=true");
 });

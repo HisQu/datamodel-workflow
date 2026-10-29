@@ -122,7 +122,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const presence = useReviewPresence(changeSetId, row?.key ?? null, head, reloadAll);
   const presentAt = useCallback((key: string) => othersAt(presence.present, key, people.currentUserId, people.nameOf), [presence.present, people]);
   const covered = new Set(loaded?.summary.callerCovered.map((item) => item.itemId) ?? []);
-  const canMark = row !== undefined && changeSetOpen && (row.unit.items.length === 0 || row.unit.items.some((item) => covered.has(item.itemId)));
+  const canMark = row !== undefined && changeSetOpen && (row.unit.items.length === 0 ? chosenProjectPermits(projects, "comment") : row.unit.items.some((item) => covered.has(item.itemId)));
   const mine = rows.filter((entry) => entry.unit.items.some((item) => covered.has(item.itemId)));
   const unmarked = mine.filter((entry) => entry.myMark !== "ok").length;
   const prefill = (unitsValue?.marks ?? [])
