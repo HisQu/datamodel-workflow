@@ -23,6 +23,7 @@ _SHIPPED_INSTALLED_WITHIN_SECONDS: Final = 300.0
 """The shipped library replays its history at its first start."""
 
 
+@pytest.mark.mongo_integration
 @pytest.mark.library_install
 def test_a_restart_reloads_the_library_over_its_own_state_without_a_change_set(
     tmp_path: Path,
