@@ -4,8 +4,9 @@
 // nothing around it may be scrolled by code, as a log's scroll to its end once did with
 // FlexLayout's movable box, which left a tab blank. It opens the first Thread with the second
 // beside it, then the first again in the left group from the Thread list, waits for both
-// logs, scrolls each log to its end as the log does, and fails if any box around a tab's page
-// has moved or a page's composer is out of its tab.
+// logs (at most a minute), scrolls each log to its end as the log does, and fails unless
+// exactly those two pages show, each with its log, nothing around them has moved, and each
+// page's composer is inside its tab.
 //
 //   just check-tab-frames <thread id> <other thread id> [project id]
 //
@@ -22,6 +23,8 @@ import tls from "node:tls";
 import { chromium } from "playwright-core";
 
 const [threadId, besideId, projectId = null] = process.argv.slice(2);
+/** How long both logs may take to arrive. */
+const LOGS_DEADLINE_MS = 60_000;
 const origin = process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173";
 const email = process.env.DMW_CHECK_EMAIL;
 const password = process.env.DMW_CHECK_PASSWORD;
@@ -104,14 +107,25 @@ try {
   await page.locator(".app-tabs h2").nth(1).waitFor();
   await page.waitForTimeout(3000);
   await page.locator(`.app-tabs a[href^="/threads/${threadId}"], aside a[href^="/threads/${threadId}"]`).first().click();
-  await page.waitForTimeout(8000);
+  // Both Threads' logs, each with its end marker, within a deadline; then a moment for the log's own scroll.
+  await page.waitForFunction(() => {
+    const pages = [...document.querySelectorAll(".app-tabs .app-main")].filter((main) => main.getBoundingClientRect().width > 0);
+    return pages.length === 2 && pages.every((main) => main.querySelector('[id^="entry-"]') !== null && main.querySelector('[class*="scroll-mb-"]') !== null);
+  }, null, { timeout: LOGS_DEADLINE_MS }).catch(() => undefined);
+  await page.waitForTimeout(1500);
   // The step that moved the frame, once more in each tab, so the check doesn't hang on timing:
   // the log scrolls its end marker into view, as it does for each new entry (EntryLog).
   await page.evaluate(() => {
     for (const end of document.querySelectorAll('.app-tabs .app-main [class*="scroll-mb-"]')) end.scrollIntoView({ block: "end" });
   });
   await page.waitForTimeout(500);
-  for (const shown of await page.evaluate(measure)) {
+  const shownPages = await page.evaluate(measure);
+  const address = new URL(page.url()).pathname;
+  if (shownPages.length !== 2 || address !== `/threads/${threadId}`) {
+    console.log(`FAIL expected the two Threads in two tab groups, the first in the address; saw ${String(shownPages.length)} page(s) at ${address}`);
+    failed = true;
+  }
+  for (const shown of shownPages) {
     const problems = [
       ...(shown.entries === 0 ? ["its log didn't load, so nothing was checked"] : []),
       ...shown.moved.map((moved) => `the box around the page was scrolled: ${moved}`),
