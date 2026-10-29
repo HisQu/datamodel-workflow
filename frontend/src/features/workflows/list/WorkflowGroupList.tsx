@@ -39,7 +39,9 @@ export default function WorkflowGroupList({ projectId, workflows, row, current }
   const searchId = useId();
   const [query, setQuery] = useState("");
   const { preferences, status, saving } = useUserPreferences();
-  const recent = useRecentWorkflows(projectId);
+  // Any Workflow of the list may be recent but a starred one, which stays among the favourites.
+  const candidates = workflows.map((workflow) => itemIdOf(workflow.reference)).filter((item) => !preferences.favouriteWorkflows.has(item));
+  const recent = useRecentWorkflows(projectId, candidates);
   // One star at a time, once the stars are read: each answer replaces the settings shown.
   const starsLocked = status !== "loaded" || saving;
   const words = searchWords(query);

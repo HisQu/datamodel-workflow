@@ -16,6 +16,7 @@ from dmw.api.routes.threads.bodies import (
     HumanInputBody,
     PostMessageBody,
     RecentWorkflowsBody,
+    RecentWorkflowsQuestionBody,
     RequestTurnBody,
     SearchHitBody,
     StartPreparationBody,
@@ -41,7 +42,7 @@ from dmw.api.routes.threads.fork_bodies import (
     ForkRequestBody,
 )
 from dmw.content.public.process import WorkflowPurpose
-from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing, TurnKind
 
@@ -129,19 +130,22 @@ async def start_workflows(
     return StartWorkflowsBody(workflows=[str(reference) for reference in workflows])
 
 
-@threads_router.get(
+@threads_router.post(
     "/projects/{project_id}/threads/recent-workflows",
-    summary="The item IDs of the Workflows the project's Threads were started from, newest "
-    "start first, each once: what a Workflow list offers as recently used",
+    summary="Of the Workflow items named, those the project's Threads were started from, "
+    "newest start first, each once: what a Workflow list offers as recently used; writes "
+    "nothing",
     responses=THREAD_RESPONSES,
 )
 async def recent_workflows(
-    project_id: str, caller: Caller, limit: Annotated[int, Query(ge=1)] = 3
+    project_id: str, body: RecentWorkflowsQuestionBody, caller: Caller
 ) -> RecentWorkflowsBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    items = await caller.threads.reads.recent_workflows(project, limit=limit)
-    return RecentWorkflowsBody(workflows=items)
+    items = await caller.threads.reads.recent_workflows(
+        project, frozenset(ItemId.parse(item) for item in body.among), limit=body.limit
+    )
+    return RecentWorkflowsBody(workflows=[str(item) for item in items])
 
 
 async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:

@@ -22,9 +22,14 @@ const LISTED = [
 let starred = new Set(["guideline"]);
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.resolve({ version: "fictional", workflows: LISTED }) }));
-/** The Workflows started most recently in the project, by item, as module C reads them. */
-const recent = vi.hoisted(() => ({ items: [] as string[] }));
-vi.mock("../../../api/threads/threadsApi", () => ({ listRecentWorkflows: () => Promise.resolve(recent.items) }));
+/** The Workflows started most recently in the project, by item; module C answers only about those asked. */
+const recent = vi.hoisted(() => ({ items: [] as string[], asked: [] as (readonly string[])[] }));
+vi.mock("../../../api/threads/threadsApi", () => ({
+  listRecentWorkflows: (_project: string, among: readonly string[], limit: number) => {
+    recent.asked.push(among);
+    return Promise.resolve(recent.items.filter((item) => among.includes(item)).slice(0, limit));
+  },
+}));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
   return {
@@ -42,6 +47,7 @@ beforeEach(() => {
   root = createRoot(container);
   starred = new Set(["guideline"]);
   recent.items = [];
+  recent.asked = [];
 });
 
 /** The sidebar as the shell mounts it: under a router with no routes of its own, at `address`. */
@@ -103,6 +109,16 @@ it("leads with the recently started Workflows, after the favourites, and follows
   recent.items = ["modelling", "own"];
   await act(async () => { notifyThreadListChanged(); await Promise.resolve(); await Promise.resolve(); });
   expect(recentGroup()).toContain("Fictional modelling");
+});
+
+// Spec: Sol F123 grouping S4: a starred Workflow stays among the favourites and never takes one of the three recent places.
+it("fills the recent places with Workflows that aren't starred", async () => {
+  recent.items = ["guideline", "own", "modelling", "prepare"];
+  await renderAt("/workflows");
+  expect(recent.asked.at(-1)).not.toContain("guideline");
+  const recentGroup = container.querySelector('section[aria-label="workflows.list.groups.recent"]')?.textContent ?? "";
+  expect(["Fictional own", "Fictional modelling", "Fictional prepare"].every((name) => recentGroup.includes(name))).toBe(true);
+  expect(recentGroup).not.toContain("Fictional guideline");
 });
 
 // Spec: F111 with F123: one search for every Workflow list; a match among the folded parts is shown, and no match says so.

@@ -3593,10 +3593,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The item IDs of the Workflows the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used */
-        get: operations["recent_workflows_api_projects__project_id__threads_recent_workflows_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing */
+        post: operations["recent_workflows_api_projects__project_id__threads_recent_workflows_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12439,9 +12439,22 @@ export interface components {
         RecentWorkflowsBody: {
             /**
              * Workflows
-             * @description Workflow item IDs, newest start first, each once; forks and free Threads start none (F123).
+             * @description Workflow item IDs of `among`, newest start first, each once; forks and free Threads start none (F123).
              */
             workflows: string[];
+        };
+        /** RecentWorkflowsQuestionBody */
+        RecentWorkflowsQuestionBody: {
+            /**
+             * Among
+             * @description The Workflow items a list could show as recently used: only these are answered, so its own filters never hide an older start (F123).
+             */
+            among: string[];
+            /**
+             * Limit
+             * @default 3
+             */
+            limit: number;
         };
         /**
          * RecordedAgent
@@ -36432,18 +36445,20 @@ export interface operations {
             };
         };
     };
-    recent_workflows_api_projects__project_id__threads_recent_workflows_get: {
+    recent_workflows_api_projects__project_id__threads_recent_workflows_post: {
         parameters: {
-            query?: {
-                limit?: number;
-            };
+            query?: never;
             header?: never;
             path: {
                 project_id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecentWorkflowsQuestionBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

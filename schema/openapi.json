@@ -12920,7 +12920,7 @@
         "additionalProperties": false,
         "properties": {
           "workflows": {
-            "description": "Workflow item IDs, newest start first, each once; forks and free Threads start none (F123).",
+            "description": "Workflow item IDs of `among`, newest start first, each once; forks and free Threads start none (F123).",
             "items": {"type": "string"},
             "title": "Workflows",
             "type": "array"
@@ -12928,6 +12928,22 @@
         },
         "required": ["workflows"],
         "title": "RecentWorkflowsBody",
+        "type": "object"
+      },
+      "RecentWorkflowsQuestionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "among": {
+            "description": "The Workflow items a list could show as recently used: only these are answered, so its own filters never hide an older start (F123).",
+            "items": {"type": "string"},
+            "maxItems": 500,
+            "title": "Among",
+            "type": "array"
+          },
+          "limit": {"default": 3, "minimum": 1, "title": "Limit", "type": "integer"}
+        },
+        "required": ["among"],
+        "title": "RecentWorkflowsQuestionBody",
         "type": "object"
       },
       "RecordedAgent": {
@@ -40851,22 +40867,24 @@
       }
     },
     "/api/projects/{project_id}/threads/recent-workflows": {
-      "get": {
-        "operationId": "recent_workflows_api_projects__project_id__threads_recent_workflows_get",
+      "post": {
+        "operationId": "recent_workflows_api_projects__project_id__threads_recent_workflows_post",
         "parameters": [
           {
             "in": "path",
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {"default": 3, "minimum": 1, "title": "Limit", "type": "integer"}
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RecentWorkflowsQuestionBody"}
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -40921,7 +40939,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The item IDs of the Workflows the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used",
+        "summary": "Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing",
         "tags": ["threads"]
       }
     },

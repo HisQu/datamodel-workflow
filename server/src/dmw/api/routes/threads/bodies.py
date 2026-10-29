@@ -7,7 +7,7 @@ the stored shape and the live-socket shape (threads.md T-17); nothing is defined
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Annotated, Self
+from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
@@ -53,6 +53,10 @@ ClientKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,100}$"
 """The client's idempotency key: a retry with the same key returns the first result."""
 VersionRefText = Annotated[str, StringConstraints(min_length=3, max_length=200)]
 Title = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]
+
+
+MAXIMUM_RECENT_CANDIDATES: Final = 500
+"""The Workflow items one question about recent starts may name."""
 
 
 class _Body(BaseModel):
@@ -114,10 +118,19 @@ class StartWorkflowsBody(_Body):
     )
 
 
+class RecentWorkflowsQuestionBody(_Body):
+    among: list[reference_texts.ItemIdText] = Field(
+        max_length=MAXIMUM_RECENT_CANDIDATES,
+        description="The Workflow items a list could show as recently used: only these are "
+        "answered, so its own filters never hide an older start (F123).",
+    )
+    limit: int = Field(default=3, ge=1)
+
+
 class RecentWorkflowsBody(_Body):
     workflows: list[str] = Field(
-        description="Workflow item IDs, newest start first, each once; forks and free "
-        "Threads start none (F123)."
+        description="Workflow item IDs of `among`, newest start first, each once; forks and "
+        "free Threads start none (F123)."
     )
 
 

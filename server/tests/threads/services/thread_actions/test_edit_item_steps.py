@@ -17,7 +17,7 @@ from dmw.content.public.process import (
     WorkflowPurpose,
 )
 from dmw.content.public.project import CreateItem
-from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -163,5 +163,15 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
         actor=world.host,
         client_key="free-after-edit",
     )
-    recent = await world.threads.reads.recent_workflows(world.project_id, limit=3)
-    assert recent == [pipeline.split("@", 1)[0]]
+    edit_workflow = VersionRef.parse(pipeline).item_id
+    other = ItemId.generate()
+    recent = await world.threads.reads.recent_workflows(
+        world.project_id, frozenset({edit_workflow, other}), limit=3
+    )
+    assert recent == [edit_workflow]
+    # Only the items a list could show are answered (Sol F123 grouping S4): a starred one,
+    # left out of the question, never takes a place.
+    assert (
+        await world.threads.reads.recent_workflows(world.project_id, frozenset({other}), limit=3)
+        == []
+    )

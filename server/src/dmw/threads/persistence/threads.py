@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
-from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ConnectorId, ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.documents import (
     IndexDefinition,
     InsertOutcome,
@@ -310,25 +310,31 @@ class ThreadRepository:
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
-    async def recent_workflow_items(self, project_id: ProjectId, *, limit: int) -> list[str]:
-        """The item IDs of the Workflows the project's Threads were started from, newest
-        start first, each once, up to `limit`: forks and free Threads start none. One read
-        per item found, each skipping the items before it, so neither many starts of one
-        Workflow nor many other Threads hide another."""
-        found: list[str] = []
-        while len(found) < limit:
-            followed: Document = {"$type": "string"}
-            if found:
-                followed["$not"] = {"$regex": f"^(?:{'|'.join(map(re.escape, found))})@"}
+    async def recent_workflow_items(
+        self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
+    ) -> list[ItemId]:
+        """Of the Workflow items `among`, those the project's Threads were started from,
+        newest start first, each once, up to `limit`: forks and free Threads start none. One
+        read per item found, each among the items still left, so neither many starts of one
+        Workflow nor other Threads hide another."""
+        left = {str(item) for item in among}
+        found: list[ItemId] = []
+        while left and len(found) < limit:
             latest = await self._collection.find_many(
-                {"project_id": project_id.value, "parent_thread_id": None, "workflow": followed},
+                {
+                    "project_id": project_id.value,
+                    "parent_thread_id": None,
+                    "workflow": {"$regex": f"^(?:{'|'.join(map(re.escape, sorted(left)))})@"},
+                },
                 sort=[("created_at", SortDirection.DESCENDING)],
                 limit=1,
                 fields=("workflow",),
             )
             if not latest:
                 break
-            found.append(str(latest[0]["workflow"]).split("@", 1)[0])
+            item = str(latest[0]["workflow"]).split("@", 1)[0]
+            found.append(ItemId.parse(item))
+            left.discard(item)
         return found
 
     async def quiet_page(
