@@ -20,8 +20,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
+    from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.domain.change_sets import ChangeSetRecord
-    from dmw.content.domain.project_items import CheckRun
+    from dmw.content.domain.project_items import ChangeSetView, CheckRun
     from dmw.content.reviews.model import AcknowledgementRequest, MergeBlocks, OpenFindings
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId
@@ -41,6 +42,25 @@ async def open_candidate_count(context: ContentContext, change_set_id: ChangeSet
         for candidate in await context.records.term_candidates.list_for(change_set_id)
         if candidate.state is CandidateState.OPEN and candidate.scores.total >= threshold
     )
+
+
+async def head_findings(
+    context: ContentContext,
+    view: ChangeSetView,
+    conflict_check: ConflictCheckRun | None,
+    *,
+    with_merge_blocks: bool,
+) -> tuple[OpenFindings, MergeBlocks | None]:
+    """What is open at the head the review shows, and what blocks its merge; the second
+    `None` without `with_merge_blocks`, for a reader that will not show it (R-3)."""
+    findings = open_findings(
+        view.check_run,
+        conflict_check,
+        open_candidate_count=await open_candidate_count(context, view.record.change_set_id),
+    )
+    if not with_merge_blocks:
+        return findings, None
+    return findings, await merge_blocks_at(context, view.record, view.check_run)
 
 
 async def merge_blocks_at(

@@ -32,7 +32,8 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView, ItemEdit
-    from dmw.content.public.reviews import ReviewView
+    from dmw.content.public.reviews import MergeBlocks, ReviewView
+    from tests.content.in_memory_records import InMemoryContentRecords
 
 AUTHOR: Final = UserId.generate()
 CURATOR: Final = UserId.generate()
@@ -123,6 +124,11 @@ async def _merge(content: ContentModule, view: ChangeSetView, review: ReviewView
     )
 
 
+def _blocks(review: ReviewView) -> MergeBlocks:
+    assert review.merge_blocks is not None
+    return review.merge_blocks
+
+
 async def _process_project(content: ContentModule) -> tuple[ProjectId, dict[str, ItemId]]:
     """One prompt without a description already (a violation it holds), one with one."""
     return await _merged(
@@ -157,7 +163,7 @@ async def test_a_project_with_violations_it_already_holds_still_merges_a_clean_c
         ],
     )
 
-    blocks = review.merge_blocks
+    blocks = _blocks(review)
     assert not blocks.any
     assert [violation.finding.rule for violation in blocks.shape_violations.pre_existing] == [
         "sh:MinCountConstraintComponent"
@@ -182,8 +188,8 @@ async def test_a_lossy_save_that_drops_a_description_is_blocked_and_goes_back(
         [ReplaceItem(item_id=items["Described"], content=_prompt("Described", None))],
     )
 
-    violations = review.merge_blocks.shape_violations
-    assert review.merge_blocks.any
+    violations = _blocks(review).shape_violations
+    assert _blocks(review).any
     assert len(violations.introduced) == 1
     assert violations.introduced[0].finding.message == (
         "Every fictional process item version has a description."
@@ -206,7 +212,7 @@ async def test_a_lossy_save_that_drops_a_description_is_blocked_and_goes_back(
         actor=CURATOR,
     )
     assert sent_back.change_set.record.state is ChangeSetState.SENT_BACK
-    assert sent_back.merge_blocks.any
+    assert _blocks(sent_back).any
 
 
 @pytest.mark.asyncio
@@ -259,8 +265,34 @@ async def test_the_models_shapes_block_only_the_violations_the_change_brings(
         [CreateItem(_example("Another nameless monk", "ex:anno a ex:Monk ."))],
     )
 
-    assert not named.merge_blocks.any
-    assert len(named.merge_blocks.shape_violations.pre_existing) == 1
+    assert not _blocks(named).any
+    assert len(_blocks(named).shape_violations.pre_existing) == 1
     assert [
-        violation.finding.focus for violation in nameless.merge_blocks.shape_violations.introduced
+        violation.finding.focus for violation in _blocks(nameless).shape_violations.introduced
     ] == [f"<{FICTIONAL_NAMESPACE}anno>"]
+
+
+@pytest.mark.asyncio
+async def test_a_reader_that_never_shows_merge_blocks_costs_no_base_check(
+    content_module: ContentModule, content_records: InMemoryContentRecords
+) -> None:
+    # Seeding's replays read every review; comparing their heads with a base they never
+    # show slowed the DMW library's load at every start by about 40 %.
+    project, items = await _process_project(content_module)
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A fictional change",
+        edits=[ReplaceItem(item_id=items["Described"], content=_prompt("Described", None))],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    change_set = view.record.change_set_id
+
+    unread = await content_module.reviews.review_view(
+        change_set, caller_covered=frozenset(), merge_blocks=False
+    )
+
+    assert unread.merge_blocks is None
+    assert await content_records.check_runs.latest_for(change_set, view.diff.base) is None
+    read = await content_module.reviews.review_view(change_set, caller_covered=frozenset())
+    assert _blocks(read).any

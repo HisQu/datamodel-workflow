@@ -145,7 +145,8 @@ orchestrator's brief, not his words.
     its base has introduced at most the difference; what the list cannot show is counted.
 - **Where it shows:** the review page reads the same rule (`merge_blocks` on the review):
   the blocks, each introduced violation and the pre-existing ones, on an open or sent-back
-  change set. The agents' change-set digest (`merge_blocks`) lists them for the step a
+  change set. A reader that never shows them, such as seeding, reads the review with
+  `merge_blocks=false` and gets `null`, so no base is checked for it. The agents' change-set digest (`merge_blocks`) lists them for the step a
   send-back reaches. The process item editor asks the same shapes about a draft before it
   is saved (`check_shapes` on the definition check): the process graph a save would give,
   with the draft as its change context, compared with `main`'s checks.

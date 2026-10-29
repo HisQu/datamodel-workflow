@@ -423,7 +423,9 @@ class ReviewViewBody(_Body):
     historical_review: ImportedReviewBody | None = None
     review_subject: ReviewSubjectBody | None = None
     """Where the review is answered; absent until a Thread step reviews it (ADR-0026-D3)."""
-    merge_blocks: MergeBlocksBody
+    merge_blocks: MergeBlocksBody | None = Field(
+        description="What blocks a merge of the head; null when the reader asked without."
+    )
 
     @classmethod
     def of(cls, view: ReviewView, *, historical_review: ImportedReviewBody | None = None) -> Self:
@@ -454,7 +456,9 @@ class ReviewViewBody(_Body):
             ),
             open_findings=OpenFindingsBody.of(view.open_findings),
             review_subject=ReviewSubjectBody.of(view.subject),
-            merge_blocks=MergeBlocksBody.of(view.merge_blocks),
+            merge_blocks=(
+                MergeBlocksBody.of(view.merge_blocks) if view.merge_blocks is not None else None
+            ),
         )
 
 

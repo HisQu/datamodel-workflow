@@ -204,7 +204,7 @@ class ChangeSetDigest(McpToolSchema):
     decisions: list[DecisionLine]
     """Each reviewer's newest decision, newest first."""
     open_findings: OpenFindingsSummary
-    merge_blocks: MergeBlocksSummary
+    merge_blocks: MergeBlocksSummary | None
     candidates: list[CandidateLine]
     discussion: DiscussionSummary
     total_units: int
@@ -455,7 +455,9 @@ def _unit_card(unit: ReviewUnit, marks: list[MarkLine], page: DigestPage) -> Uni
     )
 
 
-def _merge_blocks(blocks: MergeBlocks) -> MergeBlocksSummary:
+def _merge_blocks(blocks: MergeBlocks | None) -> MergeBlocksSummary | None:
+    if blocks is None:
+        return None
     violations = blocks.shape_violations
     return MergeBlocksSummary(
         blocked=blocks.any,

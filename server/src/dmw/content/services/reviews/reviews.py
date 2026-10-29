@@ -31,14 +31,12 @@ from dmw.content.reviews.rules import (
     ReviewRestrictions,
     approvals_missing,
     counted_coverage,
-    open_findings,
     review_summary,
     uncovered_items,
 )
 from dmw.content.services.reviews.merge_acknowledgements import (
     checked_acknowledgement,
-    merge_blocks_at,
-    open_candidate_count,
+    head_findings,
     require_mergeable,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -104,9 +102,11 @@ class ReviewService:
         caller_covered: frozenset[ItemLocation],
         caller: UserId | None = None,
         second_reviewer_required: bool = True,
+        merge_blocks: bool = True,
     ) -> ReviewView:
         """The review page. With `caller`, their coverage of executable items they wrote
-        does not count where four eyes apply (R-2)."""
+        does not count where four eyes apply (R-2). Without `merge_blocks`, for a reader that
+        will not show them, the head is not compared with its base (R-3)."""
         view = await self._project_change_sets.change_set_view(change_set_id)
         head = view.diff.head
         records = self._context.records
@@ -118,6 +118,9 @@ class ReviewService:
         )
         if caller is not None:
             caller_covered = counted_coverage(caller_covered, caller, restrictions=restrictions)
+        findings, blocks = await head_findings(
+            self._context, view, conflict_check, with_merge_blocks=merge_blocks
+        )
         return ReviewView(
             change_set=view,
             conflict_check=conflict_check,
@@ -125,13 +128,9 @@ class ReviewService:
             summary=review_summary(
                 touched, decisions, head, caller_covered=caller_covered, restrictions=restrictions
             ),
-            open_findings=open_findings(
-                view.check_run,
-                conflict_check,
-                open_candidate_count=await open_candidate_count(self._context, change_set_id),
-            ),
+            open_findings=findings,
             subject=await records.review_subjects.find(change_set_id),
-            merge_blocks=await merge_blocks_at(self._context, view.record, view.check_run),
+            merge_blocks=blocks,
         )
 
     async def decide(  # noqa: PLR0913 - one decision, by keyword
@@ -219,11 +218,10 @@ class ReviewService:
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), nothing
         blocks it, and whatever else is open is acknowledged (R-3). Executable items need a
-        curator other than the change set's authors where `content.reviews` says so.
-        Nothing is written otherwise. A `fence`
-        older than one admitted for the change set is refused (ADR-0026-D5): before the
-        rules are checked, by the write of the merge decision, and by the merge's own
-        record write after Git."""
+        curator other than the change set's authors where `content.reviews` says so. Nothing
+        is written otherwise. A `fence` older than one admitted for the change set is refused
+        (ADR-0026-D5): before the rules are checked, by the write of the merge decision, and
+        by the merge's own record write after Git."""
         record = await self._change_sets.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
             return await self._caller_view(

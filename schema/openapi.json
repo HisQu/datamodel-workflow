@@ -14849,7 +14849,13 @@
               {"type": "null"}
             ]
           },
-          "merge_blocks": {"$ref": "#/components/schemas/MergeBlocksBody"},
+          "merge_blocks": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeBlocksBody"},
+              {"type": "null"}
+            ],
+            "description": "What blocks a merge of the head; null when the reader asked without."
+          },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
           "review_subject": {
@@ -28896,6 +28902,18 @@
             "name": "change_set_id",
             "required": true,
             "schema": {"title": "Change Set Id", "type": "string"}
+          },
+          {
+            "description": "False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3).",
+            "in": "query",
+            "name": "merge_blocks",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3).",
+              "title": "Merge Blocks",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

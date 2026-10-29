@@ -13955,7 +13955,8 @@ export interface components {
              */
             decisions: components["schemas"]["DecisionBody"][];
             historical_review?: components["schemas"]["ImportedReviewBody"] | null;
-            merge_blocks: components["schemas"]["MergeBlocksBody"];
+            /** @description What blocks a merge of the head; null when the reader asked without. */
+            merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
@@ -25101,7 +25102,10 @@ export interface operations {
     };
     read_review_api_content_change_sets__change_set_id__review_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3). */
+                merge_blocks?: boolean;
+            };
             header?: never;
             path: {
                 change_set_id: string;

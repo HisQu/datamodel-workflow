@@ -200,8 +200,9 @@ class ReviewView:
     open_findings: OpenFindings
     subject: ReviewSubject | None = None
     """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""
-    merge_blocks: MergeBlocks = NO_MERGE_BLOCKS
-    """What blocks a merge of the head; nothing once the change set no longer merges."""
+    merge_blocks: MergeBlocks | None = NO_MERGE_BLOCKS
+    """What blocks a merge of the head; nothing once the change set no longer merges;
+    `None` when the reader asked without (`ReviewService.review_view`)."""
 
 
 @dataclass(frozen=True, slots=True)
