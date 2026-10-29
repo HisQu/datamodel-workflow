@@ -36,7 +36,7 @@ import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./huma
  */
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
-  const { openHumanStepEntry, requestInStep, supersededRequests, mayWrite } = useThreadContext();
+  const { openHumanStepEntry, requestInStep, supersededRequests, mayWrite, currentStep } = useThreadContext();
   const open = openHumanStepEntry === entry.number;
   // The current step shows this request's inputs where it is answered: shown once (F104).
   const inStep = requestInStep === entry.number;
@@ -47,7 +47,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       <MarkdownRenderer content={payload.instructions} className="app-markdown text-sm" />
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
-        <button type="button" className="app-link text-xs underline" onClick={showCurrentStep}>
+        <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>
           {t(mayWrite ? "threads.humanStep.answerInCurrentStep" : "threads.humanStep.inCurrentStep")}
         </button>
       ) : (

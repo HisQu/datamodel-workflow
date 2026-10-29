@@ -35,16 +35,29 @@ interface IntentBase {
   readonly returnTo: AppPath | null;
 }
 
+/**
+ * The entries a run works on and the corpus version that holds them, kept together: the Thread
+ * binds exactly that version, whatever corpus another view chooses later (BA16-07). The action
+ * that brings entries names their corpus; with none, the preparation binds the corpus worked in.
+ */
+export type RunEntries =
+  | { readonly entries: readonly []; readonly corpusVersion: null }
+  | {
+      /** The subject first; more entries for a document set (F31). */
+      readonly entries: readonly [ThreadSubject, ...ThreadSubject[]];
+      /** The `CollectionVersionRef` of the corpus version that holds them. */
+      readonly corpusVersion: string;
+    };
+
 /** Run a Workflow, or a free Thread, on documents or segments (SB-08, F27, F31). */
-export interface RunIntent extends IntentBase {
-  readonly kind: "run";
-  /** A Workflow `VersionRef` to preselect; `null` lets the view offer the ones that fit. */
-  readonly workflow: string | null;
-  /** The subject first; more entries for a document set (F31). Empty for a free Thread. */
-  readonly entries: readonly ThreadSubject[];
-  /** A model version (`CollectionVersionRef`) to preselect, such as the one a page shows; absent: the newest. */
-  readonly contentVersion?: string;
-}
+export type RunIntent = IntentBase &
+  RunEntries & {
+    readonly kind: "run";
+    /** A Workflow `VersionRef` to preselect; `null` lets the view offer the ones that fit. */
+    readonly workflow: string | null;
+    /** A model version (`CollectionVersionRef`) to preselect, such as the one a page shows; absent: the newest. */
+    readonly contentVersion?: string;
+  };
 
 /** Make a new item, by agent or by hand (F37, SB-11, SB-12). */
 export interface AuthorIntent extends IntentBase {
