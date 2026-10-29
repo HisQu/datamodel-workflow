@@ -12,6 +12,10 @@
 # it has none. rdfs:comment carries references only. External terms the file uses are
 # declared with a label and rdfs:isDefinedBy (light MIREOT), never redefined.
 #
+# One label rule (V23, F95): rdfs:label is the standard's own term where one exists, else a
+# plain DMW name for what the term is. Where a view shows another word, skos:prefLabel carries
+# it, in English and German, and the web app shows that (term_words.py).
+#
 # Profile: every axiom is in the overlap of OWL 2 RL and OWL 2 DL. No functional properties
 # (SHACL states "exactly one"), no owl:Class ranges, no unions, no blank nodes.
 # Restrictions on instance data live in dmw-process-shapes.ttl, not here.
@@ -230,8 +234,8 @@ dmwp:AgentStepDefinition a owl:Class ;
 dmwp:HumanStepDefinition a owl:Class ;
     rdfs:subClassOf dmwp:StepDefinition ;
     rdfs:label "human step definition"@en , "Personen-Schrittdefinition"@de ;
-    obo:IAO_0000115 "A step definition a person carries out by answering in the Thread: with text, a choice or a review of an input."@en ,
-        "Eine Schrittdefinition, die eine Person ausführt, indem sie im Thread antwortet: mit Text, einer Auswahl oder der Prüfung einer Eingabe."@de ;
+    obo:IAO_0000115 "A step definition a person carries out by answering in the Thread, with the kind of response it asks for (dmwp:responseKind)."@en ,
+        "Eine Schrittdefinition, die eine Person ausführt, indem sie im Thread antwortet, mit der Art von Antwort, nach der sie fragt (dmwp:responseKind)."@de ;
     obo:IAO_0000112 "ex:items/step-check/v1 a dmwp:HumanStepDefinition . A person checks the tags."@en ,
         "ex:items/step-check/v1 a dmwp:HumanStepDefinition . Eine Person prüft die Markierungen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -239,8 +243,8 @@ dmwp:HumanStepDefinition a owl:Class ;
 dmwp:ToolStepDefinition a owl:Class ;
     rdfs:subClassOf dmwp:StepDefinition ;
     rdfs:label "tool step definition"@en , "Werkzeug-Schrittdefinition"@de ;
-    obo:IAO_0000115 "A step that runs a tool with its specified inputs."@en ,
-        "Ein Schritt, der ein Werkzeug mit seinen angegebenen Eingaben ausführt."@de ;
+    obo:IAO_0000115 "A step definition that runs a tool with its specified inputs."@en ,
+        "Eine Schrittdefinition, die ein Werkzeug mit seinen angegebenen Eingaben ausführt."@de ;
     obo:IAO_0000112 "ex:items/step-split/v1 dmwp:usesTool ex:items/tool-split-letters/v1 . Splits the scan into letters."@en ,
         "ex:items/step-split/v1 dmwp:usesTool ex:items/tool-split-letters/v1 . Teilt den Scan in Briefe."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -430,8 +434,8 @@ dmwp:DraftQuestionsWorkflow a owl:Class ;
 dmwp:AcceptResultsWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "result acceptance Workflow"@en , "Workflow zur Annahme von Ergebnissen"@de ;
-    obo:IAO_0000115 "A Workflow in which curators accept or reject one result that no Workflow's own acceptance step decides."@en ,
-        "Ein Workflow, in dem Kurator:innen ein Ergebnis annehmen oder ablehnen, über das kein Annahmeschritt eines Workflows entscheidet."@de ;
+    obo:IAO_0000115 "A Workflow in which curators accept or reject one result that the Workflow which made it does not decide itself with a result decision (dmwp:DecideResultsResponse)."@en ,
+        "Ein Workflow, in dem Kurator:innen ein Ergebnis annehmen oder ablehnen, über das der Workflow, der es erzeugt hat, nicht selbst mit einer Entscheidung über ein Ergebnis (dmwp:DecideResultsResponse) entscheidet."@de ;
     obo:IAO_0000112 "ex:items/wf-accept/v1 a dmwp:AcceptResultsWorkflow . \"Accept the knowledge data\"."@en ,
         "ex:items/wf-accept/v1 a dmwp:AcceptResultsWorkflow . „Die Wissensdaten annehmen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -773,8 +777,8 @@ dmwp:ReleaseRequest a owl:Class , dmwp:BaseType ;
 dmwp:Release a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data , dcat:Dataset ;
     rdfs:label "release"@en , "Veröffentlichung"@de ;
-    obo:IAO_0000115 "One published version of a knowledge dataset, made by a release step."@en ,
-        "Eine veröffentlichte Version eines Wissensdatensatzes, von einem Veröffentlichungsschritt erzeugt."@de ;
+    obo:IAO_0000115 "One published version of a knowledge dataset, made from accepted results."@en ,
+        "Eine veröffentlichte Version eines Wissensdatensatzes, aus angenommenen Ergebnissen gemacht."@de ;
     obo:IAO_0000112 "ex:releases/anna-places/1.0.0 a dmwp:Release . Places of Anna's letters 1.0.0."@en ,
         "ex:releases/anna-places/1.0.0 a dmwp:Release . Orte in Annas Briefen 1.0.0."@de ;
     rdfs:comment "ADR-0026; K-5 describes releases with DCAT."@en ;
@@ -881,6 +885,8 @@ dmwp:Module a owl:Class ;
         "Die Prozesselemente eines Projekts, als Einheit, von der andere Projekte abhängen können."@de ;
     obo:IAO_0000112 "ex:anna a dmwp:Project . Anna's project is a module."@en ,
         "ex:anna a dmwp:Project . Annas Projekt ist ein Modul."@de ;
+    skos:scopeNote "Not an ontology module (dmwp:OntologyModule), an item of a project's data model, and not a module of DMW's own architecture."@en ,
+        "Kein Ontologiemodul (dmwp:OntologyModule), ein Element des Datenmodells eines Projekts, und kein Modul der Architektur von DMW."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -918,10 +924,10 @@ dmwp:LifecycleState a owl:Class ;
 
 dmwp:Draft a owl:NamedIndividual , dmwp:LifecycleState ;
     rdfs:label "draft"@en , "Entwurf"@de ;
-    obo:IAO_0000115 "The item is being written; only drafts may pin it."@en ,
-        "Das Element wird geschrieben; nur Entwürfe dürfen es festlegen."@de ;
-    obo:IAO_0000112 "ex:items/prompt-tag dmwp:lifecycle dmwp:Draft . A prompt in progress."@en ,
-        "ex:items/prompt-tag dmwp:lifecycle dmwp:Draft . Ein Prompt in Arbeit."@de ;
+    obo:IAO_0000115 "Merged, but not yet for general use: hidden from pickers; only drafts may pin it."@en ,
+        "Übernommen, aber noch nicht allgemein in Gebrauch: in Auswahllisten verborgen; nur Entwürfe dürfen es festlegen."@de ;
+    obo:IAO_0000112 "ex:items/prompt-tag dmwp:lifecycle dmwp:Draft . A prompt not yet offered to others."@en ,
+        "ex:items/prompt-tag dmwp:lifecycle dmwp:Draft . Ein Prompt, der anderen noch nicht angeboten wird."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Active a owl:NamedIndividual , dmwp:LifecycleState ;
@@ -1005,8 +1011,8 @@ dmwp:Proposed a owl:NamedIndividual , dmwp:AttachmentState ;
     rdfs:label "proposed"@en , "vorgeschlagen"@de ;
     obo:IAO_0000115 "Waiting for the project's curators: in an open change set, or a result not yet decided."@en ,
         "Wartet auf die Kurator:innen des Projekts: in einem offenen Änderungssatz oder ein noch nicht entschiedenes Ergebnis."@de ;
-    obo:IAO_0000112 "ex:threads/t5/values/statements waits in its acceptance step, so its statements are proposed."@en ,
-        "ex:threads/t5/values/statements wartet in seinem Annahmeschritt, also sind seine Aussagen vorgeschlagen."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/statements waits for a result decision (dmwp:DecideResultsResponse), so its statements are proposed."@en ,
+        "ex:threads/t5/values/statements wartet auf eine Entscheidung über ein Ergebnis (dmwp:DecideResultsResponse), also sind seine Aussagen vorgeschlagen."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -1432,8 +1438,8 @@ dmwp:noReplacement a owl:DatatypeProperty ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- display words (F95, W-09)
-# Where the word a view shows differs from the class name, the term carries a skos:prefLabel;
-# rdfs:label stays the class's exact name. A Workflow card names a step's kind, not its definition.
+# The words views show where they differ from rdfs:label (the label rule in the header). A
+# Workflow card names a step's kind, not its definition.
 
 dmwp:AgentStepDefinition skos:prefLabel "agent step"@en , "Agentenschritt"@de .
 
@@ -1441,9 +1447,13 @@ dmwp:HumanStepDefinition skos:prefLabel "person step"@en , "Personenschritt"@de 
 
 dmwp:ToolStepDefinition skos:prefLabel "tool step"@en , "Werkzeugschritt"@de .
 
+dmwp:Module skos:prefLabel "project or library"@en , "Projekt oder Bibliothek"@de .
+
+dmwp:modelUse skos:prefLabel "embedding model use"@en , "Embedding-Modell-Nutzung"@de .
+
 # ---------------------------------------------------------------- talk with the agent (F105)
 
-# A review step offers a talk step; its run continues the reviewed agent step's own session.
+# A person step asking for an input review offers a talk step; its run continues the reviewed agent step's own session.
 
 dmwp:TalkStepDefinition a owl:Class ;
     rdfs:subClassOf dmwp:StepDefinition ;
@@ -1452,8 +1462,8 @@ dmwp:TalkStepDefinition a owl:Class ;
         "Eine Schrittdefinition, die die Änderungen einer Prüfung und die Bitte einer Person an den Agenten des geprüften Agentenschritts sendet, in dessen eigener Sitzung, der dann eine neue Ausgabe für das geprüfte Element einreicht."@de ;
     obo:IAO_0000112 "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 . While the review waits, the person can talk with the tagging agent."@en ,
         "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 . Während die Prüfung wartet, kann die Person mit dem Markierungs-Agenten sprechen."@de ;
-    skos:scopeNote "Not placed in a Workflow: a review step offers it. Its inputs are the review's changes and the person's request; its prompt frames them; the tools, output and limits are the reviewed agent step's. A run of it is a run of the reviewed agent step: it resumes that step's agent session where the agent can, otherwise a new session gets the earlier exchange."@en ,
-        "Wird nicht in einen Workflow gesetzt: Ein Prüfschritt bietet ihn an. Seine Eingaben sind die Änderungen der Prüfung und die Bitte der Person; sein Prompt rahmt sie; Werkzeuge, Ausgabe und Grenzen sind die des geprüften Agentenschritts. Ein Lauf davon ist ein Lauf des geprüften Agentenschritts: Er setzt dessen Agentensitzung fort, wo der Agent es kann, sonst erhält eine neue Sitzung den früheren Austausch."@de ;
+    skos:scopeNote "Not placed in a Workflow: a person step asking for an input review (dmwp:ReviewOutputResponse) offers it. Its inputs are the review's changes and the person's request; its prompt frames them; the tools, output and limits are the reviewed agent step's. A run of it is a run of the reviewed agent step: it resumes that step's agent session where the agent can, otherwise a new session gets the earlier exchange."@en ,
+        "Wird nicht in einen Workflow gesetzt: Ein Personenschritt, der nach der Prüfung einer Eingabe fragt (dmwp:ReviewOutputResponse), bietet ihn an. Seine Eingaben sind die Änderungen der Prüfung und die Bitte der Person; sein Prompt rahmt sie; Werkzeuge, Ausgabe und Grenzen sind die des geprüften Agentenschritts. Ein Lauf davon ist ein Lauf des geprüften Agentenschritts: Er setzt dessen Agentensitzung fort, wo der Agent es kann, sonst erhält eine neue Sitzung den früheren Austausch."@de ;
     rdfs:comment "F105 (Johannes, 28 Oct 2026); workflows.md, As built: talk with the agent."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -1492,8 +1502,8 @@ dmwp:offersTalk a owl:ObjectProperty ;
     rdfs:domain dmwp:HumanStepDefinition ;
     rdfs:range dmwp:TalkStepDefinition ;
     rdfs:label "offers talk"@en , "bietet Gespräch an"@de ;
-    obo:IAO_0000115 "Links a review step definition to the exact talk step version a person may use, while the review waits, to talk with the agent whose output it reviews."@en ,
-        "Verknüpft eine Prüf-Schrittdefinition mit der genauen Version des Gesprächsschritts, mit dem eine Person, während die Prüfung wartet, mit dem Agenten sprechen kann, dessen Ausgabe sie prüft."@de ;
+    obo:IAO_0000115 "Links a person step definition that asks for an input review (dmwp:ReviewOutputResponse) to the exact talk step version a person may use, while the review waits, to talk with the agent whose output it reviews."@en ,
+        "Verknüpft eine Personen-Schrittdefinition, die nach der Prüfung einer Eingabe fragt (dmwp:ReviewOutputResponse), mit der genauen Version des Gesprächsschritts, mit dem eine Person, während die Prüfung wartet, mit dem Agenten sprechen kann, dessen Ausgabe sie prüft."@de ;
     obo:IAO_0000112 "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 ."@en ,
         "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 ."@de ;
     skos:scopeNote "The agent step it talks with is the one whose output the review's reviewed input is wired to."@en ,
@@ -1511,3 +1521,168 @@ dmwp:sessionMode a owl:ObjectProperty ;
         "ex:items/step-tag/v4 dmwp:sessionMode dmwp:IsolatedSession ."@de ;
     rdfs:comment "workflows.md W-3."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- what a person step asks for (W-11)
+#
+# Each person step asks for one kind of response; its view and what its answer holds follow
+# from that kind (step_responses.py). A kind's options stay in the step's file.
+
+dmwp:ResponseKind a owl:Class ;
+    rdfs:label "response kind"@en , "Antwortart"@de ;
+    obo:IAO_0000115 "What a person step asks its person for: free text, a choice, a review of an input or a change set, a decision on a result, a change, a file, a part of a release, or a memory to keep or to review."@en ,
+        "Wonach ein Personenschritt seine Person fragt: freien Text, eine Auswahl, die Prüfung einer Eingabe oder eines Änderungssatzes, eine Entscheidung über ein Ergebnis, eine Änderung, eine Datei, einen Teil einer Veröffentlichung oder eine Erinnerung, die festgehalten oder geprüft wird."@de ;
+    obo:IAO_0000112 "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . A person confirms or corrects the tags."@en ,
+        "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . Eine Person bestätigt oder korrigiert die Markierungen."@de ;
+    skos:scopeNote "What the step asks for, not the answer: a person's answer in a run is a PROV activity, with schema.org's action status in an export (V6). BPMN's user task comes closest, but names no kinds of response and has no RDF terms. A kind's options, such as a choice's options or a review's comment rule, stay in the step's file."@en ,
+        "Wonach der Schritt fragt, nicht die Antwort: Die Antwort einer Person in einem Lauf ist eine PROV-Aktivität, in einem Export mit dem Aktionsstatus von schema.org (V6). Die Benutzeraufgabe von BPMN kommt am nächsten, nennt aber keine Antwortarten und hat keine RDF-Begriffe. Die Optionen einer Art, etwa die Optionen einer Auswahl oder die Kommentarregel einer Prüfung, bleiben in der Datei des Schritts."@de ;
+    rdfs:comment "workflows.md W-11; ADR-0026 D2."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:TextResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "free text"@en , "freier Text"@de ;
+    obo:IAO_0000115 "The person answers with a free text."@en ,
+        "Die Person antwortet mit einem freien Text."@de ;
+    obo:IAO_0000112 "ex:items/step-note/v1 dmwp:responseKind dmwp:TextResponse . \"What stands out in this letter?\""@en ,
+        "ex:items/step-note/v1 dmwp:responseKind dmwp:TextResponse . „Was fällt an diesem Brief auf?“"@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ChoiceResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "choice"@en , "Auswahl"@de ;
+    obo:IAO_0000115 "The person picks one of the step's options, with an optional comment."@en ,
+        "Die Person wählt eine der Optionen des Schritts, mit einem optionalen Kommentar."@de ;
+    obo:IAO_0000112 "ex:items/step-triage/v1 dmwp:responseKind dmwp:ChoiceResponse . \"Keep\" or \"Skip\"."@en ,
+        "ex:items/step-triage/v1 dmwp:responseKind dmwp:ChoiceResponse . „Behalten“ oder „Überspringen“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReviewOutputResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "input review"@en , "Prüfung einer Eingabe"@de ;
+    obo:IAO_0000115 "The person confirms or corrects a structured input, such as the annotations an agent step proposed; the corrected result is checked like the agent's own."@en ,
+        "Die Person bestätigt oder korrigiert eine strukturierte Eingabe, etwa die Annotationen, die ein Agentenschritt vorgeschlagen hat; das korrigierte Ergebnis wird wie das des Agenten geprüft."@de ;
+    obo:IAO_0000112 "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . A person checks the tags."@en ,
+        "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . Eine Person prüft die Markierungen."@de ;
+    skos:scopeNote "Only a review of this kind may offer a talk step (dmwp:offersTalk)."@en ,
+        "Nur eine Prüfung dieser Art kann einen Gesprächsschritt anbieten (dmwp:offersTalk)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:WorkspaceFileResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "file from the workspace"@en , "Datei aus dem Arbeitsbereich"@de ;
+    obo:IAO_0000115 "The person names one file in the host's workspace by its path; the file stays on the host's PC, where a tool step reads it."@en ,
+        "Die Person nennt eine Datei im Arbeitsbereich des Hosts mit ihrem Pfad; die Datei bleibt auf dem PC des Hosts, wo ein Werkzeugschritt sie liest."@de ;
+    obo:IAO_0000112 "ex:items/step-pick-scan/v1 dmwp:responseKind dmwp:WorkspaceFileResponse . scans/letter-3.pdf."@en ,
+        "ex:items/step-pick-scan/v1 dmwp:responseKind dmwp:WorkspaceFileResponse . scans/brief-3.pdf."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReviewChangeSetResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "change set review"@en , "Prüfung eines Änderungssatzes"@de ;
+    obo:IAO_0000115 "Curators review the change set an input names: each approves it, requests changes, scraps it or merges it at its exact head."@en ,
+        "Kurator:innen prüfen den Änderungssatz, den eine Eingabe nennt: Jede Person genehmigt ihn, fordert Änderungen an, verwirft ihn oder führt ihn bei seinem genauen Stand zusammen."@de ;
+    obo:IAO_0000112 "ex:items/step-review-change/v1 dmwp:responseKind dmwp:ReviewChangeSetResponse . The curators decide on prompt v4."@en ,
+        "ex:items/step-review-change/v1 dmwp:responseKind dmwp:ReviewChangeSetResponse . Die Kurator:innen entscheiden über Prompt v4."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DecideResultsResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "result decision"@en , "Entscheidung über ein Ergebnis"@de ;
+    obo:IAO_0000115 "Curators accept a knowledge-data result an input names, or reject it with a reason."@en ,
+        "Kurator:innen nehmen ein Wissensdaten-Ergebnis an, das eine Eingabe nennt, oder lehnen es mit einer Begründung ab."@de ;
+    obo:IAO_0000112 "ex:items/step-accept/v1 dmwp:responseKind dmwp:DecideResultsResponse . The extracted statements are accepted."@en ,
+        "ex:items/step-accept/v1 dmwp:responseKind dmwp:DecideResultsResponse . Die extrahierten Aussagen werden angenommen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ProposeChangeResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "change proposal"@en , "Änderungsvorschlag"@de ;
+    obo:IAO_0000115 "The person edits in the step's view and answers with the change set they saved, which a change set review after it decides (dmwp:ReviewChangeSetResponse)."@en ,
+        "Die Person bearbeitet in der Ansicht des Schritts und antwortet mit dem gespeicherten Änderungssatz, über den danach eine Prüfung des Änderungssatzes entscheidet (dmwp:ReviewChangeSetResponse)."@de ;
+    obo:IAO_0000112 "ex:items/step-edit/v1 dmwp:responseKind dmwp:ProposeChangeResponse . A person rewrites the prompt."@en ,
+        "ex:items/step-edit/v1 dmwp:responseKind dmwp:ProposeChangeResponse . Eine Person schreibt den Prompt um."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReleasePartResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "release part"@en , "Teil einer Veröffentlichung"@de ;
+    obo:IAO_0000115 "The person fills one part of a release request: what is released, its metadata, or where it goes."@en ,
+        "Die Person füllt einen Teil einer Veröffentlichungsanfrage aus: was veröffentlicht wird, seine Metadaten oder wohin es geht."@de ;
+    obo:IAO_0000112 "ex:items/step-release-what/v1 dmwp:responseKind dmwp:ReleasePartResponse . The model version and the accepted places."@en ,
+        "ex:items/step-release-what/v1 dmwp:responseKind dmwp:ReleasePartResponse . Die Modellversion und die angenommenen Orte."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:KeepMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "memory to keep"@en , "festzuhaltende Erinnerung"@de ;
+    obo:IAO_0000115 "The person keeps passages as a memory, with a title, an optional note and a scope."@en ,
+        "Die Person hält Textstellen als Erinnerung fest, mit Titel, optionaler Notiz und Geltungsbereich."@de ;
+    obo:IAO_0000112 "ex:items/step-keep-memory/v1 dmwp:responseKind dmwp:KeepMemoryResponse . \"Anna dates letters by saints' days.\""@en ,
+        "ex:items/step-keep-memory/v1 dmwp:responseKind dmwp:KeepMemoryResponse . „Anna datiert Briefe nach Heiligentagen.“"@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReviewMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+    rdfs:label "memory review"@en , "Prüfung einer Erinnerung"@de ;
+    obo:IAO_0000115 "A person who may approve confirms or discards a proposed memory an input names."@en ,
+        "Eine Person, die freigeben darf, bestätigt oder verwirft eine vorgeschlagene Erinnerung, die eine Eingabe nennt."@de ;
+    obo:IAO_0000112 "ex:items/step-review-memory/v1 dmwp:responseKind dmwp:ReviewMemoryResponse . The memory about saints' days is confirmed."@en ,
+        "ex:items/step-review-memory/v1 dmwp:responseKind dmwp:ReviewMemoryResponse . Die Erinnerung zu den Heiligentagen wird bestätigt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:responseKind a owl:ObjectProperty ;
+    rdfs:domain dmwp:HumanStepDefinition ;
+    rdfs:range dmwp:ResponseKind ;
+    rdfs:label "has response kind"@en , "hat Antwortart"@de ;
+    obo:IAO_0000115 "Links a person step definition to what it asks its person for."@en ,
+        "Verknüpft eine Personen-Schrittdefinition damit, wonach sie ihre Person fragt."@de ;
+    obo:IAO_0000112 "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse ."@en ,
+        "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse ."@de ;
+    rdfs:comment "workflows.md W-11."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- how a corpus import applies (D-7)
+
+dmwp:ImportMode a owl:Class ;
+    rdfs:label "import mode"@en , "Importart"@de ;
+    obo:IAO_0000115 "How a corpus import that a tool step proposes is applied: as the whole corpus, or as additions and updates."@en ,
+        "Wie ein Korpusimport, den ein Werkzeugschritt vorschlägt, angewandt wird: als ganzes Korpus oder als Ergänzungen und Aktualisierungen."@de ;
+    obo:IAO_0000112 "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . Documents the import does not list are kept."@en ,
+        "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . Dokumente, die der Import nicht nennt, bleiben erhalten."@de ;
+    skos:scopeNote "The SPARQL 1.1 Graph Store Protocol makes the same distinction for graphs, PUT replacing and POST merging, but has no RDF terms for it."@en ,
+        "Das SPARQL 1.1 Graph Store Protocol unterscheidet dasselbe für Graphen, PUT ersetzt und POST führt zusammen, hat dafür aber keine RDF-Begriffe."@de ;
+    rdfs:comment "content.md D-7; Q-30."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:ReplaceAllImport a owl:NamedIndividual , dmwp:ImportMode ;
+    rdfs:label "replace all"@en , "alles ersetzen"@de ;
+    obo:IAO_0000115 "The import is the whole corpus: documents it does not list are removed."@en ,
+        "Der Import ist das ganze Korpus: Dokumente, die er nicht nennt, werden entfernt."@de ;
+    obo:IAO_0000112 "ex:items/step-import-all/v1 dmwp:importMode dmwp:ReplaceAllImport . A new export replaces the corpus."@en ,
+        "ex:items/step-import-all/v1 dmwp:importMode dmwp:ReplaceAllImport . Ein neuer Export ersetzt das Korpus."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:UpsertImport a owl:NamedIndividual , dmwp:ImportMode ;
+    rdfs:label "add or update"@en , "ergänzen oder aktualisieren"@de ;
+    obo:IAO_0000115 "Listed documents are added or updated; all others are kept, and cut into segments anew only when the import brings a new segmentation."@en ,
+        "Genannte Dokumente werden ergänzt oder aktualisiert; alle anderen bleiben erhalten und werden nur neu in Segmente zerlegt, wenn der Import eine neue Segmentierung mitbringt."@de ;
+    obo:IAO_0000112 "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . 40 new letters join the corpus."@en ,
+        "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport . 40 neue Briefe kommen ins Korpus."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:importMode a owl:ObjectProperty ;
+    rdfs:domain dmwp:ToolStepDefinition ;
+    rdfs:range dmwp:ImportMode ;
+    rdfs:label "has import mode"@en , "hat Importart"@de ;
+    obo:IAO_0000115 "Links a tool step definition that proposes a corpus import to how the import is applied."@en ,
+        "Verknüpft eine Werkzeug-Schrittdefinition, die einen Korpusimport vorschlägt, damit, wie der Import angewandt wird."@de ;
+    obo:IAO_0000112 "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport ."@en ,
+        "ex:items/step-import/v1 dmwp:importMode dmwp:UpsertImport ."@de ;
+    skos:scopeNote "Only on a step that proposes dmwp:CorpusImport."@en ,
+        "Nur an einem Schritt, der dmwp:CorpusImport vorschlägt."@de ;
+    rdfs:comment "content.md D-7."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- an artifact's media type (IANA)
+#
+# An artifact version names its media type with dcterms:format and IANA's own IRI, as DCAT
+# recommends for dcat:mediaType; this ontology adds no term of its own.
+
+dcterms:format a owl:ObjectProperty ; rdfs:label "format (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:MediaType a owl:Class ; rdfs:label "Media type (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+<https://www.iana.org/assignments/media-types/text/markdown> a owl:NamedIndividual , dcterms:MediaType ;
+    rdfs:label "text/markdown"@en ; rdfs:isDefinedBy <https://www.iana.org/assignments/media-types/> .
+<https://www.iana.org/assignments/media-types/application/json> a owl:NamedIndividual , dcterms:MediaType ;
+    rdfs:label "application/json"@en ; rdfs:isDefinedBy <https://www.iana.org/assignments/media-types/> .

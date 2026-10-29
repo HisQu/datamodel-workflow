@@ -11,7 +11,8 @@ also the class of its versions (OWL 2 punning), and an item's `kind_of` makes it
 it (processes.md P-19). A step definition takes its slots with `dmwp:hasSlot` and gives its
 outputs with `wfdesc:hasOutput`;
 P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
-workflow step has its start mode and step role (V22). Declared inputs and outputs, and a
+workflow step has its start mode and step role (V22), a person step its response kind, a
+corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
 tool's interface, are `declaration_triples.py`'s; this adds only what no declaration says. What
 depends on more than the version (the module, curators, the change context) is added by
 `process_graph.py`. The quads sit in the version's own named graph.
@@ -22,7 +23,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
-from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
+from dmw.content.corpus.import_input import ImportMode
+from dmw.content.process.artifacts import (
+    ANNOTATION_SET_SCHEMA,
+    ArtifactContent,
+    ArtifactMediaType,
+)
 from dmw.content.process.bindings import project_bindings_of
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import kind_of_field, lifecycle_field
@@ -62,7 +68,11 @@ from dmw.content.process.steps import (
     StepContent,
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
-from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
+from dmw.content.process.tool_steps import (
+    BuiltinToolRef,
+    CorpusProposalTarget,
+    ToolStepDefinition,
+)
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import (
@@ -119,6 +129,38 @@ SESSION_MODES: Final[Mapping[SessionMode, Iri]] = {
 }
 """Which agent session an agent step runs in (W-3); a talk resumes it (F105)."""
 
+RESPONSE_KINDS: Final[Mapping[str, Iri]] = {
+    "text": DMWP.term("TextResponse"),
+    "choice": DMWP.term("ChoiceResponse"),
+    "review_output": DMWP.term("ReviewOutputResponse"),
+    "workspace_file": DMWP.term("WorkspaceFileResponse"),
+    "review_change_set": DMWP.term("ReviewChangeSetResponse"),
+    "decide_results": DMWP.term("DecideResultsResponse"),
+    "propose_change": DMWP.term("ProposeChangeResponse"),
+    "release_part": DMWP.term("ReleasePartResponse"),
+    "keep_memory": DMWP.term("KeepMemoryResponse"),
+    "review_memory": DMWP.term("ReviewMemoryResponse"),
+}
+"""What a person step asks for, by its response's `kind` (W-11)."""
+
+IMPORT_MODES: Final[Mapping[ImportMode, Iri]] = {
+    ImportMode.REPLACE_ALL: DMWP.term("ReplaceAllImport"),
+    ImportMode.UPSERT: DMWP.term("UpsertImport"),
+}
+"""How a tool step's corpus import is applied (D-7)."""
+
+ANNOTATION_DESTINATION_CLASSES: Final[Mapping[AnnotationDestination, Iri]] = {
+    AnnotationDestination.CONTENT_CHANGE_SET: KIND_CLASSES[ProjectItemKind.ARTIFACT],
+    AnnotationDestination.KNOWLEDGE_DATA: DMWP.term("ExtractionResult"),
+}
+"""What an annotation step proposes, by where its result goes (Q-43)."""
+
+MEDIA_TYPES: Final[Mapping[ArtifactMediaType, Iri]] = {
+    media_type: Iri(f"https://www.iana.org/assignments/media-types/{media_type.value}")
+    for media_type in ArtifactMediaType
+}
+"""An artifact's media type, IANA's own term (`dcterms:format`)."""
+
 
 def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
     """The version, its item's state, and everything it pins, binds, exports and proposes,
@@ -147,6 +189,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
         case SkillContent():
             _skill(triples, subject, content, iris)
         case ArtifactContent():
+            triples.add(subject, DCTERMS["format"], MEDIA_TYPES[content.media_type])
             for source in content.derived_from:
                 triples.add(subject, PROV["wasDerivedFrom"], iris.version_reference(source))
                 _version_of(triples, source, iris)
@@ -231,11 +274,11 @@ def _item_state(
 
 
 def _pin(
-    triples: VersionTriples, subject: Iri, predicate: str, text: str, iris: InstanceIris
+    triples: VersionTriples, subject: Iri, predicate: Iri, text: str, iris: InstanceIris
 ) -> None:
     reference = VersionRef.parse(text)
     target = iris.item_version(reference)
-    triples.add(subject, DMWP.term(predicate), target)
+    triples.add(subject, predicate, target)
     triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
@@ -264,7 +307,7 @@ def _workflow(
         triples.add(step_use, DMWP.term("stepRole"), STEP_ROLES[use.role])
         if isinstance(use, StepUse):
             triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
-            _pin(triples, step_use, "usesDefinition", use.step, iris)
+            _pin(triples, step_use, DMWP.term("usesDefinition"), use.step, iris)
             for slot, binding in sorted(use.input_bindings.items()):
                 sink = _parameter(triples, step_use.child("inputs", slot), slot)
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
@@ -275,7 +318,7 @@ def _workflow(
                 _data_link(triples, sink.child("link"), source, sink, binding.part)
                 triples.add(source, P_PLAN["isOutputVarOf"], producer)
         else:
-            _pin(triples, step_use, "usesDefinition", use.workflow, iris)
+            _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
         triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
@@ -334,12 +377,12 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
             _parameter(triples, parameter, name, required=slot.required)
     match definition:
         case AgentStepDefinition():
-            _pin(triples, subject, "usesPrompt", definition.prompt, iris)
+            _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
             triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
             for use in definition.skills:
-                _pin(triples, subject, "usesSkill", use.skill, iris)
+                _pin(triples, subject, DMWP.term("usesSkill"), use.skill, iris)
             for tool in definition.tools.item_tools:
-                _pin(triples, subject, "usesTool", tool, iris)
+                _pin(triples, subject, DMWP.term("usesTool"), tool, iris)
             selector_bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
@@ -348,7 +391,7 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
         case TalkStepDefinition():
-            _pin(triples, subject, "usesPrompt", definition.prompt, iris)
+            _pin(triples, subject, DMWP.term("usesPrompt"), definition.prompt, iris)
 
 
 def _human_step(
@@ -360,6 +403,7 @@ def _human_step(
 ) -> None:
     _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
     response = definition.response
+    triples.add(subject, DMWP.term("responseKind"), RESPONSE_KINDS[response.kind])
     reviewed = (
         definition.inputs.get(response.input)
         if isinstance(response, ReviewOutputResponse)
@@ -369,7 +413,7 @@ def _human_step(
         # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
         triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
     if isinstance(response, ReviewOutputResponse) and response.talk is not None:
-        _pin(triples, subject, "offersTalk", response.talk, iris)
+        _pin(triples, subject, DMWP.term("offersTalk"), response.talk, iris)
 
 
 def _tool_step(
@@ -379,11 +423,13 @@ def _tool_step(
     if isinstance(reference, BuiltinToolRef):
         triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
     else:
-        _pin(triples, subject, "usesTool", definition.tool, iris)
+        _pin(triples, subject, DMWP.term("usesTool"), definition.tool, iris)
     selector_bindings(triples, subject, definition.inputs, iris)
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
         triples.add(subject, DMWP.term("proposesOutput"), Literal(propose.output))
+        if isinstance(propose.target, CorpusProposalTarget):
+            triples.add(subject, DMWP.term("importMode"), IMPORT_MODES[propose.target.mode])
 
 
 def _outputs(
@@ -402,12 +448,9 @@ def _proposals(triples: VersionTriples, subject: Iri, output: OutputContract) ->
     elif isinstance(output, InstanceDataOutput):
         triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
     elif isinstance(output, AnnotationsOutput):
-        proposed = (
-            KIND_CLASSES[ProjectItemKind.ARTIFACT]
-            if output.destination is AnnotationDestination.CONTENT_CHANGE_SET
-            else DMWP.term("ExtractionResult")
+        triples.add(
+            subject, DMWP.term("proposes"), ANNOTATION_DESTINATION_CLASSES[output.destination]
         )
-        triples.add(subject, DMWP.term("proposes"), proposed)
 
 
 def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
@@ -426,7 +469,7 @@ def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: Ins
     for bundled in skill.files:
         match bundled:
             case BundledTool():
-                _pin(triples, subject, "usesTool", bundled.tool, iris)
+                _pin(triples, subject, DMWP.term("usesTool"), bundled.tool, iris)
             case BundledArtifact():
                 binding = subject.child("bindings", quote(bundled.path, safe=""))
                 triples.types(binding, DMWP.term("Binding"))
