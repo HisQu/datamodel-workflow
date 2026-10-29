@@ -3,6 +3,7 @@ import {
   changeUserPreferences,
   DEFAULT_USER_PREFERENCES,
   readUserPreferences,
+  sameStarredLlm,
   type UserPreferences,
   type UserPreferencesChange,
 } from "../../../api/userPreferencesApi";
@@ -88,12 +89,13 @@ export async function changePreferences(change: UserPreferencesChange): Promise<
 
 /** The settings as they read once `change` is kept: a star is added to or taken from the others. */
 function changed(preferences: UserPreferences, change: UserPreferencesChange): UserPreferences {
-  const { favouriteWorkflow, ...settings } = change;
-  if (favouriteWorkflow === undefined) return { ...preferences, ...settings };
+  const { favouriteWorkflow, starredLlm, ...settings } = change;
   const favouriteWorkflows = new Set(preferences.favouriteWorkflows);
-  if (favouriteWorkflow.favourite) favouriteWorkflows.add(favouriteWorkflow.workflow);
-  else favouriteWorkflows.delete(favouriteWorkflow.workflow);
-  return { ...preferences, ...settings, favouriteWorkflows };
+  if (favouriteWorkflow?.favourite === true) favouriteWorkflows.add(favouriteWorkflow.workflow);
+  if (favouriteWorkflow?.favourite === false) favouriteWorkflows.delete(favouriteWorkflow.workflow);
+  const others = starredLlm === undefined ? preferences.starredLlms : preferences.starredLlms.filter((star) => !sameStarredLlm(star, starredLlm.llm));
+  const starredLlms = starredLlm?.starred === true ? [...others, starredLlm.llm] : others;
+  return { ...preferences, ...settings, favouriteWorkflows, starredLlms };
 }
 
 /** The signed-in user's settings, read when first needed. */

@@ -21,6 +21,8 @@ export interface ToolLimitsShown {
 export interface ToolDetails {
   readonly tool_ref: string;
   readonly tool_name: string;
+  /** What the tool does, in its own header's words (`description`); `null` when it has none. */
+  readonly description: string | null;
   readonly runtime: string;
   /** The PEP 723 block's `requires-python` and pins; Node tools use the built-in modules only. */
   readonly requires_python: string | null;
@@ -49,6 +51,7 @@ export function toolDetailsOfTurn(turn: ToolTurnStart): ToolDetails {
   return {
     tool_ref: tool.ref,
     tool_name: tool.name,
+    description: descriptionOf(readToolHeader(tool.text)),
     runtime: turn.tool.runtime,
     ...pythonEnvironmentOf(turn.tool.runtime, tool.text),
     ...provenanceShown(turn.provenance ?? null),
@@ -79,6 +82,7 @@ export function toolDetailsOfFile(ref: string, text: string, provenance: ToolPro
   return {
     tool_ref: ref,
     tool_name: name,
+    description: descriptionOf(header),
     runtime,
     ...pythonEnvironmentOf(runtime, text),
     ...provenanceShown(provenance),
@@ -89,6 +93,11 @@ export function toolDetailsOfFile(ref: string, text: string, provenance: ToolPro
     workspace_files: [],
     reads_sources: false,
   };
+}
+
+function descriptionOf(header: Record<string, unknown> | null): string | null {
+  const description = header?.["description"];
+  return typeof description === "string" && description.trim() !== "" ? description.trim() : null;
 }
 
 function modelUseClassOf(modelUse: string, location: string | null): ToolModelUseClass {

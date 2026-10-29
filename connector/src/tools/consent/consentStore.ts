@@ -36,6 +36,8 @@ export interface LibraryLabel {
 export interface ToolConsentRequest extends ToolDetails {
   readonly project_id: string;
   readonly thread_id: string;
+  /** The Workflow step that asked; `null` for a run without one (`ad_hoc`), or a request stored before steps were kept. */
+  readonly step_key?: string | null;
   readonly requested_at: string;
   /** The library version the tool came from, when the server sent it and every file checked out. */
   readonly library: LibraryLabel | null;

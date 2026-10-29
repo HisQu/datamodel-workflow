@@ -168,7 +168,7 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   return (
-    <SelectionToChat projectId={overview.projectId} subject={{ reference: `${threadId}#${String(entry)}`, name: t("chatReferences.entry", { number: entry }) }} chatOnPage>
+    <SelectionToChat projectId={overview.projectId} subject={{ reference: `${threadId}#${String(entry)}`, name: t("chatReferences.entry", { number: entry }) }}>
       {children}
     </SelectionToChat>
   );

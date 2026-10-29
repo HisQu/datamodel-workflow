@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 import GetTheConnector, { ConnectThisPc } from "../GetTheConnector";
+import CommandFold from "../CommandFold";
 import PairCommand from "../PairCommand";
 
 /**
@@ -30,10 +31,9 @@ export default function ConnectSteps() {
         </li>
       </ol>
       {/* The terminal's way stays, folded away: a historian needs the three steps (TR-A1-05). */}
-      <details className="app-help-text text-xs">
-        <summary className="cursor-pointer">{t("connectors.connect.useCommand")}</summary>
-        <PairCommand className="mt-1" />
-      </details>
+      <CommandFold>
+        <PairCommand />
+      </CommandFold>
     </div>
   );
 }

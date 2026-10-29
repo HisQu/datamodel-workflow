@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { appPaths } from "../../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { spaced } from "../../../workflows/inputCards/typeWords";
 import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
@@ -22,7 +22,6 @@ interface StepReadsProps {
 export default function StepReads({ reads, bindings }: StepReadsProps) {
   const { t } = useTranslation();
   const { overview } = useThreadContext();
-  const workspace = useWorkspace();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   if (reads.length === 0) return null;
@@ -31,15 +30,15 @@ export default function StepReads({ reads, bindings }: StepReadsProps) {
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
       <span className="app-text-muted">{t("threads.steps.reads")}</span>
       {reads.map((read) => (
-        <button
+        <WorkspaceLink
           key={`${read.slot}:${read.reference}`}
-          type="button"
+          route={appPaths.item(read.reference)}
+          placement="beside"
           className="app-link underline"
           title={read.role === null ? spaced(read.slot) : t("threads.steps.boundBy", { slot: spaced(read.slot), role: spaced(read.role) })}
-          onClick={() => { workspace.open(appPaths.item(read.reference), { placement: "beside" }); }}
         >
           {read.name}
-        </button>
+        </WorkspaceLink>
       ))}
       {bound.length === 0 || bindings === null ? null : (
         <AppButton

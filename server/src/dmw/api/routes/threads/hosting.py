@@ -28,10 +28,10 @@ from dmw.api.routes.threads.bodies import (
     StartQuestionBody,
     StartRouteOptionsBody,
     ThreadBody,
-    WorkflowActionBody,
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.api.routes.threads.route_option_bodies import AutomaticHostBody, RouteOptionsBody
+from dmw.api.routes.threads.workflow_action_bodies import WorkflowActionBody
 from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, WorkflowEventKind
@@ -138,6 +138,7 @@ async def workflow_action(thread_id: str, body: WorkflowActionBody, caller: Call
         event=WorkflowEventKind(body.event),
         step_key=body.step_key,
         workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
+        input_values=body.input_values,
         expected_last_entry=body.expected_last_entry_number,
         actor=caller.principal.user_id,
     )

@@ -2,9 +2,11 @@
 #
 # Each is developed as a module of the DMW project "DMW process ontology"
 # (server/seed/dmw-process-ontology), checked there by its shapes and competency questions, and
-# released there by Johannes alone (R1 b). The server ships the released file unchanged; this
-# record names its release and SHA-256, and nothing loads a file whose digest differs. A new
-# release replaces the file and this entry in one commit, which Johannes authorises.
+# released there by Johannes alone (R1 b). Each entry names the last release and its SHA-256.
+# Between releases the file changes with DMW; its own owl:versionInfo then names the coming
+# release as a SemVer pre-release, such as 1.2.0-dev (ODK's edit file; W-12), and only then may
+# its bytes differ from the release. A new release removes the suffix and records its version
+# and digest here, in one commit, which Johannes authorises.
 
 [dmw-process]
 file = "content/process/graph/dmw-process.ttl"

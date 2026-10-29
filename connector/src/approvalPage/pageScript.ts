@@ -41,7 +41,7 @@ async function call(method, path, body) {
 
 async function start() {
   // A sign-in link may name the part of the page to show: #unlock=<token>&section=agents.
-  const match = /^#unlock=([A-Za-z0-9_-]+)(?:&section=(agents|approvals))?$/.exec(location.hash);
+  const match = /^#unlock=([A-Za-z0-9_-]+)(?:&section=(agents|approvals|keys))?$/.exec(location.hash);
   if (match) {
     history.replaceState(null, "", match[2] ? "/#" + match[2] : "/");
     const { status, data } = await call("POST", "/api/session", { token: match[1] });
@@ -62,10 +62,11 @@ async function refresh(force) {
   if (force || shown !== lastShown || (notice && Date.now() > notice.until)) render(data);
 }
 
-async function act(path, body, done) {
+/** back: where the notice leads afterwards, such as the step that asked (TR-B1b-03). */
+async function act(path, body, done, back) {
   const { status, data } = await call("POST", path, body);
   if (status === 401) { localStorage.removeItem(sessionKey); return renderLocked(); }
-  notice = status === 200 ? { text: done, until: Date.now() + noticeMilliseconds } : { problem: true, text: data.problem || "That did not work.", until: Date.now() + noticeMilliseconds };
+  notice = status === 200 ? { text: done, back: back || null, until: Date.now() + noticeMilliseconds } : { problem: true, text: data.problem || "That did not work.", until: Date.now() + noticeMilliseconds };
   if (status === 200) render(data); else refresh(true);
 }
 
@@ -109,34 +110,51 @@ function details(tool) {
   return el("dl", {}, tool.rows.map(([term, value]) => [el("dt", {}, term), el("dd", term === "Version" ? { class: "ref" } : {}, value)]));
 }
 
+/** Back to the Thread and step that asked, in the DMW web app. */
+function backLink(url) {
+  return el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Back to the step");
+}
+
+/** Version, project, library, runtime and dependencies: there for whoever checks them, not in the way (P-I). */
+function technicalDetails(tool) {
+  return el("details", {}, el("summary", {}, "Details"), el("p", { class: "ref" }, tool.tool_name), details(tool));
+}
+
+/** One tool asking to run here: what it does, who vouches for it, and the decision, first (TR-B1b-03). */
 function waitingSlip(request) {
   const ref = request.tool_ref;
+  const name = request.description || request.tool_name;
   return el("article", { class: "slip", "aria-label": request.tool_name },
-    el("h3", {}, request.tool_name),
+    el("h3", {}, name),
     vouch(request),
-    details(request),
     el("div", { class: "actions" },
-      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved" }, "Approved " + request.tool_name + ". Run the step again in the web app.") }, "Approve"),
-      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied" }, "Declined " + request.tool_name + ". Steps that use it fail on this PC.") }, "Decline"),
+      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved" }, "Approved.", request.back_url) }, "Approve"),
+      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied" }, "Declined. Steps that use it don't run on this PC.", request.back_url) }, "Decline"),
       el("button", { class: "later", type: "button", onclick: () => { setAside.add(ref); refresh(true); } }, "Later"),
     ),
+    el("p", {}, backLink(request.back_url)),
+    technicalDetails(request),
   );
 }
 
-function librarySlip(offer) {
+/**
+ * A library's other tools at once: a second choice, folded away, after the single request
+ * (TR-B1b-03). Approving them answers a waiting request too, so the notice keeps its way back.
+ */
+function librarySlip(offer, waiting) {
+  const answered = waiting.find((request) => offer.tools.some((tool) => tool.tool_ref === request.tool_ref));
   const tools = offer.tools.map((tool) => el("details", {},
-    el("summary", {}, el("strong", {}, tool.tool_name), " ", el("span", { class: "state" }, tool.answer === null ? "waiting" : tool.answer === "approved" ? "already approved" : "declined; stays declined")),
+    el("summary", {}, el("strong", {}, tool.description || tool.tool_name), " ", el("span", { class: "state" }, tool.answer === null ? "waiting" : tool.answer === "approved" ? "already approved" : "declined; stays declined")),
     vouch(tool),
-    details(tool),
+    technicalDetails(tool),
   ));
-  const versions = offer.unanswered + " tool version" + (offer.unanswered === 1 ? "" : "s");
-  return el("article", { class: "slip library", "aria-label": offer.name },
-    el("h3", {}, offer.name),
-    el("p", {}, "Library version ", el("span", { class: "ref" }, offer.version), ". One decision approves its " + versions + " still waiting; each is recorded on its own."),
-    el("p", { class: "ref" }, "Library ID " + offer.project_id),
+  const versions = offer.unanswered + " tool" + (offer.unanswered === 1 ? "" : "s");
+  return el("details", { class: "slip library", "aria-label": offer.name },
+    el("summary", {}, "Approve all " + versions + " of " + offer.name + " at once"),
+    el("p", {}, "Each is recorded on its own. Library version ", el("span", { class: "ref" }, offer.version), "."),
     tools,
     el("div", { class: "actions" },
-      el("button", { class: "approve", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ". Run the step again in the web app.") }, "Approve all " + versions),
+      el("button", { class: "later", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ".", answered ? answered.back_url : null) }, "Approve all " + versions),
     ),
   );
 }
@@ -236,6 +254,31 @@ function agentsSection(view) {
     el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow)))];
 }
 
+const providerNames = { anthropic: "Anthropic", gemini: "Gemini", openai: "OpenAI", openai_compatible: "OpenAI-compatible" };
+
+/** One API key: who it is for, whether it is stored, and a field to store it, checked with the provider first. */
+function keyRow(entry) {
+  const providers = entry.providers.map((provider) => (providerNames[provider.api] || provider.api) + " (" + provider.host + ")").join(", ");
+  const field = el("input", { type: "password", autocomplete: "off", spellcheck: "false", "aria-label": "Key for " + providers });
+  const save = el("button", { class: "approve", type: "button", onclick: async () => {
+    if (field.value.trim() === "") return;
+    save.disabled = true;
+    save.textContent = "Checking with the provider…";
+    await act("/api/keys/save", { key_name: entry.key_name, key: field.value }, "Stored. " + providers + " can run now.");
+  } }, entry.stored ? "Replace" : "Save");
+  return el("tr", {},
+    el("td", {}, el("strong", {}, providers), el("div", { class: "ref" }, entry.key_name)),
+    el("td", {}, el("span", { class: entry.stored ? "agent-ready" : "agent-not_installed" }, entry.stored ? "Stored" : "No key yet")),
+    el("td", {}, el("div", { class: "actions" }, field, save)));
+}
+
+function keysSection(view) {
+  if (!view.api_keys || view.api_keys.length === 0) return null;
+  return [el("h2", { id: "keys" }, "API keys on this PC"),
+    el("p", {}, "A key stays on this PC, in its keychain. DMW checks it with the provider before it is stored; nothing is billed."),
+    el("table", { class: "answers" }, el("tbody", {}, view.api_keys.map(keyRow)))];
+}
+
 /** Python tools: ready, or what DMW downloads for them (plan CI-4.6), in words for the person at this PC. */
 function toolRuntimeRow(runtime) {
   const size = runtime.size_bytes ? " (" + megabytes(runtime.size_bytes) + ")" : "";
@@ -269,19 +312,20 @@ function render(view) {
   const aside = view.waiting.length - waiting.length;
   show(
     header(),
-    notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text) : null,
+    notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text, notice.back ? [" ", backLink(notice.back)] : null) : null,
     el("h2", { id: "approvals" }, view.waiting.length === 0 ? "Nothing waits for you" : view.waiting.length + " waiting"),
-    waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here. The step fails until you answer; then run it again in the web app.") : null,
+    waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here.") : null,
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
-    view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
+    view.libraries.length > 0 ? view.libraries.map((offer) => librarySlip(offer, view.waiting)) : null,
     agentsSection(view),
+    keysSection(view),
     toolRuntimesSection(view),
     el("h2", {}, "Your answers"),
     view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),
   );
-  // A link to a part of the page (#agents, #approvals) goes there once.
-  const section = { "#agents": "agents", "#approvals": "approvals" }[location.hash];
+  // A link to a part of the page (#agents, #approvals, #keys) goes there once.
+  const section = { "#agents": "agents", "#approvals": "approvals", "#keys": "keys" }[location.hash];
   if (!scrolledToHash && section) {
     scrolledToHash = true;
     document.getElementById(section)?.scrollIntoView();

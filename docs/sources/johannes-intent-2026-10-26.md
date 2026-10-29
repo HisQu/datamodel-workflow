@@ -1295,3 +1295,108 @@ package `dmw-converter-support` that all three use; (b) keep the copies under a 
 
 > Yes we want exactly that (a)
 > please go through these in the next message and make recommendations that are guided by industry standard ways of dealing with these
+
+On the morning list, answered item by item (1 ADR-0038 items as kinds of items; 2 ADR-0039 work tabs with FlexLayout and
+the rule that each view looks only inside itself; 3 ADR-0023 server-held API keys with the NFR-6 wording; 4 ADR-0035 D10
+the GitHub App writing releases; 5 ADR-0015 guard 2 as "reachable from main with its recorded reviews", signing later;
+6 the NFR-17 amendment; 7 shipping the release Workflow's files the ODK way; 8 view rules in SHACL shapes with DASH
+hints and three DMW terms; 9 each package's provisional choices):
+
+> 1. accept
+> 2. yes use those react modules, i accept recommendation
+> 3. accept
+> 4. accept
+> 5. yes ofc accept
+> 6. The NFR-17 amendment: when HisQu code is reused or moved i mean is this still practical? If this is pracctical we migth need to merge the refactor branches to update the dependant code there
+> 7. yes follow the ODK standards all the way
+> 8. that sounds reasonable, any impacts that might make this difficult? How does this work in practice
+> 9. please make a full draft and proposal here, i agree with the two chocies already, make sure its sound and reviewed
+> What else is there for me to decide?
+
+On NFR-17 in practice (DMW pins GTA's `dev`, 64 commits ahead of `main`, and MongoDBAPI 28 ahead; "upstream first"
+recommended), on item 8 (view rules), item 9 (the provisional choices; "Run to here" skipping optional steps) and the
+other open decisions (1 MA-C7 the DMW library at 1.0.0; 2 in-place term edits; 3 the ADR-0028 amendment; 4 Daniel's
+viewer; 5 the design proposals' questions; 6 a check of every MVP requirement against the code):
+
+> Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version.
+>
+> for item 8, can you propose a sound industry standard robust design that fits with the philosophy of the DMW all together then i'll accept
+> -> and for item 9 i agree with your assessment too: We want to not do unecessary work
+>
+> 1. yes make it 1.0.0
+> 2. i would have thought that editing usually is a staged and then cicking save somewhere makes the actual change so that the intermediary cahnges are proposed. Did i understand that correctly?
+> 3. yes thats correct
+> 4. we should just make that our own and own it, i ll talk with him about it alter and can give him the authority on working on that code, can you just make sure it makes more sense in the DMW and not just take slop in, we need to make a sound design of the purpose and intent of that and have it work with the mechanisms and already accepted design patterns
+> 5. do i need to be more elaborately informed or can you take charge to just take industry standard as the reference and only elevate whats really important here that is ambigue otherwise, don't want to micromanage this, i think you got it
+> 6. **Optional:** a background check of every MVP requirement against the code. -> do a big SOL sweep just for checking, we don'T need to do all that, and we can maybe try to check also for full spec what is still not there
+
+On in-place edits (keep ADR-0031 D2 and build CP-06: the in-place editor becomes the view of the "Edit an item" step),
+the keychain (postpone), the provisional-choices proposal, a design review of the whole package, and deploying v2 at
+the v1 address:
+
+> can you also review the overall design like the full package from multiple angles? I take the recommendations here, but we should make sure the overall DMW is also a round package of how the design patters are reused and properly layed out and combined with the vocabulary
+> i want thigns to work and feel consistant with the intent
+>
+> so do this now
+> > **Corrected recommendation:** don't amend ADR-0031; keep D2 and build CP-06. [...]
+>
+> And review the package together, see what design patterns are used and if its properly grounded in the DMW ontology and overall codebase
+>
+> and yes keychain postpone i will pick it up myself when it is time, no need to bring it up now until like all is done and dusted. Canc you when its all done so far, all the things we discussed implemented (hope you working on it with opus implementation and design agents that take the overall design patterns, ownership level and abstraction serious, and make sure we have the DMW Ontology being up to date with what the DMW has, like when its all done, then please make sure you backup/save the status of the currently deployed DMW app so it could just be started up again, and replace it with a v2, so i can use the same webaddress for the prototype reviewal and i ll be able to test the connector stuff and all with the next revision. I ll be in the office in like 1-2 hours then i can test it and discuss with DMW Grilling
+
+On where DMW's own methodology is written (Q-D1, design review D, DR-D-01), after option A: a "DMW core" development
+project holds the library's Workflows, steps and prompts as drafts; a library release Workflow checks them and opens a
+draft pull request on the DMW repository, as the ontology release does, reusing one publish step generalised; software
+releases stay the only way changes reach installations; this amends ADR-0037 D7 for the authoring installation only:
+
+> Agree let's do it
+
+On Terra's role (29 Oct, night), after Terra ran in-app review flows on the round-B stack:
+
+> And reminder: Terra not for review overall, only with VERY clear isntructions for COmputeruse only to test in app workflows working as intended, and with the instruction to be design critical and question it, even if it questions it ofc, you have the last say and can reasonable explain how thigns work and that existing design patterns are grounded in spec or industry standard
+
+Right after, on which models test and which models build, and on the orchestrator's own queue:
+
+> testing and using the tool are two different things:
+> testing can be done with terra and luna
+> If you use the tool yourself to develop more DMW stuff use Claude Opus 5.5 or Sonnet 5.5 depending on the difficulty
+> you own queue is filling up, you might want to take them all together so you can sort it yourself and see where the bottleneck is, maybe route another orchestrator, as long as you think you have smaller parallelizable tasks you can let the suborchestrator orchestrate
+
+On the deploy decisions (1 approve server changes S-1 to S-17; 2 a swap file; 3 `https://datamodel.hisqu.de/id` as the
+IRI base; 4 the v1 dump with v1's own login; 5 the Office-PC's 14 connections; 6 which build; 7 DMW checks on the idle
+fleet PCs; 8 upstream pull requests to pyLODE and dominate), and on the cluttered PC (29 Oct, night):
+
+> 1–3 yes
+>
+> 4. i would prefer you to just set up what is needed here, let me know what i need to do and then we do that together. Reminder: We might need to upgrade the database (newest mongo version), but please make sure we migrate the useraccounts and so on from the old one. There might be some apps runnign taht also use the mongoDB please flag what does and let me know, i think the tournament website for example)
+> 5. no problem, i know its all Patricks connections and they can be terminated no offense taken!
+> 6. deploy at the next moment after we finished all the current work packages that might finish in the next 1-2 hours
+> 7. yes pls man i asked so long ago that you use the fleet properly and this PC is sluggishly slow now because you dumped and leaked processes all over it without checking and introspection should have given you an alert that things are clogging and blockign on the compute side and there is some leakage of processes going on that needs to be cleaned up after. Please fix those things yourself in the future when possible. You don't need my permission for that! Take agency before things get bad! And understand why things turn bad and then elevate!
+> 8. yes do that, and use the new  versions then
+>
+> So much python, node ssh, bash stuff, it seems like SO MUCH CLUTTER IS NOT PROPERLY GETTING CLEANED UP AND CLOSED !
+>
+> Priority first clean up of the processes you randomly left behind!
+
+On what of v1 is carried into v2 at the server switch ("does 'user accounts and so on' include v1's Threads and
+annotations?"), and on restarting the PC (29 Oct, about 02:05):
+
+> Just the useraccounts, the threads and annotations and so on stay in the old datamodel workflow, we will not carry them over v2 is not compatible here, v2 is agnostic on another level and has a more first principle design philosophy
+> can i already restart the PC? Did you properly lay out how to pick up all the opus subagents and all the work again?
+
+On S-0, copying `s0-mongo-peers.sh` and `s2-v1-dump.sh` into a new folder `/root/dmw-switch/` on the v1 server, and on starting Docker Desktop for the deploy gate (29 Oct, about 02:25):
+
+> Ok and docker desktop is starting
+
+On who runs S-1 and S-2 (the v1 backup on the server), and on taking v1 offline (29 Oct, about 02:40):
+
+> As long as i don'ÄT have to look  the password or type it out, just get it done, you can take the v1 datamodel workflow offline now as well
+
+On where the v1 backup goes, and on how v1 goes offline and v2 comes up (29 Oct, about 02:45):
+
+> and backup would be nice to have on S: on khaleesi with S:/backup/DMW/ containing all the files, that would be my preferred location if thats possible to directly backup there, and ofc t on server stys there but we dont want to clutter its drive
+> -> it just becomes disconnected and the routing will connect the v2 afterwards and start a demo up once you got a new one ready with all the discussed features
+
+On when v2 goes live and how it is updated (29 Oct, about 02:45):
+
+> I would like a full build of what we have now, deployed now or asap kinda so i can critique it and give feedback on fromtend and ux ui to grilling dmw to collect to be fixed included in the morning deploy update. The deployed version should also be updated once in between around 6:00 because then a hiwi of mine is also gonling to test it

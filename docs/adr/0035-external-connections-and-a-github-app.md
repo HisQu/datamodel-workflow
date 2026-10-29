@@ -115,17 +115,20 @@ before.
   The lock lives in the server process; a second server process would need it in the
   database. Compare-and-swap on the revision already keeps two processes from both writing
   a refreshed pair.
-- NFR-6 ("no user key is readable on the server") is amended for server keys by the
-  proposed ADR-0023; external connections need the same amendment: the server can open a
-  person's GitHub tokens with the KEK, as it must to fetch on their behalf. Johannes
-  accepts or refuses that with this ADR.
+- NFR-6 as amended on 28 Oct (night) covers external connections: the server can open a
+  person's GitHub tokens with the KEK, as it must to fetch on their behalf, and they are
+  stored encrypted, never readable back and never in logs, Threads or exports. The App's
+  private key and client secret are secret files outside the database (D7) under the same
+  rule.
 - Not built: project-owned grants (D3), webhooks, an append-only audit log beyond the
   binding's consent record and log lines, reconciliation of uninstalled installations
   other than failing the next fetch, LFS and submodules.
 
 ## Amendment (28 Oct, evening): writing a release as the installation
 
-- Status: **built provisionally, awaiting acceptance**. Johannes, 28 Oct evening, on the
+- Status: Accepted by Johannes, 28 Oct (night): "4. accept"
+  ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
+  `:1308`). The rest of this ADR keeps its status above. Johannes, 28 Oct evening, on the
   publishing route of the DMW process ontology (V14): a draft pull request on
   `HisQu/hisqu.github.io`; he gives the App "Datamodel Workflow" access to that repository and
   "Pull requests: write" ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening)).

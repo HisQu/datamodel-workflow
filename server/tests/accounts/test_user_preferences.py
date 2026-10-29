@@ -9,6 +9,9 @@ import pytest
 from dmw.accounts import (
     AutoSettleAfter,
     FavouriteWorkflowChange,
+    StarredLlm,
+    StarredLlmChange,
+    StarredRouteKind,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
@@ -71,6 +74,27 @@ async def test_each_star_is_added_or_removed_on_its_own(accounts: AccountsModule
     unstarred = await accounts.preferences.change(principal, star(first, favourite=False))
     assert unstarred.favourite_workflows == {str(second)}
     assert (await accounts.preferences.read(principal)).favourite_workflows == {str(second)}
+
+
+async def test_each_llm_star_is_added_or_removed_on_its_own(accounts: AccountsModule) -> None:
+    """BA16-04's witness: two devices that read no stars each star one LLM; both stars stay,
+    in the order starred, and unstarring one keeps the other."""
+    principal = principal_of(await set_up_administrator(accounts))
+    model_a = StarredLlm(route_kind=StarredRouteKind.AGENT, route="codex", model_id="fictional-a")
+    model_b = StarredLlm(
+        route_kind=StarredRouteKind.API_KEY, route="api.example.invalid", model_id="fictional-b"
+    )
+
+    def star(llm: StarredLlm, *, starred: bool = True) -> UserPreferencesChange:
+        return UserPreferencesChange(starred_llm=StarredLlmChange(llm, starred))
+
+    await accounts.preferences.change(principal, star(model_a))
+    await accounts.preferences.change(principal, star(model_b))
+    again = await accounts.preferences.change(principal, star(model_a))
+    assert again.starred_llms == (model_a, model_b)
+    unstarred = await accounts.preferences.change(principal, star(model_a, starred=False))
+    assert unstarred.starred_llms == (model_b,)
+    assert (await accounts.preferences.read(principal)).starred_llms == (model_b,)
 
 
 async def test_changing_one_setting_keeps_the_others(accounts: AccountsModule) -> None:

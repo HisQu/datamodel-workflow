@@ -69,6 +69,8 @@ class Target:
     linux: bool = True
     # Ship the pinned GTA as a second git input, for hosts that can't read its repository.
     ships_gta: bool = False
+    # Runs only the server tests the caller names (`--tests`), never the whole gate.
+    focused: bool = False
 
 
 # How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
@@ -113,17 +115,35 @@ TARGETS: Final = {
     # pinned commit along (gta_input.py). Measured on gamergrill (dmw-gate-linux-7b8dc735-0d5d,
     # 27 Oct 2026, a warm host-cache snapshot): 2.1 GB peak rise, 4.4 min. gamergrill sets no
     # eviction floor. ram_gb: the peak about doubled, since a cold first run (`npm ci`) went
-    # unsampled and a Linux step's slice cap is hard; est_min: 4.4 min plus a third.
+    # unsampled and a Linux step's slice cap is hard; est_min: 4.4 min plus a third. 29 Oct 2026:
+    # ram_gb 4 to 5, the fleet owner's sizing of the same checks for its proofs on four hosts.
     "linux": Target(
         kind="dmw.gate",
         where="a Linux test host, database-free checks only",
         cores=4,
-        ram_gb=4,
+        ram_gb=5,
         est_min=6,
         requires={"os": "linux"},
         gate_options=("--static-only",),
         prefer=("khaleesi-wsl", "gamergrill"),
         ships_gta=True,
+    ),
+    # The server tests a builder names (`--tests`), on a Linux host with Docker: the gate's
+    # disposable MongoDB and mongot stack (scripts/mongo_search.py), no exchange stack, no other
+    # check. Same installed-package slots as the gate, so a job doesn't install the server's
+    # packages again. cores and ram_gb: a first ask (pytest workers plus mongod plus mongot),
+    # unmeasured until its first proof job prints `Host memory during the gate`; then peak plus
+    # a margin replaces it, as for the targets above. est_min: unmeasured too.
+    "docker-pytest": Target(
+        kind="dmw.gate",
+        where="a Linux host with Docker, only the server tests named by --tests",
+        cores=4,
+        ram_gb=6,
+        est_min=15,
+        requires={"has": ["docker"], "os": "linux"},
+        gate_options=("--only-mongo",),
+        ships_gta=True,
+        focused=True,
     ),
 }
 

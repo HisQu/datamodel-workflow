@@ -270,6 +270,7 @@
           "manage_curators",
           "manage_project_settings",
           "manage_installation",
+          "report_problem",
           "review_change",
           "read_repository",
           "push_repository",
@@ -918,6 +919,28 @@
         },
         "required": ["kind", "label_list_placeholder", "required", "destination"],
         "title": "AnnotationsOutput",
+        "type": "object"
+      },
+      "AnsweredTalk": {
+        "additionalProperties": false,
+        "description": "The talk whose run made the output a review shows again (F105, TR-B1b-04).",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The agent's last message in that run; `None` when it gave none.",
+            "title": "Answer"
+          },
+          "request": {
+            "description": "What the person asked the agent.",
+            "title": "Request",
+            "type": "string"
+          }
+        },
+        "required": ["request", "answer"],
+        "title": "AnsweredTalk",
         "type": "object"
       },
       "AnyProposalTarget": {
@@ -3756,6 +3779,19 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
+          "given_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The name its owner gave it; `null` until renamed.",
+            "title": "Given Name"
+          },
+          "name": {
+            "description": "The PC's name every view shows: the one its owner gave, else the computer's own (`device.label`).",
+            "title": "Name",
+            "type": "string"
+          },
           "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
           "revoked_at": {
             "anyOf": [
@@ -3767,7 +3803,16 @@
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["connector_id", "user_id", "state", "device", "paired_at", "revoked_at"],
+        "required": [
+          "connector_id",
+          "user_id",
+          "state",
+          "name",
+          "given_name",
+          "device",
+          "paired_at",
+          "revoked_at"
+        ],
         "title": "ConnectorBody",
         "type": "object"
       },
@@ -3781,10 +3826,23 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
+          "given_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The name its owner gave it; `null` until renamed.",
+            "title": "Given Name"
+          },
           "hosted_by_server": {
             "description": "A person's 'DMW server' host (ADR-0023, PR-1), not a PC: paired once a project's settings let them use the server's keys; its turns run only on those keys.",
             "title": "Hosted By Server",
             "type": "boolean"
+          },
+          "name": {
+            "description": "The PC's name every view shows: the one its owner gave, else the computer's own (`device.label`).",
+            "title": "Name",
+            "type": "string"
           },
           "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
           "revoked_at": {
@@ -3802,6 +3860,8 @@
           "connector_id",
           "user_id",
           "state",
+          "name",
+          "given_name",
           "device",
           "paired_at",
           "revoked_at",
@@ -3838,6 +3898,22 @@
         },
         "required": ["section"],
         "title": "ConnectorPageOpenRequestBody",
+        "type": "object"
+      },
+      "ConnectorRenameRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"maxLength": 80, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.",
+            "title": "Name"
+          }
+        },
+        "required": ["name"],
+        "title": "ConnectorRenameRequestBody",
         "type": "object"
       },
       "ConnectorServerAddressBody": {
@@ -7605,6 +7681,13 @@
       "HumanStepRequestedPayload": {
         "additionalProperties": false,
         "properties": {
+          "answered_talk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AnsweredTalk"},
+              {"type": "null"}
+            ],
+            "description": "A renewed review after a talk: the person's request and the agent's answer, shown\nwith the review. Absent otherwise, so earlier requests keep their bytes."
+          },
           "inputs": {
             "items": {"$ref": "#/components/schemas/HumanStepInput"},
             "title": "Inputs",
@@ -10656,7 +10739,7 @@
         "type": "string"
       },
       "PageSection": {
-        "enum": ["agents", "approvals"],
+        "enum": ["agents", "approvals", "keys"],
         "title": "PageSection",
         "type": "string"
       },
@@ -11776,6 +11859,21 @@
         },
         "required": ["kind", "problem", "concerns"],
         "title": "ProblemPayload",
+        "type": "object"
+      },
+      "ProblemReportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "default": "",
+            "description": "What happened, Markdown; may be empty.",
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["title"],
+        "title": "ProblemReportBody",
         "type": "object"
       },
       "ProcessCheckReportBody": {
@@ -14450,6 +14548,27 @@
         "title": "RuleSetBody",
         "type": "object"
       },
+      "RunValues": {
+        "additionalProperties": false,
+        "description": "The values typed for one step's inputs, by name, sent with a run to a step (PC-3).",
+        "properties": {
+          "step_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key",
+            "type": "string"
+          },
+          "values": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/JsonValue"}
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": ["step_key", "values"],
+        "title": "RunValues",
+        "type": "object"
+      },
       "RunsWithBody": {
         "additionalProperties": false,
         "description": "An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an\ninput. The Thread's settings choose the route; the step only says what it needs.",
@@ -15691,6 +15810,20 @@
         },
         "required": ["route_kind", "route", "model_id"],
         "title": "StarredLlmBody",
+        "type": "object"
+      },
+      "StarredLlmChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "llm": {"$ref": "#/components/schemas/StarredLlmBody"},
+          "starred": {
+            "description": "`true` stars it, after the others; `false` unstars it.",
+            "title": "Starred",
+            "type": "boolean"
+          }
+        },
+        "required": ["llm", "starred"],
+        "title": "StarredLlmChangeBody",
         "type": "object"
       },
       "StarredRouteKind": {
@@ -17322,6 +17455,14 @@
           "workflow_progress": {
             "additionalProperties": {"$ref": "#/components/schemas/StepProgressState"},
             "title": "Workflow Progress",
+            "type": "object"
+          },
+          "workflow_run_skips": {
+            "additionalProperties": {
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "title": "Workflow Run Skips",
             "type": "object"
           },
           "workflow_run_to": {
@@ -19877,17 +20018,12 @@
               {"type": "null"}
             ]
           },
-          "starred_llms": {
+          "starred_llm": {
             "anyOf": [
-              {
-                "items": {"$ref": "#/components/schemas/StarredLlmBody"},
-                "maxItems": 200,
-                "type": "array"
-              },
+              {"$ref": "#/components/schemas/StarredLlmChangeBody"},
               {"type": "null"}
             ],
-            "description": "The whole list of starred LLMs, replacing the stored one.",
-            "title": "Starred Llms"
+            "description": "Star or unstar one LLM; the others stay as they are."
           },
           "workflow_graph_density": {
             "anyOf": [
@@ -20209,6 +20345,16 @@
             "type": "string"
           },
           "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"},
+          "input_values": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Values"
+          },
           "step_key": {
             "anyOf": [
               {"type": "string"},
@@ -20381,6 +20527,13 @@
         "properties": {
           "event": {"$ref": "#/components/schemas/WorkflowEventKind"},
           "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
+          "run_values": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RunValues"},
+              {"type": "null"}
+            ],
+            "description": "With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);\nabsent without them, and in older logs."
+          },
           "step_key": {
             "anyOf": [
               {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
@@ -25403,6 +25556,91 @@
           }
         },
         "summary": "Revoke a connector (yours, or any as an administrator)",
+        "tags": ["connectors"]
+      },
+      "patch": {
+        "operationId": "rename_connector_api_connectors__connector_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectorRenameRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: not one of your PCs."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the PC is revoked."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not one line of printable text."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename one of your PCs (F78); a null name goes back to the computer's own",
         "tags": ["connectors"]
       }
     },
@@ -31992,6 +32230,112 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/problem-reports": {
+      "post": {
+        "operationId": "report_problem_api_problem_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProblemReportBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/IssueBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict` (the issue changed; read it again) or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed` or `invalid_value`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+          }
+        },
+        "summary": "Report a problem with DMW: an issue on the installation's DMW project",
+        "tags": ["discussions"]
+      }
+    },
     "/api/projects": {
       "get": {
         "operationId": "list_projects_api_projects_get",
@@ -34502,7 +34846,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the ontology dmw-process 1.1.0."
+            "description": "Canonical N-Triples in the terms of the DMW process ontology the model version's closure uses."
           },
           "400": {
             "content": {

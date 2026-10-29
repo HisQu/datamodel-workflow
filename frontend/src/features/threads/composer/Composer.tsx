@@ -20,7 +20,7 @@ import type { ItemKind } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import ToolRunForm from "./ToolRunForm";
-import { messageWithReferences, ReferenceChips, removeFromChat, takeFromChat, useChatReferences } from "../../chatReferences";
+import { messageWithReferences, ReferenceChips, removeFromChat, takeFromChat, useChatDestination, useChatReferences } from "../../chatReferences";
 
 /** What Add… finds: library items `@` also inserts, by the same reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
@@ -65,6 +65,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   // What was selected elsewhere and sent here (F96), carried by the next message.
   const references = useChatReferences(projectId);
   const outlook = describeComposer(facts);
+  // Where a reference sent to the chat shows: this composer, and whether it takes messages (TR-B3-03).
+  useChatDestination({ projectId, threadId, title: overview.title, takesMessages: outlook.availability.canWrite });
 
   const placeCaret = (next: number) => {
     requestAnimationFrame(() => {
@@ -91,6 +93,13 @@ export default function Composer({ facts, onFork }: ComposerProps) {
     return (
       <div className="app-surface space-y-2 rounded border p-3">
         <p className="app-text text-sm">{t(`threads.composer.cannotWrite.${outlook.availability.reason}`)}</p>
+        {/* What was sent to the chat stays in view: it goes with a fork's first message (TR-B3-01). */}
+        {references.length === 0 ? null : (
+          <>
+            <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
+            <p className="app-text-muted text-xs">{t("chatReferences.withFork")}</p>
+          </>
+        )}
         <AppButton variant="secondary" size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
           <ForkIcon />
           {t("threads.fork.atLatest")}

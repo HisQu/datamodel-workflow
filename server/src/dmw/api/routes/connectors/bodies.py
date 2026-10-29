@@ -118,6 +118,11 @@ class ConnectorBody(_Body):
     connector_id: str
     user_id: str
     state: ConnectorDeviceState
+    name: str = Field(
+        description="The PC's name every view shows: the one its owner gave, else the "
+        "computer's own (`device.label`)."
+    )
+    given_name: str | None = Field(description="The name its owner gave it; `null` until renamed.")
     device: DeviceBody
     paired_at: datetime
     revoked_at: datetime | None
@@ -128,6 +133,8 @@ class ConnectorBody(_Body):
             connector_id=str(connector.id),
             user_id=str(connector.user_id),
             state=connector.state,
+            name=connector.display_name,
+            given_name=connector.given_name,
             device=DeviceBody.of(connector.device),
             paired_at=connector.paired_at,
             revoked_at=connector.revoked_at,
@@ -183,6 +190,14 @@ class ConnectorListItemBody(ConnectorBody):
                 == SERVER_HOST_PLATFORM
             ),
         )
+
+
+class ConnectorRenameRequestBody(_Body):
+    name: str | None = Field(
+        max_length=80,
+        description="The PC's new name, 1 to 80 characters; `null` or empty for the "
+        "computer's own.",
+    )
 
 
 class CapabilitiesRefreshRequestBody(_Body):

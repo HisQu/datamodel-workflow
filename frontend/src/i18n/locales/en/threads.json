@@ -120,7 +120,10 @@
       "completed": "Workflow completed.",
       "left": "Left the Workflow; the conversation goes on freely.",
       "resumed": "Back on the Workflow.",
+      "runToStopped": "Stopped the run to a step.",
+      "run_to": "Running the Workflow to “{{step}}”.",
       "skipped": "Step {{step}} skipped.",
+      "skippedOnTheWay": "“{{step}}” skipped on the way: the run doesn’t need it.",
       "started": "Workflow {{workflow}} started."
     }
   },
@@ -266,11 +269,9 @@
       "down": "Move fallback {{position}} down",
       "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",
       "isOwn": "That is the Thread's own route.",
-      "model": "LLM of the fallback route",
       "none": "None: a turn runs on its own route or not at all.",
       "remove": "Remove fallback {{position}}",
       "removeShort": "Remove",
-      "route": "Fallback route",
       "title": "Fallback routes, in order",
       "up": "Move fallback {{position}} up"
     },
@@ -488,7 +489,6 @@
       "newTitle": "New: {{name}}",
       "openForm": "Open the form"
     },
-    "close": "Close without starting",
     "documents": {
       "chosen_one": "{{count}} document",
       "chosen_other": "{{count}} documents",
@@ -553,6 +553,7 @@
       "loadingWorkflows": "Loading Workflows…",
       "missing": "Start needs {{items}}.",
       "missingEntry": "the entry to work on",
+      "missingLlm": "Start needs an LLM for its agent steps.",
       "newThread": "New Thread",
       "newest": "Newest",
       "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version.",
@@ -642,6 +643,7 @@
     "runAll": "Run all",
     "runToHere": "Run to here",
     "runningTo": "Running to {{step}}",
+    "skips": "Skips {{steps}}",
     "stop": "Stop"
   },
   "takeOver": {
@@ -650,9 +652,17 @@
     "title": "Take over from {{host}}?"
   },
   "talk": {
+    "answered": "The agent answered:",
+    "asked": "You asked:",
     "cancel": "Cancel",
+    "noAnswer": "The agent gave no answer.",
     "open": "Talk with the agent",
-    "request": "What should the agent change?",
+    "renews": {
+      "annotations": "The agent answers and may revise the annotations; the review then starts again with its result.",
+      "instance_data": "The agent answers and may revise the instance data; the review then starts again with its result.",
+      "result": "The agent answers and may revise the result; the review then starts again with its result."
+    },
+    "request": "Your question or request to the agent",
     "send": "Send to the agent"
   },
   "toolApproval": {

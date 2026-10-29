@@ -1,7 +1,9 @@
 # ADR-0039: Work tabs: a router per tab, one pinned docking component behind the workspace owner
 
-- Status: Proposed, 2026-10-28. Built provisionally, awaiting acceptance (`rule:provisional-builds`).
-  Johannes approved the design it records, Design B of F90 with its defaults: "For F90 i just
+- Status: Accepted by Johannes, 28 Oct (night), with decision 5: "2. yes use those react modules, i
+  accept recommendation"
+  ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
+  `:1306`). Earlier he approved the design it records, Design B of F90 with its defaults: "For F90 i just
   don't want a bunch of super complex code added it would be best if we had a component we can
   reuse and make our own and rely on it with little to no maintainance", then "I think your
   design is already that so just get it done yes"
@@ -36,6 +38,12 @@ another, so a router per panel works only if the window around the panels has no
    per tab only its route, when it opened and its title. Two files under
    `shell/workspace/tabs/` know the library; features import the owner's `index.ts` only.
 4. **Providers above the tabs.** One live socket and one set of caches serve every tab.
+5. **Each view finds things only inside itself.** Two tabs may show the same view, so the
+   whole document is never searched. A view finds its elements in its own element (a ref) and
+   reads a selection through `shared/selection/`. The workspace check will enforce it as a
+   ratchet: rule `view-lookup` of `scripts/check_one_owner.py` (WA-13), with today's sites in
+   `scripts/one_owner_baseline.toml`, being built by the select-and-edit package
+   (`wt/view-lookups`).
 
 ## Consequences
 

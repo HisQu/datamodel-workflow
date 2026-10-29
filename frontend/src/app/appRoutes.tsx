@@ -47,6 +47,7 @@ import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage
 import { asDetour } from "../shell/detour/detourRoutes";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
+import ProjectIssuesPage from "../features/discussion/ProjectIssuesPage";
 import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
@@ -93,6 +94,7 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
       { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
       { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
+      { path: ROUTE_PATTERNS.projectIssues, element: <ProjectIssuesPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
       { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
       { path: ROUTE_PATTERNS.legacyData, element: <LegacySectionRedirect /> },
@@ -108,7 +110,7 @@ export const TAB_ROUTES: RouteObject[] = [
           { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
           // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
           { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
-          { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
+          { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: asDetour(helpHandle("data")) },
           { path: ROUTE_PATTERNS.formerChecks, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
           // The regests prototype moved to Documents, as a project's presentation of a document (P-07).
           { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
@@ -125,18 +127,19 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
       { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: helpHandle("batches") },
       { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
-      { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: helpHandle("workflows") },
-      { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: helpHandle("workflows") },
-      { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: helpHandle("workflows") },
-      { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: helpHandle("workflows") },
-      { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: helpHandle("workflows") },
+      // Authoring is a detour from the library: it leaves by the one Back (F87, W-11).
+      { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: asDetour(helpHandle("workflows")) },
+      { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: asDetour(helpHandle("workflows")) },
+      { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: asDetour(helpHandle("workflows")) },
+      { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: asDetour(helpHandle("workflows")) },
+      { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: asDetour(helpHandle("workflows")) },
       { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
       // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
       { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
       { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
       { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
-      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: asDetour(helpHandle("workflows")) },
       {
         element: <ProfileLayout />,
         handle: asDetour({}),
