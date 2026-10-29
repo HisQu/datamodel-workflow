@@ -1520,3 +1520,17 @@ On the issue for the student assistant (about 02:55):
 On the khaleesi Windows side (about 04:35):
 
 > Ok but you can use Khaleesi normal windows no?
+
+On the five open points of the intent map (29 Oct, about 04:50; the labels are the orchestrator's question, the answers his words):
+
+> (ADR-0031 D4, "The Threads list is the inbox": a sidebar group or an inbox page?) The sidebar IS the Inbox
+>
+> (F106, the LLM per agent step or per Thread?) Per thread and then propagated through agent steps, andcontext handoff for the same thread, if thats not possible, then per step and inside the step and review process we need to make sure to hit cache!
+>
+> (F95 against ADR-0026, review and merge as the Workflow's last step or in the inbox?) The review steps are jsut steps in a workflow and reviews are done with agent or by hand and can be saved after each review step and can loop until finally completed, merge is the final step for the modellign workflow to merge with the datamodel, you can check how v1 did it, i thought we already guilt that why need to ask?
+>
+> (F94, Daniel's page in a frame or DMW's own rendering?) WE DISCUSSED THIS ALREADY We said we will take daniels page as inspiration, nobody ever wanted daniels page in a frame, we said we want a regest view like that, and also annotations added just like in v1 baiscally to the documents page directly based on wahts present for a given document and linked to it through the datamodel
+>
+> (Tabs, ADR-0039: are F22's left/right marks and F42's split question settled?) Yes done!
+>
+> (On fixing the plain bugs among F107 to F117, a fictional account for the journey walk, a restart after the morning update with the T3 fix:) elaborate
