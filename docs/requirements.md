@@ -202,17 +202,23 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-THREAD-9 | The agent reaches DMW data through MCP tools and skills that shape and condense context to the relevant data and model parts. | must | A step can read a document slice and an ontology slice through tools, without the full corpus in context. | [S1 §1, ¶5] |
 
 > **Proposed new row (provisional, awaiting Johannes's acceptance), FR-THREAD-10** (28 Oct, spec
-> consistency SC-11). Records Q-20's revision of 21 Oct and ADR-0031 D5 (accepted 27 Oct) for the
-> existing memory design ([memory.md](components/memory.md)); F83's sharing was withdrawn on 28 Oct
-> ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
+> consistency SC-11; memory scope revised 29 Oct by J-01 (a), "Yes a", [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1420`,
+> and "memories are personal and we can ofc still manage them there", `:1437`). Records Q-20's
+> revisions and ADR-0031 D5 (accepted 27 Oct) for the memory design
+> ([memory.md](components/memory.md)).
 > "People and agents can keep memories: a note with the Thread passages it rests on, or a verbatim
-> passage alone. Thread history stays the main memory. Whether an agent's memory is kept at once or
-> waits for a person is a setting: the person's for personal memories, the project's for project
-> memories. Memories stay in their project and are never shared through a library or with another
-> project. Memories have an owner-visible catalogue, can be cleaned up at any time, and a cleanup
-> process retires memories not used for a long time." | should | *Acceptance:* "An agent in a new
-> Thread reads a memory's note and exact passages without searching Threads; a personal memory is
-> visible only to its owner; a memory unused past the configured period is retired by the cleanup."
+> passage alone. Thread history stays the main memory. Memories are personal: only their owner
+> sees them, and only turns the owner's agent runs read them. Whether an agent's memory is kept at
+> once or waits for its owner is the owner's setting. A person keeps, changes, retires, restores
+> and deletes their own memories in Threads, with the shipped Workflows. Memories stay in their
+> project and are never shared through a library or with another project; what a project shares
+> goes into reviewed items, skills or artifacts. Memories have an owner-visible catalogue, can be
+> cleaned up at any time, and a cleanup process retires memories not used for a long time; a
+> project administrator decides on the memories of former members." | should | *Acceptance:* "An
+> agent in a new Thread reads its owner's memory's note and exact passages without searching
+> Threads; a memory is visible only to its owner; a memory unused past the configured period is
+> retired by the cleanup; an administrator keeps or deletes a former member's memory in Clean up
+> memories."
 
 ### 6.6 Model access and connector (CONN)
 

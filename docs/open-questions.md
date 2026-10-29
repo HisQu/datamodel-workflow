@@ -496,7 +496,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   searched, found and referenced by other models or agents through skills, or by
   mentions. There is no separate memory item.
 - **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: [components/memory.md](components/memory.md), revised for accepted ADR-0031. Sharing memories in a library (F83) was proposed and withdrawn on 28 October: memories keep this design ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
-- **Revised 2026-10-29** (J-01 (a), [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1420`): "Yes a": memories are personal only; what the whole project should know becomes a reviewed project item, a skill or an artifact. The requirement text follows with the CP-06 package.
+- **Revised 2026-10-29** (J-01 (a), [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1420`): "Yes a": memories are personal only; what the whole project should know becomes a reviewed project item, a skill or an artifact. The requirement text is FR-THREAD-10's proposed row ([requirements §6.5](requirements.md#65-threads-thread)).
 
 ### Q-21 · What one review covers
 
