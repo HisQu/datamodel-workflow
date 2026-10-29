@@ -231,7 +231,6 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             verdict,
             run_static_checks,
             node=True,
-            gate_run=gate_run,
         )
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
@@ -294,6 +293,11 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
 
     def server_tests(checkout: Path, phases: PhaseLog) -> None:
         try:
+            if not arguments.tests:
+                packaged_install.check(
+                    checkout, phases, gate_run, selected=arguments.packaged_install == "run"
+                )
+                visible_ids(checkout, docker, gate_run, phases)
             with (
                 contextlib.nullcontext()
                 if arguments.tests
@@ -312,8 +316,6 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             if skipped:
                 message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
                 raise GateError(message)
-            if not arguments.tests:
-                visible_ids(checkout, docker, gate_run, phases)
         finally:
             remove_tree(temporary)
 
@@ -340,7 +342,6 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         verdict,
         server_tests,
         node=not arguments.tests,
-        gate_run=gate_run,
     )
 
 
@@ -375,7 +376,6 @@ def run_in_snapshot(  # noqa: PLR0913
     body: Callable[[Path, PhaseLog], None],
     *,
     node: bool,
-    gate_run: GateRun,
 ) -> int:
     """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with the
     server's packages installed (and the Node packages when `node`), write its phases to
@@ -383,7 +383,6 @@ def run_in_snapshot(  # noqa: PLR0913
     where = snapshot.relative_to(ROOT).as_posix() if snapshot.is_relative_to(ROOT) else snapshot
     print("Gate plan:")
     plan_steps = [f"snapshot of HEAD {phases.commit} in {where} (installed packages kept)"]
-    plan_steps += steps
     if arguments.static_only:
         plan_steps.append(
             f"SKIP {packaged_install.RECIPE}: --static-only excludes packaged runtime checks"
@@ -399,6 +398,7 @@ def run_in_snapshot(  # noqa: PLR0913
         )
     else:
         plan_steps.append(f"SKIP {packaged_install.RECIPE}: --tests runs only named server tests")
+    plan_steps += steps
     plan_steps.append(f"phase timings, container samples and the JUnit report into {results}")
     for number, step in enumerate(plan_steps, start=1):
         print(f"  {number}. {step}")
@@ -414,10 +414,6 @@ def run_in_snapshot(  # noqa: PLR0913
             with phases.phase("node-packages") as phase:
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)
-        if not arguments.tests and not arguments.static_only:
-            packaged_install.check(
-                snapshot, phases, gate_run, selected=arguments.packaged_install == "run"
-            )
         failure = None
     except GateError as error:
         failure = str(error)
@@ -460,11 +456,15 @@ def plan(  # noqa: PLR0913
     with_exchange: bool,
 ) -> list[str]:
     """The steps after the snapshot."""
-    steps = (
-        []
-        if arguments.tests
-        else [f"just {CHECK_RECIPE}, beside the server tests, CHECK_WORKERS={WORKERS_BESIDE_TESTS}"]
-    )
+    steps = []
+    if not arguments.tests:
+        steps.append(
+            f"just {VISIBLE_IDS_RECIPE}: the main pages headless on a fictional world, its "
+            "own disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline"
+        )
+        steps.append(
+            f"just {CHECK_RECIPE}, beside the server tests, CHECK_WORKERS={WORKERS_BESIDE_TESTS}"
+        )
     stack = gate_run.search_stack
     steps.append(
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
@@ -484,11 +484,6 @@ def plan(  # noqa: PLR0913
         "if the MongoDB stack dies or Docker kills a container for memory"
     )
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
-    if not arguments.tests:
-        steps.append(
-            f"then just {VISIBLE_IDS_RECIPE}: the main pages headless on a fictional world, its "
-            "own disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline"
-        )
     steps.extend(f"exclude {name}: {reason}" for name, reason in exclusions.items())
     labels = ", ".join(f"{key}={value}" for key, value in gate_run.labels.items())
     steps.append(f"label every container, volume and network with {labels}")

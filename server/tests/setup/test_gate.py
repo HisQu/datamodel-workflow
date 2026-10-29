@@ -293,7 +293,9 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     limited = " | ".join(steps(only_mongo=True, tests=["tests/a.py"]))
 
     assert f"just {gate.CHECK_RECIPE}" in full
-    assert f"then just {gate.VISIBLE_IDS_RECIPE}" in full, "P-I runs in every full gate"
+    # Spec: BV-4 puts visible-ids before static checks and the database stack.
+    assert full.index(gate.VISIBLE_IDS_RECIPE) < full.index(gate.CHECK_RECIPE)
+    assert full.index(gate.CHECK_RECIPE) < full.index("disposable MongoDB mongo@sha256:x")
     assert "dmw-gate-0000abcd-mongo" in full
     assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
     assert "project dmw-gate-0000abcd-exchange" in full

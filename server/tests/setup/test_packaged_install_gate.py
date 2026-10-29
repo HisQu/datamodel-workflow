@@ -5,6 +5,7 @@ Unrelated changes state their skip reason; a failed recipe must fail the gate.
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import subprocess
 from typing import TYPE_CHECKING
@@ -133,7 +134,6 @@ def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_che
             "static checks",
             lambda *_args: None,
             node=False,
-            gate_run=sample_run,
         )
         == 0
     )
@@ -162,35 +162,49 @@ def test_the_full_gate_with_the_installed_check_stays_on_the_local_stack_host(
     assert spec["requires"]["ram_gb"] >= 5
 
 
-def test_a_full_gate_dispatches_the_required_installed_connector_phase(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+# Spec: BV-4 runs packaged then visible-ids before static/database work; either failure stops it.
+@pytest.mark.parametrize("failure", [None, "packaged", "visible"])
+def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str | None,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
-    arguments = cli.parser().parse_args(["--packaged-install", "run"])
-    dispatched: list[tuple[object, bool]] = []
+    arguments = cli.parser().parse_args(["--only-mongo", "--packaged-install", "run"])
+    dispatched: list[str] = []
 
-    def stage(_snapshot: Path, _phases: object, run: object, *, selected: bool) -> None:
-        dispatched.append((run, selected))
+    def stage(name: str) -> contextlib.AbstractContextManager[None]:
+        dispatched.append(name)
+        if name == failure:
+            raise common.GateError(name)
+        return contextlib.nullcontext()
 
-    monkeypatch.setattr(cli, "prepare_snapshot", lambda *_args: None)
-    monkeypatch.setattr(cli, "run", lambda *_args, **_kwargs: "")
-    monkeypatch.setattr(cli.packaged_install, "check", stage)
-    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.FULL)
-    assert (
-        cli.run_in_snapshot(
-            arguments,
-            tmp_path / "snapshot",
-            tmp_path / "results",
-            phases,
-            [],
-            "full checks",
-            lambda *_args: None,
-            node=False,
-            gate_run=sample_run,
-        )
-        == 0
+    monkeypatch.setattr(cli, "nrese_image_tag", lambda: "nrese")
+    monkeypatch.setattr(cli, "head", lambda **_kw: "head")
+    monkeypatch.setattr(
+        cli, "git_show", lambda _r, name: (common.ROOT / name).read_text(encoding="utf-8")
     )
-    assert dispatched == [(sample_run, True)]
+    monkeypatch.setattr(cli, "prepare_snapshot", lambda *_a: None)
+    monkeypatch.setattr(cli, "install_node_packages", lambda *_a: None)
+    monkeypatch.setattr(cli, "run", lambda *_a, **_kw: "")
+    monkeypatch.setattr(cli.packaged_install, "check", lambda *_a, **_kw: stage("packaged"))
+    monkeypatch.setattr(cli, "visible_ids", lambda *_a: stage("visible"))
+    monkeypatch.setattr(cli, "static_checks_beside", lambda *_a: stage("static"))
+    monkeypatch.setattr(cli, "test_against_databases", lambda *_a, **_kw: stage("databases"))
+    monkeypatch.setattr(cli, "forbidden_outcomes", lambda *_a: [])
+    with pytest.raises(common.GateError, match=failure) if failure else contextlib.nullcontext():
+        assert cli.gate(arguments, tmp_path / "snapshot", tmp_path / "results", sample_run) == 0
+    printed = capsys.readouterr().out
+    assert printed.index(packaged_install.RECIPE) < printed.index(cli.VISIBLE_IDS_RECIPE)
+    assert printed.index(cli.VISIBLE_IDS_RECIPE) < printed.index(cli.CHECK_RECIPE)
+    assert dispatched == (
+        ["packaged"]
+        if failure == "packaged"
+        else ["packaged", "visible"]
+        if failure
+        else ["packaged", "visible", "static", "databases"]
+    )
 
 
 def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(
