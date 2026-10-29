@@ -11,7 +11,7 @@ import { gapsText } from "../hosting/routeFitText";
 import LlmPicker, { type LlmChoice } from "./LlmPicker";
 import { llmLabel, offeredOn, withoutEffort, type ConnectorOptions } from "./llmOptions";
 
-interface RunsOnRowProps {
+interface RunsWithRowProps {
   /** The route it runs on; `null` before one is chosen. */
   route: TurnRoute | null;
   /** The PC it runs on, among `choices`; `null` before one is chosen. */
@@ -35,10 +35,10 @@ interface RunsOnRowProps {
 /**
  * "Runs with" (F106, Design C): what an agent step, or a Thread by default, runs with, labelled
  * by the ontology (`dmwp:runsWith`), with the one LLM picker behind Change. Its owner holds the
- * value: a Thread's settings (`RunsOnCard`) or a start's draft (`StartRoutes`). An LLM the
+ * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsOnRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, busy, error }: RunsOnRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);

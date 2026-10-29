@@ -7,7 +7,7 @@ import { classNames } from "../../../../ui/styles/classNames";
 import { OptionalChip, StepNumber, StepStateChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
-import RunsOnCard from "../../llmChoice/RunsOnCard";
+import RunsWithCard from "../../llmChoice/RunsWithCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import StepReadiness from "../../stepPlans/StepReadiness";
 import type { StepInWorkflow } from "../currentStep/stepUses";
@@ -98,7 +98,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
           {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
           {shownPlan === undefined ? null : (
             <>
-              <RunsOnCard plan={shownPlan} />
+              <RunsWithCard plan={shownPlan} />
               <PlannedInputsList prompt={shownPlan.prompt} inputs={shownPlan.inputs} stepName={stepName} values={onRun === null ? null : draft.values} onChange={onRun === null ? NO_CHANGE : draft.change} />
               <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} />
             </>

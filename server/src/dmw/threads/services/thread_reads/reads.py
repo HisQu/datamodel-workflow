@@ -114,8 +114,9 @@ class TurnProvenance:
 @dataclass(frozen=True, slots=True)
 class ThreadStepPlan:
     plan: StepPlan
-    runs_on: StepRoute | None
-    """An agent step's route from the Thread's settings; `None` for other steps."""
+    runs_with: StepRoute | None
+    """The route an agent step runs with (`dmwp:runsWith`), from the Thread's settings; `None`
+    for other steps."""
 
 
 @final
@@ -172,7 +173,9 @@ class ThreadReads:
         return tuple(
             ThreadStepPlan(
                 plan=plan,
-                runs_on=None if plan.runs_with is None else view.settings.step_route(plan.key),
+                runs_with=None
+                if plan.llm_requirements is None
+                else view.settings.step_route(plan.key),
             )
             for plan in plans
         )

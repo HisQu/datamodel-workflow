@@ -183,16 +183,16 @@ export interface StepRoute {
   readonly own: boolean;
 }
 
-/** A step's plan in a Thread: with an agent step's route. */
+/** A step's plan in a Thread: with the route an agent step runs with (`dmwp:runsWith`). */
 export interface ThreadStepPlan extends StepPlan {
-  readonly runsOn: StepRoute | null;
+  readonly runsWith: StepRoute | null;
 }
 
 function readThreadStepPlan(value: unknown): ThreadStepPlan {
-  const runsOn = readObject(value, "step plan")["runs_on"];
-  if (runsOn === undefined || runsOn === null) return { ...readStepPlan(value), runsOn: null };
-  const object = readObject(runsOn, "runs_on");
-  return { ...readStepPlan(value), runsOn: { route: object["route"] === null ? null : readTurnRoute(object["route"]), own: readBoolean(object, "own") } };
+  const runsWith = readObject(value, "step plan")["runs_with"];
+  if (runsWith === undefined || runsWith === null) return { ...readStepPlan(value), runsWith: null };
+  const object = readObject(runsWith, "runs_with");
+  return { ...readStepPlan(value), runsWith: { route: object["route"] === null ? null : readTurnRoute(object["route"]), own: readBoolean(object, "own") } };
 }
 
 function readTurnRoute(value: unknown): AgentRoute | ApiKeyRoute {

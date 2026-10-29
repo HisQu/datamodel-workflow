@@ -20,7 +20,7 @@ only `dmwp:hasSlot`, and a Workflow's export loop the export's type, key and dat
 binding input is a `wfdesc:hasInput` but not a `dmwp:hasSlot`: that is a slot's, whose
 required ones a Workflow must wire (PG-3, VR-4).
 
-An agent step's execution slot (`runs_with`, F106) is no input: the step
+What an agent step needs of its LLM (`llm_requirements`, F106) is no input: the step
 `dmwp:requiresCapability` each requirement, a `dmwp:CapabilityRequirement` with its
 capability key (`schema:propertyID`) and the value it must equal (`schema:value`) or its least
 value (`schema:minValue`). Which route it runs with is the Thread's, never the version's.
@@ -78,7 +78,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
-    from dmw.content.process.declarations.step_declarations import RunsWith
+    from dmw.content.process.declarations.step_declarations import LlmRequirements
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.process.steps import StepDefinition
@@ -128,9 +128,11 @@ def declaration_statements(
         yield parameter, SCHEMA["position"], integer_literal(position)
 
 
-def runs_with_statements(subject: Iri, runs_with: RunsWith | None) -> Iterator[Statement]:
+def llm_requirements_statements(
+    subject: Iri, llm_requirements: LlmRequirements | None
+) -> Iterator[Statement]:
     """What the agent step `subject` needs of the LLM it runs with; nothing for other steps."""
-    for requirement in () if runs_with is None else runs_with.requirements:
+    for requirement in () if llm_requirements is None else llm_requirements.requirements:
         node = subject.child("requirements", quote(requirement.capability, safe=""))
         yield subject, DMWP.term("requiresCapability"), node
         yield node, RDF_TYPE, DMWP.term("CapabilityRequirement")

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { RunsWith } from "../../../api/content/stepPlans";
+import type { LlmRequirements } from "../../../api/content/stepPlans";
 import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort } from "../../../api/connectorStatus";
@@ -124,6 +124,6 @@ export function offeredOn(route: TurnRoute, connector: ListedConnector | undefin
 }
 
 /** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */
-export function picksLlm(runsWith: RunsWith): boolean {
-  return resolvePresentation(lineageOf({ type: runsWith.routeType, many: false, segmentType: null, holds: [] }, []), "pick")?.presentation.view === "llmRoute";
+export function picksLlm(llmRequirements: LlmRequirements): boolean {
+  return resolvePresentation(lineageOf({ type: llmRequirements.routeType, many: false, segmentType: null, holds: [] }, []), "pick")?.presentation.view === "llmRoute";
 }

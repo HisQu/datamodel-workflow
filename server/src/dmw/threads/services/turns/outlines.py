@@ -136,7 +136,9 @@ def _outline_step(step: FlatStep, plan: StepPlan | None = None) -> OutlineStep:
         role=step.role,
         input_bindings=MappingProxyType(dict(step.input_bindings)),
         requirements=(
-            None if plan is None or plan.runs_with is None else plan.runs_with.requirements
+            None
+            if plan is None or plan.llm_requirements is None
+            else plan.llm_requirements.requirements
         ),
         runs_on_server=isinstance(definition, ToolStepDefinition)
         and isinstance(definition.tool_reference, BuiltinToolRef),

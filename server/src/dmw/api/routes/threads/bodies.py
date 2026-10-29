@@ -121,20 +121,20 @@ class StepRouteBody(_Body):
 
 
 class ThreadStepPlanBody(StepPlanBody):
-    runs_on: StepRouteBody | None = Field(
+    runs_with: StepRouteBody | None = Field(
         default=None,
-        description="An agent step's route from the Thread's settings (F106); `null` for "
-        "other steps.",
+        description="The route an agent step runs with (`dmwp:runsWith`, F106), from the "
+        "Thread's settings; `null` for other steps.",
     )
 
     @classmethod
     def of_thread(cls, planned: ThreadStepPlan) -> Self:
-        runs_on = planned.runs_on
+        runs_with = planned.runs_with
         return cls(
             **StepPlanBody.of(planned.plan).model_dump(),
-            runs_on=None
-            if runs_on is None
-            else StepRouteBody(route=runs_on.route, own=runs_on.own),
+            runs_with=None
+            if runs_with is None
+            else StepRouteBody(route=runs_with.route, own=runs_with.own),
         )
 
 

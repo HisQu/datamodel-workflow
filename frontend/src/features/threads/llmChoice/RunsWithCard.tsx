@@ -6,21 +6,21 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import type { TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
 import { picksLlm } from "./llmOptions";
-import RunsOnRow from "./RunsOnRow";
+import RunsWithRow from "./RunsWithRow";
 import { settingsWithStepRoute } from "./stepRoutes";
 import { useLlmChoices } from "./useLlmChoices";
 
 /**
- * "Runs with" on an agent step of a Thread (F106, Design C): generated from the plan's
- * `runsWith` (`dmwp:runsWith`). The value is the Thread's settings': the step's own LLM, else
- * the Thread's default. The host changes it in the LLM picker, which writes `step_routes`.
+ * "Runs with" on an agent step of a Thread (F106, Design C), where the plan has
+ * `llmRequirements`. The value is the plan's `runsWith`, from the Thread's settings: the step's
+ * own LLM, else the Thread's default. The host changes it in the LLM picker, which writes `step_routes`.
  */
-export default function RunsOnCard({ plan }: { plan: ThreadStepPlan }) {
-  if (plan.runsWith === null || plan.runsOn === null) return null;
-  return <ThreadRunsOn stepKey={plan.stepKey} route={plan.runsOn.route} own={plan.runsOn.own} picks={picksLlm(plan.runsWith)} />;
+export default function RunsWithCard({ plan }: { plan: ThreadStepPlan }) {
+  if (plan.llmRequirements === null || plan.runsWith === null) return null;
+  return <ThreadRunsWith stepKey={plan.stepKey} route={plan.runsWith.route} own={plan.runsWith.own} picks={picksLlm(plan.llmRequirements)} />;
 }
 
-function ThreadRunsOn({ stepKey, route, own, picks }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean }) {
+function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean }) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost } = useThreadContext();
   // Only the host's own PC answers route options for them; a step runs where the Thread runs.
@@ -35,7 +35,7 @@ function ThreadRunsOn({ stepKey, route, own, picks }: { stepKey: string; route: 
   };
 
   return (
-    <RunsOnRow
+    <RunsWithRow
       route={route}
       connectorId={connectorId}
       note={own ? null : t("threads.llm.threadDefault")}

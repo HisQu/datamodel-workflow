@@ -17,9 +17,9 @@ from dmw.content.public.process import (
     DisabledCode,
     DisabledReason,
     InputDeclaration,
+    LlmRequirements,
     OutputDeclaration,
     PlannedInput,
-    RunsWith,
     StepKind,
     StepPlan,
     TypeLineage,
@@ -184,9 +184,10 @@ class AskedInputBody(PlannedInputBody):
         )
 
 
-class RunsWithBody(Body):
-    """An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
-    input. The Thread's settings choose the route; the step only says what it needs."""
+class LlmRequirementsBody(Body):
+    """What an agent step needs of the LLM it runs with (F106): who carries it out, not an
+    input. The Thread's settings choose the route (`dmwp:runsWith`); the step only says what
+    it needs."""
 
     route_type: str = Field(description="What it runs with: the range of `dmwp:runsWith`.")
     requirements: list[CapabilityRequirement] = Field(
@@ -194,8 +195,8 @@ class RunsWithBody(Body):
     )
 
     @classmethod
-    def of(cls, runs_with: RunsWith) -> Self:
-        return cls(route_type=ROUTE_TYPE, requirements=list(runs_with.requirements))
+    def of(cls, llm_requirements: LlmRequirements) -> Self:
+        return cls(route_type=ROUTE_TYPE, requirements=list(llm_requirements.requirements))
 
 
 class StepPlanBody(Body):
@@ -217,8 +218,9 @@ class StepPlanBody(Body):
         description="An agent step's prewritten prompt, where it was read: a step's plan "
         "in a Thread, or `prepare` for the Workflow it names.",
     )
-    runs_with: RunsWithBody | None = Field(
-        default=None, description="An agent step's LLM route slot; `null` for other steps."
+    llm_requirements: LlmRequirementsBody | None = Field(
+        default=None,
+        description="What an agent step needs of its LLM; `null` for other steps.",
     )
 
     @classmethod
@@ -233,5 +235,7 @@ class StepPlanBody(Body):
             inputs=[PlannedInputBody.of_planned(item) for item in plan.inputs],
             asked=[AskedInputBody.of_asked(item) for item in plan.asked],
             prompt=plan.prompt,
-            runs_with=None if plan.runs_with is None else RunsWithBody.of(plan.runs_with),
+            llm_requirements=None
+            if plan.llm_requirements is None
+            else LlmRequirementsBody.of(plan.llm_requirements),
         )

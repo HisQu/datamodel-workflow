@@ -57,10 +57,10 @@ vi.mock("../../../connectors/setup/ConnectorSetupButton", async () => {
   return { default: () => element("a", { "data-testid": "connect-this-pc" }, "Connect this PC") };
 });
 /** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step and answers whether the start needs one. */
-const agentStep = vi.hoisted(() => ({ runsWith: false }));
+const agentStep = vi.hoisted(() => ({ llmRequirements: false }));
 vi.mock("../../../../api/threads/routeOptions", async (original) => ({
   ...await original(),
-  listStartRouteOptions: vi.fn(() => Promise.resolve({ reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "fictional-profile", needsRoute: agentStep.runsWith })),
+  listStartRouteOptions: vi.fn(() => Promise.resolve({ reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "fictional-profile", needsRoute: agentStep.llmRequirements })),
 }));
 const starred = vi.hoisted(() => new Set<string>());
 const stars = vi.hoisted(() => ({ status: "loaded", saving: false }));
@@ -78,8 +78,8 @@ function annotation(subject: string | null): PreparedWorkflow {
     reasons: subject === null ? [{ code: "missing_context", input: "subject", accepts: SUBJECT_INPUT.accepts }] : [],
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
     steps: [
-      { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null },
-      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", runsWith: agentStep.runsWith ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null },
+      { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null },
+      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", llmRequirements: agentStep.llmRequirements ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null },
     ],
     asked: [],
   };
@@ -100,7 +100,7 @@ beforeEach(async () => {
   starred.add("guideline");
   stars.status = "loaded";
   stars.saving = false;
-  agentStep.runsWith = false;
+  agentStep.llmRequirements = false;
   workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
@@ -187,7 +187,7 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
 
 // Spec: F106 with TR-A2-04 (Sol S1): a Workflow with an agent step starts only once its LLMs are read, so its first agent step never runs on one nobody saw.
 it("holds Start until the start's PCs are read when a step runs with an LLM", async () => {
-  agentStep.runsWith = true;
+  agentStep.llmRequirements = true;
   // Automatic hosting's choice for this start, the first LLM the form shows (Sol round 3 R1).
   let answer: (host: AutomaticHost) => void = () => undefined;
   vi.mocked(readStartAutomaticHost).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
@@ -202,7 +202,7 @@ it("holds Start until the start's PCs are read when a step runs with an LLM", as
 
 // Spec: TR-B5-01 with F101: a start that needs an LLM, with none chosen and no PC to choose one on, doesn't offer Start; it names what is missing and the next action beside it.
 it("offers no Start without an LLM where one is needed, and names connecting a PC beside it", async () => {
-  agentStep.runsWith = true;
+  agentStep.llmRequirements = true;
   vi.mocked(readStartAutomaticHost).mockResolvedValue(null);
   vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
   await choose("Fictional annotation");

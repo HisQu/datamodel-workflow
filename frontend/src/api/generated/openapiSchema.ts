@@ -10328,6 +10328,24 @@ export interface components {
             status: "live";
         };
         /**
+         * LlmRequirementsBody
+         * @description What an agent step needs of the LLM it runs with (F106): who carries it out, not an
+         *     input. The Thread's settings choose the route (`dmwp:runsWith`); the step only says what
+         *     it needs.
+         */
+        LlmRequirementsBody: {
+            /**
+             * Requirements
+             * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
+             */
+            requirements: components["schemas"]["CapabilityRequirement"][];
+            /**
+             * Route Type
+             * @description What it runs with: the range of `dmwp:runsWith`.
+             */
+            route_type: string;
+        };
+        /**
          * LocalToolCall
          * @description A tool call the agent made on the PC. `locations` are workspace-relative; anything
          *     outside is `<outside workspace>`. No content.
@@ -13477,23 +13495,6 @@ export interface components {
             };
         };
         /**
-         * RunsWithBody
-         * @description An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
-         *     input. The Thread's settings choose the route; the step only says what it needs.
-         */
-        RunsWithBody: {
-            /**
-             * Requirements
-             * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
-             */
-            requirements: components["schemas"]["CapabilityRequirement"][];
-            /**
-             * Route Type
-             * @description What it runs with: the range of `dmwp:runsWith`.
-             */
-            route_type: string;
-        };
-        /**
          * RuntimeStatus
          * @enum {string}
          */
@@ -14496,6 +14497,8 @@ export interface components {
             asked: components["schemas"]["AskedInputBody"][];
             /** Inputs */
             inputs: components["schemas"]["PlannedInputBody"][];
+            /** @description What an agent step needs of its LLM; `null` for other steps. */
+            llm_requirements?: components["schemas"]["LlmRequirementsBody"] | null;
             /** Name */
             name: string;
             /**
@@ -14513,8 +14516,6 @@ export interface components {
              * @description Why it cannot run, apart from waiting.
              */
             reasons: components["schemas"]["DisabledReasonBody"][];
-            /** @description An agent step's LLM route slot; `null` for other steps. */
-            runs_with?: components["schemas"]["RunsWithBody"] | null;
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
@@ -15433,6 +15434,8 @@ export interface components {
             asked: components["schemas"]["AskedInputBody"][];
             /** Inputs */
             inputs: components["schemas"]["PlannedInputBody"][];
+            /** @description What an agent step needs of its LLM; `null` for other steps. */
+            llm_requirements?: components["schemas"]["LlmRequirementsBody"] | null;
             /** Name */
             name: string;
             /**
@@ -15450,10 +15453,8 @@ export interface components {
              * @description Why it cannot run, apart from waiting.
              */
             reasons: components["schemas"]["DisabledReasonBody"][];
-            /** @description An agent step's route from the Thread's settings (F106); `null` for other steps. */
-            runs_on?: components["schemas"]["StepRouteBody"] | null;
-            /** @description An agent step's LLM route slot; `null` for other steps. */
-            runs_with?: components["schemas"]["RunsWithBody"] | null;
+            /** @description The route an agent step runs with (`dmwp:runsWith`, F106), from the Thread's settings; `null` for other steps. */
+            runs_with?: components["schemas"]["StepRouteBody"] | null;
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
