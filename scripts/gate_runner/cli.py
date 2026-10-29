@@ -27,6 +27,7 @@ from .common import (
     ROOT,
     RUN_LABEL,
     STARTED_LABEL,
+    TEST_TIMEOUT_SECONDS,
     TRACKED_FILES,
     VISIBLE_IDS_RECIPE,
     GateError,
@@ -264,6 +265,8 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         f"--numprocesses={arguments.workers or default_workers()}",
         "--dist=loadgroup",
         "--override-ini=console_output_style=count",
+        f"--override-ini=faulthandler_timeout={TEST_TIMEOUT_SECONDS}",
+        "--override-ini=faulthandler_exit_on_timeout=true",
     ]
     pytest += arguments.tests or []
     pytest += [f"--ignore={name}" for name in exclusions]
