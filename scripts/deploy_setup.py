@@ -52,10 +52,11 @@ SERVICES_WITH_DATA: Final = ("server",)
 # Run inside the built server image by `check`, as the server's own user with its real mounts:
 # the server's own loader validates every setting, then each file it names must be readable.
 CONTAINER_CHECK: Final = """\
-import base64, os, sys
+import base64, os, shutil, sys
 from pathlib import Path
 from dmw.kernel.config import load_settings
 from dmw.kernel.errors import DmwError
+from dmw.threads.server_keys.hosts import gta_command
 try:
     configuration_file = Path(os.environ["DMW_LOCAL_CONFIGURATION_FILE"])
     settings = load_settings(local_configuration_file=configuration_file)
@@ -75,6 +76,8 @@ for path in (github.private_key_file, github.client_secret_file) if github.confi
         problems.append(f"{path} cannot be read")
 if not (settings.server.dmw_library_seed_directory / "seed.json").is_file():
     problems.append("the image carries no DMW library (server.dmw_library_seed_directory)")
+if shutil.which(gta_command(settings.threads.server_keys)[0]) is None:
+    problems.append("the image carries no GTA at the server's pin (just deploy-archive adds it)")
 for problem in problems:
     print("Inside the server container:", problem)
 sys.exit(1 if problems else 0)

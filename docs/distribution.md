@@ -152,8 +152,9 @@ follow-up: make reservations explicit project configuration while preserving fai
 installs when an expected local wheel is missing, including transitive dependencies.
 Removing the reservations alone would reopen dependency squatting.
 
-GTA is a generic provider adapter, not research data. Its requirement is configurable,
-but the current default installs a pinned `git+ssh` dependency from `HisQu/GTA`. A
-publicly installable, licensed release is still needed for an install without that SSH
-access. Agent routes work independently of GTA. These are packaging follow-ups, not
+GTA is a generic provider adapter, not research data. Its requirement is configurable.
+The server image installs the pinned GTA at build time from the deploy archive
+(`just deploy-archive`), so a server needs no SSH access. The connector's default still
+installs the pinned `git+ssh` dependency from `HisQu/GTA`; a publicly installable, licensed
+release is still needed for a PC without that SSH access. Agent routes work independently of GTA. These are packaging follow-ups, not
 reasons to include any research project in the platform release.

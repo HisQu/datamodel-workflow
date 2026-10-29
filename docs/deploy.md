@@ -87,8 +87,10 @@ proxy says `X-Forwarded-Proto: https`. Then `nginx -t`, and only if it passes,
 
 ## D-3 · Get the code onto the server
 
-Either clone the repository on the server and check out the commit to run, or pack it on a PC
-that has it and copy it over:
+Pack the commit on a PC that has the repository and can read the pinned GTA
+(`HisQu/GTA` over SSH), and copy it over. The archive carries the commit's tracked files and, in
+`server/gta/`, the pinned GTA the server image installs for server keys, so the server needs no
+GitHub access. A plain clone lacks `server/gta/`; `just deploy-check` refuses its image.
 
 ```sh
 just deploy-archive                       # writes .local/dmw-<commit>.tar.gz

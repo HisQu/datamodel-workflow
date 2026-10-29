@@ -15,6 +15,14 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
+# The pinned GTA server keys run (`gta serve --stdio`, ADR-0020), installed here so the server
+# fetches nothing at run time: from gta/, the pin's tree `just deploy-archive` adds (not in git),
+# and only if it is the server's pin (dmw.threads.server_keys.installed_gta). Without gta/ the
+# image has none, and the deploy's check says so (scripts/deploy_setup.py).
+RUN --mount=type=bind,target=/context,rw \
+    if [ -d /context/gta ]; then \
+        /app/.venv/bin/python -m dmw.threads.server_keys.installed_gta /context/gta; \
+    else mkdir /opt/gta; fi
 
 # pinned in versions.toml: image "server"
 FROM python@sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962 AS runtime
@@ -27,6 +35,7 @@ RUN groupadd --system --gid 10001 dmw \
     && useradd --system --uid 10001 --gid dmw --no-create-home --shell /usr/sbin/nologin dmw \
     && mkdir -p /app/data && chown dmw:dmw /app/data
 COPY --from=build /app/.venv /app/.venv
+COPY --from=build /opt/gta /opt/gta
 # The DMW library every start installs (ADR-0037 D1), at server.dmw_library_seed_directory.
 COPY seed/library /app/seed/library
 ENV PATH="/app/.venv/bin:${PATH}" \

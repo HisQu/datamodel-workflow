@@ -28,8 +28,15 @@ def pinned_commit() -> str:
 
 
 def fleet_input() -> dict[str, object]:
-    """The job input holding the pinned GTA commit, fetched into this PC's mirror if missing."""
-    git, mirror, commit = tool("git"), MIRROR.expanduser(), pinned_commit()
+    """The job input holding the pinned GTA commit."""
+    commit = pinned_commit()
+    return {"name": INPUT_NAME, "source": {"git": mirrored(commit).as_posix(), "rev": commit}}
+
+
+def mirrored(commit: str) -> Path:
+    """This PC's mirror, holding the GTA `commit`, fetched if missing; the deploy archive
+    takes GTA's tree from it too (scripts/deploy_archive.py)."""
+    git, mirror = tool("git"), MIRROR.expanduser()
     if (
         not (mirror / "HEAD").is_file()
         and capture([git, "init", "--bare", "-q", str(mirror)]).returncode
@@ -41,7 +48,7 @@ def fleet_input() -> dict[str, object]:
         if fetched.returncode:
             message = f"could not fetch the pinned GTA {commit}: {fetched.stderr.strip()}"
             raise GateError(message)
-    return {"name": INPUT_NAME, "source": {"git": mirror.as_posix(), "rev": commit}}
+    return mirror
 
 
 def serve_from_checkout(checkout: Path, job_folder: Path) -> None:
