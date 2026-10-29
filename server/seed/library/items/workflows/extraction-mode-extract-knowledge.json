@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@e7116f004372f2b145cd4d702b7c6bc3c030b2fc"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@7ee671a9ebc30a530544428176fb4643d7d5479f"
     },
     {
       "input_bindings": {
@@ -47,5 +47,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "knowledge_data"
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Wendet ein veröffentlichtes Datenmodell auf einen Eintrag an, gewinnt jede Tatsache, die es ausdrücken kann, prüft die Extraktion und hält sie mit Herkunft als Wissensdaten fest.",
+      "name": "Extraktionsmodus: Wissen gewinnen"
+    }
+  }
 }

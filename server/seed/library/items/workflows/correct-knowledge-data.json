@@ -26,5 +26,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "knowledge_data"
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Eine Person korrigiert ein veröffentlichtes Instanzdaten-Ergebnis in dem dort abgezweigten Thread, und das korrigierte Ergebnis wartet als neue Revision derselben Individuen auf die Kuration.",
+      "name": "Wissensdaten korrigieren"
+    }
+  }
 }

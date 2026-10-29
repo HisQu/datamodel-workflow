@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.translations import Translation
     from dmw.content.process.workflow_purposes import WorkflowPurpose
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import SearchedModules
@@ -119,6 +120,8 @@ class WorkflowListingEntry:
     theme: str | None = None
     """What it is for: the IRI of the `dmwp:WorkArea` its `theme` names (P-20); `None` for
     none."""
+    translations: Mapping[str, Translation] = MappingProxyType({})
+    """Its name and description in more languages, by language (P-21)."""
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
@@ -264,6 +267,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         kind_class=version_class(workflow).value,
         kind_of=_general_item(workflow.kind_of, read),
         theme=None if workflow.theme is None else WORK_AREAS[workflow.theme].value,
+        translations=MappingProxyType(dict(workflow.translations or {})),
     )
 
 

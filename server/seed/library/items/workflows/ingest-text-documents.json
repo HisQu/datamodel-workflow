@@ -27,5 +27,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "corpus"
+  "theme": "corpus",
+  "translations": {
+    "de": {
+      "description": "Bringt hochgeladene Textdokumente ins Korpus, wobei ein geprüfter Konverter die Dateien der Quellversion nach den geprüften Regeln segmentiert und die Kuration den Import übernimmt.",
+      "name": "Textdokumente einlesen"
+    }
+  }
 }

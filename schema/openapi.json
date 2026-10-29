@@ -19164,6 +19164,16 @@
         "title": "TransitionBody",
         "type": "object"
       },
+      "Translation": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "name": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["name", "description"],
+        "title": "Translation",
+        "type": "object"
+      },
       "TriggerEvidenceBody": {
         "additionalProperties": false,
         "properties": {
@@ -20645,6 +20655,19 @@
               {"$ref": "#/components/schemas/WorkArea"},
               {"type": "null"}
             ]
+          },
+          "translations": {
+            "anyOf": [
+              {
+                "maxProperties": 20,
+                "patternProperties": {
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Translations"
           },
           "types": {
             "anyOf": [
@@ -35639,6 +35662,20 @@
               ],
               "description": "Text in the name or description.",
               "title": "Query"
+            }
+          },
+          {
+            "description": "The person's language, such as `de`: names and descriptions in it where a Workflow has them (processes.md P-21).",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$", "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "The person's language, such as `de`: names and descriptions in it where a Workflow has them (processes.md P-21).",
+              "title": "Language"
             }
           }
         ],

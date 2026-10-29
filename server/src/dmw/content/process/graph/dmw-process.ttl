@@ -14,6 +14,10 @@
 # it has none. rdfs:comment carries references only. External terms the file uses are
 # declared with a label and rdfs:isDefinedBy (light MIREOT), never redefined.
 #
+# Process items carry their own words as schema:name and schema:description: the item's
+# source text untagged, and each translation with its language tag, such as @de (processes.md
+# P-21; built provisionally, awaiting acceptance).
+#
 # One label rule (V23, F95): rdfs:label is the standard's own term where one exists, else a
 # plain DMW name for what the term is. Where a view shows another word, skos:prefLabel carries
 # it, in English and German, and the web app shows that (term_words.py).

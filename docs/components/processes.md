@@ -734,6 +734,30 @@ categories); built provisionally, awaiting acceptance.
   is offered (ADR-0037 D3).
 - **Not yet:** a project's own work areas.
 
+### P-21 · A Workflow's name and description in more languages
+
+Decided by the orchestrator on 29 Oct ([F123](../decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct):
+the Workflow names and descriptions were English on the German page): language-tagged names
+and descriptions, established practice (`rdfs:label`/`schema:name` with a language tag); built
+provisionally, awaiting acceptance.
+
+| Field | On | Value | Rule |
+|---|---|---|---|
+| `translations` | a Workflow | a map from a language (BCP 47, such as `de`) to `{name, description}`, at most 20, or left out | each gives both, under the same rules as the Workflow's own |
+
+- **Source text:** `name` and `description` stay the item's own words; a translation adds one
+  language and never replaces them.
+- **Process graph:** a translation is a `schema:name` and a `schema:description` with its
+  language tag (`"Textdokumente einlesen"@de`); the item's own stay untagged. PS-1 and PS-5
+  check them as they check the item's own.
+- **Lists:** the Workflow listing takes the person's language (`language=de`) and gives each
+  Workflow's name and description in it where the Workflow has them, else its own; every list
+  of Workflows shows those. The editor keeps translations as they are.
+- **Format:** an optional field, left out when unset, so older files keep their bytes. The
+  DMW library's Workflows each carry German; a project gets them with the DMW library update
+  it is offered (ADR-0037 D3).
+- **Not yet:** translations on steps, prompts and other items, and editing them in the app.
+
 ## Provided interface
 
 **Module B** (`dmw.content.process`): item kinds `tool`, `skill`, `artifact` and

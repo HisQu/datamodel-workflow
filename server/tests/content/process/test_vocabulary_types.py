@@ -119,6 +119,7 @@ def test_a_file_without_the_new_fields_keeps_its_bytes_and_digest() -> None:
     file = serialise_definition(item_id, plain, LIMITS)
     assert b'"types"' not in file
     assert b'"theme"' not in file
+    assert b'"translations"' not in file
     assert f'"derived_from": "{ENTRY}"'.encode() in file, "one Thread entry stays a string"
     assert parse_definition(file).content == plain
     typed = plain.model_copy(update={"types": (f"{EX}ExtractionWorkflow",)})
@@ -173,6 +174,19 @@ def test_a_workflow_theme_is_one_of_the_work_areas() -> None:
     assert parse_definition(serialise_definition(item_id, themed, LIMITS)).content == themed
     with pytest.raises(ValidationError):
         _workflow(theme=f"{EX}ModellingWorkflow")
+
+
+def test_a_workflow_carries_its_name_and_description_in_more_languages() -> None:
+    """P-21 (F123): a translation gives both, in one language, stored and read back."""
+    item_id = ItemId.generate()
+    translated = _workflow(
+        translations={"de": {"name": "Personen gewinnen", "description": "Gewinnt Personen."}}
+    )
+    assert parse_definition(serialise_definition(item_id, translated, LIMITS)).content == translated
+    with pytest.raises(ValidationError):
+        _workflow(translations={"German": {"name": "Personen gewinnen", "description": ""}})
+    with pytest.raises(ValidationError):
+        _workflow(translations={"de": {"name": "Personen gewinnen"}})
 
 
 def test_a_step_type_must_extend_dmwp_step_or_its_own_kind() -> None:

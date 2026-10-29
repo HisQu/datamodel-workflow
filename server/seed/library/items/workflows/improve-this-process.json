@@ -24,5 +24,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "process"
+  "theme": "process",
+  "translations": {
+    "de": {
+      "description": "Sagen Sie, was sich am Prozess des Teams ändern soll, und der Assistent liest die Prozesselemente, prüft seine Änderungen und schlägt sie als einen Änderungssatz vor.",
+      "name": "Diesen Prozess verbessern"
+    }
+  }
 }

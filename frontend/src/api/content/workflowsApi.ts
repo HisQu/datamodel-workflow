@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
@@ -103,7 +104,8 @@ export function openProjectContent(projectId: string): Promise<string> {
 export function listWorkflows(projectId: string, commit: string | null, signal?: AbortSignal): Promise<WorkflowListing> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, { version: commit }),
+    // Names and descriptions in the person's language where a Workflow has them (processes.md P-21).
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, { version: commit, language: i18n.resolvedLanguage ?? null }),
     signal,
     decodeResponse: decodeWorkflowListing,
   });

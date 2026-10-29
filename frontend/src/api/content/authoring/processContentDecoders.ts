@@ -115,15 +115,16 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
 /**
  * The members the Workflow editor does not edit, kept as the server sent them so saving the
  * Workflow again keeps them (ADR-0032 D8: an editor keeps what it does not edit): its
- * lifecycle, its declared inputs (D3), its purpose (ADR-0031 D3) and its work area
- * (processes.md P-20). The server checks the whole content when it is saved; here only their
- * shape is.
+ * lifecycle, its declared inputs (D3), its purpose (ADR-0031 D3), its work area and its
+ * translations (processes.md P-20, P-21). The server checks the whole content when it is saved;
+ * here only their shape is.
  */
-function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecycle" | "declared_inputs" | "purpose" | "theme"> {
+function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecycle" | "declared_inputs" | "purpose" | "theme" | "translations"> {
   const lifecycle = content["lifecycle"];
   const declared = content["declared_inputs"];
   const purpose = content["purpose"];
   const theme = content["theme"];
+  const translations = content["translations"];
   return {
     ...(lifecycle === undefined || lifecycle === null ? {} : { lifecycle: readObject(lifecycle, "lifecycle") as WorkflowContent["lifecycle"] }),
     ...(declared === undefined || declared === null
@@ -131,6 +132,16 @@ function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecy
       : { declared_inputs: readArray(declared, "declared inputs", (item) => readObject(item, "declared input")) as WorkflowContent["declared_inputs"] }),
     ...(purpose === undefined || purpose === null ? {} : { purpose: readOneOf(content, "purpose", WORKFLOW_PURPOSES) }),
     ...(theme === undefined || theme === null ? {} : { theme: readOneOf(content, "theme", WORK_AREAS) }),
+    ...(translations === undefined || translations === null
+      ? {}
+      : {
+          translations: Object.fromEntries(
+            Object.entries(readObject(translations, "translations")).map(([language, value]) => {
+              const translation = readObject(value, "translation");
+              return [language, { name: readString(translation, "name"), description: readString(translation, "description") }];
+            }),
+          ),
+        }),
   };
 }
 

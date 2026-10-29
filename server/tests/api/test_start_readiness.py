@@ -87,6 +87,21 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     assert modelling["step_count"] == len(steps)
     # The listing says what it is for, by which Workflow lists group it (P-20, F123).
     assert modelling["theme"] == "https://w3id.org/hisqu/dmw/process#OntologyWork"
+    # Asked in German, it names Modelling mode in German (P-21, F123).
+    german = _ok(
+        world.client.get(
+            f"/api/projects/{world.project_id}/content/workflows",
+            headers=world.headers,
+            params={"language": "de"},
+        )
+    )
+    german_rows = german["workflows"]
+    assert isinstance(german_rows, list)
+    (german_modelling,) = [
+        item for item in german_rows if isinstance(item, dict) and item["reference"] == workflow
+    ]
+    assert german_modelling["name"] == "Modellierungsmodus: annotieren und modellieren"
+    assert modelling["name"] == "Modelling mode: annotate and model"
 
 
 def _reasons(prepared: dict[str, JsonValue]) -> list[tuple[JsonValue, JsonValue]]:

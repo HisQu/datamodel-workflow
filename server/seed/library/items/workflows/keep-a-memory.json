@@ -51,5 +51,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "memories"
+  "theme": "memories",
+  "translations": {
+    "de": {
+      "description": "Eine Person hält genaue Textstellen eines Threads als Erinnerung fest, und die Erinnerungsregel des Projekts entscheidet, ob eine Prüfung folgt (ADR-0031 D5).",
+      "name": "Eine Erinnerung festhalten"
+    }
+  }
 }

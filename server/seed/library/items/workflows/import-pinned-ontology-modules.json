@@ -38,5 +38,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Fügt die Ontologiedateien eines anderen Teams aus einem Klon im Arbeitsbereich unverändert und per Commit und SHA-256 gepinnt als Modulelemente zur Prüfung hinzu und pinnt sie später neu.",
+      "name": "Gepinnte Ontologiemodule importieren"
+    }
+  }
 }

@@ -31,5 +31,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "memories"
+  "theme": "memories",
+  "translations": {
+    "de": {
+      "description": "Ein Mitglied, das Erinnerungen freigeben darf, bestätigt oder verwirft eine vorgeschlagene Erinnerung (ADR-0031 D5).",
+      "name": "Erinnerungen prüfen"
+    }
+  }
 }

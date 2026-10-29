@@ -26,5 +26,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Ordnet die angenommenen, für die Modellierung markierten Beispiele nach dichter Ähnlichkeit zum Gegenstand, mit ausgeschriebenen Abkürzungen, und gibt die 3 ähnlichsten aus.",
+      "name": "Beispiele nach Ähnlichkeit auswählen"
+    }
+  }
 }

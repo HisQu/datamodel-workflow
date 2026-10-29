@@ -16183,6 +16183,12 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Translation */
+        Translation: {
+            /** Description */
+            description: string;
+            name: components["schemas"]["ItemName"];
+        };
         /** TriggerEvidenceBody */
         TriggerEvidenceBody: {
             /**
@@ -16961,6 +16967,10 @@ export interface components {
             steps: components["schemas"]["WorkflowStep"][];
             structure: components["schemas"]["SequenceStructure"];
             theme?: components["schemas"]["WorkArea"] | null;
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
             /** Types */
             types?: string[] | null;
         };
@@ -31471,6 +31481,8 @@ export interface operations {
                 version?: string | null;
                 /** @description Text in the name or description. */
                 query?: string | null;
+                /** @description The person's language, such as `de`: names and descriptions in it where a Workflow has them (processes.md P-21). */
+                language?: string | null;
             };
             header?: never;
             path: {

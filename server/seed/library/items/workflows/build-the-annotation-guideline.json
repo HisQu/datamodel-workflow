@@ -15,5 +15,11 @@
     }
   ],
   "structure": {"kind": "sequence"},
-  "theme": "ontology"
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Erstellt die Annotationsrichtlinie ohne Prompt aus der Labelliste und der Ontologie und schlägt sie zur Prüfung vor, sobald sich eines davon ändert.",
+      "name": "Die Annotationsrichtlinie erstellen"
+    }
+  }
 }

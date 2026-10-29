@@ -38,6 +38,7 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WorkflowPurpose,
+    translated,
 )
 from dmw.content.public.services import (
     Preparation,
@@ -54,6 +55,14 @@ process_contracts_router = APIRouter(tags=["project content"])
 
 VersionQuery = Annotated[str | None, Query(description="Commit ID of the model version.")]
 TextQuery = Annotated[str | None, Query(description="Text in the name or description.")]
+LanguageQuery = Annotated[
+    str | None,
+    Query(
+        pattern=r"^[a-z]{2,3}(?:-[A-Z]{2})?$",
+        description="The person's language, such as `de`: names and descriptions in it where "
+        "a Workflow has them (processes.md P-21).",
+    ),
+]
 
 
 class StepListingEntryBody(Body):
@@ -161,11 +170,15 @@ class WorkflowListingEntryBody(Body):
     )
 
     @classmethod
-    def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None) -> Self:
+    def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
+        """`language`: the name and description in it where the Workflow has them (P-21)."""
+        name, description = translated(
+            entry.name, entry.description, dict(entry.translations), language
+        )
         return cls(
             reference=str(entry.reference),
-            name=entry.name,
-            description=entry.description,
+            name=name,
+            description=description,
             step_count=entry.step_count,
             library=None if entry.library is None else str(entry.library),
             from_basis=basis is not None and entry.library == basis,
@@ -197,11 +210,13 @@ class WorkflowListingBody(Body):
     workflows: list[WorkflowListingEntryBody]
 
     @classmethod
-    def of(cls, listing: WorkflowListing, basis: ProjectId | None) -> Self:
+    def of(cls, listing: WorkflowListing, basis: ProjectId | None, language: str | None) -> Self:
         """`basis`: the installed DMW library's project, `None` while it loads."""
         return cls(
             version=str(listing.version),
-            workflows=[WorkflowListingEntryBody.of(entry, basis) for entry in listing.workflows],
+            workflows=[
+                WorkflowListingEntryBody.of(entry, basis, language) for entry in listing.workflows
+            ],
         )
 
 
@@ -309,12 +324,13 @@ class PreparationBody(Body):
     summary="The Workflows of a model version (the latest if none is named): the library",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_workflows(
+async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query filters
     project_id: str,
     caller: Caller,
     request: Request,
     version: VersionQuery = None,
     query: TextQuery = None,
+    language: LanguageQuery = None,
 ) -> WorkflowListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
@@ -322,7 +338,8 @@ async def list_workflows(
     listing = await caller.content.process_contracts.list_workflows(
         model_version, text_filter=query
     )
-    return WorkflowListingBody.of(listing, installed_dmw_library(resources_of(request)))
+    basis = installed_dmw_library(resources_of(request))
+    return WorkflowListingBody.of(listing, basis, language)
 
 
 @process_contracts_router.get(
