@@ -11,7 +11,7 @@ import pytest
 
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.kernel.refs import VersionRef
-from dmw.threads.domain.entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.services.turns.runner import Runner
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -111,7 +111,6 @@ async def test_a_deletion_between_two_decisions_holds_the_rest_of_the_run(
         thread_id,
         event=WorkflowEventKind.RUN_TO,
         step_key="last",
-        workflow=None,
         expected_last_entry=view.last_number,
         actor=world.host,
     )
