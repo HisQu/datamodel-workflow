@@ -33,7 +33,7 @@ from dmw.threads.domain.lifecycles import (
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
-from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.thread_log.log import EntryDraft, log_conflict
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -106,7 +106,7 @@ class Hosting:
             else None
         )
         if chosen is not None:
-            await self._append_settings(
+            written = await self._append_settings(
                 loaded,
                 expected_last_entry=(
                     loaded.view.last_number if expected_last_entry is None else expected_last_entry
@@ -119,6 +119,10 @@ class Hosting:
                 thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
             )
             loaded = await self._context.runner.load(thread_id)
+            # One decision (Sol S3): anything another request appended after the settings,
+            # such as a close, voids the go-live decided before it.
+            if loaded.view.last_number != written.number:
+                raise log_conflict(loaded.view.last_number)
         if leaves == connector_id:
             return await self._after(thread_id)
         if leaves is not None:

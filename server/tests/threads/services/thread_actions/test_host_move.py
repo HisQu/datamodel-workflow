@@ -14,10 +14,12 @@ from dmw.kernel.ids import AgentSessionKey, ConnectorId
 from dmw.threads.domain.entries import HostingChange, HostingChangedPayload, HostingReason
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
+from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.connector_hub.hub import ConnectorHub
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -131,3 +133,44 @@ async def test_the_hosts_choice_and_the_move_are_one_step(world: World) -> None:
     assert moved.view.settings.permission_profile == "chosen-profile"
     entries = await world.threads.reads.entries(thread_id, after=live.view.last_number, limit=10)
     assert [entry.kind.value for entry in entries] == ["settings_changed", "hosting_changed"]
+
+
+async def test_a_close_between_the_choice_and_the_move_voids_the_move(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol S3: the settings and the go-live are one decision. A close another request appends
+    in between makes the move refuse, and the log stays readable."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+    hub_class = type(world.threads.connector_hub)
+    close_sessions = hub_class.close_thread_sessions
+    closed_in_between: list[bool] = []
+
+    async def close_and_meanwhile_close_the_thread(
+        hub: ConnectorHub,
+        thread: ThreadId,
+        reason: AgentSessionCloseReason,
+        *,
+        on: ConnectorId | None = None,
+    ) -> None:
+        await close_sessions(hub, thread, reason, on=on)
+        if reason is AgentSessionCloseReason.SETTINGS_CHANGED and not closed_in_between:
+            closed_in_between.append(True)
+            await world.threads.hosting.close(thread, world.host, actor_administers_project=False)
+
+    async with connected(world), connected(world, connector_id=laptop):
+        live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        monkeypatch.setattr(
+            hub_class, "close_thread_sessions", close_and_meanwhile_close_the_thread
+        )
+        with pytest.raises(DmwError) as moved:
+            await world.threads.hosting.attach(
+                thread_id,
+                laptop,
+                world.host,
+                settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
+                expected_last_entry=live.view.last_number,
+            )
+
+    assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    assert (await world.threads.runner.load(thread_id)).view.state is ThreadState.CLOSED
