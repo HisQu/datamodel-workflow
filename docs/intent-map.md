@@ -360,6 +360,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   in the main path. The console is a backup whose command works ([F118](decisions-frontend.md#f118--after-pairing-the-connector-doesnt-start-and-the-console-backup-isnt-found-29-oct), 29 Oct).
 - **Signing in an agent** from the web page: "Auf <PC> anmelden" goes through the PC's own page first; he asks why
   not directly ([F122](decisions-frontend.md#f122--auf-khaleesi-anmelden-opens-the-pcs-own-page-first-why-not-sign-in-directly-29-oct), 29 Oct, open).
+- **Fewer clicks:** the walk from install to an agent's login felt like "way more clicks necessary than i would
+  expectt for some parts" ([F122](decisions-frontend.md#f122--auf-khaleesi-anmelden-opens-the-pcs-own-page-first-why-not-sign-in-directly-29-oct)): seven, three of them confirming the same pairing.
 - **Choosing a model:**
   - while nothing is connected, every model picker offers to connect;
   - cloud models without a connector need an administrator's permission ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).

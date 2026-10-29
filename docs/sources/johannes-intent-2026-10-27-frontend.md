@@ -1706,6 +1706,10 @@ His walk through the connect flow on khaleesi with connector 0.1.1, one screensh
 >
 > Nice
 
+On the companion's answer (the extra page exists because the server can only ask the connector to open its page):
+
+> ok it just felt like there is way more clicks necessary than i would expectt for some parts
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

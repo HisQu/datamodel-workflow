@@ -3199,6 +3199,23 @@ and his own Claude Code and Codex installations are found and marked "in Gebrauc
 
 Whether the button starts the sign-in directly is the orchestrator's design.
 
+**His wider point.** "it just felt like there is way more clicks necessary than i would expectt for some parts".
+From "DMW Connector öffnen" to Claude Code's own login, his walk took seven clicks across five surfaces. Codex then
+needs its own two:
+
+| Click | Surface | Why it is there, from the code |
+|---|---|---|
+| DMW Connector öffnen | web page | hands the server's address to the connector |
+| Allow | browser prompt | the browser's own guard for app links |
+| Connect | tray dialog | any web page can send the link, so the person confirms the server (`links.rs:2-4`) |
+| Kopplung bestätigen | code page | the device-flow approval on the signed-in account; guards against a link someone else sent |
+| Einrichtung fortsetzen | code page | leads back into the setup |
+| Auf KHALEESI anmelden | setup page | asks the connector to open its page (F85) |
+| Anmelden | PC page | starts the agent's sign-in |
+
+Three clicks confirm the same pairing (browser, tray, code page). His reference stays Tailscale, "even simpler than
+that" (F47). Which clicks can go is the orchestrator's design.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
