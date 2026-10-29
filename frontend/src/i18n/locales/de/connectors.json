@@ -227,5 +227,12 @@
       "notNow": "Jetzt nicht, ich lese und prüfe nur",
       "start": "Diesen PC einrichten"
     }
+  },
+  "thisPc": {
+    "iAmHere": "Ich bin hier",
+    "noneOfThem": "An keinem davon",
+    "notThisPc": "Nicht dieser PC",
+    "otherPcs": "Andere PCs",
+    "which": "An welchem PC sind Sie gerade?"
   }
 }

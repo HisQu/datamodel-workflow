@@ -12,17 +12,28 @@ import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
 import PcRename from "./PcRename";
 
+/** A button a PC line offers about this browser's PC (W-06): "I'm here", "Not this PC". */
+export interface PcLineAction {
+  readonly label: string;
+  readonly onClick: () => void;
+}
+
 interface ConnectorPcLineProps {
   connector: ListedConnector;
-  onRevoked: () => void;
+  /** The PC was renamed or revoked: the list is read again. */
+  onChanged: () => void;
+  /** Behind Details: correcting which PC this browser is on. */
+  thisPcAction?: PcLineAction | undefined;
+  /** In the row itself, as when the page asks which PC the person is at. */
+  rowAction?: PcLineAction | undefined;
 }
 
 /**
  * One paired PC (F49, F78): its name and whether it is connected, or what to do to connect it.
  * Rename, the computer's own name once renamed, system, version, key fingerprint, the routes it
- * reported (Q-93) and Revoke wait behind Details. `onRevoked`: the list is read again.
+ * reported (Q-93), Revoke and correcting which PC this browser is on wait behind Details.
  */
-export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLineProps) {
+export default function ConnectorPcLine({ connector, onChanged, thisPcAction, rowAction }: ConnectorPcLineProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
@@ -33,13 +44,21 @@ export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLin
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <Presence connector={connector} />
-        <AppButton type="button" variant="ghost" size="xs" className="ml-auto" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
+        {rowAction === undefined ? null : (
+          <AppButton type="button" variant="primary" size="xs" className="ml-auto" onClick={rowAction.onClick}>{rowAction.label}</AppButton>
+        )}
+        <AppButton type="button" variant="ghost" size="xs" className={rowAction === undefined ? "ml-auto" : undefined} aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
           {open ? t("connectors.list.hideDetails") : t("connectors.list.details")}
         </AppButton>
       </div>
       {open ? (
         <div className="space-y-2">
-          <PcRename connector={connector} onRenamed={onRevoked} />
+          <div className="flex flex-wrap gap-2">
+            <PcRename connector={connector} onRenamed={onChanged} />
+            {thisPcAction === undefined ? null : (
+              <AppButton type="button" variant="ghost" size="xs" onClick={thisPcAction.onClick}>{thisPcAction.label}</AppButton>
+            )}
+          </div>
           <ConnectorDeviceDetails
             device={device}
             showLabel={connector.givenName !== null}
@@ -47,7 +66,7 @@ export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLin
           />
           {connector.status.reportReceivedAt === null ? null : <ConnectorRoutes status={connector.status} />}
           {confirmingRevoke ? (
-            <RevokeConfirmation connector={connector} onRevoked={onRevoked} onCancel={() => { setConfirmingRevoke(false); }} />
+            <RevokeConfirmation connector={connector} onRevoked={onChanged} onCancel={() => { setConfirmingRevoke(false); }} />
           ) : (
             <AppButton type="button" variant="danger" size="xs" onClick={() => { setConfirmingRevoke(true); }}>
               {t("connectors.list.revoke")}
@@ -78,7 +97,7 @@ function Presence({ connector }: { connector: ListedConnector }) {
 }
 
 /** Revoking asks once more, because a revoked connector cannot be brought back. */
-function RevokeConfirmation({ connector, onRevoked, onCancel }: ConnectorPcLineProps & { onCancel: () => void }) {
+function RevokeConfirmation({ connector, onRevoked, onCancel }: { connector: ListedConnector; onRevoked: () => void; onCancel: () => void }) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const revoking = state.status === "submitting";

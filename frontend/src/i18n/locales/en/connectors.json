@@ -225,5 +225,12 @@
       "notNow": "Not now, I only read and review",
       "start": "Set up this PC"
     }
+  },
+  "thisPc": {
+    "iAmHere": "I'm here",
+    "noneOfThem": "None of them",
+    "notThisPc": "Not this PC",
+    "otherPcs": "Other PCs",
+    "which": "Which one are you at?"
   }
 }

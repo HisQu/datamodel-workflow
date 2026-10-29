@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { SignedInAccount } from "../../../api/accountsApi";
@@ -11,6 +11,7 @@ import PairingOutcome from "./PairingOutcome";
 import PairingRequestPanel from "./PairingRequestPanel";
 import { usePairingFlow, type PairingFlowHandle } from "./usePairingFlow";
 import UserCodeForm from "./UserCodeForm";
+import { ON_THIS_PC_PARAMETER, writeThisPcMark } from "../thisPc/thisPc";
 import type { UserCode } from "./userCode";
 
 /**
@@ -27,6 +28,14 @@ export default function ConnectorPairingPage() {
   // Read once: the flow starts from the address, then the address follows the flow.
   const flow = usePairingFlow(codeInAddress);
   const { submitCode, enterOtherCode } = flow;
+  // The connector opened this page in its own PC's browser (W-06): approving here marks this
+  // browser as being on the new PC. A code typed by hand, as on a phone, marks nothing.
+  const [onThisPc] = useState(() => searchParams.get(ON_THIS_PC_PARAMETER) === "1");
+  const userId = session.status === "signedIn" ? session.session.account.userId : null;
+  const approvedConnectorId = flow.state.status === "approved" ? flow.state.connector.connectorId : null;
+  useEffect(() => {
+    if (onThisPc && userId !== null && approvedConnectorId !== null) writeThisPcMark(userId, approvedConnectorId);
+  }, [onThisPc, userId, approvedConnectorId]);
 
   // The address follows the code, so a reload or a new sign-in comes back to it.
   const submitCodeAndKeepIt = useCallback(
