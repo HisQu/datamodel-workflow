@@ -88,10 +88,10 @@ export interface ExposedInput extends PlannedInput {
 export type CapabilityRequirement = { readonly capability: string; readonly equals: boolean | number | string } | { readonly capability: string; readonly atLeast: number };
 
 /**
- * An agent step's execution slot (`dmwp:runsWith`, F106): it runs with an LLM route of
- * `routeType`, which must meet `requirements`. Who carries it out, not an input.
+ * What an agent step needs of the LLM it runs with (F106): a route of `routeType` that meets
+ * `requirements`. Who carries it out, not an input; the Thread chooses the route.
  */
-export interface RunsWith {
+export interface LlmRequirements {
   readonly routeType: string;
   readonly requirements: readonly CapabilityRequirement[];
 }
@@ -112,7 +112,7 @@ export interface StepPlan {
   /** An agent step's prewritten prompt, where the server read it (F56). */
   readonly prompt: string | null;
   /** An agent step's LLM route slot; `null` for other steps. */
-  readonly runsWith: RunsWith | null;
+  readonly llmRequirements: LlmRequirements | null;
 }
 
 /** The Workflow prepared for one start: its exposed inputs, its steps' plans and what the start asks for. */
@@ -157,11 +157,11 @@ export function readStepPlan(value: unknown): StepPlan {
     inputs: readArray(object["inputs"], "planned inputs", (item) => readPlannedInput(readObject(item, "planned input"))),
     asked: readArray(object["asked"], "asked inputs", readAskedInput),
     prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
-    runsWith: object["runs_with"] === undefined || object["runs_with"] === null ? null : readRunsWith(readObject(object["runs_with"], "runs_with")),
+    llmRequirements: object["llm_requirements"] === undefined || object["llm_requirements"] === null ? null : readLlmRequirements(readObject(object["llm_requirements"], "llm_requirements")),
   };
 }
 
-function readRunsWith(object: JsonObject): RunsWith {
+function readLlmRequirements(object: JsonObject): LlmRequirements {
   return {
     routeType: readString(object, "route_type"),
     requirements: readArray(object["requirements"], "requirements", (item): CapabilityRequirement => {

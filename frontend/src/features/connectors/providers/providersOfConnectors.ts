@@ -1,5 +1,5 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
-import type { AgentStatus } from "../../../api/connectorStatus";
+import type { RouteUnavailability } from "../../../api/connectorStatus";
 import { pcConnectorsOf } from "../setup/setupProgress";
 
 /**
@@ -45,12 +45,10 @@ export interface ProviderCard {
   readonly repairOn: readonly ProviderOnPc[];
 }
 
-const AGENT_STATES: Readonly<Record<AgentStatus, ProviderState>> = {
-  ready: "ready",
-  not_logged_in: "needs_sign_in",
-  not_installed: "not_installed",
-  failed: "not_working",
-};
+/** An agent's card, from the server's answer (CP-11). */
+function agentState(because: RouteUnavailability | null): ProviderState {
+  return because === null ? "ready" : because === "not_logged_in" ? "needs_sign_in" : because === "not_installed" ? "not_installed" : "not_working";
+}
 
 interface Sighting {
   readonly card: Pick<ProviderCard, "key" | "kind" | "routeId" | "name" | "provider">;
@@ -71,12 +69,13 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
   return [
     ...status.agents.map((agent) => ({
       card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId, provider: null },
-      pc: onPc(AGENT_STATES[agent.status], agent.status === "ready" ? null : agent.problem, pageOnPc),
+      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc),
       models: agent.models.length,
     })),
     ...status.apiRoutes.map((route) => {
-      const blocked = route.blocksTurns;
-      const state: ProviderState = !route.keyPresent || blocked ? "needs_key" : route.status === "ready" ? "ready" : "not_working";
+      // The server's answer (CP-11): a missing or refused key needs a key; anything else doesn't work.
+      const because = route.unavailableBecause;
+      const state: ProviderState = because === null ? "ready" : because === "no_key" || because === "blocked" ? "needs_key" : "not_working";
       return {
         card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId, provider: { api: route.api, host: route.baseUrlHost } },
         // Its key is added on the PC's own page too (DR-C-08).

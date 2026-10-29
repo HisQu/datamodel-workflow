@@ -12,6 +12,7 @@ import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import RenameThreadDialog from "../hosting/RenameThreadDialog";
 import HostingLine from "../hosting/HostingLine";
+import { ThreadDefaultRunsWith } from "../llmChoice/RunsWithCard";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import ThreadSubjectLink from "./ThreadSubjectLink";
@@ -51,6 +52,8 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <WorkflowLink />
         <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
       </div>
+      {/* Where it runs is the hosting line's; with what, the Thread's "Runs with" (W-07). */}
+      {overview.state === "closed" ? null : <ThreadDefaultRunsWith />}
       {imported === null ? null : (
         <p className="app-text-muted text-xs" role="note">
           {t("threads.header.importedExample", {

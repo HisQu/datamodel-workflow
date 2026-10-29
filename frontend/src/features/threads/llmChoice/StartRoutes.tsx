@@ -5,7 +5,7 @@ import { listStartRouteOptions, type StartRouteQuestion } from "../../../api/thr
 import { readStartAutomaticHost } from "../../../api/threads/threadHostingApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { picksLlm } from "./llmOptions";
-import RunsOnRow from "./RunsOnRow";
+import RunsWithRow from "./RunsWithRow";
 import { draftWithDefault, draftWithStepRoute, startRoutesOf, type StartRouteDraft } from "./startRouteDraft";
 import { StartRoutesContext, type StartRoutesValue } from "./startRoutesContext";
 import { useLlmChoices } from "./useLlmChoices";
@@ -45,7 +45,7 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
 
   return (
-    <RunsOnRow
+    <RunsWithRow
       route={draft?.route ?? null}
       connectorId={draft?.connectorId ?? null}
       note={differ === 0 ? null : t("threads.header.stepsDiffer", { count: differ })}
@@ -64,27 +64,29 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
 /** An agent step's own LLM for the start, on the start's PC; nothing for another step or outside a start. */
 export function StartStepRoute({ plan }: { plan: StepPlan }) {
   const value = useContext(StartRoutesContext);
-  if (value === null || value.draft === null || value.draft === undefined || plan.runsWith === null) return null;
-  return <StartStep value={value} draft={value.draft} stepKey={plan.stepKey} picks={picksLlm(plan.runsWith)} />;
+  if (value === null || value.draft === null || value.draft === undefined || plan.llmRequirements === null) return null;
+  return <StartStep value={value} draft={value.draft} stepKey={plan.stepKey} picks={picksLlm(plan.llmRequirements)} />;
 }
 
 function StartStep({ value, draft, stepKey, picks }: { value: StartRoutesValue; draft: StartRouteDraft; stepKey: string; picks: boolean }) {
   const { t } = useTranslation();
+  const own = draft.stepRoutes[stepKey];
   const question = useQuestion(value, null);
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listStartRouteOptions(question, id, signal, stepKey), [question, stepKey]);
   const { state, refresh } = useLlmChoices([draft.connectorId], optionsOf);
-  const own = draft.stepRoutes[stepKey];
 
+  // The start's default is said once, above Start: a step says nothing more unless it differs (W-07).
   return (
-    <RunsOnRow
+    <RunsWithRow
       route={own ?? draft.route}
       connectorId={draft.connectorId}
-      note={own === undefined ? t("threads.llm.threadDefault") : null}
+      note={null}
       choices={state.status === "loaded" ? state.value : []}
       read={state.status === "loaded"}
       onRefresh={refresh}
       mayPick={picks && !value.disabled}
       own={own !== undefined}
+      askLabel={t("threads.llm.ownForStep")}
       onChoose={(choice) => { value.onDraftChange(draftWithStepRoute(draft, stepKey, choice?.route ?? null)); }}
       busy={false}
       error={state.status === "failed" ? state.error : null}

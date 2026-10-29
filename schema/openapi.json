@@ -3966,12 +3966,6 @@
         "additionalProperties": false,
         "description": "Presence and the latest capability report (connector-protocol.md, Pairing).",
         "properties": {
-          "blocked_api_routes": {
-            "description": "The API-key routes whose provider status fails every turn now: a refused key or no credit left (Q-93). A turn skips them; a picker offers none of their models.",
-            "items": {"type": "string"},
-            "title": "Blocked Api Routes",
-            "type": "array"
-          },
           "last_seen_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -3993,6 +3987,12 @@
               {"type": "null"}
             ],
             "title": "Report Received At"
+          },
+          "route_availability": {
+            "description": "Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.",
+            "items": {"$ref": "#/components/schemas/RouteAvailabilityBody"},
+            "title": "Route Availability",
+            "type": "array"
           }
         },
         "required": [
@@ -4000,7 +4000,7 @@
           "last_seen_at",
           "report_received_at",
           "report",
-          "blocked_api_routes"
+          "route_availability"
         ],
         "title": "ConnectorStatusBody",
         "type": "object"
@@ -9605,6 +9605,26 @@
         "title": "LivenessReport",
         "type": "object"
       },
+      "LlmRequirementsBody": {
+        "additionalProperties": false,
+        "description": "What an agent step needs of the LLM it runs with (F106): who carries it out, not an\ninput. The Thread's settings choose the route (`dmwp:runsWith`); the step only says what\nit needs.",
+        "properties": {
+          "requirements": {
+            "description": "What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).",
+            "items": {"$ref": "#/components/schemas/CapabilityRequirement"},
+            "title": "Requirements",
+            "type": "array"
+          },
+          "route_type": {
+            "description": "What it runs with: the range of `dmwp:runsWith`.",
+            "title": "Route Type",
+            "type": "string"
+          }
+        },
+        "required": ["route_type", "requirements"],
+        "title": "LlmRequirementsBody",
+        "type": "object"
+      },
       "LocalToolCall": {
         "description": "A tool call the agent made on the PC. `locations` are workspace-relative; anything\noutside is `<outside workspace>`. No content.",
         "properties": {
@@ -14453,6 +14473,28 @@
         "title": "RoleItemSelector",
         "type": "object"
       },
+      "RouteAvailabilityBody": {
+        "additionalProperties": false,
+        "description": "Whether one of the connector's agents or API-key routes can run turns now (CP-11).",
+        "properties": {
+          "route_id": {"title": "Route Id", "type": "string"},
+          "route_kind": {
+            "enum": ["agent", "api_key"],
+            "title": "Route Kind",
+            "type": "string"
+          },
+          "unavailable_because": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RouteUnavailability"},
+              {"type": "null"}
+            ],
+            "description": "Why it can't, as dispatch decides it; `null` when it can."
+          }
+        },
+        "required": ["route_kind", "route_id", "unavailable_because"],
+        "title": "RouteAvailabilityBody",
+        "type": "object"
+      },
       "RouteCondition": {
         "description": "The batch route's provider status, as the connector last reported it (Q-93).",
         "enum": ["usable", "rate_limited", "blocked"],
@@ -14504,10 +14546,9 @@
           "runs_every_turn": {"title": "Runs Every Turn", "type": "boolean"},
           "unavailable_reason": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/RouteUnavailability"},
               {"type": "null"}
-            ],
-            "title": "Unavailable Reason"
+            ]
           }
         },
         "required": [
@@ -14564,6 +14605,19 @@
         ],
         "title": "RouteOptionsBody",
         "type": "object"
+      },
+      "RouteUnavailability": {
+        "description": "Why a connector can't run a route now (CP-11): the one answer route options, dispatch,\nthe connector listing, setup and the provider cards give.",
+        "enum": [
+          "not_installed",
+          "not_logged_in",
+          "failed",
+          "no_key",
+          "blocked",
+          "model_unavailable"
+        ],
+        "title": "RouteUnavailability",
+        "type": "string"
       },
       "RuleChangeBody": {
         "additionalProperties": false,
@@ -14640,26 +14694,6 @@
         },
         "required": ["step_key", "values"],
         "title": "RunValues",
-        "type": "object"
-      },
-      "RunsWithBody": {
-        "additionalProperties": false,
-        "description": "An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an\ninput. The Thread's settings choose the route; the step only says what it needs.",
-        "properties": {
-          "requirements": {
-            "description": "What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).",
-            "items": {"$ref": "#/components/schemas/CapabilityRequirement"},
-            "title": "Requirements",
-            "type": "array"
-          },
-          "route_type": {
-            "description": "What it runs with: the range of `dmwp:runsWith`.",
-            "title": "Route Type",
-            "type": "string"
-          }
-        },
-        "required": ["route_type", "requirements"],
-        "title": "RunsWithBody",
         "type": "object"
       },
       "RuntimeStatus": {
@@ -16323,6 +16357,13 @@
             "title": "Inputs",
             "type": "array"
           },
+          "llm_requirements": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/LlmRequirementsBody"},
+              {"type": "null"}
+            ],
+            "description": "What an agent step needs of its LLM; `null` for other steps."
+          },
           "name": {"title": "Name", "type": "string"},
           "prompt": {
             "anyOf": [
@@ -16342,13 +16383,6 @@
             "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
             "title": "Reasons",
             "type": "array"
-          },
-          "runs_with": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/RunsWithBody"},
-              {"type": "null"}
-            ],
-            "description": "An agent step's LLM route slot; `null` for other steps."
           },
           "step_key": {"title": "Step Key", "type": "string"},
           "step_kind": {"$ref": "#/components/schemas/StepKind"},
@@ -17988,6 +18022,13 @@
             "title": "Inputs",
             "type": "array"
           },
+          "llm_requirements": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/LlmRequirementsBody"},
+              {"type": "null"}
+            ],
+            "description": "What an agent step needs of its LLM; `null` for other steps."
+          },
           "name": {"title": "Name", "type": "string"},
           "prompt": {
             "anyOf": [
@@ -18008,19 +18049,12 @@
             "title": "Reasons",
             "type": "array"
           },
-          "runs_on": {
+          "runs_with": {
             "anyOf": [
               {"$ref": "#/components/schemas/StepRouteBody"},
               {"type": "null"}
             ],
-            "description": "An agent step's route from the Thread's settings (F106); `null` for other steps."
-          },
-          "runs_with": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/RunsWithBody"},
-              {"type": "null"}
-            ],
-            "description": "An agent step's LLM route slot; `null` for other steps."
+            "description": "The route an agent step runs with (`dmwp:runsWith`, F106), from the Thread's settings; `null` for other steps."
           },
           "step_key": {"title": "Step Key", "type": "string"},
           "step_kind": {"$ref": "#/components/schemas/StepKind"},

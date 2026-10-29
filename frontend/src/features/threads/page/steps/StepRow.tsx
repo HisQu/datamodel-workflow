@@ -8,7 +8,7 @@ import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { OptionalChip, StepNumber, StepStateChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
-import RunsOnCard from "../../llmChoice/RunsOnCard";
+import RunsWithCard from "../../llmChoice/RunsWithCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText } from "../../stepPlans/planText";
 import StepReadiness, { type ProducerProgress } from "../../stepPlans/StepReadiness";
@@ -111,7 +111,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
             {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
             {shownPlan === undefined ? null : (
               <>
-                <RunsOnCard plan={shownPlan} />
+                <RunsWithCard plan={shownPlan} />
                 {shownPlan.inputs.length === 0 ? null : (
                   <p className={FORM_HELP_TEXT_CLASS}>{t("threads.steps.takes", { inputs: namesText(shownPlan.inputs.map((input) => input.label), t) })}</p>
                 )}

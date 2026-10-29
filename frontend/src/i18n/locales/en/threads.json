@@ -9,7 +9,6 @@
       "closed": "This Thread is closed. Fork it to continue.",
       "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
-    "chooseAgent": "Choose an agent",
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
@@ -112,7 +111,7 @@
       "send_back": "{{by}} sent the change set back."
     },
     "problem": "Problem",
-    "settingsChanged": "settings changed: runs on {{route}}, profile {{profile}}.",
+    "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
     "withWorkflow": "with Workflow “{{workflow}}”.",
@@ -221,8 +220,8 @@
   },
   "hosting": {
     "attach": "Put live",
-    "attachSubtitle": "The agent runs on your PC, through your connector, for everyone in this Thread.",
-    "attachTitle": "Agent and connector",
+    "attachSubtitle": "Your PC runs the agent through your connector, for everyone in this Thread.",
+    "attachTitle": "Where it runs",
     "capabilities": {
       "context_tokens": "context size",
       "image_input": "image input",
@@ -300,6 +299,7 @@
     "unavailable": {
       "blocked": "key refused or no credit",
       "failed": "not working",
+      "model_unavailable": "this LLM is not offered",
       "no_key": "no API key",
       "not_installed": "not installed",
       "not_logged_in": "not logged in"
@@ -375,6 +375,8 @@
     "unread": "New entries"
   },
   "llm": {
+    "choose": "Choose",
+    "chooseUnderRunsWith": "Choose under Runs with",
     "chosen": "Chosen",
     "default": "Default",
     "defaultNamed": "Default ({{model}})",
@@ -385,6 +387,7 @@
     "noStars": "No starred LLMs yet. Star one under All.",
     "notChosen": "No LLM chosen yet",
     "notOffered": "{{pc}} no longer offers this LLM. Choose another.",
+    "ownForStep": "Own LLM for this step",
     "search": "Search LLMs",
     "seen": "Seen {{time}}",
     "show": "Show",
@@ -797,7 +800,7 @@
     "providerContacts": {"confirmed": "yes", "none": "no", "possible": "maybe"},
     "redacted": "Secrets were removed from the result: {{patterns}}.",
     "reply": "a reply",
-    "route": "Runs on",
+    "route": "Runs with",
     "session": "Session",
     "sessionModes": {
       "continue": "continued",

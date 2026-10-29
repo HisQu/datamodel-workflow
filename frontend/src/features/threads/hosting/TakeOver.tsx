@@ -7,7 +7,6 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { routeLabel } from "../entries/routeLabels";
 import { useThreadContext } from "../page/threadPageContext";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
@@ -34,10 +33,9 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
   const request = useOwnRequest(overview.threadId);
   const [confirming, setConfirming] = useState(false);
   const host = nameOf(overview.host);
-  const route = overview.settings.route;
   const live = overview.state === "live";
-  const theirs = t("threads.header.theirPc", { host });
-  const where = live ? t("threads.header.runsOn", { place: route === null ? theirs : `${theirs} · ${routeLabel(route, t)}` }) : t("threads.header.notRunningTheirs", { host });
+  // "Runs on" says only where; what it runs with is the "Runs with" row's (W-07).
+  const where = live ? t("threads.header.runsOn", { place: t("threads.header.theirPc", { host }) }) : t("threads.header.notRunningTheirs", { host });
   const fork = onForkAt === null ? null : (
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );

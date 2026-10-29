@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,6 +19,9 @@ from dmw.threads import (
     PageOpening,
     PageOpenUnanswered,
     PageSection,
+    RouteUnavailability,
+    agent_unavailability,
+    api_route_unavailability,
 )
 
 if TYPE_CHECKING:
@@ -141,6 +144,16 @@ class ConnectorBody(_Body):
         )
 
 
+class RouteAvailabilityBody(_Body):
+    """Whether one of the connector's agents or API-key routes can run turns now (CP-11)."""
+
+    route_kind: Literal["agent", "api_key"]
+    route_id: str
+    unavailable_because: RouteUnavailability | None = Field(
+        description="Why it can't, as dispatch decides it; `null` when it can."
+    )
+
+
 class ConnectorStatusBody(_Body):
     """Presence and the latest capability report (connector-protocol.md, Pairing)."""
 
@@ -150,9 +163,10 @@ class ConnectorStatusBody(_Body):
     )
     report_received_at: datetime | None
     report: CapabilityReport | None
-    blocked_api_routes: list[str] = Field(
-        description="The API-key routes whose provider status fails every turn now: a refused "
-        "key or no credit left (Q-93). A turn skips them; a picker offers none of their models."
+    route_availability: list[RouteAvailabilityBody] = Field(
+        description="Each reported agent's and API-key route's availability, the one answer "
+        "setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route "
+        "has a refused key or no credit left (Q-93): a turn skips it."
     )
 
     @classmethod
@@ -163,10 +177,25 @@ class ConnectorStatusBody(_Body):
             last_seen_at=status.last_seen_at,
             report_received_at=status.report_received_at,
             report=report,
-            blocked_api_routes=[
-                route.route_id
-                for route in (report.api_routes if report is not None else ())
-                if route.provider_status is not None and route.provider_status.state.blocks_turns
+            route_availability=[]
+            if report is None
+            else [
+                *(
+                    RouteAvailabilityBody(
+                        route_kind="agent",
+                        route_id=agent.agent_id,
+                        unavailable_because=agent_unavailability(agent),
+                    )
+                    for agent in report.agents
+                ),
+                *(
+                    RouteAvailabilityBody(
+                        route_kind="api_key",
+                        route_id=route.route_id,
+                        unavailable_because=api_route_unavailability(route),
+                    )
+                    for route in report.api_routes
+                ),
             ],
         )
 

@@ -9,8 +9,6 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { notifyThreadListChanged } from "../data/threadListEvents";
-import { llmLabel } from "../llmChoice/llmOptions";
-import { stepsWithOwnRoute } from "../llmChoice/stepRoutes";
 import { useThreadContext } from "../page/threadPageContext";
 import AttachConnectorDialog from "./AttachConnectorDialog";
 import { runOnOwnConnector } from "./automaticHosting";
@@ -21,8 +19,9 @@ import TakeOver from "./TakeOver";
 
 /**
  * Where the Thread runs, in one line (F55): it replaces the "Saved" and "Live" chips and "On
- * your connector". Your own Thread: "Runs on: ‹PC› · ‹agent›" with Change; not running,
- * "Run on ‹PC› · ‹agent›" in one click, or the hosting form when there is a choice to make;
+ * your connector". It says only where (F55 (a), 29 Oct): your own Thread "Runs on: ‹PC›" with
+ * Change for the PC; not running, "Run on ‹PC›" in one click, or the hosting form when there is
+ * a choice to make. What it runs with is the "Runs with" row's (W-07);
  * with no connector of yours online, Set up my PC; a request for your role, to approve or
  * decline. Someone else's Thread: `TakeOver`.
  */
@@ -47,8 +46,9 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   // The PCs by name, and where the server would run the Thread without asking (F55, BA12-02).
   const load = useCallback((signal: AbortSignal) => Promise.all([listConnectors(signal), readAutomaticHost(threadId, signal)]), [threadId]);
   const { state: loaded, refresh } = useLoad(load);
-  // Read again when the Thread goes live or saved, so the line names the PC it runs on now.
-  const hosting = `${overview.state}:${overview.attachedConnector ?? ""}`;
+  // Read again when the Thread goes live or saved, or its LLM changes (Sol R1 S4), so the line
+  // names the PC it runs on now and offers where it would run.
+  const hosting = `${overview.state}:${overview.attachedConnector ?? ""}:${JSON.stringify(overview.settings.route)}`;
   const shownFor = useRef(hosting);
   useEffect(() => {
     if (shownFor.current !== hosting) {
@@ -75,14 +75,10 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   const dialog = changing ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setChanging(false); }} /> : null;
 
   if (overview.state === "live") {
-    const route = overview.settings.route;
-    const attached = connectors.find((connector) => connector.connectorId === overview.attachedConnector);
-    const differ = stepsWithOwnRoute(overview.settings);
     return (
       <HostingRow>
-        <span>{t("threads.header.runsOn", { place: route === null ? pcOf(overview.attachedConnector) : `${pcOf(overview.attachedConnector)} · ${llmLabel(route, attached, t)}` })}</span>
+        <span>{t("threads.header.runsOn", { place: pcOf(overview.attachedConnector) })}</span>
         <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t("threads.header.change")}</AppButton>
-        {differ === 0 ? null : <span className="app-help-text">{t("threads.header.stepsDiffer", { count: differ })}</span>}
         {dialog}
       </HostingRow>
     );
@@ -110,7 +106,7 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
             });
           }}
         >
-          {t("threads.header.runOn", { place: host.route === null ? pcOf(host.connectorId) : `${pcOf(host.connectorId)} · ${llmLabel(host.route, connectors.find((connector) => connector.connectorId === host.connectorId), t)}` })}
+          {t("threads.header.runOn", { place: pcOf(host.connectorId) })}
         </AppButton>
       )}
       <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t(host === null ? "threads.header.chooseWhere" : "threads.header.change")}</AppButton>

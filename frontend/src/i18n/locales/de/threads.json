@@ -9,7 +9,6 @@
       "closed": "Dieser Thread ist geschlossen. Forken Sie ihn, um weiterzumachen.",
       "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
-    "chooseAgent": "Agenten wählen",
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
@@ -117,7 +116,7 @@
       "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
-    "settingsChanged": "Einstellungen geändert: läuft über {{route}}, Profil {{profile}}.",
+    "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
     "withWorkflow": "Workflow {{workflow}}.",
@@ -227,7 +226,7 @@
   "hosting": {
     "attach": "Live schalten",
     "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Thread.",
-    "attachTitle": "Agent und Connector",
+    "attachTitle": "Wo er läuft",
     "capabilities": {
       "context_tokens": "Kontextgröße",
       "image_input": "Bildeingabe",
@@ -305,6 +304,7 @@
     "unavailable": {
       "blocked": "Schlüssel abgelehnt oder kein Guthaben",
       "failed": "funktioniert nicht",
+      "model_unavailable": "dieses LLM wird nicht angeboten",
       "no_key": "kein API-Schlüssel",
       "not_installed": "nicht installiert",
       "not_logged_in": "nicht angemeldet"
@@ -380,6 +380,8 @@
     "unread": "Neue Einträge"
   },
   "llm": {
+    "choose": "Wählen",
+    "chooseUnderRunsWith": "Unter „Läuft mit“ wählen",
     "chosen": "Gewählt",
     "default": "Standard",
     "defaultNamed": "Standard ({{model}})",
@@ -390,6 +392,7 @@
     "noStars": "Noch keine LLMs mit Stern. Markieren Sie eins unter Alle.",
     "notChosen": "Noch kein LLM gewählt",
     "notOffered": "{{pc}} bietet dieses LLM nicht mehr an. Wählen Sie ein anderes.",
+    "ownForStep": "Eigenes LLM für diesen Schritt",
     "search": "LLMs suchen",
     "seen": "Gesehen {{time}}",
     "show": "Anzeigen",
@@ -806,7 +809,7 @@
     "providerContacts": {"confirmed": "ja", "none": "nein", "possible": "vielleicht"},
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
-    "route": "Läuft auf",
+    "route": "Läuft mit",
     "session": "Sitzung",
     "sessionModes": {
       "continue": "fortgesetzt",

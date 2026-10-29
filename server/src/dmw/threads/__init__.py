@@ -33,6 +33,9 @@ from dmw.threads.capabilities.resolution import (
     CapabilityClaim,
     ResolvedCapability,
     RouteCapabilities,
+    RouteUnavailability,
+    agent_unavailability,
+    api_route_unavailability,
 )
 from dmw.threads.connector_hub.connection import ConnectorConnection
 from dmw.threads.connector_hub.hub import PageOpenUnanswered
@@ -330,6 +333,7 @@ __all__ = [
     "RouteCondition",
     "RouteOption",
     "RouteOptionListing",
+    "RouteUnavailability",
     "SavedStep",
     "SavedWorkflow",
     "SearchHit",
@@ -397,6 +401,8 @@ __all__ = [
     "WorkspaceChanged",
     "WorkspaceMount",
     "WorkspaceSourceMoved",
+    "agent_unavailability",
+    "api_route_unavailability",
     "build_server_keys",
     "build_threads_module",
     "fill_call_line",

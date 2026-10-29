@@ -116,10 +116,10 @@ def test_an_agent_step_runs_with_an_llm_route_that_meets_its_requirements() -> N
     assert isinstance(definition, AgentStepDefinition)
     declarations = step_declarations(definition, None)
 
-    assert declarations.runs_with is not None
-    assert declarations.runs_with.requirements == tuple(definition.requirements)
+    assert declarations.llm_requirements is not None
+    assert declarations.llm_requirements.requirements == tuple(definition.requirements)
     assert all(declaration.name != "model" for declaration in declarations.inputs)
-    assert step_declarations(REVIEW_STEP.definition, None).runs_with is None
+    assert step_declarations(REVIEW_STEP.definition, None).llm_requirements is None
 
 
 def test_a_human_step_takes_its_slots_and_gives_what_it_reviews() -> None:

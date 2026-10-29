@@ -65,7 +65,6 @@
   "review": "Review",
   "setConcurrency": "Set",
   "start": {
-    "apiKeyRoute": "API key, suggested for batches",
     "batchTitle": "Title",
     "changeSets": "Proposals",
     "chosenDocuments": "Chosen documents (by key)",
@@ -94,9 +93,7 @@
     "segmentTypePlaceholder": "for example scene",
     "starting": "Starting…",
     "submit": "Start the batch",
-    "subscriptionRoute": "subscription agent",
     "subtitle": "One Thread per document or segment, with this Thread's Workflow, route and profile, on your connector.",
-    "threadRoute": "The vetted Thread's route",
     "title": "Run this Workflow on many documents",
     "units_one": "{{count}} item",
     "units_other": "{{count}} items",

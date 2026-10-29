@@ -22,9 +22,9 @@ already says, so its bytes and version stay as they are (as with P-18):
   proposes, each with every type it may give; a change set names the item classes it may
   hold.
 
-An agent step also runs with an LLM route (`runs_with`, F106): who carries it out, never an
-input it reads. It states what it needs of the LLM (`dmwp:requiresCapability`); the Thread's
-settings choose the route.
+An agent step also states what it needs of the LLM it runs with (`llm_requirements`, F106):
+who carries it out, never an input it reads. Each need is a `dmwp:requiresCapability`; the
+Thread's settings choose the route it runs with (`dmwp:runsWith`).
 
 Stored short names become type references (`TypeRef.of_stored`). `input_target` says what
 an input fills. Pure.
@@ -123,9 +123,9 @@ ROUTE_TYPE: Final = DMWP.term("LlmRoute").value
 
 
 @dataclass(frozen=True, slots=True)
-class RunsWith:
-    """An agent step's execution slot (`dmwp:runsWith`): it runs with an LLM route of
-    `ROUTE_TYPE` that meets `requirements` (`dmwp:requiresCapability`)."""
+class LlmRequirements:
+    """What an agent step needs of the LLM it runs with: a route of `ROUTE_TYPE` that meets
+    `requirements` (`dmwp:requiresCapability`). Which route it runs with is the Thread's."""
 
     requirements: tuple[CapabilityRequirement, ...]
 
@@ -137,7 +137,7 @@ class StepDeclarations:
     inputs_derived: bool
     """`True` when the step stores no `declared_inputs`."""
     outputs_derived: bool
-    runs_with: RunsWith | None = None
+    llm_requirements: LlmRequirements | None = None
     """An agent step's; `None` for a human or tool step, which no LLM carries out."""
 
     def required_inputs(self) -> tuple[InputDeclaration, ...]:
@@ -160,8 +160,8 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
         ),
         inputs_derived=definition.declared_inputs is None,
         outputs_derived=definition.declared_outputs is None,
-        runs_with=(
-            RunsWith(tuple(definition.requirements))
+        llm_requirements=(
+            LlmRequirements(tuple(definition.requirements))
             if isinstance(definition, AgentStepDefinition)
             else None
         ),

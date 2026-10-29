@@ -1,0 +1,183 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import { listRouteOptions, listStartRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
+import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
+import { changeThreadSettings } from "../data/settingsChanges";
+import i18n from "../../../i18n";
+import ChooseAgent from "../hosting/ChooseAgent";
+import { RunsWithOpenerContext } from "./runsWithOpener";
+import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
+import { StartStepRoute } from "./StartRoutes";
+import { StartRoutesContext } from "./startRoutesContext";
+import type { StepPlan } from "../../../api/content/stepPlans";
+
+/**
+ * W-07 (DR-C-02): "Runs on" says where; "Runs with" says with what, in one component. The
+ * Thread's default is said once, with Choose while nothing is chosen; a step only where it has
+ * its own LLM, and its host may give it one. Fictional PCs and LLMs only.
+ */
+
+const thread = vi.hoisted(() => ({
+  viewerIsHost: true,
+  overview: {
+    threadId: "thread-1",
+    state: "live",
+    attachedConnector: "pc-b",
+    lastEntryNumber: 4,
+    bindings: {},
+    settings: { route: null, step_routes: {}, permission_profile: "reviewed-b", fallback_routes: [], reply_tools: { dmw: [], skill_servers: [], agent_skills: [] } },
+  },
+}));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "thread-1", overview: thread.overview, viewerIsHost: thread.viewerIsHost }) }));
+vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
+vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn(), listStartRouteOptions: vi.fn() }));
+vi.mock("../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
+vi.mock("../data/settingsChanges", () => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
+vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  const pcB = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  const listing = { reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true } satisfies RouteOptionListing;
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  vi.mocked(listStartRouteOptions).mockResolvedValue(listing);
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+  vi.clearAllMocks();
+});
+
+async function render(element: ReturnType<typeof createElement>): Promise<void> {
+  await act(async () => { root.render(element); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); });
+}
+
+const button = (text: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === text);
+
+it("says the Thread's default once, with Choose while none is chosen, and writes the one chosen", async () => {
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.textContent).toContain("No LLM chosen yet");
+  await act(async () => { button("Choose")?.click(); await Promise.resolve(); });
+  const modelA = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model A"));
+  await act(async () => { modelA?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
+
+  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } }) as unknown, {});
+});
+
+const plan = (own: boolean) => ({ stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] }, runsWith: { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" }, own } }) as unknown as ThreadStepPlan;
+
+it("says nothing on a step that runs with the Thread's default; its host may give it its own", async () => {
+  await render(createElement(RunsWithCard, { plan: plan(false) }));
+  expect(container.textContent).not.toContain("Model A");
+  expect(button("Own LLM for this step")).toBeDefined();
+
+  thread.viewerIsHost = false;
+  await render(createElement(RunsWithCard, { plan: plan(false) }));
+  thread.viewerIsHost = true;
+  expect(container.textContent).toBe("");
+});
+
+it("says a step's own LLM where it has one", async () => {
+  await render(createElement(RunsWithCard, { plan: plan(true) }));
+
+  expect(container.textContent).toContain("Model A");
+  expect(button("Own LLM for this step")).toBeUndefined();
+});
+
+const modelA = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
+
+/** The Thread as the test needs it: its state, PC and default LLM; the next test gets it back. */
+function threadAs(state: string, attachedConnector: string | null, route: unknown): void {
+  Object.assign(thread.overview, { state, attachedConnector });
+  Object.assign(thread.overview.settings, { route });
+}
+afterEach(() => { threadAs("live", "pc-b", null); });
+
+// Spec: Sol R1 S2: only the host's PCs answer route options; anyone else isn't told the LLM is gone.
+it("tells a viewer who isn't the host nothing about whether the PC offers the LLM", async () => {
+  thread.viewerIsHost = false;
+  threadAs("live", "pc-b", modelA);
+  await render(createElement(ThreadDefaultRunsWith));
+  thread.viewerIsHost = true;
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("no longer offers");
+});
+
+// Spec: Sol R1 S3: a saved Thread's LLM is judged on a PC that offers it, not on whichever PC is listed first.
+it("judges a saved Thread's LLM on the PC that offers it", async () => {
+  const pc = (connectorId: string, models: readonly string[]) => ({ connectorId, state: "active", name: connectorId, device: { label: connectorId }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: models.map((modelId) => ({ modelId, displayName: modelId === "model-a" ? "Model A" : modelId })), reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } }) as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([pc("pc-a", ["model-z"]), pc("pc-b", ["model-a"])]);
+  threadAs("saved", null, modelA);
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.textContent).toContain("Model A");
+  expect(container.textContent).not.toContain("no longer offers");
+});
+
+// Spec: Sol R1 S1 with W-07: the start form says the default once; a step only where it has its own LLM.
+it("says nothing on a start step that runs with the start's default but its host's button", async () => {
+  const value = { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft: { connectorId: "pc-b", route: modelA, stepRoutes: {} }, onDraftChange: () => undefined, disabled: false };
+  const step = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
+  await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: step })));
+
+  expect(container.textContent).toBe("Own LLM for this step");
+});
+
+// Spec: Sol R2 S1: the row alone owns whether the picker is open; Cancel brings the step's button back.
+it("brings a step's button back when its host cancels the picker", async () => {
+  await render(createElement(RunsWithCard, { plan: plan(false) }));
+  await act(async () => { button("Own LLM for this step")?.click(); await Promise.resolve(); });
+  expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+
+  await act(async () => { button("Cancel")?.click(); await Promise.resolve(); });
+
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+  expect(container.textContent).toBe("Own LLM for this step");
+});
+
+// Spec: Sol R3 S9: a step's own LLM, seen by someone who isn't the host, is named, never judged.
+it("tells a viewer who isn't the host nothing about whether the PC offers a step's own LLM", async () => {
+  thread.viewerIsHost = false;
+  await render(createElement(RunsWithCard, { plan: plan(true) }));
+  thread.viewerIsHost = true;
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("no longer offers");
+});
+
+// Spec: Sol surface S13: a failed read of the LLMs is said with Retry, never turned into "nothing to choose".
+it("says a failed read of the LLMs with Retry", async () => {
+  vi.mocked(listRouteOptions).mockRejectedValue(new Error("fictional lost answer"));
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.querySelector("button")).not.toBeNull();
+  expect(container.textContent).not.toContain("No LLM chosen yet");
+});
+
+// Spec: S12, decided (a) by the lead: the Thread's default row lives once; the composer's action opens that row's own picker.
+it("shows the default row once and opens its own picker from the composer's action", async () => {
+  let open: (() => void) | null = null;
+  const opener = { register: (given: () => void) => { open = given; return () => { open = null; }; }, open: () => { open?.(); } };
+  await render(createElement(RunsWithOpenerContext.Provider, { value: opener }, createElement(ThreadDefaultRunsWith), createElement(ChooseAgent)));
+
+  expect(container.textContent.split("No LLM chosen yet").length - 1).toBe(1);
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+  await act(async () => { button("Choose under Runs with")?.click(); await Promise.resolve(); });
+
+  expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+});

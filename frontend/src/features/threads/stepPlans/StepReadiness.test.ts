@@ -26,7 +26,7 @@ const asked: AskedInput = {
   stepKey: "extract",
   destination: "extract.notes",
 };
-const waiting: StepPlan = { stepKey: "summarise", name: "Summarise", stepKind: "agent", ready: false, waitsFor: ["extract"], reasons: [], inputs: [], asked: [asked], prompt: null, runsWith: null };
+const waiting: StepPlan = { stepKey: "summarise", name: "Summarise", stepKind: "agent", ready: false, waitsFor: ["extract"], reasons: [], inputs: [], asked: [asked], prompt: null, llmRequirements: null };
 const plans = new Map<string, StepPlan>([["summarise", waiting]]);
 
 function markup(mode: "editors" | "reference"): string {

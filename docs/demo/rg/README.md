@@ -313,8 +313,8 @@ New to DMW? The help in the app (`/help`) explains Threads, reviews and Workflow
    run is no longer imported because its source text changed.
 4. **Run one modelling turn live.** Pair the connector (`just connector-pair`, then `just
    connector-run`), open an entry from *Sources*, **Start a Thread with this document**,
-   choose *Modelling mode: annotate and model*. If the Thread asks, **Choose an agent**:
-   Claude Code, then **Put live**. Claude
+   choose *Modelling mode: annotate and model*. If **Runs with** asks, **Choose**:
+   Claude Code; if it isn't running, **Put live**. Claude
    Code does not report its context size; the seed's modelling run brought the project's
    override for it (200,000 tokens, under the agent's own name
    `@agentclientprotocol/claude-agent-acp`), so nothing needs asserting. First handle

@@ -12,6 +12,10 @@ describe("a connector's reported routes (Q-93)", () => {
       online: true,
       last_seen_at: null,
       report_received_at: "2026-10-20T09:00:00.000Z",
+      route_availability: [
+        { route_kind: "api_key", route_id: "openai", unavailable_because: "blocked" },
+        { route_kind: "api_key", route_id: "old", unavailable_because: "no_key" },
+      ],
       report: {
         agents: [],
         permission_profiles: [],
@@ -36,9 +40,10 @@ describe("a connector's reported routes (Q-93)", () => {
         gta: { version: "0.4.0a1", revision: "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957" },
       },
     });
-    expect(status.apiRoutes[0]).toMatchObject({ api: "openai", providerState: "insufficient_credits", problem: null });
+    // Whether each runs is the server's answer, the one dispatch uses (CP-11).
+    expect(status.apiRoutes[0]).toMatchObject({ api: "openai", providerState: "insufficient_credits", problem: null, unavailableBecause: "blocked" });
     // A connector that predates GTA reports neither.
-    expect(status.apiRoutes[1]).toMatchObject({ api: null, providerState: null });
+    expect(status.apiRoutes[1]).toMatchObject({ api: null, providerState: null, unavailableBecause: "no_key" });
     expect(status.factSources[routeKey("api_key", "openai")]).toEqual({ reported: 2, probed: 1 });
     expect(status.gta).toEqual({ version: "0.4.0a1", revision: "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957" });
   });
@@ -51,6 +56,7 @@ describe("an agent's model catalogue in the report (R2-4, R2-5)", () => {
       online: true,
       last_seen_at: null,
       report_received_at: "2026-10-26T09:00:00.000Z",
+      route_availability: [],
       report: {
         agents: [{ ...agent({ state: "read", read_at: "2026-10-26T09:00:00.000Z", facts_reported: 3, facts_invalid: 2, facts_over_budget: 5 }), omitted_facts: 7 }, { ...agent(undefined), agent_id: "old" }],
         permission_profiles: [],
@@ -77,6 +83,7 @@ describe("a connector's permission profiles (CN-8, Q-81)", () => {
       online: true,
       last_seen_at: null,
       report_received_at: null,
+      route_availability: [],
       report: {
         agents: [],
         api_routes: [],
@@ -99,6 +106,7 @@ describe("a connector's tool approval page (connector.md TA-4)", () => {
       online: true,
       last_seen_at: null,
       report_received_at: null,
+      route_availability: [],
       report: { agents: [], api_routes: [], permission_profiles: [], approval_page: approvalPage },
     }).approvalPageUrl;
 

@@ -42,10 +42,11 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         name: agent.title ?? agent.agentId,
         kind: t("connectors.routes.agent"),
         status: t(`connectors.agentStatus.${agent.status}`),
-        tone: agent.status === "ready" ? ("success" as const) : ("danger" as const),
+        // Whether it runs is the server's answer (CP-11); the status names what the PC reported.
+        tone: agent.unavailableBecause === null ? ("success" as const) : ("danger" as const),
         models: agent.models.length,
         sources: status.factSources[key] ?? {},
-        note: joinedNotes(agent.status === "ready" ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)), omittedNote(t, agent.omittedFacts)),
+        note: joinedNotes(agent.unavailableBecause === null ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)), omittedNote(t, agent.omittedFacts)),
       };
     }),
     ...status.apiRoutes.map((route) => apiRouteRow(t, route, status)),
@@ -97,13 +98,14 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
 
 function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorStatus): RouteRow {
   const state = route.providerState;
-  const blocked = route.blocksTurns;
-  const label = !route.keyPresent
-    ? t("connectors.routes.missingKey")
+  // The server's verdict is said first (CP-11); the provider's own observation only while it runs.
+  const label = route.unavailableBecause !== null
+    ? t(`threads.hosting.unavailable.${route.unavailableBecause}`)
     : state !== null
       ? t(`connectors.routes.providerStates.${state}`)
       : t(`connectors.agentStatus.${route.status}`);
-  const tone: Tone = !route.keyPresent || blocked || route.status === "failed" ? "danger" : state === "ok" || state === null ? "success" : "warning";
+  // Whether it runs is the server's answer (CP-11); the provider's own state only shades it.
+  const tone: Tone = route.unavailableBecause !== null ? "danger" : state === "ok" || state === null ? "success" : "warning";
   const key = routeKey("api_key", route.routeId);
   return {
     key,
@@ -113,7 +115,7 @@ function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorSta
     tone,
     models: route.models.length,
     sources: status.factSources[key] ?? {},
-    note: joinedNotes(blocked ? t("connectors.routes.skipped") : route.keyPresent ? route.problem : null, omittedNote(t, route.omittedFacts)),
+    note: joinedNotes(route.unavailableBecause === "blocked" ? t("connectors.routes.skipped") : route.keyPresent ? route.problem : null, omittedNote(t, route.omittedFacts)),
   };
 }
 

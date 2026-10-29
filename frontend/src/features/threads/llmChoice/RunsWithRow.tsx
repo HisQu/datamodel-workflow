@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { processTerm } from "../../../api/content/processTerms";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -9,9 +9,10 @@ import { classText } from "../../workflows/inputCards/typeWords";
 import { routeFitOf, type TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
 import LlmPicker, { type LlmChoice } from "./LlmPicker";
+import type { RunsWithOpener } from "./runsWithOpener";
 import { llmLabel, offeredOn, withoutEffort, type ConnectorOptions } from "./llmOptions";
 
-interface RunsOnRowProps {
+interface RunsWithRowProps {
   /** The route it runs on; `null` before one is chosen. */
   route: TurnRoute | null;
   /** The PC it runs on, among `choices`; `null` before one is chosen. */
@@ -28,6 +29,16 @@ interface RunsOnRowProps {
   /** A step's own route that can go back to the Thread's default. */
   own: boolean;
   onChoose: (choice: LlmChoice | null) => void;
+  /**
+   * Shown instead of the row while it isn't `own` and the picker is closed, for a step that runs
+   * with the default: the button that opens the picker for its own LLM. The row owns whether the
+   * picker is open, so Cancel brings the button back (Sol R2 S1).
+   */
+  askLabel?: string | null;
+  /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
+  noChoices?: React.ReactNode;
+  /** Where it registers how to open it, for places elsewhere that lead here (the Thread's default, S12). */
+  opener?: RunsWithOpener | null;
   busy: boolean;
   error: UiError | null;
 }
@@ -35,12 +46,21 @@ interface RunsOnRowProps {
 /**
  * "Runs with" (F106, Design C): what an agent step, or a Thread by default, runs with, labelled
  * by the ontology (`dmwp:runsWith`), with the one LLM picker behind Change. Its owner holds the
- * value: a Thread's settings (`RunsOnCard`) or a start's draft (`StartRoutes`). An LLM the
+ * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsOnRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, busy, error }: RunsOnRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(
+    () =>
+      opener?.register(() => {
+        rowRef.current?.scrollIntoView({ block: "nearest" });
+        setPicking(true);
+      }),
+    [opener],
+  );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
   const offered = route === null || !read || connector !== undefined && offeredOn(route, connector);
@@ -52,9 +72,13 @@ export default function RunsOnRow({ route, connectorId, note, choices, read, onR
     onChoose(choice);
     setPicking(false);
   };
+  // A step on the default says nothing more than the button that gives it its own (W-07).
+  if (askLabel !== null && !own && !picking) {
+    return canPick ? <AppButton variant="ghost" size="xs" onClick={() => { setPicking(true); }}>{askLabel}</AppButton> : null;
+  }
 
   return (
-    <div className="space-y-1.5">
+    <div ref={rowRef} className="space-y-1.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
         <span className="app-label">{classText(processTerm("runsWith"), t)}</span>
         <span className="min-w-0 flex-1">
@@ -62,9 +86,10 @@ export default function RunsOnRow({ route, connectorId, note, choices, read, onR
           {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2`}>{note}</span>}
         </span>
         {canPick && !open ? (
-          <AppButton variant="secondary" size="xs" onClick={() => { setPicking(true); }}>{t("threads.header.change")}</AppButton>
+          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" onClick={() => { setPicking(true); }}>{t(route === null ? "threads.llm.choose" : "threads.header.change")}</AppButton>
         ) : null}
       </div>
+      {mayPick && read && choices.length === 0 ? noChoices : null}
       {!offered ? (
         <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector?.name ?? t("threads.header.yourPc") })}</p>
       ) : gaps !== null ? (

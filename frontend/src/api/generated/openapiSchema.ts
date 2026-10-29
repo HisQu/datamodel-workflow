@@ -6797,11 +6797,6 @@ export interface components {
          */
         ConnectorStatusBody: {
             /**
-             * Blocked Api Routes
-             * @description The API-key routes whose provider status fails every turn now: a refused key or no credit left (Q-93). A turn skips them; a picker offers none of their models.
-             */
-            blocked_api_routes: string[];
-            /**
              * Last Seen At
              * @description While online, its last message; else when its last connection ended.
              */
@@ -6811,6 +6806,11 @@ export interface components {
             report: components["schemas"]["CapabilityReport"] | null;
             /** Report Received At */
             report_received_at: string | null;
+            /**
+             * Route Availability
+             * @description Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.
+             */
+            route_availability: components["schemas"]["RouteAvailabilityBody"][];
         };
         /** CoreOntology */
         CoreOntology: {
@@ -10344,6 +10344,24 @@ export interface components {
             status: "live";
         };
         /**
+         * LlmRequirementsBody
+         * @description What an agent step needs of the LLM it runs with (F106): who carries it out, not an
+         *     input. The Thread's settings choose the route (`dmwp:runsWith`); the step only says what
+         *     it needs.
+         */
+        LlmRequirementsBody: {
+            /**
+             * Requirements
+             * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
+             */
+            requirements: components["schemas"]["CapabilityRequirement"][];
+            /**
+             * Route Type
+             * @description What it runs with: the range of `dmwp:runsWith`.
+             */
+            route_type: string;
+        };
+        /**
          * LocalToolCall
          * @description A tool call the agent made on the PC. `locations` are workspace-relative; anything
          *     outside is `<outside workspace>`. No content.
@@ -13404,6 +13422,21 @@ export interface components {
             role: string;
         };
         /**
+         * RouteAvailabilityBody
+         * @description Whether one of the connector's agents or API-key routes can run turns now (CP-11).
+         */
+        RouteAvailabilityBody: {
+            /** Route Id */
+            route_id: string;
+            /**
+             * Route Kind
+             * @enum {string}
+             */
+            route_kind: "agent" | "api_key";
+            /** @description Why it can't, as dispatch decides it; `null` when it can. */
+            unavailable_because: components["schemas"]["RouteUnavailability"] | null;
+        };
+        /**
          * RouteCondition
          * @description The batch route's provider status, as the connector last reported it (Q-93).
          * @enum {string}
@@ -13433,8 +13466,7 @@ export interface components {
             route_identity: string | null;
             /** Runs Every Turn */
             runs_every_turn: boolean;
-            /** Unavailable Reason */
-            unavailable_reason: string | null;
+            unavailable_reason: components["schemas"]["RouteUnavailability"] | null;
         };
         /** RouteOptionsBody */
         RouteOptionsBody: {
@@ -13451,6 +13483,13 @@ export interface components {
             /** Workspace File Steps */
             workspace_file_steps: string[];
         };
+        /**
+         * RouteUnavailability
+         * @description Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
+         *     the connector listing, setup and the provider cards give.
+         * @enum {string}
+         */
+        RouteUnavailability: "not_installed" | "not_logged_in" | "failed" | "no_key" | "blocked" | "model_unavailable";
         /** RuleChangeBody */
         RuleChangeBody: {
             /** @description None for a record DMW made at start-up. */
@@ -13507,23 +13546,6 @@ export interface components {
             values: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
-        };
-        /**
-         * RunsWithBody
-         * @description An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
-         *     input. The Thread's settings choose the route; the step only says what it needs.
-         */
-        RunsWithBody: {
-            /**
-             * Requirements
-             * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
-             */
-            requirements: components["schemas"]["CapabilityRequirement"][];
-            /**
-             * Route Type
-             * @description What it runs with: the range of `dmwp:runsWith`.
-             */
-            route_type: string;
         };
         /**
          * RuntimeStatus
@@ -14539,6 +14561,8 @@ export interface components {
             asked: components["schemas"]["AskedInputBody"][];
             /** Inputs */
             inputs: components["schemas"]["PlannedInputBody"][];
+            /** @description What an agent step needs of its LLM; `null` for other steps. */
+            llm_requirements?: components["schemas"]["LlmRequirementsBody"] | null;
             /** Name */
             name: string;
             /**
@@ -14556,8 +14580,6 @@ export interface components {
              * @description Why it cannot run, apart from waiting.
              */
             reasons: components["schemas"]["DisabledReasonBody"][];
-            /** @description An agent step's LLM route slot; `null` for other steps. */
-            runs_with?: components["schemas"]["RunsWithBody"] | null;
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
@@ -15486,6 +15508,8 @@ export interface components {
             asked: components["schemas"]["AskedInputBody"][];
             /** Inputs */
             inputs: components["schemas"]["PlannedInputBody"][];
+            /** @description What an agent step needs of its LLM; `null` for other steps. */
+            llm_requirements?: components["schemas"]["LlmRequirementsBody"] | null;
             /** Name */
             name: string;
             /**
@@ -15503,10 +15527,8 @@ export interface components {
              * @description Why it cannot run, apart from waiting.
              */
             reasons: components["schemas"]["DisabledReasonBody"][];
-            /** @description An agent step's route from the Thread's settings (F106); `null` for other steps. */
-            runs_on?: components["schemas"]["StepRouteBody"] | null;
-            /** @description An agent step's LLM route slot; `null` for other steps. */
-            runs_with?: components["schemas"]["RunsWithBody"] | null;
+            /** @description The route an agent step runs with (`dmwp:runsWith`, F106), from the Thread's settings; `null` for other steps. */
+            runs_with?: components["schemas"]["StepRouteBody"] | null;
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];

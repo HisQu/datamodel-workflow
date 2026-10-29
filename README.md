@@ -553,8 +553,8 @@ OpenAI-compatible provider; no key was used to build them. To check one with you
    `kisski: ok, N model(s)`, or `invalid_key` and does not store the key.
 2. `just connector-status`: the route shows `ready, N model(s) listed by the provider,
    status ok` and the GTA version it runs.
-3. With `just connector-run` running, start a Thread, choose the route and a model in the
-   **Put live** dialog (**Choose an agent**), and send two messages in the same Thread, so
+3. With `just connector-run` running, start a Thread, choose the agent and a model under
+   **Runs with** (**Choose**), put it live, and send two messages in the same Thread, so
    the second turn continues the first one's session.
 4. Open the second turn's details: its usage shows **cached input** tokens, the part of the
    prompt the provider read from its cache. A first turn shows none; OpenAI and Gemini
@@ -566,7 +566,8 @@ OpenAI-compatible provider; no key was used to build them. To check one with you
 In the app, choose the project **demo** in the top bar. Then **Threads → New Thread**, pick
 **Build the annotation guideline**, give it a title, **Start**. The Thread goes live by
 itself on the connector and agent you used last, or on your only ready one. If it says
-**Choose an agent**, press it, choose your connector and the Claude Code agent, **Put live**.
+**Choose where it runs…**, press it, choose your connector, **Put live**; if **Runs with**
+says no LLM is chosen yet, **Choose** the Claude Code agent there.
 The step runs a reviewed tool on your PC, with no model.
 
 The first time, the step shows **Waiting for approval** and the Thread **Pending approval**:
@@ -645,7 +646,7 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | `just mvp2-prepare` says the connector settings have no profile `annual-reports` | They were written before MVP 2. Run `just configure-local` again (it keeps the setup token), then `just mvp2-prepare`, and restart `just connector-run`. |
 | `just mvp2-prepare` fails with `No module named 'pdfplumber'` | `UV_NO_SYNC=1` is set in this terminal, so uv did not install the converter's packages. Run it in a terminal without it (`Remove-Item Env:UV_NO_SYNC`). |
 | `just mvp2-prepare` cannot download a report | The company's server refused it, or the file changed. [tools/annual-reports/README.md](tools/annual-reports/README.md) names each source; put the PDF into `.local/dmw/workspace/annual-reports/<report id>.pdf` by hand and run it again: the SHA-256 check decides. |
-| **Ingest a report** shows no **Choose an agent** | The first step waits for your answer: type the path, such as `annual-reports/bayer-2025-de.pdf`, **Answer**; then the Thread asks for an agent. |
+| **Ingest a report** asks for no agent | The first step waits for your answer: type the path, such as `annual-reports/bayer-2025-de.pdf`, **Answer**; then **Runs with** asks for the agent (**Choose**). |
 | `just seed-rg` stops with a replay that "fails checks" | An earlier run stopped halfway, for example because the server stopped. Stop the server and connector, `just reset-local-data`, start again and seed again. |
 | "Convert the report" fails with `workspace_access_denied` | The Thread runs with a profile that does not open the workspace. In the **Put live** dialog, choose the permission profile `annual-reports`. |
 | "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing. Run `just mvp2-prepare`, then restart `just connector-run`. |

@@ -107,11 +107,12 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
   });
 });
 
+// Spec: CP-11: whether a route can run now is the server's answer, the one dispatch uses; the browser words it and decides nothing.
 describe("an API route Go live… cannot use", () => {
-  it("says the key is missing, though the connector reports such a route as failed", () => {
-    const route = { routeId: "kisski", status: "failed", baseUrlHost: "chat-ai.academiccloud.de", keyPresent: false, models: [], api: "openai_compatible", providerState: null, problem: "no key" } as const;
-    const connector = { status: { agents: [], apiRoutes: [route, { ...route, routeId: "openai", keyPresent: true }] } } as unknown as ListedConnector;
-    expect(routeChoicesOf(connector).map((choice) => choice.unavailableBecause)).toEqual(["no_key", "failed"]);
+  it("takes why from the server, whatever the report's own fields say", () => {
+    const route = { routeId: "kisski", status: "ready", baseUrlHost: "chat-ai.academiccloud.de", keyPresent: true, models: [], api: "openai_compatible", providerState: null, problem: null, unavailableBecause: "no_key" } as const;
+    const connector = { status: { agents: [], apiRoutes: [route, { ...route, routeId: "openai", unavailableBecause: null }] } } as unknown as ListedConnector;
+    expect(routeChoicesOf(connector).map((choice) => choice.unavailableBecause)).toEqual(["no_key", null]);
   });
 });
 

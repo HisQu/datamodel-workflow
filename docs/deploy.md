@@ -344,6 +344,6 @@ connector's setup offers to install the agent, then to sign in with it. Its stat
 **ready**.
 
 **5 · Start a Workflow.** Pick the project, open a document or a Workflow, and choose **Start**
-(or **Start a Thread with this document**). In the Thread, **Choose an agent**: one of your
-PC's agents. The agent works on your PC; you follow it in the Thread, answer its questions, and
+(or **Start a Thread with this document**). In the Thread, **Runs with** names the agent and
+LLM; choose one of your PC's agents there if none is chosen yet. The agent works on your PC; you follow it in the Thread, answer its questions, and
 review what it proposes. Keep the connector running while you work.

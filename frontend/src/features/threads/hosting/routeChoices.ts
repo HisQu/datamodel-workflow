@@ -1,5 +1,5 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
-import type { OfferedModel, ReportedProfile } from "../../../api/connectorStatus";
+import type { OfferedModel, ReportedProfile, RouteUnavailability } from "../../../api/connectorStatus";
 import type { AgentRoute, ApiKeyRoute, ThreadSettings } from "../../../api/threads/liveMessages";
 import type { CapabilityGap, CapabilityValue, RouteOption } from "../../../api/threads/routeOptions";
 
@@ -16,8 +16,8 @@ export interface RouteChoice {
   readonly id: string;
   readonly title: string;
   readonly models: readonly OfferedModel[];
-  /** `null` when usable; else why not, as a status to word. */
-  readonly unavailableBecause: "not_installed" | "not_logged_in" | "failed" | "no_key" | "blocked" | null;
+  /** `null` when usable; else why not, as the server decides it (CP-11). */
+  readonly unavailableBecause: RouteUnavailability | null;
 }
 
 export type TurnRoute = AgentRoute | ApiKeyRoute;
@@ -87,7 +87,7 @@ export function routeChoicesOf(connector: ListedConnector): RouteChoice[] {
     // Several configured agents may run the same program, so the ID tells them apart.
     title: agent.title === null || agent.title === agent.agentId ? agent.agentId : `${agent.title} (${agent.agentId})`,
     models: agent.models,
-    unavailableBecause: agent.status === "ready" ? null : agent.status,
+    unavailableBecause: agent.unavailableBecause,
   }));
   const apiRoutes: RouteChoice[] = connector.status.apiRoutes.map((route) => ({
     key: `api:${route.routeId}`,
@@ -95,9 +95,7 @@ export function routeChoicesOf(connector: ListedConnector): RouteChoice[] {
     id: route.routeId,
     title: `${route.routeId} (${route.baseUrlHost})`,
     models: route.models,
-    // A route without its key is reported as failed too; the missing key is what to fix.
-    // A refused key or spent credit fails every turn, as the server says (Q-93).
-    unavailableBecause: !route.keyPresent ? "no_key" : route.status !== "ready" ? "failed" : route.blocksTurns ? "blocked" : null,
+    unavailableBecause: route.unavailableBecause,
   }));
   return [...agents, ...apiRoutes];
 }

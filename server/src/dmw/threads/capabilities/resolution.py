@@ -17,6 +17,7 @@ on every host's PC.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.capabilities.overrides import decisive_rules
@@ -36,7 +37,12 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.threads.capabilities.overrides import OverrideRule
-    from dmw.threads.protocol.capabilities import CapabilityFact, CapabilityReport
+    from dmw.threads.protocol.capabilities import (
+        AgentReport,
+        ApiRouteReport,
+        CapabilityFact,
+        CapabilityReport,
+    )
     from dmw.threads.protocol.turns import TurnRoute
 
 FACT_SOURCES: Final = (
@@ -87,7 +93,7 @@ class RouteCapabilities:
 
     available: bool
     """The agent or API route is ready and offers the model."""
-    unavailable_reason: str | None
+    unavailable_reason: RouteUnavailability | None
     route_identity: str | None
     """The agent's own name, or the API's base URL host: what overrides match."""
     capabilities: Mapping[str, ResolvedCapability]
@@ -194,25 +200,65 @@ def offered_routes(report: CapabilityReport) -> list[TurnRoute]:
     return routes
 
 
-def route_unavailability(route: TurnRoute, report: CapabilityReport) -> str | None:  # noqa: PLR0911 - each observed fact can rule a route out
+class RouteUnavailability(StrEnum):
+    """Why a connector can't run a route now (CP-11): the one answer route options, dispatch,
+    the connector listing, setup and the provider cards give."""
+
+    NOT_INSTALLED = "not_installed"
+    NOT_LOGGED_IN = "not_logged_in"
+    FAILED = "failed"
+    NO_KEY = "no_key"
+    BLOCKED = "blocked"
+    """A refused key or no credit left (Q-93): a turn skips the route."""
+    MODEL_UNAVAILABLE = "model_unavailable"
+
+
+_AGENT_UNAVAILABILITY: Final = {
+    AgentStatus.NOT_INSTALLED: RouteUnavailability.NOT_INSTALLED,
+    AgentStatus.NOT_LOGGED_IN: RouteUnavailability.NOT_LOGGED_IN,
+    AgentStatus.FAILED: RouteUnavailability.FAILED,
+}
+
+
+def agent_unavailability(agent: AgentReport | None) -> RouteUnavailability | None:
+    """Why the agent can't run turns now; `None` when it can."""
+    if agent is None:
+        return RouteUnavailability.NOT_INSTALLED
+    return _AGENT_UNAVAILABILITY.get(agent.status)
+
+
+def api_route_unavailability(api_route: ApiRouteReport | None) -> RouteUnavailability | None:
+    """Why the API-key route can't run turns now; `None` when it can."""
+    if api_route is None:
+        return RouteUnavailability.FAILED
+    if not api_route.key_present:
+        return RouteUnavailability.NO_KEY
+    if api_route.status is not ApiRouteStatus.READY:
+        return RouteUnavailability.FAILED
+    if api_route.provider_status is not None and api_route.provider_status.state.blocks_turns:
+        return RouteUnavailability.BLOCKED
+    return None
+
+
+def route_unavailability(route: TurnRoute, report: CapabilityReport) -> RouteUnavailability | None:
     """Why `report`'s connector can't run `route` now; `None` when it can."""
     match route:
         case AgentRoute():
             agent = next((a for a in report.agents if a.agent_id == route.agent_id), None)
-            if agent is None or agent.status is not AgentStatus.READY:
-                return "agent_unavailable"
+            if (unavailable := agent_unavailability(agent)) is not None or agent is None:
+                return unavailable
             offered = {model.model_id for model in agent.models}
             if route.model_id is not None and offered and route.model_id not in offered:
-                return "model_unavailable"
+                return RouteUnavailability.MODEL_UNAVAILABLE
             return None
         case ApiKeyRoute():
             api_route = report.api_route(route.route_id)
-            if api_route is None or api_route.status is not ApiRouteStatus.READY:
-                return "agent_unavailable"
-            if not api_route.key_present:
-                return "agent_unavailable"
-            if all(model.model_id != route.model_id for model in api_route.models):
-                return "model_unavailable"
+            if (unavailable := api_route_unavailability(api_route)) is not None:
+                return unavailable
+            if api_route is None or all(
+                model.model_id != route.model_id for model in api_route.models
+            ):
+                return RouteUnavailability.MODEL_UNAVAILABLE
             return None
 
 

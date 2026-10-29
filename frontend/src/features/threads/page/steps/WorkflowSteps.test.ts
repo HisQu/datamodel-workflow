@@ -35,7 +35,7 @@ const context = {
 } as unknown as ThreadContextValue;
 
 function plan(stepKey: string): ThreadStepPlan {
-  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null, runsOn: null };
+  return { stepKey, name: stepKey, stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: null, runsWith: null };
 }
 
 let container: HTMLDivElement;
