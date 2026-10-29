@@ -460,8 +460,8 @@ connector's own approval page ([connector.md, Tool approval](../../components/co
 1. The connector's window prints `Approve it on this PC: http://127.0.0.1:<port>/#unlock=…`,
    a one-time sign-in link, and opens it in this PC's browser unless
    `[tool_consent.page] open_browser = "never"`. The failed step's notice in the app offers
-   **Approve on this PC**, which opens the same page; on the locked page choose **Sign in
-   from this PC**. `dmw-connector tools page` does the same from another terminal.
+   **Open the approvals on** your PC, which opens the same page; on the locked page choose
+   **Sign in from this PC**. `dmw-connector tools page` does the same from another terminal.
 2. Check author, reviewers, runtime, dependencies, limits, model use and what it reads,
    then choose **Approve**, **Decline** or **Later**. A tool from a pinned library (in RG,
    the DMW library's matching and embedding tools) arrives with its library version:
