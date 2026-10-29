@@ -19,7 +19,7 @@ vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { refe
 // What the project's live Threads say about the document: a change makes the section read again.
 let activity = "first";
 vi.mock("./documentActivity", () => ({ documentActivity: () => activity }));
-vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: () => null }));
+vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: ({ subject }: { subject: { reference: string } }) => createElement("span", null, `asks about ${subject.reference}`) }));
 
 const DOCUMENT = { documentId: "01a18493-0000-7000-8000-000000000002", version: "d".repeat(40) };
 const SET_ITEM = "01a18493-0000-7000-8000-000000000001";
@@ -91,4 +91,6 @@ it("keeps an open editor, and its version, when a refresh brings a newer version
   await render();
   expect(listDocumentAnnotationSets).toHaveBeenCalledTimes(2);
   expect(host.textContent).toContain(`span editor on ${SET_ITEM}@${"a".repeat(40)}`);
+  // Spec: Sol S6: chat asks about the version on screen, not the newer one.
+  expect(host.textContent).toContain(`asks about ${SET_ITEM}@${"a".repeat(40)}`);
 });

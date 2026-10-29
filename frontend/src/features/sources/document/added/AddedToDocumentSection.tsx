@@ -121,7 +121,8 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
   const { t } = useTranslation();
   const projects = useProjects();
   const [opened, setOpened] = useState<{ readonly reference: string; readonly name: string; readonly set: AnnotationSet } | null>(null);
-  const subject = { reference: item.key, name: t("chatReferences.annotations") };
+  // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).
+  const subject = { reference: opened?.reference ?? item.key, name: t("chatReferences.annotations") };
   const editable = item.target.kind === "item" && chosenProjectPermits(projects, "propose_change") ? item.target : null;
   return (
     <SelectionToChat projectId={projectId} subject={subject}>
