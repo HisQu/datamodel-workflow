@@ -269,10 +269,10 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
                 break
         if (answer := ended_answer(stdout)) is not None:
             return answer
+        unread = f"exit {waiter.returncode}, output {stdout.strip()[:200]!r}"
         if waiter.returncode == COORDINATOR_UNREACHABLE:
             print(f"  {job_id}: the coordinator is not answering; waiting again.", flush=True)
         else:
-            unread = f"exit {waiter.returncode}, output {stdout.strip()[:200]!r}"
             print(f"  {job_id}: `fleet wait` gave no answer ({unread}); waiting again.", flush=True)
         time.sleep(RETRY_SECONDS)
     message = (

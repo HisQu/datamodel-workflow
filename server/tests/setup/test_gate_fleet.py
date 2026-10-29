@@ -244,6 +244,16 @@ def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_de
     with pytest.raises(fleet.GateError, match=r"could not be read .*'not json'"):
         fleet.wait("fleet", "j", fleet.time.monotonic() + 0.05)
 
+    # A coordinator that stays away (exit 4, no output) is named too, not an older answer.
+    restarts = iter([FakeWaiter(0, 0, "not json")])
+    monkeypatch.setattr(
+        fleet.subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: next(restarts, FakeWaiter(0, fleet.COORDINATOR_UNREACHABLE, "")),
+    )
+    with pytest.raises(fleet.GateError, match=r"could not be read \(exit 4, output ''\)"):
+        fleet.wait("fleet", "j", fleet.time.monotonic() + 0.05)
+
 
 @pytest.mark.parametrize(
     ("state", "log", "code"),
