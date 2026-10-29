@@ -70,12 +70,6 @@
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
     "skip": "Skip",
-    "states": {
-      "failed": "Failed",
-      "running": "Running",
-      "waitingForApproval": "Waiting for approval",
-      "waitingForYou": "Input"
-    },
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -326,7 +320,7 @@
     "editedResult": "edited the reviewed result",
     "inCurrentStep": "Its inputs are in the current step.",
     "input": "Input {{slot}}",
-    "requested": "Step {{step}} asks a participant:",
+    "requested": "Asks a participant:",
     "reviewAnnotationsHint": "Select text to add an annotation, or choose an annotation in the text to change its label or remove it. To change a span, remove it and select the right text. Confirm the annotations as they are, or submit your changes.",
     "reviewHint": "Confirm the result of {{input}} as it is, with a comment if needed.",
     "send": "Answer",
@@ -334,7 +328,7 @@
     "sentSet": "Annotations as sent",
     "submitEdited": "Submit changes",
     "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
-    "title": "Human step {{step}}",
+    "title": "{{kind}} {{step}}",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
     "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
@@ -435,8 +429,8 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
-    "instanceData_one": "{{count}} statement of instance data about <document/> against the data model <model/>",
-    "instanceData_other": "{{count}} statements of instance data about <document/> against the data model <model/>",
+    "instanceData_one": "{{count}} statement about <document/> against the data model <model/>",
+    "instanceData_other": "{{count}} statements about <document/> against the data model <model/>",
     "openReview": "Open the review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
@@ -544,7 +538,6 @@
       "chooseEntry": "Choose the entry to work on.",
       "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
       "chosenMissingTitle": "This content version lacks the chosen Workflow",
-      "contentVersion": "Content version",
       "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
       "corpus": "Corpus: {{corpus}} at its latest version.",
       "free": "No Workflow",
@@ -642,6 +635,16 @@
       "label": "Saved"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
+  },
+  "stepStates": {
+    "done": "Done",
+    "failed": "Failed",
+    "input": "Input",
+    "ready": "Ready",
+    "running": "Running",
+    "skipped": "Skipped",
+    "upcoming": "Upcoming",
+    "waitingForApproval": "Waiting for approval"
   },
   "steps": {
     "before_one": "{{count}} step before",
@@ -852,7 +855,6 @@
   },
   "versions": {
     "compaction": "Shortened",
-    "contentVersion": "Content version",
     "corpusVersion": "Corpus version",
     "historyPreamble": "History method",
     "inputEntries": "Input entries",
@@ -866,14 +868,6 @@
     "completed": "Completed",
     "leave": "Leave Workflow",
     "left": "Left",
-    "resume": "Resume Workflow",
-    "states": {
-      "done": "Done",
-      "due": "Due",
-      "failed": "Failed",
-      "in_progress": "Running",
-      "not_due": "Not due",
-      "skipped": "Skipped"
-    }
+    "resume": "Resume Workflow"
   }
 }

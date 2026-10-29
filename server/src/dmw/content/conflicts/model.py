@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from datetime import datetime
 
+    from dmw.content.ontology.model_graph import TermLabel
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.config import ConflictRuleSettings
     from dmw.kernel.ids import ChangeSetId, ItemId
@@ -78,8 +79,9 @@ class TermChange:
 
     iri: str
     kinds: tuple[TermChangeKind, ...]
-    labels: tuple[str, ...]
-    """Its labels at the head, or at the base if it was removed."""
+    labels: tuple[TermLabel, ...]
+    """Its labels at the head, or at the base if it was removed, each with its language, so a
+    view names the term in its reader's language."""
     renamed_to: str | None
 
 

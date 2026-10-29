@@ -12,6 +12,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
 import Chip from "../../ui/feedback/Chip";
+import { stepKindText } from "../workflows/inputCards/typeWords";
 import Field from "../../ui/forms/Field";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
@@ -110,7 +111,7 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
                     setPicks({ ...picks, [candidate.entryNumber]: { ...pick, picked: event.target.checked } });
                   }}
                 />
-                <Chip>{t(`workflowSaving.kinds.${candidate.kind}`)}</Chip>
+                <Chip>{candidate.kind === "human_step" ? stepKindText("human", t) : t(`workflowSaving.kinds.${candidate.kind}`)}</Chip>
                 <span className="min-w-0 flex-1 truncate">
                   #{candidate.entryNumber} {candidate.stepKey ?? candidate.preview}
                 </span>

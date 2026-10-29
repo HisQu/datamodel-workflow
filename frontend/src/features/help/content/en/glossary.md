@@ -46,6 +46,11 @@ sorted into conflict, check and info.
 A small program on your PC that runs the agent with your own subscription. You pair it with
 your account once.
 
+## Content version {#content-version}
+
+The versions of all a project's items at one saved state: its data model, Workflows, skills,
+tools and the rest. A merged change set makes a new content version.
+
 ## Corpus {#corpus}
 
 The set of documents a project works on. A project can have more than one.
@@ -77,6 +82,11 @@ A copy of a Thread up to a chosen entry, continued on its own. The original stay
 The person whose connector runs the agent for a Thread. Putting a Thread live attaches your
 connector.
 
+## Item {#item}
+
+Anything a project curates and versions, such as a Workflow, a skill or a module of the data
+model, across all its versions, with its curators and its lifecycle.
+
 ## Label list {#label-list}
 
 The labels annotators may use, each with a description and guidelines.
@@ -97,8 +107,8 @@ LLM, and who reviewed it. DMW records it; the agent never writes it.
 
 ## Release {#release}
 
-Accepted results frozen as a checked, licensed set that never changes, checked against one
-data model version.
+Accepted results frozen as a checked, licensed set that never changes, checked against the data model
+at one content version.
 
 ## Review, merge {#review}
 
@@ -123,7 +133,8 @@ tools and artifacts.
 ## Step {#step}
 
 One stage of a Workflow. An agent step gives the agent a task; a tool step runs a reviewed
-program; a person step asks someone to answer, check or decide.
+program; a person step asks someone to answer, check or decide; a talk step sends a review's
+changes back to the agent of the reviewed step.
 
 ## Thread {#thread}
 

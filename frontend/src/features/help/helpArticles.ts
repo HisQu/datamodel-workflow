@@ -20,6 +20,7 @@ export type HelpArticleId =
   | "projects"
   | "projectSettings"
   | "profile"
+  | "preferences"
   | "connectors"
   | "agents"
   | "githubConnection"
@@ -48,6 +49,7 @@ export const HELP_ARTICLES: Readonly<Record<HelpArticleId, HelpPlace>> = {
   projects: { page: "projects", section: null },
   projectSettings: { page: "project-settings", section: null },
   profile: { page: "profile", section: null },
+  preferences: { page: "profile", section: "preferences" },
   connectors: { page: "connectors", section: null },
   agents: { page: "agents", section: null },
   githubConnection: { page: "github", section: null },

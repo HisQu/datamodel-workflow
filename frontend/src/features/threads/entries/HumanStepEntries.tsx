@@ -44,7 +44,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
   const superseded = supersededRequests.has(entry.number);
   return (
     <div className="space-y-2">
-      <p className="app-text-muted text-xs">{t("threads.humanStep.requested", { step: payload.step_key })}</p>
+      <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
       <MarkdownRenderer content={payload.instructions} className="app-markdown text-sm" />
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (

@@ -59,10 +59,10 @@
     "account": "Konto",
     "connectors": "Diesen PC verbinden",
     "label": "Profilseiten",
-    "memories": "Meine Erinnerungen"
+    "memories": "Meine Erinnerungen",
+    "preferences": "Persönliche Einstellungen"
   },
   "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
-  "preferences": {"title": "Persönliche Einstellungen"},
   "signUpEmails": {
     "hint": "Eine E-Mail für jede neue Registrierung, wenn diese Installation E-Mails versendet.",
     "label": "E-Mails zu Registrierungen",

@@ -53,7 +53,7 @@ describe("the account menu", () => {
     await act(async () => { avatar().click(); await Promise.resolve(); });
     expect(avatar().getAttribute("aria-expanded")).toBe("true");
     expect(container.textContent).toContain("ada@example.invalid");
-    expect(items()).toEqual(["Profile and account", "Personal preferences", "Connect this PC", "Sign out"]);
+    expect(items()).toEqual(["Account", "Personal preferences", "Connect this PC", "My memories", "Sign out"]);
 
     await act(async () => { avatar().click(); await Promise.resolve(); });
     expect(avatar().getAttribute("aria-expanded")).toBe("false");
@@ -79,6 +79,6 @@ describe("the account menu", () => {
     await render();
     await act(async () => { avatar().click(); await Promise.resolve(); });
 
-    expect(items()).toEqual(["Profile and account", "Personal preferences", "Connect this PC", "Administration", "Sign out"]);
+    expect(items()).toEqual(["Account", "Personal preferences", "Connect this PC", "My memories", "Administration", "Sign out"]);
   });
 });

@@ -1,8 +1,8 @@
 {
   "changes": {
-    "bindingAdded": "binding {{target}} ← {{source}}",
-    "bindingChanged": "binding {{target}}: {{before}} → {{after}}",
-    "bindingRemoved": "binding {{target}} ← {{source}}",
+    "bindingAdded": "link {{target}} ← {{source}}",
+    "bindingChanged": "link {{target}}: {{before}} → {{after}}",
+    "bindingRemoved": "link {{target}} ← {{source}}",
     "exportAdded": "export {{name}} ← {{source}}",
     "exportChanged": "export {{name}}: {{before}} → {{after}}",
     "exportRemoved": "export {{name}} ← {{source}}",

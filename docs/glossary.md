@@ -4,25 +4,32 @@ One meaning per term. Terms are seeded from v1 and marked **v1** until Johannes 
 renames or drops them for v2. Corpus-specific words (e.g. "Regest") are project
 vocabulary, not system terms.
 
+v2's meanings belong to the DMW process ontology,
+[`dmw-process.ttl`](../server/src/dmw/content/process/graph/dmw-process.ttl), which the app
+serves as its words (V23); this table names a term and does not copy its definition. A v1 row
+whose v2 meaning has a term says "superseded by" that term. The in-app glossary is tied to the
+same terms, and `glossaryTerms.test.ts` fails when a term named here or there is gone or
+deprecated.
+
 | Term | Meaning | Status |
 |---|---|---|
 | Installation | One deployment run by one organisation for its users. | v1 |
-| Project | A corpus, a data model and the workflows applied to them. RG is the first project. | v1 |
-| Corpus | The set of documents a project works on. | v1 |
-| Document | The unit of work in a corpus, made of ordered segments. In RG: a regest. v1 also called it "lemma" (leftover term). | v1 |
-| Segment | An addressable piece of a document that annotations and provenance point to (RG: header, subentry). | v1 |
-| Source revision | An immutable version of a document's text. Corrections create a new revision; originals are never overwritten. | v1 |
-| Data model | The ontology modules a project develops, together with their CQ and shape catalogues. | v1 |
-| Module | One ontology file/unit with its own version, linked to others by `owl:imports`. | v1 |
+| Project | A corpus, a data model and the workflows applied to them. RG is the first project. | v1, superseded by `dmwp:Project` |
+| Corpus | The set of documents a project works on. | v1, superseded by `dmwp:Corpus` |
+| Document | The unit of work in a corpus, made of ordered segments. In RG: a regest. v1 also called it "lemma" (leftover term). | v1, superseded by `dmwp:Document` |
+| Segment | An addressable piece of a document that annotations and provenance point to (RG: header, subentry). | v1, superseded by `dmwp:Segment` |
+| Source revision | An immutable version of a document's text. Corrections create a new revision; originals are never overwritten. | v1, superseded by `dmwp:SourceVersion` |
+| Data model | The ontology modules a project develops, together with their CQ and shape catalogues. | v1, superseded by `dmwp:OntologyModule` |
+| Module | One ontology file/unit with its own version, linked to others by `owl:imports`. | v1, superseded by `dmwp:OntologyModule` |
 | Snapshot | A frozen, fully resolved data model stack including imports, identified by its closure hash. | v1 |
 | TBox / ABox | Schema-level statements (classes, properties) / instance-level data. | v1 |
-| Competency question (CQ) | A question the data must be able to answer, with a SPARQL query that tests it. | v1 |
-| Shape | A SHACL constraint describing valid data: the contract for the ABox. | v1 |
-| Label list / guidelines | The authored list of annotation labels derived from the data model, with annotation guidelines. | v1 |
-| Annotation | A labelled span in a document segment. | v1 |
-| Recipe | A versioned definition of a workflow: ordered steps, their input bindings, prompts and automation policy. | v1 |
-| Step | Anything that produces a typed result: an AI step, a computed step or a human step. | v1 |
-| Step kind | The type of a step (`annotate`, `cq`, `plan`, `tbox`, `abox`, `shacl`, `model`, `extract`, `ai_review`, `verify_abox`, `map`, `review`, `edit`, `decide`, `accept`). | v1 |
+| Competency question (CQ) | A question the data must be able to answer, with a SPARQL query that tests it. | v1, superseded by `dmwp:CompetencyQuestion` |
+| Shape | A SHACL constraint describing valid data: the contract for the ABox. | v1, superseded by `dmwp:ShapesGraph` |
+| Label list / guidelines | The authored list of annotation labels derived from the data model, with annotation guidelines. | v1, superseded by `dmwp:LabelList` |
+| Annotation | A labelled span in a document segment. | v1, superseded by `dmwp:Annotation` |
+| Recipe | A versioned definition of a workflow: ordered steps, their input bindings, prompts and automation policy. | v1, superseded by `dmwp:Workflow` |
+| Step | Anything that produces a typed result: an AI step, a computed step or a human step. | v1, superseded by `dmwp:StepDefinition` |
+| Step kind | The type of a step (`annotate`, `cq`, `plan`, `tbox`, `abox`, `shacl`, `model`, `extract`, `ai_review`, `verify_abox`, `map`, `review`, `edit`, `decide`, `accept`). | v1, superseded by `dmwp:StepDefinition` |
 | Automation level | Recipe/run setting deciding which steps are human, where a run pauses, and whether fully valid results are accepted automatically. | v1 |
 | Run | One execution of a recipe on bound inputs. | v1 |
 | Prepared run | A run's frozen inputs, resolved steps and limits, fixed before execution; preview and execution use the same one. | v1 |
@@ -31,16 +38,16 @@ vocabulary, not system terms.
 | Thread | One run of a Workflow, shown as a chat: an ordered, append-only log that several users can write in, run by one host's connector. It can be forked at any output and handed off. Past Threads are searchable and serve as the team's memory. | v2, agreed 2026-10-19 (FR-THREAD-1 to 9) |
 | Acceptance | Recording that a result is approved under the policy of its result type. Reuse never implies acceptance. | v1 |
 | Mode A / Mode B | Building the data model with experts in the loop / extracting into a released data model at scale. | v1 |
-| Release | An immutable bundle of a published data model, acceptance policy, provenance mapping and reviewed pilot results that extraction runs under. | v1 |
+| Release | An immutable bundle of a published data model, acceptance policy, provenance mapping and reviewed pilot results that extraction runs under. | v1, superseded by `dmwp:Release` |
 | Publication | Committing a reviewed data model candidate to the ontology repository as one commit plus tag. | v1 |
 | Export | Writing accepted, released results to a triplestore or a download. | v1 |
 | Provenance | Deterministic PROV-O built from recorded facts (who, what, when, inputs), never generated by a model. | v1 |
 | Connection | A user's way to reach a model provider: personal API key, instance key, or local runner. | v1 |
 | Connect (local runner) | A program on a user's PC that runs provider subscriptions under the user's own login, paired with DMW. | v1 |
 | GTA | External library that owns all model-provider communication. | v1 |
-| Tool step | A step that runs one reviewed tool version on frozen inputs, with no agent and no prompt ([processes.md](components/processes.md)). | v2, proposed 2026-10-20 |
-| Tool | A versioned script with a declared interface (inputs, parameters, outputs, runtime, limits, model use). Item tools run on the host's connector; built-in tools ship with DMW. | v2, proposed 2026-10-20 |
-| Skill | A versioned instruction file in the Agent Skills format with a one-sentence description, bundling tools and artifacts. | v2, proposed 2026-10-20 (Q-44) |
-| Artifact | A curated, versioned file such as an annotation guideline or an abbreviation table, reviewed like any item. | v2, proposed 2026-10-20 |
-| Derived data | Machine-made, rebuildable data such as an embedding index, identified by its manifest digest and kept on the PC that made it. | v2, proposed 2026-10-20 |
+| Tool step | A step that runs one reviewed tool version on frozen inputs, with no agent and no prompt ([processes.md](components/processes.md)). | v2, proposed 2026-10-20, `dmwp:ToolStepDefinition` |
+| Tool | A versioned script with a declared interface (inputs, parameters, outputs, runtime, limits, model use). Item tools run on the host's connector; built-in tools ship with DMW. | v2, proposed 2026-10-20, `dmwp:Tool` |
+| Skill | A versioned instruction file in the Agent Skills format with a one-sentence description, bundling tools and artifacts. | v2, proposed 2026-10-20 (Q-44), `dmwp:Skill` |
+| Artifact | A curated, versioned file such as an annotation guideline or an abbreviation table, reviewed like any item. | v2, proposed 2026-10-20, `dmwp:Artifact` |
+| Derived data | Machine-made, rebuildable data such as an embedding index, identified by its manifest digest and kept on the PC that made it. | v2, proposed 2026-10-20, `dmwp:DerivedData` |
 | Source scope | A typed, composable choice of units (documents, segments, items, ontology terms) for a search ([vector-search.md](components/vector-search.md)). | v2, proposed 2026-10-20 |

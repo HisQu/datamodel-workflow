@@ -10,6 +10,7 @@ import TextFieldDiffs from "../page/TextFieldDiffs";
 import TripleList from "../page/TripleList";
 import Chip from "../../../ui/feedback/Chip";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
+import { useConflictTermNames } from "../conflicts/conflictTermNames";
 
 /**
  * A changed item that is not split into terms (CU-3): its triples in plain language for
@@ -19,7 +20,7 @@ import { itemKindText } from "../../workflows/inputCards/typeWords";
  */
 export default function ItemUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
-  const labels = review.conflictCheck?.termLabels ?? {};
+  const labels = useConflictTermNames(review.conflictCheck);
   const textFields = changedTextFields(item);
   return (
     <div className="space-y-3">

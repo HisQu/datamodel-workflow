@@ -33,5 +33,5 @@ change set before it is merged.
 ## Releases {#releases}
 
 A **release** freezes accepted results as a checked, licensed set that never changes. It is
-checked against one data model version as a whole: each result's terms, then the shapes and
+checked as a whole against the data model at one content version: each result's terms, then the shapes and
 the consistency. **Releases** in the header lists them; see [Release and export](/help/data#export).

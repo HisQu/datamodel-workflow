@@ -55,10 +55,10 @@
     "account": "Account",
     "connectors": "Connect this PC",
     "label": "Profile pages",
-    "memories": "My memories"
+    "memories": "My memories",
+    "preferences": "Personal preferences"
   },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
-  "preferences": {"title": "Personal preferences"},
   "signUpEmails": {
     "hint": "An email for each new sign-up, when this installation sends email.",
     "label": "Emails about sign-ups",
