@@ -351,7 +351,7 @@ Where DMW pins them today:
 | A-2 | Users have their own model subscriptions or API keys. [S1 §3] | Ask each pilot user. |
 | A-3 | Agent CLIs can be driven from the connector, for example through the Agent Client Protocol (as T3 Code does). [S12] | A spike with Claude Code and Codex. |
 | A-4 | NRESE becomes deployable as the check engine; until then native stand-ins implement the same contract. [S11] | NRESE's own checkpoints. |
-| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version; carry-over CO-7 records the one pinned today. |
+| A-5 | The provenance ontology is the `core` branch of `HisQu/Ontology-Development`, possibly with a later fix. [S25 point 4] | Johannes confirms the exact version. The RG seed pins it today (`server/seed/rg/items/artifacts/upstream-ontology-modules.json`); carry-over CO-7 records the first pin. |
 | A-6 | ResearchSpace's deployed version supports OIDC, if shared login is wanted. [S9] | Check before relying on it. |
 | A-7 | Few-shot examples, where used, are versioned with the ontology. [S25 point 5] | Confirm when examples are specified. |
 
