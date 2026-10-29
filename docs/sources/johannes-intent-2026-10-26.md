@@ -1538,3 +1538,11 @@ On the five open points of the intent map (29 Oct, about 04:50; the labels are t
 On the orchestrator's four open questions (a fresh database at the morning update, Docker Engine in khaleesi-wsl, a fictional account for the journey walk, a restart combined with the T3 fix) (29 Oct, about 04:55):
 
 > please decide these thigns for me for now unless they are very unclear, only ask thigns t hat haven'Ät been decided yet
+
+On the process changes adopted after his review, relayed by DMW Grilling (29 Oct, about 05:00; record decisions-frontend.md "Process feedback", 87eae4cd):
+
+> Ok is that overkill? I wuld just like loose guidance tso the agents can find the relvant information for this, and we should make sure the itnents are non-conflicting
+
+On F117 and F118, the connector setup, relayed by DMW Grilling (record F118, 67f90a37):
+
+> I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup it won'T work for the historians either later because i will forget to check again
