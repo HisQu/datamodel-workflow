@@ -83,7 +83,7 @@ export function vouchOf(tool: ToolDetails, language: DescriptionLanguage = "en")
 /** What the version is, installs, uses and reads. The first row is its version. */
 export function toolRows(tool: ToolDetails, language: DescriptionLanguage = "en"): DetailRow[] {
   const words = phrases[language];
-  const runtime = tool.runtime === "python" ? `Python ${tool.requires_python ?? ""}`.trim() : tool.runtime === "node" ? "Node" : tool.runtime;
+  const runtime = tool.runtime === "python" ? `Python ${tool.requires_python ?? ""}`.trim() : "Node";
   const dependencies = tool.dependencies.length > 0 ? tool.dependencies.join(", ") : tool.runtime === "node" ? words.nodeOnly : words.none;
   const modelUse = tool.model_use === "none"
     ? words.noModel

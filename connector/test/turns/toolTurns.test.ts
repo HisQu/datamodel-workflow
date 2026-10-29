@@ -22,7 +22,7 @@ import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
 /** The tests of other things run every version, as if its owner had approved it. */
-const runEveryVersion: ToolConsentGate = { check: () => "run" };
+const runEveryVersion: ToolConsentGate = { check: () => ({ decision: "run" }) };
 
 function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journal.json"), extraToml = "", askOwner = false) {
   const sent: ConnectorToServerMessage[] = [];
@@ -35,7 +35,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const tools = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
-    toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }) : runEveryVersion,
+    toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }, "accepted") : runEveryVersion,
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: noAgentRoute, apiKey: noAgentRoute },

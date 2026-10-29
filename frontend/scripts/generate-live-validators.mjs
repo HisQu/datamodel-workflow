@@ -24,6 +24,8 @@ const references = Object.fromEntries([
   ...["Entry", "Settings", "Bindings", "Listing"].map((name) => [
     `validate${name}`, `${schema.$id}#/$defs/Thread${name}`,
   ]),
+  // A tool version waiting on the host's PC, also read with the overview (TA-6).
+  ["validatePendingToolApproval", `${schema.$id}#/$defs/PendingToolApproval`],
 ]);
 const result = await build({
   stdin: { contents: standaloneCode(ajv, references), resolveDir: root, sourcefile: "standalone.cjs", loader: "js" },

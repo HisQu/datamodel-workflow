@@ -926,6 +926,81 @@
       "title": "ProblemPayload",
       "type": "object"
     },
+    "ToolApprovalAnswer": {
+      "description": "The PC owner's answer in the web app to one waiting request.",
+      "properties": {
+        "answer": {"$ref": "#/$defs/ToolApprovalChoice"},
+        "answered_by": {
+          "description": "The signed-in account that answered; the connector takes only its own paired one.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Answered By",
+          "type": "string"
+        },
+        "input_digest": {
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "tool_ref": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Tool Ref",
+          "type": "string"
+        },
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": ["request_id", "turn_id", "tool_ref", "input_digest", "answer", "answered_by"],
+      "title": "ToolApprovalAnswer",
+      "type": "object"
+    },
+    "ToolApprovalAnswerMessage": {
+      "description": "Feature `tool_approvals/1`: the PC owner's answer in the web app to a waiting tool\nversion. Lossy: answered once with `tool_approval.answered`, never repeated.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/ToolApprovalAnswer"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "tool_approval.answer", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "ToolApprovalAnswerMessage",
+      "type": "object"
+    },
+    "ToolApprovalChoice": {
+      "enum": ["approved", "denied"],
+      "title": "ToolApprovalChoice",
+      "type": "string"
+    },
     "ToolFile": {
       "description": "The pinned, reviewed tool version: its file, byte for byte.",
       "properties": {
@@ -1844,6 +1919,7 @@
     {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
     {"$ref": "#/$defs/PageOpenMessage"},
     {"$ref": "#/$defs/AgentSignInStartMessage"},
+    {"$ref": "#/$defs/ToolApprovalAnswerMessage"},
     {"$ref": "#/$defs/HeartbeatAckMessage"},
     {"$ref": "#/$defs/ConnectorRevokedMessage"},
     {"$ref": "#/$defs/ErrorMessage"}

@@ -15,6 +15,7 @@ from dmw.threads.protocol.agent_sign_in_messages import AgentSignInAnswer
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpened
+from dmw.threads.protocol.tool_approval_messages import PendingToolApproval, ToolApprovalAnswered
 from dmw.threads.protocol.tool_turns import TurnFinishedPayload
 from dmw.threads.protocol.turns import (
     ProgressEvent,
@@ -101,6 +102,11 @@ class TurnRejected(ProtocolModel):
     attempt: TurnAttempt
     retriable: bool
     problem: Problem
+    pending_approval: PendingToolApproval | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """With `tool_consent_required`, from a connector that speaks `tool_approvals/1`: the
+    request the turn waits on, for the Thread to show (connector.md TA-6)."""
 
 
 class TurnStatus(ProtocolModel):
@@ -201,6 +207,14 @@ class AgentSignInStartedMessage(ProtocolMessage):
     payload: AgentSignInAnswer
 
 
+class ToolApprovalAnsweredMessage(ProtocolMessage):
+    """Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its
+    message ID."""
+
+    type: Literal["tool_approval.answered"]
+    payload: ToolApprovalAnswered
+
+
 class HeartbeatMessage(ProtocolMessage):
     """Lossy: never repeated."""
 
@@ -221,6 +235,7 @@ ConnectorToServerMessage = Annotated[
     | AgentSessionClosedMessage
     | PageOpenedMessage
     | AgentSignInStartedMessage
+    | ToolApprovalAnsweredMessage
     | HeartbeatMessage
     | ErrorMessage,
     Field(discriminator="type"),

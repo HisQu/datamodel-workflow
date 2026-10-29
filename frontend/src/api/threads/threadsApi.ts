@@ -1,4 +1,4 @@
-import type { ApiSchema } from "../apiSchema";
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
@@ -396,6 +396,22 @@ export function cancelTurn(threadId: string, turnId: string): Promise<TurnSummar
     method: "POST",
     path: threadPath(threadId, `/turns/${encodeURIComponent(turnId)}/cancel`),
     decodeResponse: decodeTurnSummary,
+  });
+}
+
+/** The host's answer in the Thread to a tool version waiting on their PC (connector.md TA-6). */
+export type ToolApprovalChoice = ApiSchema<"ToolApprovalChoice">;
+/** What the PC's connector made of it; `no_answer` and `update_needed` come from the server. */
+export type ToolApprovalOutcome = ApiSchema<"ToolApprovalAnsweredBody">["outcome"];
+const TOOL_APPROVAL_OUTCOMES = enumMembers<ToolApprovalOutcome>({ recorded: true, not_pending: true, expired: true, off: true, not_owner: true, no_answer: true, update_needed: true });
+
+/** Relays the host's answer to the PC holding the request; the connector there decides. */
+export function answerToolApproval(threadId: string, turnId: string, requestId: string, answer: ToolApprovalChoice): Promise<ToolApprovalOutcome> {
+  return requestJson({
+    method: "POST",
+    path: threadPath(threadId, `/turns/${encodeURIComponent(turnId)}/tool-approval`),
+    body: jsonBody({ request_id: requestId, answer } satisfies ApiSchema<"ToolApprovalAnswerBody">),
+    decodeResponse: (body) => readOneOf(readObject(body, "tool approval answer"), "outcome", TOOL_APPROVAL_OUTCOMES),
   });
 }
 

@@ -15,6 +15,7 @@ from pydantic import Field
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpen
+from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
 from dmw.threads.protocol.tool_turns import TurnStartPayload
 from dmw.threads.protocol.values import (
     Base64UrlValue,
@@ -200,6 +201,14 @@ class AgentSignInStartMessage(ProtocolMessage):
     payload: AgentSignInRequest
 
 
+class ToolApprovalAnswerMessage(ProtocolMessage):
+    """Feature `tool_approvals/1`: the PC owner's answer in the web app to a waiting tool
+    version. Lossy: answered once with `tool_approval.answered`, never repeated."""
+
+    type: Literal["tool_approval.answer"]
+    payload: ToolApprovalAnswer
+
+
 class HeartbeatAckMessage(ProtocolMessage):
     type: Literal["heartbeat.ack"]
     payload: HeartbeatAck
@@ -228,6 +237,7 @@ ServerToConnectorMessage = Annotated[
     | WorkspaceSourceMovedMessage
     | PageOpenMessage
     | AgentSignInStartMessage
+    | ToolApprovalAnswerMessage
     | HeartbeatAckMessage
     | ConnectorRevokedMessage
     | ErrorMessage,

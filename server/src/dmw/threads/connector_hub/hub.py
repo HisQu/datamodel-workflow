@@ -39,6 +39,7 @@ from dmw.threads.protocol.connector_messages import (
     AgentSignInStartedMessage,
     AuthResponseMessage,
     PageOpenedMessage,
+    ToolApprovalAnsweredMessage,
 )
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.server_messages import (
@@ -47,6 +48,7 @@ from dmw.threads.protocol.server_messages import (
     ConnectionWelcome,
     TurnCancelReason,
 )
+from dmw.threads.protocol.tool_approval_messages import TOOL_APPROVALS_FEATURE
 from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
@@ -91,6 +93,7 @@ SERVER_FEATURES: Final = frozenset(
         WORKSPACES_FEATURE,
         PAGES_FEATURE,
         AGENT_SIGN_IN_FEATURE,
+        TOOL_APPROVALS_FEATURE,
     }
 )
 """Features this server speaks; a connection agrees to those both sides list."""
@@ -360,11 +363,10 @@ class ConnectorHub:
             connection.last_received_at = self._now()
             self._presence.seen(connection.connector_id, connection.last_received_at)
             message = decoded.message
-            if isinstance(message, PageOpenedMessage):
-                connection.page_openings.answered(message.in_reply_to, message.payload.outcome)
-                continue
-            if isinstance(message, AgentSignInStartedMessage):
-                connection.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
+            if isinstance(
+                message, PageOpenedMessage | AgentSignInStartedMessage | ToolApprovalAnsweredMessage
+            ):
+                connection.answered(message)
                 continue
             try:
                 await handlers.handle(connection, message)

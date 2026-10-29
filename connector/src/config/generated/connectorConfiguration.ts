@@ -315,10 +315,14 @@ export interface SkillServerConfiguration {
   url?: string;
 }
 /**
- * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
+ * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal, on the connector's local approval page, or in the DMW web app's Thread (connector.md Tool approval).
  */
 export interface ToolConsentConfiguration {
   page: ToolApprovalPageConfiguration;
+  /**
+   * accepted: the owner may also answer a waiting tool version in the DMW web app's Thread, signed in as the account this PC is paired with; the server relays the answer, and the connector takes it only for that exact waiting request, once, before it expires (connector.md TA-6). off: only this PC's page and terminal answer.
+   */
+  web_app_answers: "accepted" | "off";
 }
 /**
  * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
@@ -525,13 +529,17 @@ export interface ToolApprovalPageConfiguration1 {
   port: number;
 }
 /**
- * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
+ * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal, on the connector's local approval page, or in the DMW web app's Thread (connector.md Tool approval).
  *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "ToolConsentConfiguration".
  */
 export interface ToolConsentConfiguration1 {
   page: ToolApprovalPageConfiguration;
+  /**
+   * accepted: the owner may also answer a waiting tool version in the DMW web app's Thread, signed in as the account this PC is paired with; the server relays the answer, and the connector takes it only for that exact waiting request, once, before it expires (connector.md TA-6). off: only this PC's page and terminal answer.
+   */
+  web_app_answers: "accepted" | "off";
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema

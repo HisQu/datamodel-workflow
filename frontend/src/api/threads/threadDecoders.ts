@@ -14,10 +14,12 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import {
+  readAwaitingApproval,
   readThreadBindings,
   readThreadEntry,
   readThreadListing,
   readThreadSettings,
+  type AwaitingApproval,
   type ThreadBindings,
   type ThreadEntry,
   type ThreadListing,
@@ -117,6 +119,8 @@ export interface ThreadOverview {
   readonly bindings: ThreadBindings;
   readonly lastEntryNumber: number;
   readonly openTurn: OpenTurn | null;
+  /** The open turn and its agent's tool runs that wait for their tool's approval, with the request the host may answer (TA-6). */
+  readonly awaitingApprovals: readonly AwaitingApproval[];
   readonly openHumanStepEntry: number | null;
   /** The attached connector also runs other participants' turns (a server host); a PC's runs only its host's (R2). */
   readonly servesParticipants: boolean;
@@ -255,6 +259,7 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     bindings: readThreadBindings(thread["bindings"]),
     lastEntryNumber: readInteger(thread, "last_entry_number"),
     openTurn: openTurn === null ? null : decodeOpenTurn(readObject(openTurn, "open turn")),
+    awaitingApprovals: thread["awaiting_approvals"] === undefined ? [] : readArray(thread["awaiting_approvals"], "awaiting approvals", readAwaitingApproval),
     openHumanStepEntry: readNullableInteger(thread, "open_human_step_entry"),
     servesParticipants: readBoolean(thread, "serves_participants"),
     waitingForSender: readIntegers(thread, "waiting_for_sender"),

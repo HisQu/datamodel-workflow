@@ -22,7 +22,7 @@ import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, stepName, viewerIsHost, overview, openTurn } = useThreadContext();
+  const { highlightedEntry, stepName, viewerIsHost, overview, openTurn, runApprovals } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -39,11 +39,14 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
   // It waits for its tool's approval and runs once approved (TR-B1-01). A step's current step
-  // names what to approve (F104); a run without a step has only this block to say it.
-  const waiting = openTurn !== null && openTurn.turnId === block.request.payload.turn_id && openTurn.awaitingApproval;
+  // names what to approve (F104); a run without a step has only this block to say it: the
+  // open turn's, or a tool run its agent asked for (TA-6).
+  const runApproval = runApprovals.get(block.request.payload.turn_id) ?? null;
+  const openTurnWaits = openTurn !== null && openTurn.turnId === block.request.payload.turn_id && openTurn.awaitingApproval;
+  const waiting = runApproval !== null || openTurnWaits;
   const approval =
     finished?.problem == null
-      ? (waiting && turnStep.stepKey === null ? openTurn.awaitedApproval : null)
+      ? (runApproval ?? (openTurnWaits && turnStep.stepKey === null ? openTurn.awaitedApproval : null))
       : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
 
   return (

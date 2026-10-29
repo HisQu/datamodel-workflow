@@ -23,6 +23,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.threads.live.messages import (
+    AwaitingApproval,
     EntriesMessage,
     OpenTurnState,
     ResyncRequired,
@@ -348,6 +349,10 @@ class LiveHub:
             workflow_progress={key: progress.state for key, progress in view.step_progress.items()},
             last_entry_number=view.last_number,
             workflow_run_to=view.run_to,
+            awaiting_approvals=[
+                AwaitingApproval(turn_id=str(turn.turn_id), pending_approval=turn.pending_approval)
+                for turn in overview.awaiting_approvals
+            ],
         )
 
     async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:

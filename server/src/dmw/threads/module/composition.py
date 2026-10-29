@@ -20,6 +20,7 @@ from dmw.threads.connector_hub.dispatch import TurnSender
 from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
+from dmw.threads.connector_hub.tool_approvals import ToolApprovals
 from dmw.threads.events import (
     ApprovedTurnStarted,
     ThreadEntryAppended,
@@ -388,6 +389,9 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             maximum_annotations=mcp.maximum_annotations_per_submission,
         ),
         tool_runs=AgentToolRuns(context, wait_seconds=mcp.run_tool_wait_seconds),
+        tool_approvals=ToolApprovals(
+            hub=hub, sender=sender, storage=storage, runner=runner, now=now
+        ),
         connector_hub=hub,
         live=live,
         presence=presence,

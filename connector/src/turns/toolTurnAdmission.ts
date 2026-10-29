@@ -1,8 +1,8 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import type { ToolModelIdentity, ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
-import type { ToolConsentDecision } from "../tools/consent/toolConsent.js";
+import type { PendingToolApproval, ToolModelIdentity, ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
+import type { ToolConsentCheck } from "../tools/consent/toolConsent.js";
 import { matchesGitBlobId } from "../tools/gitBlobId.js";
 import { workspaceFilesOf } from "./toolTurnSpecification.js";
 import type { TurnAdmission } from "./turnAdmission.js";
@@ -15,7 +15,7 @@ export interface ToolAdmissionContext {
   /** Whether the model's exact checkpoint is in this PC's model folder. */
   readonly modelAvailable: (model: ToolModelIdentity) => boolean;
   /** The PC owner's consent to this tool version; asked last, so only a turn that could run asks. */
-  readonly consent: (turn: ToolTurnStart) => ToolConsentDecision;
+  readonly consent: (turn: ToolTurnStart) => ToolConsentCheck;
   /** Turn slots held: a tool run in its agent turn's slot holds none of its own. */
   readonly runningTurnCount: number;
   readonly runningToolRunCount: number;
@@ -25,8 +25,8 @@ export interface ToolAdmissionContext {
 
 const accept: TurnAdmission = { kind: "accept" };
 
-function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail: string, retriable = false): TurnAdmission {
-  return { kind: "reject", code, detail, retriable };
+function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail: string, retriable = false, pendingApproval?: PendingToolApproval): TurnAdmission {
+  return { kind: "reject", code, detail, retriable, ...(pendingApproval === undefined ? {} : { pendingApproval }) };
 }
 
 type ModelUseProblem = { readonly code: "tool_runtime_unavailable" | "protocol_message_invalid"; readonly detail: string };
@@ -106,7 +106,8 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   if (context.runningToolRunCount >= configuration.limits.maximum_concurrent_tool_runs) {
     return reject("connector_busy", "No free tool run slot.", true);
   }
-  switch (context.consent(turn)) {
+  const consent = context.consent(turn);
+  switch (consent.decision) {
     case "run":
       return accept;
     case "denied":
@@ -115,8 +116,9 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
       // A wait, not a failure (TR-B1-01): the server sends the turn again, and it runs once approved.
       return reject(
         "tool_consent_required",
-        `This tool version has not run on the host's PC before. Its owner approves it there, on the connector's approval page or with \`dmw-connector tools approve --server ${context.serverOrigin}\` (or \`just connector-approve-tool\`); the step runs once it is approved.`,
+        `This tool version has not run on the host's PC before. Its owner approves it in the Thread, on the connector's approval page or with \`dmw-connector tools approve --server ${context.serverOrigin}\` (or \`just connector-approve-tool\`); the step runs once it is approved.`,
         true,
+        consent.pending,
       );
   }
 }

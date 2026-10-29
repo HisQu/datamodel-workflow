@@ -222,6 +222,23 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/SystemAuthor"}
       ]
     },
+    "AwaitingApproval": {
+      "additionalProperties": false,
+      "description": "A turn of the Thread that waits for its tool version's approval on the host's PC\n(TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).",
+      "properties": {
+        "pending_approval": {
+          "anyOf": [
+            {"$ref": "#/$defs/PendingToolApproval"},
+            {"type": "null"}
+          ],
+          "description": "The request as that PC's connector holds it, which the host may answer in the Thread\n(connector.md TA-6); `None` from a connector that can't be answered from there."
+        },
+        "turn_id": {"title": "Turn Id", "type": "string"}
+      },
+      "required": ["turn_id", "pending_approval"],
+      "title": "AwaitingApproval",
+      "type": "object"
+    },
     "BuiltinToolRoute": {
       "additionalProperties": false,
       "description": "Run a built-in tool on the server, inside the module that owns the data (P-3).",
@@ -1101,6 +1118,35 @@ export const serverToBrowserSchema: object = {
       "enum": ["text", "annotations", "instance_data", "change_set"],
       "title": "OutputKind",
       "type": "string"
+    },
+    "PendingToolApproval": {
+      "description": "The request a tool turn waits on, as the connector holds it.",
+      "properties": {
+        "expires_at": {
+          "description": "After this, the connector takes no answer relayed for this turn; each attempt renews it.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "input_digest": {
+          "description": "The turn's `input_digest`: the tool's code and this run's inputs.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Made by the connector; it stays while the tool version waits.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "tool": {"$ref": "#/$defs/ToolApprovalDetails"},
+        "web_app_answers": {"$ref": "#/$defs/WebAppAnswers"}
+      },
+      "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+      "title": "PendingToolApproval",
+      "type": "object"
     },
     "PersonalInstructionFile": {
       "properties": {
@@ -2108,6 +2154,12 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Attached Connector"
         },
+        "awaiting_approvals": {
+          "description": "Every open turn of the Thread that waits for its tool's approval (TA-6).",
+          "items": {"$ref": "#/$defs/AwaitingApproval"},
+          "title": "Awaiting Approvals",
+          "type": "array"
+        },
         "connector_online": {"title": "Connector Online", "type": "boolean"},
         "host": {"title": "Host", "type": "string"},
         "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
@@ -2159,6 +2211,104 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["kind", "title", "previous_entry"],
       "title": "TitleChangedPayload",
+      "type": "object"
+    },
+    "ToolApprovalDetails": {
+      "description": "What the PC owner sees about a tool version before answering, the same on the PC's\nown page and in the web app: names, versions and declared facts, no code and no paths\noutside the workspace files the step names.",
+      "properties": {
+        "author": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "Who opened the change set that merged the version; `None` when not known.",
+          "title": "Author"
+        },
+        "dependencies": {
+          "description": "A Python tool's pinned dependencies; Node tools use built-in modules only.",
+          "items": {"type": "string"},
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "description": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "What the tool does, in its own header's words.",
+          "title": "Description"
+        },
+        "input_kinds": {
+          "items": {"type": "string"},
+          "title": "Input Kinds",
+          "type": "array"
+        },
+        "limits": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolRunLimits"},
+            {"type": "null"}
+          ],
+          "description": "`None`: the header names none, so the server's defaults apply."
+        },
+        "model": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "`<id>@<revision>` of an embedding model.",
+          "title": "Model"
+        },
+        "model_use": {"$ref": "#/$defs/ToolModelUseShown"},
+        "provenance_known": {"title": "Provenance Known", "type": "boolean"},
+        "reads_sources": {
+          "description": "Whether it reads the project's source documents through the server.",
+          "title": "Reads Sources",
+          "type": "boolean"
+        },
+        "requires_python": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Requires Python"
+        },
+        "reviewers": {
+          "items": {"type": "string"},
+          "title": "Reviewers",
+          "type": "array"
+        },
+        "runtime": {"$ref": "#/$defs/ToolRuntimeKind"},
+        "tool_name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string"},
+        "tool_ref": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Tool Ref",
+          "type": "string"
+        },
+        "workspace_files": {
+          "description": "Workspace files the step gives it, by the path the participant named.",
+          "items": {"type": "string"},
+          "title": "Workspace Files",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tool_ref",
+        "tool_name",
+        "description",
+        "runtime",
+        "requires_python",
+        "dependencies",
+        "author",
+        "reviewers",
+        "provenance_known",
+        "model_use",
+        "model",
+        "limits",
+        "input_kinds",
+        "workspace_files",
+        "reads_sources"
+      ],
+      "title": "ToolApprovalDetails",
       "type": "object"
     },
     "ToolCallEvent": {
@@ -2379,6 +2529,12 @@ export const serverToBrowserSchema: object = {
     "ToolModelUse": {
       "enum": ["none", "embedding"],
       "title": "ToolModelUse",
+      "type": "string"
+    },
+    "ToolModelUseShown": {
+      "description": "What a tool version uses a model for, as its owner is told.",
+      "enum": ["none", "local_embedding", "api_embedding"],
+      "title": "ToolModelUseShown",
       "type": "string"
     },
     "ToolRunLimits": {
@@ -3596,6 +3752,12 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "VersionsUsed",
       "type": "object"
+    },
+    "WebAppAnswers": {
+      "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
+      "enum": ["accepted", "off"],
+      "title": "WebAppAnswers",
+      "type": "string"
     },
     "WorkProgressEvent": {
       "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",

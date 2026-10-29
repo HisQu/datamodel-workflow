@@ -33,7 +33,7 @@ describe("the agents a connector offers without configuration (F49)", () => {
       "before.toml",
     );
     expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
-    expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" } });
+    expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" }, web_app_answers: "accepted" });
   });
 
   it("know the one mode of Claude Code and Codex that never asks, and none of an agent run by a command (TA-3)", () => {

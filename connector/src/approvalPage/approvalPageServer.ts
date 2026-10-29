@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
+import type { WebAppAnswers } from "../protocol/messages.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import { agentPageActionOf, applyAgentPageAction, type AgentControl, type AgentPageEntry } from "./agentControl.js";
 import { apiKeyActionOf, type ApiKeyControl, type ApiKeyPageEntry } from "./apiKeyControl.js";
@@ -203,7 +204,12 @@ export class ApprovalPageServer {
       return;
     }
     const action = pageActionOf(path, body);
-    if (action === null || !applyPageAction(this.options.store, action, this.now())) {
+    const result = action === null ? "not_offered" : applyPageAction(this.options.store, action, this.now());
+    if (result === "answered_meanwhile") {
+      this.send(response, 409, { problem: "It was answered meanwhile, in the terminal or in the web app." });
+      return;
+    }
+    if (action === null || result === "not_offered") {
       this.send(response, 400, { problem: "Nothing on this page matches that answer." });
       return;
     }
@@ -211,9 +217,15 @@ export class ApprovalPageServer {
     this.send(response, 200, this.view(language));
   }
 
-  /** Everything the signed-in page shows, in its language: tool approvals, the PC's agents (F49) and its tool runtimes. */
-  private view(language: PageLanguage): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
-    return { ...approvalPageView(this.options.store, this.options.webAppOrigin, language), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [], api_keys: this.options.apiKeys?.entries() ?? [] };
+  /** Everything the signed-in page shows, in its language: tool approvals and whether the web app may answer them (TA-6), the PC's agents (F49) and its tool runtimes. */
+  private view(language: PageLanguage): ApprovalPageView & { readonly web_app_answers: WebAppAnswers; readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
+    return {
+      ...approvalPageView(this.options.store, this.options.webAppOrigin, language),
+      web_app_answers: this.options.settings.web_app_answers,
+      agents: this.options.agents?.entries() ?? [],
+      tool_runtimes: this.options.toolRuntimes?.entries() ?? [],
+      api_keys: this.options.apiKeys?.entries() ?? [],
+    };
   }
 
   /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */
