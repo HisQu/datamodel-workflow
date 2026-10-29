@@ -171,6 +171,7 @@
     "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen.",
     "nothingToChange": "Nichts zu ändern: Die neueste Version enthält das schon, darum wurde kein Änderungssatz geöffnet.",
     "openReview": "Prüfung öffnen",
+    "openThread": "Thread öffnen",
     "reviewedHere": "Zur Prüfung in diesem Thread übergeben: Der nächste Schritt entscheidet darüber.",
     "title": "Zum Änderungssatz hinzufügen"
   },

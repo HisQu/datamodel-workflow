@@ -8,9 +8,9 @@ import ProjectBatches from "../../batches/ProjectBatches";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
-import ThreadSubjectLink from "../page/ThreadSubjectLink";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import ProjectInbox from "./ProjectInbox";
+import ThreadFiledUnder from "./ThreadFiledUnder";
 import ThreadRowMeta from "./ThreadRowMeta";
 import { threadsNeedingAttention, type AttentionGroup } from "./threadsNeedingAttention";
 import { threadSections } from "./threadSections";
@@ -110,7 +110,7 @@ function ThreadCard({ summary, hostName }: { summary: ThreadSummary; hostName: s
           </span>
           <ThreadStatusBadge status={facts.status} />
         </span>
-        {summary.subject == null ? null : <ThreadSubjectLink subject={summary.subject} link={false} />}
+        <ThreadFiledUnder summary={summary} />
         <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} />
       </Link>
     </li>

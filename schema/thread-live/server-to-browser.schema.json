@@ -1809,6 +1809,15 @@
           "title": "Created At",
           "type": "string"
         },
+        "edited_item": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What an \"Edit an item\" Thread edits, as its edit step's `item` input names it\n(`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files\nit under that item (ADR-0031 D2); `None` for any other Thread.",
+          "title": "Edited Item"
+        },
         "host": {"title": "Host", "type": "string"},
         "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
         "last_entry_number": {"title": "Last Entry Number", "type": "integer"},

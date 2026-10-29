@@ -1,7 +1,8 @@
-"""Spec: ADR-0031 D2, "Edit an item" (built provisionally, awaiting acceptance). The web app
-starts the Thread, runs the on-request edit step with the item's exact version as its value,
-and answers it with the change set the person saved; the review step that follows claims
-that change set's review subject for this Thread. Fictional data only."""
+"""Spec: ADR-0031 D2, "Edit an item". The web app starts the Thread with the item's exact
+version as the edit step's value, which asks that person step at once (F33), and answers it
+with the change set the person saved; the review step that follows claims that change set's
+review subject for this Thread, and the Threads list files the Thread under the item it
+edits. Fictional data only."""
 
 from __future__ import annotations
 
@@ -9,11 +10,15 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import PromptContent, StepContent, WorkflowInputDeclaration
+from dmw.content.public.process import (
+    PromptContent,
+    StepContent,
+    WorkflowInputDeclaration,
+    WorkflowPurpose,
+)
 from dmw.content.public.project import CreateItem
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import TurnKind
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from tests.support import admit_any_pins
@@ -77,7 +82,7 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
             use("review", review, {"change_set": {"from_step": "edit", "part": "result"}}),
             use("merge", merge, {"change_set": {"from_step": "review", "part": "result"}}),
         ]
-    ).model_copy(update={"declared_inputs": (_ITEM_INPUT,)})
+    ).model_copy(update={"declared_inputs": (_ITEM_INPUT,), "purpose": WorkflowPurpose.EDIT_ITEM})
     pipeline = await proposal.add(shipped)
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
@@ -88,20 +93,17 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
         settings=world.settings(),
         actor=world.host,
         client_key="edit-start",
+        input_values={"item": edited},
     )
     thread_id = loaded.thread.thread_id
-    assert (await world.threads.runner.load(thread_id)).view.open_human_step is None
+    after_start = await world.threads.runner.load(thread_id)
+    started = after_start.view.open_human_step
+    assert started is not None
+    assert started.step_key == "edit"
+    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    assert [line.edited_item for line in listed if line.thread_id == str(thread_id)] == [edited]
 
-    request = await world.threads.conversation.request_turn(
-        thread_id,
-        turn_kind=TurnKind.STEP,
-        step_key="edit",
-        step=None,
-        input_entries={},
-        input_values={"item": edited},
-        client_key="edit-run",
-        actor=world.host,
-    )
+    request = next(entry for entry in after_start.path if entry.number == started.request_entry)
     assert isinstance(request.payload, HumanStepRequestedPayload)
     assert request.payload.inputs[0].text == edited
 
@@ -135,3 +137,18 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     subject = await world.content.review_subjects.find(ChangeSetId.parse(str(change_set_id)))
     assert subject is not None
     assert subject.thread_id == thread_id
+
+    # A fork at the edit request, keeping the Workflow, edits the same item (Sol R2-2).
+    fork = await world.threads.starts.fork(
+        thread_id,
+        at_entry=request.number,
+        title="A fictional fork of the edit",
+        bindings=None,
+        workflow=None,
+        continue_with_step=None,
+        actor=world.host,
+        client_key="edit-fork",
+    )
+    listed = await world.threads.reads.list_threads(world.project_id, limit=50)
+    forked = str(fork.thread.thread_id)
+    assert [line.edited_item for line in listed if line.thread_id == forked] == [edited]

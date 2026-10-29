@@ -1,15 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { commitPatches } from "../../../api/content/changeSetsApi";
 import { getItemVersionById } from "../../../api/content/itemsApi";
 import type { TermDetails } from "../../../api/content/ontologyApi";
 import { UiErrorException } from "../../../errors/uiError";
-import { proposeTermEdits } from "./termProposals";
+import { termEditCommit } from "./termProposals";
 
-vi.mock("../../../api/content/changeSetsApi", () => ({
-  commitPatches: vi.fn(() => Promise.resolve()),
-  proposeChangeSet: vi.fn(),
-  readChangeSetHead: vi.fn(() => Promise.resolve("head-commit")),
-}));
 vi.mock("../../../api/content/itemsApi", () => ({ getItemVersionById: vi.fn() }));
 
 const TERM = "https://example.invalid/fictional#Letter";
@@ -25,19 +19,25 @@ const DETAILS: TermDetails = {
   usage: [],
 };
 const ADD = [{ kind: "addLabel", text: "Charter", language: "en" }] as const;
-const EXISTING = { kind: "existing", changeSetId: "fictional-change-set" } as const;
-const basedOn = () => vi.mocked(commitPatches).mock.calls[0]?.[2][0]?.basedOn;
+const basedOn = async (head: string | null) => {
+  const [edit] = await termEditCommit("fictional", DETAILS, ADD, new Set(["own@shown"]))(head);
+  return edit?.operation === "patch_rdf" ? edit.based_on : undefined;
+};
 
 afterEach(() => {
   vi.clearAllMocks();
 });
 
 describe("term edits added to an open change set (content.md D-17)", () => {
+  it("apply to the module version shown in a new change set", async () => {
+    expect(await basedOn(null)).toBe("shown");
+    expect(getItemVersionById).not.toHaveBeenCalled();
+  });
+
   it("apply to the module as the change set's head holds it, so its earlier edits stay", async () => {
     vi.mocked(getItemVersionById).mockResolvedValue({ reference: "own@at-head", itemId: "own", kind: "ontology_module", name: "Own", text: "", textIsTurtle: true, definition: null });
-    await proposeTermEdits("fictional", DETAILS, ADD, EXISTING, new Set(["own@shown"]));
+    expect(await basedOn("head-commit")).toBe("at-head");
     expect(getItemVersionById).toHaveBeenCalledWith("fictional", "own", "head-commit");
-    expect(basedOn()).toBe("at-head");
   });
 
   it("apply to the version shown when the head no longer holds the module, so the server says why", async () => {
@@ -47,7 +47,6 @@ describe("term edits added to an open change set (content.md D-17)", () => {
         problem: { type: "urn:dmw:error:resource_not_found", title: "", status: 404, detail: "", instance: "/", code: "resource_not_found", requestId: "", details: { resource_kind: "item" } },
       }),
     );
-    await proposeTermEdits("fictional", DETAILS, ADD, EXISTING, new Set(["own@shown"]));
-    expect(basedOn()).toBe("shown");
+    expect(await basedOn("head-commit")).toBe("shown");
   });
 });

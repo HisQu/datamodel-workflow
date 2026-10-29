@@ -58,4 +58,5 @@ def thread_listing(
         last_turn_failed=record.last_turn_failed,
         workflow_step_failed=record.workflow_step_failed,
         can_settle_or_snooze=can_settle_or_snooze(record.activity()),
+        edited_item=record.edited_item,
     )

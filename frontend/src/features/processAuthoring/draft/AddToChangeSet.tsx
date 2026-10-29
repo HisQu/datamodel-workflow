@@ -1,14 +1,12 @@
 import { useContext, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
-import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
-import { ChangeSetStepContext } from "./changeSetStep";
+import type { ChangeSetChoice, CommitBuilder } from "../../changeSets/changeSetChoice";
+import { ChangeSetStepContext, type StepSave } from "./changeSetStep";
+import StepSaveNotice from "./StepSaveNotice";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
 interface AddToChangeSetProps {
@@ -33,16 +31,15 @@ interface AddToChangeSetProps {
 
 /**
  * The end of every form (AU-1, AU-3): the draft goes into a new change set or one of the
- * user's open ones, for curators to review. Nothing is written to `main`. Shown as an "Edit
- * an item" step's view, saving also answers the step, whose review tail decides the change
- * set in this Thread (ADR-0031 D2).
+ * user's open ones, for curators to review. Nothing is written to `main`. An edit saves
+ * through its "Edit an item" step, which it answers; the step's Thread reviews the change
+ * set (ADR-0031 D2).
  */
 export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onSaved, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
   const { t } = useTranslation();
   const step = useContext(ChangeSetStepContext);
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
-  const [added, setAdded] = useState<string | null>(null);
-  const [unchanged, setUnchanged] = useState(false);
+  const [saved, setSaved] = useState<StepSave | null>(null);
   const submission = useSubmission();
   const sending = submission.state.status === "submitting";
   // A new change set keeps following the draft's name until the user types a title.
@@ -54,18 +51,13 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
     return new Promise((resolve) => {
       submission.submit(async () => {
         try {
-          const outcome = await commitToChangeSet(projectId, shownChoice, commits());
-          setUnchanged(outcome.kind === "nothingToChange");
+          const outcome = await step.save(projectId, shownChoice, commits());
+          setSaved(outcome);
           onSaved?.();
-          if (outcome.kind === "nothingToChange") {
-            resolve(true);
-            return;
+          if (outcome.kind !== "nothingToChange") {
+            setChoice({ kind: "existing", changeSetId: outcome.changeSetId });
+            await onAdded?.(outcome.changeSetId);
           }
-          const { changeSetId } = outcome;
-          setAdded(changeSetId);
-          setChoice({ kind: "existing", changeSetId });
-          await onAdded?.(changeSetId);
-          await step?.answer(changeSetId);
           resolve(true);
         } catch (error) {
           resolve(false);
@@ -91,12 +83,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
       {notice}
       {blockedBy === null ? null : <p className="app-help-text text-xs">{blockedBy}</p>}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
-      {unchanged && submission.state.status === "succeeded" ? <StatusMessage tone="info">{t("authoring.changeSet.nothingToChange")}</StatusMessage> : null}
-      {added !== null && !unchanged && submission.state.status === "succeeded" ? (
-        <StatusMessage tone="success" title={t("authoring.changeSet.added")}>
-          {step === null ? <Link to={appPaths.review(added)} className="app-link underline">{t("authoring.changeSet.openReview")}</Link> : <p>{t("authoring.changeSet.reviewedHere")}</p>}
-        </StatusMessage>
-      ) : null}
+      {saved !== null && submission.state.status === "succeeded" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
       <AppButton variant="primary" size="sm" disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { void add(); }}>
         {sending ? t("authoring.changeSet.adding") : t("authoring.changeSet.add")}
       </AppButton>
@@ -104,3 +91,4 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
     </section>
   );
 }
+
