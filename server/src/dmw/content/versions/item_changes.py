@@ -32,7 +32,15 @@ from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.rdf.terms import RDFS_NAMESPACE, SKOS_NAMESPACE, Iri
+from dmw.content.rdf.canonical_graphs import canonical_graph
+from dmw.content.rdf.terms import (
+    DASH_NAMESPACE,
+    RDF_TYPE,
+    RDFS_NAMESPACE,
+    SHACL_NAMESPACE,
+    SKOS_NAMESPACE,
+    Iri,
+)
 from dmw.content.rdf.triple_diff import diff_graphs
 from dmw.content.versions.process_reasons import process_reasons
 from dmw.content.versions.reasons import ChangeReason
@@ -45,6 +53,9 @@ if TYPE_CHECKING:
 
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.rdf_item_files import RdfItemCodec, StoredRdfItem
+    from dmw.content.rdf.canonical_graphs import CanonicalGraph
+    from dmw.content.rdf.ports import RdfSyntax
+    from dmw.content.rdf.terms import RdfTriple
 
 
 _CLASS_ORDER: Final = (
@@ -80,6 +91,16 @@ _ANNOTATION_PREDICATES: Final = frozenset(
     }
 )
 """ADR-0028-D2's annotation triples: labels, comments, SKOS labels and notes, descriptions."""
+
+_DISPLAY_HINTS: Final = frozenset(
+    {
+        *(Iri(f"{SHACL_NAMESPACE}{name}") for name in ("name", "description", "order", "group")),
+        *(Iri(f"{DASH_NAMESPACE}{name}") for name in ("viewer", "editor")),
+    }
+)
+"""ADR-0028-D2's display hints in a shapes graph (amended 28 Oct): SHACL's non-validating
+characteristics and DASH's viewers and editors, which validators ignore."""
+_SHACL_PROPERTY_GROUP: Final = Iri(f"{SHACL_NAMESPACE}PropertyGroup")
 
 _TERM_REASONS: Final[Mapping[TermChangeKind, ChangeReason]] = {
     TermChangeKind.ADDED: ChangeReason.TERMS_ADDED,
@@ -120,7 +141,7 @@ def change_reasons(
 ) -> frozenset[ChangeReason]:
     """Each way the item changed from `base` to `head`; empty if nothing that counts did."""
     if kind.is_rdf_graph:
-        return _rdf_reasons(kind, rdf.parse(base), rdf.parse(head))
+        return _rdf_reasons(kind, rdf.parse(base), rdf.parse(head), rdf.syntax)
     if kind is ProjectItemKind.COMPETENCY_QUESTION:
         before = parse_competency_question(base).content.model_dump()
         after = parse_competency_question(head).content.model_dump()
@@ -202,16 +223,21 @@ def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:
 
 
 def _rdf_reasons(
-    kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem
+    kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem, syntax: RdfSyntax
 ) -> frozenset[ChangeReason]:
+    if kind is ProjectItemKind.SHAPES and (base.header.inference, base.header.graph) != (
+        head.header.inference,
+        head.header.graph,
+    ):
+        # A shapes item's headers decide what it checks, as its triples do.
+        return frozenset({ChangeReason.SHAPES_CHANGED})
     diff = diff_graphs(base.graph, head.graph)
     if diff.is_empty:
         renamed = base.header.name != head.header.name
         return frozenset({ChangeReason.EDITORIAL}) if renamed else frozenset()
     changed = (*diff.added_triples, *diff.removed_triples)
-    annotations_only = all(triple.predicate in _ANNOTATION_PREDICATES for triple in changed)
     if kind is ProjectItemKind.SHAPES:
-        if annotations_only:
+        if _constraints(base.graph, syntax) == _constraints(head.graph, syntax):
             return frozenset({ChangeReason.EDITORIAL})
         shapes_at_base = {t.subject for t in base.graph.triples if isinstance(t.subject, Iri)}
         tightened = bool(diff.removed_triples) or any(
@@ -221,10 +247,29 @@ def _rdf_reasons(
     term_kinds = {
         kind for change in term_changes(_model_of(base), _model_of(head)) for kind in change.kinds
     }
+    annotations_only = all(triple.predicate in _ANNOTATION_PREDICATES for triple in changed)
     if annotations_only and not term_kinds & _STRUCTURAL_TERM_CHANGES:
         return frozenset({ChangeReason.EDITORIAL})
     reasons = {_TERM_REASONS[term_kind] for term_kind in term_kinds}
     return frozenset(reasons or {ChangeReason.STATEMENTS_CHANGED})
+
+
+def _constraints(graph: CanonicalGraph, syntax: RdfSyntax) -> CanonicalGraph:
+    """A shapes graph without its display triples, labelled again. A hint inside an anonymous
+    shape relabels its whole component, so the triple diff alone can't tell."""
+    return canonical_graph(
+        (triple for triple in graph.triples if not _is_display_triple(triple)), syntax
+    )
+
+
+def _is_display_triple(triple: RdfTriple) -> bool:
+    """An annotation, a display hint or a property group's declaration: a shapes triple no
+    validator reads (ADR-0028-D2, amended 28 Oct)."""
+    return (
+        triple.predicate in _ANNOTATION_PREDICATES
+        or triple.predicate in _DISPLAY_HINTS
+        or (triple.predicate == RDF_TYPE and triple.object == _SHACL_PROPERTY_GROUP)
+    )
 
 
 def _model_of(item: StoredRdfItem) -> ModelGraph:

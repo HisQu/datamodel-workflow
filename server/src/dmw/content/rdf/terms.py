@@ -16,6 +16,7 @@ OWL_NAMESPACE: Final = "http://www.w3.org/2002/07/owl#"
 XSD_NAMESPACE: Final = "http://www.w3.org/2001/XMLSchema#"
 SHACL_NAMESPACE: Final = "http://www.w3.org/ns/shacl#"
 SKOS_NAMESPACE: Final = "http://www.w3.org/2004/02/skos/core#"
+DASH_NAMESPACE: Final = "http://datashapes.org/dash#"
 W3C_VOCABULARY_NAMESPACES: Final = (
     RDF_NAMESPACE,
     RDFS_NAMESPACE,
