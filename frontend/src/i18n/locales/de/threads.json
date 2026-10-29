@@ -13,6 +13,7 @@
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
+      "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Thread übernehmen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
@@ -69,7 +70,12 @@
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "skip": "Überspringen",
-    "states": {"failed": "Fehlgeschlagen", "running": "Läuft", "waitingForYou": "Eingabe"},
+    "states": {
+      "failed": "Fehlgeschlagen",
+      "running": "Läuft",
+      "waitingForApproval": "Wartet auf Freigabe",
+      "waitingForYou": "Eingabe"
+    },
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
   },
@@ -449,8 +455,11 @@
     "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
     "list": "{{first}} und {{last}}",
     "producer": {
+      "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
       "needs": "„{{step}}“ braucht zuerst Eingaben",
       "ready": "„{{step}}“ kann jetzt laufen",
+      "running": "„{{step}}“ läuft",
+      "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
     "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
@@ -616,6 +625,10 @@
     "titleMatch": "Titel"
   },
   "status": {
+    "approval": {
+      "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC des Hosts gehört. Sein Schritt läuft, sobald es freigegeben ist.",
+      "label": "Freigabe ausstehend"
+    },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Thread, um zu sehen, warum.",
@@ -649,7 +662,9 @@
     "runToHere": "Bis hier ausführen",
     "runningTo": "Läuft bis {{step}}",
     "skips": "Überspringt {{steps}}",
-    "stop": "Anhalten"
+    "stop": "Anhalten",
+    "takes": "Nimmt {{inputs}}",
+    "technical": "Prompt und Verknüpfung"
   },
   "takeOver": {
     "ask": "{{host}} fragen",
@@ -674,13 +689,14 @@
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben.",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
+    "hostPc": "dem PC des Hosts",
     "inTerminal": "In einem Terminal auf diesem PC:",
     "message": "Diese neue Werkzeugversion erlaubt nur die Person, der der hostende PC gehört: einmal, auf der Freigabeseite dieses PCs.",
     "openApprovalsOn": "Freigaben auf {{pc}} öffnen",
-    "returnToStep": "Zum fehlgeschlagenen Schritt",
     "title": "{{tool}} auf dem PC des Hosts freigeben",
     "useCommand": "Stattdessen einen Befehl verwenden",
-    "version": "Werkzeug {{tool}}, Version {{version}}"
+    "version": "Werkzeug {{tool}}, Version {{version}}",
+    "waiting": "Wartet auf die Freigabe auf {{pc}}. Der Schritt läuft von selbst, sobald es freigegeben ist; nichts muss erneut versucht werden."
   },
   "toolCall": {
     "failed": "{{tool}} fehlgeschlagen: {{reason}}",
@@ -700,6 +716,7 @@
     "worked_other": "{{duration}} gearbeitet · {{count}} Werkzeugaufrufe"
   },
   "toolStep": {
+    "awaitingApproval": "wartet auf Freigabe",
     "checks": {
       "cannotRun": "{{count}} konnten nicht laufen",
       "failed": "{{count}} fehlgeschlagen",
@@ -821,7 +838,11 @@
     "talked": "Mit dem Agenten von {{what}} gesprochen",
     "tools": "Werkzeuge"
   },
-  "turnActivity": {"toolRunning": "Werkzeug läuft", "workDone": "{{done}} von {{total}}"},
+  "turnActivity": {
+    "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
+    "toolRunning": "Werkzeug läuft",
+    "workDone": "{{done}} von {{total}}"
+  },
   "turnStates": {
     "cancelled": "Abgebrochen",
     "cancelling": "Wird abgebrochen",

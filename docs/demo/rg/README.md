@@ -455,13 +455,13 @@ pinned model into this checkout's connector data folder. Run modelling Threads u
 `item_tools = "allow"` and the workspace (`annual-reports`), as the earlier modelling runs
 did, since the term matcher reads the taxonomy from it.
 
-First start the Thread and put it live. The first unapproved tool **does not run**:
-the connector records a consent request and the step fails. Approve it on the
+First start the Thread and put it live. The first unapproved tool **does not run yet**:
+the connector records a consent request and the step shows **Waiting for approval**. Approve it on the
 connector's own approval page ([connector.md, Tool approval](../../components/connector.md#tool-approval)):
 
 1. The connector's window prints `Approve it on this PC: http://127.0.0.1:<port>/#unlock=…`,
    a one-time sign-in link, and opens it in this PC's browser unless
-   `[tool_consent.page] open_browser = "never"`. The failed step's notice in the app offers
+   `[tool_consent.page] open_browser = "never"`. The waiting step's notice in the app offers
    **Open the approvals on** your PC, which opens the same page; on the locked page choose
    **Sign in from this PC**. `dmw-connector tools page` does the same from another terminal.
 2. Check author, reviewers, runtime, dependencies, limits, model use and what it reads,
@@ -469,7 +469,7 @@ connector's own approval page ([connector.md, Tool approval](../../components/co
    the DMW library's matching and embedding tools) arrives with its library version:
    **Approve all** approves every tool version of that library version in one decision,
    each recorded on its own.
-3. Retry the failed step in the app; approval alone does not resume it.
+3. Nothing to retry: the server sends the step again every few seconds, and it runs once approved.
 
 Only the PC owner answers, on that PC; the app and the server cannot approve. A rule in
 `[tool_consent.auto_approve]` is not applied until reviews are signed; approve on the page.
@@ -487,8 +487,8 @@ just connector-approve-tool
 Replace `<web-port>` with your configured web port: 5173 by default, 5199 in the
 [Khaleesi setup](../2026-10-21/khaleesi-setup.md). The approval command needs a real
 terminal: review author, reviewers, runtime and dependencies, then type **`y`** to
-approve, `n` to decline, or Enter to decide later. Only the PC owner answers. Retry the
-failed step in the app after approval; approval alone does not resume it. Each changed
+approve, `n` to decline, or Enter to decide later. Only the PC owner answers. The waiting
+step runs by itself once approved. Each changed
 version needs new consent. Never disable consent to rehearse. The Workflow order is:
 
 1. **"Modelling mode: annotate and model"** on one RG entry, in this order:

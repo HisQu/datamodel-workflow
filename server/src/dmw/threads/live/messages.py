@@ -98,6 +98,8 @@ class OpenTurnState(LiveModel):
     step_key: str | None
     requested_at: datetime
     """When it was requested: what the step's elapsed time counts from."""
+    awaiting_approval: bool = False
+    """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
 
 
 class ThreadStateMessage(LiveModel):
@@ -148,6 +150,8 @@ class ListedOpenTurn(LiveModel):
     turn_id: str
     state: TurnState | None
     """`None` while the turn's record is being written."""
+    awaiting_approval: bool = False
+    """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
 
 
 class ThreadListing(LiveModel):

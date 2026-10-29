@@ -34,7 +34,7 @@ describe("a followed project's Thread list", () => {
 
   it("replaces a changed line and moves it up; adds a new Thread", () => {
     const list = receivedThreadList(subscribingProjectList(PROJECT), [OLDER, NEWER]);
-    const working = line("a", 6, "2026-10-19T12:00:00Z", { openTurn: { turnId: "t-1", state: "running" } });
+    const working = line("a", 6, "2026-10-19T12:00:00Z", { openTurn: { turnId: "t-1", state: "running", awaitingApproval: false } });
     const changed = receivedThreadLine(list, working);
     expect(changed.threads?.map((thread) => thread.threadId)).toEqual(["a", "b"]);
     expect(changed.threads?.[0]?.openTurn?.state).toBe("running");

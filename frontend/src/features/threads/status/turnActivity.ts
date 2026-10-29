@@ -11,9 +11,11 @@ export function formatElapsed(milliseconds: number): string {
 
 /**
  * How the open turn is worded: by its state, and while it runs by who runs it, as the server
- * states it (`executor`). No agent works on a tool step (F67).
+ * states it (`executor`). No agent works on a tool step (F67), and one waiting for its tool's
+ * approval on the host's PC waits (TR-B1-01).
  */
-export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state">): string {
+export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "awaitingApproval">): string {
+  if (turn.awaitingApproval) return "threads.turnActivity.awaitingApproval";
   const state = turn.state ?? "queued";
   return state === "running" && turn.executor === "tool" ? "threads.turnActivity.toolRunning" : `threads.turnStates.${state}`;
 }

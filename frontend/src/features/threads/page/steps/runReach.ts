@@ -11,9 +11,9 @@ import type { CurrentStep } from "../currentStep/stepFocus";
  * no person's step lies before it; the server stops the run there, as a notebook's "run to
  * here". A run skips the steps on request it doesn't need (PC-4): the server says which
  * (`skips`), so a skipped step's missing input holds nothing back, the current step's too.
- * Both are offered while the current step is ready, needs an input or already runs, never
- * while it waits for a person or failed. Module B's step plans say what lacks an input; this
- * only reads them.
+ * Both are offered while the current step is ready, needs an input, already runs or waits for
+ * its tool's approval, never while it waits for a person or failed. Module B's step plans say
+ * what lacks an input; this only reads them.
  * Pure, so each rule is tested in one place.
  */
 export interface RunReach {
@@ -45,8 +45,10 @@ export function runReach({ progress, current, kindOf, startOf, plans, skips }: R
   const ahead = Object.keys(progress)
     .slice(current.position - 1)
     .filter((stepKey) => stepKey === current.stepKey || !SETTLED.has(progress[stepKey] ?? "not_due"));
-  // A running step has what it needs; the steps after it are planned as they stand.
-  const lacks = (stepKey: string) => !(stepKey === current.stepKey && current.state === "running") && (plans.get(stepKey)?.reasons.length ?? 1) > 0;
+  // A running step has what it needs, as has one whose turn waits for its tool's approval
+  // (TR-B1-01); the steps after it are planned as they stand.
+  const requested = current.state === "running" || current.state === "waitingForApproval";
+  const lacks = (stepKey: string) => !(stepKey === current.stepKey && requested) && (plans.get(stepKey)?.reasons.length ?? 1) > 0;
   /** The steps a run to `target` runs, from the current one: those it doesn't skip. */
   const runs = (target: string) => {
     const skipped = new Set(skips[target] ?? []);

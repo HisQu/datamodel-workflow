@@ -10,12 +10,13 @@ import ToolStepBlockView from "./ToolStepBlockView";
 import { TurnFinishedBody } from "./TurnEntries";
 
 const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
-const context = vi.hoisted(() => ({ highlightedEntry: null as number | null }));
+const context = vi.hoisted(() => ({ highlightedEntry: null as number | null, openTurn: null as { turnId: string; awaitingApproval: boolean; awaitedApproval: null } | null }));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     threadId: "fictional-thread",
     overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
+    openTurn: context.openTurn,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
@@ -33,6 +34,7 @@ const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g,
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.highlightedEntry = null;
+  context.openTurn = null;
 });
 
 describe("a tool step's block", () => {
@@ -81,6 +83,13 @@ describe("a tool step's block", () => {
 
   it("says the step is running until its result arrives", () => {
     expect(text(render([toolRequested(44, "t1")]))).toContain("Run the checks running…");
+  });
+
+  it("says a step whose tool waits for its approval waits, not runs; its current step names what to approve (TR-B1-01)", () => {
+    context.openTurn = { turnId: "t1", awaitingApproval: true, awaitedApproval: null };
+    const shown = text(render([toolRequested(44, "t1")]));
+    expect(shown).toContain("Run the checks waiting for approval");
+    expect(shown).not.toContain("running…");
   });
 
   it("shows an outcome that isn't the expected one", () => {

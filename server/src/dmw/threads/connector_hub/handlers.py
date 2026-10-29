@@ -23,7 +23,7 @@ from dmw.threads.connector_hub.transport import CloseCode
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnEvent, TurnState
-from dmw.threads.events import ThreadStateChanged, TurnProgressed
+from dmw.threads.events import ApprovedTurnStarted, ThreadStateChanged, TurnProgressed
 from dmw.threads.protocol.connector_messages import (
     AgentSessionClosedMessage,
     AuthResponseMessage,
@@ -234,10 +234,24 @@ class MessageHandlers:
     async def accept(self, turn: TurnRecord) -> TurnRecord | None:
         """A `dispatched` turn is running: on `turn.accepted`, or on a first tool call from
         its own agent session (mcp-endpoint.md, step 2). `None` if another task moved it
-        first."""
-        accepted = await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now()})
+        first. A turn that waited for its tool's approval starts work with no entry of its own:
+        it is accepted under the lock snoozes are checked and written under, so its start time
+        follows every snooze written while it waited and precedes every later one (Sol r3, r4),
+        and that time wakes the snoozes (F44)."""
+        parts = self._parts
+        if not turn.awaiting_approval:
+            accepted = await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": parts.now()})
+            if accepted is not None:
+                await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            return accepted
+        async with parts.runner.locks.held(turn.thread_id):
+            started_at = parts.now()
+            accepted = await self._move(
+                turn, TurnEvent.ACCEPTED, {"accepted_at": started_at, "awaiting_approval": False}
+            )
         if accepted is not None:
-            await self._parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            await parts.events.publish(ApprovedTurnStarted(thread_id=turn.thread_id, at=started_at))
         return accepted
 
     async def _accepted(self, connection: ConnectorConnection, turn_id: TurnId) -> None:
@@ -256,13 +270,19 @@ class MessageHandlers:
         if turn.attempt != rejection.attempt:
             return  # a late answer to an earlier attempt
         if rejection.retriable:
+            # A tool version waiting for its owner's approval waits as a busy connector does.
+            waits = error_from_problem(rejection.problem).code is ErrorCode.TOOL_CONSENT_REQUIRED
             moved = await self._move(
-                turn, TurnEvent.REJECTED_RETRIABLE, {"attempt": turn.attempt + 1}
+                turn,
+                TurnEvent.REJECTED_RETRIABLE,
+                {"attempt": turn.attempt + 1, "awaiting_approval": waits},
             )
             if moved is not None:
                 parts.sender.hold_back(
                     turn.turn_id, parts.now() + parts.hub.policy.busy_retry_after
                 )
+                if waits != turn.awaiting_approval:
+                    await parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
             return
         failed = await self._move(turn, TurnEvent.REJECTED_FINAL, {})
         if failed is None:

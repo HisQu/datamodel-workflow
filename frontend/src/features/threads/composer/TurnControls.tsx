@@ -37,7 +37,7 @@ export default function TurnControls() {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-      <SpinnerIcon className="h-3.5 w-3.5" />
+      {openTurn.awaitingApproval ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
       <span className="app-text min-w-0 flex-1">
         {t(turnActivityKey(openTurn))}
         {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
