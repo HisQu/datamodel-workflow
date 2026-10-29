@@ -9,11 +9,8 @@ and the items they are made of: steps, prompts, tools, skills, artifacts and lab
 Open a Workflow to see it as a graph. Steps run left to right; dashed lines bring in inputs,
 such as an annotation guideline or a label list.
 
-Each card is a step, its kind written above its name:
-
-- an **agent step** gives the agent a task;
-- a **person step** asks someone to answer, check or decide;
-- a **tool step** runs one reviewed program, with no agent.
+Each card is a step, its kind written above its name. The [Step glossary entry](/help/glossary#step)
+explains each kind.
 
 **Expand all inputs** opens the inputs; **List** shows the same as text. How much each card
 shows is your choice in the graph's toolbar or in [Personal preferences](/help/profile#preferences).

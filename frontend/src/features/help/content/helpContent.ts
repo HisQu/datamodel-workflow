@@ -4,8 +4,8 @@ import { HELP_PAGE_IDS, type HelpPageId } from "./helpPages";
 /**
  * The help's text: one Markdown file per page and language, `<language>/<page>.md`, whose
  * first line `# …` is its title. Every `##` and `###` heading names its section id as
- * `{#id}`, the same in each language, so a link to a section works in either. Only the
- * help center imports this module, so the text loads with it, not with the app.
+ * `{#id}`, the same in each language, so a link to a section works in either. The
+ * help center and the graph legend read this content; explanations are authored here once.
  */
 export interface HelpSection {
   readonly id: string;
@@ -78,4 +78,11 @@ export function helpContent(language: HelpLanguage): ReadonlyMap<HelpPageId, Hel
     contentByLanguage.set(language, pages);
   }
   return pages;
+}
+
+/** A required section reused outside the Help reader; missing shared content is an error. */
+export function helpSection(language: HelpLanguage, page: HelpPageId, id: string): HelpSection {
+  const section = helpContent(language).get(page)?.sections.find((candidate) => candidate.id === id);
+  if (section === undefined) throw new Error(`Help page ${page} has no section ${id} in ${language}.`);
+  return section;
 }

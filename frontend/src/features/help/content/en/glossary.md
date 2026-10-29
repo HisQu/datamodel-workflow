@@ -132,9 +132,23 @@ tools and artifacts.
 
 ## Step {#step}
 
-One stage of a Workflow. An agent step gives the agent a task; a tool step runs a reviewed
-program; a person step asks someone to answer, check or decide; a talk step sends a review's
-changes back to the agent of the reviewed step.
+One stage of a Workflow.
+
+### Agent step {#step-agent}
+
+Gives the agent a task.
+
+### Person step {#step-human}
+
+Asks someone to answer, check or decide.
+
+### Tool step {#step-tool}
+
+Runs a reviewed program.
+
+### Talk step {#step-talk}
+
+Sends a review's changes back to the agent of the reviewed step.
 
 ## Thread {#thread}
 

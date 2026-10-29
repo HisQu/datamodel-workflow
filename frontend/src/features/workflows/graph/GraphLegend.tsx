@@ -1,58 +1,75 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { helpSection } from "../../help/content/helpContent";
+import { helpLanguageOf } from "../../help/content/helpLanguage";
 import { CARD } from "../model/cardGeometry";
 import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
 import { InputTab, PortMark, PortType } from "./NodePorts";
 import { EdgeLine } from "./PortEdge";
+import StepKindMark from "./StepKindMark";
+import type { StepDefinitionKind } from "./stepKind";
 
 /**
- * What every mark on the graph means (P-14, D14; F40, R-10), said once each (F60): the three
- * edges and the dotted line into a step that waits for Run, an input's required and
- * optional outlines in one entry, a port's name and data type, and the hollow output no
- * later step uses. Each sample is drawn by the canvas's own components (`EdgeLine`,
- * `PortMark`, `InputTab`, `PortType`), with a port at both ends of every data line, so the
- * legend shows exactly what the canvas does. Each sample's meaning, and the rule for
- * crossings, on request. The read view and the editor show the same legend.
+ * What every mark on the graph means (P-14, D14; F40, R-10, F112), said once each (F60): the
+ * step kinds' icons first, the marks a reader meets first, then the three edges and the
+ * dotted line into a step that waits for Run, an input's required and optional outlines in
+ * one entry, a port's name and data type, and the hollow output no later step uses. Each
+ * mark is drawn by the canvas's own components (`StepKindMark`, `EdgeLine`, `PortMark`,
+ * `InputTab`, `PortType`), so the legend shows exactly what the canvas does; a step kind's
+ * word comes from the process ontology, as on its cards, and its meaning is said in the
+ * Help glossary's own words (IM-RULES P-F). One list: opening it
+ * shows each meaning beside its own mark, and the rule for crossings beneath (F112). The
+ * read view and the editor show the same legend.
  */
 
-/** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`. */
+/** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`; a step kind has a meaning only. */
 type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "portLabel" | "unused";
+
+/** One entry: its mark with its name, and what it means. */
+interface LegendEntry {
+  readonly key: string;
+  readonly mark: ReactNode;
+  readonly meaning: string;
+}
+
+/** The step kinds a card shows, in the order of `StepKindMark`'s icons. */
+const STEP_KINDS: readonly StepDefinitionKind[] = ["human", "agent", "tool"];
 
 /** The strip a sample is drawn on (`app-flow-legend-sample`), and where its ends sit. */
 const STRIP = { width: 64, height: 22, from: 6, to: 58 } as const;
 
 export default function GraphLegend() {
-  const { t } = useTranslation();
-  const samples: readonly { readonly key: SampleKey; readonly sample: ReactNode }[] = [
-    ...EDGE_KIND_ORDER.map((kind) => ({ key: EDGE_KINDS[kind].sample, sample: <LineSample kind={kind} waitsForRun={false} /> })),
-    { key: "waitsForRun", sample: <LineSample kind="then" waitsForRun={true} /> },
-    { key: "inputNeed", sample: <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></> },
-    { key: "portLabel", sample: <PortType text={t("workflows.legend.portSample")} /> },
-    { key: "unused", sample: <PortMark mark={{ direction: "output", used: false, read: false }} /> },
+  const { t, i18n } = useTranslation();
+  const language = helpLanguageOf(i18n.resolvedLanguage);
+  const [open, setOpen] = useState(false);
+  const sampled = (key: SampleKey, sample: ReactNode): LegendEntry => ({
+    key,
+    mark: <>{sample}{t(`workflows.legend.samples.${key}`)}</>,
+    meaning: t(`workflows.legend.meanings.${key}`),
+  });
+  const entries: readonly LegendEntry[] = [
+    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: helpSection(language, "glossary", `step-${kind}`).body })),
+    ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
+    sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
+    sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
+    sampled("portLabel", <PortType text={t("workflows.legend.portSample")} />),
+    sampled("unused", <PortMark mark={{ direction: "output", used: false, read: false }} />),
   ];
   return (
     <div className="app-flow-legend-block">
-      <ul className="app-flow-legend" aria-label={t("workflows.legend.label")}>
-        {samples.map(({ key, sample }) => (
-          <li key={key} title={t(`workflows.legend.meanings.${key}`)}>
-            {sample}
-            {t(`workflows.legend.samples.${key}`)}
+      <ul className={open ? "app-flow-legend app-flow-legend-open" : "app-flow-legend"} aria-label={t("workflows.legend.label")}>
+        {entries.map(({ key, mark, meaning }) => (
+          <li key={key} title={open ? undefined : meaning}>
+            <span className="app-flow-legend-mark">{mark}</span>
+            {open ? <span className="app-flow-legend-meaning">{meaning}</span> : null}
           </li>
         ))}
       </ul>
-      <details className="app-flow-legend-help">
-        <summary className="cursor-pointer">{t("workflows.legend.help")}</summary>
-        <dl>
-          {samples.map(({ key }) => (
-            <div key={key} className="contents">
-              <dt className="app-title">{t(`workflows.legend.samples.${key}`)}</dt>
-              <dd>{t(`workflows.legend.meanings.${key}`)}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="app-flow-legend-rule">{t("workflows.legend.rule")}</p>
-      </details>
+      {open ? <p className="app-flow-legend-rule">{t("workflows.legend.rule")}</p> : null}
+      <button type="button" className="app-link app-flow-legend-toggle" aria-expanded={open} onClick={() => { setOpen(!open); }}>
+        {t("workflows.legend.help")}
+      </button>
     </div>
   );
 }

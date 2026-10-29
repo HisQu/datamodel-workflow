@@ -118,10 +118,23 @@ Antworten bekommen.
 
 ## Schritt {#step}
 
-Eine Stufe eines Workflows. Ein Agentenschritt gibt dem Agenten eine Aufgabe; ein
-Werkzeugschritt führt ein geprüftes Programm aus; ein Personenschritt bittet jemanden, zu
-antworten, zu prüfen oder zu entscheiden; ein Gesprächsschritt schickt die Änderungen einer
-Prüfung an den Agenten des geprüften Schritts zurück.
+Eine Stufe eines Workflows.
+
+### Agentenschritt {#step-agent}
+
+Gibt dem Agenten eine Aufgabe.
+
+### Personenschritt {#step-human}
+
+Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden.
+
+### Werkzeugschritt {#step-tool}
+
+Führt ein geprüftes Programm aus.
+
+### Gesprächsschritt {#step-talk}
+
+Schickt die Änderungen einer Prüfung an den Agenten des geprüften Schritts zurück.
 
 ## Segment {#segment}
 
