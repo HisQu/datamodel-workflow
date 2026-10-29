@@ -163,8 +163,6 @@ class Runner:
         A deleted project's Thread stays as it is until a restore (F121)."""
         for _run in range(MAXIMUM_ROUNDS):
             more = False
-            if await self._parts.thread_held(thread_id):
-                return
             try:
                 async with self._locks.held(thread_id):
                     more = await self._advance_locked(thread_id)
@@ -197,6 +195,8 @@ class Runner:
     async def _advance_locked(self, thread_id: ThreadId) -> bool:
         """`True` when it stopped at its round limit, with more possibly due."""
         for _round in range(MAXIMUM_ROUNDS):
+            if await self._parts.thread_held(thread_id):
+                return False
             loaded = await self.refresh(thread_id)
             serves = await self.route_sharing.serves_participants(loaded.view)
             decision = decide(loaded.view, loaded.outline, serves_participants=serves)
