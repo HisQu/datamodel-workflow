@@ -154,6 +154,11 @@ class WorkflowListingEntryBody(Body):
         description="The more general Workflow it is a more specific kind of (`kind_of`, "
         "processes.md P-19); none for none.",
     )
+    theme: str | None = Field(
+        default=None,
+        description="What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), "
+        "by which Workflow lists group it (processes.md P-20); none for none.",
+    )
 
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None) -> Self:
@@ -183,6 +188,7 @@ class WorkflowListingEntryBody(Body):
                     reference=str(entry.kind_of.reference), name=entry.kind_of.name
                 )
             ),
+            theme=entry.theme,
         )
 
 

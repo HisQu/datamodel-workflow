@@ -10,7 +10,7 @@ import {
 } from "../../http/jsonDecoding";
 import { decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
 import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
-import { WORKFLOW_PURPOSES } from "../workflowsApi";
+import { WORK_AREAS, WORKFLOW_PURPOSES } from "../workflowsApi";
 
 /**
  * The process items the authoring forms start from (processes.md P-1): a step, a
@@ -115,19 +115,22 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
 /**
  * The members the Workflow editor does not edit, kept as the server sent them so saving the
  * Workflow again keeps them (ADR-0032 D8: an editor keeps what it does not edit): its
- * lifecycle, its declared inputs (D3) and its purpose (ADR-0031 D3). The server checks the
- * whole content when it is saved; here only their shape is.
+ * lifecycle, its declared inputs (D3), its purpose (ADR-0031 D3) and its work area
+ * (processes.md P-20). The server checks the whole content when it is saved; here only their
+ * shape is.
  */
-function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecycle" | "declared_inputs" | "purpose"> {
+function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecycle" | "declared_inputs" | "purpose" | "theme"> {
   const lifecycle = content["lifecycle"];
   const declared = content["declared_inputs"];
   const purpose = content["purpose"];
+  const theme = content["theme"];
   return {
     ...(lifecycle === undefined || lifecycle === null ? {} : { lifecycle: readObject(lifecycle, "lifecycle") as WorkflowContent["lifecycle"] }),
     ...(declared === undefined || declared === null
       ? {}
       : { declared_inputs: readArray(declared, "declared inputs", (item) => readObject(item, "declared input")) as WorkflowContent["declared_inputs"] }),
     ...(purpose === undefined || purpose === null ? {} : { purpose: readOneOf(content, "purpose", WORKFLOW_PURPOSES) }),
+    ...(theme === undefined || theme === null ? {} : { theme: readOneOf(content, "theme", WORK_AREAS) }),
   };
 }
 

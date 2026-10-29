@@ -52,6 +52,21 @@ export function listThreads(projectId: string, signal?: AbortSignal): Promise<re
   });
 }
 
+/**
+ * Of the Workflow items `among`, those the project's Threads were started from most recently,
+ * newest start first, each once, up to `limit`: what a Workflow list offers as recently used,
+ * among the Workflows it could show there (F123). Writes nothing.
+ */
+export function listRecentWorkflows(projectId: string, among: readonly string[], limit: number, signal?: AbortSignal): Promise<readonly string[]> {
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/threads/recent-workflows`,
+    body: jsonBody({ among, limit }),
+    signal,
+    decodeResponse: (body) => readArray(readObject(body, "recent Workflows")["workflows"], "recent Workflows", (item) => readString({ item }, "item")),
+  });
+}
+
 export function readThread(threadId: string, signal?: AbortSignal): Promise<ThreadOverview> {
   return requestJson({ method: "GET", path: threadPath(threadId), signal, decodeResponse: decodeThreadOverview });
 }

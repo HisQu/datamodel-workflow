@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.process import StepPlan
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.domain.settings import StepRoute
@@ -44,6 +44,8 @@ if TYPE_CHECKING:
 
 SNIPPET_CHARACTERS: Final = 160
 SEARCH_LIMIT_MAXIMUM: Final = 100
+RECENT_WORKFLOWS_LIMIT: Final = 10
+"""The most recently started Workflows one request may ask for: each is one indexed read."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +222,16 @@ class ThreadReads:
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
         return await listings_of(
             storage, await storage.threads.list_of_project(project_id, limit=page)
+        )
+
+    async def recent_workflows(
+        self, project_id: ProjectId, among: frozenset[ItemId], *, limit: int
+    ) -> list[ItemId]:
+        """Of the Workflow items `among`, those the project's Threads were started from most
+        recently, newest start first, each once: what a Workflow list offers as recently used,
+        among the Workflows it could show there (F123)."""
+        return await self._context.storage.threads.recent_workflow_items(
+            project_id, among, limit=min(max(limit, 1), RECENT_WORKFLOWS_LIMIT)
         )
 
     async def listing(self, thread_id: ThreadId) -> ThreadListing | None:

@@ -30,5 +30,6 @@
       "step": "01a17d13-e087-7305-8655-0764b6c33b76@7cedc57222a56ffe38dd4c3a6fe1b8657670e66d"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "memories"
 }

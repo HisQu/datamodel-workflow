@@ -30,6 +30,7 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes
+from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -119,6 +120,9 @@ class WorkflowContent(DefinitionModel):
     purpose: WorkflowPurpose | None = Field(default=None, exclude_if=is_unset)
     """The job it does for the web app's entry points (ADR-0031 D3); `None`, left out of
     the file, for every other Workflow."""
+    theme: WorkArea | None = Field(default=None, exclude_if=is_unset)
+    """What it is for: the work area it serves, by which every Workflow list groups it
+    (processes.md P-20, F123); `None`, left out of the file, for none."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

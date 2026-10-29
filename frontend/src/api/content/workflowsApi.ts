@@ -44,6 +44,8 @@ export interface WorkflowSummary {
   readonly kindClass: string;
   /** The more general Workflow it is a kind of (`kind_of`, P-19); `null` for none. */
   readonly kindOf: GeneralWorkflow | null;
+  /** What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`, processes.md P-20), by which Workflow lists group it; `null` for none. */
+  readonly theme: string | null;
 }
 
 /** One input a Workflow takes to start. */
@@ -69,6 +71,11 @@ export interface ParentWorkflow {
 export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
 
 export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true });
+
+/** The work area a Workflow serves, as its file names it (processes.md P-20). */
+export type WorkArea = ApiSchema<"WorkArea">;
+
+export const WORK_AREAS = enumMembers<WorkArea>({ corpus: true, ontology: true, knowledge_data: true, memories: true, process: true });
 
 /** The project's model versions, newest first. */
 export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {
@@ -130,6 +137,7 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         }),
         kindClass: readString(workflow, "kind_class"),
         kindOf: workflow["kind_of"] == null ? null : readGeneralWorkflow(readObject(workflow["kind_of"], "general Workflow")),
+        theme: workflow["theme"] == null ? null : readString(workflow, "theme"),
       };
     }),
   };

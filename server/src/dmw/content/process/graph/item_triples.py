@@ -48,6 +48,7 @@ from dmw.content.process.graph.item_classes import (
     LIFECYCLE_STATES,
     PROPOSAL_CLASSES,
     STEP_KIND_CLASSES,
+    WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
 from dmw.content.process.graph.version_triples import VersionTriples
@@ -88,6 +89,7 @@ from dmw.kernel.ids import ItemId
 from dmw.kernel.instance_iris import workflow_step_of
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import (
+    DCAT,
     DCTERMS,
     OWL,
     P_PLAN,
@@ -296,6 +298,8 @@ def _version_of(triples: VersionTriples, text: str, iris: InstanceIris) -> None:
 def _workflow(
     triples: VersionTriples, subject: Iri, workflow: WorkflowContent, iris: InstanceIris
 ) -> None:
+    if workflow.theme is not None:
+        triples.add(subject, DCAT["theme"], WORK_AREAS[workflow.theme])
     previous: Iri | None = None
     for use in workflow.steps:
         step_use = workflow_step_of(subject, use.key)

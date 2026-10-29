@@ -33,9 +33,9 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
     workflows: [
-      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
-      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
-      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null },
+      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -44,12 +44,13 @@ vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await ori
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
   listThreads: vi.fn().mockResolvedValue([]),
+  listRecentWorkflows: vi.fn().mockResolvedValue([]),
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   prepareStart: vi.fn(),
   listStartWorkflows: vi.fn(),
 }));
-vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
 // "Connect this PC", as a marker: its own rule of when to show is the connectors feature's.

@@ -472,7 +472,7 @@ types in its signatures. Errors are `DmwError`; "not found" is `resource_not_fou
 | `threads.attach` · `detach` · `close` · `reopen` | thread, connector, actor → `ThreadView` | `connector_offline`, `thread_busy`, `illegal_state_transition` | yes |
 | `threads.fork` | thread, entry, title, overrides, actor → `ThreadView` | `invalid_fork_point` | by client key |
 | `hosting.offer_host` · `accept_offer` · `request_host` · `approve_request` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition`, `connector_offline` | no; `request_host` returns the open request |
-| `threads.read_path` · `read_entries` · `list_threads` · `thread_view` | thread, after, limit, filters | not found | yes |
+| `threads.read_path` · `read_entries` · `list_threads` · `thread_view` · `recent_workflows` | thread, after, limit, filters; `recent_workflows`: project, limit → the Workflow items started most recently, each once (F123) | not found | yes |
 | `search.search_threads` | projects readable by actor, query, limit → hits | `invalid_value` | yes |
 | `provenance.turn_provenance` | turn → `TurnProvenance` | not found | yes |
 | `connector_hub.*` | for the connector transport: connected, authenticated report, accepted, rejected, progress, finished, session closed, heartbeat | protocol errors ([connector-protocol.md](connector-protocol.md#errors)) | per message |

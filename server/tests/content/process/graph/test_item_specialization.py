@@ -19,6 +19,7 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.graph.item_triples import version_class
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -230,3 +231,26 @@ async def test_pcq10_finds_every_kind_of_an_item_through_the_closure(
     narrowest = new_version(_kind_of(PROMPT, specific.reference))
     report = await report_on(settings, graph_of([general, specific, narrowest]))
     assert result_of(report, "pcq-10").solution_count == 3, "and narrowest under general"
+
+
+def test_a_workflow_states_what_it_is_for_as_its_dcat_theme() -> None:
+    """P-20 (F123): a theme is a work area of the process ontology, stated with dcat:theme."""
+    workflow = _seed(ProjectItemKind.WORKFLOW)
+    assert isinstance(workflow, WorkflowContent)
+    themed = new_version(workflow.model_copy(update={"theme": WorkArea.CORPUS}))
+    triples = {line.removesuffix(" .") for line in graph_of([themed]).decode().splitlines()}
+    version = f"<{IRIS.item_version(themed.reference).value}>"
+    corpus = DMWP.term("CorpusWork").value
+    assert f"{version} <http://www.w3.org/ns/dcat#theme> <{corpus}>" in triples
+
+
+def test_every_shipped_workflow_names_the_work_area_it_serves() -> None:
+    """F123: every Workflow list groups the DMW basis by work area, so each Workflow the
+    library ships names the one it serves."""
+    themes = {
+        version.content.name: version.content.theme
+        for version in library_versions()
+        if isinstance(version.content, WorkflowContent)
+    }
+    assert themes, "the library ships Workflows"
+    assert {name for name, theme in themes.items() if theme is None} == set()

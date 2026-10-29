@@ -330,6 +330,8 @@ its prewritten prompt (in a Thread's plans, and in `prepare` for the Workflow it
 web app renders the start's and the Thread's step plans (`POST
 /projects/{id}/threads/start-preparation`; `POST /threads/{id}/step-plans`, which also takes
 a run's draft values, so Run follows module B's answer for them) and decides none of it.
+Started from documents, the chooser offers only the Workflows module B finds take them at
+their first step (`POST /projects/{id}/threads/start-workflows`, F28, F123), before a pick.
  · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.

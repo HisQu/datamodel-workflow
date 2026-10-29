@@ -1718,6 +1718,30 @@ shapes, Import pinned ontology modules, …):
 
 > In the thread start there is till no proper grouping and organization for workflows offered and unclear what inputs they take and sorted that wen we start from a documemnnt that already only those workflows in this context are offered that are consuming a document as an input on their first step
 
+## The server key fails: GTA could not be started (F124, F125, 29 Oct)
+
+While adding his first Anthropic server key, he asked:
+
+> wahtto put iun aufrufe and tokens
+
+A screenshot of the route name refused with "Deine Eingabe muss mit dem geforderten Format übereinstimmen." (F124, no
+words). Then a screenshot of the form with "The server's GTA could not be started." (F125), and:
+
+> would be nice if that is priority fixed before next update
+
+## Switching Workflow at any step, with the outputs so far as inputs (F126, 29 Oct)
+
+> really important is really that
+> - you can at any step in your thread deviate from the selected workflow by choosing a different workflow with the respective input artefacts that we have at that step as outputs from the previous steps
+> - Be able to make sure the threaad knows this context and shows which workflows are compatible, and which inputs are missing and which outputs are currently produced
+> This is very important to get right also from the presentation to be aesy to udnerstand and guide the user please make sure thats done send that off
+>
+> I ll go to the office now
+
+## Other users aren't in RG: add them, or a screen to add them (F127, 29 Oct)
+
+> ah and one more thing: Other users that are on the plattform are not in the RG project. For now just adding all the previous users to the RG project and/or building the permission screen so i can actually add users to projects and give them permissions to work with it is super imporetant for the demo to get right
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

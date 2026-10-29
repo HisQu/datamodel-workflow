@@ -709,6 +709,31 @@ if subclass of is enough here then its fine". Recorded in
 - **Not yet:** the fit rule (ADR-0032 D7) reads a version's kind class and P-18 `types`, not
   its item's general items; an input typed by an item is not offered.
 
+### P-20 · What a Workflow is for: its work area
+
+Johannes, 29 Oct ([F123](../decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct)):
+"still no proper grouping and organization for workflows"; earlier "some better industry
+standard way for ordering and organizing" (F97, F111). Designed by the orchestrator's coder
+from established practice (DCAT themes on catalogue entries; GitHub's starter-workflow
+categories); built provisionally, awaiting acceptance.
+
+| Field | On | Value | Rule |
+|---|---|---|---|
+| `theme` | a Workflow | `corpus`, `ontology`, `knowledge_data`, `memories` or `process`, or left out | the work area the Workflow serves; one per Workflow |
+
+- **Process graph:** each value is a `dmwp:WorkArea` (`dmwp:CorpusWork` …), a `skos:Concept`
+  with labels in English and German; a Workflow version states it as `dcat:theme`
+  (`item_classes.WORK_AREAS`, the one mapping).
+- **Lists:** every Workflow list (the Thread view's chooser and the Workflows sidebar) splits
+  the project's Workflows and the DMW basis by work area, titled with the area's label in the
+  person's language, alphabetically; Workflows without one keep the P-19 kind groups. Search,
+  favourites and the recently used come first (F123).
+- **Not a kind:** a kind (P-19) keeps its general item's contract; a theme only groups.
+- **Format:** an optional field, left out when unset, so older files keep their bytes. The
+  DMW library's Workflows each name one; a project gets them with the DMW library update it
+  is offered (ADR-0037 D3).
+- **Not yet:** a project's own work areas.
+
 ## Provided interface
 
 **Module B** (`dmw.content.process`): item kinds `tool`, `skill`, `artifact` and
