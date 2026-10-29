@@ -59,12 +59,16 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
     }
     const controller = new AbortController();
     for (const reference of missing) {
+      // A read of a cancelled batch is never kept: one started before a language change would
+      // put its words back after the change cleared them (P-21).
       readVersion(reference, stepCatalogue, controller.signal, 0).then(
         (read) => {
-          setReads((current) => new Map(current).set(reference, read));
+          if (!controller.signal.aborted) {
+            setReads((current) => new Map(current).set(reference, read));
+          }
         },
         (caught: unknown) => {
-          if (!isAbortError(caught)) {
+          if (!controller.signal.aborted && !isAbortError(caught)) {
             reportUiError(toUiError(caught));
             setReads((current) => new Map(current).set(reference, { step: null, workflow: null, ports: null, tool: null }));
           }
@@ -106,7 +110,13 @@ async function readVersion(reference: string, stepCatalogue: StepCatalogue | nul
   const content = item.content;
   if (content?.kind === "step") {
     const definition = content.definition;
-    const tool = definition.kind === "tool" ? await readToolInterface(definition.tool, stepCatalogue, signal).catch(() => null) : null;
+    // An unreadable interface leaves the tool unknown; a cancelled read stays cancelled.
+    const tool = definition.kind === "tool"
+      ? await readToolInterface(definition.tool, stepCatalogue, signal).catch((caught: unknown) => {
+          if (isAbortError(caught)) throw caught;
+          return null;
+        })
+      : null;
     const outputs = tool === null ? null : Object.fromEntries(Object.entries(tool.outputs).map(([name, output]) => [name, output.kind]));
     const summaryOfTool: ToolSummary | null =
       definition.kind === "tool" && outputs !== null ? { reference: definition.tool, name: builtInToolName(definition.tool) ?? tool?.name ?? definition.tool, outputs, modelUse: null } : null;
