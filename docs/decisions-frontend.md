@@ -3013,6 +3013,46 @@ It should detect it and offer to connect with it, not offer a download. "Same fo
   `%USERPROFILE%\.local\bin`, npm's global folder, WinGet) and asks the agent for its version before proposing it.
   That's the orchestrator's call.
 
+## F118 · After pairing, the connector doesn't start, and the console backup isn't found (29 Oct)
+
+**Collected, not passed on.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#after-pairing-starten-asks-for-a-console-command-that-isnt-found-f118-29-oct)
+**His finding.**
+- After "PC connected", the setup's "Starten" step waits for the connector and offers `dmw-connector run`.
+- He expected the connector to be running and connected already, with no console.
+- The console backup gives "command not found".
+- "I wanted an easy time to click once and connect and all to be guided and autodetected with buttons for the
+  historians with console etup being a backup. And both don'T seem to work?!"
+
+**Evidence.** Verified on his PC, 29 Oct about 04:40 Berlin, read-only. Configuration values and secrets weren't read;
+only the server origins were.
+1. **The connector stops at once after pairing.**
+   - The pairing finished at 04:30:58 (the log's last event is `paired`).
+   - The tray (process since 04:28) then starts `dmw-connector run --tray` without `--server`
+     (`connector/packaging/tray/src-tauri/src/connector.rs:99`, `:300-306`).
+   - `connector.toml` now lists two servers. One is `http://localhost:5173`, his pairing from the local demo of
+     27 Oct. The other is `https://datamodel.hisqu.de`.
+   - With two servers, `run` refuses: "Several servers are configured: pass --server <url>."
+     (`connector/src/cli/commandContext.ts:55-62`).
+   - It fails before it logs, so the log ends at `paired`, and no `dmw-connector` process runs.
+   - The tray reports "The connector's settings need a change" (`runCommand.ts:94-105`). The web page only waits.
+   - Any historian who pairs a second installation, or keeps a test pairing, hits the same.
+2. **The console backup can't work as shown.**
+   - The installer puts `dmw-connector.exe` in `%LOCALAPPDATA%\DMW Connector\`, which isn't on `PATH`.
+   - So `dmw-connector run` isn't found in any console.
+   - Even found, it would stop on the same two-server refusal.
+3. **The page shows a console command in the main path.** The installer path is meant to have no console, with the
+   command only a backup (F47, P-F). And it doesn't say what went wrong.
+4. **`forget` removes the key and the pairing record but not the `[[servers]]` entry**, so it can't clear the
+   refusal either (`forgetCommand`).
+
+**Likely owner.** The connector and tray:
+- the tray runs the server it just paired, or the connector serves every paired server;
+- the installer puts the command on `PATH`;
+- the page shows the tray's reason.
+
+The orchestrator decides.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

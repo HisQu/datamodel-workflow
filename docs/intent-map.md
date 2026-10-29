@@ -363,6 +363,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Pairing** writes the configuration and starts the connector ([F57](decisions-frontend.md#f57--the-connector-flow-and-the-demos-revoked-connectors)). A tray icon keeps it in the user's control
   ([F50](decisions-frontend.md#f50--the-connector-in-the-tray-always-visible-in-the-users-control)).
 - **Your own Claude Code and Codex** are found and offered, never downloaded again ([F117](decisions-frontend.md#f117--the-connector-offers-to-download-claude-code-he-already-has-29-oct), collected).
+- **"One click to connect":** after pairing, the connector runs and connects by itself. There is no console step
+  in the main path. The console is a backup whose command works ([F118](decisions-frontend.md#f118--after-pairing-the-connector-doesnt-start-and-the-console-backup-isnt-found-29-oct), collected).
 - **Choosing a model:**
   - while nothing is connected, every model picker offers to connect;
   - cloud models without a connector need an administrator's permission ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).

@@ -1639,6 +1639,18 @@ On the companion's "This changes how ADR-0031 D2 and F51 have been read so far: 
 
 > Well this is not wrong, its the edit page that basically runs in the thread but the thread view is just bascially occupied by that edit page right
 
+## After pairing: "Starten" asks for a console command that isn't found (F118, 29 Oct)
+
+His screenshots: "Diesen PC einrichten", step "Starten": "Starten Sie den DMW Connector auf Kraris-GPTler. Er verbindet sich von selbst. Oder mit einem Befehl: dmw-connector run · Warte auf Ihren Connector …"; then a Git Bash window: "$ dmw-connector run / bash: dmw-connector: command not found".
+
+> after i clicked some stuff and it said PC connected i got here
+>
+> And thats confusing why it asks me to run a console thing i asked specifically not to run a console thing. And i would have assumed the connector already running at that point and being connected somethign is wrong here
+>
+> anyways i opened a console and did this
+>
+> But as expected it wasnt even recognized. This is frustrating. I wanted an easy time to click once and connect and all to be guided and autodetected with buttons for the historians with console etup being a backup. And both don'T seem to work?! Can you verify whats going on here
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
