@@ -10,7 +10,6 @@ from dmw.threads.persistence.html_pages import HtmlPageRepository
 from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.last_hosts import LastHostRepository
 from dmw.threads.persistence.placements import PinOrderRepository, PlacementRepository
-from dmw.threads.persistence.presentations_due import PresentationDueRepository
 from dmw.threads.persistence.sessions_offers import (
     AgentSessionRepository,
     ConnectorReportRepository,
@@ -26,6 +25,7 @@ if TYPE_CHECKING:
 @final
 class ThreadsStorage:
     __slots__ = (
+        "_presentations_due",
         "_ready",
         "_ready_lock",
         "entries",
@@ -35,7 +35,6 @@ class ThreadsStorage:
         "offers",
         "pin_orders",
         "placements",
-        "presentations_due",
         "reports",
         "sessions",
         "threads",
@@ -54,7 +53,8 @@ class ThreadsStorage:
         self.placements = PlacementRepository(connection)
         self.pin_orders = PinOrderRepository(connection)
         self.last_hosts = LastHostRepository(connection)
-        self.presentations_due = PresentationDueRepository(connection)
+        # Retired with the automatic re-render (PC-2): records left from before are cleared.
+        self._presentations_due = connection.document_collection("threads_presentations_due")
         self._ready = False
         self._ready_lock = asyncio.Lock()
 
@@ -74,5 +74,5 @@ class ThreadsStorage:
             await self.placements.ensure_indexes()
             await self.pin_orders.ensure_indexes()
             await self.last_hosts.ensure_indexes()
-            await self.presentations_due.ensure_indexes()
+            await self._presentations_due.delete_many({})
             self._ready = True
