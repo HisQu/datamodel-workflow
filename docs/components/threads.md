@@ -41,7 +41,7 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
 | **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment, Q-49). |
 | **Turn** | One unit of agent work: a `reply` to messages or a `step`. One turn is open at a time per Thread. |
 | **Agent session** | A conversation inside an agent on the host's PC. A cache that saves context and cost; never the source of truth (T-5). |
-| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101): on the host's PC a participant's message waits until they hold the Thread; a server host runs anyone's, charged to them (T-6). **Built provisionally, awaiting acceptance** of the proposed FR-THREAD-4 amendment (R2). |
+| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101): on the host's PC a participant's message waits until they hold the Thread; a server host runs anyone's, charged to them (T-6, which follows FR-THREAD-4 as accepted on 29 Oct). |
 | **Attached connector** | The one paired connector of the host that runs this Thread. |
 
 ## Decisions
