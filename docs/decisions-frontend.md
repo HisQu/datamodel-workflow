@@ -3116,6 +3116,16 @@ and RG library and i ll wait until the orchestrator has actually set it up prope
   delete route.
 - The deploy then sets RG up properly, with F63 built first. Passed on.
 
+**His answer on the fresh database (29 Oct).** "if database including the other projects is fine then we don'T need to
+worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and
+RG project then it is fine".
+- No separate removal is needed: the morning update's fresh database replaces both projects.
+- **His acceptance of it:**
+  - the accounts are kept (the ones migrated from v1 included);
+  - DMW and a fully loaded RG are there;
+  - there is no "RG library".
+- Passed on.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

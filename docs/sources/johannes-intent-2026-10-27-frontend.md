@@ -1679,6 +1679,10 @@ On the RG load still running:
 
 > ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
 
+On the orchestrator's fresh database at the morning update:
+
+> if database including the other projects is fine then we don'T need to worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and RG project then it is fine
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
