@@ -13,7 +13,7 @@ vi.mock("../../sources/document/useSourceDocument", () => ({ useDocumentName: ()
 beforeEach(async () => { await i18n.changeLanguage("en"); });
 const shown = (value_kind: ToolValueOutput["value_kind"], value: unknown) =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ToolValuePreview, {
-    output: { output_kind: "tool_value", value_kind, value, digest: "fictional" },
+    output: { output_kind: "value", value_kind, value, digest: "fictional" },
   }))).replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
 
 // Spec: RL-4: prepared text units name the document, retaining their text and segment, without raw references.

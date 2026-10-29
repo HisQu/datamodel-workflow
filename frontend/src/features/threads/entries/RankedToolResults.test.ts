@@ -13,7 +13,7 @@ beforeEach(async () => { await i18n.changeLanguage("en"); });
 it.each([null, "Fictional benefice"])("names a term result with supplied label %s without printing its IRI", (label) => {
   const iri = "https://example.invalid/model#Benefice";
   const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ToolValueBody, {
-    part: "matches", output: { output_kind: "tool_value", value_kind: "item_refs", digest: "fictional", value: [{ ref: iri, score: 0.8, label, refers_to: "term" }] },
+    part: "matches", output: { output_kind: "value", value_kind: "item_refs", digest: "fictional", value: [{ ref: iri, score: 0.8, label, refers_to: "term" }] },
   })));
   const visible = markup.replace(/<details\b[\s\S]*?<\/details>/gu, "").replace(/<[^>]+>/gu, " ");
   expect(visible).toContain("Fictional benefice");
