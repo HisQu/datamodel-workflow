@@ -1554,3 +1554,71 @@ On the 06:00 deployment (29 Oct, about 05:05):
 Relayed by DMW Grilling, on stopping tonight's RG load (about 04:55):
 
 > ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
+
+Relayed to the orchestrator, on the fresh start of the server (29 Oct, about 05:00):
+
+> If the database is fresh including the accounts being there and the DMW and RG project then it is fine
+
+To deploy-ready, after the server database had been wiped on the orchestrator's relayed "fresh database after all" (29 Oct, 05:08 to 05:10):
+
+> i don'T udnerstand why i thought i was clear that i have already an admin account in the DMW databsae on the server
+
+> the whole useraccoujnts are kept from v1 that was agreed already did you not talk with orchestrator?
+
+> we didnt need to delete the database in the first place
+
+To the orchestrator (29 Oct, 05:10 to 05:18):
+
+> how is all the work coming along, how much can we get to the deployed state at 6:00?
+
+> let's get as much collected as possible and delay to 5.30 for the deploy build gate start
+
+> i am not planning on restarting my PC at 7.00 unless there is something significant that warrants that action
+
+> jsut get my admin accoutn back so i can use that
+
+> and ofc the user accounts from the previous v1 database too and then setup fresh DMW with the newest ontology for it and RG
+
+To the orchestrator, from the 06:00 deployment into the morning (29 Oct, about 05:22 to 06:05):
+
+> Uff then we should make sure its proepr this time to not have to reload again and make sure we can keep usingthe Database from then on
+
+> it seems to me like the process has become very inefficient at poitns, and i would like that to be improved so that you don'T have deprecated stuff to deal with or multiple agents working on the same stuff superseeding each other, it needs to slow down a bit and become less chaotic while still pushing for a good release at 9:00
+> especially as claude tokens are going lower and we can only really let the subagents do so much now
+
+> ok iagreed on the nod js runtime access prompt again
+
+> slow thigns down and give me an overview of where we stand, what got in and what didn'T make the cut so far
+
+> can you explain why the RG proejct setup will take that long?
+
+> (i mean its just a few mb and mongoDB is supposedly fast? so there must be some otehr inefficiency...)
+
+On the tray's link into DMW, the Run button and project deletion being parked:
+
+> What is the hold up of these? Are these all that didnt make the cut with the project delete?
+
+> If thats fast do it its worth the wait lotta is here in office already and waiting for the DMW test so get that doen then deploy thats crucial
+
+On the parked packages:
+
+> Would it be possible with context handoffs to Sol6.1 agents to finish them off, making sure they stay in line and just finish the work packages?
+
+> (your thread stays opus...)
+
+> you can use Phuoc-Yu for the gate job for DMW right?
+
+> pls explain or analyze with a sol 6.1 still why the mongoDB load of a few MB takes so long
+> -> and propose efficiency gains if there are any
+> Ok claude tokens empty now
+
+> all claude jobs stop now besides yours
+> you can finish off almost done jpbs with SOL 6.1 hand offs
+> and clean the queues and make that a better condensed message each thead that needs it
+
+> hope we can get the thing up and running and then continued for the rest to get done for todays demonstration with the historians, do i need to be present for anything? If so make sure thats done now i ll need some sleep now
+
+> i am not here, so make sure you handle everything and check also on the remaining tokens every once in a while to make sure you have enough room ti finish the jobs with 6.1 sol subagents
+> -> let lotta know in the issue when the plattform is up and running and she can try the connector on linux or mac or windows however she likes, just a 1 sentence notification then
+
+> the sub orchestrator pickup would be betterr routet through you when you get enough capacity, keep amount of subagents limited to like 3-4 max
