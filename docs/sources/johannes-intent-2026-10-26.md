@@ -1757,6 +1757,6 @@ To the orchestrator, 29 Oct, about 23:28, quoting its point "Codex agents can't 
 
 > Is there a way to prevent that in the first place?
 
-To the orchestrator, 29 Oct, about 23:35, quoting its heading "Ontology Design Patterns in DMW" (its proposal: patterns as library items with their OWL fragment, competency questions, SHACL shapes, example and labels; patterns proposed in the modelling Workflow by matching competency questions; historian-specific patterns for RG; pattern conformance through SHACL; a pattern-aware ontology slice; recording pattern use with OPLa):
+To the orchestrator, 29 Oct, about 23:29, quoting its heading "Ontology Design Patterns in DMW" (its proposal: patterns as library items with their OWL fragment, competency questions, SHACL shapes, example and labels; patterns proposed in the modelling Workflow by matching competency questions; historian-specific patterns for RG; pattern conformance through SHACL; a pattern-aware ontology slice; recording pattern use with OPLa):
 
 > I like that proposal, give it to one opus subagent for review and actually give it some freedom to come up with a practical and DMW in the Core all gned way to extend the DMW this way, make sure the vocabulary (DMW) Ontology gets updated alongside it
