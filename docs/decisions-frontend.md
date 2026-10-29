@@ -3126,6 +3126,29 @@ RG project then it is fine".
   - there is no "RG library".
 - Passed on.
 
+## F121 · Deleting a project: a danger zone for administrators (29 Oct)
+
+**Passed on 29 Oct.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#deleting-a-project-a-danger-zone-for-administrators-f121-29-oct)
+**His decision.** Administrators can delete a project:
+- the action sits in a danger zone of the project's settings;
+- its button is red;
+- before deleting, the administrator types the project's name once more.
+
+This is GitHub's pattern for deleting a repository.
+**Evidence.**
+- There is no way to delete a project today. The project routes remove members and curator assignments only
+  (`server/src/dmw/api/routes/accounts/projects.py`), so the partial RG and "RG library" on the server could only go
+  through the database (F120).
+- Deleting can't be undone, so the orchestrator decides what it removes and how it is recorded:
+  - the project's repositories, knowledge data, Threads and memories;
+  - whether an archive or backup comes first (F6's checkpoint download);
+  - an audit record.
+
+  Under `provisional-builds`, a default that decides who may do it is built provisionally. Here that is "account
+  administrators", as he said.
+- The DMW core can't be deleted (F62, ADR-0037).
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

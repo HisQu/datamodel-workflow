@@ -1683,6 +1683,12 @@ On the orchestrator's fresh database at the morning update:
 
 > if database including the other projects is fine then we don'T need to worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and RG project then it is fine
 
+## Deleting a project: a danger zone for administrators (F121, 29 Oct)
+
+On the companion's "The server has no way to delete a project through its normal interface":
+
+> Then for admins there needs to be a button to remove it and its in a danger zone where you have the button be red and type the porjects name once more when you remove it first
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

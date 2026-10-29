@@ -413,6 +413,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - the last administrator's controls are greyed out, with the reason;
   - one member field, with suggestions.
 - **ResearchSpace:** one per installation; each project switches publishing on ([F5](decisions-frontend.md#f5--a-researchspace-for-the-project-started-from-its-settings)).
+- **Deleting a project:** for administrators, in a danger zone of its settings. The button is red, and the
+  administrator types the project's name once more before deleting. The DMW core can't be deleted ([F121](decisions-frontend.md#f121--deleting-a-project-a-danger-zone-for-administrators-29-oct), 29 Oct).
 - **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source); J-02 (a), 29 Oct, `sources/johannes-intent-2026-10-26.md:1421`):
   - the project checkpoint download and the backup to the owner's own account are in the MVP;
   - writing corrections back to a cloud source follows after the MVP.
