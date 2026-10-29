@@ -7384,7 +7384,10 @@ export interface components {
             /** Result Ref */
             result_ref: string;
         };
-        /** CreateItemBody */
+        /**
+         * CreateItemBody
+         * @description A new item with this content.
+         */
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
             /**
@@ -11591,7 +11594,7 @@ export interface components {
             add_turtle: string;
             /**
              * Based On
-             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             * @description The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
              */
             based_on: string;
             /** Item Id */
@@ -12244,7 +12247,10 @@ export interface components {
             reference: string;
             /** Score */
             score: number;
-            /** Version */
+            /**
+             * Version
+             * @description The blob ID alone, as an edit of this version names it in `based_on`.
+             */
             version: string;
         };
         /** ProcessTermWordsBody */
@@ -13293,11 +13299,14 @@ export interface components {
          * @enum {string}
          */
         RemoteRevocation: "revoked" | "failed" | "unsupported";
-        /** RemoveItemBody */
+        /**
+         * RemoveItemBody
+         * @description The item, removed.
+         */
         RemoveItemBody: {
             /**
              * Based On
-             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             * @description The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
              */
             based_on?: string | null;
             /** Item Id */
@@ -13334,11 +13343,14 @@ export interface components {
              */
             term: string;
         };
-        /** ReplaceItemBody */
+        /**
+         * ReplaceItemBody
+         * @description The item's whole content, replaced.
+         */
         ReplaceItemBody: {
             /**
              * Based On
-             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             * @description The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
              */
             based_on?: string | null;
             content: components["schemas"]["ItemContent"];

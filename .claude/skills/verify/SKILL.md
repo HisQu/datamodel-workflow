@@ -78,8 +78,12 @@ worktree uses the logins made there. A missing configuration file or profile fol
 the script before the turn, naming the fix; a profile without a valid login ends the turn
 as `agent_unavailable`, with the same fix.
 
-Each runs one turn through `AcpTurnRoute` against a local fictional MCP server with one
-tool. Pass: `outcome` `completed`, `mcp_tool_calls` `["doc-1"]`, an answer naming Sonstwo.
+Each runs one turn through `AcpTurnRoute` against a local fictional MCP server with two
+tools: `read_source_text`, and DMW's own `propose_change_set` exactly as `tools/list`
+publishes it for a session that may change prompts (the script asks the server for it), whose
+edits are a union. Pass: `outcome` `completed`, one read of `doc-1`, a first proposal that
+matches the published schema (a `create` of a prompt), and an answer naming Sonstwo. An agent
+that loses a union's branches guesses the edit and fails here (X-1, 29 Oct).
 The script removes its data folder, unlinking the junction without following it; the agent
 processes end with their isolated session.
 

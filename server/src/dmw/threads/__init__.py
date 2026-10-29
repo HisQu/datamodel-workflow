@@ -190,6 +190,7 @@ from dmw.threads.server_keys import (
 from dmw.threads.server_keys import Budget as KeyBudget
 from dmw.threads.services.mcp_calls.mcp_tool_calls import (
     ActiveTurn,
+    SessionTools,
     ToolCallRecord,
 )
 from dmw.threads.services.output_checks.annotations import AnnotationDraft
@@ -355,6 +356,7 @@ __all__ = [
     "ServerKeys",
     "ServerToBrowserMessage",
     "SessionTokens",
+    "SessionTools",
     "SocketClosed",
     "SourceDraft",
     "SourceTreePage",

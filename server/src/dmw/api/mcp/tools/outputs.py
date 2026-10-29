@@ -4,11 +4,12 @@ steps (W-6)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
 
 from pydantic import Field
 
 from dmw.accounts import Action
+from dmw.api.mcp.client_schemas import union_branches_only
 from dmw.api.mcp.tool_framework import (
     CallLine,
     McpToolSchema,
@@ -25,9 +26,10 @@ from dmw.api.routes.content.project_content.project_bodies import (
     RemoveItemBody,
     ReplaceItemBody,
 )
-from dmw.content.public.project import ListedTripleDiff, NothingToChange
+from dmw.content.public.project import ListedTripleDiff, NothingToChange, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.reference_texts import GitObjectIdText
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads import (
     AnnotationDraft,
@@ -40,9 +42,11 @@ from dmw.threads import (
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.api.mcp.tool_framework import ToolContext, ToolScope
     from dmw.content.public.project import ChangeSetView
     from dmw.threads import ToolCallLine
+
+_ITEM_KINDS: Final = frozenset(kind.value for kind in ProjectItemKind)
 
 
 class ProposeInput(McpToolSchema):
@@ -51,8 +55,10 @@ class ProposeInput(McpToolSchema):
     description: Annotated[str, Field(max_length=20_000)] = ""
     change_set_id: str | None = None
     """A change set this Thread opened, to add a commit to; with `expected_head`."""
-    expected_head: str | None = None
+    expected_head: GitObjectIdText | None = None
+    """That change set's head commit ID, as its last proposal returned it."""
     edits: Annotated[list[ItemEditBody], Field(min_length=1)]
+    """One per item; `operation` says which edit it is."""
 
 
 class ProposedItem(McpToolSchema):
@@ -91,6 +97,10 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
         "`outcome` is then `nothing_to_change`."
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+    omitted_shape: ClassVar[str] = (
+        "Its fields are left out to fit this schema: read_process_item shows an item of this "
+        "kind as `content` takes it, and validate_definition checks a draft before you propose it."
+    )
     call_line: ClassVar[CallLine | None] = CallLine(
         en='Proposed change set "{title}" → {items:item|items}',
         de="Änderungssatz „{title}“ vorgeschlagen → {items:Element|Elemente}",
@@ -117,6 +127,15 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
     @override
     def output_model(self) -> type[McpToolSchema]:
         return ProposeOutput
+
+    @override
+    def input_schema(self, scope: ToolScope) -> dict[str, JsonValue]:
+        """Item content only of the kinds the session may change, which `run` enforces; every
+        kind when its steps name none."""
+        schema = self.input_model.model_json_schema()
+        if not scope.item_kinds:
+            return schema
+        return union_branches_only(schema, discriminating=_ITEM_KINDS, kept=scope.item_kinds)
 
     @override
     async def run(self, context: ToolContext, arguments: ProposeInput) -> ToolResult:

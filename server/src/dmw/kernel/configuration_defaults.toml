@@ -573,6 +573,11 @@ maximum_annotations_per_submission = 2000
 # How long a run_tool call holds its request for the run's result (W2-6): below the
 # 60-second request timeout MCP clients default to.
 run_tool_wait_seconds = 50
+# The most bytes of a published tool input schema's type (compact JSON without descriptions
+# and value limits). Codex compacts an input schema above 5,000 bytes, dropping descriptions
+# first and then types; a schema whose type fits keeps every type. Above this the schema
+# leaves out its largest nested union branches (mcp-endpoint.md, Published schemas).
+maximum_tool_input_type_bytes = 4800
 
 # Knowledge data (module D). See docs/components/checks.md.
 [data]

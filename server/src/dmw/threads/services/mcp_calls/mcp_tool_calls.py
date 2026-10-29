@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import AgentStepDefinition
+from dmw.content.public.process import AgentStepDefinition, ChangeSetOutput
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -85,6 +85,15 @@ class ToolCallRecord:
     duration_milliseconds: int
     problem: DmwError | None = None
     summary: ToolCallLine | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SessionTools:
+    """What an agent session may call, for `tools/list`."""
+
+    tools: tuple[str, ...]
+    item_kinds: frozenset[str]
+    """The item kinds its turns may propose changes to."""
 
 
 @final
@@ -171,22 +180,36 @@ class ToolSupport:
             raise DmwError(ErrorCode.RATE_LIMITED, "Too many tool calls in the last minute.")
         self._token_calls.count(token_id, now)
 
-    async def session_tools(self, thread_id: ThreadId, session_key: AgentSessionKey) -> list[str]:
-        """For `tools/list`: an isolated session's step tools; otherwise every tool the
-        Thread's Workflow steps and reply settings allow, and `run_tool`, since any turn of
-        the session may be given a tool to run while the agent lists tools once."""
+    async def session_tools(
+        self, thread_id: ThreadId, session_key: AgentSessionKey
+    ) -> SessionTools:
+        """For `tools/list`: an isolated session's step tools and item kinds; otherwise every
+        tool and item kind the Thread's Workflow steps and reply settings allow, and
+        `run_tool`, since any turn of the session may be given a tool to run while the agent
+        lists tools once."""
         session = await self._context.storage.sessions.find(session_key)
         if session is not None and session.isolated:
             open_turn = await self._open_turn_of_session(thread_id, session_key)
-            return list(open_turn.request.tools.dmw) if open_turn is not None else []
+            if open_turn is None:
+                return SessionTools(tools=(), item_kinds=frozenset())
+            return SessionTools(
+                tools=tuple(open_turn.request.tools.dmw),
+                item_kinds=frozenset(open_turn.request.expected_output.allowed_item_kinds),
+            )
         loaded = await self._context.runner.load(thread_id)
-        tools = {*loaded.view.settings.reply_tools.dmw, RUN_TOOL}
+        settings = loaded.view.settings
+        tools = {*settings.reply_tools.dmw, RUN_TOOL}
+        item_kinds = set(settings.reply_item_kinds)
         if loaded.outline is not None:
             for step in loaded.outline.steps:
                 opened = await self._context.content.process_items.open_step(step.step)
                 if isinstance(opened.definition, AgentStepDefinition):
                     tools.update(step_dmw_tools(opened.definition))
-        return sorted(tools)
+                    if isinstance(opened.definition.output, ChangeSetOutput):
+                        item_kinds.update(
+                            kind.value for kind in opened.definition.output.allowed_item_kinds
+                        )
+        return SessionTools(tools=tuple(sorted(tools)), item_kinds=frozenset(item_kinds))
 
     async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:
         return await self._append(

@@ -175,6 +175,9 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
   preamble method (`full_history@1` or `recent_entries@1`). This is how forks, hand-offs
   and connector restarts continue with any provider (Q-6); there is no provider-native
   fork and no context hand-off machinery.
+- Every turn that may call `read_thread_entries` names its Thread in the turn note, in
+  every session mode: `#N` is entry N on its path, which the tool reads as `#N`. On a fork
+  the note names the Thread the first entries come from (SA-07, 29 Oct).
 - If the connector no longer has a `continue` session, it rejects the turn
   (`agent_session_unavailable`) before contacting any provider. The turn finishes
   `failed` with `provider_contact: none`, and the runner requests it once more as
@@ -331,7 +334,8 @@ unknown usage is never zero; numeric budgets remain separately configurable.
   agent answers, human comments, output summaries) and Thread titles (architecture §7).
   Results are entry refs with snippets, limited to projects the caller may read.
 - A message can mention a Thread entry; the reference is checked when it is written.
-  Agents find and quote Threads with `search_threads` and `read_thread_entries`.
+  Agents find and quote Threads with `search_threads` and `read_thread_entries`; the
+  latter takes `#N` for an entry on the session's own path (T-5).
 - Each entry is stored once, in the Thread that owns it, so a fork's shared history is
   found once.
 

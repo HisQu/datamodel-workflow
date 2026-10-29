@@ -229,6 +229,8 @@ class ProcessItemSummary(McpToolSchema):
     item_id: str
     name: str
     reference: str
+    version: str
+    """The blob ID alone, as an edit of this version names it in `based_on`."""
 
 
 class ListProcessItemsOutput(McpToolSchema):
@@ -276,6 +278,7 @@ class ListProcessItems(TypedTool[ListProcessItemsInput]):
                     item_id=str(entry.item_id),
                     name=entry.name,
                     reference=str(entry.reference),
+                    version=str(entry.reference.version),
                 )
                 for entry in page.items
                 if entry.kind in kinds and needle in entry.name.casefold()
@@ -301,6 +304,8 @@ class ReadProcessItemInput(McpToolSchema):
 
 class ReadProcessItemOutput(McpToolSchema):
     reference: str
+    version: str
+    """The blob ID alone, as an edit of this version names it in `based_on`."""
     kind: str
     content: JsonValue
     """The item's content as `propose_change_set` takes it."""
@@ -345,7 +350,10 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
         reference = str(item.ref)
         return ToolResult(
             output=ReadProcessItemOutput(
-                reference=reference, kind=item.kind.value, content=item.content
+                reference=reference,
+                version=str(VersionRef.parse(reference).version),
+                kind=item.kind.value,
+                content=item.content,
             ),
             recorded_arguments={"item": arguments.item},
             result_summary={

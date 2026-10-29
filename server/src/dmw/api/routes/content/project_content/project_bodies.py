@@ -36,6 +36,7 @@ from dmw.content.public.project import (
 )
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.reference_texts import GitObjectIdText
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
@@ -49,6 +50,8 @@ class _Body(BaseModel):
 
 
 class CreateItemBody(_Body):
+    """A new item with this content."""
+
     operation: Literal["create"]
     content: ItemContent
     item_id: str | None = Field(
@@ -65,8 +68,9 @@ class CreateItemBody(_Body):
 
 
 _BASED_ON_DESCRIPTION = (
-    "The version (blob ID) the edit was made on. If the item has another version where the "
-    "edits apply, the commit fails with content_version_conflict and nothing is written."
+    "The version (blob ID) the edit was made on: the part after `@` of the item's version "
+    "reference `<item id>@<blob id>`. If the item has another version where the edits apply, "
+    "the commit fails with content_version_conflict and nothing is written."
 )
 
 
@@ -75,10 +79,12 @@ def _blob(text: str | None) -> GitObjectId | None:
 
 
 class ReplaceItemBody(_Body):
+    """The item's whole content, replaced."""
+
     operation: Literal["replace"]
     item_id: str
     content: ItemContent
-    based_on: str | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
+    based_on: GitObjectIdText | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
 
     def to_edit(self) -> ItemEdit:
         return ReplaceItem(
@@ -93,7 +99,7 @@ class PatchRdfItemBody(_Body):
     operation: Literal["patch_rdf"]
     kind: ProjectItemKind
     item_id: str
-    based_on: str = Field(description=_BASED_ON_DESCRIPTION)
+    based_on: GitObjectIdText = Field(description=_BASED_ON_DESCRIPTION)
     add_turtle: str
     remove_turtle: str
 
@@ -108,10 +114,12 @@ class PatchRdfItemBody(_Body):
 
 
 class RemoveItemBody(_Body):
+    """The item, removed."""
+
     operation: Literal["remove"]
     kind: ProjectItemKind
     item_id: str
-    based_on: str | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
+    based_on: GitObjectIdText | None = Field(default=None, description=_BASED_ON_DESCRIPTION)
 
     def to_edit(self) -> ItemEdit:
         return RemoveItem(

@@ -91,9 +91,16 @@ class GitObjectId:
 
     def __post_init__(self) -> None:
         if _GIT_OBJECT_ID_PATTERN.fullmatch(self.hexadecimal) is None:
+            _, separator, object_id = self.hexadecimal.rpartition(VERSION_SEPARATOR)
+            hint = (
+                f" This is a version reference; its Git object ID is the part after "
+                f"'{VERSION_SEPARATOR}': {object_id}."
+                if separator and _GIT_OBJECT_ID_PATTERN.fullmatch(object_id) is not None
+                else ""
+            )
             raise DmwError(
                 ErrorCode.INVALID_VERSION_REFERENCE,
-                "A Git object ID must be 40 or 64 lowercase hexadecimal characters.",
+                "A Git object ID must be 40 or 64 lowercase hexadecimal characters." + hint,
             )
         if self.hexadecimal.strip("0") == "":
             raise DmwError(
@@ -286,6 +293,13 @@ class ThreadEntryRef:
                 cause=error,
             ) from error
         return cls(thread_id=thread_id, entry_number=int(number_text))
+
+    @classmethod
+    def parse_on(cls, text: str, thread_id: ThreadId) -> Self:
+        """`#<entry number>`, entry N on `thread_id`'s path, or the canonical form."""
+        if text.startswith(SEGMENT_SEPARATOR):
+            return cls.parse(f"{thread_id}{text}")
+        return cls.parse(text)
 
     @override
     def __str__(self) -> str:
