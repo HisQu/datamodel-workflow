@@ -13,6 +13,7 @@ import CorpusImpactReview from "./CorpusImpactReview";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../threads/data/useMemberNames";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { useTabTitle } from "../../shell/workspace";
 
 /**
  * `/import-proposals/<change set>`: a corpus import a Workflow proposed (Q-30). The curator
@@ -26,6 +27,7 @@ export default function ImportProposalPage() {
   const { changeSetId = "" } = useParams();
   const load = useCallback((signal: AbortSignal) => getImportProposal(changeSetId, signal), [changeSetId]);
   const { state, reload } = useLoad(load);
+  useTabTitle(state.status === "loaded" ? state.value.changeSet.title : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const value = state.value;
   return (

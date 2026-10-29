@@ -28,6 +28,7 @@ import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import ProgressBar from "../../ui/feedback/ProgressBar";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { useTabTitle } from "../../shell/workspace";
 
 const REFRESH_MILLISECONDS = 3000;
 const ACTIVE_STATES = new Set(["planned", "running", "paused"]);
@@ -38,6 +39,7 @@ export default function BatchPage() {
   const { batchId = "" } = useParams();
   const loadBatch = useCallback((signal: AbortSignal) => readBatch(batchId, signal), [batchId]);
   const { state, reload, refresh } = useLoad(loadBatch);
+  useTabTitle(state.status === "loaded" ? state.value.title : null);
   const active = state.status === "loaded" && ACTIVE_STATES.has(state.value.state);
 
   useEffect(() => {
