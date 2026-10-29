@@ -14,11 +14,12 @@ import ExternalConnections from "./ExternalConnections";
 
 const api = vi.hoisted(() => ({
   statuses: [] as ProviderStatus[],
-  disconnect: vi.fn((_id: string) => Promise.resolve("revoked")),
+  list: vi.fn(() => Promise.resolve(api.statuses)),
+  disconnect: vi.fn((_id: string): Promise<string> => Promise.resolve("revoked")),
 }));
 
 vi.mock("../../../api/externalConnectionsApi", () => ({
-  listExternalConnections: () => Promise.resolve(api.statuses),
+  listExternalConnections: api.list,
   disconnect: api.disconnect,
 }));
 vi.mock("../preferences/userPreferences", () => ({
@@ -38,6 +39,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   api.disconnect.mockClear();
+  api.list.mockClear();
   api.statuses.splice(0, api.statuses.length,
     provider("GitHub", { off: "not_configured" }),
     provider("Gitea", {}),
@@ -102,5 +104,14 @@ describe("the Account page's connections (F119)", () => {
     await settle();
     expect(api.disconnect).toHaveBeenCalledWith("c-active");
     expect(container.textContent).toContain(i18n.t("profile.connections.disconnected.revoked", { provider: "GitLab" }));
+  });
+
+  it("keeps the warning to withdraw access by hand when the list then fails to load", async () => {
+    api.disconnect.mockResolvedValueOnce("failed");
+    api.list.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { buttons("GitLab")[0]?.click(); await Promise.resolve(); });
+    await settle();
+    expect(container.querySelectorAll("li")).toHaveLength(0);
+    expect(container.textContent).toContain(i18n.t("profile.connections.disconnected.failed", { provider: "GitLab" }));
   });
 });

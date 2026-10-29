@@ -18,10 +18,20 @@ import { connectAndReturnHere } from "./connectProvider";
  * help article the title links to (P-C); the consequences of an action show on hover or
  * focus, through the shared anchored tooltip.
  */
+/** What a disconnect reported, for the provider it was about. */
+interface DisconnectReport {
+  readonly provider: string;
+  readonly revocation: RemoteRevocation;
+}
+
 export default function ExternalConnections() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listExternalConnections(signal), []);
   const { state, reload, refresh } = useLoad(load);
+  // The section, not the row, keeps what the last disconnect reported: the rows go when the
+  // list fails to load again, and the warning to withdraw access by hand must stay.
+  const [report, setReport] = useState<DisconnectReport | null>(null);
+  const disconnected = (next: DisconnectReport) => { setReport(next); refresh(); };
   return (
     <section aria-labelledby="profile-connections-title" className="mt-8 border-t pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -31,18 +41,21 @@ export default function ExternalConnections() {
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} className="mt-3" /> : null}
       {state.status === "loaded" ? (
         <ul className="app-divide-y mt-2">
-          {/* Refresh, not reload: the rows stay, so what a disconnect reports stays on screen. */}
-          {state.value.map((status) => <ProviderRow key={status.provider} status={status} onChanged={refresh} />)}
+          {state.value.map((status) => <ProviderRow key={status.provider} status={status} onDisconnected={disconnected} />)}
         </ul>
       ) : null}
+      {report === null ? null : (
+        <StatusMessage tone={report.revocation === "revoked" ? "success" : "warning"} className="mt-2">
+          {t(`profile.connections.disconnected.${report.revocation}`, { provider: report.provider })}
+        </StatusMessage>
+      )}
     </section>
   );
 }
 
-function ProviderRow({ status, onChanged }: { status: ProviderStatus; onChanged: () => void }) {
+function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDisconnected: (report: DisconnectReport) => void }) {
   const { t } = useTranslation();
   const submission = useSubmission();
-  const [revocation, setRevocation] = useState<RemoteRevocation | null>(null);
   const provider = status.displayName;
   const connection = status.connection?.state === "revoked" ? null : status.connection;
   const busy = submission.state.status === "submitting";
@@ -83,8 +96,7 @@ function ProviderRow({ status, onChanged }: { status: ProviderStatus; onChanged:
           <>
             <AppButton size="sm" variant="secondary" disabled={busy} {...hinted("disconnectHint")}
               onClick={() => {
-                setRevocation(null);
-                submission.submit(async () => { setRevocation(await disconnect(connection.id)); onChanged(); });
+                submission.submit(async () => { onDisconnected({ provider, revocation: await disconnect(connection.id) }); });
               }}>
               {t("profile.connections.disconnect")}
             </AppButton>
@@ -93,9 +105,6 @@ function ProviderRow({ status, onChanged }: { status: ProviderStatus; onChanged:
         ) : null}
       </div>
       {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor} className="w-64">{tooltip.shown.content}</AnchoredTooltip>}
-      {revocation !== null ? (
-        <StatusMessage tone={revocation === "revoked" ? "success" : "warning"}>{t(`profile.connections.disconnected.${revocation}`, { provider })}</StatusMessage>
-      ) : null}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
     </li>
   );
