@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import manifest from "../../package.json" with { type: "json" };
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Emits createRequire for older Node and embeds the manifest in SEA.
+import manifest = require("../../package.json");
 
 // Importing commands can itself fail on older Node (for example node:sea exports).
 // The manifest import is also embedded by esbuild in the single executable.

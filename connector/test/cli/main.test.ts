@@ -11,6 +11,7 @@ import { temporaryDirectory } from "../support/fixtures.js";
 // Spec: the CLI rejects an unsupported Node before loading commands, and still dispatches
 // internal commands on its supported runtime, including the CommonJS bundle used by SEA.
 it.each([
+  { version: "20.0.0", minimum: "24.0.0", rejected: true },
   { version: "20.20.2", minimum: "24.0.0", rejected: true },
   { version: "23.99.99", minimum: "24.0.0", rejected: true },
   { version: "24.0.0", minimum: "24.0.0", rejected: false },
