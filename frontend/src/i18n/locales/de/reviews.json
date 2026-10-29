@@ -1,7 +1,7 @@
 {
   "alignment": {
     "attestedIn": "belegt in {{references}}",
-    "noDecision": "Keine Zuordnung und kein Grund „keine Entsprechung im Referenzvokabular“ festgehalten.",
+    "noDecision": "Weder eine Zuordnung noch eine Begründung für eine fehlende Entsprechung im Referenzvokabular ist festgehalten.",
     "noDefinition": "Keine Definition.",
     "noEvidence": "kein Beleg im Originaltext",
     "noReferenceMatch": "Keine Entsprechung im Referenzvokabular:",
@@ -234,12 +234,12 @@
       "usage": "Use"
     },
     "explain": {
-      "drop_new": "Entfernt jede Aussage, die {{term}} nennt, aus diesem Änderungssatz, samt seinen Verweisen in Labellisten. Abgelehnt, solange eine Frage des Änderungssatzes danach fragt.",
+      "drop_new": "Entfernt aus diesem Änderungssatz alle Aussagen, die {{term}} nennen, sowie die zugehörigen Verweise in Labellisten. Nicht möglich, solange sich eine Frage des Änderungssatzes auf den Begriff bezieht.",
       "keep_new": "Behält {{term}} als eigenen Begriff.",
       "merge_into": "Entfernt {{term}}, schreibt {{target}} überall dort, wo der Änderungssatz ihn verwendet hat (Module, Shapes, Beispiele, Fragen, Labellisten), und wendet die Feldauswahl auf {{target}} an."
     },
     "fields": {
-      "altLabel": "Alternative Bezeichnung",
+      "altLabel": "Weitere Bezeichnung",
       "comment": "Comment",
       "definedBy": "Definiert in",
       "definition": "Definition",
@@ -344,7 +344,7 @@
       "dropped_one": "{{count}} Aussage ohne Ersatz entfernt",
       "dropped_other": "{{count}} Aussagen ohne Ersatz entfernt",
       "item": "{{name}}: {{uses}} Verwendungen umgeschrieben, {{added}} Aussagen hinzugefügt, {{removed}} entfernt",
-      "keep_new": "Von {{name}} getrennt von {{target}} behalten",
+      "keep_new": "Von {{name}} als eigener Begriff neben {{target}} beibehalten",
       "merge_into": "Von {{name}} mit {{target}} zusammengeführt",
       "noCommit": "Nichts zu ändern: kein neuer Stand."
     },
