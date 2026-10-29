@@ -3073,7 +3073,7 @@ The orchestrator decides.
 
 ## F119 · The Account page: preferences higher, connections condensed at the bottom (29 Oct)
 
-**Collected, not passed on.**
+**Passed on 29 Oct**, on his word "yes pass theremaining collections of feedback".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-account-page-preferences-higher-connections-condensed-at-the-bottom-f119-29-oct)
 **His direction.**
 - The personal preferences move up, right under the account details.
