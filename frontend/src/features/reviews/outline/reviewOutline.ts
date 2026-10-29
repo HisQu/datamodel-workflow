@@ -3,6 +3,8 @@ import type { CandidateView, MarkVerdict, ReviewMark, ReviewUnit } from "../../.
 import type { TermLabel } from "../../../api/content/ontologyApi";
 import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders";
 import { labelIn } from "../conflicts/conflictTermNames";
+import { parseNTriple } from "../../../shared/rdf/nTriples";
+import { RDFS_LABEL } from "../../ontology/proposals/termPatches";
 
 /**
  * The review outline (curation-ui.md CU-2): one row per unit, grouped, worst first. A
@@ -50,7 +52,6 @@ const RDF_TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const OWL = "http://www.w3.org/2002/07/owl#";
 const PROPERTY_TYPES = ["ObjectProperty", "DatatypeProperty", "AnnotationProperty"].map((name) => `<${OWL}${name}>`);
 const CLASS_TYPES = [`<${OWL}Class>`, "<http://www.w3.org/2000/01/rdf-schema#Class>"];
-const LABEL = /<http:\/\/www\.w3\.org\/2000\/01\/rdf-schema#label> "((?:[^"\\]|\\.)*)"(?:@([A-Za-z]+(?:-[A-Za-z0-9]+)*))?/;
 const SEVERITY: Readonly<Record<ConflictLevel, number>> = { conflict: 3, check: 2, info: 1 };
 
 /** Classes, properties or individuals, from the unit's own `rdf:type` statements. */
@@ -89,8 +90,9 @@ export function unitName(unit: ReviewUnit, review: Review, language: string): st
     const term = unit.term;
     const known = review.conflictCheck?.termLabels[term] ?? [];
     const added = unit.addedTriples.flatMap((line): TermLabel[] => {
-      const match = line.startsWith(`<${term}> `) ? LABEL.exec(line) : null;
-      return match?.[1] === undefined ? [] : [{ text: match[1], language: match[2] ?? null }];
+      const triple = parseNTriple(line);
+      if (triple === null || triple.subject.kind !== "iri" || triple.subject.iri !== term || triple.predicate !== RDFS_LABEL) return [];
+      return triple.object.kind === "literal" ? [{ text: triple.object.text, language: triple.object.language }] : [];
     });
     return labelIn(known, language) ?? labelIn(added, language) ?? iriLocalName(term);
   }

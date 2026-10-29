@@ -99,3 +99,10 @@ describe("unitName", () => {
     expect(unitName(monk, review, "de")).toBe("Mönch");
   });
 });
+
+// Sol S2: an added label is read by the one N-Triples parser, escapes included.
+it("reads an added label with escaped quotes as its text", () => {
+  const abbey: ReviewUnit = { ...termUnit("Abbey", "Class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
+  const review = fictionalReview();
+  expect(unitName(abbey, { ...review, conflictCheck: null }, "de")).toBe('Abtei "Nord"');
+});
