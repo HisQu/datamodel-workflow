@@ -1,10 +1,5 @@
 {
   "format": "dmw-tool-fixture/1",
-  "parameters": {
-    "depth": 100,
-    "k": 60,
-    "maximum_results": 100
-  },
   "inputs": {
     "first": {
       "kind": "item_refs",
@@ -24,13 +19,14 @@
       "value": [
         {
           "ref": "0192f0e2-0000-7000-8000-000000000051@1111111111111111111111111111111111111111",
-          "score": 12.0
+          "score": 12
         },
         {
           "ref": "0192f0e2-0000-7000-8000-000000000052@2222222222222222222222222222222222222222",
-          "score": 3.0
+          "score": 3
         }
       ]
     }
-  }
+  },
+  "parameters": {"depth": 100, "k": 60, "maximum_results": 100}
 }

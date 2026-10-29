@@ -1,89 +1,76 @@
 {
   "format": "dmw-tool-fixture/1",
-  "parameters": {
-    "include_term_iris": true,
-    "language": "en",
-    "snippet_words": 3,
-    "title": "Annotation guideline"
-  },
   "inputs": {
     "label_list": {
       "kind": "item",
       "value": {
-        "ref": "0192f0e2-0000-7000-8000-000000000004@4444444444444444444444444444444444444444",
-        "kind": "label_list",
         "content": {
-          "kind": "label_list",
-          "name": "Fictional labels",
           "description": "Fictional labels.",
+          "kind": "label_list",
           "labels": [
             {
+              "description": "A fictional grant.",
+              "examples": [],
+              "guidelines": "Tag the grant's abbreviation.",
               "key": "provision",
               "name": "Provision",
-              "description": "A fictional grant.",
-              "guidelines": "Tag the grant's abbreviation.",
-              "examples": [],
-              "ontology_terms": [
-                "https://fictional.example/core#Provision"
-              ]
+              "ontology_terms": ["https://fictional.example/core#Provision"]
             }
-          ]
-        }
+          ],
+          "name": "Fictional labels"
+        },
+        "kind": "label_list",
+        "ref": "0192f0e2-0000-7000-8000-000000000004@4444444444444444444444444444444444444444"
+      }
+    },
+    "properties": {
+      "kind": "item",
+      "value": {
+        "content": {
+          "content": {
+            "roles": {
+              "example": [],
+              "note": [],
+              "trigger": ["http://www.w3.org/2004/02/skos/core#altLabel"]
+            }
+          },
+          "derived_from": [],
+          "description": "The fictional term properties.",
+          "kind": "artifact",
+          "media_type": "application/json",
+          "name": "Term properties",
+          "schema": "dmw-term-properties/1"
+        },
+        "kind": "artifact",
+        "ref": "0192f0e2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111"
       }
     },
     "terms": {
       "kind": "term_cards",
       "value": [
         {
+          "annotations": {
+            "http://www.w3.org/2004/02/skos/core#altLabel": [
+              {"language": null, "text": "prov."}
+            ]
+          },
+          "definitions": [
+            {"language": "en", "text": "A fictional grant of a benefice."}
+          ],
           "iri": "https://fictional.example/core#Provision",
           "kind": "class",
           "labels": [
-            {
-              "text": "Provision",
-              "language": "en"
-            }
+            {"language": "en", "text": "Provision"}
           ],
-          "definitions": [
-            {
-              "text": "A fictional grant of a benefice.",
-              "language": "en"
-            }
-          ],
-          "annotations": {
-            "http://www.w3.org/2004/02/skos/core#altLabel": [
-              {
-                "text": "prov.",
-                "language": null
-              }
-            ]
-          },
           "parents": []
         }
       ]
-    },
-    "properties": {
-      "kind": "item",
-      "value": {
-        "ref": "0192f0e2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111",
-        "kind": "artifact",
-        "content": {
-          "kind": "artifact",
-          "name": "Term properties",
-          "description": "The fictional term properties.",
-          "media_type": "application/json",
-          "schema": "dmw-term-properties/1",
-          "derived_from": [],
-          "content": {
-            "roles": {
-              "trigger": [
-                "http://www.w3.org/2004/02/skos/core#altLabel"
-              ],
-              "example": [],
-              "note": []
-            }
-          }
-        }
-      }
     }
+  },
+  "parameters": {
+    "include_term_iris": true,
+    "language": "en",
+    "snippet_words": 3,
+    "title": "Annotation guideline"
   }
 }
