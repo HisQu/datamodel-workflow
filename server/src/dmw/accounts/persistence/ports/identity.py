@@ -209,6 +209,10 @@ class InvitationRecords(Protocol):
         the target is expired. Of concurrent calls, at most one succeeds."""
         ...
 
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """The invitations into the project, at its purge (F121)."""
+        ...
+
 
 class EmailTokenRecords(Protocol):
     async def supersede_pending(
@@ -233,6 +237,10 @@ class ScopedTokenRecords(Protocol):
 
     async def revoke_matching(self, scope_filter: TokenScopeFilter, *, now: datetime) -> int:
         """Revoke every active token whose scope matches; return how many."""
+        ...
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """The tokens bound to the project, at its purge (F121)."""
         ...
 
 

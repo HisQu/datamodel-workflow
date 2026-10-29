@@ -97,9 +97,10 @@ async def list_model_versions(
     summary="One page of the items in a model version (the latest if none is named)",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_items(
+async def list_items(  # noqa: PLR0913, PLR0917 - the route, its page and language
     project_id: str,
     caller: Caller,
+    language: RequestLanguage,
     version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
     offset: PageOffset = 0,
     limit: PageSize = DEFAULT_PAGE_SIZE,
@@ -108,7 +109,7 @@ async def list_items(
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     listing = await caller.content.project_content.list_items(
-        model_version, offset=offset, limit=limit
+        model_version, offset=offset, limit=limit, language=language
     )
     return ProjectItemListingBody.of(listing)
 

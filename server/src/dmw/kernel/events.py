@@ -53,6 +53,15 @@ class ProjectRulesChanged(DomainEvent):
 
 
 @dataclass(frozen=True, slots=True)
+class ProjectLifecycleChanged(DomainEvent):
+    """Module A deleted, restored or purged a project (F121). Module D applies
+    `publish_to_researchspace` again, so a deleted project's pages leave ResearchSpace and a
+    restore brings them back (knowledge-data.md K-13)."""
+
+    project_id: ProjectId
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeSetOutcomeRecorded(DomainEvent):
     """Module B recorded a change set's outcome: sent back, scrapped or merged. Module C
     notes it in the Threads the change set came from and in its review Thread, reading the

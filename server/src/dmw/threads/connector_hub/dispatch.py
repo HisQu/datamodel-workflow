@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import UPLOADED_VALUE_KINDS, ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, TurnId
+from dmw.kernel.ids import AgentSessionKey, ProjectId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.tool_offers import ToolOffers
@@ -68,7 +68,12 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.tool_offers import ToolFiles
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
+    from dmw.threads.ports import (
+        ParticipantDirectory,
+        RemovedProjects,
+        SessionTokens,
+        ToolUploadTokens,
+    )
     from dmw.threads.services.turns.turn_results import TurnResults
 
 
@@ -85,6 +90,7 @@ class TurnSender:
         "_not_before",
         "_now",
         "_offers",
+        "_removed_projects",
         "_results",
         "_storage",
         "_tokens",
@@ -107,7 +113,9 @@ class TurnSender:
         maximum_upload_bytes: int,
         results: TurnResults,
         now: Callable[[], datetime],
+        removed_projects: RemovedProjects | None = None,
     ) -> None:
+        self._removed_projects = removed_projects
         self._hub = hub
         self._storage = storage
         self._tokens = tokens
@@ -130,6 +138,9 @@ class TurnSender:
         to, except a tool run an agent turn called, which goes to that turn's connector."""
         thread = await self._storage.threads.find(thread_id)
         if thread is None or thread.state is not ThreadState.LIVE:
+            return
+        # A deleted project's queued turns stay queued until a restore (F121).
+        if await self._project_removed(thread.project_id):
             return
         attached = (
             self._hub.connection(thread.attached_connector)
@@ -179,6 +190,10 @@ class TurnSender:
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
         return None
 
+    async def _project_removed(self, project_id: ProjectId) -> bool:
+        removed = self._removed_projects
+        return removed is not None and await removed.is_removed(project_id)
+
     async def send(self, connection: ConnectorConnection, turn: TurnRecord, *, first: bool) -> None:
         """Send `turn.start`: the first time after moving the record to `dispatched`;
         again with the same attempt for a turn already dispatched to this connector."""
@@ -192,6 +207,10 @@ class TurnSender:
         *,
         first: bool,
     ) -> None:
+        # Every send passes here, a retry and a reconnect's too: nothing goes out for a
+        # deleted project until a restore (F121).
+        if await self._project_removed(turn.project_id):
+            return
         now = self._now()
         if isinstance(request, ToolTurnRequestedPayload):
             await self._send_tool_turn(connection, turn, request, first=first)

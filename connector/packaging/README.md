@@ -7,6 +7,14 @@ behaviour: the connector (`src/`) stays its one owner, and the tray only shows a
 - The connector as one executable: `npm run package` in `connector/` (`scripts/package-sea.mjs`)
   writes `dist-sea/dmw-connector[.exe]`, a Node 24 single executable application with the
   keyring add-on, the tool SDKs and the ACP adapters inside (`src/packaged/`).
+- `unix/`: the Linux and macOS package and its install script (docs/connector-release.md RE-7).
+  `pack-unix-package.mjs` packs the executable built on this system as
+  `dmw-connector-<version>-<os>-<arch>.tar.gz` and copies `install.sh` beside it, which the
+  server serves at `/connector/install.sh` with its own address written in. The script only
+  installs files and the service; pairing, the agent setup and `forget --all` are the
+  connector's.
+  `just test-connector-install-linux <release folder>` runs it end to end in disposable
+  containers: install, upgrade and removal against a fictional server.
 - `tray/`: the Tauri 2 tray and its per-user installer.
   - `just check-tray`: its tests and lints. `just test-tray-update-signing`: the release signing
     with a throwaway key.

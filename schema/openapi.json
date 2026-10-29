@@ -279,7 +279,9 @@
           "edit_project_memory",
           "approve_project_memory",
           "manage_server_keys",
-          "use_server_keys"
+          "use_server_keys",
+          "delete_project",
+          "manage_deleted_projects"
         ],
         "title": "Action",
         "type": "string"
@@ -5156,6 +5158,55 @@
         "title": "DefinitionValidationResultBody",
         "type": "object"
       },
+      "DeletedProjectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted_at": {"format": "date-time", "title": "Deleted At", "type": "string"},
+          "deleted_by": {"$ref": "#/components/schemas/PersonBody"},
+          "id": {"title": "Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "purge_available": {
+            "description": "False while some module can't purge a project's data yet; a purge then refuses with `project_purge_unavailable`, and the project stays restorable.",
+            "title": "Purge Available",
+            "type": "boolean"
+          },
+          "purgeable_from": {
+            "description": "From then on an administrator may purge it; until it is purged, it can be restored.",
+            "format": "date-time",
+            "title": "Purgeable From",
+            "type": "string"
+          },
+          "purged_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "When the purge finished.",
+            "title": "Purged At"
+          },
+          "purged_by": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonBody"},
+              {"type": "null"}
+            ],
+            "description": "Who started the purge, once someone did."
+          },
+          "state": {"$ref": "#/components/schemas/ProjectState"}
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "deleted_by",
+          "deleted_at",
+          "purgeable_from",
+          "purged_by",
+          "purged_at",
+          "purge_available"
+        ],
+        "title": "DeletedProjectBody",
+        "type": "object"
+      },
       "DepartureBody": {
         "additionalProperties": false,
         "description": "A switch away from a Workflow (F126), as its entry recorded it.",
@@ -8376,7 +8427,8 @@
           "member_project_limit",
           "creator_curates",
           "new_projects",
-          "server_key_groups"
+          "server_key_groups",
+          "deleted_project_restore_days"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -8418,6 +8470,13 @@
         "additionalProperties": false,
         "properties": {
           "creator_curates": {"title": "Creator Curates", "type": "boolean"},
+          "deleted_project_restore_days": {
+            "description": "How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).",
+            "maximum": 365,
+            "minimum": 1,
+            "title": "Deleted Project Restore Days",
+            "type": "integer"
+          },
           "member_project_limit": {
             "anyOf": [
               {"exclusiveMinimum": 0, "type": "integer"},
@@ -8440,7 +8499,8 @@
           "member_project_limit",
           "creator_curates",
           "new_projects",
-          "server_key_groups"
+          "server_key_groups",
+          "deleted_project_restore_days"
         ],
         "title": "InstallationSettingsValuesBody",
         "type": "object"
@@ -11144,7 +11204,10 @@
           "project_settings_changed",
           "group_role_granted",
           "group_role_changed",
-          "group_role_revoked"
+          "group_role_revoked",
+          "project_deleted",
+          "project_restored",
+          "project_purged"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -11944,6 +12007,8 @@
               "email_link_conflict",
               "project_creation_not_allowed",
               "project_limit_reached",
+              "project_restore_period_running",
+              "project_purge_unavailable",
               "content_version_conflict",
               "change_set_merge_conflict",
               "corpus_import_invalid",
@@ -12724,6 +12789,11 @@
         "required": ["started_at"],
         "title": "ProjectStartBody",
         "type": "object"
+      },
+      "ProjectState": {
+        "enum": ["active", "deleted", "purging", "purged"],
+        "title": "ProjectState",
+        "type": "string"
       },
       "PromptCapabilities": {
         "properties": {
@@ -20049,6 +20119,20 @@
         "title": "TypeRef",
         "type": "object"
       },
+      "TypedProjectNameBody": {
+        "additionalProperties": false,
+        "properties": {
+          "typed_name": {
+            "description": "The project's name, typed once more to confirm (GitHub's pattern).",
+            "maxLength": 200,
+            "title": "Typed Name",
+            "type": "string"
+          }
+        },
+        "required": ["typed_name"],
+        "title": "TypedProjectNameBody",
+        "type": "object"
+      },
       "UnionScope": {
         "additionalProperties": false,
         "properties": {
@@ -21260,6 +21344,11 @@
             "title": "Runs In Project",
             "type": "boolean"
           },
+          "search_text": {
+            "description": "What a list's search finds it by: its name and description in every language it has and its inputs' labels, one per line (processes.md P-21).",
+            "title": "Search Text",
+            "type": "string"
+          },
           "step_count": {
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
             "title": "Step Count",
@@ -21283,7 +21372,8 @@
           "runs_in_project",
           "inputs",
           "outputs",
-          "kind_class"
+          "kind_class",
+          "search_text"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -26109,7 +26199,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The offered release's installers per system",
+        "summary": "The offered release's installers and packages per system, and its install script",
         "tags": ["connectors"]
       }
     },
@@ -26157,7 +26247,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A release file: installer, update or SHA256SUMS",
+        "summary": "A release file: installer, update, package, install script or SHA256SUMS",
         "tags": ["connectors"]
       }
     },
@@ -32191,6 +32281,220 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/deleted-projects": {
+      "get": {
+        "operationId": "list_deleted_projects_api_deleted_projects_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/DeletedProjectBody"},
+                  "title": "Response List Deleted Projects Api Deleted Projects Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The deleted projects, oldest first, with those being purged and purged ones",
+        "tags": ["projects"]
+      }
+    },
+    "/api/deleted-projects/{project_id}/purge": {
+      "post": {
+        "description": "Once its restore period is over. Each module erases what it holds for the project; the project's record and its history stay. A purge cut off is finished by asking again.",
+        "operationId": "purge_project_api_deleted_projects__project_id__purge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TypedProjectNameBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DeletedProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`project_restore_period_running`: it can still be restored; `project_purge_unavailable`: some of its data can't be purged yet; `illegal_state_transition`: it isn't deleted."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the typed name is not the project's name."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Erase a deleted project's data for good (administrators)",
+        "tags": ["projects"]
+      }
+    },
+    "/api/deleted-projects/{project_id}/restore": {
+      "post": {
+        "operationId": "restore_project_api_deleted_projects__project_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: it isn't deleted, or its purge has started."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Restore a deleted project as it was (administrators)",
+        "tags": ["projects"]
+      }
+    },
     "/api/dmw-library": {
       "get": {
         "description": "The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.",
@@ -34856,6 +35160,18 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {
@@ -37044,6 +37360,94 @@
         },
         "summary": "The project's datasets, most recently changed first",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/deletion": {
+      "post": {
+        "description": "For project administrators and administrators. The project leaves every list and nobody may open it; its data stays until an administrator purges it, once the installation's restore period is over. The installation's own project can't be deleted.",
+        "operationId": "delete_project_api_projects__project_id__deletion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TypedProjectNameBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DeletedProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project, or it is deleted already."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: someone deleted it meanwhile."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the typed name is not the project's name."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Delete a project; an administrator can restore it until it is purged",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/discussion": {
@@ -46647,6 +47051,25 @@
         },
         "summary": "Move the mount's pin to the source's current main (answers 'update available')",
         "tags": ["git host"]
+      }
+    },
+    "/connector/install.sh": {
+      "get": {
+        "operationId": "install_script_connector_install_sh_get",
+        "responses": {
+          "200": {"description": "Successful Response"},
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The connector's install script for Linux and macOS",
+        "tags": ["connectors"]
       }
     },
     "/id/{iri_path}": {

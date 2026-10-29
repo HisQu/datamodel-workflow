@@ -57,7 +57,11 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
 - **Conditional appends** carry `expected_last_entry_number`. If the log has moved on,
   nothing is written and the caller gets `thread_log_conflict` (409, with
   `details.last_entry_number`). Runner decisions, settings changes and host changes are
-  conditional, because their meaning depends on what came before (ADR-0004).
+  conditional, because their meaning depends on what came before (ADR-0004). A host change
+  names no revision: it is decided on the log as it is, and decided again on the new log if
+  another writer appends between its read and its write, up to `append_retry_limit` times
+  (T-8). An attach that first writes the host's settings, conditional on the revision the
+  host names for them, is one decision with them: anything appended after them voids it.
 - No counter document. A number exists only once its entry does, so the log has no gaps,
   and a reader who has seen `n` knows the next entry is `n + 1` (T-15).
 - The insert is the commit point. Thread fields derived from the log (last number, status

@@ -14,6 +14,10 @@ from dmw.api.routes.accounts.groups import groups_router
 from dmw.api.routes.accounts.invitations import invitations_router
 from dmw.api.routes.accounts.permission_history import permission_history_router
 from dmw.api.routes.accounts.preferences import preferences_router
+from dmw.api.routes.accounts.project_lifecycle import (
+    deleted_projects_router,
+    project_deletion_router,
+)
 from dmw.api.routes.accounts.project_settings import settings_router
 from dmw.api.routes.accounts.projects import dmw_library_router, projects_router
 from dmw.api.routes.accounts.registration import registration_router
@@ -29,6 +33,8 @@ ACCOUNTS_ROUTERS: Final = (
     avatars_router,
     users_router,
     projects_router,
+    project_deletion_router,
+    deleted_projects_router,
     dmw_library_router,
     groups_router,
     permission_history_router,

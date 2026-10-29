@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useEffect, useMemo, useState } from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
@@ -25,7 +26,8 @@ interface Read {
  * Everything the graph editor draws and checks for the versions its draft pins (AU-6):
  * each step's or sub-workflow's summary, for the node, and its ports, for binding. Starts
  * from the catalogue the Workflow view already read; a version added from the palette or
- * made in the step form is read when it appears. `pending` counts reads under way.
+ * made in the step form is read when it appears, and every one again when the person's language
+ * changes. `pending` counts reads under way.
  */
 export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogue, stepCatalogue: StepCatalogue | null): { readonly catalogue: ProcessCatalogue; readonly ports: PortCatalogue; readonly pending: number } {
   const [reads, setReads] = useState<ReadonlyMap<string, Read>>(() => new Map());
@@ -37,6 +39,19 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
     setRequested(new Set([...requested, ...wanted]));
   }
 
+  // Summaries name a Workflow in the person's language (P-21): a new language reads every
+  // version again, as the base catalogue is (`useLoad`).
+  useEffect(() => {
+    const forget = () => {
+      setReads(new Map());
+      setRequested(new Set());
+    };
+    i18n.on("languageChanged", forget);
+    return () => {
+      i18n.off("languageChanged", forget);
+    };
+  }, []);
+
   useEffect(() => {
     const missing = [...requested].filter((reference) => !reads.has(reference));
     if (missing.length === 0) {
@@ -44,12 +59,16 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
     }
     const controller = new AbortController();
     for (const reference of missing) {
+      // A read of a cancelled batch is never kept: one started before a language change would
+      // put its words back after the change cleared them (P-21).
       readVersion(reference, stepCatalogue, controller.signal, 0).then(
         (read) => {
-          setReads((current) => new Map(current).set(reference, read));
+          if (!controller.signal.aborted) {
+            setReads((current) => new Map(current).set(reference, read));
+          }
         },
         (caught: unknown) => {
-          if (!isAbortError(caught)) {
+          if (!controller.signal.aborted && !isAbortError(caught)) {
             reportUiError(toUiError(caught));
             setReads((current) => new Map(current).set(reference, { step: null, workflow: null, ports: null, tool: null }));
           }
@@ -91,7 +110,13 @@ async function readVersion(reference: string, stepCatalogue: StepCatalogue | nul
   const content = item.content;
   if (content?.kind === "step") {
     const definition = content.definition;
-    const tool = definition.kind === "tool" ? await readToolInterface(definition.tool, stepCatalogue, signal).catch(() => null) : null;
+    // An unreadable interface leaves the tool unknown; a cancelled read stays cancelled.
+    const tool = definition.kind === "tool"
+      ? await readToolInterface(definition.tool, stepCatalogue, signal).catch((caught: unknown) => {
+          if (isAbortError(caught)) throw caught;
+          return null;
+        })
+      : null;
     const outputs = tool === null ? null : Object.fromEntries(Object.entries(tool.outputs).map(([name, output]) => [name, output.kind]));
     const summaryOfTool: ToolSummary | null =
       definition.kind === "tool" && outputs !== null ? { reference: definition.tool, name: builtInToolName(definition.tool) ?? tool?.name ?? definition.tool, outputs, modelUse: null } : null;

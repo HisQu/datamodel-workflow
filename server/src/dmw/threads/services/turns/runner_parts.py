@@ -11,14 +11,14 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ThreadId
+    from dmw.kernel.ids import ProjectId, ThreadId
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ParticipantDirectory
+    from dmw.threads.ports import ParticipantDirectory, RemovedProjects
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -74,3 +74,17 @@ class RunnerParts:
     session_policy: SessionPolicy
     events: EventBus
     now: Callable[[], datetime]
+    removed_projects: RemovedProjects | None = None
+    """Module A's deleted projects (F121): their Threads decide, run and send nothing."""
+
+    async def project_removed(self, project_id: ProjectId) -> bool:
+        removed = self.removed_projects
+        return removed is not None and await removed.is_removed(project_id)
+
+    async def thread_held(self, thread_id: ThreadId) -> bool:
+        """Whether the Thread's project is deleted, so the runner decides and runs nothing
+        more for it; asked again before each decision and each built-in start (F121)."""
+        if self.removed_projects is None:
+            return False
+        thread = await self.storage.threads.find(thread_id)
+        return thread is not None and await self.project_removed(thread.project_id)

@@ -27,5 +27,6 @@
     "showUnchanged_other": "{{count}} unveränderte Zeilen zeigen",
     "sideBySide": "Nebeneinander",
     "unified": "Untereinander"
-  }
+  },
+  "typeToConfirm": "Zur Bestätigung „{{text}}“ eingeben"
 }

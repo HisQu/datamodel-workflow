@@ -201,6 +201,14 @@
       "message": "Sie haben so viele Projekte angelegt, wie diese Installation erlaubt. Bitten Sie eine Administratorin oder einen Administrator, ein weiteres für Sie anzulegen.",
       "title": "Projektgrenze erreicht"
     },
+    "project_purge_unavailable": {
+      "message": "Das Löschen eines Teils der Projektdaten ist noch nicht gebaut. Das Projekt bleibt gelöscht und kann wiederhergestellt werden.",
+      "title": "Endgültiges Löschen noch nicht verfügbar"
+    },
+    "project_restore_period_running": {
+      "message": "Dieses Projekt kann noch wiederhergestellt werden. Endgültig löschen lässt es sich erst nach seiner Wiederherstellungsfrist.",
+      "title": "Noch wiederherstellbar"
+    },
     "provider_authentication_failed": {
       "message": "Hinterlegen Sie einen gültigen Schlüssel dort, wo dieser liegt: einen Schlüssel eines PCs auf der Seite Diesen PC verbinden, einen Serverschlüssel unter Server-Schlüssel in der Administration. Versuchen Sie es dann erneut.",
       "title": "Der Anbieter hat den Schlüssel abgelehnt"

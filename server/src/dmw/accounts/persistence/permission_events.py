@@ -11,6 +11,7 @@ from pydantic import Field
 from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
 from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
 from dmw.accounts.domain.permission_history import (
+    LIFECYCLE_CHANGES,
     AccountStateChange,
     CurationGrant,
     GroupRoleRecord,
@@ -174,6 +175,18 @@ class PermissionEventRepository:
             {"project_id": project_id.value}, sort=(("_id", SortDirection.DESCENDING),), limit=limit
         )
         return [_event_from(document) for document in reversed(documents)]
+
+    async def lifecycle_records(self, project_id: ProjectId) -> list[PermissionEvent]:
+        """The project's deletions, restores and purges (F121) in recorded order."""
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "change": {"$in": [change.value for change in LIFECYCLE_CHANGES]},
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_event_from(document) for document in documents]
 
     async def settings_records(self, project_id: ProjectId) -> list[PermissionEvent]:
         """The project's rule records (ST-1) in recorded order."""

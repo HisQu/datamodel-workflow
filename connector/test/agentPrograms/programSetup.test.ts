@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { downloadsByItself, type AgentProgramCheck, type BundledOffer } from "../../src/agentPrograms/agentPrograms.js";
 import type { BundledProgram } from "../../src/agentPrograms/bundledPrograms.js";
-import { applySetupChoices, programSetupOffer, SetupChoiceError, setupChoicesOf } from "../../src/agentPrograms/programSetup.js";
+import { applySetupChoices, programSetupOffer, SetupChoiceError, setupChoicesFromOffer, setupChoicesOf } from "../../src/agentPrograms/programSetup.js";
 import { agentProgramOf, claudeAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
 import { temporaryDirectory } from "../support/fixtures.js";
@@ -79,6 +79,26 @@ describe("the connector's setup offers the bundled agents, as an opt-out (Johann
     const chosen = loadConfiguration(connectorFile(`[agents.claude-code]\nprogram = "own"\n`));
     expect((await programSetupOffer(chosen, dataDirectory, { fetch: registry, environment: {}, bundledProgram })).agents).toEqual([]);
     expect((await programSetupOffer(loadConfiguration(connectorFile("")), dataDirectory, { fetch: registry, environment: {} })).agents).toEqual([]);
+  });
+
+  it("asks in a terminal what the tray asks: Download means bundled, no question keeps the proposal, nobody to ask leaves it open", async () => {
+    const dataDirectory = temporaryDirectory("setup-terminal");
+    const ownCodex = executableIn(temporaryDirectory("own-install-terminal"), "codex");
+    const offer = await programSetupOffer(loadConfiguration(connectorFile("")), dataDirectory, {
+      fetch: registry,
+      environment: { PATH: path.dirname(ownCodex), PATHEXT: ".exe" },
+      bundledProgram: packagedIn(dataDirectory),
+      presentation: "terminal",
+    });
+    const claudeQuestion = offer.agents[0]?.question;
+    expect(claudeQuestion).toContain("on this PC's page in DMW");
+    expect(claudeQuestion).not.toContain("DMW Connector menu");
+    const asked: string[] = [];
+    const answered = await setupChoicesFromOffer(offer, (question) => { asked.push(question); return Promise.resolve(true); });
+    expect(asked).toEqual([claudeQuestion]);
+    expect(answered).toEqual([{ agentId: "claude-code", program: "bundled" }, { agentId: "codex", program: "own" }]);
+    expect(await setupChoicesFromOffer(offer, () => Promise.resolve(false))).toContainEqual({ agentId: "claude-code", program: "own" });
+    expect(await setupChoicesFromOffer(offer, null)).toEqual([{ agentId: "codex", program: "own" }]);
   });
 
   it("checks the setup's answers before pairing, for agents with the choice only, and writes them after", () => {

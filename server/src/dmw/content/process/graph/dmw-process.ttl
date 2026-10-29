@@ -458,8 +458,8 @@ dmwp:PresentDocumentsWorkflow a owl:Class ;
 
 # ---------------------------------------------------------------- what a Workflow is for (F123)
 #
-# The work areas every Workflow list groups by (F97, F123; built provisionally, awaiting
-# acceptance): SKOS concepts, as DCAT gives a catalogue's entries their themes. A Workflow
+# The work areas every Workflow list groups by (F97, F123; the five accepted by Johannes on
+# 29 Oct): SKOS concepts, as DCAT gives a catalogue's entries their themes. A Workflow
 # names one with `theme` (processes.md P-20), stated as dcat:theme. A theme is not a kind of
 # Workflow: a kind keeps the general item's contract (P-19), a theme only says what part of
 # the work the Workflow serves.

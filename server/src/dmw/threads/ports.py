@@ -203,6 +203,16 @@ class LibraryPinPermission(Protocol):
         ...
 
 
+class RemovedProjects(Protocol):
+    """Module A's lifecycle of projects (F121): a deleted project grants nobody anything, so
+    the work nobody asked for in it now, a batch's next round or a source update's Thread,
+    waits until an administrator restores it."""
+
+    async def is_removed(self, project_id: ProjectId) -> bool:
+        """True while the project is deleted, being purged or purged."""
+        ...
+
+
 class ParticipantDirectory(Protocol):
     """Display names of users, for the pending-messages block and preambles (T-6), and of
     projects, for naming a library to a PC owner (connector.md TA-2)."""

@@ -46,6 +46,8 @@ export interface WorkflowSummary {
   readonly kindOf: GeneralWorkflow | null;
   /** What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`, processes.md P-20), by which Workflow lists group it; `null` for none. */
   readonly theme: string | null;
+  /** What a list's search finds it by, as the server says: its name and description in every language it has and its inputs' labels (P-21). */
+  readonly searchText: string;
 }
 
 /** One input a Workflow takes to start. */
@@ -138,6 +140,7 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         kindClass: readString(workflow, "kind_class"),
         kindOf: workflow["kind_of"] == null ? null : readGeneralWorkflow(readObject(workflow["kind_of"], "general Workflow")),
         theme: workflow["theme"] == null ? null : readString(workflow, "theme"),
+        searchText: readString(workflow, "search_text"),
       };
     }),
   };

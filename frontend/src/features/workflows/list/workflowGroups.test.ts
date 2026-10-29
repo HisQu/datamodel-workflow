@@ -7,7 +7,7 @@ import { matchesSearch, searchWords, workflowGroups } from "./workflowGroups";
 const NO_THEMES = (theme: string) => theme;
 const workflow = (id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary => ({
   reference: `${id}@1`, name: id, description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null,
-  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, ...facts,
+  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, searchText: id, ...facts,
 });
 
 it("groups by what the listing says a Workflow is, a starred one only under favourites (F97)", () => {
@@ -67,9 +67,11 @@ it("offers the three Workflows started most recently, by item, a starred one amo
   ]);
 });
 
-it("finds a Workflow by every word, in its name, description or inputs", () => {
-  const annotate = workflow("annotate", { description: "Mark the persons", inputs: [{ label: "Subject", accepts: [], required: true }] });
+it("finds a Workflow by every word of what the server says it is found by, in any language (P-21)", () => {
+  // What the server says it is found by: its name and description in every language it has, and its inputs' labels.
+  const annotate = workflow("annotate", { searchText: ["annotate", "Annotieren", "Mark the persons", "Subject"].join("\n") });
   expect(matchesSearch(annotate, searchWords("SUBJECT persons"))).toBe(true);
+  expect(matchesSearch(annotate, searchWords("annotieren"))).toBe(true);
   expect(matchesSearch(annotate, searchWords("subject places"))).toBe(false);
   expect(matchesSearch(annotate, searchWords("  "))).toBe(true);
 });

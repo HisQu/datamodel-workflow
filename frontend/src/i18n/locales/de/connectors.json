@@ -6,8 +6,11 @@
     "ready": "bereit"
   },
   "connect": {
+    "approve": "Diesen PC bestätigen",
+    "approveNote": "Der Befehl öffnet DMW im Browser, um diesen PC zu bestätigen. Ohne Browser zeigt er einen Code: Geben Sie ihn hier ein.",
     "download": "DMW Connector herunterladen und installieren",
     "enterCode": "Den angezeigten Code eingeben",
+    "installByCommand": "DMW Connector mit einem Befehl installieren",
     "open": "Ihn öffnen",
     "useCommand": "Stattdessen einen Befehl verwenden"
   },
@@ -19,7 +22,10 @@
   },
   "download": {
     "button": "DMW Connector {{version}} für {{system}} herunterladen ({{size}} MB)",
+    "commandElsewhere": "Unter Linux oder macOS, dort in einem Terminal:",
+    "commandNote": "Fügen Sie ihn in ein Terminal auf diesem PC ein (auf dem Mac: die App Terminal). Er installiert den DMW Connector nur für Sie, ohne Administratorrechte, und startet ihn bei jeder Anmeldung.",
     "connect": "DMW Connector öffnen",
+    "copyCommand": "Befehl kopieren",
     "linuxNote": "Erlauben Sie nach dem Herunterladen, die Datei als Programm auszuführen.",
     "macNote": "Nicht von Apple signiert: macOS blockiert ihn beim ersten Mal. Öffnen Sie Systemeinstellungen › Datenschutz & Sicherheit und wählen Sie Trotzdem öffnen.",
     "none": "Dieser Server bietet noch kein Installationsprogramm an.",

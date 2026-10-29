@@ -186,6 +186,12 @@
     "project_limit_reached": {
       "const": {"status": 409, "title": "Project limit reached"}
     },
+    "project_purge_unavailable": {
+      "const": {"status": 409, "title": "Purge not available yet"}
+    },
+    "project_restore_period_running": {
+      "const": {"status": 409, "title": "Restore period still running"}
+    },
     "protocol_message_invalid": {
       "const": {"status": 400, "title": "Invalid protocol message"}
     },
@@ -359,6 +365,8 @@
     "email_link_conflict",
     "project_creation_not_allowed",
     "project_limit_reached",
+    "project_restore_period_running",
+    "project_purge_unavailable",
     "content_version_conflict",
     "change_set_merge_conflict",
     "corpus_import_invalid",

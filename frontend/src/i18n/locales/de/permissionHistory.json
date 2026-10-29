@@ -10,6 +10,9 @@
     "group_role_revoked": "Die Gruppe {{group}} hat hier keine Rolle mehr",
     "membership_granted": "ist beigetreten als {{role}}",
     "membership_revoked": "hat das Projekt verlassen",
+    "project_deleted": "Das Projekt wurde gelöscht",
+    "project_purged": "Das Projekt wurde endgültig gelöscht",
+    "project_restored": "Das Projekt wurde wiederhergestellt",
     "project_role_changed": "ist jetzt {{role}}",
     "project_settings_changed": "hat die Regeln des Projekts geändert"
   },

@@ -1,12 +1,14 @@
-import { programSetupOffer } from "../../agentPrograms/programSetup.js";
+import { applySetupChoices, programSetupOffer, setupChoicesFromOffer } from "../../agentPrograms/programSetup.js";
 import { builtInAgents } from "../../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../../config/configurationWriter.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
+import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
+import type { ConnectorPaths } from "../../config/paths.js";
 import { signInAgent } from "../../routes/acp/agentSignIn.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
-import { printLine } from "../terminal.js";
+import { confirm, printLine } from "../terminal.js";
 
-const usage = "Usage: dmw-connector agents list | enable <agent> | disable <agent> | login <agent> [--dmw-only] | offer";
+const usage = "Usage: dmw-connector agents list | enable <agent> | disable <agent> | login <agent> [--dmw-only] | offer | setup";
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
 
 /**
@@ -16,7 +18,8 @@ const loginTimeoutMilliseconds = 10 * 60 * 1000;
  * which its DMW-only turns use (agent-profiles.md AP-1). A running connector applies a
  * change made here when it starts again; the PC's own page applies it at once. `offer`
  * prints, as one JSON line, the bundled programs the setup offers to download with the
- * connector; the tray asks the person about them before pairing (`programSetup`).
+ * connector; the tray asks the person about them before pairing (`programSetup`). `setup` asks
+ * the same in a terminal.
  */
 export async function agentsCommand(action: string | undefined, agentId: string | undefined, flags: CommonFlags & { readonly dmwOnly?: boolean }): Promise<number> {
   const context = createCommandContext(flags);
@@ -36,6 +39,8 @@ export async function agentsCommand(action: string | undefined, agentId: string 
     case "offer":
       printLine(JSON.stringify(await programSetupOffer(context.configuration, context.paths.dataDirectory)));
       return 0;
+    case "setup":
+      return await setUpAgents(context.configuration, context.paths);
     case "login": {
       if (agentId === undefined) throw new UsageError(usage);
       const agent = context.configuration.agents[agentId];
@@ -65,4 +70,27 @@ export async function agentsCommand(action: string | undefined, agentId: string 
     default:
       throw new UsageError(usage);
   }
+}
+
+/**
+ * `agents setup`: the setup's look-up and questions in a terminal, as the tray asks them before
+ * pairing; the install script for Linux and macOS runs it once the PC is paired. Without a
+ * terminal, only the choices that need no question are made.
+ */
+async function setUpAgents(configuration: ConnectorConfiguration, paths: ConnectorPaths): Promise<number> {
+  const offer = await programSetupOffer(configuration, paths.dataDirectory, { presentation: "terminal" });
+  const interactive = process.stdin.isTTY && process.stdout.isTTY;
+  const choices = await setupChoicesFromOffer(offer, interactive ? (question) => confirm(`\n${question}`, true) : null);
+  applySetupChoices(paths.configurationFile, choices);
+  if (offer.agents.length === 0) printLine("Agent programs: nothing to set up.");
+  for (const agent of offer.agents) {
+    const program = choices.find((choice) => choice.agentId === agent.agent_id)?.program;
+    printLine(
+      program === undefined ? `${agent.name}: not on this PC. Download it on this PC's page in DMW, or run dmw-connector agents setup in a terminal.`
+      : program === "bundled" ? `${agent.name}: DMW downloads ${agent.name} ${agent.version} with the connector.`
+      : agent.own_path === null ? `${agent.name}: not downloaded. Install your own, or download it on this PC's page in DMW.`
+      : `${agent.name}: your own, ${agent.own_path}.`,
+    );
+  }
+  return 0;
 }

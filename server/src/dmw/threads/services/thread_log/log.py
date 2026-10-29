@@ -6,6 +6,9 @@
   place is wherever it lands, and that place is the same for everyone.
 - Conditional appends carry the last number their decision was based on. If the log has
   moved on, nothing is written: `thread_log_conflict` with `details.last_entry_number`.
+- A decision the server makes on its own read, for an actor who named no revision (a host
+  change), is made again on a log that moved on, up to `append_retry_limit` times, then
+  meets the last conflict (`append_decided`).
 - With an idempotency key, the same key and payload return the existing entry; another
   payload under the same key is `idempotency_key_conflict`.
 
@@ -24,7 +27,7 @@ from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.persistence.entries import payload_digest, stored_entry
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
     from datetime import datetime
 
     from dmw.kernel.events import EventBus
@@ -54,6 +57,15 @@ class AppendedEntry:
     """False when an idempotent repeat found the entry written before."""
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DecidedEntry:
+    """An entry decided on the log as it was read: `based_on` is the last number read."""
+
+    thread: ThreadRecord
+    draft: EntryDraft
+    based_on: int
+
+
 @dataclass(frozen=True, slots=True)
 class PathSegment:
     """Entries of one Thread on a path: its own, up to `up_to` (the next fork point)."""
@@ -68,6 +80,14 @@ def log_conflict(last_entry_number: int) -> DmwError:
         ErrorCode.THREAD_LOG_CONFLICT,
         "The Thread's log has moved on since this was decided; read it again.",
         details={"last_entry_number": last_entry_number},
+    )
+
+
+def _too_many_writers() -> DmwError:
+    return DmwError(
+        ErrorCode.THREAD_LOG_CONFLICT,
+        "Too many writers at once; try again.",
+        details={"setting": "threads.append_retry_limit"},
     )
 
 
@@ -128,11 +148,29 @@ class ThreadLog:
                 await self._complete_append(thread, entry, draft)
                 return AppendedEntry(entry, created=True)
             # Another writer took the number, or the same key: look again.
-        raise DmwError(
-            ErrorCode.THREAD_LOG_CONFLICT,
-            "Too many writers at once; try again.",
-            details={"setting": "threads.append_retry_limit"},
-        )
+        raise _too_many_writers()
+
+    async def append_decided(
+        self, decide: Callable[[], Awaitable[DecidedEntry | None]]
+    ) -> AppendedEntry | None:
+        """Append the entry `decide` decides on the log it reads, conditional on that read;
+        `None` when it finds nothing to write. If the log moved on meanwhile, `decide` reads
+        and decides again, raising when its decision no longer holds; the last conflict is
+        raised once `retry_limit` decisions all met one."""
+        conflict = _too_many_writers()
+        for _attempt in range(self._retry_limit):
+            decided = await decide()
+            if decided is None:
+                return None
+            try:
+                return await self.append(
+                    decided.thread, decided.draft, expected_last=decided.based_on
+                )
+            except DmwError as error:
+                if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
+                    raise
+                conflict = error
+        raise conflict
 
     async def _complete_append(
         self, thread: ThreadRecord, entry: ThreadEntry, draft: EntryDraft

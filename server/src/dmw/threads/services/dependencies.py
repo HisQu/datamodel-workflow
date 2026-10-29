@@ -14,9 +14,10 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.config import ThreadsSettings
-    from dmw.kernel.ids import ConnectorId, ThreadId
+    from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.ports import RemovedProjects
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.screening import SecretScreening
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -87,6 +88,14 @@ class ServiceContext:
     now: Callable[[], datetime]
     hub: HubControl | None = None
     """Connected after the hub is built."""
+    removed_projects: RemovedProjects | None = None
+    """Module A's deleted projects (F121); without it, no project counts as deleted."""
+
+    async def project_removed(self, project_id: ProjectId) -> bool:
+        """Whether work nobody asked for, such as a batch's next round, skips the project."""
+        return self.removed_projects is not None and await self.removed_projects.is_removed(
+            project_id
+        )
 
     def require_hub(self) -> HubControl:
         if self.hub is None:

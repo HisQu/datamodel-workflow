@@ -38,7 +38,10 @@ from dmw.api.resources import ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
-from dmw.api.routes.connectors.releases import connector_releases_router
+from dmw.api.routes.connectors.releases import (
+    connector_install_router,
+    connector_releases_router,
+)
 from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
@@ -58,6 +61,7 @@ from dmw.api.threads_ports import (
     AccountsParticipantDirectory,
     AccountsPersonStepAudience,
     AccountsReleasePermission,
+    AccountsRemovedProjects,
     AccountsResultCuration,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
@@ -95,6 +99,9 @@ MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
 turns whose lease ran out are taken over, and batch runs pause, resume and start items."""
 EMAIL_SHUTDOWN_GRACE_SECONDS: Final = 5.0
 """How long shutdown waits for mails still being sent."""
+UNPURGED_PROJECT_DATA: Final = ("Threads", "content", "knowledge data")
+"""What modules C, B and D hold for a project with no purger yet (F121): a purge refuses
+while any is listed, so a deleted project stays restorable. The list only shrinks."""
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -202,6 +209,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
             # Whether a project publishes to ResearchSpace is module A's rule (K-13).
             connect_publishing_rules(accounts, data.knowledge, events)
+            # Each module erases what it holds at a project's purge, through its own purger.
+            accounts.project_lifecycle.attach_purgers([], unpurged=UNPURGED_PROJECT_DATA)
             content.impact.add_source(KnowledgeImpact(data.knowledge, content))
             session_tokens = AccountsSessionTokens(
                 accounts,
@@ -227,6 +236,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 result_curation=AccountsResultCuration(accounts),
                 person_step_audience=AccountsPersonStepAudience(accounts, content),
                 auto_settle=AccountsAutoSettlePolicies(accounts),
+                # A deleted project's batches and source updates start nothing (F121).
+                removed_projects=AccountsRemovedProjects(accounts),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 release_permission=AccountsReleasePermission(accounts),
@@ -361,4 +372,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
     application.include_router(source_input_router(settings.threads.tools.upload_path))
     # DMW's Git host, at /git/<collection id>.git (ADR-0022); Git clients cannot use /api.
     application.include_router(git_router(settings.content.hosting))
+    # The connector's install script for Linux and macOS, at /connector/install.sh: a shell
+    # line people copy, so the release channel holds this one path outside /api.
+    application.include_router(connector_install_router(settings.threads.connector_hub))
     return application

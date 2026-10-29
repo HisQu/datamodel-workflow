@@ -40,6 +40,7 @@ from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_history import PermissionHistoryService
+from dmw.accounts.services.project_lifecycle import ProjectLifecycle
 from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
 from dmw.accounts.services.registration import RegistrationService
@@ -99,6 +100,8 @@ class AccountsModule:
     avatars: AvatarService
     """People's pictures (F14)."""
     projects: ProjectService
+    project_lifecycle: ProjectLifecycle
+    """Deleting, restoring and purging projects (F121, built provisionally)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     members: MemberService
@@ -319,6 +322,14 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
         avatars=AvatarService(avatars=storage.avatars, clock=clock),
         projects=projects,
+        project_lifecycle=ProjectLifecycle(
+            storage=storage,
+            access=access,
+            clock=clock,
+            history=history,
+            installed=installed,
+            events=events,
+        ),
         installation=InstallationService(
             storage=storage, sessions=sessions, projects=projects, history=history, clock=clock
         ),
@@ -413,9 +424,10 @@ def _configured_sender(settings: EmailSettings) -> EmailSender:
 
 
 class _OneTimePreparation:
-    """Indexes first (invariant 9), then the permission history of older records and the
-    email proof it records, then the first start's installation settings and the rules of
-    projects older than rules (ST-1); all once. A failure is tried again by the next
+    """Indexes first (invariant 9), then the permission history of older records, the email
+    proof it records and the project lifecycle lines a failed write left out (F121), then the
+    first start's installation settings and the rules of projects older than rules (ST-1);
+    all once. A failure is tried again by the next
     request."""
 
     __slots__ = ("_done", "_history", "_installed", "_lock", "_project_settings", "_storage")
@@ -443,6 +455,7 @@ class _OneTimePreparation:
                 await self._storage.ensure_ready()
                 await self._history.reconstruct_if_empty()
                 await self._history.backfill_email_proof()
+                await self._history.reconcile_project_lifecycles()
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()
                 self._done = True

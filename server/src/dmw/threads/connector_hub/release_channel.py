@@ -8,10 +8,14 @@ offered in `current`:
     <release folder>/0.2.0/latest.json       Tauri's updater manifest; each `url` a file name
     <release folder>/0.2.0/downloads.json    the installers per system, with size and SHA-256
     <release folder>/0.2.0/SHA256SUMS
-    <release folder>/0.2.0/dmw-connector-0.2.0-…  the installers and update archives
+    <release folder>/0.2.0/dmw-connector-0.2.0-…  the installers, update archives and packages
+    <release folder>/0.2.0/dmw-connector-0.2.0-install.sh   the Linux and macOS install script
 
 Older version folders stay: the tray's recovery route installs the last version that ran.
 The server only serves what the release job signed; it can withhold an update, never forge one.
+The one thing it writes into a release file is its own address and the release's version, into
+the install script (`curl -fsSL <origin>/connector/install.sh | sh`), so the script installs that
+release from this server and pairs with it.
 """
 
 from __future__ import annotations
@@ -27,6 +31,14 @@ if TYPE_CHECKING:
 
 _VERSION: Final = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 _FILE_NAME: Final = re.compile(r"^dmw-connector-[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9._-]+$")
+# As `threads.connector_hub.public_origin` allows it: nothing a shell reads as more than a word.
+_ORIGIN: Final = re.compile(r"^(https|http)://[a-z0-9.-]+(:[0-9]{1,5})?$")
+
+# The install script's first two lines, so only the release builder's script is ever served
+# (connector/packaging/unix/install.sh), and its two blanks, each written exactly once there.
+_INSTALL_SCRIPT_HEAD: Final = "#!/bin/sh\n# dmw-connector-install-script/1\n"
+_ORIGIN_BLANK: Final = "@DMW_SERVER_ORIGIN@"
+_VERSION_BLANK: Final = "@DMW_CONNECTOR_VERSION@"
 
 type FileUrl = Callable[[str, str], str]
 """The absolute address of a release file, from its version and name."""
@@ -82,6 +94,24 @@ class ReleaseChannel:
             return None
         path = self.folder / version / name
         return path if path.is_file() else None
+
+    def install_script(self, origin: str) -> str | None:
+        """The offered release's install script with `origin` and its version filled in, or
+        `None`: no release, a release without one, or a file that isn't the builder's script."""
+        version = self.current_version()
+        if version is None or _ORIGIN.fullmatch(origin) is None:
+            return None
+        try:
+            text = (self.folder / version / f"dmw-connector-{version}-install.sh").read_text(
+                encoding="utf-8"
+            )
+        except (OSError, UnicodeDecodeError):
+            return None
+        if not text.startswith(_INSTALL_SCRIPT_HEAD) or any(
+            text.count(blank) != 1 for blank in (_ORIGIN_BLANK, _VERSION_BLANK)
+        ):
+            return None
+        return text.replace(_ORIGIN_BLANK, origin).replace(_VERSION_BLANK, version)
 
     def _read_json(self, version: str, name: str) -> dict[str, object] | None:
         if not is_release_version(version):

@@ -9,6 +9,12 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.accounts.domain.identifiers import MembershipId
+from dmw.accounts.domain.project_lifecycle import (
+    ProjectDeletion,
+    ProjectEvent,
+    ProjectState,
+    ProjectTransition,
+)
 from dmw.accounts.domain.projects import Membership, Project, ProjectRole
 from dmw.accounts.domain.values import ProjectName
 from dmw.kernel.ids import ProjectId, UserId
@@ -16,7 +22,7 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
 
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
@@ -44,6 +50,46 @@ MEMBERSHIP_INDEXES: Final = (
 )
 
 
+class _ProjectDeletionDocument(StoredDocument):
+    deleted_by: uuid.UUID
+    deleted_at: datetime
+    purgeable_from: datetime
+    purged_by: uuid.UUID | None = None
+    purged_at: datetime | None = None
+
+    @classmethod
+    def of(cls, deletion: ProjectDeletion) -> _ProjectDeletionDocument:
+        return cls(
+            deleted_by=deletion.deleted_by.value,
+            deleted_at=deletion.deleted_at,
+            purgeable_from=deletion.purgeable_from,
+            purged_by=None if deletion.purged_by is None else deletion.purged_by.value,
+            purged_at=deletion.purged_at,
+        )
+
+    def domain(self) -> ProjectDeletion:
+        return ProjectDeletion(
+            deleted_by=UserId(self.deleted_by),
+            deleted_at=self.deleted_at,
+            purgeable_from=self.purgeable_from,
+            purged_by=None if self.purged_by is None else UserId(self.purged_by),
+            purged_at=self.purged_at,
+        )
+
+
+class _ProjectTransitionDocument(StoredDocument):
+    event: ProjectEvent
+    actor: uuid.UUID
+    at: datetime
+
+    @classmethod
+    def of(cls, transition: ProjectTransition) -> _ProjectTransitionDocument:
+        return cls(event=transition.event, actor=transition.actor.value, at=transition.at)
+
+    def domain(self) -> ProjectTransition:
+        return ProjectTransition(event=self.event, actor=UserId(self.actor), at=self.at)
+
+
 class _ProjectDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     name: str
@@ -53,6 +99,18 @@ class _ProjectDocument(StoredDocument):
     installation_owned: bool = False
     # Added with the creator's choice; older projects were made with the start.
     starts_with_dmw_library: bool = True
+    # Added with deleting (F121); older records are active and were never deleted.
+    state: ProjectState = ProjectState.ACTIVE
+    deletion: _ProjectDeletionDocument | None = None
+    transitions: list[_ProjectTransitionDocument] = Field(default_factory=list)
+
+
+def _in_states(states: Collection[ProjectState]) -> Document:
+    """The query for projects in `states`; an older record without a state is active."""
+    values: list[str | None] = [state.value for state in sorted(states)]
+    if ProjectState.ACTIVE in states:
+        values.append(None)
+    return {"state": {"$in": values}}
 
 
 class _MembershipDocument(StoredDocument):
@@ -73,6 +131,9 @@ def _project_from(document: Document) -> Project:
         created_at=stored.created_at,
         installation_owned=stored.installation_owned,
         starts_with_dmw_library=stored.starts_with_dmw_library,
+        state=stored.state,
+        deletion=None if stored.deletion is None else stored.deletion.domain(),
+        transitions=tuple(transition.domain() for transition in stored.transitions),
     )
 
 
@@ -101,6 +162,13 @@ class ProjectRepository:
             created_at=project.created_at,
             installation_owned=project.installation_owned,
             starts_with_dmw_library=project.starts_with_dmw_library,
+            state=project.state,
+            deletion=None
+            if project.deletion is None
+            else _ProjectDeletionDocument.of(project.deletion),
+            transitions=[
+                _ProjectTransitionDocument.of(transition) for transition in project.transitions
+            ],
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
@@ -120,6 +188,52 @@ class ProjectRepository:
         )
         return [_project_from(document) for document in documents]
 
+    async def list_in_states(
+        self, states: Collection[ProjectState], project_ids: Iterable[ProjectId] | None = None
+    ) -> list[Project]:
+        """Projects in `states`, in creation order: those in `project_ids`, or all if None."""
+        query = _in_states(states)
+        if project_ids is not None:
+            query["_id"] = {"$in": [project_id.value for project_id in project_ids]}
+        documents = await self._collection.find_many(
+            query, sort=(("created_at", SortDirection.ASCENDING),), limit=None
+        )
+        return [_project_from(document) for document in documents]
+
+    async def list_with_transitions(self) -> list[Project]:
+        """The projects whose lifecycle moved at least once (F121), in creation order."""
+        documents = await self._collection.find_many(
+            {"transitions.0": {"$exists": True}},
+            sort=(("created_at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_project_from(document) for document in documents]
+
+    async def change_state(
+        self,
+        project_id: ProjectId,
+        *,
+        expected: ProjectState,
+        target: ProjectState,
+        deletion: ProjectDeletion | None,
+        transition: ProjectTransition,
+    ) -> Project | None:
+        """Move from `expected` to `target` with `deletion`, keeping `transition` with it;
+        None if the project is not in `expected` now."""
+        document = await self._collection.find_one_and_update(
+            {"_id": project_id.value, **_in_states({expected})},
+            {
+                "$set": {
+                    "state": target.value,
+                    "deletion": None
+                    if deletion is None
+                    else _ProjectDeletionDocument.of(deletion).to_document(),
+                },
+                "$push": {"transitions": _ProjectTransitionDocument.of(transition).to_document()},
+            },
+        )
+        return _project_from(document) if document is not None else None
+
     async def find_installation_owned(self) -> Project | None:
         """The installation's own project, "DMW", if it has one (ADR-0037 D5)."""
         document = await self._collection.find_one({"installation_owned": True})
@@ -134,7 +248,10 @@ class ProjectRepository:
         )
 
     async def count_created_by(self, user_id: UserId) -> int:
-        return await self._collection.count({"created_by": user_id.value})
+        """The active projects `user_id` created: a deleted one no longer counts."""
+        return await self._collection.count(
+            {"created_by": user_id.value, **_in_states({ProjectState.ACTIVE})}
+        )
 
 
 class MembershipRepository:
@@ -191,3 +308,6 @@ class MembershipRepository:
         return await self._collection.delete_one(
             {"project_id": project_id.value, "user_id": user_id.value}
         )
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})

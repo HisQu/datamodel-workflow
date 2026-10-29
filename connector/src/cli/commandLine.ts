@@ -21,10 +21,12 @@ import { NoTerminalError, printError, printLine } from "./terminal.js";
 
 const help = `dmw-connector: runs DMW turns on this PC through your agents or API keys.
 
-  dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]...
+  dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--if-not-paired] [--no-run-hint]
                                                       pair this PC with a DMW server; --no-browser
                                                       only prints the consent page's link; --program
-                                                      records the setup's choice of program
+                                                      records the setup's choice of program;
+                                                      --if-not-paired keeps a pairing it holds;
+                                                      --no-run-hint: the caller starts it
   dmw-connector pair <server-url> --ticket-stdin [--look-up]
                                                       the DMW Connector app's: pair with its link's
                                                       ticket, read from input; --look-up prints the
@@ -39,12 +41,15 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector agents login <agent> [--dmw-only]     the agent's own login, in the browser; --dmw-only
                                                       signs a user-profile agent in to DMW's own folder
   dmw-connector agents offer                          the bundled programs the setup offers, as JSON
+  dmw-connector agents setup                          the setup's questions about them, in a terminal
   dmw-connector tools list | approve | page | forget <ref>
                                                       approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources
   dmw-connector capabilities probe <route> [model]    test one route; an API model costs one small request
   dmw-connector forget [--server <url>]               delete this PC's key, pairing and [[servers]] entry
                                                       for a server
+  dmw-connector forget --all [--yes]                  delete every pairing and key, the API keys, and
+                                                      the connector's configuration and data
 
   --config <file>   another connector.toml`;
 
@@ -77,6 +82,10 @@ async function main(argv: readonly string[]): Promise<number> {
       "ticket-stdin": { type: "boolean" },
       "look-up": { type: "boolean" },
       tray: { type: "boolean" },
+      "if-not-paired": { type: "boolean" },
+      "no-run-hint": { type: "boolean" },
+      all: { type: "boolean" },
+      yes: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -90,6 +99,8 @@ async function main(argv: readonly string[]): Promise<number> {
         programs: values.program,
         ticketStdin: values["ticket-stdin"],
         lookUp: values["look-up"],
+        ifNotPaired: values["if-not-paired"],
+        noRunHint: values["no-run-hint"],
       });
     case "run":
       return await runCommand({ ...flags, tray: values.tray });
@@ -104,7 +115,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "capabilities":
       return await capabilitiesCommand(positionals, flags);
     case "forget":
-      return await forgetCommand(flags);
+      return await forgetCommand({ ...flags, all: values.all === true, yes: values.yes === true });
     case undefined:
     case "help":
       printLine(help);

@@ -126,7 +126,12 @@ class BatchScheduler:
 
     async def _round(self, batch_id: BatchId) -> None:
         batch = await self._storage.batches.find(batch_id)
-        if batch is None or not batch.state.is_active:
+        # A deleted project's batch starts nothing; its state stays for a restore (F121).
+        if (
+            batch is None
+            or not batch.state.is_active
+            or await self._context.project_removed(batch.project_id)
+        ):
             return
         for item in await self._storage.items.list_in_states(batch_id, _SYNCED_STATES, limit=None):
             if item.thread_id is None:

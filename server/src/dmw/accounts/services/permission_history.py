@@ -12,6 +12,8 @@ Earlier role changes and removals are not known.
 from __future__ import annotations
 
 import logging
+from collections import Counter
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.identifiers import PermissionEventId
@@ -26,6 +28,7 @@ from dmw.accounts.domain.permission_history import (
     permissions_at,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
+from dmw.accounts.domain.project_lifecycle import ProjectEvent
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
@@ -33,6 +36,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.project_lifecycle import ProjectTransition
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
@@ -42,6 +46,18 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)
+
+_LIFECYCLE_CHANGES: Final = MappingProxyType(
+    {
+        ProjectEvent.DELETE: PermissionChange.PROJECT_DELETED,
+        ProjectEvent.RESTORE: PermissionChange.PROJECT_RESTORED,
+        ProjectEvent.FINISH_PURGE: PermissionChange.PROJECT_PURGED,
+    }
+)
+"""The lifecycle moves the history shows (F121); starting a purge shows only as its end."""
+
+type _LifecycleLine = tuple[PermissionChange, UserId | None, datetime]
+"""A lifecycle line as the reconciliation counts it: change, actor and stored time."""
 
 
 @final
@@ -140,6 +156,39 @@ class PermissionHistoryService:
         """A project gave a group a role, changed it or took it away (F18)."""
         await self._record(project_id, change, None, group=group, actor=actor)
 
+    async def project_lifecycle_recorded(
+        self, project_id: ProjectId, transition: ProjectTransition
+    ) -> None:
+        """A project was deleted, restored or purged (F121); it concerns everyone. The line
+        carries the move's own time, so `reconcile_project_lifecycles` knows it is there."""
+        change = _LIFECYCLE_CHANGES.get(transition.event)
+        if change is not None:
+            await self._record(project_id, change, None, actor=transition.actor, at=transition.at)
+
+    async def reconcile_project_lifecycles(self) -> int:
+        """At each start: a line for every move a project's record kept whose line failed to
+        write, matched by change, actor and time, so a second run writes none. Returns how
+        many it wrote."""
+        written = 0
+        for project in await self._storage.projects.list_with_transitions():
+            # Counted, not a set: the same move by the same person at the same stored
+            # millisecond twice needs two lines.
+            kept: Counter[_LifecycleLine] = Counter(
+                (change, transition.actor, transition.at)
+                for transition in project.transitions
+                if (change := _LIFECYCLE_CHANGES.get(transition.event)) is not None
+            )
+            recorded: Counter[_LifecycleLine] = Counter(
+                (event.change, event.actor, event.at)
+                for event in await self._storage.permission_events.lifecycle_records(project.id)
+            )
+            missing = kept - recorded
+            for (change, actor, at), count in missing.items():
+                for _ in range(count):
+                    await self._record(project.id, change, None, actor=actor, at=at)
+                    written += 1
+        return written
+
     async def settings_recorded(
         self, project_id: ProjectId, change: ProjectSettingsChange, *, actor: UserId | None
     ) -> None:
@@ -216,6 +265,7 @@ class PermissionHistoryService:
         curation: CurationGrant | None = None,
         settings: ProjectSettingsChange | None = None,
         group: GroupRoleRecord | None = None,
+        at: datetime | None = None,
     ) -> None:
         event = PermissionEvent(
             id=PermissionEventId.generate(),
@@ -226,7 +276,7 @@ class PermissionHistoryService:
             curation=curation,
             settings=settings,
             actor=actor,
-            at=self._clock.now(),
+            at=self._clock.now() if at is None else at,
             reconstructed=actor is None,
             group=group,
         )

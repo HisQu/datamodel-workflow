@@ -74,6 +74,16 @@
       "singleItems_one": "{{count}} einzelnes Element",
       "singleItems_other": "{{count}} einzelne Elemente"
     },
+    "danger": {
+      "confirm": "Projekt löschen",
+      "confirmMessage_one": "Das Projekt verschwindet aus allen Listen, und niemand kann es mehr öffnen, auch seine eigenen Administratorinnen und Administratoren nicht. {{count}} Tag lang kann eine Administratorin oder ein Administrator es so wiederherstellen, wie es war.",
+      "confirmMessage_other": "Das Projekt verschwindet aus allen Listen, und niemand kann es mehr öffnen, auch seine eigenen Administratorinnen und Administratoren nicht. {{count}} Tage lang kann eine Administratorin oder ein Administrator es so wiederherstellen, wie es war.",
+      "confirmTitle": "{{project}} löschen?",
+      "delete": "Dieses Projekt löschen",
+      "deleteHint_one": "Es verschwindet für alle. Administratorinnen und Administratoren können es {{count}} Tag lang wiederherstellen und danach endgültig löschen.",
+      "deleteHint_other": "Es verschwindet für alle. Administratorinnen und Administratoren können es {{count}} Tage lang wiederherstellen und danach endgültig löschen.",
+      "title": "Gefahrenbereich"
+    },
     "defaults": {
       "hint": "Was die Installation für jedes Projekt vorgibt. Administratorinnen und Administratoren ändern das unter Administration.",
       "no": "Nein",

@@ -89,10 +89,14 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     # The listing says what it is for, by which Workflow lists group it (P-20, F123).
     assert modelling["theme"] == "https://w3id.org/hisqu/dmw/process#OntologyWork"
     assert modelling["name"] == "Modelling mode: annotate and model"
-    _assert_named_in_german(world, api.item_reference(library, PREPARE_THE_ENTRY), workflow)
+    _assert_named_in_german(
+        world, library, api.item_reference(library, PREPARE_THE_ENTRY), workflow
+    )
 
 
-def _assert_named_in_german(world: ApiWorld, prepare: str | None, workflow: str | None) -> None:
+def _assert_named_in_german(
+    world: ApiWorld, library: str, prepare: str | None, workflow: str | None
+) -> None:
     # Asked in German (Accept-Language), it names Modelling mode in German, and so its parts
     # name it; a German search finds a German name; its own read names it in German too (P-21).
     in_german = {**world.headers, "Accept-Language": "de-DE,de;q=0.9,en;q=0.5"}
@@ -118,6 +122,23 @@ def _assert_named_in_german(world: ApiWorld, prepare: str | None, workflow: str 
     ]
     found = [item["reference"] for item in german_listing("vorbereiten") if isinstance(item, dict)]
     assert prepare in found
+    # Its own words find it too, in a German list (Sol S3).
+    found = [
+        item["reference"] for item in german_listing("prepare entry") if isinstance(item, dict)
+    ]
+    assert prepare in found
+    # The library's item listing names it in German too (Sol S-detail, one name everywhere).
+    items = _ok(
+        world.client.get(
+            f"/api/projects/{library}/content/items",
+            headers=in_german,
+            params={"limit": 500},
+        )
+    )["items"]
+    assert isinstance(items, list)
+    assert "Den Eintrag vorbereiten" in [
+        item["name"] for item in items if isinstance(item, dict) and item["reference"] == prepare
+    ]
     read = _ok(world.client.get(f"/api/content/items/{workflow}", headers=in_german))
     assert read["name"] == "Modellierungsmodus: annotieren und modellieren"
     definition = read["definition"]

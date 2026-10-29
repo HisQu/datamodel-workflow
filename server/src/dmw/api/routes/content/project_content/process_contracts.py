@@ -52,6 +52,7 @@ from dmw.content.public.services import (
     StepListing,
     WorkflowListing,
     WorkflowListingEntry,
+    search_texts,
 )
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import VersionRef
@@ -160,6 +161,10 @@ class WorkflowListingEntryBody(Body):
         description="The more general Workflow it is a more specific kind of (`kind_of`, "
         "processes.md P-19); none for none.",
     )
+    search_text: str = Field(
+        description="What a list's search finds it by: its name and description in every "
+        "language it has and its inputs' labels, one per line (processes.md P-21)."
+    )
     theme: str | None = Field(
         default=None,
         description="What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), "
@@ -209,6 +214,7 @@ class WorkflowListingEntryBody(Body):
                 )
             ),
             theme=entry.theme,
+            search_text="\n".join(search_texts(entry)),
         )
 
 

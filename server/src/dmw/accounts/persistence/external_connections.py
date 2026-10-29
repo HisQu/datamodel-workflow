@@ -335,6 +335,9 @@ class MongoExternalConnectionRecords:
             {"$set": {"state": BindingState.REVOKED.value, "revoked_at": now}},
         )
 
+    async def delete_bindings_in(self, project_id: ProjectId) -> int:
+        return await self._bindings.delete_many({"project_id": project_id.value})
+
     # ------------------------------------------------------------ connect attempts
 
     async def insert_attempt(self, attempt: ConnectAttempt) -> None:
