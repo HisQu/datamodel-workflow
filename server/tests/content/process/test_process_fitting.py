@@ -62,7 +62,7 @@ LIMIT: Final = WorkflowInputDeclaration(
 def test_a_document_or_a_segment_of_the_named_type_fills_a_subject() -> None:
     def eligible(available: tuple[GivenType, ...]) -> bool:
         return workflow_eligible(
-            (PASSAGES,), (), available, None, TYPES, first_step=PASSAGES.destination_step
+            (PASSAGES,), (), available, None, TYPES, first_step_inputs=(PASSAGES,)
         )
 
     assert eligible((DOCUMENT,))
@@ -74,15 +74,21 @@ def test_a_document_or_a_segment_of_the_named_type_fills_a_subject() -> None:
 
 
 def test_started_from_a_document_only_workflows_that_take_one_are_offered() -> None:
-    assert workflow_eligible((LIMIT,), (), (), None, TYPES, first_step="match")
-    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES, first_step="match")
+    assert workflow_eligible((LIMIT,), (), (), None, TYPES, first_step_inputs=(LIMIT,))
+    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(LIMIT,))
 
 
 def test_started_from_a_document_its_first_step_must_take_it() -> None:
-    """F123: a Workflow whose first step reads something else and whose later step reads the
-    document, such as one that embeds examples before it compares them with the document,
-    does not consume the document it starts from."""
-    assert not workflow_eligible((PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step="embed")
+    """F123: what the first step declares decides, not where the Workflow exposes an input.
+    One that embeds examples first and reads the document in a later step doesn't consume
+    the document it starts from (Sol S1); one that exposes the document at a later step
+    but whose first step reads the bound document does (Sol S2)."""
+    assert not workflow_eligible(
+        (PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(LIMIT,)
+    )
+    assert workflow_eligible(
+        (PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(PASSAGES, LIMIT)
+    )
 
 
 def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() -> None:
@@ -99,7 +105,13 @@ def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() 
     )
     at_hand = (DOCUMENT, corpus)
     assert not workflow_eligible(
-        (whole_corpus,), (), at_hand, None, TYPES, first_step="import", started_from=(DOCUMENT,)
+        (whole_corpus,),
+        (),
+        at_hand,
+        None,
+        TYPES,
+        first_step_inputs=(whole_corpus,),
+        started_from=(DOCUMENT,),
     )
     assert workflow_eligible(
         (PASSAGES, whole_corpus),
@@ -107,12 +119,12 @@ def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() 
         at_hand,
         None,
         TYPES,
-        first_step=PASSAGES.destination_step,
+        first_step_inputs=(PASSAGES, whole_corpus),
         started_from=(DOCUMENT,),
     )
     # Started from no document, the corpus at hand narrows nothing.
     assert workflow_eligible(
-        (LIMIT,), (), (corpus,), None, TYPES, first_step="match", started_from=()
+        (LIMIT,), (), (corpus,), None, TYPES, first_step_inputs=(LIMIT,), started_from=()
     )
 
 

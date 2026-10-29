@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
@@ -114,6 +115,14 @@ class WorkflowListingEntry:
     runs."""
     kind_of: GeneralItem | None = None
     """The more general Workflow it is a kind of (`kind_of`, P-19); `None` for none."""
+
+    @property
+    def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
+        """What the step it runs first takes, as that step declares it, whatever the
+        Workflow exposes (F28, F123); none when its pins do not resolve."""
+        if self.flat is None or not self.flat.steps:
+            return ()
+        return self.step_declarations[self.flat.steps[0].key].inputs
 
 
 @dataclass(frozen=True, slots=True)

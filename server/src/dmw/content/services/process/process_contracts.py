@@ -210,7 +210,7 @@ class ProcessContractService:
                 available,
                 wanted_output,
                 types,
-                first_step=entry.flat.steps[0].key if entry.flat and entry.flat.steps else None,
+                first_step_inputs=entry.first_step_inputs,
                 started_from=started_from,
             )
         )

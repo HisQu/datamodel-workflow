@@ -208,19 +208,18 @@ def workflow_eligible(  # noqa: PLR0913 - what it starts from by keyword
     wanted: TypeRef | None,
     types: TypeModel,
     *,
-    first_step: str | None,
+    first_step_inputs: tuple[InputDeclaration, ...],
     started_from: tuple[GivenType, ...] | None = None,
 ) -> bool:
-    """Whether a Workflow can start from what is at hand (D3, F28). `first_step`: the flat
-    key of the step it runs first; `None` for none. `started_from`: the part of `available`
-    the start begins with, such as a Thread's documents without the corpus that holds them;
-    `None`: all of it."""
+    """Whether a Workflow can start from what is at hand (D3, F28). `first_step_inputs`:
+    what the step it runs first declares it takes, whatever the Workflow exposes.
+    `started_from`: the part of `available` the start begins with, such as a Thread's
+    documents without the corpus that holds them; `None`: all of it."""
     context = [item for item in inputs if is_context_input(item, types)]
     if any(item.required and not filled(available, item, types) for item in context):
         return False
     started = available if started_from is None else started_from
-    first = [item for item in inputs if item.destination_step == first_step]
-    if started and not any(filled(started, item, types) for item in first):
+    if started and not any(filled(started, item, types) for item in first_step_inputs):
         return False
     return wanted is None or gives(outputs, wanted, types)
 
