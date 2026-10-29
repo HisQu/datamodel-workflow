@@ -3165,6 +3165,120 @@ This is GitHub's pattern for deleting a repository.
   administrators", as he said.
 - The DMW core can't be deleted (F62, ADR-0037).
 
+## F122 · "Auf KHALEESI anmelden" opens the PC's own page first: why not sign in directly? (29 Oct)
+
+**Passed on 29 Oct, 09:26 Berlin, as a priority**, on his word "make clear that this should be a priority for what
+we need".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#pairing-on-khaleesi-with-011-and-the-extra-page-before-signing-in-f122-29-oct)
+**His walk (khaleesi, connector 0.1.1).** It worked end to end, "Nice":
+1. Install. "DMW Connector öffnen" opens the browser's "open the app?" prompt; allowing it opens the tray's
+   "Connect this PC to https://datamodel.hisqu.de?".
+2. "Connect" opens the code page with the code filled in; "Kopplung bestätigen" pairs the PC.
+3. "Einrichtung fortsetzen" goes to the setup's agents step: Claude Agent and Codex "Anmeldung nötig", OpenCode
+   "Nicht installiert".
+4. **"Auf KHALEESI anmelden"** opens the connector's own page on the PC (`127.0.0.1`). Its **Anmelden** there opens
+   Claude Code's sign-in link.
+
+This also shows the F117 and F118 fixes working in 0.1.1: the connector ran and connected by itself after pairing,
+and his own Claude Code and Codex installations are found and marked "in Gebrauch".
+
+**His question.** Why the extra page, and not the sign-in directly?
+
+**What the code does.**
+- The button asks the server to have the connector open its own page at the agents section (F85's accepted fix):
+  `ProviderCards.tsx:98-111`, `ConnectorHub.open_page` (`server/src/dmw/threads/connector_hub/hub.py:198`).
+- The server can ask the connector for only one thing: open the page at a section. There is no command to start
+  one agent's sign-in. The sign-in has to run on the PC, because the agent's own login opens there.
+- The connector can already start the sign-in itself: the console backup is `agents login <agent>`
+  (`ProviderCards.tsx:122`).
+
+**Companion's observations on the PC page, input for the orchestrator:**
+- Two lines are English on the German page: "The agent asks for a login." and "OpenCode is not installed on this
+  PC. Install it from …".
+- Each agent's version and installation path appear twice: in the left column, wrapped mid-path, and in the middle
+  column.
+
+Whether the button starts the sign-in directly is the orchestrator's design.
+
+**His wider point.** "it just felt like there is way more clicks necessary than i would expectt for some parts".
+From "DMW Connector öffnen" to Claude Code's own login, his walk took seven clicks across five surfaces. Codex then
+needs its own two:
+
+| Click | Surface | Why it is there, from the code |
+|---|---|---|
+| DMW Connector öffnen | web page | hands the server's address to the connector |
+| Allow | browser prompt | the browser's own guard for app links |
+| Connect | tray dialog | any web page can send the link, so the person confirms the server (`links.rs:2-4`) |
+| Kopplung bestätigen | code page | the device-flow approval on the signed-in account; guards against a link someone else sent |
+| Einrichtung fortsetzen | code page | leads back into the setup |
+| Auf KHALEESI anmelden | setup page | asks the connector to open its page (F85) |
+| Anmelden | PC page | starts the agent's sign-in |
+
+Three clicks confirm the same pairing (browser, tray, code page). His reference stays Tailscale, "even simpler than
+that" (F47). Which clicks can go is the orchestrator's design.
+
+## F123 · The "Arbeit starten" chooser: decided on 27 and 28 Oct, still not met (29 Oct)
+
+**Passed on 29 Oct, 09:26 Berlin, as a priority**, on his word "make clear that this should be a priority for what
+we need".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-arbeit-starten-chooser-no-real-grouping-inputs-unclear-no-filter-by-document-f123-29-oct)
+**His finding.** In the Thread start there is "still no proper grouping and organization for workflows", it is
+"unclear what inputs they take", and starting from a document should offer only "those workflows … that are consuming
+a document as an input on their first step".
+
+**All three are his earlier decisions, not new ones:**
+- **F28 (27 Oct):** starting from a document offers only Workflows whose first step takes a document; a Workflow is
+  viable only if its inputs fit the data types at hand; the start is initialised with its context.
+- **F97 and F111 (28 and 29 Oct):** "some better industry standard way for ordering and organizing", with favourites
+  and marks for parts, basis and project, the same in every Workflow list.
+- **F28 again:** each step states its inputs and outputs, what is required and each output's type.
+
+**What the code does** (HEAD `90216fc66`).
+- The chooser narrows the list only by `purpose`: Workflows shipped for one job (editing, memories) are hidden;
+  every other Workflow is listed whatever the context
+  (`frontend/src/features/threads/prepare/run/RunPreparation.tsx:128`).
+- Nothing compares a Workflow's first-step inputs with the document started from. A Workflow whose input doesn't
+  fit is listed, and only after picking it does Start report the missing input (`startBlockers.ts:30`,
+  `missing_context`).
+- The list is `WorkflowGroupList` (`WorkflowChoice.tsx:12`): two groups, "Dieses Projekt" and "DMW-Basis", and a star
+  on each card. The DMW basis is one long list, from modelling to ontology imports.
+- A card shows its name, step count and description. It doesn't show what the Workflow takes.
+
+**Companion's observation.** The Workflow names and descriptions are English on the German page.
+
+**What it shows.** F111's "the built ones match his groups" was read as "two groups exist"; his "proper grouping and
+organization" asks for more than that. How to group, and how a card shows its inputs, is the orchestrator's design.
+
+## F124 · Adding a server key: "Routenname" refuses spaces without saying which format (29 Oct)
+
+**Passed on 29 Oct, 09:54 Berlin**, with F125.
+**What he hit.** Adding his first Anthropic server key, he typed a route name with spaces. The browser answered only
+"Deine Eingabe muss mit dem geforderten Format übereinstimmen." (his screenshot, no words).
+**What the code does.** The field is a technical ID labelled as a name: `pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}"`,
+no spaces, with no hint, example or own message (`frontend/src/features/serverKeys/KeyForm.tsx:42-44`).
+**The principle it breaks:** P-B, a field must say what it accepts before it refuses. Whether the person names the
+route at all, or DMW derives the ID from a free name, is the orchestrator's design.
+
+## F125 · Adding a server key fails: "The server's GTA could not be started." (29 Oct)
+
+**Passed on 29 Oct, 09:54 Berlin, as a priority before the next update**, on his word.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-server-key-fails-gta-could-not-be-started-f124-f125-29-oct)
+**What he hit.** On datamodel.hisqu.de, Administration › Serverschlüssel, route `Anthropic-Server`, provider Anthropic,
+a key from his Console organization linked to his Max plan's API credits: "Ein Dienst, den DMW braucht, ist gerade
+nicht verfügbar … The server's GTA could not be started." Reference `01a186dd-0b47-71f8-9cbe-8ff293b4aa6b`.
+"Noch keine Schlüssel": the key was not stored.
+**What the code does.**
+- The server checks a key through its own GTA before storing it. Starting GTA failed, so it raises
+  `dependency_unavailable` with the setting `threads.server_keys.gta_command`
+  (`server/src/dmw/threads/server_keys/gta_client.py:229-238`).
+- With `gta_command = []`, the server runs GTA through `uv tool run --from` the pinned requirement
+  `gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@8844849e…`
+  (`server/src/dmw/kernel/configuration_defaults.toml:500-504`).
+- **Companion's hypothesis, not checked** (no access to the server or its logs): the deployed server has no GitHub SSH
+  access to the private GTA repository, or no `uv`, so GTA can't be fetched. The deploy needs GTA installed or
+  `gta_command` set.
+**Also:** the page offered the form, so server keys are on (vault set), but the GTA they need wasn't proven at deploy.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

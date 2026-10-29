@@ -144,6 +144,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Which Workflows are offered:**
   - only those whose inputs fit the context; the start form is generated from those inputs ([F28](decisions-frontend.md#f28--starting-a-workflow-inputs-decide-what-can-start-and-the-form-follows-them),
     [ADR-0032](adr/0032-typed-inputs-and-outputs.md));
+  - started from a document, only Workflows whose first step consumes a document; each card says what it takes.
+    Still not built on 29 Oct: the chooser lists every Workflow ([F123](decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct));
   - "New …" offers the Workflows that make that kind of item, by agent or by hand (ADR-0031 D3, [F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)).
 - **Choosing a Workflow:**
   - the Workflow carries into the Thread ([F52](decisions-frontend.md#f52--run-this-workflow-carries-the-workflow-into-the-thread));
@@ -200,6 +202,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **The grouping.** Grouped, with favourites (stars), and marks for parts of other Workflows, the DMW basis and the
   project ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)). His two groups are DMW's ("supplied by the DMW and … used for DMW internal stuff") and the
   project's ("for the Project", [F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists)); the built ones (favourites, project, DMW basis, parts) match them.
+  Two groups and a star are not yet his "proper grouping and organization": the DMW basis is one long list ([F123](decisions-frontend.md#f123--the-arbeit-starten-chooser-decided-on-27-and-28-oct-still-not-met-29-oct),
+  29 Oct).
 - **One design for every list of Workflows:** the Workflows sidebar and the chooser in the Thread view ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists),
   29 Oct).
 - **Where items live:**
@@ -358,6 +362,12 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Your own Claude Code and Codex** are found and offered, never downloaded again ([F117](decisions-frontend.md#f117--the-connector-offers-to-download-claude-code-he-already-has-29-oct), 29 Oct).
 - **"One click to connect":** after pairing, the connector runs and connects by itself. There is no console step
   in the main path. The console is a backup whose command works ([F118](decisions-frontend.md#f118--after-pairing-the-connector-doesnt-start-and-the-console-backup-isnt-found-29-oct), 29 Oct).
+- **Signing in an agent** from the web page: "Auf <PC> anmelden" goes through the PC's own page first; he asks why
+  not directly ([F122](decisions-frontend.md#f122--auf-khaleesi-anmelden-opens-the-pcs-own-page-first-why-not-sign-in-directly-29-oct), 29 Oct, open).
+- **Fewer clicks:** the walk from install to an agent's login felt like "way more clicks necessary than i would
+  expectt for some parts" ([F122](decisions-frontend.md#f122--auf-khaleesi-anmelden-opens-the-pcs-own-page-first-why-not-sign-in-directly-29-oct)): seven, three of them confirming the same pairing.
+- **Server keys:** a field says what it accepts before it refuses; the route name rejected spaces with only the
+  browser's "format" message ([F124](decisions-frontend.md#f124--adding-a-server-key-routenname-refuses-spaces-without-saying-which-format-29-oct), 29 Oct, open).
 - **Choosing a model:**
   - while nothing is connected, every model picker offers to connect;
   - cloud models without a connector need an administrator's permission ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).
@@ -444,6 +454,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - checks run on the deployed build, its CSP included ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture));
   - acceptance includes loading the projects (runbook D-7);
   - a journey walk on the deployed build.
+  - every service a feature needs runs on the server: adding a server key failed because the server's GTA could
+    not start ([F125](decisions-frontend.md#f125--adding-a-server-key-fails-the-servers-gta-could-not-be-started-29-oct), 29 Oct, his priority before the next update).
 
 **Journeys:**
 - sign in on the server as a fictional user;
