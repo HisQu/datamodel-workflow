@@ -244,6 +244,7 @@ def _run_container(container: MongoContainer, port: int) -> None:
         "run", "--detach", "--name", container.name,
         "--publish", f"127.0.0.1:{port}:27017",
         "--volume", f"{container.volume}:/data/db",
+        *mongo_search.MONGO_CONTAINER_LIMITS,
         *mongo_search.mongo_network_arguments(search_stack(container)),
         MONGO_IMAGE, *mongo_search.MONGOD_COMMAND,
     )  # fmt: skip
