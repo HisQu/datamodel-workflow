@@ -31,15 +31,14 @@
       "revoked": "Disconnected. {{provider}} has withdrawn DMW's access too.",
       "unsupported": "Disconnected in DMW. Withdraw DMW's access in your {{provider}} settings as well."
     },
-    "hint": "Let DMW read what you allow in an outside service, such as a private GitHub repository. A connection is yours alone and is not a way to sign in to DMW.",
     "install": "Install DMW's App on repositories",
     "installHint": "DMW reads only the repositories you install its App on, and only reads them.",
-    "needsReconnect": "{{provider}} no longer accepts this connection. Connect again to keep fetching what you imported through it.",
+    "needsReconnect": "{{provider}} no longer accepts this connection.",
     "notConnected": "Not connected.",
     "off": {
-      "not_configured": "{{provider}} connection not configured.",
-      "secret_unreadable": "{{provider}} connection not configured: the server cannot read its secrets. Tell your administrator.",
-      "vault_off": "{{provider}} connection not configured: the server has no key to keep tokens encrypted. Tell your administrator."
+      "not_configured": "Not set up on this server. Ask your administrator.",
+      "secret_unreadable": "Not set up: the server cannot read the connection's secrets. Ask your administrator.",
+      "vault_off": "Not set up: the server has no key to keep tokens encrypted. Ask your administrator."
     },
     "title": "Connections"
   },
