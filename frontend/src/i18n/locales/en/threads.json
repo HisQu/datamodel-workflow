@@ -338,13 +338,13 @@
     "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
   "inbox": {
-    "toolEffect": "Tool approval · Run {{tool}} on {{pc}}",
     "badge_one": "{{count}} host offer waiting",
     "badge_other": "{{count}} host offers waiting",
     "expires": "Expires {{expires}}",
     "hostOffer": "{{from}} offers you the host role of “{{title}}”",
     "hostRequest": "{{from}} asks to take over “{{title}}”",
-    "title": "Offers for you"
+    "title": "Offers for you",
+    "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
   "list": {
     "chooseProject": "Choose a project to see its Threads.",

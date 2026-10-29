@@ -56,6 +56,13 @@
       "title": "Gesammelt entscheiden"
     },
     "inbox": {
+      "approved": "Jedes Element freigegeben",
+      "askedBy": "Gebeten von {{names}}",
+      "badge_one": "{{count}} Sache wartet auf Sie",
+      "badge_other": "{{count}} Sachen warten auf Sie",
+      "checks": {"cannot_run": "Prüfungen konnten nicht laufen", "fail": "Prüfungen schlagen fehl"},
+      "duplicates_one": "{{count}} mögliche Dublette zu klären",
+      "duplicates_other": "{{count}} mögliche Dubletten zu klären",
       "effect": {
         "approve_one": "Prüfung · {{count}} Änderung freigeben",
         "approve_other": "Prüfung · {{count}} Änderungen freigeben",
@@ -65,13 +72,6 @@
         "revise_one": "Vorschlag · {{count}} Änderung überarbeiten",
         "revise_other": "Vorschlag · {{count}} Änderungen überarbeiten"
       },
-      "approved": "Jedes Element freigegeben",
-      "askedBy": "Gebeten von {{names}}",
-      "badge_one": "{{count}} Sache wartet auf Sie",
-      "badge_other": "{{count}} Sachen warten auf Sie",
-      "checks": {"cannot_run": "Prüfungen konnten nicht laufen", "fail": "Prüfungen schlagen fehl"},
-      "duplicates_one": "{{count}} mögliche Dublette zu klären",
-      "duplicates_other": "{{count}} mögliche Dubletten zu klären",
       "sections": {
         "myOpenProposals": {"shelf": "Meine offenen Vorschläge ({{count}})"},
         "waitingForMe": {"title": "Eingabe"}

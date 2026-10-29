@@ -56,6 +56,13 @@
       "title": "Decide in bulk"
     },
     "inbox": {
+      "approved": "Every item approved",
+      "askedBy": "Asked by {{names}}",
+      "badge_one": "{{count}} thing waits for you",
+      "badge_other": "{{count}} things wait for you",
+      "checks": {"cannot_run": "Checks could not run", "fail": "Checks fail"},
+      "duplicates_one": "{{count}} possible duplicate to resolve",
+      "duplicates_other": "{{count}} possible duplicates to resolve",
       "effect": {
         "approve_one": "Review · Approve {{count}} change",
         "approve_other": "Review · Approve {{count}} changes",
@@ -65,13 +72,6 @@
         "revise_one": "Proposal · Revise {{count}} change",
         "revise_other": "Proposal · Revise {{count}} changes"
       },
-      "approved": "Every item approved",
-      "askedBy": "Asked by {{names}}",
-      "badge_one": "{{count}} thing waits for you",
-      "badge_other": "{{count}} things wait for you",
-      "checks": {"cannot_run": "Checks could not run", "fail": "Checks fail"},
-      "duplicates_one": "{{count}} possible duplicate to resolve",
-      "duplicates_other": "{{count}} possible duplicates to resolve",
       "sections": {
         "myOpenProposals": {"shelf": "My open proposals ({{count}})"},
         "waitingForMe": {"title": "Input"}

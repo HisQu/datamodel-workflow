@@ -33,7 +33,6 @@
     "shown": "Corpora in the list"
   },
   "document": {
-    "unnamed": "Document",
     "added": {
       "annotations": "Annotations",
       "edit": "Edit",
@@ -71,6 +70,7 @@
     "startThread": "Start a Thread with this document",
     "startThreadOnSegment": "Start a Thread with this segment",
     "title": "{{documentKey}}",
+    "unnamed": "Document",
     "version": "Version {{version}}"
   },
   "import": {
