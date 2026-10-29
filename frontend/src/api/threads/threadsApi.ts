@@ -155,6 +155,20 @@ export function prepareStart(request: StartPreparation, signal?: AbortSignal): P
   });
 }
 
+/**
+ * The Workflow versions a start on these bindings can follow, as module B decides it (F28,
+ * F123): started from documents, those that take them. Writes nothing.
+ */
+export function listStartWorkflows(projectId: string, bindings: ThreadBindings, signal?: AbortSignal): Promise<ReadonlySet<string>> {
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/threads/start-workflows`,
+    body: jsonBody({ bindings }),
+    signal,
+    decodeResponse: (body) => new Set(readArray(readObject(body, "start Workflows")["workflows"], "start Workflows", (item) => readString({ item }, "item"))),
+  });
+}
+
 /** A run's values for one step's inputs, by name, as its run would send them. */
 export interface StepRunDraft {
   readonly stepKey: string;

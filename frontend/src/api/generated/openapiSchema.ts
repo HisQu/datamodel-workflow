@@ -3603,6 +3603,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/start-workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Workflows a start on these bindings can follow: started from documents, those that take them; writes nothing */
+        post: operations["start_workflows_api_projects__project_id__threads_start_workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/version-labels": {
         parameters: {
             query?: never;
@@ -14401,6 +14418,18 @@ export interface components {
             title: string;
             /** Workflow */
             workflow: string | null;
+        };
+        /** StartWorkflowsBody */
+        StartWorkflowsBody: {
+            /**
+             * Workflows
+             * @description The Workflow versions a start on these bindings can follow, in the listing's order: what the bindings put at hand fills their required context inputs, and started from entries, they take one of them (F28, F123).
+             */
+            workflows: string[];
+        };
+        /** StartWorkflowsQuestionBody */
+        StartWorkflowsQuestionBody: {
+            bindings: components["schemas"]["ThreadBindings"];
         };
         /** StartedSessionBody */
         StartedSessionBody: {
@@ -36388,6 +36417,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreparedWorkflowBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_workflows_api_projects__project_id__threads_start_workflows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWorkflowsQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartWorkflowsBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

@@ -16106,6 +16106,29 @@
         "title": "StartThreadBody",
         "type": "object"
       },
+      "StartWorkflowsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "workflows": {
+            "description": "The Workflow versions a start on these bindings can follow, in the listing's order: what the bindings put at hand fills their required context inputs, and started from entries, they take one of them (F28, F123).",
+            "items": {"type": "string"},
+            "title": "Workflows",
+            "type": "array"
+          }
+        },
+        "required": ["workflows"],
+        "title": "StartWorkflowsBody",
+        "type": "object"
+      },
+      "StartWorkflowsQuestionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"}
+        },
+        "required": ["bindings"],
+        "title": "StartWorkflowsQuestionBody",
+        "type": "object"
+      },
       "StartedSessionBody": {
         "additionalProperties": false,
         "properties": {
@@ -40867,6 +40890,83 @@
           }
         },
         "summary": "What a start on these bindings with these values gives the Workflow and each of its steps: the start form, each step's plan and what the start asks for; writes nothing",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/start-workflows": {
+      "post": {
+        "operationId": "start_workflows_api_projects__project_id__threads_start_workflows_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartWorkflowsQuestionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/StartWorkflowsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Workflows a start on these bindings can follow: started from documents, those that take them; writes nothing",
         "tags": ["threads"]
       }
     },

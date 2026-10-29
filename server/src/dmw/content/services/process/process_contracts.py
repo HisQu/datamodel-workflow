@@ -7,7 +7,8 @@ run at that version reads them (PG-5). The rules of what fits are in
 `process/declarations/fitting.py`; this service applies them to what a project can use:
 
 - `compatible_processes(available kinds, wanted output)`: the steps and Workflows the kinds
-  at hand can feed and that give the wanted output (F33, F36, F37).
+  at hand can feed and that give the wanted output (F33, F36, F37); `eligible_workflows`,
+  their Workflows only, also started from a part of what is at hand (F123).
 - `prepare(intent)`: the eligible Workflows, each with its inputs, their values and value
   sources (D4, without presets), its readiness, the reasons Run is disabled, and its start
   form as JSON Schema (F28, F31). A Workflow the intent names is prepared even when it is
@@ -172,7 +173,6 @@ class ProcessContractService:
         """The steps whose required inputs the kinds at hand fill and the Workflows that
         can start from them, each giving the wanted output if one is named."""
         steps = await self.list_steps(version, text_filter=None)
-        workflows = await self.list_workflows(version, text_filter=None)
         types = await self.type_model(version)
         return CompatibleProcesses(
             version=version,
@@ -187,11 +187,32 @@ class ProcessContractService:
                     types,
                 )
             ),
-            workflows=tuple(
-                entry
-                for entry in workflows.workflows
-                if _eligible(entry, available, wanted_output, types)
-            ),
+            workflows=await self.eligible_workflows(version, available, wanted_output),
+        )
+
+    async def eligible_workflows(
+        self,
+        version: CollectionVersionRef,
+        available: tuple[GivenType, ...],
+        wanted_output: TypeRef | None,
+        *,
+        started_from: tuple[GivenType, ...] | None = None,
+    ) -> tuple[WorkflowListingEntry, ...]:
+        """`workflow_eligible` over the listing; `started_from`: the part a start begins with."""
+        workflows = await self.list_workflows(version, text_filter=None)
+        types = await self.type_model(version)
+        return tuple(
+            entry
+            for entry in workflows.workflows
+            if entry.declarations.resolved
+            and workflow_eligible(
+                entry.declarations.inputs,
+                entry.declarations.outputs,
+                available,
+                wanted_output,
+                types,
+                started_from=started_from,
+            )
         )
 
     async def prepare(self, intent: PrepareIntent) -> Preparation:
@@ -373,18 +394,6 @@ def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
         triple
         for module in closure.modules()
         for triple in codec.rdf.parse(module.content).graph.triples
-    )
-
-
-def _eligible(
-    entry: WorkflowListingEntry,
-    available: tuple[GivenType, ...],
-    wanted_output: TypeRef | None,
-    types: TypeModel,
-) -> bool:
-    declarations = entry.declarations
-    return declarations.resolved and workflow_eligible(
-        declarations.inputs, declarations.outputs, available, wanted_output, types
     )
 
 

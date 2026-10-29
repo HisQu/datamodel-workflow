@@ -55,6 +55,17 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     with_entry = prepared(bindings)
     assert _reasons(with_entry) == []
     assert with_entry["ready"] is True
+    # Started from that entry, the chooser offers Modelling mode before any pick (F123).
+    offered = _ok(
+        world.client.post(
+            f"/api/projects/{world.project_id}/threads/start-workflows",
+            headers=world.headers,
+            json={"bindings": bindings},
+        )
+    )
+    offered_workflows = offered["workflows"]
+    assert isinstance(offered_workflows, list)
+    assert workflow in offered_workflows
     # The listing counts the steps the plan shows (TR-A2-09).
     listing = _ok(
         world.client.get(

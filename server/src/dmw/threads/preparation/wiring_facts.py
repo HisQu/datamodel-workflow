@@ -31,8 +31,19 @@ PREVIEW_CHARACTERS: Final = 1200
 
 
 def available_types(bindings: ThreadBindings) -> tuple[GivenType, ...]:
-    """What the Thread's bindings put at hand: its subject, a document or a segment of its
-    type; the selection, several corpus entries (W-15); its corpus; its source version."""
+    """What the Thread's bindings put at hand: its entries (`entry_types`); its corpus; its
+    source version."""
+    given = list(entry_types(bindings))
+    if bindings.corpus_version is not None:
+        given.append(GivenType(types=(BaseType.CORPUS.value,)))
+    if bindings.source_version is not None:
+        given.append(GivenType(types=(BaseType.SOURCE_VERSION.value,)))
+    return tuple(given)
+
+
+def entry_types(bindings: ThreadBindings) -> tuple[GivenType, ...]:
+    """The entries a Thread starts from: its subject, a document or a segment of its type;
+    the selection, several corpus entries (W-15)."""
     given: list[GivenType] = []
     subject = bindings.subject
     if subject is not None and SEGMENT_SEPARATOR in subject:
@@ -47,10 +58,6 @@ def available_types(bindings: ThreadBindings) -> tuple[GivenType, ...]:
         given.append(GivenType(types=(BaseType.DOCUMENT.value,)))
     if bindings.selection:
         given.append(GivenType(types=(BaseType.CORPUS_ENTRY.value,), many=True))
-    if bindings.corpus_version is not None:
-        given.append(GivenType(types=(BaseType.CORPUS.value,)))
-    if bindings.source_version is not None:
-        given.append(GivenType(types=(BaseType.SOURCE_VERSION.value,)))
     return tuple(given)
 
 

@@ -73,6 +73,29 @@ def test_started_from_a_document_only_workflows_that_take_one_are_offered() -> N
     assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES)
 
 
+def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() -> None:
+    """F123: a Thread started from a document has its corpus at hand too; a Workflow that
+    takes only the corpus is not one that consumes the document."""
+    corpus = GivenType(types=(BaseType.CORPUS.value,))
+    whole_corpus = WorkflowInputDeclaration(
+        name="corpus",
+        accepts=(TypeRef.of_base(BaseType.CORPUS),),
+        required=True,
+        label="Corpus",
+        description="",
+        destination="import.corpus",
+    )
+    at_hand = (DOCUMENT, corpus)
+    assert not workflow_eligible(
+        (whole_corpus,), (), at_hand, None, TYPES, started_from=(DOCUMENT,)
+    )
+    assert workflow_eligible(
+        (PASSAGES, whole_corpus), (), at_hand, None, TYPES, started_from=(DOCUMENT,)
+    )
+    # Started from no document, the corpus at hand narrows nothing.
+    assert workflow_eligible((LIMIT,), (), (corpus,), None, TYPES, started_from=())
+
+
 def test_an_item_of_a_kind_is_given_by_a_change_set_that_may_hold_it() -> None:
     holds_prompts = TypeRef(
         type=BaseType.CHANGE_SET.value, holds=(item_class(ProjectItemKind.PROMPT),)

@@ -20,6 +20,8 @@ from dmw.api.routes.threads.bodies import (
     StartPreparationBody,
     StartPresentationBody,
     StartThreadBody,
+    StartWorkflowsBody,
+    StartWorkflowsQuestionBody,
     StepPlansBody,
     TalkBody,
     ThreadBody,
@@ -109,6 +111,21 @@ async def prepare_start(
         project, VersionRef.parse(body.workflow), body.bindings, body.input_values
     )
     return PreparedWorkflowBody.of(prepared)
+
+
+@threads_router.post(
+    "/projects/{project_id}/threads/start-workflows",
+    summary="The Workflows a start on these bindings can follow: started from documents, "
+    "those that take them; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def start_workflows(
+    project_id: str, body: StartWorkflowsQuestionBody, caller: Caller
+) -> StartWorkflowsBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    workflows = await caller.threads.starts.start_workflows(project, body.bindings)
+    return StartWorkflowsBody(workflows=[str(reference) for reference in workflows])
 
 
 async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:
