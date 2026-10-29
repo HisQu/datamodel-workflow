@@ -366,6 +366,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   not directly ([F122](decisions-frontend.md#f122--auf-khaleesi-anmelden-opens-the-pcs-own-page-first-why-not-sign-in-directly-29-oct), 29 Oct, open).
 - **Fewer clicks:** the walk from install to an agent's login felt like "way more clicks necessary than i would
   expectt for some parts" ([F122](decisions-frontend.md#f122--auf-khaleesi-anmelden-opens-the-pcs-own-page-first-why-not-sign-in-directly-29-oct)): seven, three of them confirming the same pairing.
+- **Server keys:** a field says what it accepts before it refuses; the route name rejected spaces with only the
+  browser's "format" message ([F124](decisions-frontend.md#f124--adding-a-server-key-routenname-refuses-spaces-without-saying-which-format-29-oct), 29 Oct, open).
 - **Choosing a model:**
   - while nothing is connected, every model picker offers to connect;
   - cloud models without a connector need an administrator's permission ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).

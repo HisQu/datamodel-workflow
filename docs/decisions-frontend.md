@@ -3249,6 +3249,16 @@ a document as an input on their first step".
 **What it shows.** F111's "the built ones match his groups" was read as "two groups exist"; his "proper grouping and
 organization" asks for more than that. How to group, and how a card shows its inputs, is the orchestrator's design.
 
+## F124 · Adding a server key: "Routenname" refuses spaces without saying which format (29 Oct)
+
+**Not passed on yet.**
+**What he hit.** Adding his first Anthropic server key, he typed a route name with spaces. The browser answered only
+"Deine Eingabe muss mit dem geforderten Format übereinstimmen." (his screenshot, no words).
+**What the code does.** The field is a technical ID labelled as a name: `pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}"`,
+no spaces, with no hint, example or own message (`frontend/src/features/serverKeys/KeyForm.tsx:42-44`).
+**The principle it breaks:** P-B, a field must say what it accepts before it refuses. Whether the person names the
+route at all, or DMW derives the ID from a free name, is the orchestrator's design.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
