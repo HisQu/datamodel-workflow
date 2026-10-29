@@ -35,9 +35,6 @@ from dmw.content.services.corpus.impact import (
 from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.services.process.process_contracts import (
     CompatibleProcesses,
-    Preparation,
-    PreparedWorkflow,
-    PrepareIntent,
     ProcessContractService,
 )
 from dmw.content.services.process.process_items import (
@@ -57,6 +54,13 @@ from dmw.content.services.process.type_contracts import (
     TypeContract,
     TypeStatus,
     TypeUse,
+)
+from dmw.content.services.process.workflow_preparation import (
+    CarriedInput,
+    MadeOutput,
+    Preparation,
+    PreparedWorkflow,
+    PrepareIntent,
 )
 from dmw.content.services.project.document_annotations import (
     AnnotationSetState,
@@ -117,6 +121,7 @@ __all__ = [
     "CandidateListing",
     "CandidateService",
     "CandidateView",
+    "CarriedInput",
     "ChangeSetAlignments",
     "ChangeSetService",
     "CheckedInstanceData",
@@ -153,6 +158,7 @@ __all__ = [
     "ItemUsageService",
     "ItemVersionOrigin",
     "LatestDocumentVersion",
+    "MadeOutput",
     "ModelCores",
     "ModuleOrigin",
     "ModuleSummary",

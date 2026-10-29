@@ -20,8 +20,8 @@ from dmw.threads.batches import (
     PauseReason,
 )
 from dmw.threads.batches.domain.states import BatchItemEvent
-from dmw.threads.domain.entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from tests.threads.batch_support import (
     annotate_and_finish,
     chunked,

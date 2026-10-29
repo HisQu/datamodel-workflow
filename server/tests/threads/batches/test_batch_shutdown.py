@@ -20,8 +20,8 @@ from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, UserId
-    from dmw.kernel.refs import VersionRef
-    from dmw.threads.domain.entries import ThreadEntry, WorkflowEventKind
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.workflow_event_entries import StepAction
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from tests.threads.support import World
 
@@ -41,9 +41,8 @@ class _HeldSkips:
         self,
         thread_id: ThreadId,
         *,
-        event: WorkflowEventKind,
+        event: StepAction,
         step_key: str | None,
-        workflow: VersionRef | None,
         expected_last_entry: int,
         actor: UserId,
     ) -> ThreadEntry:
@@ -53,7 +52,6 @@ class _HeldSkips:
             thread_id,
             event=event,
             step_key=step_key,
-            workflow=workflow,
             expected_last_entry=expected_last_entry,
             actor=actor,
         )

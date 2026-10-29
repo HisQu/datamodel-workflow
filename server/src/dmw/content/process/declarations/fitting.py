@@ -11,12 +11,18 @@ Each step input's own source, wiring included, is `input_sources.py`'s. Pure.
 - **Context inputs** take only Thread bindings: a corpus entry, a corpus, a source version
   or a model route. They are filled by what is at hand, never typed into a form.
 - **Eligibility.** A Workflow can start from a context when what is at hand fills every
-  required context input. Started from something (all that is at hand, or the part the
-  start names), its first step must also take at least one of those: starting from a
-  document offers the Workflows whose first step takes one, not those that take it later
-  or take only its corpus (F28, F123). With a wanted output, one of its outputs must give it.
-- **Value sources (D4, without presets):** this run's value, else the context, else the
-  Workflow's default, else the step's default. An input with none is missing.
+  required context input. Begun with something (all that is at hand, the part a start
+  names, or what a Thread's steps made so far), its first step must also take at least one
+  of those: starting from a document offers the Workflows whose first step takes one, not
+  those that take it later or take only its corpus (F28, F123); switching to another
+  Workflow in a Thread offers those whose first step takes an output made so far (F126).
+  With a wanted output, one of its outputs must give it.
+- **Offered things.** Something offered may be any one of several types: a document is
+  one, a step's output any of the types its declaration produces. An input takes it only
+  when it takes each of them (D7).
+- **Value sources (D4, without presets):** this run's value, else an output carried from
+  an earlier Workflow of the Thread (F126), else the context, else the Workflow's default,
+  else the step's default. An input with none is missing.
 - **Reasons** are codes with the input and types they concern; the web app words them.
 """
 
@@ -76,6 +82,9 @@ class ValueSource(StrEnum):
     RUN_VALUE = "run_value"
     WIRED_OUTPUT = "wired_output"
     """The output of the earlier step the input is wired to."""
+    CARRIED_OUTPUT = "carried_output"
+    """An output a step of an earlier Workflow of the Thread made, carried into this one when
+    the Thread switched to it (F126)."""
     CONTEXT = "context"
     WORKFLOW_DEFAULT = "workflow_default"
     STEP_DEFAULT = "step_default"
@@ -165,6 +174,27 @@ def filled(available: Iterable[GivenType], declaration: InputDeclaration, types:
     )
 
 
+type Offered = tuple[GivenType, ...]
+"""Something offered to an input, which may be any one of these types: a document is one
+type, a step's output any of the types its declaration produces."""
+
+
+def offered_each(given: Iterable[GivenType]) -> tuple[Offered, ...]:
+    """Each thing at hand offered as what it is."""
+    return tuple((item,) for item in given)
+
+
+def offered_output(produces: Iterable[TypeRef]) -> Offered:
+    """A step output offered as any of the types it may give (D7)."""
+    return tuple(GivenType.of(reference) for reference in produces)
+
+
+def takes(offered: Offered, declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether the input takes what is offered, whichever of its types it turns out to be:
+    an input an output feeds must take each type it may give (D7)."""
+    return bool(offered) and all(filled((given,), declaration, types) for given in offered)
+
+
 def gives(outputs: Iterable[OutputDeclaration], wanted: TypeRef, types: TypeModel) -> bool:
     """Whether an output may give the wanted type: directly, or as a change set that may
     hold an item of it (a proposal), which also answers for a subclass or a superclass of
@@ -209,17 +239,20 @@ def workflow_eligible(  # noqa: PLR0913 - what it starts from by keyword
     types: TypeModel,
     *,
     first_step_inputs: tuple[InputDeclaration, ...],
-    started_from: tuple[GivenType, ...] | None = None,
+    begins_with: tuple[Offered, ...] | None = None,
 ) -> bool:
     """Whether a Workflow can start from what is at hand (D3, F28). `first_step_inputs`:
     what the step it runs first declares it takes, whatever the Workflow exposes.
-    `started_from`: the part of `available` the start begins with, such as a Thread's
-    documents without the corpus that holds them; `None`: all of it."""
+    `begins_with`: what the Workflow begins with, which its first step must take one of:
+    a start's documents without the corpus that holds them (F123), or the outputs a Thread's
+    steps made so far when it switches Workflow (F126); `None`: all of `available`."""
     context = [item for item in inputs if is_context_input(item, types)]
     if any(item.required and not filled(available, item, types) for item in context):
         return False
-    started = available if started_from is None else started_from
-    if started and not any(filled(started, item, types) for item in first_step_inputs):
+    begun = offered_each(available) if begins_with is None else begins_with
+    if begun and not any(
+        takes(offered, item, types) for offered in begun for item in first_step_inputs
+    ):
         return False
     return wanted is None or gives(outputs, wanted, types)
 
@@ -232,10 +265,13 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
     workflow_defaults: Mapping[str, JsonValue],
     *,
     types: TypeModel,
+    carried: Mapping[str, JsonValue] | None = None,
 ) -> Readiness:
     """Each input's value and its source, and why Run is disabled. `step_defaults` and
     `workflow_defaults`: the step's and the Workflows' default of each destination
-    (`<flat step key>.<input>`) that has one, the latter from `workflow_defaults_by_destination`."""
+    (`<flat step key>.<input>`) that has one, the latter from `workflow_defaults_by_destination`.
+    `carried`: what an output of an earlier Workflow of the Thread gives an input, by
+    destination, as far as the caller shows it (F126)."""
     prepared: list[PreparedInput] = []
     reasons = [
         DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, accepts=())
@@ -244,7 +280,13 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
     ]
     for declaration in inputs:
         source, value = _value_of(
-            declaration, available, values, step_defaults, workflow_defaults, types=types
+            declaration,
+            available,
+            values,
+            step_defaults,
+            workflow_defaults,
+            carried=carried or {},
+            types=types,
         )
         _, default = default_of(
             workflow_defaults.get(declaration.destination),
@@ -285,10 +327,13 @@ def _value_of(  # noqa: PLR0913 - the type model by keyword
     step_defaults: Mapping[str, JsonValue],
     workflow_defaults: Mapping[str, JsonValue],
     *,
+    carried: Mapping[str, JsonValue],
     types: TypeModel,
 ) -> tuple[ValueSource, JsonValue]:
     if declaration.name in values:
         return ValueSource.RUN_VALUE, values[declaration.name]
+    if declaration.destination in carried:
+        return ValueSource.CARRIED_OUTPUT, carried[declaration.destination]
     if filled(available, declaration, types):
         return ValueSource.CONTEXT, None
     destination = declaration.destination

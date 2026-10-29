@@ -119,6 +119,7 @@
     "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
+    "withSomeWorkflow": "Mit einem Workflow.",
     "withWorkflow": "Workflow {{workflow}}.",
     "workflow": {
       "completed": "Workflow abgeschlossen.",
@@ -128,7 +129,9 @@
       "run_to": "Der Workflow läuft bis „{{step}}“.",
       "skipped": "Schritt {{step}} übersprungen.",
       "skippedOnTheWay": "„{{step}}“ unterwegs übersprungen: der Lauf braucht ihn nicht.",
-      "started": "Workflow {{workflow}} gestartet."
+      "started": "Workflow {{workflow}} gestartet.",
+      "switched": "Von „{{from}}“ zu „{{to}}“ gewechselt, nach „{{step}}“.",
+      "switchedUnsettled": "Von „{{from}}“ zu „{{to}}“ gewechselt."
     }
   },
   "fork": {
@@ -458,6 +461,7 @@
       "unknown_input": "„{{input}}“ ist keine Eingabe des Workflows"
     },
     "sources": {
+      "carried_output": "Aus einem früheren Workflow übernommen",
       "context": "Aus diesem Thread",
       "missing": "Bitte einen Wert eingeben",
       "missingFromThread": "Für diesen Thread nicht gesetzt",
@@ -656,6 +660,27 @@
     "stop": "Anhalten",
     "takes": "Nimmt {{inputs}}",
     "technical": "Prompt und Verknüpfung"
+  },
+  "switch": {
+    "attach": "Workflow wählen…",
+    "batchItem": "Dieser Thread ist ein Dokument eines Laufs auf vielen Dokumenten und behält dessen Workflow.",
+    "busy": "Laufenden Schritt zuerst abschließen oder abbrechen.",
+    "confirm": "Zu „{{workflow}}“ wechseln",
+    "earlier": "„{{workflow}}“, verlassen nach „{{step}}“",
+    "earlierUnsettled": "„{{workflow}}“, verlassen",
+    "madeBy": "{{kind}} aus „{{step}}“",
+    "madeChoice": "{{made}} · #{{entry}}: {{preview}}",
+    "made_one": "Bisheriges Ergebnis · {{count}}",
+    "made_other": "Bisherige Ergebnisse · {{count}}",
+    "missingNow": "Jetzt fehlt: {{inputs}}",
+    "neededLater": "Später benötigt: {{inputs}}",
+    "none": "Kein Workflow verwendet diese Ergebnisse.",
+    "open": "Workflow wechseln…",
+    "outputFor": "Ergebnis für „{{input}}“",
+    "someWorkflow": "ein anderer Workflow",
+    "switching": "Wechselt…",
+    "uses": "Verwendet {{outputs}}",
+    "withdraws": "Der Wechsel zieht die Anfrage zurück, die auf eine Antwort wartet."
   },
   "takeOver": {
     "ask": "{{host}} fragen",

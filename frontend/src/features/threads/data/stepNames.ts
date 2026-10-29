@@ -39,6 +39,23 @@ function collectKeys(workflow: WorkflowDefinition, catalogue: ProcessCatalogue, 
   }
 }
 
+/**
+ * The current Workflow's names, then those of the Workflows the Thread followed before (F126)
+ * where the current one has none: an earlier entry names its step by its exact version, which
+ * the current Workflow need not hold, and a step key it shares stays the current one's.
+ */
+export function withEarlierNames(current: StepNames, earlier: readonly StepNames[]): StepNames {
+  const byKey = new Map<string, string>();
+  const byReference = new Map<string, string>();
+  for (const names of [...earlier].reverse()) {
+    for (const [key, name] of names.byKey) byKey.set(key, name);
+    for (const [reference, name] of names.byReference) byReference.set(reference, name);
+  }
+  for (const [key, name] of current.byKey) byKey.set(key, name);
+  for (const [reference, name] of current.byReference) byReference.set(reference, name);
+  return { byKey, byReference };
+}
+
 /** The step's name by its exact version, else by its progress key, else the key itself. */
 export function nameOfStep(names: StepNames, stepKey: string | null, step: string | null = null): string {
   return (step === null ? undefined : names.byReference.get(step)) ?? (stepKey === null ? undefined : names.byKey.get(stepKey)) ?? stepKey ?? step ?? "";

@@ -57,6 +57,7 @@ from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.thread_actions.source_updates import SourceUpdates
 from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+from dmw.threads.services.thread_actions.workflow_switches import WorkflowSwitches
 from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHosting
 from dmw.threads.services.thread_reads.reads import ThreadReads
@@ -374,6 +375,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         starts=starts,
         conversation=conversation,
         hosting=hosting,
+        switches=WorkflowSwitches(context, starts, batches.reads.runs_in_batch),
         offers=Offers(context, starts, hosting),
         reads=reads,
         placements=placements,

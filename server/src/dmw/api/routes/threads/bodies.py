@@ -308,6 +308,15 @@ class AcceptForkOfferBody(_Body):
 # ---------------------------------------------------------------- responses
 
 
+class DepartureBody(_Body):
+    """A switch away from a Workflow (F126), as its entry recorded it."""
+
+    workflow: str = Field(description="The Workflow version left.")
+    after_step: str | None = Field(
+        description="Its furthest step that was done or skipped; `null` when none was."
+    )
+
+
 class ThreadBody(_Body):
     thread_id: str
     project_id: str
@@ -320,6 +329,9 @@ class ThreadBody(_Body):
     attached_connector: str | None
     connector_online: bool
     workflow: str | None
+    departures: list[DepartureBody] = Field(default_factory=list)
+    """Each switch away from a Workflow, in order (F126): what the Thread followed before,
+    which also names the steps of its earlier entries."""
     workflow_active: bool
     workflow_completed: bool
     workflow_progress: dict[str, StepProgressState]
@@ -363,6 +375,10 @@ class ThreadBody(_Body):
             attached_connector=view.attached_connector,
             connector_online=overview.connector_online,
             workflow=view.workflow,
+            departures=[
+                DepartureBody(workflow=item.workflow, after_step=item.after_step)
+                for item in view.departures
+            ],
             workflow_active=view.workflow_active,
             workflow_completed=view.workflow_completed,
             workflow_progress={key: p.state for key, p in view.step_progress.items()},

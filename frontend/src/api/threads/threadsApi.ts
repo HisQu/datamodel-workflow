@@ -38,7 +38,7 @@ export function newClientKey(): string {
   return crypto.randomUUID();
 }
 
-function threadPath(threadId: string, rest = ""): `/${string}` {
+export function threadPath(threadId: string, rest = ""): `/${string}` {
   return `/threads/${encodeURIComponent(threadId)}${rest}`;
 }
 
@@ -468,7 +468,7 @@ export function changeSettings(
 
 export type WorkflowActionEvent = ApiSchema<"WorkflowActionBody">["event"];
 
-/** Skip a step, or leave or resume the Workflow (host only, FR-WF-4). */
+/** Skip a step, or leave or resume the Workflow (host only, FR-WF-4); another Workflow starts by `switchWorkflow` (F126). */
 export function workflowAction(
   threadId: string,
   event: Exclude<WorkflowActionEvent, "started">,

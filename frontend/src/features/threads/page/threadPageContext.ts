@@ -53,6 +53,10 @@ export interface ThreadContextValue {
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
   /** The Workflow's name, once read; `null` before or without one. */
   readonly workflowName: string | null;
+  /** A Workflow version's name among the Thread's content version's Workflows, by item; `null` while unknown (F126). */
+  readonly workflowNameOf: (reference: string) => string | null;
+  /** A step's name by its key in one of the Workflows the Thread follows or followed (F126); `null` while unknown. */
+  readonly stepNameIn: (workflow: string, stepKey: string) => string | null;
   /** The current step's section: what "Answer in the current step" brings into view (OW-08). */
   readonly currentStep: RefObject<HTMLElement | null>;
 }

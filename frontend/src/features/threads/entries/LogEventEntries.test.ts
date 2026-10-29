@@ -1,0 +1,62 @@
+// @vitest-environment happy-dom
+import { act, createElement, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ThreadStartedPayload, WorkflowEventPayload } from "../../../api/threads/liveMessages";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
+import { ThreadStartedBody, WorkflowEventBody } from "./LogEventEntries";
+
+// Spec: decisions-frontend.md P-F and F126. The log names a Workflow, never its version
+// reference, also the one a switch left.
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: object) => (values === undefined ? key : `${key} ${JSON.stringify(values)}`) }) }));
+
+const LEFT = "workflow:fictional-draft@1";
+const FOLLOWED = "workflow:fictional-summary@1";
+const NAMES = new Map([[LEFT, "Draft and check notes"], [FOLLOWED, "Summarise notes for readers"]]);
+const context = {
+  overview: { workflow: FOLLOWED, departures: [{ workflow: LEFT, afterStep: "check" }] } as unknown as ThreadOverview,
+  workflowName: "Summarise notes for readers",
+  workflowNameOf: (reference: string) => NAMES.get(reference) ?? null,
+  stepName: (stepKey: string) => stepKey,
+  stepNameIn: (workflow: string, stepKey: string) => (workflow === LEFT && stepKey === "check" ? "Check the notes" : null),
+} as unknown as ThreadContextValue;
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function show(element: ReactElement): Promise<string> {
+  await act(async () => {
+    root.render(createElement(ThreadContext.Provider, { value: context }, element));
+    await Promise.resolve();
+  });
+  return container.textContent;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  vi.unstubAllGlobals();
+});
+
+it("names the Workflow a Thread started with after it switched to another, not its reference", async () => {
+  const text = await show(createElement(ThreadStartedBody, { payload: { title: "Letters", workflow: LEFT } as unknown as ThreadStartedPayload }));
+  expect(text).toContain("Draft and check notes");
+  expect(text).not.toContain(LEFT);
+});
+
+it("says the switch from one Workflow to the other after the step it left, by their names", async () => {
+  const payload = { event: "started", workflow: FOLLOWED, from_workflow: LEFT, after_step: "check", step_key: null } as unknown as WorkflowEventPayload;
+  const text = await show(createElement(WorkflowEventBody, { payload, byRunner: false }));
+  expect(text).toContain("threads.events.workflow.switched");
+  expect(text).toContain("Check the notes");
+  expect(text).toContain("Draft and check notes");
+  expect(text).toContain("Summarise notes for readers");
+  expect(text).not.toContain(LEFT);
+});

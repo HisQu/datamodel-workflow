@@ -2459,6 +2459,53 @@
         "title": "CarriedForwardGeneration",
         "type": "object"
       },
+      "CarriedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "description": "Every output made so far the input takes, by index in `made`, newest first.",
+            "items": {"type": "integer"},
+            "title": "Candidates",
+            "type": "array"
+          },
+          "destination": {
+            "description": "`<flat step key>.<input>` the output fills.",
+            "title": "Destination",
+            "type": "string"
+          },
+          "output": {
+            "description": "The index in `made` of the output that fills it.",
+            "title": "Output",
+            "type": "integer"
+          }
+        },
+        "required": ["destination", "output", "candidates"],
+        "title": "CarriedInputBody",
+        "type": "object"
+      },
+      "CarriedOutput": {
+        "additionalProperties": false,
+        "description": "An output a step of the Workflow the Thread left made, which a switch carries into an\ninput of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting\nacceptance).",
+        "properties": {
+          "destination": {
+            "description": "`<flat step key>.<input>` of the Workflow started.",
+            "maxLength": 700,
+            "minLength": 3,
+            "title": "Destination",
+            "type": "string"
+          },
+          "entry": {
+            "description": "The entry of the output, which with `part` names it among the outputs made so far.",
+            "minimum": 1,
+            "title": "Entry",
+            "type": "integer"
+          },
+          "part": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Part", "type": "string"}
+        },
+        "required": ["destination", "entry", "part"],
+        "title": "CarriedOutput",
+        "type": "object"
+      },
       "ChangeCountsBody": {
         "additionalProperties": false,
         "properties": {
@@ -5158,6 +5205,28 @@
           "purge_available"
         ],
         "title": "DeletedProjectBody",
+        "type": "object"
+      },
+      "DepartureBody": {
+        "additionalProperties": false,
+        "description": "A switch away from a Workflow (F126), as its entry recorded it.",
+        "properties": {
+          "after_step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its furthest step that was done or skipped; `null` when none was.",
+            "title": "After Step"
+          },
+          "workflow": {
+            "description": "The Workflow version left.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["workflow", "after_step"],
+        "title": "DepartureBody",
         "type": "object"
       },
       "DeviceAuthorizationBody": {
@@ -9766,6 +9835,41 @@
         "title": "LoginBody",
         "type": "object"
       },
+      "MadeOutputBody": {
+        "additionalProperties": false,
+        "description": "An output the Thread's steps made so far.",
+        "properties": {
+          "entry": {"description": "The entry that holds it.", "title": "Entry", "type": "integer"},
+          "kind": {"$ref": "#/components/schemas/ValueKind"},
+          "part": {"title": "Part", "type": "string"},
+          "preview": {
+            "description": "What it gave, as far as it is shown before its entry.",
+            "title": "Preview",
+            "type": "string"
+          },
+          "step_key": {
+            "description": "The step that made it, in `workflow`.",
+            "title": "Step Key",
+            "type": "string"
+          },
+          "step_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "That step's name; `null` when its version no longer reads.",
+            "title": "Step Name"
+          },
+          "workflow": {
+            "description": "The Workflow version the step ran under.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["entry", "part", "step_key", "step_name", "workflow", "kind", "preview"],
+        "title": "MadeOutputBody",
+        "type": "object"
+      },
       "MarkRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -10861,6 +10965,17 @@
         },
         "required": ["kind", "change_set_id", "outcome", "by", "reason"],
         "title": "OutcomeNoticePayload",
+        "type": "object"
+      },
+      "OutputChoiceBody": {
+        "additionalProperties": false,
+        "description": "An output made so far in the Thread, by its entry and part.",
+        "properties": {
+          "entry": {"minimum": 1, "title": "Entry", "type": "integer"},
+          "part": {"maxLength": 63, "minLength": 1, "title": "Part", "type": "string"}
+        },
+        "required": ["entry", "part"],
+        "title": "OutputChoiceBody",
         "type": "object"
       },
       "OutputContract": {
@@ -16911,6 +17026,76 @@
         "title": "SubjectTextSelector",
         "type": "object"
       },
+      "SwitchRefusal": {
+        "enum": ["batch_item"],
+        "title": "SwitchRefusal",
+        "type": "string"
+      },
+      "SwitchWorkflowBody": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "description": "The step inputs no exposed input fills that the start asks for, by destination: a required one nothing fills, or one given a value.",
+            "items": {"$ref": "#/components/schemas/AskedInputBody"},
+            "title": "Asked",
+            "type": "array"
+          },
+          "carried": {
+            "description": "The inputs an output made so far fills, in step order.",
+            "items": {"$ref": "#/components/schemas/CarriedInputBody"},
+            "title": "Carried",
+            "type": "array"
+          },
+          "description": {"title": "Description", "type": "string"},
+          "disabled_reasons": {
+            "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
+            "title": "Disabled Reasons",
+            "type": "array"
+          },
+          "form_schema": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`.",
+            "title": "Form Schema",
+            "type": "object"
+          },
+          "inputs": {
+            "items": {"$ref": "#/components/schemas/PreparedInputBody"},
+            "title": "Inputs",
+            "type": "array"
+          },
+          "library": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Library"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "ready": {"title": "Ready", "type": "boolean"},
+          "reference": {"title": "Reference", "type": "string"},
+          "steps": {
+            "description": "Each step's plan before anything ran: which step fills which input, what it waits for, and what it asks for on their behalf.",
+            "items": {"$ref": "#/components/schemas/StepPlanBody"},
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reference",
+          "name",
+          "description",
+          "library",
+          "ready",
+          "disabled_reasons",
+          "inputs",
+          "steps",
+          "asked",
+          "form_schema",
+          "carried"
+        ],
+        "title": "SwitchWorkflowBody",
+        "type": "object"
+      },
       "SystemAuthor": {
         "additionalProperties": false,
         "properties": {
@@ -17754,6 +17939,11 @@
           },
           "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
           "connector_online": {"title": "Connector Online", "type": "boolean"},
+          "departures": {
+            "items": {"$ref": "#/components/schemas/DepartureBody"},
+            "title": "Departures",
+            "type": "array"
+          },
           "first_own_number": {"title": "First Own Number", "type": "integer"},
           "host": {"title": "Host", "type": "string"},
           "imported_example": {
@@ -20484,6 +20674,7 @@
         "enum": [
           "run_value",
           "wired_output",
+          "carried_output",
           "context",
           "workflow_default",
           "step_default",
@@ -20746,6 +20937,17 @@
       "WorkflowActionBody": {
         "additionalProperties": false,
         "properties": {
+          "carried": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/OutputChoiceBody"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "With `started`: the output made so far chosen for an input of the Workflow, by destination; an input it can fill that is not named takes the newest output that fits (F126).",
+            "title": "Carried"
+          },
           "event": {
             "enum": ["skipped", "left", "resumed", "started", "run_to"],
             "title": "Event",
@@ -20951,7 +21153,37 @@
       "WorkflowEventPayload": {
         "additionalProperties": false,
         "properties": {
+          "after_step": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `from_workflow`: the step of it that settled last, as the switch was made.",
+            "title": "After Step"
+          },
+          "carried": {
+            "default": [],
+            "description": "With `started`: the outputs made so far that fill inputs of the Workflow started; at\nmost one for each of its step inputs, which the definition limits bound.",
+            "items": {"$ref": "#/components/schemas/CarriedOutput"},
+            "title": "Carried",
+            "type": "array"
+          },
           "event": {"$ref": "#/components/schemas/WorkflowEventKind"},
+          "from_workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `started` on a Thread that followed a Workflow: that Workflow, which the Thread\nleaves for `workflow` (F126). Absent on a free Thread, and in older logs, where a\nWorkflow was only ever attached to a free Thread.",
+            "title": "From Workflow"
+          },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "With `started`: the values given the Workflow's step inputs, by destination, as a\nstart's `input_values`; each step run of that Workflow takes its own.",
+            "maxProperties": 60,
+            "title": "Input Values",
+            "type": "object"
+          },
           "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
           "run_values": {
             "anyOf": [
@@ -20966,6 +21198,14 @@
               {"type": "null"}
             ],
             "title": "Step Key"
+          },
+          "supersedes": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "With `started`: the waiting human step request the switch withdraws (RF-03).",
+            "title": "Supersedes"
           },
           "workflow": {
             "anyOf": [
@@ -21216,6 +21456,59 @@
           {"$ref": "#/components/schemas/StepUse"},
           {"$ref": "#/components/schemas/SubWorkflowUse"}
         ]
+      },
+      "WorkflowSwitchBody": {
+        "additionalProperties": false,
+        "description": "What the switch options are asked for: every compatible Workflow, or the one named\nwith the person's choices so far.",
+        "properties": {
+          "carried": {
+            "additionalProperties": {"$ref": "#/components/schemas/OutputChoiceBody"},
+            "title": "Carried",
+            "type": "object"
+          },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "maxProperties": 60,
+            "title": "Input Values",
+            "type": "object"
+          },
+          "workflow": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "title": "WorkflowSwitchBody",
+        "type": "object"
+      },
+      "WorkflowSwitchOptionsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "made": {
+            "description": "What the steps made so far, oldest first.",
+            "items": {"$ref": "#/components/schemas/MadeOutputBody"},
+            "title": "Made",
+            "type": "array"
+          },
+          "refused": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SwitchRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Why no Workflow can start on this Thread: `batch_item`, it runs one item of a batch, which follows its batch's Workflow; `null` when one can."
+          },
+          "workflows": {
+            "description": "The Workflows compatible with what the Thread made, without the one it follows; or the one named.",
+            "items": {"$ref": "#/components/schemas/SwitchWorkflowBody"},
+            "title": "Workflows",
+            "type": "array"
+          }
+        },
+        "required": ["made", "refused", "workflows"],
+        "title": "WorkflowSwitchOptionsBody",
+        "type": "object"
       },
       "WorkspaceBody": {
         "additionalProperties": false,
@@ -46154,7 +46447,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Skip a step, leave or resume the Workflow, or attach one (host only)",
+        "summary": "Skip a step, leave or resume the Workflow, run it to a step, or start another Workflow on the Thread, fed by the outputs made so far (host only)",
         "tags": ["threads"]
       }
     },
@@ -46261,6 +46554,83 @@
         },
         "summary": "Propose a Workflow made from entries of the Thread's path",
         "tags": ["change sets"]
+      }
+    },
+    "/api/threads/{thread_id}/workflow-switch": {
+      "post": {
+        "operationId": "read_workflow_switch_api_threads__thread_id__workflow_switch_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/WorkflowSwitchBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/WorkflowSwitchOptionsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What the Thread's steps made so far and the Workflows that can start on it with those outputs, each with what it carries and what it still misses; or the one named (F126); writes nothing",
+        "tags": ["threads"]
       }
     },
     "/api/workspaces/{workspace_id}/mounts": {

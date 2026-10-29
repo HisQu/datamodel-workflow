@@ -5,10 +5,15 @@ steps with them before a start, a Thread plans its steps with what has run, and 
 resolves its values with `step_values`. Pure.
 
 - **Sources**, the most specific first: this run's value; the output of the earlier step
-  the input is wired to (`wired_output`); for a binding input, the context; while the wired
-  step has not run, that step (`wired_pending`: "Filled by <step> when it runs"); the
-  Workflow's default; the step's default. A wired input whose step ran and gave nothing
-  takes the default, as an unwired one does.
+  the input is wired to (`wired_output`); an output an earlier Workflow of the Thread made,
+  carried in when the Thread switched to this one (`carried_output`, F126); for a binding
+  input, the context; while the wired step has not run, that step (`wired_pending`: "Filled
+  by <step> when it runs"); the Workflow's default; the step's default. A wired input whose
+  step ran and gave nothing takes the default, as an unwired one does.
+- **Carried** (F126). A switch offers the outputs made so far to the first step's slots
+  nothing else fills: no run value, no wire to the Workflow's own steps, no default. Each
+  takes the newest output it takes whichever type it turns out to be (`fitting.takes`); the
+  person may choose another. A later step's input is asked when it is due (W-7 B).
 - **Waiting.** A step waits for the steps that will fill its pending inputs. It is ready
   when it waits for none and nothing is missing or invalid.
 - **Asked here** (proxied). The required inputs that nothing fills of each step a step waits
@@ -31,6 +36,7 @@ from dmw.content.process.declarations.fitting import (
     default_of,
     filled,
     is_context_input,
+    takes,
     value_fits,
 )
 from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
@@ -50,12 +56,13 @@ from dmw.content.process.workflows import FORK_POINT_STEP
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from pydantic import JsonValue
 
     from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType
+    from dmw.content.process.declarations.fitting import Offered
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import LlmRequirements, StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
@@ -69,6 +76,9 @@ type Wire = tuple[str, str]
 _FILLED: Final[tuple[str, str]] = ("", "")
 """In `step_values`: the wire of a slot a picked entry fills."""
 _NO_WIRES: Final[Mapping[str, tuple[str, str]]] = MappingProxyType({})
+_NO_VALUES: Final[Mapping[str, JsonValue]] = MappingProxyType({})
+_AT_HAND: Final = frozenset({ValueSource.RUN_VALUE, ValueSource.WIRED_OUTPUT})
+"""The sources a slot takes before an output carried in by a switch (F126)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +98,9 @@ class WiringFacts:
     outputs: Mapping[Wire, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """What each produced step part gave, as far as the caller shows it (a preview); a
     wired input that takes it is prefilled with it (F56)."""
+    carried: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
+    """The inputs an output of an earlier Workflow of the Thread fills, by destination, each
+    with what it gave as far as the caller shows it (F126)."""
 
 
 NOTHING_RAN: Final = WiringFacts()
@@ -116,6 +129,10 @@ class PlannedInput:
     """Each accepted type's lineage (`input_types.lineages_of`)."""
     item_kinds: tuple[ProjectItemKind, ...] = ()
     """With `takes_item`: the kinds whose versions may fill it (`input_types.item_kinds_of`)."""
+    takes_output: bool = False
+    """An output can fill it: an input slot (W-4), which a wire fills within the Workflow and
+    a carried output across a switch (F126). A binding takes the Thread's, a tool parameter a
+    value."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +194,7 @@ def step_plans(
             facts=facts,
             values=at_step(facts.values, step.key),
             workflow_defaults=at_step(workflow_defaults, step.key),
+            carried=at_step(facts.carried, step.key),
             types=types,
         )
         if found is not None:
@@ -207,10 +225,12 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
     facts: WiringFacts,
     values: Mapping[str, JsonValue],
     workflow_defaults: Mapping[str, JsonValue],
+    carried: Mapping[str, JsonValue] = _NO_VALUES,
     types: TypeModel,
 ) -> StepPlan:
-    """One step's inputs and their sources. `values` and `workflow_defaults` by the step's
-    input name; `facts` for the wires and the context; `types`, the closure's type model."""
+    """One step's inputs and their sources. `values`, `workflow_defaults` and `carried` by
+    the step's input name; `facts` for the wires and the context; `types`, the closure's type
+    model."""
     takes_values = value_inputs(definition)
     planned: list[PlannedInput] = []
     waits_for: list[str] = []
@@ -226,6 +246,10 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
             target is InputTarget.SLOT and name in takes_values
         )
         source, value = _source(declaration, target, wire, facts, values, takes=takes, types=types)
+        # A carried output fills a slot that no run value or produced wire fills, the order
+        # a run reads them in (`turn_inputs.wired_or_carried`).
+        if target is InputTarget.SLOT and name in carried and source not in _AT_HAND:
+            source, value = ValueSource.CARRIED_OUTPUT, carried[name]
         if source is ValueSource.MISSING and takes:
             source, value = default_source, default
         planned.append(
@@ -239,6 +263,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 takes_item=takes and takes_one_item(declaration, types),
                 lineages=lineages_of(declaration, types),
                 item_kinds=item_kinds_of(declaration, types) if takes else (),
+                takes_output=target is InputTarget.SLOT,
             )
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:
@@ -326,6 +351,30 @@ def _asked(
         )
         queue.extend(producer.waits_for)
     return tuple(asked)
+
+
+def carry_candidates(
+    plans: tuple[StepPlan, ...], offered: Sequence[Offered], types: TypeModel
+) -> Mapping[str, tuple[int, ...]]:
+    """For each input of the first step an output made earlier in the Thread can fill, by
+    destination: the indexes of the `offered` outputs (oldest first) it takes, newest first
+    (F126). Such an input is a slot nothing else fills, planned before anything is carried:
+    no run value, no wire to the Workflow's own steps, no default. The Workflow begins with
+    what was made, as a start begins with its documents; a later step's input is asked when
+    it is due (W-7 B), since a type alone, such as text, doesn't say which output it means."""
+    candidates: dict[str, tuple[int, ...]] = {}
+    for plan in plans[:1]:
+        for item in plan.inputs:
+            if not item.takes_output or item.source is not ValueSource.MISSING:
+                continue
+            found = tuple(
+                index
+                for index in reversed(range(len(offered)))
+                if takes(offered[index], item.declaration, types)
+            )
+            if found:
+                candidates[f"{plan.key}{DESTINATION_SEPARATOR}{item.declaration.name}"] = found
+    return MappingProxyType(candidates)
 
 
 def at_step(by_destination: Mapping[str, JsonValue], step_key: str) -> Mapping[str, JsonValue]:

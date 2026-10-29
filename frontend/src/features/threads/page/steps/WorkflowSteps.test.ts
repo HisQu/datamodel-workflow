@@ -16,6 +16,9 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
 vi.mock("../currentStep/CurrentStep", () => ({ default: () => "the-current-step" }));
 vi.mock("./StepReads", () => ({ default: () => null }));
+// F126: the switch reads its options from the server; here they are known at once.
+vi.mock("../switch/useWorkflowSwitch", () => ({ useSwitchOptions: () => ({ options: { made: [], refused: null, workflows: [] }, error: null }) }));
+vi.mock("../switch/WorkflowSwitch", () => ({ default: () => "the-workflow-switch" }));
 // The values typed into the current step (PC-3), as the step list's draft holds them.
 const typed = vi.hoisted((): { values: Record<string, unknown> } => ({ values: {} }));
 vi.mock("../currentStep/useRunDraft", () => ({
@@ -23,7 +26,7 @@ vi.mock("../currentStep/useRunDraft", () => ({
 }));
 
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
-const overview = { workflow: "workflow@1", workflowActive: true, workflowCompleted: false, state: "live", projectId: "fictional-project", lastEntryNumber: 9, workflowRunSkips: {} } as unknown as ThreadOverview;
+const overview = { workflow: "workflow@1", departures: [], workflowActive: true, workflowCompleted: false, state: "live", projectId: "fictional-project", lastEntryNumber: 9, workflowRunSkips: {} } as unknown as ThreadOverview;
 const context = {
   threadId: "thread-1",
   overview,
@@ -46,7 +49,7 @@ async function show(progress: Record<string, StepProgressState>, current: StepFo
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
   const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WorkflowSteps, { focus, progress, runTo, runner })));
+    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9 })));
     await Promise.resolve();
   });
 }
@@ -135,9 +138,17 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
   ]);
   const focus: StepFocusView = { current: null, steps, plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner })));
+    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
     await Promise.resolve();
   });
   await click(button("threads.current.run")[0]);
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("review", {});
+});
+
+it("offers the host Switch Workflow…, which opens the switch inside the steps, not a modal (F126, F31)", async () => {
+  await show({ write: "done", check: "due" }, { stepKey: "check", position: 2, state: "ready" });
+  expect(container.textContent).not.toContain("the-workflow-switch");
+  await click(button("threads.switch.open")[0]);
+  expect(container.querySelector("section")?.textContent).toContain("the-workflow-switch");
+  expect(button("threads.switch.open")).toHaveLength(0);
 });

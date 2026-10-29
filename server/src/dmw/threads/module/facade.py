@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.thread_actions.source_updates import SourceUpdates
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.workflow_switches import WorkflowSwitches
     from dmw.threads.services.thread_reads.automatic_hosting import AutomaticHosting
     from dmw.threads.services.thread_reads.reads import ThreadReads
     from dmw.threads.services.thread_reads.route_options import RouteOptions
@@ -57,6 +58,8 @@ class ThreadsModule:
     starts: ThreadStarts
     conversation: Conversation
     hosting: Hosting
+    switches: WorkflowSwitches
+    """Starting a Workflow on a Thread that exists: attaching or switching (F126)."""
     offers: Offers
     reads: ThreadReads
     placements: ThreadPlacements

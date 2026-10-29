@@ -801,10 +801,38 @@ export type PreviousEntry = number;
 export type Kind21 = "title_changed";
 export type PreviousEntry1 = number;
 export type Title4 = string;
+/**
+ * With `from_workflow`: the step of it that settled last, as the switch was made.
+ */
+export type AfterStep = string | null;
+/**
+ * `<flat step key>.<input>` of the Workflow started.
+ */
+export type Destination = string;
+/**
+ * The entry of the output, which with `part` names it among the outputs made so far.
+ */
+export type Entry1 = number;
+export type Part2 = string;
+/**
+ * With `started`: the outputs made so far that fill inputs of the Workflow started; at
+ * most one for each of its step inputs, which the definition limits bound.
+ */
+export type Carried = CarriedOutput[];
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
+/**
+ * With `started` on a Thread that followed a Workflow: that Workflow, which the Thread
+ * leaves for `workflow` (F126). Absent on a free Thread, and in older logs, where a
+ * Workflow was only ever attached to a free Thread.
+ */
+export type FromWorkflow = string | null;
 export type Kind22 = "workflow_event";
 export type StepKey5 = string;
 export type StepKey6 = string | null;
+/**
+ * With `started`: the waiting human step request the switch withdraws (RF-03).
+ */
+export type Supersedes2 = number | null;
 export type Workflow5 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
@@ -1949,7 +1977,11 @@ export interface TitleChangedPayload {
   title: Title4;
 }
 export interface WorkflowEventPayload {
+  after_step?: AfterStep;
+  carried?: Carried;
   event: WorkflowEventKind;
+  from_workflow?: FromWorkflow;
+  input_values?: InputValues2;
   kind: Kind22;
   /**
    * With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);
@@ -1957,7 +1989,25 @@ export interface WorkflowEventPayload {
    */
   run_values?: RunValues | null;
   step_key: StepKey6;
+  supersedes?: Supersedes2;
   workflow: Workflow5;
+}
+/**
+ * An output a step of the Workflow the Thread left made, which a switch carries into an
+ * input of the Workflow it starts (F126; ADR-0040, built provisionally, awaiting
+ * acceptance).
+ */
+export interface CarriedOutput {
+  destination: Destination;
+  entry: Entry1;
+  part: Part2;
+}
+/**
+ * With `started`: the values given the Workflow's step inputs, by destination, as a
+ * start's `input_values`; each step run of that Workflow takes its own.
+ */
+export interface InputValues2 {
+  [k: string]: JsonValue;
 }
 /**
  * The values typed for one step's inputs, by name, sent with a run to a step (PC-3).

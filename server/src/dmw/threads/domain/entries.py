@@ -56,6 +56,7 @@ from dmw.threads.domain.values import (
     UserIdText,
     VersionRefText,
 )
+from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
 
 
 class EntryKind(StrEnum):
@@ -340,34 +341,6 @@ class TitleChangedPayload(ThreadsModel):
     kind: Literal["title_changed"]
     title: Title
     previous_entry: EntryNumber
-
-
-class WorkflowEventKind(StrEnum):
-    STARTED = "started"
-    SKIPPED = "skipped"
-    LEFT = "left"
-    RESUMED = "resumed"
-    COMPLETED = "completed"
-    RUN_TO = "run_to"
-    """The host runs the Workflow up to `step_key` (F100): its steps that start on request
-    start by themselves until that step settles; no `step_key` stops it."""
-
-
-class RunValues(ThreadsModel):
-    """The values typed for one step's inputs, by name, sent with a run to a step (PC-3)."""
-
-    step_key: StepKey
-    values: dict[KeyName, JsonValue]
-
-
-class WorkflowEventPayload(ThreadsModel):
-    kind: Literal["workflow_event"]
-    event: WorkflowEventKind
-    step_key: StepKey | None
-    workflow: VersionRefText | None
-    run_values: RunValues | None = Field(default=None, exclude_if=lambda value: value is None)
-    """With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);
-    absent without them, and in older logs."""
 
 
 class HostChangedPayload(ThreadsModel):

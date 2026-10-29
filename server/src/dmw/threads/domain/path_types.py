@@ -8,7 +8,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
-from dmw.content.public.process import OutputPartName
+from dmw.content.public.process import DESTINATION_SEPARATOR, OutputPartName
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -19,10 +19,11 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload, RunValues
+    from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
+    from dmw.threads.domain.workflow_event_entries import RunValues
     from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 type StepKind = Literal["agent", "human", "tool"]
@@ -144,6 +145,32 @@ class PartOutput:
     kind: ValueKind
     text: str | None
     structured: StructuredOutput | None
+    step: str | None = None
+    """The step version that made it, as its request named it; `None` for a fork point's
+    correction base."""
+
+
+@dataclass(frozen=True, slots=True)
+class Departure:
+    """A switch away from a Workflow the Thread followed (F126), as its `started` entry
+    recorded it."""
+
+    workflow: str
+    """The Workflow version left."""
+    after_step: str | None
+    """Its furthest step that was done or skipped, if any."""
+
+
+@dataclass(frozen=True, slots=True)
+class EarlierOutput:
+    """An output a step of a Workflow the Thread followed before made: the latest of its step
+    part when the Thread switched Workflow (F126)."""
+
+    workflow: str
+    """The Workflow version it ran under."""
+    step_key: str
+    part: str
+    output: PartOutput
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,8 +197,15 @@ class PathView:
     uncovered_messages: tuple[UncoveredMessage, ...]
     step_progress: Mapping[str, StepProgress]
     outputs: Mapping[tuple[str, str], PartOutput]
-    """(step key, part) → its latest output."""
+    """(step key, part) → its latest output, of the Workflow the Thread follows now."""
     blocked_candidates: frozenset[str]
+    earlier_outputs: tuple[EarlierOutput, ...] = ()
+    """What the steps of the Workflows the Thread followed before made, oldest first (F126)."""
+    carried: Mapping[str, EarlierOutput] = field(default_factory=lambda: MappingProxyType({}))
+    """The outputs a switch to the Workflow followed now carried into its step inputs, by
+    destination (`<flat step key>.<input>`, F126)."""
+    departures: tuple[Departure, ...] = ()
+    """Each switch away from a Workflow, in order, as its entry recorded it (F126)."""
     superseded_requests: frozenset[int] = frozenset()
     kept_input_changes: tuple[KeptInputChange, ...] = ()
     """Notes on kept steps the path's latest fork recorded, for the steps that have not run
@@ -192,6 +226,20 @@ class PathView:
     """Turn ID → request entry of each tool run an agent's `run_tool` call asked for that
     has not finished; these run inside their agent turn, beside `open_turn` (W2-6)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""
+
+    def carried_output(self, step_key: str, slot: str) -> EarlierOutput | None:
+        """The output a switch carried into the input `slot` of the step (F126)."""
+        return self.carried.get(f"{step_key}{DESTINATION_SEPARATOR}{slot}")
+
+    def carried_slots(self, step_key: str) -> frozenset[str]:
+        """The inputs of the step a switch carried an output into (F126)."""
+        prefix = f"{step_key}{DESTINATION_SEPARATOR}"
+        return frozenset(
+            slot
+            for destination in self.carried
+            if destination.startswith(prefix)
+            and DESTINATION_SEPARATOR not in (slot := destination.removeprefix(prefix))
+        )
 
     def run_values_for(self, step_key: str | None) -> Mapping[str, JsonValue]:
         """The values a run to a step sent for `step_key` (PC-3); none for another step."""

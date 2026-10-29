@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from dmw.kernel.ids import BatchId, ProjectId
+    from dmw.kernel.ids import BatchId, ProjectId, ThreadId
     from dmw.threads.batches.domain.progress import BatchProgress
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.chunks import ChunkRecord
@@ -70,6 +70,11 @@ class BatchReads:
                 details={"resource_kind": "batch", "batch_id": str(batch_id)},
             )
         return found
+
+    async def runs_in_batch(self, thread_id: ThreadId) -> bool:
+        """Whether the Thread runs one item of a batch, which follows its batch's Workflow."""
+        await self._storage.ensure_ready()
+        return await self._storage.items.find_by_thread(thread_id) is not None
 
     async def view(self, batch_id: BatchId) -> BatchView:
         batch = await self.batch(batch_id)

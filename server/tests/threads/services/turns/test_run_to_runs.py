@@ -11,8 +11,8 @@ import pytest
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
-from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.services.turns.runner import Runner
 from tests.support import at, each
 from tests.threads.hub_support import connected
@@ -80,7 +80,6 @@ async def _run_to(world: World, thread_id: ThreadId, values: dict[str, str]) -> 
         thread_id,
         event=WorkflowEventKind.RUN_TO,
         step_key="comment",
-        workflow=None,
         expected_last_entry=view.last_number,
         actor=world.host,
         input_values=values,

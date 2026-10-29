@@ -356,6 +356,17 @@ def flat_step_declarations(
     return {step.key: _declarations_of(context, step.definition, read) for step in plan.steps}
 
 
+def step_version_declarations(
+    context: ContentContext, read: DefinitionReader, reference: VersionRef
+) -> StepDeclarations | None:
+    """A step version's declarations, read as a run reads it; `None` when it does not read
+    as a step."""
+    content = read(reference)
+    if not isinstance(content, StepContent):
+        return None
+    return _declarations_of(context, content.definition, read)
+
+
 def _flattened(
     context: ContentContext, searched: SearchedModules, reference: VersionRef
 ) -> FlatWorkflow | None:

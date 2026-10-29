@@ -31,7 +31,12 @@ from dmw.api.routes.threads.bodies import (
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.api.routes.threads.route_option_bodies import AutomaticHostBody, RouteOptionsBody
-from dmw.api.routes.threads.workflow_action_bodies import WorkflowActionBody
+from dmw.api.routes.threads.workflow_action_bodies import (
+    WorkflowActionBody,
+    WorkflowSwitchBody,
+    WorkflowSwitchOptionsBody,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, WorkflowEventKind
@@ -127,21 +132,62 @@ async def rename_thread(thread_id: str, body: RenameBody, caller: Caller) -> Thr
 
 @hosting_router.post(
     "/threads/{thread_id}/workflow-actions",
-    summary="Skip a step, leave or resume the Workflow, or attach one (host only)",
+    summary="Skip a step, leave or resume the Workflow, run it to a step, or start another "
+    "Workflow on the Thread, fed by the outputs made so far (host only)",
     status_code=HTTPStatus.CREATED,
     responses=THREAD_WRITE_RESPONSES,
 )
 async def workflow_action(thread_id: str, body: WorkflowActionBody, caller: Caller) -> ThreadEntry:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    if body.event is WorkflowEventKind.STARTED:
+        if body.workflow is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A Workflow starts on a Thread by its version.",
+                details={"field": "workflow"},
+            )
+        return await caller.threads.switches.switch(
+            thread.thread_id,
+            workflow=VersionRef.parse(body.workflow),
+            carried=body.carried_choices(),
+            values=body.input_values or {},
+            expected_last_entry=body.expected_last_entry_number,
+            actor=caller.principal.user_id,
+        )
+    if body.carried:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Only a Workflow started on the Thread carries outputs.",
+            details={"field": "carried"},
+        )
     return await caller.threads.hosting.workflow_action(
         thread.thread_id,
-        event=WorkflowEventKind(body.event),
+        event=body.event,
         step_key=body.step_key,
-        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
         input_values=body.input_values,
         expected_last_entry=body.expected_last_entry_number,
         actor=caller.principal.user_id,
     )
+
+
+@hosting_router.post(
+    "/threads/{thread_id}/workflow-switch",
+    summary="What the Thread's steps made so far and the Workflows that can start on it with "
+    "those outputs, each with what it carries and what it still misses; or the one named "
+    "(F126); writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def read_workflow_switch(
+    thread_id: str, body: WorkflowSwitchBody, caller: Caller
+) -> WorkflowSwitchOptionsBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    options = await caller.threads.switches.options(
+        thread.thread_id,
+        workflow=None if body.workflow is None else VersionRef.parse(body.workflow),
+        carried=body.carried_choices(),
+        values=body.input_values,
+    )
+    return WorkflowSwitchOptionsBody.of(options)
 
 
 @hosting_router.post(

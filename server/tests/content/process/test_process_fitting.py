@@ -24,7 +24,7 @@ from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import OutputDeclaration, WorkflowInputDeclaration
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.project import CreateItem
-from dmw.content.services.process.process_contracts import PrepareIntent
+from dmw.content.services.process.workflow_preparation import PrepareIntent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import VersionRef
@@ -111,7 +111,7 @@ def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() 
         None,
         TYPES,
         first_step_inputs=(whole_corpus,),
-        started_from=(DOCUMENT,),
+        begins_with=((DOCUMENT,),),
     )
     assert workflow_eligible(
         (PASSAGES, whole_corpus),
@@ -120,11 +120,11 @@ def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() 
         None,
         TYPES,
         first_step_inputs=(PASSAGES, whole_corpus),
-        started_from=(DOCUMENT,),
+        begins_with=((DOCUMENT,),),
     )
     # Started from no document, the corpus at hand narrows nothing.
     assert workflow_eligible(
-        (LIMIT,), (), (corpus,), None, TYPES, first_step_inputs=(LIMIT,), started_from=()
+        (LIMIT,), (), (corpus,), None, TYPES, first_step_inputs=(LIMIT,), begins_with=()
     )
 
 

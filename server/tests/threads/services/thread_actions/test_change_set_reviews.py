@@ -22,10 +22,10 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
     OutcomeNoticePayload,
-    WorkflowEventKind,
 )
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from tests.support import at
 from tests.threads.hub_support import connected
@@ -363,7 +363,6 @@ async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keep
                     thread_id,
                     event=WorkflowEventKind.SKIPPED,
                     step_key="review",
-                    workflow=None,
                     expected_last_entry=current.view.last_number,
                     actor=world.host,
                 )

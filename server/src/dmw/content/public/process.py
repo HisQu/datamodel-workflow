@@ -46,6 +46,7 @@ from dmw.content.process.declarations.fitting import (
     DisabledReason,
     PreparedInput,
     ValueSource,
+    offered_each,
     value_fits,
     workflow_defaults_at,
 )
@@ -65,6 +66,7 @@ from dmw.content.process.declarations.item_references import (
     picked_reference,
 )
 from dmw.content.process.declarations.model import (
+    DESTINATION_SEPARATOR,
     InputDeclaration,
     OutputDeclaration,
     WorkflowInputDeclaration,
@@ -244,6 +246,7 @@ from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 __all__ = [
     "ANNOTATION_SET_SCHEMA",
     "BINDINGS_SCHEMA",
+    "DESTINATION_SEPARATOR",
     "DMWP",
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
@@ -431,6 +434,7 @@ __all__ = [
     "dmw_vocabulary_summaries",
     "input_target",
     "listed_references",
+    "offered_each",
     "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",

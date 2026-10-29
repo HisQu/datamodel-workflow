@@ -21,10 +21,10 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
     UserAuthor,
-    WorkflowEventPayload,
 )
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, TurnFinishedPayload
+from dmw.threads.domain.workflow_event_entries import WorkflowEventPayload
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.protocol.turns import TurnOutcome
 

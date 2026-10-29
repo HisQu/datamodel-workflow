@@ -114,6 +114,7 @@
     "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
+    "withSomeWorkflow": "with a Workflow.",
     "withWorkflow": "with Workflow “{{workflow}}”.",
     "workflow": {
       "completed": "Workflow completed.",
@@ -123,7 +124,9 @@
       "run_to": "Running the Workflow to “{{step}}”.",
       "skipped": "Step {{step}} skipped.",
       "skippedOnTheWay": "“{{step}}” skipped on the way: the run doesn’t need it.",
-      "started": "Workflow {{workflow}} started."
+      "started": "Workflow {{workflow}} started.",
+      "switched": "Switched from “{{from}}” to “{{to}}” after “{{step}}”.",
+      "switchedUnsettled": "Switched from “{{from}}” to “{{to}}”."
     }
   },
   "fork": {
@@ -453,6 +456,7 @@
       "unknown_input": "“{{input}}” is no input of the Workflow"
     },
     "sources": {
+      "carried_output": "Carried over from an earlier Workflow",
       "context": "From this Thread",
       "missing": "Enter a value",
       "missingFromThread": "Not set for this Thread",
@@ -651,6 +655,27 @@
     "stop": "Stop",
     "takes": "Takes {{inputs}}",
     "technical": "Prompt and wiring"
+  },
+  "switch": {
+    "attach": "Choose a Workflow…",
+    "batchItem": "This Thread is one document of a run on many documents, so it keeps that run’s Workflow.",
+    "busy": "Finish or cancel the running step first.",
+    "confirm": "Switch to “{{workflow}}”",
+    "earlier": "“{{workflow}}”, left after “{{step}}”",
+    "earlierUnsettled": "“{{workflow}}”, left",
+    "madeBy": "{{kind}} from “{{step}}”",
+    "madeChoice": "{{made}} · #{{entry}}: {{preview}}",
+    "made_one": "Output so far · {{count}}",
+    "made_other": "Outputs so far · {{count}}",
+    "missingNow": "Missing now: {{inputs}}",
+    "neededLater": "Needed later: {{inputs}}",
+    "none": "No Workflow takes these outputs.",
+    "open": "Switch Workflow…",
+    "outputFor": "Output for “{{input}}”",
+    "someWorkflow": "another Workflow",
+    "switching": "Switching…",
+    "uses": "Uses {{outputs}}",
+    "withdraws": "Switching withdraws the request waiting for an answer."
   },
   "takeOver": {
     "ask": "Ask {{host}}",

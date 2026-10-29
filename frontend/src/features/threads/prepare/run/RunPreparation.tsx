@@ -23,6 +23,7 @@ import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
 import StartPlan from "./StartPlan";
 import { startBlockers } from "./startBlockers";
+import { useFocusOnInputs } from "./useFocusOnInputs";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
 import { StartRoutes } from "../../llmChoice/StartRoutes";
@@ -43,8 +44,6 @@ interface EntrySelection {
   readonly entries: readonly ThreadSubject[];
   readonly corpus: CollectionVersionRef | null;
 }
-/** The first field a person can fill among a Workflow's inputs. */
-const FIRST_FIELD = "input:not([disabled]):not([type=hidden]), textarea:not([disabled]), select:not([disabled])";
 
 /**
  * Preparing a run (F31, F28, F30; SB-08, SB-14): the Workflow, then its inputs, then Start.
@@ -172,13 +171,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const missingSentences = [blockers?.text ?? null, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
   const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
 
-  // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98);
-  // each pick asks again, also of the Workflow already chosen (TR-B5-06).
-  const inputsRef = useRef<HTMLDivElement>(null);
-  const [focusRequest, setFocusRequest] = useState(0);
-  const focusHandled = useRef(0);
+  // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
+  const { inputsRef, picked } = useFocusOnInputs(prepared.status === "loaded");
   const pick = (item: string) => {
-    if (item !== FREE_THREAD) setFocusRequest((request) => request + 1);
+    if (item !== FREE_THREAD) picked();
     onPick(item);
   };
   // After a person picks an entry, Start comes into view (TR-A2-07).
@@ -193,12 +189,6 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     startPending.current = false;
     startRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [entries]);
-  useEffect(() => {
-    const region = inputsRef.current;
-    if (focusRequest === focusHandled.current || prepared.status !== "loaded" || region === null) return;
-    focusHandled.current = focusRequest;
-    (region.querySelector<HTMLElement>(FIRST_FIELD) ?? region).focus();
-  }, [prepared.status, focusRequest]);
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   const title = runTitle(workflow?.name ?? null, boundEntries, t);

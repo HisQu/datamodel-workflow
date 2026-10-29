@@ -45,3 +45,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0037](0037-the-dmw-library-is-part-of-dmw.md) | The DMW library is part of DMW: it installs itself, every project pins it, updates are reviewed | Accepted | 2026-10-27 |
 | [0038](0038-items-are-kinds-of-items.md) | An item can be a more specific kind of another item: `rdfs:subClassOf` between items | Accepted | 2026-10-28 |
 | [0039](0039-work-tabs-a-router-per-tab-one-docking-component.md) | Work tabs: a router per tab, one pinned docking component behind the workspace owner | Accepted | 2026-10-28 |
+| [0040](0040-switching-workflow-within-a-thread.md) | Switching Workflow within a Thread, fed by the outputs so far | Proposed (built provisionally) | 2026-10-29 |

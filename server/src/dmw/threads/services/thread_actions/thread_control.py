@@ -19,11 +19,8 @@ from dmw.threads.domain.entries import (
     HostingChange,
     HostingChangedPayload,
     HostingReason,
-    RunValues,
     SettingsChangedPayload,
     TitleChangedPayload,
-    WorkflowEventKind,
-    WorkflowEventPayload,
     user_author,
 )
 from dmw.threads.domain.lifecycles import (
@@ -33,6 +30,11 @@ from dmw.threads.domain.lifecycles import (
     StepProgressState,
     ThreadEvent,
     ThreadState,
+)
+from dmw.threads.domain.workflow_event_entries import (
+    RunValues,
+    WorkflowEventKind,
+    WorkflowEventPayload,
 )
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
@@ -49,6 +51,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+    from dmw.threads.domain.workflow_event_entries import StepAction
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -271,15 +274,15 @@ class Hosting:
         self,
         thread_id: ThreadId,
         *,
-        event: WorkflowEventKind,
+        event: StepAction,
         step_key: str | None,
-        workflow: VersionRef | None,
         expected_last_entry: int,
         actor: UserId,
         input_values: Mapping[str, JsonValue] | None = None,
     ) -> ThreadEntry:
-        """Skip a step, leave or resume the Workflow, attach one to a free Thread, or run it to
-        a step with the current step's typed values (PC-3)."""
+        """Skip a step, leave or resume the Workflow, or run it to a step with the current
+        step's typed values (PC-3). Another Workflow starts on the Thread through
+        `WorkflowSwitches` (F126)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         view = loaded.view
@@ -319,21 +322,6 @@ class Hosting:
             case WorkflowEventKind.RUN_TO:
                 _require_run_target(view, step_key)
                 run_values = await self._run_values(view, input_values)
-            case WorkflowEventKind.STARTED:
-                if view.workflow is not None or workflow is None:
-                    raise DmwError(
-                        ErrorCode.INVALID_VALUE,
-                        "A Workflow can be attached only to a free Thread, by its version.",
-                        details={"field": "workflow"},
-                    )
-                await self._starts.check_references(loaded.thread.project_id, workflow)
-                await self._context.outlines.outline(str(workflow), view.bindings.content_version)
-            case WorkflowEventKind.COMPLETED:
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "The runner records completion itself.",
-                    details={"field": "event"},
-                )
         appended = await self._context.log.append(
             loaded.thread,
             EntryDraft(
@@ -346,9 +334,7 @@ class Hosting:
                         if event in {WorkflowEventKind.SKIPPED, WorkflowEventKind.RUN_TO}
                         else None
                     ),
-                    workflow=(
-                        str(workflow) if event is WorkflowEventKind.STARTED and workflow else None
-                    ),
+                    workflow=None,
                     run_values=run_values,
                 ),
             ),

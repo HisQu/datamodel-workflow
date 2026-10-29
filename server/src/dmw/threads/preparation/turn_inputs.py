@@ -52,7 +52,7 @@ if TYPE_CHECKING:
         TypeModel,
     )
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import OutlineStep, PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import OutlineStep, PartOutput, PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
     from dmw.threads.preparation.given_tools import GivenTool
     from dmw.threads.preparation.turn_builder import TurnPlan
@@ -69,7 +69,7 @@ class InputContext:
 
 def input_text(context: InputContext, *, slot: str, required: bool) -> tuple[str, int | None]:
     """The text of an input slot, and the entry it came from: this run's value for it (no
-    entry), a picked entry's output, or the bound part's latest."""
+    entry), a picked entry's output, or the output it reads (`read_output`)."""
     plan = context.plan
     if slot in plan.input_values:
         value = plan.input_values[slot]
@@ -80,13 +80,7 @@ def input_text(context: InputContext, *, slot: str, required: bool) -> tuple[str
         if entry is None:
             raise missing_input(slot, "The chosen input entry is not on this path.")
         return entry_text(entry), number
-    outline_step = (
-        context.outline.step(plan.step_key)
-        if context.outline is not None and plan.step_key is not None
-        else None
-    )
-    binding = outline_step.input_bindings.get(slot) if outline_step is not None else None
-    output = context.view.outputs.get(binding) if binding is not None else None
+    output = read_output(context, slot)
     if output is None:
         if required:
             raise missing_input(slot, "A required input of the step has no output yet.")
@@ -98,7 +92,7 @@ def input_text(context: InputContext, *, slot: str, required: bool) -> tuple[str
 
 def slot_value(context: InputContext, slot: str) -> tuple[ValueKind, JsonValue, int] | None:
     """The value bound to a slot, its kind and its entry: a picked entry's output or the
-    bound part's latest; `None` when nothing is bound yet."""
+    output it reads (`read_output`); `None` when nothing is bound yet."""
     plan = context.plan
     if slot in plan.input_entries:
         number = plan.input_entries[slot]
@@ -107,19 +101,38 @@ def slot_value(context: InputContext, slot: str) -> tuple[ValueKind, JsonValue, 
             raise missing_input(slot, "The chosen input entry holds no step output.")
         kind, value = structured_value(entry.payload.output)
         return kind, value, number
-    outline_step = (
-        context.outline.step(plan.step_key)
-        if context.outline is not None and plan.step_key is not None
-        else None
-    )
-    binding = outline_step.input_bindings.get(slot) if outline_step is not None else None
-    output = context.view.outputs.get(binding) if binding is not None else None
+    output = read_output(context, slot)
     if output is None:
         return None
     if output.structured is not None:
         kind, value = structured_value(output.structured)
         return kind, value, output.entry
     return output.kind, output.text or "", output.entry
+
+
+def read_output(context: InputContext, slot: str) -> PartOutput | None:
+    """The output a slot of the Thread's Workflow step reads: its wired part's latest, else
+    the output a switch carried into it (F126); `None` when it has none yet."""
+    step_key = context.plan.step_key
+    if context.outline is None or step_key is None:
+        return None
+    found = wired_or_carried(context.view, context.outline.step(step_key), slot)
+    return None if found is None else found[0]
+
+
+def wired_or_carried(
+    view: PathView, step: OutlineStep | None, slot: str
+) -> tuple[PartOutput, str] | None:
+    """The latest output of the part a step's slot is wired to, else the output a switch
+    carried into it (F126), each with its part."""
+    if step is None:
+        return None
+    binding = step.input_bindings.get(slot)
+    wired = view.outputs.get(binding) if binding is not None else None
+    if binding is not None and wired is not None:
+        return wired, binding[1]
+    carried = view.carried_output(step.key, slot)
+    return None if carried is None else (carried.output, carried.part)
 
 
 def structured_value(output: StructuredOutput) -> tuple[ValueKind, JsonValue]:
@@ -250,7 +263,8 @@ async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
         wires=wires,
         types=types,
         facts=wiring_facts(view),
-        entries=frozenset(plan.input_entries),
+        # A slot a switch carried an output into is filled as a picked entry's is (F126).
+        entries=frozenset(plan.input_entries) | _carried_slots(view, plan),
     )
     # A wired slot nothing fills is the wiring's problem, not this run's values: reading the
     # slot reports it as an input with no output yet (`missing_input`).
@@ -325,6 +339,14 @@ async def _item_read(
     return item.model_dump(mode="json")
 
 
+def _carried_slots(view: PathView, plan: TurnPlan) -> frozenset[str]:
+    """The slots of this step of the Thread's Workflow a switch carried an output into; none
+    for a step version run ad hoc."""
+    if plan.step is not None or plan.step_key is None:
+        return frozenset()
+    return view.carried_slots(plan.step_key)
+
+
 def _start_values(view: PathView, plan: TurnPlan) -> Mapping[str, JsonValue]:
     """The start's values for this step of the Thread's Workflow; none for a step version
     run ad hoc."""
@@ -355,7 +377,8 @@ def human_step_inputs(
     values: Mapping[str, JsonValue],
 ) -> tuple[HumanStepInput, ...]:
     """What a human step shows, frozen in its request: each slot's value from `values`
-    (`fitted_values`: this run's, else a default), else its wired part's latest output."""
+    (`fitted_values`: this run's, else a default), else the output it reads: its wired
+    part's latest, or one a switch carried into it (`wired_or_carried`)."""
     inputs: list[HumanStepInput] = []
     for slot, accepted in step.inputs.items():
         if slot in values:
@@ -377,13 +400,15 @@ def human_step_inputs(
             )
             continue
         binding = outline_step.input_bindings.get(slot)
-        output = view.outputs.get(binding) if binding is not None else None
+        found = wired_or_carried(view, outline_step, slot)
+        output = None if found is None else found[0]
+        part = found[1] if found is not None else binding[1] if binding is not None else None
         structured = output.structured if output is not None else None
         inputs.append(
             HumanStepInput(
                 slot=slot,
                 from_entry=output.entry if output is not None else None,
-                part=binding[1] if binding is not None else None,
+                part=part,
                 text=(
                     structured_output_text(structured)
                     if structured is not None
