@@ -683,12 +683,14 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
   whatever the caller can read and whatever its `pinning_projects` says (D2). Module A tells
   module B which library no project may unpin (`RequiredLibraries`, content.md).
 
-## As built: deleting a project (F121, built provisionally)
+## As built: deleting a project (F121)
 
 Johannes, 29 Oct: "for admins there needs to be a button to remove it… danger zone… red…
 type the project's name", "(and owners of the project)". The design for a database that is
-never reset is the orchestrator's, built provisionally: GitHub's deleted repositories and
-GitLab's delayed deletion.
+never reset follows GitHub's deleted repositories and GitLab's delayed deletion. Johannes
+accepted the three choices on 29 Oct: "Sounds good" (`eda1d9262`): restore remains possible
+after 30 days until a purge starts; the state is "gelöscht"/"deleted"; only administrators
+restore and purge.
 
 - **Who:** `delete_project`, for the project's administrators and for administrators, from
   the danger zone at the end of the project's settings. The name is typed once more, and the

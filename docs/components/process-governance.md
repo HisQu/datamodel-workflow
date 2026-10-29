@@ -411,7 +411,7 @@ acceptance).**
   its draft. The DMW terms (`dmwt:`) are released the same way, with labels, definitions and
   examples in English and German.
 - Between releases a shipped ontology changes with DMW, so it is marked as ODK marks its edit
-  file (W-12, DR-B-01; built provisionally, awaiting acceptance): its `owl:versionInfo` names
+  file (W-12, DR-B-01; accepted by Johannes on 29 Oct, `190c0e37f`): its `owl:versionInfo` names
   the coming release as a SemVer pre-release, such as `1.2.0-dev`, and it has no
   `owl:versionIRI`. The file owns its version; the record's entry keeps only the last
   release's version and SHA-256. Other bytes are read only when the file names a pre-release of

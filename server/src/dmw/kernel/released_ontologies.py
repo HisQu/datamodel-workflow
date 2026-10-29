@@ -10,7 +10,7 @@ release by name: the DMW library as its core (`graph: process`), the development
 its draft (`graph: model`). The kernel holds it because the DMW terms are the kernel's.
 
 Between releases a file changes with DMW (rule:ontology-moves-with-dmw), so it is marked as
-ODK marks an edit file (W-12, DR-B-01; built provisionally, awaiting acceptance). The file owns
+ODK marks an edit file (W-12, DR-B-01; accepted by Johannes on 29 Oct, `190c0e37f`). The file owns
 its version: its `owl:versionInfo` names the coming release as a SemVer pre-release, such as
 `1.2.0-dev`, and only then are bytes that differ from the release read, as that pre-release.
 The entry names the last release and its digest, nothing else. Every record cites the exact
