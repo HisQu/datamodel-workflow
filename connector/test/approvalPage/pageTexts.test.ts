@@ -22,11 +22,8 @@ describe("the PC's own page in English and German", () => {
     for (const [, key] of pageScript.matchAll(/\bt\("(\w+)"/g)) expect(Object.keys(pageTexts.en)).toContain(key);
   });
 
-  it("is German when the browser prefers German, else English, by one rule in the browser and the server", () => {
-    const tags = ["de", "de-AT", "DE", "en-GB", "dk", "", null];
-    expect(tags.map(pageLanguageOf)).toEqual(["de", "de", "de", "en", "en", "en", "en"]);
-    // The page runs the server's own function, alone in the browser: no closure, no import.
-    expect(pageScript).toContain(`(${pageLanguageOf.toString()})(navigator.language)`);
-    expect(tags.map((tag) => vm.runInNewContext(`(${pageLanguageOf.toString()})(tag)`, { tag }) as unknown)).toEqual(tags.map(pageLanguageOf));
+  it("is German when the browser's first choice is German, else English", () => {
+    const acceptLanguages = ["de", "de-DE,de;q=0.9,en;q=0.8", "DE-at", "en-GB,de;q=0.9", "dk", "", undefined];
+    expect(acceptLanguages.map(pageLanguageOf)).toEqual(["de", "de", "de", "en", "en", "en", "en"]);
   });
 });

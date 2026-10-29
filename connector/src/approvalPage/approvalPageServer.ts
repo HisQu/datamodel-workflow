@@ -7,7 +7,7 @@ import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import { agentPageActionOf, applyAgentPageAction, type AgentControl, type AgentPageEntry } from "./agentControl.js";
 import { apiKeyActionOf, type ApiKeyControl, type ApiKeyPageEntry } from "./apiKeyControl.js";
 import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
-import { pageAssets } from "./pageAssets.js";
+import { pageAssetOf } from "./pageAssets.js";
 import { pageLanguageOf, type PageLanguage } from "./pageTexts.js";
 import { applyPageAction, approvalPageView, pageActionOf, type ApprovalPageView } from "./pageView.js";
 import { refusalPageHtml } from "./refusalPage.js";
@@ -122,6 +122,7 @@ export class ApprovalPageServer {
       return;
     }
     const isWrite = method === "POST";
+    const language = pageLanguageOf(request.headers["accept-language"]);
     const problem = requestProblem(method, path, request.headers, { page: this.origin, webApp: this.options.webAppOrigin });
     if (problem !== null) {
       this.options.logger.log("warn", "approval_page_request_refused", { path, problem });
@@ -129,13 +130,13 @@ export class ApprovalPageServer {
       return;
     }
     if (method === "GET") {
-      const asset = pageAssets[path];
+      const asset = pageAssetOf(path, language);
       if (asset !== undefined) {
         this.sendText(response, asset.contentType, asset.body);
         return;
       }
       if (path === "/api/view" && this.access.authorizes(request.headers.authorization)) {
-        this.send(response, 200, this.view(languageOf(request)));
+        this.send(response, 200, this.view(language));
         return;
       }
     }
@@ -148,7 +149,7 @@ export class ApprovalPageServer {
       this.send(response, 400, { problem: "The body is not JSON of at most 16 KB." });
       return;
     }
-    await this.write(path, body, request.headers.authorization, languageOf(request), response);
+    await this.write(path, body, request.headers.authorization, language, response);
   }
 
   private async write(path: string, body: unknown, authorization: string | undefined, language: PageLanguage, response: http.ServerResponse): Promise<void> {
@@ -240,12 +241,6 @@ export class ApprovalPageServer {
 function pathOf(request: http.IncomingMessage): string | null {
   const target = request.url ?? "/";
   return URL.canParse(target, "http://page") ? new URL(target, "http://page").pathname : null;
-}
-
-/** The language the page's script asks in (`?lang=`); English when it names none or another. */
-function languageOf(request: http.IncomingMessage): PageLanguage {
-  const target = request.url ?? "/";
-  return URL.canParse(target, "http://page") ? pageLanguageOf(new URL(target, "http://page").searchParams.get("lang")) : "en";
 }
 
 /**

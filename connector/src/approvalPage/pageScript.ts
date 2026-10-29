@@ -1,4 +1,4 @@
-import { pageLanguageOf, pageTexts } from "./pageTexts.js";
+import { pageTexts } from "./pageTexts.js";
 
 /**
  * The approval page's script (connector.md TA-1), served as a file. Its words come from
@@ -9,12 +9,12 @@ import { pageLanguageOf, pageTexts } from "./pageTexts.js";
  */
 export const pageScript = `"use strict";
 const texts = ${JSON.stringify(pageTexts)};
-const lang = (${pageLanguageOf.toString()})(navigator.language);
-document.documentElement.lang = lang;
-document.title = texts[lang].title;
+// The connector chose the language from the browser's Accept-Language and wrote it into the page.
+const lang = document.documentElement.lang;
+const words = texts[lang] || texts.en;
 /** One text of the page, its {placeholders} filled in as text. */
 function t(key, values) {
-  return (texts[lang][key] || texts.en[key]).replace(/\\{(\\w+)\\}/g, (all, name) => (values && name in values ? String(values[name]) : all));
+  return (words[key] || texts.en[key]).replace(/\\{(\\w+)\\}/g, (all, name) => (values && name in values ? String(values[name]) : all));
 }
 const sessionKey = "dmw-approval-session";
 const root = document.getElementById("app");
@@ -45,8 +45,7 @@ async function call(method, path, body) {
   const headers = { "Content-Type": "application/json" };
   const session = localStorage.getItem(sessionKey);
   if (session) headers.Authorization = "Bearer " + session;
-  // The connector describes tools in the page's language too.
-  const response = await fetch(path + (path.includes("?") ? "&" : "?") + "lang=" + lang, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: "omit", cache: "no-store" });
+  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: "omit", cache: "no-store" });
   const data = await response.json().catch(() => ({}));
   return { status: response.status, data };
 }

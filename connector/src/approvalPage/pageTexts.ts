@@ -2,7 +2,7 @@ import type { DescriptionLanguage } from "../tools/consent/describeTool.js";
 
 /**
  * The words of the PC's own page, in English and German (DMW is bilingual). The page picks German
- * when the browser prefers it, else English. Both languages have the same keys and the same
+ * when the browser prefers it, else English (`pageLanguageOf`). Both languages have the same keys and the same
  * `{placeholders}` (checked by test/approvalPage/pageTexts.test.ts). Text from the connector or
  * the server, such as a tool's name, is filled in as text, never as HTML.
  */
@@ -117,6 +117,7 @@ const en = {
   showThem: "Show them",
   answersTitle: "Your answers",
   noAnswers: "No answers yet.",
+  noScript: "This page needs JavaScript. Use {command} in a terminal instead.",
 };
 
 type PageTexts = { readonly [key in keyof typeof en]: string };
@@ -229,15 +230,16 @@ const de: PageTexts = {
   showThem: "Anzeigen",
   answersTitle: "Ihre Antworten",
   noAnswers: "Noch keine Antworten.",
+  noScript: "Diese Seite braucht JavaScript. Verwenden Sie stattdessen {command} in einem Terminal.",
 };
 
 export const pageTexts: Readonly<Record<PageLanguage, PageTexts>> = { en, de };
 
 /**
- * The page's language from a language tag: German for a German tag, else English. One rule for the
- * browser (pageScript runs this function on `navigator.language`) and the server (`?lang=`), so it
- * must stay free of closures and imports.
+ * The page's language from a request's `Accept-Language`, which the browser sends with the page and
+ * every call: German when its first choice is German, else English. The server decides; the page
+ * reads the result from its `<html lang>`.
  */
-export function pageLanguageOf(value: string | null | undefined): PageLanguage {
-  return typeof value === "string" && /^de\b/i.test(value) ? "de" : "en";
+export function pageLanguageOf(acceptLanguage: string | undefined): PageLanguage {
+  return acceptLanguage !== undefined && /^\s*de\b/i.test(acceptLanguage) ? "de" : "en";
 }
