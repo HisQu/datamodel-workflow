@@ -211,9 +211,17 @@ every form:
 | Item version · segment · label | `{base}/items/{item}/versions/{blob}` · `…/segments/{path}` · `…/labels/{key}` |
 | Collection version | `{base}/collections/{collection}/versions/{commit}` |
 | Thread · entry · turn | `{base}/threads/{thread}` · `…/entries/{n}` · `…/turns/{turn}` |
+| A step's run · a person's answer (W-13) | `{base}/threads/{thread}/steps/{flattened key}/runs/{request entry}` · `{base}/threads/{thread}/answers/{entry}` |
+| Workflow step | `{base}/items/{item}/versions/{blob}/steps/{key}` (the process graph's `dmwp:WorkflowStep`) |
 | User · connector | `{base}/users/{user}` · `{base}/connectors/{connector}` |
-| Software agent | `{base}/software-agents/{agent or api_key}/{route name}/{model or default}` |
-| DMW terms | `{base}/terms#{name}` (provisional; moves to `https://w3id.org/hisqu/dmw/terms#`, [identifiers.md ID-6](identifiers.md#id-6--moving-dmwt-to-dmwterms)) |
+| Software agent · LLM route | `{base}/software-agents/{agent or api_key}/{route name}/{LLM or default}` · `{base}/routes/{agent or api_key}/{route name}/{LLM or default}` |
+| DMW terms | `https://w3id.org/hisqu/dmw/terms#{name}` (`dmwt:`, dmw-terms 1.1.0-dev, [identifiers.md ID-6](identifiers.md#id-6--moving-dmwt-to-dmwterms)); IRIs `{base}/terms#{name}` from before W-13 still resolve |
+
+A run's activities are the kernel's (`InstanceIris`), so a run export and these graphs name
+them alike: an agent turn and a person's answer are each part of their step's run, a
+`p-plan:Activity` that is part of the Thread and `p-plan:correspondsToStep` its workflow step
+where the recorded Workflow version places it itself (W-13, V6). A turn names the LLM route
+it ran with (`dmwp:runsWith`), typed `dmwp:AgentRoute` or `dmwp:ApiKeyRoute`.
 
 The server resolves every form at `/id`, whatever the base: behind w3id.org, a redirect
 sends `{base}/…` there. The full layout, with vocabularies, sub-namespaces and named graphs,

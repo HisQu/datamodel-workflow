@@ -34,6 +34,7 @@ from dmw.data import (
     named_triples,
 )
 from dmw.kernel.anchor_impact import AnchorImpact
+from dmw.kernel.dmw_terms import CARRY_FORWARD, ProvenanceRole
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.rdf import Literal
@@ -289,13 +290,12 @@ async def test_moved_quote_offsets_provenance_and_revision_lineage(
     )
     activity = result.child("carry-forward")
     assert any(
-        q.subject == activity
-        and q.predicate == DCTERMS["type"]
-        and q.object == iris.term("CarryForward")
+        q.subject == activity and q.predicate == DCTERMS["type"] and q.object == CARRY_FORWARD
         for q in provenance
     )
     assert any(
-        q.predicate == PROV["hadRole"] and q.object == iris.term("curator") for q in provenance
+        q.predicate == PROV["hadRole"] and q.object == ProvenanceRole.CURATOR.iri
+        for q in provenance
     )
     assert any(q.object == Literal(str(view.record.change_set_id)) for q in provenance)
     # A second proposal based on the original becomes stale once the first is merged.

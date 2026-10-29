@@ -19,10 +19,11 @@ from dmw.kernel.released_ontologies import released_ontology
 
 
 def test_a_shipped_file_that_is_not_its_release_is_refused() -> None:
+    """Whatever the shipped file says, it names no pre-release after a release this late."""
     entry = released_ontologies._ReleaseEntry(  # noqa: SLF001 - the record's own entry type
         file="kernel/dmw-terms.ttl",
         name="DMW terms",
-        version="1.0.0",
+        version="99.0.0",
         sha256="0" * 64,
         released_from="A fictional release of other bytes.",
     )

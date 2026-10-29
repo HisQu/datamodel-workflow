@@ -31,6 +31,7 @@ from dmw.data import (
     DatasetIri,
     ExtractionIri,
     ItemVersionIri,
+    LlmRouteIri,
     PackageFormat,
     ProjectIri,
     ResolvedIri,
@@ -113,7 +114,7 @@ async def _rdf(
             return None
 
 
-async def _description(  # noqa: PLR0911 - one case per IRI form
+async def _description(  # noqa: PLR0911, PLR0912 - one case per IRI form
     resolved: ResolvedIri, iri: str, caller: DataCaller
 ) -> IriDescriptionBody:
     match resolved:
@@ -143,16 +144,25 @@ async def _description(  # noqa: PLR0911 - one case per IRI form
             )
         case CurationDecisionIri(decision_id=decision_id):
             return _described(iri, "curation_decision", str(decision_id), None, None)
+        case ItemVersionIri(reference=reference, workflow_step=str() as key):
+            return _described(iri, "workflow_step", f"{reference}/steps/{key}", None, None)
         case ItemVersionIri(reference=reference, segment=segment, label=label):
             return _item_description(iri, str(reference), segment, label)
         case CollectionVersionIri(reference=reference):
             return _described(iri, "collection_version", str(reference), None, None)
+        case ThreadIri(thread_id=thread_id, step_run=(key, request)):
+            run = f"{thread_id}/steps/{key}/runs/{request}"
+            return _described(iri, "step_run", run, None, f"/threads/{thread_id}")
+        case ThreadIri(answer=ThreadEntryRef() as answer):
+            return _described(iri, "answer", str(answer), None, f"/threads/{answer.thread_id}")
         case ThreadIri(thread_id=thread_id, entry=entry, turn_id=turn_id):
             return _thread_description(
                 iri, str(thread_id), entry, str(turn_id) if turn_id else None
             )
         case AgentIri(kind=kind, identity=identity):
             return _described(iri, kind, "/".join(identity), None, None)
+        case LlmRouteIri(identity=identity):
+            return _described(iri, "llm_route", "/".join(identity), None, None)
         case TermsIri():
             return _described(iri, "vocabulary", None, None, None)
 
