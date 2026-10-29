@@ -172,7 +172,6 @@ class ProcessContractService:
         """The steps whose required inputs the kinds at hand fill and the Workflows that
         can start from them, each giving the wanted output if one is named."""
         steps = await self.list_steps(version, text_filter=None)
-        workflows = await self.list_workflows(version, text_filter=None)
         types = await self.type_model(version)
         return CompatibleProcesses(
             version=version,
@@ -187,11 +186,33 @@ class ProcessContractService:
                     types,
                 )
             ),
-            workflows=tuple(
-                entry
-                for entry in workflows.workflows
-                if _eligible(entry, available, wanted_output, types)
-            ),
+            workflows=await self.eligible_workflows(version, available, wanted_output),
+        )
+
+    async def eligible_workflows(
+        self,
+        version: CollectionVersionRef,
+        available: tuple[GivenType, ...],
+        wanted_output: TypeRef | None,
+        *,
+        started_from: tuple[GivenType, ...] | None = None,
+    ) -> tuple[WorkflowListingEntry, ...]:
+        """`workflow_eligible` over the listing; `started_from`: the part a start begins with."""
+        workflows = await self.list_workflows(version, text_filter=None)
+        types = await self.type_model(version)
+        return tuple(
+            entry
+            for entry in workflows.workflows
+            if entry.declarations.resolved
+            and workflow_eligible(
+                entry.declarations.inputs,
+                entry.declarations.outputs,
+                available,
+                wanted_output,
+                types,
+                first_step_inputs=entry.first_step_inputs,
+                started_from=started_from,
+            )
         )
 
     async def prepare(self, intent: PrepareIntent) -> Preparation:
@@ -373,18 +394,6 @@ def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
         triple
         for module in closure.modules()
         for triple in codec.rdf.parse(module.content).graph.triples
-    )
-
-
-def _eligible(
-    entry: WorkflowListingEntry,
-    available: tuple[GivenType, ...],
-    wanted_output: TypeRef | None,
-    types: TypeModel,
-) -> bool:
-    declarations = entry.declarations
-    return declarations.resolved and workflow_eligible(
-        declarations.inputs, declarations.outputs, available, wanted_output, types
     )
 
 

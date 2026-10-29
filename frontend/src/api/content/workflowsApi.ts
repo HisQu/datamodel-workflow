@@ -28,6 +28,8 @@ export interface WorkflowSummary {
   readonly readsSourceVersion: boolean;
   /** The project runs it: one of its own, or a library Workflow its bindings name; pickers offer these first. */
   readonly runsInProject: boolean;
+  /** What it takes to start (ADR-0032 D3, F28): declared, or derived from its steps. */
+  readonly inputs: readonly WorkflowInputSummary[];
   /** The data types it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
   readonly outputTypes: readonly DataTypeRef[];
   /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
@@ -42,6 +44,14 @@ export interface WorkflowSummary {
   readonly kindClass: string;
   /** The more general Workflow it is a kind of (`kind_of`, P-19); `null` for none. */
   readonly kindOf: GeneralWorkflow | null;
+}
+
+/** One input a Workflow takes to start. */
+export interface WorkflowInputSummary {
+  readonly label: string;
+  /** The data types it accepts: a value of any of them. */
+  readonly accepts: readonly DataTypeRef[];
+  readonly required: boolean;
 }
 
 /** A more general Workflow at its pinned version; `name` is `null` where the pin does not resolve. */
@@ -106,6 +116,10 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         stepCount: readInteger(workflow, "step_count"),
         readsSourceVersion: readBoolean(workflow, "reads_source_version"),
         runsInProject: readBoolean(workflow, "runs_in_project"),
+        inputs: readArray(workflow["inputs"], "Workflow inputs", (value) => {
+          const input = readObject(value, "Workflow input");
+          return { label: readString(input, "label"), accepts: readArray(input["accepts"], "accepted types", readTypeRef), required: readBoolean(input, "required") };
+        }),
         outputTypes: readArray(workflow["outputs"], "Workflow outputs", (output) => readArray(readObject(output, "Workflow output")["produces"], "produced types", readTypeRef)).flat(),
         purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
         library: workflow["library"] === undefined ? null : readNullableString(workflow, "library"),

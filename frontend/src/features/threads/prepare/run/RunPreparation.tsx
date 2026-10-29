@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
-import { listContentVersions, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
+import { listContentVersions, listWorkflows, type WorkflowListing, type WorkflowSummary } from "../../../../api/content/workflowsApi";
+import { listStartWorkflows } from "../../../../api/threads/threadsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import ConnectorSetupButton from "../../../connectors/setup/ConnectorSetupButton";
 import { useLoad } from "../../../../shared/loading/useLoad";
@@ -31,6 +32,8 @@ import { useStartRouteNeed } from "../../llmChoice/useStartRouteNeed";
 
 /** A project before its first change set: no content version, so no Workflows; a free Thread opens the content. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
+/** Started from no documents: every Workflow is offered. */
+const ALL_FIT: Promise<ReadonlySet<string> | null> = Promise.resolve(null);
 const FREE_THREAD = "";
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
 const NO_ENTRIES: readonly ThreadSubject[] = [];
@@ -46,8 +49,9 @@ const FIRST_FIELD = "input:not([disabled]):not([type=hidden]), textarea:not([dis
 /**
  * Preparing a run (F31, F28, F30; SB-08, SB-14): the Workflow, then its inputs, then Start.
  * The content version is a detail: the newest unless chosen. The Workflows offered are the
- * content version's, in the server's order; which of them fit the context is the server's
- * `prepare` (ADR-0032 D7), not a rule of this view. A picked Workflow shows its steps as the
+ * content version's, in the server's order; which of them fit the documents started from is
+ * the server's (`listStartWorkflows`, F123), as is whether a picked one is ready (`prepare`,
+ * ADR-0032 D7), not a rule of this view. A picked Workflow shows its steps as the
  * server prepares them for this start, with the values the start gives them (Johannes, 27
  * Oct, point 8). Choosing one moves the focus to its inputs (F98); the documents are asked
  * only where the Workflow binds a subject (F99), and Start waits until the server finds the
@@ -121,12 +125,6 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // `undefined` until the start's PCs are read for this Workflow.
   const routeDraft = chosenRoutes?.forItem === pickedItem ? chosenRoutes.draft : undefined;
   const onRouteDraftChange = useCallback((draft: StartRouteDraft | null) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem]);
-  // Shipped Workflows for one job (editing, memories) start from their own actions.
-  // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow"), by item:
-  // at another content version it has another exact version.
-  const askedFor = intent.workflow === null ? null : itemIdOf(intent.workflow);
-  const workflows = listing.status === "loaded" ? (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null || itemIdOf(candidate.reference) === askedFor) : [];
-  const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
   // The Thread binds the corpus its entries are in; only without entries, the corpus worked in.
   const runCorpus = entryCorpus ?? selectedCorpus?.latestVersion ?? null;
@@ -135,6 +133,27 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(entries) }),
     [contentVersion, corpusVersion, entries],
   );
+  // Started from documents, only the Workflows that take them are offered, before any pick
+  // (F28, F123): module B decides which, as it decides Start's reasons; without documents, all.
+  const startedFrom = entries.length === 0 ? null : bindings;
+  const loadFitting = useCallback(
+    (signal: AbortSignal) => (startedFrom === null ? ALL_FIT : listStartWorkflows(projectId, startedFrom, signal)),
+    [projectId, startedFrom],
+  );
+  const { state: fitting, reload: reloadFitting } = useLoad(loadFitting);
+  // Shipped Workflows for one job (editing, memories) start from their own actions.
+  // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow"), by item:
+  // at another content version it has another exact version. So does the one picked, when
+  // documents added after the pick don't fit it: Start then says why.
+  const askedFor = intent.workflow === null ? null : itemIdOf(intent.workflow);
+  const fits = (candidate: WorkflowSummary) => fitting.status === "loaded" && (fitting.value === null || fitting.value.has(candidate.reference));
+  const workflows = listing.status === "loaded"
+    ? (listing.value?.workflows ?? []).filter((candidate) => {
+        const item = itemIdOf(candidate.reference);
+        return item === askedFor || item === pickedItem || (candidate.purpose === null && fits(candidate));
+      })
+    : [];
+  const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
   const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
@@ -209,7 +228,16 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   return (
     <StartRoutesContext.Provider value={routes}>
     <div className="space-y-5">
-      <WorkflowChoice listing={listing.value === null ? null : { ...listing.value, workflows }} workflow={workflow} cameWithWorkflow={intent.workflow !== null} requestKey={requestKey} disabled={starting} onPick={pick} />
+      <WorkflowChoice
+        listing={listing.value === null ? null : { ...listing.value, workflows }}
+        pending={fitting.status === "loaded" ? null : <LoadStatus state={fitting} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reloadFitting} />}
+        fitted={startedFrom !== null}
+        workflow={workflow}
+        cameWithWorkflow={intent.workflow !== null}
+        requestKey={requestKey}
+        disabled={starting}
+        onPick={pick}
+      />
       <div ref={inputsRef} tabIndex={-1} className="space-y-5 outline-none">
         {takesEntries ? (
           <section className="space-y-2" aria-labelledby={`${requestKey}-documents`}>

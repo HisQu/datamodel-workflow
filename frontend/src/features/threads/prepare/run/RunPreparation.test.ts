@@ -7,7 +7,7 @@ import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
-import { prepareStart, startThread } from "../../../../api/threads/threadsApi";
+import { listStartWorkflows, prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import RunPreparation from "./RunPreparation";
 
@@ -33,9 +33,9 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
     workflows: [
-      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
-      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
-      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
+      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -47,6 +47,7 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   prepareStart: vi.fn(),
+  listStartWorkflows: vi.fn(),
 }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
@@ -104,6 +105,8 @@ beforeEach(async () => {
   workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
+  // Module B's answer for a start from documents: only the annotation takes one.
+  vi.mocked(listStartWorkflows).mockResolvedValue(new Set(["annotate@1"]));
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -276,6 +279,28 @@ it("starts a document's entry on the corpus it came with, whatever corpus is cho
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     bindings: expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}`, corpus_version: `charters@${COMMIT}` }) as unknown,
   }));
+});
+
+// Spec: F123 with F28: started from a document, the chooser offers only the Workflows module B finds take it, before any pick, and each card says what its Workflow takes.
+it("offers only the Workflows that take the document started from, each saying what it takes", async () => {
+  // Started from nothing, every Workflow is offered and module B is not asked.
+  expect(listStartWorkflows).not.toHaveBeenCalled();
+  expect(container.querySelector("fieldset")?.textContent).toContain("Fictional guideline");
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+      key: "request-4",
+      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
+      requestKey: "request-4",
+      onStarted: vi.fn(),
+    })));
+    await settle();
+  });
+  expect(listStartWorkflows).toHaveBeenCalledWith("fictional-project", expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}` }), expect.anything());
+  const offered = [...(container.querySelector("fieldset")?.querySelectorAll("label") ?? [])];
+  const annotationCard = offered.find((label) => label.textContent.includes("Fictional annotation"));
+  // The starred guideline takes no document, so it isn't offered even among the favourites.
+  expect(offered.some((label) => label.textContent.includes("Fictional guideline"))).toBe(false);
+  expect(annotationCard?.textContent).toContain("threads.prepare.run.takes");
 });
 
 it("moves the focus to the inputs again when the chosen Workflow is chosen again (TR-B5-06)", async () => {

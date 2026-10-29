@@ -102,6 +102,18 @@ class StartPreparationBody(_Body):
     )
 
 
+class StartWorkflowsQuestionBody(_Body):
+    bindings: ThreadBindings
+
+
+class StartWorkflowsBody(_Body):
+    workflows: list[str] = Field(
+        description="The Workflow versions a start on these bindings can follow, in the "
+        "listing's order: what the bindings put at hand fills their required context inputs, "
+        "and started from entries, they take one of them (F28, F123)."
+    )
+
+
 class StepPlansBody(_Body):
     step_key: str | None = None
     input_values: dict[str, JsonValue] = Field(

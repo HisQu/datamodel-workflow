@@ -11,9 +11,10 @@ Each step input's own source, wiring included, is `input_sources.py`'s. Pure.
 - **Context inputs** take only Thread bindings: a corpus entry, a corpus, a source version
   or a model route. They are filled by what is at hand, never typed into a form.
 - **Eligibility.** A Workflow can start from a context when what is at hand fills every
-  required context input. Started from something (`available` not empty), it must also
-  take at least one of those: starting from a document offers the Workflows that take one
-  (F28). With a wanted output, one of its outputs must give it.
+  required context input. Started from something (all that is at hand, or the part the
+  start names), its first step must also take at least one of those: starting from a
+  document offers the Workflows whose first step takes one, not those that take it later
+  or take only its corpus (F28, F123). With a wanted output, one of its outputs must give it.
 - **Value sources (D4, without presets):** this run's value, else the context, else the
   Workflow's default, else the step's default. An input with none is missing.
 - **Reasons** are codes with the input and types they concern; the web app words them.
@@ -200,18 +201,25 @@ def step_fits(
     )
 
 
-def workflow_eligible(
+def workflow_eligible(  # noqa: PLR0913 - what it starts from by keyword
     inputs: tuple[WorkflowInputDeclaration, ...],
     outputs: Iterable[OutputDeclaration],
     available: tuple[GivenType, ...],
     wanted: TypeRef | None,
     types: TypeModel,
+    *,
+    first_step_inputs: tuple[InputDeclaration, ...],
+    started_from: tuple[GivenType, ...] | None = None,
 ) -> bool:
-    """Whether a Workflow can start from what is at hand (D3, F28)."""
+    """Whether a Workflow can start from what is at hand (D3, F28). `first_step_inputs`:
+    what the step it runs first declares it takes, whatever the Workflow exposes.
+    `started_from`: the part of `available` the start begins with, such as a Thread's
+    documents without the corpus that holds them; `None`: all of it."""
     context = [item for item in inputs if is_context_input(item, types)]
     if any(item.required and not filled(available, item, types) for item in context):
         return False
-    if available and not any(filled(available, item, types) for item in inputs):
+    started = available if started_from is None else started_from
+    if started and not any(filled(started, item, types) for item in first_step_inputs):
         return False
     return wanted is None or gives(outputs, wanted, types)
 

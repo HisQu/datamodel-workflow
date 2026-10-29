@@ -31,7 +31,7 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
-from dmw.threads.preparation.wiring_facts import available_types
+from dmw.threads.preparation.wiring_facts import available_types, entry_types
 from dmw.threads.protocol.turns import TurnTools
 from dmw.threads.services.thread_actions.fork_planning import (
     ForkPlanning,
@@ -225,6 +225,22 @@ class ThreadStarts:
         )
         (prepared,) = preparation.workflows
         return prepared
+
+    async def start_workflows(
+        self, project_id: ProjectId, bindings: ThreadBindings
+    ) -> tuple[VersionRef, ...]:
+        """The Workflows a start in the project on these bindings can follow, as module B
+        decides it (`eligible_workflows`, F28, F123): what the bindings put at hand fills
+        their required context inputs, and started from entries, they take one of them.
+        The bindings must be the project's, as a start's. Writes nothing."""
+        await self.check_bindings(project_id, bindings)
+        eligible = await self._context.content.process_contracts.eligible_workflows(
+            CollectionVersionRef.parse(bindings.content_version),
+            available_types(bindings),
+            None,
+            started_from=entry_types(bindings),
+        )
+        return tuple(entry.reference for entry in eligible)
 
     async def _edited_item(
         self,

@@ -60,17 +60,72 @@ LIMIT: Final = WorkflowInputDeclaration(
 
 
 def test_a_document_or_a_segment_of_the_named_type_fills_a_subject() -> None:
-    assert workflow_eligible((PASSAGES,), (), (DOCUMENT,), None, TYPES)
+    def eligible(available: tuple[GivenType, ...]) -> bool:
+        return workflow_eligible(
+            (PASSAGES,), (), available, None, TYPES, first_step_inputs=(PASSAGES,)
+        )
+
+    assert eligible((DOCUMENT,))
     paragraph = GivenType(types=(BaseType.SEGMENT.value,), segment_type="paragraph")
     row = GivenType(types=(BaseType.SEGMENT.value,), segment_type="row")
-    assert workflow_eligible((PASSAGES,), (), (paragraph,), None, TYPES)
-    assert not workflow_eligible((PASSAGES,), (), (row,), None, TYPES)
-    assert not workflow_eligible((PASSAGES,), (), (), None, TYPES)
+    assert eligible((paragraph,))
+    assert not eligible((row,))
+    assert not eligible(())
 
 
 def test_started_from_a_document_only_workflows_that_take_one_are_offered() -> None:
-    assert workflow_eligible((LIMIT,), (), (), None, TYPES)
-    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES)
+    assert workflow_eligible((LIMIT,), (), (), None, TYPES, first_step_inputs=(LIMIT,))
+    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(LIMIT,))
+
+
+def test_started_from_a_document_its_first_step_must_take_it() -> None:
+    """F123: what the first step declares decides, not where the Workflow exposes an input.
+    One that embeds examples first and reads the document in a later step doesn't consume
+    the document it starts from (Sol S1); one that exposes the document at a later step
+    but whose first step reads the bound document does (Sol S2)."""
+    assert not workflow_eligible(
+        (PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(LIMIT,)
+    )
+    assert workflow_eligible(
+        (PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step_inputs=(PASSAGES, LIMIT)
+    )
+
+
+def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() -> None:
+    """F123: a Thread started from a document has its corpus at hand too; a Workflow that
+    takes only the corpus is not one that consumes the document."""
+    corpus = GivenType(types=(BaseType.CORPUS.value,))
+    whole_corpus = WorkflowInputDeclaration(
+        name="corpus",
+        accepts=(TypeRef.of_base(BaseType.CORPUS),),
+        required=True,
+        label="Corpus",
+        description="",
+        destination="import.corpus",
+    )
+    at_hand = (DOCUMENT, corpus)
+    assert not workflow_eligible(
+        (whole_corpus,),
+        (),
+        at_hand,
+        None,
+        TYPES,
+        first_step_inputs=(whole_corpus,),
+        started_from=(DOCUMENT,),
+    )
+    assert workflow_eligible(
+        (PASSAGES, whole_corpus),
+        (),
+        at_hand,
+        None,
+        TYPES,
+        first_step_inputs=(PASSAGES, whole_corpus),
+        started_from=(DOCUMENT,),
+    )
+    # Started from no document, the corpus at hand narrows nothing.
+    assert workflow_eligible(
+        (LIMIT,), (), (corpus,), None, TYPES, first_step_inputs=(LIMIT,), started_from=()
+    )
 
 
 def test_an_item_of_a_kind_is_given_by_a_change_set_that_may_hold_it() -> None:

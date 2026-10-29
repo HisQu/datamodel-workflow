@@ -1689,6 +1689,39 @@ On the companion's "The server has no way to delete a project through its normal
 
 > Then for admins there needs to be a button to remove it and its in a danger zone where you have the button be red and type the porjects name once more when you remove it first
 
+## Pairing on khaleesi with 0.1.1, and the extra page before signing in (F122, 29 Oct)
+
+His walk through the connect flow on khaleesi with connector 0.1.1, one screenshot after each line (the browser's
+"open the app?" prompt, the tray's "Connect this PC to DMW", the code page, "Connector gekoppelt", the setup's
+"Agenten und API-Schlüssel" step, and the connector's own page on the PC):
+
+> Am now on Khaleesi and downloaded and isntalled connector, how does it connect now?
+> clicking 2nd button i get this
+> clicking allow getting here
+> clicking connect getting here
+> clicking again the connect
+> then on einrichtung fortsetzen
+> clicking on the first auf Khaleesi anmelden i get to this extra site (why not do it directly?)
+> and that actualyl works to open the claude code auth link
+>
+> Nice
+
+On the companion's answer (the extra page exists because the server can only ask the connector to open its page):
+
+> ok it just felt like there is way more clicks necessary than i would expectt for some parts
+
+## The "Arbeit starten" chooser: no real grouping, inputs unclear, no filter by document (F123, 29 Oct)
+
+With a screenshot of the "Arbeit starten" tab ("Dieses Projekt": Update the source; "DMW-Basis": Modelling mode,
+Build the annotation guideline, Extraction mode, Improve this process, Update the corpus from document records, Draft
+shapes, Import pinned ontology modules, …):
+
+> In the thread start there is till no proper grouping and organization for workflows offered and unclear what inputs they take and sorted that wen we start from a documemnnt that already only those workflows in this context are offered that are consuming a document as an input on their first step
+
+## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
+
+> please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

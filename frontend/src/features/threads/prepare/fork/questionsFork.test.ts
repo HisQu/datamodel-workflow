@@ -19,7 +19,7 @@ const CURRENT: ForkVersions = {
 const LATEST: WorkflowListing = {
   version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2",
   workflows: [
-    { reference: `${QUESTIONS}@0004`, name: "Draft competency questions", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: "draft_questions", library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null },
+    { reference: `${QUESTIONS}@0004`, name: "Draft competency questions", description: "", stepCount: 5, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: "draft_questions", library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null },
   ],
 };
 
