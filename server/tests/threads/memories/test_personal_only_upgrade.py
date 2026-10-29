@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.ids import UserId
-from dmw.threads import MemoryRights, MemoryState
+from dmw.threads import MemoryEvent, MemoryRights, MemoryState
 from dmw.threads.memories.persistence.memories import MEMORIES_COLLECTION_NAME
 from dmw.threads.memories.persistence.retired_scope import RETIRED_POLICIES_COLLECTION_NAME
 from dmw.threads.memories.upgrades.personal_only import FormerProjectMemory, PersonalOnlyReport
@@ -110,3 +110,26 @@ async def test_project_memories_go_back_to_their_authors_and_nothing_is_lost(
     assert [
         await memories.visible(memory.memory_id, memory.owner_user_id) for memory in before
     ] == before
+
+
+async def test_a_former_project_proposal_never_retires_another_authors_memory(
+    world: World,
+) -> None:
+    """Before J-01 (a) an agent could propose a correction of anyone's project memory. Once
+    both are personal, confirming the correction leaves the other author's memory alone."""
+    memories = world.threads.memories.memories
+    entry = await _passage(world, await _thread(world))
+    alice = UserId.generate()
+    hers = await memories.keep(world.project_id, _draft(entry, title="Julian dates"), alice)
+    world.memory_permissions.personal_policies[world.host] = "confirm"
+    correction = await _save(world, entry)
+    stored = world.connection.document_collection(MEMORIES_COLLECTION_NAME)
+    for memory, extra in ((hers, {}), (correction, {"replaces": hers.memory_id.value})):
+        await stored.update_one(
+            {"_id": memory.memory_id.value}, {"$set": {"scope": "project", **extra}}
+        )
+    await world.threads.memories.personal_only.run()
+
+    confirmed = await memories.change(correction.memory_id, MemoryEvent.CONFIRM, world.host)
+    assert confirmed.state is MemoryState.ACTIVE
+    assert (await memories.visible(hers.memory_id, alice)).state is MemoryState.ACTIVE

@@ -299,10 +299,16 @@ class Memories:
         return await self._apply(fresh, event, actor)
 
     async def _retire_replaced(self, memory: Memory) -> None:
+        """Retire the memory it replaces, if it is still the same owner's: a project memory
+        stored before J-01 (a) may name another author's."""
         if memory.replaces is None:
             return
         replaced = await self._storage.memories.find(memory.replaces)
-        if replaced is not None and replaced.state.is_offered:
+        if (
+            replaced is not None
+            and replaced.owner_user_id == memory.owner_user_id
+            and replaced.state.is_offered
+        ):
             await self._apply(replaced, MemoryEvent.REPLACE, None)
 
     # ------------------------------------------------------------ reading
