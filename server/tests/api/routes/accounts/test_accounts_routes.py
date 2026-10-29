@@ -148,7 +148,7 @@ def test_a_member_session_offers_project_creation_and_creates_a_project(
 ) -> None:
     member_token = _log_in_new_member(client)
 
-    assert _installation_actions(client, member_token) == ["create_project"]
+    assert _installation_actions(client, member_token) == ["create_project", "report_problem"]
     response = client.post(
         "/api/projects", headers=_bearer(member_token), json={"name": "Fictional notebook"}
     )
@@ -159,7 +159,8 @@ def test_member_creating_a_project_where_it_is_off_is_403_problem(tmp_path: Path
     with _open_client(tmp_path, PROJECT_CREATION_OFF) as client:
         member_token = _log_in_new_member(client)
 
-        assert _installation_actions(client, member_token) == []
+        # Every signed-in person may report a problem (F13, W-08); only project creation is off.
+        assert _installation_actions(client, member_token) == ["report_problem"]
         response = client.post(
             "/api/projects", headers=_bearer(member_token), json={"name": "Fictional notebook"}
         )
