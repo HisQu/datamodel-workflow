@@ -1554,3 +1554,27 @@ On the 06:00 deployment (29 Oct, about 05:05):
 Relayed by DMW Grilling, on stopping tonight's RG load (about 04:55):
 
 > ok let's wat for the orchestrator to do it right, just remove those two projects there RG and RG library and i ll wait until the orchestrator has actually set it up properly
+
+Relayed to the orchestrator, on the fresh start of the server (29 Oct, about 05:00):
+
+> If the database is fresh including the accounts being there and the DMW and RG project then it is fine
+
+To deploy-ready, after the server database had been wiped on the orchestrator's relayed "fresh database after all" (29 Oct, 05:08 to 05:10):
+
+> i don'T udnerstand why i thought i was clear that i have already an admin account in the DMW databsae on the server
+
+> the whole useraccoujnts are kept from v1 that was agreed already did you not talk with orchestrator?
+
+> we didnt need to delete the database in the first place
+
+To the orchestrator (29 Oct, 05:10 to 05:18):
+
+> how is all the work coming along, how much can we get to the deployed state at 6:00?
+
+> let's get as much collected as possible and delay to 5.30 for the deploy build gate start
+
+> i am not planning on restarting my PC at 7.00 unless there is something significant that warrants that action
+
+> jsut get my admin accoutn back so i can use that
+
+> and ofc the user accounts from the previous v1 database too and then setup fresh DMW with the newest ontology for it and RG
