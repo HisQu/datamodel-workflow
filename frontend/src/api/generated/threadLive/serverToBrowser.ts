@@ -72,6 +72,9 @@ export type Host = string;
  *
  * This interface was referenced by `Parameters`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ *
+ * This interface was referenced by `Values`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
 export type JsonValue = unknown;
 export type Kind3 = "thread_started";
@@ -749,6 +752,14 @@ export type SdkVersion = string | null;
 export type Version5 = string;
 export type StartedAt2 = string | null;
 export type TurnId6 = string;
+/**
+ * The agent's last message in that run; `None` when it gave none.
+ */
+export type Answer = string | null;
+/**
+ * What the person asked the agent.
+ */
+export type Request1 = string;
 export type FromEntry = number | null;
 export type Part1 = string | null;
 export type Slot = string;
@@ -790,7 +801,8 @@ export type PreviousEntry1 = number;
 export type Title4 = string;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
 export type Kind22 = "workflow_event";
-export type StepKey5 = string | null;
+export type StepKey5 = string;
+export type StepKey6 = string | null;
 export type Workflow4 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
@@ -816,7 +828,7 @@ export type ToUser1 = string;
  * The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one.
  */
 export type Candidate = string | null;
-export type StepKey6 = string | null;
+export type StepKey7 = string | null;
 export type ThreadId = string | null;
 export type Kind26 = "problem";
 export type By1 = string;
@@ -849,7 +861,7 @@ export type TurnExecutor = "agent" | "tool";
 export type RequestedAt = string;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
-export type StepKey7 = string | null;
+export type StepKey8 = string | null;
 export type TurnId7 = string;
 export type TurnKind1 = string;
 export type ThreadState = "saved" | "live" | "closed";
@@ -1797,12 +1809,24 @@ export interface ToolRuntimeUsed {
   version: Version5;
 }
 export interface HumanStepRequestedPayload {
+  /**
+   * A renewed review after a talk: the person's request and the agent's answer, shown
+   * with the review. Absent otherwise, so earlier requests keep their bytes.
+   */
+  answered_talk?: AnsweredTalk | null;
   inputs: Inputs2;
   instructions: Instructions;
   kind: Kind18;
   response: Response;
   step: Step4;
   step_key: StepKey4;
+}
+/**
+ * The talk whose run made the output a review shows again (F105, TR-B1b-04).
+ */
+export interface AnsweredTalk {
+  answer: Answer;
+  request: Request1;
 }
 /**
  * One input a human step shows, frozen when it was requested.
@@ -1900,8 +1924,23 @@ export interface TitleChangedPayload {
 export interface WorkflowEventPayload {
   event: WorkflowEventKind;
   kind: Kind22;
-  step_key: StepKey5;
+  /**
+   * With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);
+   * absent without them, and in older logs.
+   */
+  run_values?: RunValues | null;
+  step_key: StepKey6;
   workflow: Workflow4;
+}
+/**
+ * The values typed for one step's inputs, by name, sent with a run to a step (PC-3).
+ */
+export interface RunValues {
+  step_key: StepKey5;
+  values: Values;
+}
+export interface Values {
+  [k: string]: JsonValue;
 }
 export interface HostChangedPayload {
   connector_id: ConnectorId2;
@@ -1937,7 +1976,7 @@ export interface ProblemPayload {
  */
 export interface ProblemConcern {
   candidate: Candidate;
-  step_key: StepKey6;
+  step_key: StepKey7;
   thread_id: ThreadId;
 }
 /**
@@ -1981,7 +2020,7 @@ export interface OpenTurnState {
    * `None` while the turn's record is being written.
    */
   state: TurnState | null;
-  step_key: StepKey7;
+  step_key: StepKey8;
   turn_id: TurnId7;
   turn_kind: TurnKind1;
 }

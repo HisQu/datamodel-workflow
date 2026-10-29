@@ -87,6 +87,27 @@ describe("the workspace owner (F90)", () => {
     expect([active(), address()]).toEqual([caller, "/threads/t-1"]);
   });
 
+  it("on a narrow screen shows the page opened beside, in its own group, and the caller again by Back (E1)", async () => {
+    const { controller, active, address, browser } = start("/threads/t-1");
+    const caller = active();
+    controller.setNarrow(true);
+    controller.open(caller, "/items/guideline@v1", "beside");
+    await settle();
+    expect(groupCount(controller)).toBe(2);
+    expect(active()).not.toBe(caller);
+    expect(address()).toBe("/items/guideline@v1");
+    expect(controller.model.getMaximizedTabset()?.getSelectedNode()?.getId()).toBe(active());
+    // Opened again from the caller: the tab beside is focused, not doubled.
+    controller.selectTab(caller);
+    controller.open(caller, "/items/guideline@v1", "beside");
+    await settle();
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1", "/items/guideline@v1"]);
+    expect(address()).toBe("/items/guideline@v1");
+    await browser.router.navigate(-1);
+    await settle();
+    expect([active(), address()]).toEqual([caller, "/threads/t-1"]);
+  });
+
   it("focuses the newest tab of a section on a section click, and opens one where none is (Q3)", () => {
     const { controller, active, mountAll } = start("/threads/t-1");
     controller.open(active(), "/documents", "newTab");

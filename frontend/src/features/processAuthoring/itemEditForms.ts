@@ -1,9 +1,9 @@
-/** The kinds `ItemEditForm` has a form for, with the library tab and text prefix of each. */
+/** The kinds `ItemEditForm` has a form for, with the text prefix of each. */
 export const EDIT_FORMS = {
-  step: { tab: "steps", texts: "authoring.step" },
-  label_list: { tab: "labelLists", texts: "authoring.labelList" },
-  artifact: { tab: "artifacts", texts: "authoring.artifact" },
-  capability_overrides: { tab: "capabilities", texts: "authoring.capabilities" },
+  step: { texts: "authoring.step" },
+  label_list: { texts: "authoring.labelList" },
+  artifact: { texts: "authoring.artifact" },
+  capability_overrides: { texts: "authoring.capabilities" },
 } as const;
 
 export type EditFormKind = keyof typeof EDIT_FORMS;

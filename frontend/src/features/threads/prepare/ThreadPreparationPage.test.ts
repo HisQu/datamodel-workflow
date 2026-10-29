@@ -137,7 +137,7 @@ it("asks the agent in a free Thread: the prepared message is sent once the Threa
 
 it("closing beside the context closes its tab and starts nothing", async () => {
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [], corpusVersion: null });
-  await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.close"]')?.click(); await Promise.resolve(); });
+  await act(async () => { button("common.cancel").click(); await Promise.resolve(); });
   expect(workspace.close).toHaveBeenCalledOnce();
   expect(startThread).not.toHaveBeenCalled();
 });

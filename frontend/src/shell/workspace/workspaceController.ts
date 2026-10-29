@@ -232,7 +232,7 @@ export class WorkspaceController {
         break;
       }
       case "beside": {
-        const action = showBeside(this.model, tab, route);
+        const action = showBeside(this.model, tab, route, this.narrow);
         if (action !== null) this.model.doAction(action);
         break;
       }

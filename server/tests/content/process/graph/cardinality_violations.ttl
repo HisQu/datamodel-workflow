@@ -2,6 +2,7 @@
 # block breaks one rule, named in its comment, which no valid item makes the writer break.
 # Fictional; from the 3.0.0 draft's broken.ttl.
 
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
 @prefix ex: <https://dmw.example.org/> .
 @prefix p-plan: <http://purl.org/net/p-plan#> .
@@ -55,6 +56,7 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/bindings-r> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
 <https://dmw.example.org/items/bindings-r/v1> a dmwp:Bindings ;
     dmwp:versionOf <https://dmw.example.org/items/bindings-r> ; schema:name "R" ; dmwp:contentDigest "d6" ;
+    dcterms:format <https://www.iana.org/assignments/media-types/application/json> ;
     dmwp:binds <https://dmw.example.org/items/bindings-r/v1/bindings/guideline> .
 <https://dmw.example.org/items/bindings-r/v1/bindings/guideline> a dmwp:Binding ;
     dmwp:key "guideline" ; dmwp:selectorKind "role_binding" ; dmwp:selectorVersion 1 ;
@@ -70,3 +72,20 @@ ex:anna a dmwp:Project .
 # ToolStepDefinitionTool: a tool step that names no tool.
 <https://dmw.example.org/items/step-u/v1> a dmwp:ToolStepDefinition ;
     dmwp:versionOf <https://dmw.example.org/items/step-u> ; schema:name "U" ; dmwp:contentDigest "d7" .
+
+# ToolStepDefinitionCardinality: a tool step that proposes a corpus import without its mode.
+<https://dmw.example.org/items/step-v> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/step-v/v1> a dmwp:ToolStepDefinition ;
+    dmwp:versionOf <https://dmw.example.org/items/step-v> ; schema:name "V" ; dmwp:contentDigest "d8" ;
+    dmwp:usesBuiltInTool <https://dmw.example.org/builtin-tools/import/1> ;
+    dmwp:proposes dmwp:CorpusImport ; dmwp:proposesOutput "documents" .
+
+# HumanStepDefinitionCardinality: a person step that asks for no kind of response.
+<https://dmw.example.org/items/step-w> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/step-w/v1> a dmwp:HumanStepDefinition ;
+    dmwp:versionOf <https://dmw.example.org/items/step-w> ; schema:name "W" ; dmwp:contentDigest "d9" .
+
+# ArtifactCardinality: an artifact the graph describes without its media type.
+<https://dmw.example.org/items/glossary-x> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/glossary-x/v1> a dmwp:Artifact ;
+    dmwp:versionOf <https://dmw.example.org/items/glossary-x> ; schema:name "X" ; dmwp:contentDigest "d10" .

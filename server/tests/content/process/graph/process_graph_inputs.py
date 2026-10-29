@@ -25,7 +25,20 @@ from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSIO
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.selectors import ItemValueSelector
 from dmw.content.process.step_inputs import SelectorSource
-from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.step_responses import (
+    ChoiceOption,
+    ChoiceResponse,
+    DecideResultsResponse,
+    KeepMemoryResponse,
+    ProposeChangeResponse,
+    ReleasePart,
+    ReleasePartResponse,
+    ReviewChangeSetResponse,
+    ReviewMemoryResponse,
+    ReviewOutputResponse,
+    TextResponse,
+    WorkspaceFileResponse,
+)
 from dmw.content.process.steps import ChangeSetOutput, HumanStepDefinition, StepContent
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
@@ -73,7 +86,8 @@ def _with_lifecycle(content: ProcessContent, lifecycle: ItemLifecycle) -> Proces
 
 
 def fictional_versions() -> list[ProcessItemVersion]:
-    """Seed items in every lifecycle state, and a step that may propose every item kind."""
+    """Seed items in every lifecycle state, a step that may propose every item kind, a corpus
+    import of each mode, and a person step of each response kind."""
     seed = seed_versions()
     replacement = str(seed[0].reference.item_id)
     states = [
@@ -115,14 +129,24 @@ def fictional_versions() -> list[ProcessItemVersion]:
     assert isinstance(importing.content.definition, ToolStepDefinition)
     propose = importing.content.definition.propose
     assert propose is not None
-    corpus = CorpusProposalTarget(kind="corpus", corpus="bound", mode=ImportMode.UPSERT)
-    corpus_import = importing.content.model_copy(
-        update={
-            "definition": importing.content.definition.model_copy(
-                update={"propose": propose.model_copy(update={"target": corpus})}
-            )
-        }
-    )
+    corpus_imports = [
+        importing.content.model_copy(
+            update={
+                "definition": importing.content.definition.model_copy(
+                    update={
+                        "propose": propose.model_copy(
+                            update={
+                                "target": CorpusProposalTarget(
+                                    kind="corpus", corpus="bound", mode=mode
+                                )
+                            }
+                        )
+                    }
+                )
+            }
+        )
+        for mode in ImportMode
+    ]
     passage = InputDeclaration(
         name="passage",
         accepts=(TypeRef(type=BaseType.SEGMENT.value, segment_type="paragraph"),),
@@ -137,21 +161,51 @@ def fictional_versions() -> list[ProcessItemVersion]:
             )
         }
     )
+    fictional: list[tuple[str, ProcessContent]] = [
+        ("8", every_kind),
+        ("a", segment_typed),
+        *(("9", corpus_import) for corpus_import in corpus_imports),
+        ("e", _derived(seed)),
+        ("f", _annotation_set()),
+        *(("6", person_step) for person_step in _every_response(seed)),
+    ]
     versions.extend(
         ProcessItemVersion(
             reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId(blob * 40)),
             content=content,
         )
-        for blob, content in (
-            ("8", every_kind),
-            ("a", segment_typed),
-            ("9", corpus_import),
-            ("e", _derived(seed)),
-            ("f", _annotation_set()),
-        )
+        for blob, content in fictional
     )
     versions.extend(_talk(seed))
     return versions
+
+
+def _every_response(seed: list[ProcessItemVersion]) -> list[StepContent]:
+    """A seed person step asking for each kind of response but an input review, which the
+    seed's review steps ask for (W-11)."""
+    person = next(
+        version.content
+        for version in seed
+        if isinstance(version.content, StepContent)
+        and isinstance(version.content.definition, HumanStepDefinition)
+    )
+    responses = (
+        TextResponse(kind="text"),
+        ChoiceResponse(kind="choice", options=(ChoiceOption(key="keep", label="Keep"),)),
+        WorkspaceFileResponse(kind="workspace_file", suffixes=(".pdf",)),
+        ReviewChangeSetResponse(kind="review_change_set", input="change_set"),
+        DecideResultsResponse(kind="decide_results", input="result"),
+        ProposeChangeResponse(kind="propose_change"),
+        ReleasePartResponse(kind="release_part", part=ReleasePart.WHAT),
+        KeepMemoryResponse(kind="keep_memory"),
+        ReviewMemoryResponse(kind="review_memory", input="memory"),
+    )
+    return [
+        person.model_copy(
+            update={"definition": person.definition.model_copy(update={"response": response})}
+        )
+        for response in responses
+    ]
 
 
 def _talk(seed: list[ProcessItemVersion]) -> list[ProcessItemVersion]:

@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 RESULT_INPUT: Final = "result"
 """The Workflow's input that takes the result's key."""
@@ -79,7 +80,33 @@ class AcceptanceThreads:
                 "Only a curator of the result's curation scope opens its review.",
                 details={"extraction": str(source)},
             )
-        project_id = ProjectId.parse(record.facts.project_id)
+        key = f"accept-result-{source}"
+        # The start owner answers for this curator's earlier start of the review: complete, or
+        # cut off and completed as it was meant (BA16-06). Only a missing one is started now,
+        # at today's model and Workflow.
+        loaded = await self._starts.resume(actor, key)
+        if loaded is None:
+            loaded = await self._start(source, ProjectId.parse(record.facts.project_id), actor, key)
+        step_key = (
+            next((step.key for step in loaded.outline.steps if step.kind == "human"), None)
+            if loaded.outline is not None
+            else None
+        )
+        if step_key is None:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                "The Workflow that accepts knowledge data has no person step.",
+                details={"workflow": str(loaded.thread.workflow)},
+            )
+        claimed = await self._knowledge.claim_acceptance(
+            source, thread_id=loaded.thread.thread_id, step_key=step_key
+        )
+        return AcceptanceStep(ThreadId.parse(claimed.thread_id), claimed.step_key)
+
+    async def _start(
+        self, source: ResultReference, project_id: ProjectId, actor: UserId, key: str
+    ) -> LoadedThread:
+        """A new run of the project's latest "Accept the knowledge data", given the result."""
         version = await self._content.project_content.latest_version(project_id)
         listing = await self._content.process_contracts.list_workflows(version, text_filter=None)
         workflow = next(
@@ -96,7 +123,7 @@ class AcceptanceThreads:
                 "The project's processes have no Workflow that accepts knowledge data.",
                 details={"resource_kind": "workflow", "purpose": WorkflowPurpose.ACCEPT_RESULTS},
             )
-        loaded = await self._starts.start(
+        return await self._starts.start(
             project_id=project_id,
             title=workflow.name,
             workflow=workflow.reference,
@@ -105,21 +132,6 @@ class AcceptanceThreads:
             ),
             settings=None,
             actor=actor,
-            client_key=f"accept-result-{source}",
+            client_key=key,
             input_values={RESULT_INPUT: str(source)},
         )
-        step_key = (
-            next((step.key for step in loaded.outline.steps if step.kind == "human"), None)
-            if loaded.outline is not None
-            else None
-        )
-        if step_key is None:
-            raise DmwError(
-                ErrorCode.DEFINITION_INVALID,
-                "The Workflow that accepts knowledge data has no person step.",
-                details={"workflow": str(workflow.reference)},
-            )
-        claimed = await self._knowledge.claim_acceptance(
-            source, thread_id=loaded.thread.thread_id, step_key=step_key
-        )
-        return AcceptanceStep(ThreadId.parse(claimed.thread_id), claimed.step_key)

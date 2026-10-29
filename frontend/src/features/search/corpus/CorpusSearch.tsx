@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { ALL_CORPORA, ANY_ATTACHED, FUZZY_FEATURE, readSearchEngine, searchCorpora, type AttachedFilter, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
 import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef } from "../../../shared/references/contentReferences";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { TabOpenActions, type AppPath } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -29,10 +31,18 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
   return corpusIds.length === 0 ? null : { corpusIds, versions: [] };
 }
 
+/**
+ * What a hit does, as its host decides: open a page, as a link, so Ctrl+click, a middle click
+ * and Alt+click open it in a new tab or beside, like every link (F90 Q2, TR-B4-02); or be picked,
+ * as a Thread's input list picks documents.
+ */
+export type CorpusHitAction =
+  | { readonly kind: "open"; readonly routeOf: (hit: CorpusSearchHit) => AppPath }
+  | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+
 export interface CorpusSearchProps {
   projectId: string;
-  /** The host decides where a hit opens: a document pane, a Thread's input list, … */
-  onSelectHit: (hit: CorpusSearchHit) => void;
+  hitAction: CorpusHitAction;
   /**
    * The corpora as a host that already holds them gives them: the Documents sidebar's list and
    * the ones it leaves out (F20). The search then neither loads them nor offers a choice of its own.
@@ -51,9 +61,9 @@ export interface CorpusSearchProps {
  * DMW's one search over the project's corpora (F20, F31, F91; content.md D-16): a query in the
  * search syntax, the corpora to cover, the data the documents must have attached, and the
  * documents found with their best segment and their most developed form. It neither routes
- * nor starts work; the host does both through `onSelectHit`.
+ * nor starts work; the host does both through `hitAction`.
  */
-export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted, version, attached: hostedFilter }: CorpusSearchProps) {
+export default function CorpusSearch({ projectId, hitAction, corpora: hosted, version, attached: hostedFilter }: CorpusSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
@@ -107,14 +117,14 @@ export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted, 
           <ul className="space-y-1">
             {results.value.hits.map((hit) => (
               <li key={`${hit.document.documentId}@${hit.document.version}`}>
-                <button type="button" className="app-card block w-full space-y-0.5 p-2 text-left hover:shadow" onClick={() => { onSelectHit(hit); }}>
+                <HitRow hit={hit} action={hitAction}>
                   <span className="flex items-baseline gap-2">
                     <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{hit.documentKey}</span>
                     <AttachedStatus forms={hit.attached} />
                     <span className="app-text-muted shrink-0 text-xs">{corpusName.get(hit.corpusVersion.collectionId) ?? hit.corpusVersion.collectionId}</span>
                   </span>
                   <HighlightedSnippet snippet={hit.snippet} />
-                </button>
+                </HitRow>
               </li>
             ))}
           </ul>
@@ -123,6 +133,22 @@ export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted, 
           ) : null}
         </>
       )}
+    </div>
+  );
+}
+
+const HIT_CLASS = "app-card block w-full min-w-0 space-y-0.5 p-2 text-left hover:shadow";
+
+/** A hit that opens its page is a link beside the open actions; one that is picked is a button. */
+function HitRow({ hit, action, children }: { hit: CorpusSearchHit; action: CorpusHitAction; children: ReactNode }) {
+  if (action.kind === "pick") {
+    return <button type="button" className={HIT_CLASS} onClick={() => { action.onPick(hit); }}>{children}</button>;
+  }
+  const route = action.routeOf(hit);
+  return (
+    <div className="flex items-start gap-1">
+      <Link to={route} className={HIT_CLASS}>{children}</Link>
+      <TabOpenActions route={route} />
     </div>
   );
 }

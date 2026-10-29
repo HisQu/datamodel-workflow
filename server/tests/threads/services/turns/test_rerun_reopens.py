@@ -15,7 +15,7 @@ from dmw.kernel.ids import TurnId
 from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
-from dmw.threads.domain.runner import CompleteWorkflow, NoDecision, RequestHumanStep, decide
+from dmw.threads.domain.runner import COMPLETE_WORKFLOW, NoDecision, RequestHumanStep, decide
 from dmw.threads.protocol.turns import TurnOutcome
 from tests.threads.log_builder import OUTLINE, LogBuilder
 
@@ -86,7 +86,7 @@ def test_a_rerun_clears_completion_until_every_step_is_done_again() -> None:
     assert isinstance(decide(running, OUTLINE, serves_participants=False), NoDecision)
 
     log.finished(turn, request)
-    assert isinstance(decide(_view(log), OUTLINE, serves_participants=False), CompleteWorkflow)
+    assert decide(_view(log), OUTLINE, serves_participants=False) == COMPLETE_WORKFLOW
     log.completed()
     assert _view(log).workflow_completed
 

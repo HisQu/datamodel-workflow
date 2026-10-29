@@ -26,6 +26,6 @@ class WorkflowPurpose(StrEnum):
     """"Accept the knowledge data": curators accept or reject one result that no Workflow's
     own acceptance step decides (ADR-0026 slice 3a, D3)."""
     PRESENT_DOCUMENTS = "present_documents"
-    """A project's presentation of its documents with what was added to them, as the page
-    its `page` output renders; Documents shows the newest (F84 K-07). The project owns
-    it; Documents owns the slot."""
+    """A project's presentation of a document with what was added to it, as the hosted HTML
+    page its `page` output renders: an export run on request (F84 K-07, PC-2). Documents
+    shows the document's regest itself (F94)."""

@@ -132,7 +132,6 @@
     },
     "newItem": "Please write a new {{kind}} for this project and propose it in a change set: "
   },
-  "breadcrumb": "Library navigation",
   "capabilities": {
     "about": "About",
     "addEntry": "Add an assertion",
