@@ -13,6 +13,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.services.turns.runner import Runner
 from tests.support import at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
@@ -47,7 +48,7 @@ async def _started(world: World) -> ThreadId:
                     "description": "Comments on a note a participant gives.",
                     "prompt": prompt,
                     "placeholders": {"note": {"source": "input", "input": "note"}},
-                    "inputs": {"note": {"accepts": ["text"], "required": True}},
+                    "inputs": {"note": {"accepts": ["text"], "required": False}},
                     "skills": [],
                     "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
                     "output": {"kind": "text"},
@@ -107,12 +108,14 @@ async def test_a_restart_right_after_the_run_is_written_requests_the_step_with_i
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
 
-        async def stopped(_: ThreadId) -> None:
+        async def stopped(runner: Runner, _: ThreadId) -> None:
             """The server stops after writing the run, before the runner decides on it."""
+            del runner
 
-        monkeypatch.setattr(world.threads.runner, "advance", stopped)
+        monkeypatch.setattr(Runner, "advance", stopped)
         await _run_to(world, thread_id, {"note": NOTE})
         assert not socket.of_type("turn.start")
+        monkeypatch.undo()  # the restarted server's runner decides again
 
     restarted = world.restarted()
     world.threads = restarted
