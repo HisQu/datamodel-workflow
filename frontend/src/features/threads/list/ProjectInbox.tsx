@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import KnowledgeDataSection from "../../reviews/inbox/KnowledgeDataSection";
@@ -16,6 +17,9 @@ import SidebarShelf from "./SidebarShelf";
 export default function ProjectInbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const state = useReviewInbox(projectId);
+  // Read again whenever the inbox shows, as the page it replaced did: the badge keeps the
+  // snapshot alive, so returning to Threads after a decision would otherwise show the old one.
+  useEffect(() => { refreshReviewInbox(projectId); }, [projectId]);
   if (state === null) return null;
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={() => { refreshReviewInbox(projectId); }} compact />;
   const inbox = state.value;

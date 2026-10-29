@@ -166,9 +166,16 @@ export class WorkspaceController {
 
   // ---- The tabs' side -------------------------------------------------------------------
 
-  /** A tab's router is mounted: from now on, where it goes is the tab's route. */
+  /**
+   * A tab's router is mounted: from now on, where it goes is the tab's route. A page's first
+   * effect runs before its tab registers the router, so a page that moved its tab at once (as
+   * `/threads` becomes a new Thread's draft, F108) has moved only the layout: the router then
+   * follows, in place, instead of reporting where it started.
+   */
   mountTab(id: TabId, router: DataRouter): () => void {
     this.routers.set(id, router);
+    const tab = tabById(this.model, id);
+    const placed = tab === null ? undefined : tabPlace(tab)?.route;
     let shownKey: string | null = null;
     let blocked = false;
     const report = () => {
@@ -187,7 +194,11 @@ export class WorkspaceController {
       this.tabNavigated(id, location, historyAction);
     };
     const stop = router.subscribe(report);
-    report();
+    if (placed !== undefined && placed !== createPath(router.state.location)) {
+      void router.navigate(placed, { replace: true });
+    } else {
+      report();
+    }
     return () => {
       stop();
       if (this.routers.get(id) === router) this.routers.delete(id);

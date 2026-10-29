@@ -50,6 +50,19 @@ const groupCount = (controller: WorkspaceController) => {
 afterEach(() => { localStorage.clear(); });
 
 describe("the workspace owner (F90)", () => {
+  it("lets a page move its new tab before the tab registers its router, as /threads does (F108, Sol r2 N1)", async () => {
+    const { controller, active } = start("/documents");
+    controller.open(active(), "/threads", "newTab");
+    const fresh = active();
+    // TabHost creates the router at the tab's route, the page's effect moves the tab, then TabHost registers the router.
+    const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: ["/threads"] });
+    controller.open(fresh, "/threads/new?request=fictional", "active", true);
+    controller.mountTab(fresh, router);
+    await settle();
+    expect(createPath(router.state.location)).toBe("/threads/new?request=fictional");
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it("opens a route in place of the current one, without a step to go back to, when asked to replace (F108)", async () => {
     const { controller, address, active, tabRouter, browser } = start("/documents");
     const first = active();
