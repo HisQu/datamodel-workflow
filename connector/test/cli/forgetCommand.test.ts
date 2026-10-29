@@ -10,6 +10,7 @@ import { serverDataDirectory } from "../../src/config/paths.js";
 import { InstallationDeviceKeyStore } from "../../src/identity/installationDeviceKeyStore.js";
 import { writePairingRecord } from "../../src/identity/pairingRecord.js";
 import { ProcessLock } from "../../src/runtime/processLock.js";
+import { SecretStoreUnavailableError, type SecretStore } from "../../src/secrets/secretStore.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
@@ -49,6 +50,22 @@ describe("forget --all, the uninstall's half the connector owns (RE-7)", () => {
     expect(apiKeys.listAccounts()).toEqual([]);
     expect(fs.existsSync(path.dirname(context.paths.dataDirectory))).toBe(false);
     expect(fs.existsSync(path.dirname(path.dirname(context.paths.configurationFile)))).toBe(false);
+  });
+
+  it("still deletes the configuration and data where the keychain can't be reached (Q-48)", async () => {
+    const { context } = pairedInstallation();
+    const noKeychain: SecretStore = {
+      read: () => { throw new SecretStoreUnavailableError("fictional: no Secret Service"); },
+      write: () => { throw new SecretStoreUnavailableError("fictional: no Secret Service"); },
+      remove: () => { throw new SecretStoreUnavailableError("fictional: no Secret Service"); },
+      listAccounts: () => { throw new SecretStoreUnavailableError("fictional: no Secret Service"); },
+    };
+    const questions: string[] = [];
+    const headless = { ...context, deviceKeys: noKeychain, apiKeys: noKeychain };
+    expect(await forgetEverything(headless, (question) => { questions.push(question); return Promise.resolve(true); })).toBe(0);
+    expect(questions[0]).toContain("can't be reached");
+    expect(fs.existsSync(context.paths.dataDirectory)).toBe(false);
+    expect(fs.existsSync(context.paths.configurationFile)).toBe(false);
   });
 
   it("changes nothing when the answer is no, or while the connector runs", async () => {

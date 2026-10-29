@@ -7,6 +7,7 @@ import { serverDataDirectory } from "../../config/paths.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { clearActiveServer, removePairingRecord } from "../../identity/pairingRecord.js";
 import { ProcessLock } from "../../runtime/processLock.js";
+import { secretServices, SecretStoreUnavailableError } from "../../secrets/secretStore.js";
 import { createCommandContext, selectServer, UsageError, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { confirm, printLine } from "../terminal.js";
 
@@ -41,32 +42,50 @@ export async function forgetCommand(flags: CommonFlags & { readonly all?: boolea
 /**
  * Deletes every device key of this installation and every API key from the keychain, then the
  * data folder (pairings, logs, journals, downloaded agent programs) and the configuration file.
- * Keys go first: a folder deleted before them would leave keys nobody can find again.
+ * Keys go first: a folder deleted before them would leave keys nobody can find again. Where the
+ * keychain can't be reached (Q-48), as on a server that never paired, the files still go, and
+ * it says which keychain entries it couldn't check.
  */
 export async function forgetEverything(
   context: Pick<CommandContext, "paths" | "configuration" | "deviceKeys" | "apiKeys">,
   ask: (question: string) => Promise<boolean>,
 ): Promise<number> {
   const { dataDirectory, configurationFile } = context.paths;
+  const keys = keysInKeychain(context);
   const origins = [...new Set([
     ...context.configuration.servers.map((server) => parseServerOrigin(server.origin)),
-    ...context.deviceKeys.listAccounts(),
+    ...(keys?.devices ?? []),
   ])].sort();
   if (origins.some((origin) => ProcessLock.holder(serverDataDirectory(dataDirectory, origin)) !== null)) {
     throw new UsageError("Stop the running connector first.");
   }
-  const apiKeys = context.apiKeys.listAccounts();
-  const question = `Delete everything the DMW Connector keeps on this PC: ${String(origins.length)} pairing(s) and their keys, ` +
-    `${String(apiKeys.length)} API key(s), ${configurationFile} and ${dataDirectory}?`;
+  const question = keys === null
+    ? `The keychain can't be reached, so keys in it stay. Delete ${configurationFile} and ${dataDirectory}?`
+    : `Delete everything the DMW Connector keeps on this PC: ${String(origins.length)} pairing(s) and their keys, ` +
+      `${String(keys.api.length)} API key(s), ${configurationFile} and ${dataDirectory}?`;
   if (!(await ask(question))) return 1;
-  for (const origin of origins) context.deviceKeys.remove(origin);
-  for (const account of apiKeys) context.apiKeys.remove(account);
+  if (keys !== null) {
+    for (const origin of origins) context.deviceKeys.remove(origin);
+    for (const account of keys.api) context.apiKeys.remove(account);
+  } else {
+    printLine(`Kept in the keychain, if any: the entries of ${secretServices.deviceKeys} and ${secretServices.apiKeys}.`);
+  }
   fs.rmSync(dataDirectory, { recursive: true, force: true });
   fs.rmSync(configurationFile, { force: true });
   // The folders above them, DMW's, unless something else is kept there.
   for (const folder of [path.dirname(dataDirectory), path.dirname(configurationFile), path.dirname(path.dirname(configurationFile))]) removeIfEmpty(folder);
   printLine(`Deleted. Revoke ${origins.length === 1 ? "this PC" : "these pairings"} in the web app as well: ${origins.join(", ") || "none"}.`);
   return 0;
+}
+
+/** This installation's device keys and the API keys, or `null` where there is no keychain to ask. */
+function keysInKeychain(context: Pick<CommandContext, "deviceKeys" | "apiKeys">): { readonly devices: string[]; readonly api: string[] } | null {
+  try {
+    return { devices: context.deviceKeys.listAccounts(), api: context.apiKeys.listAccounts() };
+  } catch (error) {
+    if (error instanceof SecretStoreUnavailableError) return null;
+    throw error;
+  }
 }
 
 function removeIfEmpty(folder: string): void {

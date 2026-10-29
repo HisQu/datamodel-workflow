@@ -206,10 +206,11 @@ put_on_path() {
     case ":${PATH:-}:" in
         *":$bin_folder:"*) return 0 ;;
     esac
+    login_shell=${SHELL:-}
     for startup_file in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zshrc"; do
         case $startup_file in
             "$HOME/.bashrc") [ -f "$startup_file" ] || continue ;;
-            "$HOME/.zshrc") [ -f "$startup_file" ] || [ "${SHELL:-}" != "${SHELL%/zsh}" ] || continue ;;
+            "$HOME/.zshrc") [ -f "$startup_file" ] || [ "${login_shell##*/}" = zsh ] || continue ;;
         esac
         grep -qxF "$path_line" "$startup_file" 2>/dev/null || printf '\n%s\n' "$path_line" >>"$startup_file"
     done
@@ -311,7 +312,8 @@ start_service() {
 uninstall_connector() {
     if [ "$os" = darwin ]; then
         launchctl bootout "gui/$(id -u)/$launch_agent_label" 2>/dev/null
-        rm -f "$launch_agent"
+        rm -f "$launch_agent" "$HOME/Library/Logs/DMW/connector.log"
+        rmdir "$HOME/Library/Logs/DMW" 2>/dev/null
     elif command -v systemctl >/dev/null 2>&1; then
         systemctl --user disable --now --quiet "$systemd_unit" 2>/dev/null
         rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$systemd_unit"
@@ -319,12 +321,16 @@ uninstall_connector() {
     fi
     if [ -x "$installed_program" ]; then
         # The connector deletes what it keeps: keys, pairings, configuration and data. It asks
-        # in a terminal; without one, --uninstall was the answer.
+        # in a terminal; without one, --uninstall was the answer. If it keeps them, so does
+        # this, with the program that can delete them.
         if [ -n "$terminal" ]; then
-            connector forget --all || say "Kept the connector's keys, configuration and data."
+            connector forget --all
         else
-            connector forget --all --yes || say "Couldn't delete the connector's keys, configuration and data."
-        fi
+            connector forget --all --yes
+        fi || {
+            say "Stopped: the connector and what it keeps stay; only its start at sign-in is gone. Run this with --uninstall again to remove it all, or without to set it up again."
+            exit 1
+        }
     fi
     rm -rf "${install_root:?}"
     if [ -L "$command_link" ]; then
