@@ -17,12 +17,14 @@ const LISTED = [
   workflow("own"),
   workflow("guideline", { fromBasis: true }),
 ];
+/** The person's starred Workflows, by item ID. */
+let starred = new Set(["guideline"]);
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.resolve({ version: "fictional", workflows: LISTED }) }));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
   return {
-    useUserPreferences: () => ({ status: "loaded", saving: false, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: new Set(["guideline"]) } }),
+    useUserPreferences: () => ({ status: "loaded", saving: false, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: starred } }),
     changePreferences: vi.fn(),
   };
 });
@@ -34,16 +36,22 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  starred = new Set(["guideline"]);
 });
+
+/** The sidebar as the shell mounts it: under a router with no routes of its own, at `address`. */
+async function renderAt(address: string) {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: [address] }, createElement(WorkflowLibrary, { projectId: "fictional-project" })));
+    await Promise.resolve();
+  });
+}
 afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
 
 // Spec: F111 (F97): the Workflows sidebar is grouped as the Thread view's chooser is, with the same
 // favourites, groups and folded parts, and a star on each Workflow; one list, not a second, flat one.
 it("groups the sidebar's Workflows as every Workflow list, each with its star", async () => {
-  await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(WorkflowLibrary, { projectId: "fictional-project" })));
-    await Promise.resolve();
-  });
+  await renderAt("/workflows");
   const headings = [...container.querySelectorAll("h4, summary")].map((heading) => heading.textContent);
   expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.basis", "workflows.list.groups.parts"]);
   expect(container.querySelector("details")?.textContent).toContain("Fictional prepare");
@@ -51,4 +59,20 @@ it("groups the sidebar's Workflows as every Workflow list, each with its star", 
   expect(stars.map((star) => star.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
   // A star is a button beside the Workflow's link, never inside it.
   expect(container.querySelector("a button")).toBeNull();
+});
+
+// Spec: Sol S1: the open Workflow is read from the address, so its row is marked and a folded group holding it opens.
+it("marks the open Workflow and opens the folded group that holds it", async () => {
+  await renderAt("/workflows/prepare@1");
+  expect(container.querySelector("details")?.open).toBe(true);
+  expect(container.querySelector('a[aria-current="page"]')?.textContent).toContain("Fictional prepare");
+});
+
+// Spec: Sol S3: a starred part still says what it is part of, in the sidebar as in the chooser.
+it("says a starred part is one", async () => {
+  starred = new Set(["prepare"]);
+  await renderAt("/workflows");
+  const favourites = container.querySelector('section[aria-label="workflows.list.groups.favourites"]');
+  expect(favourites?.textContent).toContain("Fictional prepare");
+  expect(favourites?.textContent).toContain("workflows.list.partOf");
 });

@@ -238,7 +238,7 @@ it("groups the Workflows: favourites first, then the project's, the DMW basis, a
   const parts = chooser?.querySelector("details");
   expect(parts?.open).toBe(false);
   expect(parts?.textContent).toContain("Fictional expansion");
-  expect(parts?.textContent).toContain("threads.prepare.run.partOf");
+  expect(parts?.textContent).toContain("workflows.list.partOf");
   // A part says where it comes from, as its heading doesn't.
   expect(parts?.textContent).toContain("workflows.list.groups.basis");
   // Stars wait while a change saves: each answer replaces the settings shown (Sol F97 S1).

@@ -8,6 +8,7 @@ import type { WorkflowSummary } from "../../../api/content/workflowsApi";
 import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
 import { changePreferences, useUserPreferences } from "../../profile/preferences/userPreferences";
+import { namesText } from "../../threads/stepPlans/planText";
 import { classText } from "../inputCards/typeWords";
 import { workflowGroups, type WorkflowGroup } from "./workflowGroups";
 
@@ -72,11 +73,14 @@ interface WorkflowMarksProps {
   starsLocked: boolean;
 }
 
-/** A Workflow's origin mark, where its group's heading doesn't say it, and its star. */
+/** What a Workflow is part of, its origin mark where its group's heading doesn't say it, and its star.
+ * A starred part still says it is one (Sol S3). */
 function WorkflowMarks({ workflow, marked, favourite, starsLocked }: WorkflowMarksProps) {
   const { t } = useTranslation();
+  const partOf = workflow.partOf.map((parent) => parent.name);
   return (
     <>
+      {partOf.length === 0 ? null : <Chip size="compact">{t("workflows.list.partOf", { workflows: namesText(partOf, t) })}</Chip>}
       {marked ? <Chip size="compact">{t(workflow.fromBasis ? "workflows.list.groups.basis" : "workflows.list.groups.project")}</Chip> : null}
       <IconButton
         className="p-0.5"

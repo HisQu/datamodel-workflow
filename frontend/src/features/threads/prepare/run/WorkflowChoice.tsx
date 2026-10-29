@@ -10,7 +10,6 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import WorkflowGroupList from "../../../workflows/list/WorkflowGroupList";
-import { namesText } from "../../stepPlans/planText";
 
 interface WorkflowChoiceProps {
   /** The content version's Workflows; `null` before the project's first content version. */
@@ -97,22 +96,16 @@ interface WorkflowCardProps {
   onChoose: () => void;
 }
 
-/** One Workflow to choose: what it is part of, its marks, and a link to its definition. */
+/** One Workflow to choose: its marks (what it is part of, its origin, its star) and a link to its definition. */
 function WorkflowCard({ candidate, name, checked, marks, onChoose }: WorkflowCardProps) {
   const { t } = useTranslation();
-  const partOf = candidate.partOf.map((parent) => parent.name);
   return (
     <ChoiceCard
       name={name}
       checked={checked}
       onChoose={onChoose}
       title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
-      description={
-        <>
-          {candidate.description}
-          {partOf.length === 0 ? null : <span className="block">{t("threads.prepare.run.partOf", { workflows: namesText(partOf, t) })}</span>}
-        </>
-      }
+      description={candidate.description}
       aside={
         <span className="flex items-center gap-2">
           {marks}

@@ -562,7 +562,6 @@
       "noCorpus": "No corpus is chosen in Documents.",
       "noWorkflows": "This content version has no Workflows.",
       "openWorkflow": "Open",
-      "partOf": "Part of {{workflows}}",
       "preparing": "Checking what the Workflow’s steps need…",
       "quoted": "“{{input}}”",
       "start": "Start",

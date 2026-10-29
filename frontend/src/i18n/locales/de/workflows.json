@@ -387,6 +387,7 @@
       "parts_other": "{{count}} Teile anderer Workflows",
       "project": "Dieses Projekt"
     },
+    "partOf": "Teil von {{workflows}}",
     "star": "{{workflow}} zu den Favoriten hinzufügen",
     "unstar": "{{workflow}} aus den Favoriten entfernen"
   },

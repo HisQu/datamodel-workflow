@@ -1,8 +1,8 @@
 import { useCallback, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useMatch } from "react-router";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
@@ -22,7 +22,8 @@ export default function WorkflowLibrary({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const filterId = useId();
   const [filter, setFilter] = useState("");
-  const { workflowAddress } = useParams();
+  // The sidebar sits outside the page's routes, so it reads the open Workflow from the address (Sol S1).
+  const workflowAddress = useMatch(ROUTE_PATTERNS.workflow)?.params.workflowAddress ?? null;
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} loadingClassName="px-4 py-3" onRetry={reload} compact={true} />;
@@ -55,7 +56,7 @@ export default function WorkflowLibrary({ projectId }: { projectId: string }) {
       ) : (
         <WorkflowGroupList
           workflows={shown}
-          current={workflowAddress ?? null}
+          current={workflowAddress}
           row={(workflow, marks) => <WorkflowRow key={workflow.reference} workflow={workflow} current={workflowAddress === workflow.reference} marks={marks} />}
         />
       )}

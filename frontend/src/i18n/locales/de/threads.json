@@ -567,7 +567,6 @@
       "noCorpus": "In Dokumente ist kein Korpus gewählt.",
       "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
       "openWorkflow": "Öffnen",
-      "partOf": "Teil von {{workflows}}",
       "preparing": "Was die Schritte des Workflows brauchen, wird geprüft…",
       "quoted": "„{{input}}“",
       "start": "Starten",
