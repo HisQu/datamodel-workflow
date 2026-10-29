@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { commitToChangeSet } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "./AddToChangeSet";
-import { ChangeSetStepContext } from "./changeSetStep";
+import { answeringStep, ChangeSetStepContext } from "./changeSetStep";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -42,13 +42,14 @@ it("answers the Thread step it is shown in with the change set it saved, and fai
   const container = document.createElement("div");
   const root = createRoot(container);
   const saver = createRef<DraftSaveHandle>();
-  const answer = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("refused"));
+  const answer = vi.fn().mockResolvedValueOnce("thread-1").mockRejectedValueOnce(new Error("refused"));
   const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onAdded: vi.fn() });
-  const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: { answer } }, form) }]);
+  const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: answeringStep(answer, "thread-1") }, form) }]);
   try {
     await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(answer).toHaveBeenCalledExactlyOnceWith("fictional-change-set");
+    expect(container.textContent).toContain("authoring.changeSet.reviewedHere");
     await act(async () => { expect(await saver.current?.save()).toBe(false); });
   } finally {
     await act(async () => { await Promise.resolve(); root.unmount(); });
@@ -67,7 +68,7 @@ it("says there was nothing to change and opens no change set when the draft matc
   const onAdded = vi.fn();
   const answer = vi.fn();
   const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onSaved, onAdded });
-  const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: { answer } }, form) }]);
+  const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: answeringStep(answer, null) }, form) }]);
   try {
     await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });

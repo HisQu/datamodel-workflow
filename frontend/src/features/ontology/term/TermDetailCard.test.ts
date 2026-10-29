@@ -46,7 +46,7 @@ const projects = {
 
 function shown(declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): string {
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
-  const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn, labelIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup });
+  const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn, labelIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup, editStep: "beforeThread" });
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view)));
 }
 

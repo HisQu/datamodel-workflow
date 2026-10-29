@@ -4,13 +4,13 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { readThread } from "../../../api/threads/threadsApi";
 import { useLiveThread } from "../../threads/live/threadLiveContext";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { appPaths, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
+import { appPaths, WORKFLOW_ADD_PARAMETER, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseCollectionVersionRef, parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess, type ProcessScope } from "../data/useProcess";
-import WorkflowEditMode from "../edit/WorkflowEditMode";
+import EditAddressRedirect from "../../threads/prepare/author/EditAddressRedirect";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
@@ -43,28 +43,25 @@ export default function WorkflowPage() {
 }
 
 function WorkflowVersion({ reference }: { reference: string }) {
+  const [searchParams] = useSearchParams();
+  // Edit mode's old address opens the edit's preparation, by hand (ADR-0031 D2, CP-06).
+  if (searchParams.get(PROCESS_MODE_PARAMETER) === EDIT_MODE) {
+    return <EditAddressRedirect reference={reference} carry={searchParams.get(WORKFLOW_ADD_PARAMETER)} />;
+  }
+  return <WorkflowViewOf reference={reference} />;
+}
+
+function WorkflowViewOf({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const display = processDisplayOf(searchParams.get(PROCESS_DISPLAY_PARAMETER));
   const densityDefault = useUserPreferences().preferences.workflowGraphDensity;
   const density = processDensityOf(searchParams.get(PROCESS_DENSITY_PARAMETER), densityDefault);
-  const editing = searchParams.get(PROCESS_MODE_PARAMETER) === EDIT_MODE;
   const projectId = useProjects().selectedProjectId;
   const run = useThreadRun(searchParams.get(WORKFLOW_THREAD_PARAMETER), reference);
   // A Thread's run reads its project items as the Thread does, at its bound content version (F103).
   const { state, reload } = useProcess(reference, run?.scope ?? null);
   useTabTitle(state.status === "loaded" ? state.value.workflow.name : null);
-  // Edit mode is reached by its address: the edit Thread's manual way opens it (F51).
-  const closeEditing = () => {
-    setSearchParams(
-      (current) => {
-        const updated = new URLSearchParams(current);
-        updated.delete(PROCESS_MODE_PARAMETER);
-        return updated;
-      },
-      { replace: true },
-    );
-  };
   const setDisplay = (next: ProcessDisplay) => {
     setSearchParams(
       (current) => {
@@ -109,25 +106,21 @@ function WorkflowVersion({ reference }: { reference: string }) {
                 <Link to={appPaths.thread(run.threadId)} className="app-link underline">{t("workflows.view.inThread", { title: run.title })}</Link>
               </p>
             )}
-            {projectId === null || editing ? null : (
+            {projectId === null ? null : (
               <WorkflowActions projectId={projectId} reference={reference} name={state.value.workflow.name} />
             )}
           </header>
-          {editing && projectId !== null ? (
-            <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} density={density} onClose={closeEditing} />
-          ) : (
-            <ProcessView
-              process={state.value}
-              display={display}
-              onDisplayChange={setDisplay}
-              density={density}
-              onDensityChange={setDensity}
-              progress={run?.progress ?? null}
-              stepLinkInThread={run === null ? null : (progressKey) => appPaths.threadStep(run.threadId, progressKey)}
-              canvas="page"
-              contextProjectId={projectId}
-            />
-          )}
+          <ProcessView
+            process={state.value}
+            display={display}
+            onDisplayChange={setDisplay}
+            density={density}
+            onDensityChange={setDensity}
+            progress={run?.progress ?? null}
+            stepLinkInThread={run === null ? null : (progressKey) => appPaths.threadStep(run.threadId, progressKey)}
+            canvas="page"
+            contextProjectId={projectId}
+          />
         </>
       ) : null}
     </div>

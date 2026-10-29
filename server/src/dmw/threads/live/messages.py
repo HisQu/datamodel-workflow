@@ -182,6 +182,10 @@ class ThreadListing(LiveModel):
     can_settle_or_snooze: bool
     """Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
     Module C's own rule, so the web app offers what the server accepts."""
+    edited_item: str | None = None
+    """What an "Edit an item" Thread edits, as its edit step's `item` input names it
+    (`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files
+    it under that item (ADR-0031 D2); `None` for any other Thread."""
 
 
 class ThreadListMessage(LiveModel):

@@ -171,6 +171,7 @@
     "hint": "Nothing is written to the project until curators merge the change set.",
     "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
     "openReview": "Open its review",
+    "openThread": "Open its Thread",
     "reviewedHere": "Sent to review in this Thread: the next step decides it.",
     "title": "Add to change set"
   },

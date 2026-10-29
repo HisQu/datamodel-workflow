@@ -7,9 +7,9 @@ import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import WorkflowPage from "./WorkflowPage";
 
-interface ShownView { readonly view: "read" | "edit"; readonly density: WorkflowGraphDensity; readonly onClose?: () => void }
+interface ShownView { readonly view: "read"; readonly density: WorkflowGraphDensity }
 
-const shown = vi.hoisted(() => ({ views: [] as ShownView[] }));
+const shown = vi.hoisted(() => ({ views: [] as ShownView[], redirects: [] as { reference: string; carry: string | null }[] }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
 // The account's default differs from the density the address chooses.
@@ -27,8 +27,8 @@ vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined }));
 vi.mock("../view/ProcessView", () => ({
   default: ({ density }: { density: WorkflowGraphDensity }) => { shown.views.push({ view: "read", density }); return null; },
 }));
-vi.mock("../edit/WorkflowEditMode", () => ({
-  default: ({ density, onClose }: { density: WorkflowGraphDensity; onClose?: () => void }) => { shown.views.push({ view: "edit", density, onClose }); return null; },
+vi.mock("../../threads/prepare/author/EditAddressRedirect", () => ({
+  default: ({ reference, carry = null }: { reference: string; carry?: string | null }) => { shown.redirects.push({ reference, carry }); return null; },
 }));
 
 const REFERENCE = "01a15806-0000-7000-8000-000000000001@b02d5cd6a6548a048db75c2bf57e130ceaa6f9ff";
@@ -38,6 +38,7 @@ let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   shown.views = [];
+  shown.redirects = [];
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -54,19 +55,21 @@ const lastShown = (): ShownView => {
 
 // Spec: decisions-frontend.md F76: the density belongs to the Workflow page's view; the preference is only the default.
 describe("the Workflow page's density", () => {
-  it("stays the page's own from reading into edit mode and back", async () => {
+  it("is the page's own, over the account's default", async () => {
     const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
       initialEntries: [`/workflows/${REFERENCE}?density=detailed`],
     });
     await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
     expect(lastShown()).toMatchObject({ view: "read", density: "detailed" });
-
-    await act(async () => { await router.navigate(`/workflows/${REFERENCE}?density=detailed&mode=edit`); });
-    const editing = lastShown();
-    expect(editing).toMatchObject({ view: "edit", density: "detailed" });
-
-    await act(async () => { editing.onClose?.(); await Promise.resolve(); });
-    expect(lastShown()).toMatchObject({ view: "read", density: "detailed" });
-    expect(router.state.location.search).toBe("?density=detailed");
   });
+});
+
+// Spec: ADR-0031 D2, CP-06: edit mode is the "Edit an item" step's view; its old address opens the edit's preparation.
+it("opens edit mode's old address as the edit's preparation, with the item it carried", async () => {
+  const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
+    initialEntries: [`/workflows/${REFERENCE}?mode=edit&add=step-1@a`],
+  });
+  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  expect(shown.redirects).toEqual([{ reference: REFERENCE, carry: "step-1@a" }]);
+  expect(shown.views).toEqual([]);
 });
