@@ -1,5 +1,9 @@
 import { useMemo } from "react";
+import { newClientKey } from "../../../api/threads/threadsApi";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import type { AppPath } from "../../../shell/workspace";
+import { preparationPath } from "./intentAddress";
+import type { RunIntent } from "./threadIntent";
 import { useThreadPreparation } from "./useThreadPreparation";
 
 /**
@@ -13,13 +17,14 @@ export interface NewThread {
   readonly status: NewThreadStatus;
   /** Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110). */
   readonly start: () => void;
+  /** The same preparation's address, for a page that becomes it in place (`/threads`, F108); `null` without a project. */
+  readonly draftPath: AppPath | null;
 }
 
 /**
  * The one entry for a new Thread of the chosen project (F107, F110): the sidebar's New Thread
- * and the Threads area's empty state both start here and both say why when it can't. The core
- * is read-only because it is the installation's own project (`installationOwned`, ADR-0037 D5),
- * not because of a role.
+ * and `/threads` both start here and both say why when it can't. The core is read-only because
+ * it is the installation's own project (`installationOwned`, ADR-0037 D5), not because of a role.
  */
 export function useNewThread(projectId: string | null): NewThread {
   const projects = useProjects();
@@ -33,13 +38,14 @@ export function useNewThread(projectId: string | null): NewThread {
         : chosenProjectPermits(projects, "propose_change")
           ? "may"
           : "notPermitted";
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const intent: RunIntent | null = projectId === null ? null : { kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null };
+    return {
       status,
       start: () => {
-        if (projectId !== null) preparation.prepare({ kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null });
+        if (intent !== null) preparation.prepare(intent);
       },
-    }),
-    [status, projectId, preparation],
-  );
+      draftPath: intent === null ? null : preparationPath({ intent, requestKey: newClientKey() }),
+    };
+  }, [status, projectId, preparation]);
 }

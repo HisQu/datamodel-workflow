@@ -36,7 +36,7 @@ import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
-import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
+import ThreadsHome from "../features/threads/list/ThreadsHome";
 import BatchVitaPage from "../features/batches/BatchVitaPage";
 import BatchPage from "../features/batches/BatchPage";
 import ThreadPage from "../features/threads/page/ThreadPage";
@@ -120,7 +120,7 @@ export const TAB_ROUTES: RouteObject[] = [
       },
       // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
       { path: ROUTE_PATTERNS.memories, element: <PaneRedirect to={ROUTE_PATTERNS.profileMemories} /> },
-      { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
+      { path: ROUTE_PATTERNS.threads, element: <ThreadsHome />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },

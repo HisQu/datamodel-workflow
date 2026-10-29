@@ -115,8 +115,6 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.hosting.unavailable": ["not_installed", "not_logged_in", "failed", "no_key"],
   "threads.hosting.fit": ["no", "unknown"],
   "threads.hosting.capabilities": ["text", "reasoning", "tools", "skills", "image_input", "context_tokens"],
-  "threads.list.empty": ["all", "mine", "shared"],
-  "threads.list.filters": ["all", "mine", "shared"],
   "threads.progress.planStatus": ["pending", "in_progress", "completed"],
   "threads.progress.toolStatus": ["pending", "in_progress", "completed", "failed"],
   "threads.turn.inputPurposes": ["agent_instructions", "history_preamble", "pending_messages", "step_prompt", "turn_note"],

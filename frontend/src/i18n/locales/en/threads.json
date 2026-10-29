@@ -346,21 +346,9 @@
     "hostRequest": "{{from}} asks to take over “{{title}}”",
     "title": "Offers for you"
   },
-  "index": {
-    "empty": "No Threads yet. Start one on a document, or run a Workflow.",
-    "nothingNeedsYou": "Nothing needs you right now. Pick a Thread on the left to read on.",
-    "pickDocument": "Pick a document",
-    "pickWorkflow": "Choose a Workflow"
-  },
   "list": {
     "chooseProject": "Choose a project to see its Threads.",
-    "empty": {
-      "all": "No Threads yet.",
-      "mine": "You host no Threads in this project.",
-      "shared": "Nobody else hosts a Thread in this project."
-    },
-    "filterLabel": "Show Threads",
-    "filters": {"all": "All", "mine": "Mine", "shared": "Shared"},
+    "empty": "No Threads yet.",
     "fork": "Fork",
     "placement": {
       "custom": "Another time",
@@ -377,6 +365,7 @@
       "settle": "Settle",
       "settleTitle": "Settle: out of the list until you un-settle it",
       "settled": "Settled ({{count}})",
+      "shared": "Shared ({{count}})",
       "snooze": "Snooze",
       "snoozeMenu": "Snooze “{{title}}”",
       "snoozed": "Snoozed ({{count}})",

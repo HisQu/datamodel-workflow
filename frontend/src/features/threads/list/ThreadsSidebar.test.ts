@@ -22,7 +22,7 @@ vi.mock("../data/useMemberNames", () => ({ useMemberNames: () => ({ members: [],
 vi.mock("../data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: [] }, reload: vi.fn() }) }));
 vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: new Map(), now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
 vi.mock("../hosting/HostOfferInbox", () => ({ default: () => null }));
-vi.mock("./ProjectInbox", () => ({ SidebarWaitingForYou: () => null }));
+vi.mock("./ProjectInbox", () => ({ default: () => null }));
 
 let host: HTMLDivElement;
 let root: Root;

@@ -58,40 +58,19 @@
     "inbox": {
       "approved": "Every item approved",
       "askedBy": "Asked by {{names}}",
-      "askedYou": "{{name}} asked you:",
-      "badge_one": "{{count}} change set waits for your decision",
-      "badge_other": "{{count}} change sets wait for your decision",
+      "badge_one": "{{count}} thing waits for you",
+      "badge_other": "{{count}} things wait for you",
       "checks": {"cannot_run": "Checks could not run", "fail": "Checks fail"},
       "duplicates_one": "{{count}} possible duplicate to resolve",
       "duplicates_other": "{{count}} possible duplicates to resolve",
-      "mergedAgo": "merged {{ago}}",
       "sections": {
-        "myOpenProposals": {
-          "empty": "You have no open proposals. Propose a change from a Thread or the Ontology.",
-          "title": "My open proposals",
-          "why": "What each one still waits for."
-        },
-        "recentlyMerged": {
-          "empty": "Nothing was merged yet.",
-          "title": "Recently merged",
-          "why": "The last ten merged change sets."
-        },
-        "sentBackToMe": {
-          "empty": "Nothing was sent back to you.",
-          "title": "Sent back to me",
-          "why": "Your proposals a curator returned with comments."
-        },
-        "waitingForMe": {
-          "empty": "Nothing waits for your decision.",
-          "title": "Input",
-          "why": "You curate a changed item, or someone asked you to look."
-        }
+        "myOpenProposals": {"shelf": "My open proposals ({{count}})"},
+        "waitingForMe": {"title": "Input"}
       },
       "sentBackBy": "Sent back by {{name}}:",
       "toApprove": "Your approval",
       "waitingApprovals_one": "Waits for {{count}} approval",
-      "waitingApprovals_other": "Waits for {{count}} approvals",
-      "youAsked": "You asked {{name}}:"
+      "waitingApprovals_other": "Waits for {{count}} approvals"
     },
     "labels": {
       "added": "Added: {{name}}",

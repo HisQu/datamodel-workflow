@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import ThreadsHome from "./ThreadsHome";
+
+/** `/threads` is no inbox page: it becomes a new Thread's preparation, as T3 Code's draft (F108, F110). Fictional data only. */
+
+const { chosen } = vi.hoisted(() => ({ chosen: { core: false } }));
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("../../../projects/projectContext", () => ({
+  useProjects: () => ({
+    selectedProjectId: "project",
+    selectedProject: { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, permittedActions: new Set(chosen.core ? [] : ["propose_change"]) } },
+  }),
+  chosenProjectPermits: (_projects: unknown, action: string) => action === "propose_change" && !chosen.core,
+}));
+vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }) }));
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  chosen.core = false;
+  host = document.createElement("div");
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => { root.unmount(); });
+  vi.unstubAllGlobals();
+});
+
+function Where() {
+  const location = useLocation();
+  return createElement("output", null, `${location.pathname}${location.search}`);
+}
+
+function show() {
+  act(() => {
+    root.render(
+      createElement(MemoryRouter, { initialEntries: ["/threads"] },
+        createElement(Routes, null,
+          createElement(Route, { path: "/threads", element: createElement(ThreadsHome) }),
+          createElement(Route, { path: "*", element: createElement(Where) }),
+        ),
+      ),
+    );
+  });
+}
+
+it("opens the Thread view of a new Thread in preparation, with no inbox page (F108, F110)", () => {
+  show();
+  const shown = host.querySelector("output")?.textContent ?? "";
+  expect(shown).toMatch(/^\/threads\/new\?/);
+  expect(decodeURIComponent(shown)).toContain('"kind":"run"');
+});
+
+it("in the read-only DMW core, says why nothing starts instead (F107)", () => {
+  chosen.core = true;
+  show();
+  expect(host.querySelector("output")).toBeNull();
+  expect(host.textContent).toContain("threads.start.coreReadOnly");
+});

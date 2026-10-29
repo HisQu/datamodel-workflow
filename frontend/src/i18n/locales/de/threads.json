@@ -351,21 +351,9 @@
     "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
     "title": "Angebote für Sie"
   },
-  "index": {
-    "empty": "Noch keine Threads. Starten Sie einen an einem Dokument oder führen Sie einen Workflow aus.",
-    "nothingNeedsYou": "Gerade braucht nichts Sie. Wählen Sie links einen Thread, um weiterzulesen.",
-    "pickDocument": "Ein Dokument wählen",
-    "pickWorkflow": "Einen Workflow wählen"
-  },
   "list": {
     "chooseProject": "Wählen Sie ein Projekt, um seine Threads zu sehen.",
-    "empty": {
-      "all": "Noch keine Threads. Starten Sie einen aus einem Workflow oder einem Dokument.",
-      "mine": "Sie hosten in diesem Projekt keine Threads.",
-      "shared": "Niemand sonst hostet in diesem Projekt einen Thread."
-    },
-    "filterLabel": "Threads zeigen",
-    "filters": {"all": "Alle", "mine": "Meine", "shared": "Geteilte"},
+    "empty": "Noch keine Threads.",
     "fork": "Fork",
     "placement": {
       "custom": "Andere Zeit",
@@ -382,6 +370,7 @@
       "settle": "Archivieren",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
       "settled": "Archiviert ({{count}})",
+      "shared": "Geteilt ({{count}})",
       "snooze": "Zurückstellen",
       "snoozeMenu": "„{{title}}“ zurückstellen",
       "snoozed": "Zurückgestellt ({{count}})",
