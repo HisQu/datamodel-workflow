@@ -25,15 +25,16 @@ export default function OpenDocumentForm({ projectId }: { projectId: string }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<UiError | null>(null);
 
-  /** The whole input as a key (`3 / 58`), else its document part with `@version` and `#segment`, else a reference. */
+  /**
+   * The written document part as a key (`3 / 58`, `10300058`), with any `@version` and `#segment`
+   * after it; else the whole input as a reference. One lookup, through the one search.
+   */
   const resolve = async (written: string): Promise<ContentAddress | null> => {
-    const whole = await findDocumentByKey(projectId, written);
-    if (whole !== null) return { document: { documentId: whole.document.documentId, version: null }, segmentPath: null };
-    const address = parseContentAddress(written);
-    if (address === null) return null;
-    const keyed = address.document.documentId === written ? null : await findDocumentByKey(projectId, address.document.documentId);
-    if (keyed === null) return address;
-    return { document: { documentId: keyed.document.documentId, version: address.document.version ?? keyed.document.version }, segmentPath: address.segmentPath };
+    const cut = written.search(/[@#]/);
+    const documentPart = (cut === -1 ? written : written.slice(0, cut)).trim();
+    const suffix = cut === -1 ? "" : written.slice(cut).trim();
+    const keyed = documentPart === "" ? null : await findDocumentByKey(projectId, documentPart);
+    return parseContentAddress(keyed === null ? written : `${keyed.document.documentId}${suffix}`);
   };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {

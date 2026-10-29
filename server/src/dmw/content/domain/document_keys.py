@@ -9,14 +9,16 @@ of volume 3 as `3/58` for the key `10300058`:
     {"short": "{volume}/{entry}", "key": "1{volume:2}{entry:5}"}
 
 In `short`, `{name}` is a number of up to nine digits, and whitespace may stand around every
-other character. Two numbers are always parted by another character, so a written key splits one
-way only and matching takes linear time. In `key`, `{name:N}` is the number padded with zeros to
-N digits; a larger number makes no key. The templates are data, never code.
+other character. Two numbers are always parted by a character that is no digit or space, so a
+written key splits one way only and matching takes linear time. In `key`, `{name:N}` is the
+number padded with zeros to N digits; a larger number makes no key. The templates are data,
+never code.
 """
 
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -27,7 +29,6 @@ if TYPE_CHECKING:
 MAXIMUM_KEY_FORMS: Final = 10
 _PLACEHOLDER: Final = re.compile(r"\{([a-z][a-z_]{0,30})(?::([1-9]))?\}")
 _MAXIMUM_DIGITS: Final = 9
-_ADJACENT_NUMBERS: Final = re.compile(r"\}\s*\{")
 
 type KeyTemplate = Annotated[str, StringConstraints(min_length=1, max_length=100)]
 
@@ -56,8 +57,11 @@ class KeyForm(BaseModel):
         if any(width is None for _, width in key):
             message = "a key's numbers have a width: write {name:N}"
             raise ValueError(message)
-        if _ADJACENT_NUMBERS.search(self.short) is not None:
-            message = "a short form parts its numbers with another character, such as {a}/{b}"
+        if not _numbers_parted(self.short):
+            message = (
+                "a short form parts its numbers with a character that is no digit or space, "
+                "such as {a}/{b}"
+            )
             raise ValueError(message)
         short_names = [name for name, _ in short]
         if not short_names or len(set(short_names)) != len(short_names):
@@ -96,6 +100,16 @@ def keys_written(written: str, forms: Sequence[KeyForm]) -> tuple[str, ...]:
         if key is not None and key not in found:
             found.append(key)
     return tuple(found)
+
+
+def _numbers_parted(template: str) -> bool:
+    """Whether every two numbers have a character between them that is no digit or space:
+    then a written key splits one way only."""
+    placeholders = list(_PLACEHOLDER.finditer(template))
+    return all(
+        any(not (c.isdigit() or c.isspace()) for c in template[before.end() : after.start()])
+        for before, after in pairwise(placeholders)
+    )
 
 
 def _placeholders(template: str) -> list[tuple[str, int | None]]:
