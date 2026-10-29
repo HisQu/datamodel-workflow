@@ -19,9 +19,11 @@ from dmw.threads.frozen_scopes.models import (
     AcceptedDataScope,
     FrozenScope,
     FrozenUnit,
+    ReferenceVocabulariesScope,
     TextPage,
     UnitPage,
     UnitText,
+    holds_reference_vocabularies,
 )
 from dmw.threads.frozen_scopes.resolution import ScopeResolver, item_text, term_text
 from dmw.threads.frozen_scopes.versions import (
@@ -46,7 +48,9 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import AcceptedInstanceDataReads
 
-FROZEN_SCOPE_SELECTORS: Final = frozenset({"source_scope", "accepted_instance_data"})
+FROZEN_SCOPE_SELECTORS: Final = frozenset(
+    {"source_scope", "accepted_instance_data", "reference_vocabularies"}
+)
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
 
 
@@ -94,6 +98,25 @@ class SourceInputs:
         finally:
             manifest.close()
         return frozen, accepted.results
+
+    async def freeze_vocabularies(
+        self, bindings: ThreadBindings
+    ) -> tuple[FrozenScope, tuple[str, ...]]:
+        """The reference vocabularies bound at the Thread's content version, frozen as one
+        `item` unit each, whose Turtle module B gives again at read time; and the artifact
+        versions read."""
+        version = CollectionVersionRef.parse(bindings.content_version)
+        vocabularies = await self._content.reference_vocabularies.texts(version)
+        manifest = ManifestBuilder(self._directory, self._maximum_units)
+        try:
+            table = manifest.table()
+            for vocabulary in vocabularies:
+                manifest.add(table, str(vocabulary.reference), "item", vocabulary.turtle)
+            scope = ReferenceVocabulariesScope().model_dump(mode="json")
+            frozen = await _published(manifest, table, scope, bindings)
+        finally:
+            manifest.close()
+        return frozen, tuple(str(vocabulary.reference) for vocabulary in vocabularies)
 
     async def freeze_version(
         self, version: CollectionVersionRef, paths: Sequence[str]
@@ -256,6 +279,10 @@ class SourceInputs:
                 ).document.text
             case "segment":
                 return (await self._content.corpora.open_segment(SegmentRef.parse(unit.unit))).text
+            case "item" if holds_reference_vocabularies(scope.scope):
+                return await self._content.reference_vocabularies.text_of(
+                    CollectionVersionRef.parse(scope.content_version), VersionRef.parse(unit.unit)
+                )
             case "item":
                 return await item_text(self._content, VersionRef.parse(unit.unit))
             case "term":

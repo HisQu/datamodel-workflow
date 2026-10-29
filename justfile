@@ -207,7 +207,6 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 
 [private]
 _seed-rg email project prepare documents flags:
-    {{setup}} prepare-rg-workspace
     uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg-library/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 

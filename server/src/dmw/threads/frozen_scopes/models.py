@@ -2,7 +2,8 @@
 
 A scope's units are of content (`document`, `segment`, `item`, `term`), resolved by module B,
 or `statement`s of module D's accepted instance data (K-9), resolved by D; the descriptor is
-the same for both."""
+the same for both. The bound reference vocabularies are `item`s whose text B gives as the
+vocabulary's Turtle (`ReferenceVocabulariesScope`)."""
 
 from typing import Annotated, Literal
 
@@ -37,6 +38,19 @@ class AcceptedDataScope(SourceInputModel):
 
     kind: Literal["accepted_instance_data"] = "accepted_instance_data"
     document: VersionRefText | None
+
+
+class ReferenceVocabulariesScope(SourceInputModel):
+    """The `scope` of the bound reference vocabularies (`reference_vocabularies@1`): one
+    `item` unit per vocabulary, the artifact version that holds it, whose text module B gives
+    again at read time: the vocabulary's Turtle, not the artifact's Markdown."""
+
+    kind: Literal["reference_vocabularies"] = "reference_vocabularies"
+
+
+def holds_reference_vocabularies(scope: JsonValue) -> bool:
+    """Whether a frozen scope's `scope` is the bound reference vocabularies."""
+    return isinstance(scope, dict) and scope.get("kind") == "reference_vocabularies"
 
 
 def holds_statements(value: JsonValue) -> bool:

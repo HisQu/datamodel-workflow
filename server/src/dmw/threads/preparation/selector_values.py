@@ -13,6 +13,9 @@ kind with every reference it read:
   similarity search can rank them (`few_shot_examples.py`).
 - `source_version@1` → `source_version`: the bound source commit with its selected paths,
   frozen so the connector can check the commit ID (`source_inputs/versions.py`).
+- `reference_vocabularies@1` → `text_units`: the bound reference vocabularies, one unit per
+  vocabulary (its artifact version), frozen by reference like accepted data, whose text
+  module B gives again at read time: the vocabulary's Turtle.
 - `accepted_instance_data@1` → `text_units`: module D's accepted instance data of the
   project, one unit per statement (K-9), frozen like a source scope so it goes by reference
   whatever its size (`frozen_scopes/service.py`), with each result read; `@2` only that on
@@ -32,6 +35,7 @@ from dmw.content.public.process import (
     LabelListSelector,
     OntologyTermsSelector,
     RankedExamples,
+    ReferenceVocabulariesSelector,
     SegmentTypeScope,
     SelectorKind,
     SourceScopeSelector,
@@ -78,7 +82,7 @@ class SelectorValueReader:
         self._examples = FewShotExampleReader(content)
         self._source_inputs = source_inputs
 
-    async def render(  # noqa: PLR0911 - one return per selector kind
+    async def render(  # noqa: PLR0911, PLR0912 - one case per selector kind
         self,
         selector: Selector,
         bindings: ThreadBindings,
@@ -120,6 +124,8 @@ class SelectorValueReader:
                 return await self._accepted_instance_data(
                     kind, selector, bindings, subject, project_id
                 )
+            case ReferenceVocabulariesSelector():
+                return await self._reference_vocabularies(kind, bindings)
             case FewShotExamplesSelector(examples=RankedExamples()):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
@@ -155,6 +161,15 @@ class SelectorValueReader:
         document = subject.document_reference
         frozen, results = await self._source_inputs.freeze_accepted(project_id, document, bindings)
         return RenderedValue(kind, frozen.model_dump(mode="json"), (str(document), *results))
+
+    async def _reference_vocabularies(
+        self, kind: ValueKind, bindings: ThreadBindings
+    ) -> RenderedValue:
+        """The bound reference vocabularies, frozen: by reference, whatever their size."""
+        if self._source_inputs is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Source input delivery is unavailable.")
+        frozen, references = await self._source_inputs.freeze_vocabularies(bindings)
+        return RenderedValue(kind, frozen.model_dump(mode="json"), references)
 
     async def _frozen(
         self,

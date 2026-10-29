@@ -407,8 +407,9 @@ Built after Johannes accepted the design (above). Departures and additions:
   one binding. DMW now validates that schema at commit (`content/process/reference_vocabularies.py`).
   Why the names differed, and how DMW's own data model gets DMW's own checks: [Q-111](../open-questions.md#q-111--dmws-own-data-model-as-a-project-dmw-manages).
 - **The vocabulary's Turtle** is the first fenced `turtle` block of its Markdown artifact.
-  The descriptor's `sha256` names the workspace file the matcher reads (RGC-14); the
-  artifact's block does not hash to it, so the checks do not compare the two.
+  Tools read the same block by reference (`reference_vocabularies@1`, TR-B1b-01, 29 Oct);
+  the descriptor's `path` and `sha256`, which named a workspace copy for the matcher
+  (RGC-14), are retired and read by nothing.
 - **An unreadable binding** (no artifact, no Turtle block, a descriptor off its schema)
   is `ContextGraph.problem`: every check of the run is `cannot_run` (`invalid_input`)
   naming the vocabulary, never a pass that read an empty reference graph.

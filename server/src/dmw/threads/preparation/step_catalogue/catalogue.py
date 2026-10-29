@@ -166,6 +166,7 @@ SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyTy
         SelectorKind.SOURCE_VERSION: frozenset({1}),
         SelectorKind.EARLIER_RESULTS: frozenset({1}),
         SelectorKind.ACCEPTED_INSTANCE_DATA: frozenset({1, 2}),
+        SelectorKind.REFERENCE_VOCABULARIES: frozenset({1}),
     }
 )
 """The versions `rendering.py` and `few_shot_examples.py` render as text."""
@@ -182,6 +183,7 @@ SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = Mapp
         (SelectorKind.FEW_SHOT_EXAMPLES, 1): ValueKind.TEXT_UNITS,
         (SelectorKind.ACCEPTED_INSTANCE_DATA, 1): ValueKind.TEXT_UNITS,
         (SelectorKind.ACCEPTED_INSTANCE_DATA, 2): ValueKind.TEXT_UNITS,
+        (SelectorKind.REFERENCE_VOCABULARIES, 1): ValueKind.TEXT_UNITS,
     }
 )
 """The value each selector version renders for a tool input (`selector_values.py`)."""

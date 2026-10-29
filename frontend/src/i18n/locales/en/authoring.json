@@ -279,6 +279,7 @@
       "item": "Item",
       "label_list": "Label list",
       "ontology_terms": "Ontology terms",
+      "reference_vocabularies": "Reference vocabularies",
       "source_scope": "Source scope",
       "source_version": "Source version",
       "subject_text": "Subject text"

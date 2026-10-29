@@ -81,11 +81,9 @@ Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khalees
    saved-run replay; this is not a half-minute corpus-only import. Running it again changes nothing. A larger sample:
    `just rg_per_volume=200 seed-rg <email>` (or `RG_SAMPLE_PER_VOLUME`).
 
-   The recipe first stages the packaged historians' taxonomy in
-   `.local/dmw/workspace/rg/historians-taxonomy-1390cd8.ttl`, verifies its pinned digest,
-   and leaves it available to the `annual-reports` permission profile. It needs no
-   legacy checkout. To stage it separately after updating an existing installation:
-   `uv run --no-project --python 3.13 scripts/local_setup.py prepare-rg-workspace`.
+   The historians' taxonomy needs no copy on the PC: "Find term candidates" gets it from
+   the project's bound reference vocabularies by reference (`reference_vocabularies@1`,
+   TR-B1b-01), so no permission profile has to open a workspace for it.
 
 **A local stack with RG loaded, from a fresh clone** (the repository README, Path A;
 PowerShell, one window each for the long-running ones):

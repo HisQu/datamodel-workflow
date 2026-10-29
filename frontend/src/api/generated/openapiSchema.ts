@@ -12497,6 +12497,25 @@ export interface components {
              */
             vocabulary: string;
         };
+        /**
+         * ReferenceVocabulariesSelector
+         * @description The reference vocabularies the project binds to the role `reference_vocabularies` at
+         *     the Thread's content version, as `text_units` for a tool input: one unit per vocabulary,
+         *     named by the artifact version that holds it, whose text is its Turtle. Sent by reference
+         *     whatever their size, so a tool needs no copy on the host's PC (RGC-14).
+         */
+        ReferenceVocabulariesSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reference_vocabularies";
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+        };
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */
@@ -13638,12 +13657,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**

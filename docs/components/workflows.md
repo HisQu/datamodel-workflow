@@ -1019,7 +1019,7 @@ flowchart LR
 | CTX-3 | 7 Plan, 8 Propose | Both run in a `thread` session and both render the document, annotations, corpus description and candidates. Propose sees them twice when Plan ran. | Give Propose `isolated` with the plan as an input, or drop the repeated placeholders when the session already holds them. |
 | CTX-4 | 8 Propose | `{questions}` renders every competency question (`tags: []`), and `read_competency_questions` is offered too. | Filter by tag, or leave them to the tool. |
 | CTX-5 | 8 Propose | The prompt's own text is ≈ 1,300 tokens; "Term alignment" and "How to work" are ≈ 1,080 of them, the same every run. | Move them into the `ontology-lookup` skill, read on demand. |
-| CTX-6 | 7, 8, 10 | The taxonomy itself never enters a context: only the matcher reads it, as a workspace file. But no agent step offers `search_reference_vocabularies`, so an agent cannot check a candidate beyond what the matcher listed. | Offer `search_reference_vocabularies` and `read_reference_concept` to Plan and Propose, and name them in the `ontology-lookup` skill. |
+| CTX-6 | 7, 8, 10 | The taxonomy itself never enters a context: only the matcher reads it, by reference (`reference_vocabularies@1`, TR-B1b-01, 29 Oct). But no agent step offers `search_reference_vocabularies`, so an agent cannot check a candidate beyond what the matcher listed. | Offer `search_reference_vocabularies` and `read_reference_concept` to Plan and Propose, and name them in the `ontology-lookup` skill. |
 
 Well handled already: the taxonomy (file, never in context), few-shot examples (at most
 3, reduced first), the data model (term cards on demand through `read_term_cards`,

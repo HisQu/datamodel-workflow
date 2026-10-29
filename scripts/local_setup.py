@@ -395,32 +395,6 @@ def gta_requirement() -> str:
     return requirement
 
 
-def prepare_rg_workspace() -> int:
-    """Stage the packaged public taxonomy where RG's reviewed matcher expects it."""
-    artifacts = REPOSITORY_ROOT / "server" / "seed" / "rg" / "rg-derived" / "items" / "artifacts"
-    reference = json.loads((artifacts / "reference-vocabularies.json").read_text(encoding="utf-8"))[
-        "content"
-    ]["vocabularies"][0]
-    source = (artifacts / "historians-taxonomy.md").read_text(encoding="utf-8")
-    _, opening, body = source.partition("````turtle\n")
-    taxonomy, closing, _ = body.rpartition("\n````")
-    if (
-        not opening
-        or not closing
-        or hashlib.sha256(taxonomy.encode()).hexdigest() != reference["sha256"]
-    ):
-        _say("Packaged RG taxonomy does not match its pinned reference digest; nothing written.")
-        return 1
-    target = (WORKSPACE_DIRECTORY / reference["path"]).resolve()
-    if not target.is_relative_to(WORKSPACE_DIRECTORY.resolve()):
-        _say("RG reference path must stay inside the local workspace; nothing written.")
-        return 1
-    target.parent.mkdir(parents=True, exist_ok=True)
-    _write(target, taxonomy)
-    _say(f"Prepared RG reference vocabulary: {target}")
-    return 0
-
-
 def gta_repository() -> str:
     """The SSH address of the pinned requirement's repository, for `git ls-remote`:
     `… @ git+ssh://git@github.com/HisQu/GTA.git@<commit>` gives `git@github.com:HisQu/GTA.git`."""
@@ -530,10 +504,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 docker_web=options.docker_web_port,
             )
             return configure_local(options.mode, ports, options.claude_config_dir or None)
-        case "setup-token" | "prepare-rg-workspace":
-            return (
-                print_setup_token() if options.command == "setup-token" else prepare_rg_workspace()
-            )
+        case "setup-token":
+            return print_setup_token()
         case "db-start":
             _warn_about_a_url_without_direct_connection()
             return start_database(
@@ -561,7 +533,6 @@ def _parser() -> argparse.ArgumentParser:
         if name == "configure-local":
             command.add_argument("--docker-web-port", type=int, default=DOCKER_WEB_PORT)
     commands.add_parser("setup-token")
-    commands.add_parser("prepare-rg-workspace")
     for name in ("db-start", "db-stop"):
         command = commands.add_parser(name)
         command.add_argument("--mongo-port", type=int, default=DEFAULT_MONGO_PORT)
