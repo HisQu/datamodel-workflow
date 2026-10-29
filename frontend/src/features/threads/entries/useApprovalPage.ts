@@ -18,7 +18,7 @@ export interface ApprovalTarget {
  */
 export function approvalTargetOf(ownConnectors: readonly ListedConnector[], connectorId: string | null): ApprovalTarget | null {
   const connector = ownConnectors.find((candidate) => candidate.connectorId === connectorId && candidate.status.online);
-  return connector === undefined || connector.status.approvalPageUrl === null ? null : { connectorId: connector.connectorId, pc: connector.device.label };
+  return connector === undefined || connector.status.approvalPageUrl === null ? null : { connectorId: connector.connectorId, pc: connector.name };
 }
 
 /** The approval target to offer for the Thread's connector, or `null` (also while loading). */

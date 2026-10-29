@@ -196,6 +196,7 @@ class _ConnectorDeviceDocument(_DeviceFields):
     paired_at: datetime
     revoked_at: datetime | None
     revoked_by: uuid.UUID | None
+    given_name: str | None = None
 
 
 def _connector_from(document: Document) -> ConnectorDevice:
@@ -209,6 +210,7 @@ def _connector_from(document: Document) -> ConnectorDevice:
         paired_at=stored.paired_at,
         revoked_at=stored.revoked_at,
         revoked_by=UserId(stored.revoked_by) if stored.revoked_by is not None else None,
+        given_name=stored.given_name,
     )
 
 
@@ -228,6 +230,7 @@ class ConnectorDeviceRepository:
             paired_at=connector.paired_at,
             revoked_at=connector.revoked_at,
             revoked_by=connector.revoked_by.value if connector.revoked_by is not None else None,
+            given_name=connector.given_name,
             **_device_fields(connector.device),
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
@@ -246,6 +249,13 @@ class ConnectorDeviceRepository:
     async def count_active_of_user(self, user_id: UserId) -> int:
         return await self._collection.count(
             {"user_id": user_id.value, "state": ConnectorDeviceState.ACTIVE.value}
+        )
+
+    async def rename(self, connector_id: ConnectorId, given_name: str | None) -> bool:
+        """Set or clear the name its owner gave an active device; False if it is not active now."""
+        return await self._collection.update_one(
+            {"_id": connector_id.value, "state": ConnectorDeviceState.ACTIVE.value},
+            {"$set": {"given_name": given_name}},
         )
 
     async def revoke(self, connector_id: ConnectorId, *, revoked_by: UserId, now: datetime) -> bool:

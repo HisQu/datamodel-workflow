@@ -11,7 +11,7 @@ oder Abonnement dafür.
   sie es mit dem Connector herunterladen soll (**Download**). **Download** ist die erste Wahl.
   Ist eines schon auf Ihrem PC installiert, fragt die App nicht, und DMW nutzt Ihres.
 - **Sie können das später ändern,** für jeden auf der eigenen Seite des PCs: Drücken Sie auf
-  der Seite **Connectors** auf der Karte des Agenten **Auf ‹PC› einrichten** oder **Auf ‹PC›
+  der Seite **Diesen PC verbinden** auf der Karte des Agenten **Auf ‹PC› einrichten** oder **Auf ‹PC›
   anmelden**, dann öffnet sie sich auf diesem PC (oder dort im Menü der App: **Agents › Set up
   agents on this PC**). Sie zeigt beide nebeneinander:
   - **Mitgeliefert**: die Version, mit der der Connector veröffentlicht und getestet wurde.
@@ -46,7 +46,7 @@ Windows, das ihm Git Bash gibt.
 ## Wie DMW sie findet {#discovery}
 
 Beim Start des Connectors und wenn sich seine Einstellungen ändern, fragt er jeden Agenten,
-wer er ist, ohne eine Sitzung zu öffnen. Er meldet jeden an DMW, und die Seite **Connectors**
+wer er ist, ohne eine Sitzung zu öffnen. Er meldet jeden an DMW, und die Seite **Diesen PC verbinden**
 zeigt je Agent eine Karte: **Bereit**, **Anmeldung nötig**, **Nicht installiert**,
 **Funktioniert nicht** oder **PC offline**.
 
@@ -66,7 +66,7 @@ Benutzerordner.
 
 Melden Sie jeden Agenten einmal für DMW an:
 
-- auf der Seite **Connectors** mit **Auf ‹PC› anmelden** auf der Karte des Agenten: Seine
+- auf der Seite **Diesen PC verbinden** mit **Auf ‹PC› anmelden** auf der Karte des Agenten: Seine
   Seite öffnet sich auf diesem PC, und die Karte sagt es, wenn das nicht ging; oder
 - in einem Terminal auf dem PC: `dmw-connector agents login claude-code` (oder `codex`,
   `opencode`).

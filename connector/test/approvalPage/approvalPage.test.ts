@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AgentControl, AgentPageEntry } from "../../src/approvalPage/agentControl.js";
 import type { ToolRuntimeControl, ToolRuntimePageEntry } from "../../src/approvalPage/toolRuntimeControl.js";
+import type { ApiKeyControl, ApiKeyPageEntry } from "../../src/approvalPage/apiKeyControl.js";
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
 import { openInBrowser, writePageAddress } from "../../src/approvalPage/pageAddress.js";
@@ -73,12 +74,12 @@ describe("the approval page server", () => {
   let page: ApprovalPageServer | null = null;
   afterEach(async () => { await page?.stop(); page = null; });
 
-  async function started(agents?: AgentControl, toolRuntimes?: ToolRuntimeControl) {
+  async function started(agents?: AgentControl, toolRuntimes?: ToolRuntimeControl, apiKeys?: ApiKeyControl) {
     const store = new ToolConsentStore(temporaryDirectory("approval-page"));
     const start = toolTurnStartMessage().payload;
     store.recordRequest(consentRequestOf({ ...start, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } }, null, new Date()));
     const links: string[] = [];
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return Promise.resolve(false); }, ...(agents === undefined ? {} : { agents }), ...(toolRuntimes === undefined ? {} : { toolRuntimes }) });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return Promise.resolve(false); }, ...(agents === undefined ? {} : { agents }), ...(toolRuntimes === undefined ? {} : { toolRuntimes }), ...(apiKeys === undefined ? {} : { apiKeys }) });
     return { page, store, start, links };
   }
 
@@ -245,6 +246,33 @@ describe("the approval page server", () => {
     expect((await request(target, "POST", "/api/tool-runtimes/download", bearer, { runtime: "node" })).status).toBe(400);
     expect((await request(target, "POST", "/api/tool-runtimes/download", bearer, { runtime: "python" })).status).toBe(200);
     expect(downloads).toEqual(["python"]);
+  });
+
+  it("takes an API key on this PC only for the owner signed in, stores only what the provider accepts, and never echoes it (DR-C-08)", async () => {
+    const saved: string[] = [];
+    const entry: ApiKeyPageEntry = { key_name: "fictional_key", providers: [{ api: "anthropic", host: "api.anthropic.example" }], stored: false };
+    const apiKeys: ApiKeyControl = {
+      entries: () => [entry],
+      save: (keyName, key) => {
+        saved.push(keyName);
+        if (keyName !== "fictional_key") return Promise.resolve(null);
+        return Promise.resolve(key === "sk-fictional-good" ? { outcome: "stored" as const } : { outcome: "refused" as const, detail: "The provider refused the key." });
+      },
+    };
+    const { page: target } = await started(undefined, undefined, apiKeys);
+    const json = { "content-type": "application/json", origin: target.origin };
+    expect((await request(target, "POST", "/api/keys/save", json, { key_name: "fictional_key", key: "sk-fictional-good" })).status).toBe(401);
+    const token = new URL(target.signInLink()).hash.replace("#unlock=", "");
+    const { session } = JSON.parse((await request(target, "POST", "/api/session", json, { token })).body) as { session: string };
+    const bearer = { ...json, authorization: `Bearer ${session}` };
+    expect(JSON.parse((await request(target, "GET", "/api/view", bearer)).body)).toMatchObject({ api_keys: [entry] });
+    expect((await request(target, "POST", "/api/keys/save", bearer, { key_name: "fictional_key", key: "" })).status).toBe(400);
+    expect((await request(target, "POST", "/api/keys/save", bearer, { key_name: "other_key", key: "sk-fictional-good" })).status).toBe(400);
+    const refused = await request(target, "POST", "/api/keys/save", bearer, { key_name: "fictional_key", key: "sk-fictional-bad" });
+    expect(refused.status).toBe(422);
+    expect(refused.body).not.toContain("sk-fictional-bad");
+    expect((await request(target, "POST", "/api/keys/save", bearer, { key_name: "fictional_key", key: "sk-fictional-good" })).status).toBe(200);
+    expect(saved).toEqual(["other_key", "fictional_key", "fictional_key"]);
   });
 
   it("sends a sign-in link to the owner, never to the asker, at most every few seconds", async () => {

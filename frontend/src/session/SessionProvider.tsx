@@ -3,6 +3,7 @@ import * as accountsApi from "../api/accountsApi";
 import { listenForEndedSession, rememberCsrfToken } from "../api/http/sessionCredentials";
 import { reportUiError, toUiError } from "../errors/uiError";
 import { SessionContext, type SessionContextValue } from "./sessionContext";
+import { runSignOutCleanups } from "./signOutCleanups";
 import { csrfTokenOf, INITIAL_SESSION_STATE, transitionSession } from "./sessionMachine";
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
@@ -54,10 +55,13 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "signedIn", session: started });
   }, []);
 
+  const signedInUserId = session.status === "signedIn" ? session.session.account.userId : null;
   const signOut = useCallback(async () => {
     await accountsApi.endCurrentSession();
+    // What features kept in this browser for this account goes with it (W-06).
+    if (signedInUserId !== null) runSignOutCleanups(signedInUserId);
     dispatch({ type: "signedOut" });
-  }, []);
+  }, [signedInUserId]);
 
   const retrySessionCheck = useCallback(() => {
     dispatch({ type: "retryRequested" });

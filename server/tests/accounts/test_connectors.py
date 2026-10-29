@@ -191,3 +191,31 @@ async def test_late_or_revoked_connectors_are_refused(
     assert too_late.value.code is ErrorCode.AUTHENTICATION_REQUIRED
     assert revoked.value.code is ErrorCode.CONNECTOR_REVOKED
     assert await authentication.active_connector(connector_id) is None
+
+
+async def test_only_its_owner_names_a_pc_and_clearing_goes_back_to_its_own_name(
+    connector_accounts: AccountsModule,
+) -> None:
+    """F78, W-06: the name a person gives their PC is shown everywhere; the computer's own
+    name stays in the record; nobody else renames it, and a revoked PC keeps its name."""
+    administrator = await set_up_administrator(connector_accounts)
+    member = await invite_and_accept(connector_accounts, administrator, "fictional.member")
+    _, connector_id = await _paired(connector_accounts, member, Ed25519PrivateKey.generate())
+    pairing = connector_accounts.connector_pairing
+
+    renamed = await pairing.rename(principal_of(member), connector_id, "  Desk in the archive  ")
+    assert (renamed.given_name, renamed.display_name, renamed.device.label) == (
+        "Desk in the archive",
+        "Desk in the archive",
+        "Fictional laptop",
+    )
+    with pytest.raises(DmwError) as not_theirs:
+        await pairing.rename(principal_of(administrator), connector_id, "Taken over")
+    cleared = await pairing.rename(principal_of(member), connector_id, "")
+    assert (cleared.given_name, cleared.display_name) == (None, "Fictional laptop")
+    await pairing.revoke(principal_of(member), connector_id)
+    with pytest.raises(DmwError) as revoked:
+        await pairing.rename(principal_of(member), connector_id, "Too late")
+
+    assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert revoked.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION

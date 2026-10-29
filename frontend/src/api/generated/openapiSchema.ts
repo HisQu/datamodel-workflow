@@ -1116,7 +1116,8 @@ export interface paths {
         delete: operations["revoke_connector_api_connectors__connector_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename one of your PCs (F78); a null name goes back to the computer's own */
+        patch: operations["rename_connector_api_connectors__connector_id__patch"];
         trace?: never;
     };
     "/api/connectors/{connector_id}/capabilities/refresh": {
@@ -6678,6 +6679,16 @@ export interface components {
             connector_id: string;
             device: components["schemas"]["DeviceBody"];
             /**
+             * Given Name
+             * @description The name its owner gave it; `null` until renamed.
+             */
+            given_name: string | null;
+            /**
+             * Name
+             * @description The PC's name every view shows: the one its owner gave, else the computer's own (`device.label`).
+             */
+            name: string;
+            /**
              * Paired At
              * Format: date-time
              */
@@ -6699,10 +6710,20 @@ export interface components {
             connector_id: string;
             device: components["schemas"]["DeviceBody"];
             /**
+             * Given Name
+             * @description The name its owner gave it; `null` until renamed.
+             */
+            given_name: string | null;
+            /**
              * Hosted By Server
              * @description A person's 'DMW server' host (ADR-0023, PR-1), not a PC: paired once a project's settings let them use the server's keys; its turns run only on those keys.
              */
             hosted_by_server: boolean;
+            /**
+             * Name
+             * @description The PC's name every view shows: the one its owner gave, else the computer's own (`device.label`).
+             */
+            name: string;
             /**
              * Paired At
              * Format: date-time
@@ -6730,6 +6751,14 @@ export interface components {
         ConnectorPageOpenRequestBody: {
             /** @description Where the connector's page opens. */
             section: components["schemas"]["PageSection"];
+        };
+        /** ConnectorRenameRequestBody */
+        ConnectorRenameRequestBody: {
+            /**
+             * Name
+             * @description The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.
+             */
+            name: string | null;
         };
         /**
          * ConnectorServerAddressBody
@@ -11043,7 +11072,7 @@ export interface components {
          * PageSection
          * @enum {string}
          */
-        PageSection: "agents" | "approvals";
+        PageSection: "agents" | "approvals" | "keys";
         /** ParentWorkflowBody */
         ParentWorkflowBody: {
             /** Name */
@@ -21773,6 +21802,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    rename_connector_api_connectors__connector_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorRenameRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: not one of your PCs. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: the PC is revoked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: not one line of printable text. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

@@ -3,6 +3,7 @@
     "message": "Laden Sie die Seite neu, um mit der neuen Version weiterzuarbeiten.",
     "title": "DMW wurde aktualisiert"
   },
+  "details": "Details",
   "invalidAddress": {
     "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben.",
     "title": "Unter dieser Adresse gibt es nichts zu öffnen"
@@ -55,6 +56,10 @@
     "connector_offline": {
       "message": "Dieser Connector läuft nicht. Starten Sie ihn auf Ihrem PC und versuchen Sie es erneut.",
       "title": "Connector offline"
+    },
+    "connector_revoked": {
+      "message": "Dieser PC kann keine Schritte mehr ausführen. Verbinden Sie ihn auf der Seite Diesen PC verbinden neu, oder lassen Sie einen anderen PC diesen Thread ausführen.",
+      "title": "Der Connector dieses PCs wurde widerrufen"
     },
     "content_limit_exceeded": {
       "message": "Das ist größer, als der Server erlaubt. Teilen Sie es auf, oder bitten Sie die Person, die DMW betreibt, die Grenze zu erhöhen.",
@@ -152,6 +157,10 @@
       "message": "Eine Version wird als ID@Version geschrieben. Prüfen Sie den Link oder die Eingabe und versuchen Sie es erneut.",
       "title": "Diese Versionsangabe ist ungültig"
     },
+    "item_tools_denied": {
+      "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines Connectors. Der Grund des Connectors steht unten.",
+      "title": "Dieser PC lässt das Werkzeug nicht laufen"
+    },
     "last_project_administrator": {
       "message": "Jedes Projekt braucht mindestens eine Projektadministration. Ernennen Sie zuerst jemand anderen.",
       "title": "Die letzte Projektadministration muss bleiben"
@@ -191,6 +200,14 @@
     "project_limit_reached": {
       "message": "Sie haben so viele Projekte angelegt, wie diese Installation erlaubt. Bitten Sie eine Administratorin oder einen Administrator, ein weiteres für Sie anzulegen.",
       "title": "Projektgrenze erreicht"
+    },
+    "provider_authentication_failed": {
+      "message": "Hinterlegen Sie einen gültigen Schlüssel dort, wo dieser liegt: einen Schlüssel eines PCs auf der Seite Diesen PC verbinden, einen Serverschlüssel unter Server-Schlüssel in der Administration. Versuchen Sie es dann erneut.",
+      "title": "Der Anbieter hat den Schlüssel abgelehnt"
+    },
+    "provider_insufficient_credits": {
+      "message": "Laden Sie das Konto beim Anbieter auf, oder lassen Sie einen anderen Agenten oder Schlüssel diesen Thread ausführen. Führen Sie den Schritt dann erneut aus.",
+      "title": "Das Guthaben beim Anbieter ist aufgebraucht"
     },
     "provider_rate_limited": {
       "message": "Der LLM-Anbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal.",
@@ -253,6 +270,10 @@
       "message": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
       "title": "Registrierung geschlossen"
     },
+    "skill_server_unavailable": {
+      "message": "Führen Sie den Schritt gleich noch einmal aus. Wenn es weiter fehlschlägt, sagen Sie der Administration dieser Installation Bescheid.",
+      "title": "Die Skills für diesen Schritt waren nicht erreichbar"
+    },
     "stored_content_invalid": {
       "message": "Der Server hat gespeicherten Inhalt gefunden, den er nicht lesen kann. Bitte melden Sie das mit der Referenz unten.",
       "title": "Gespeicherter Inhalt ist nicht lesbar"
@@ -285,9 +306,41 @@
       "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie auf der Freigabeseite dieses PCs frei; dann den Schritt erneut ausführen.",
       "title": "Werkzeug auf dem PC des Hosts freigeben"
     },
+    "tool_environment_failed": {
+      "message": "Führen Sie den Schritt erneut aus; das erste Einrichten braucht eine Internetverbindung. Die eigene Meldung des Werkzeugs steht unter Details.",
+      "title": "Das Werkzeug ließ sich auf diesem PC nicht einrichten"
+    },
+    "tool_failed": {
+      "message": "Seine eigene Meldung steht unter Details. Führen Sie den Schritt erneut aus, sobald die Ursache behoben ist.",
+      "title": "Das Werkzeug hat mit einem Fehler aufgehört"
+    },
+    "tool_input_unavailable": {
+      "message": "Es kann eine Datei auf diesem PC sein, die verschoben wurde, oder ein Dokument, das der Server nicht senden konnte. Details nennen sie; führen Sie den Schritt erneut aus, sobald sie verfügbar ist.",
+      "title": "Eine Eingabe, die das Werkzeug braucht, ist nicht verfügbar"
+    },
     "tool_not_allowed": {
       "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf.",
       "title": "Werkzeug nicht erlaubt"
+    },
+    "tool_not_reviewed": {
+      "message": "Sie läuft, sobald ihre Änderung ins Projekt übernommen ist. Bitten Sie eine Kuratorin oder einen Kurator um die Prüfung.",
+      "title": "Diese Werkzeugversion ist noch nicht geprüft"
+    },
+    "tool_output_too_large": {
+      "message": "Führen Sie es auf einem kleineren Teil der Dokumente aus. Details nennen die Grenze.",
+      "title": "Das Ergebnis des Werkzeugs ist zu groß"
+    },
+    "tool_output_upload_failed": {
+      "message": "Führen Sie den Schritt erneut aus. Wenn es weiter fehlschlägt, prüfen Sie die Internetverbindung dieses PCs. Details nennen die Ausgabe.",
+      "title": "Das Ergebnis des Werkzeugs kam nicht bei DMW an"
+    },
+    "tool_runtime_unavailable": {
+      "message": "Aktualisieren Sie den DMW Connector auf diesem PC und führen Sie den Schritt erneut aus. Details nennen, was fehlt.",
+      "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
+    },
+    "tool_timed_out": {
+      "message": "Sein eigener Stand steht unten. Ein angehaltenes Werkzeug braucht einen kleineren Teil der Dokumente oder mehr Zeit von der Person, die den Schritt geschrieben hat.",
+      "title": "Die Zeit des Werkzeugs ist abgelaufen"
     },
     "turn_interrupted": {
       "message": "Der Connector wurde während des Zugs neu gestartet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt; führen Sie ihn bei Bedarf erneut aus.",
@@ -300,6 +353,10 @@
     "unknown": {
       "message": "Der Server meldet den Code „{{code}}“ (HTTP {{status}}), den diese Version der App noch nicht kennt.",
       "title": "Der Server meldet ein Problem"
+    },
+    "workspace_access_denied": {
+      "message": "Welche Ordner Werkzeuge lesen dürfen, legt die Person, der der PC gehört, in den Einstellungen des Connectors auf diesem PC fest.",
+      "title": "Das Werkzeug darf auf diesem PC keine Dateien lesen"
     }
   },
   "referenceLabel": "Referenz {{requestId}}",
