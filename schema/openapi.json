@@ -356,6 +356,13 @@
             "type": "array"
           },
           "kind": {"const": "agent_turn", "title": "Kind", "type": "string"},
+          "placement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RecordedPlacement"},
+              {"type": "null"}
+            ],
+            "description": "`None` in results recorded before W-13."
+          },
           "prompt": {
             "anyOf": [
               {"type": "string"},
@@ -7325,12 +7332,18 @@
         "description": "A participant confirmed or edited an output in a `review_output` step (W-11).",
         "properties": {
           "kind": {"const": "human_review", "title": "Kind", "type": "string"},
+          "placement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RecordedPlacement"},
+              {"type": "null"}
+            ],
+            "description": "`None` in results recorded before W-13."
+          },
           "reviewed_output": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The exact result the step showed; older records name its original output entry.",
             "title": "Reviewed Output"
           },
           "reviewer": {"title": "Reviewer", "type": "string"},
@@ -7597,6 +7610,13 @@
           },
           "instructions": {"title": "Instructions", "type": "string"},
           "kind": {"const": "human_step_requested", "title": "Kind", "type": "string"},
+          "placement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StepPlacement"},
+              {"type": "null"}
+            ],
+            "description": "Where the step is placed in the Workflow; `None` in requests recorded before W-13."
+          },
           "response": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
             "description": "The step's response definition: text, choice or review_output.",
@@ -12854,6 +12874,17 @@
         "title": "RecordedIdentifiers",
         "type": "object"
       },
+      "RecordedPlacement": {
+        "additionalProperties": false,
+        "description": "Where the step that made a result is placed: the Workflow version that places it itself\nand its key there, as module C recorded it (W-13).",
+        "properties": {
+          "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
+          "workflow": {"title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "key"],
+        "title": "RecordedPlacement",
+        "type": "object"
+      },
       "RecordedProblem": {
         "additionalProperties": false,
         "description": "A problem as the log keeps it: the kernel's problem details without the request\nthey first appeared in (NFR-5).",
@@ -16081,6 +16112,17 @@
         },
         "required": ["kind", "turn_id", "part", "output"],
         "title": "StepOutputPayload",
+        "type": "object"
+      },
+      "StepPlacement": {
+        "additionalProperties": false,
+        "description": "Where a step of the Thread's Workflow is placed: the Workflow version that places it\nitself (a sub-workflow's, inside one) and its key there (module B's flattened plan).",
+        "properties": {
+          "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
+          "workflow": {"title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "key"],
+        "title": "StepPlacement",
         "type": "object"
       },
       "StepPlanBody": {
@@ -20126,6 +20168,13 @@
             "items": {"$ref": "#/components/schemas/PlaceholderUse"},
             "title": "Placeholders",
             "type": "array"
+          },
+          "placement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StepPlacement"},
+              {"type": "null"}
+            ],
+            "description": "The step's placement, for a step's turn; `None` for a reply and in turns recorded\nbefore it (W-13)."
           },
           "prompt": {
             "anyOf": [

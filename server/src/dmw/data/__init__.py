@@ -55,6 +55,7 @@ from dmw.data.knowledge.domain.facts import (
     RecordedAgent,
     RecordedAnnotation,
     RecordedEvidence,
+    RecordedPlacement,
     RecordedRoute,
     RecordedStatement,
 )
@@ -179,6 +180,7 @@ __all__ = [
     "RecordedAnnotation",
     "RecordedEvidence",
     "RecordedExtraction",
+    "RecordedPlacement",
     "RecordedRoute",
     "RecordedStatement",
     "ReleaseChecks",

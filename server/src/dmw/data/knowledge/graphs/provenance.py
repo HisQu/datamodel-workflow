@@ -6,8 +6,8 @@ mapping does not enter it, since PROV-O is what the core ontology imports.
   participant's answer. Both are the kernel's run IRIs (`InstanceIris`), as a run export
   names them.
 - That activity is part of its step's run, a `p-plan:Activity` that is part of the Thread and
-  corresponds to its workflow step where the recorded Workflow version places it itself; a
-  step inside a sub-workflow is placed in a version the facts don't record.
+  corresponds to the workflow step module C recorded as its placement (results recorded
+  before W-13 have none).
 - The activity names every version it used, the people and software associated with it in
   qualified associations with roles, the step version as the plan, and its times; an agent
   turn names the LLM route it ran with (`dmwp:runsWith`).
@@ -19,12 +19,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import (
-    DMWP,
-    KEY_SEPARATOR,
-    ROUTE_KIND_CLASSES,
-    OverrideRouteKind,
-)
+from dmw.content.public.process import DMWP, ROUTE_KIND_CLASSES, OverrideRouteKind
 from dmw.data.knowledge.domain.facts import (
     AgentGeneration,
     CarriedForwardGeneration,
@@ -49,7 +44,7 @@ from dmw.kernel.rdf_vocabularies import DCTERMS, P_PLAN, PROV, RDF_TYPE, date_ti
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.facts import ExtractionFacts, RecordedPlacement
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.rdf import Term
 
@@ -117,7 +112,7 @@ class _ProvenanceWriter:
         self.add(activity, DCTERMS["type"], AGENT_TURN)
         if generation.step_key is not None:
             request = ThreadEntryRef(thread_id, generation.request_entry)
-            run = self.step_run(request, generation.step_key, generation.workflow)
+            run = self.step_run(request, generation.step_key, generation.placement)
             self.add(activity, DCTERMS["isPartOf"], run)
         started = generation.started_at or generation.requested_at
         self.add(activity, PROV["startedAtTime"], date_time_literal(started))
@@ -148,7 +143,9 @@ class _ProvenanceWriter:
         self.agent_associations(activity, generation)
         return activity
 
-    def step_run(self, request: ThreadEntryRef, step_key: str, workflow: str | None) -> Iri:
+    def step_run(
+        self, request: ThreadEntryRef, step_key: str, placement: RecordedPlacement | None
+    ) -> Iri:
         """The run of a step an activity is part of, itself part of its Thread."""
         iris = self._iris
         run = iris.step_run(request, step_key)
@@ -157,8 +154,8 @@ class _ProvenanceWriter:
         self.add(run, RDF_TYPE, PROV["Activity"])
         self.add(run, DCTERMS["isPartOf"], thread)
         self.add(thread, RDF_TYPE, PROV["Activity"])
-        if workflow is not None and KEY_SEPARATOR not in step_key:
-            step = iris.workflow_step(VersionRef.parse(workflow), step_key)
+        if placement is not None:
+            step = iris.workflow_step(VersionRef.parse(placement.workflow), placement.key)
             self.add(run, P_PLAN["correspondsToStep"], step)
         return run
 
@@ -209,7 +206,8 @@ class _ProvenanceWriter:
         request = ThreadEntryRef(ThreadId.parse(facts.thread_id), generation.step_request_entry)
         self.add(activity, RDF_TYPE, PROV["Activity"])
         self.add(activity, DCTERMS["type"], HUMAN_REVIEW)
-        self.add(activity, DCTERMS["isPartOf"], self.step_run(request, generation.step_key, None))
+        run = self.step_run(request, generation.step_key, generation.placement)
+        self.add(activity, DCTERMS["isPartOf"], run)
         self.add(activity, PROV["endedAtTime"], date_time_literal(facts.recorded_at))
         self.add(activity, DCTERMS["source"], iris.thread_entry(source))
         self.add(activity, DCTERMS["source"], iris.thread_entry(request))

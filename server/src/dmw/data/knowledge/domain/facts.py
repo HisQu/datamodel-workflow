@@ -103,6 +103,14 @@ class RecordedRoute(KnowledgeModel):
     """`None` keeps the agent's default model."""
 
 
+class RecordedPlacement(KnowledgeModel):
+    """Where the step that made a result is placed: the Workflow version that places it itself
+    and its key there, as module C recorded it (W-13)."""
+
+    workflow: VersionRefText
+    key: KeyName
+
+
 class RecordedAgent(KnowledgeModel):
     """What the connector reported actually ran."""
 
@@ -141,6 +149,10 @@ class AgentGeneration(KnowledgeModel):
     started_at: datetime | None
     finished_at: datetime | None
     server_version: ShortText
+    placement: RecordedPlacement | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """`None` in results recorded before W-13."""
 
 
 class HumanGeneration(KnowledgeModel):
@@ -152,6 +164,10 @@ class HumanGeneration(KnowledgeModel):
     step: VersionRefText
     reviewer: UserIdText
     reviewed_output: ResultKeyText | None
+    placement: RecordedPlacement | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """`None` in results recorded before W-13."""
     """The exact result the step showed; older records name its original output entry."""
 
 

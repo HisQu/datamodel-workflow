@@ -28,7 +28,7 @@ from dmw.data.knowledge.graphs.packages import (
 )
 from dmw.data.knowledge.graphs.release_graphs import source_graph_quads
 from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMWT_NAMESPACE, ProvenanceRole
-from dmw.kernel.ids import ThreadId, TurnId, UserId
+from dmw.kernel.ids import ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import (
     DCTERMS,
@@ -132,15 +132,35 @@ def test_a_turn_is_part_of_its_step_run_which_corresponds_to_its_workflow_step()
     assert _objects(provenance, route, RDF_TYPE) == {DMWP.term("AgentRoute")}
 
 
-def test_a_step_inside_a_sub_workflow_names_no_workflow_step() -> None:
-    """Its placement is in a sub-workflow version the facts don't record."""
+def test_a_step_run_corresponds_to_the_placement_module_c_recorded() -> None:
+    """Sol round 3, S1: D writes the placement C recorded from B's flattened plan; it reads
+    nothing into the flattened key. A step inside a sub-workflow is placed by that one."""
+    sub_workflow = f"{ItemId.generate()}@{'6' * 40}"
     data = fictional.agent_facts().model_dump(mode="json")
     generation = data["generation"]
     assert isinstance(generation, dict)
     generation["step_key"] = "tagging.annotate"
-    provenance = extraction_graphs(ExtractionFacts.model_validate(data), MAPPING, IRIS).provenance
+    generation["placement"] = {"workflow": sub_workflow, "key": "annotate"}
+    nested = extraction_graphs(ExtractionFacts.model_validate(data), MAPPING, IRIS).provenance
+    del generation["placement"]
+    before_w13 = extraction_graphs(ExtractionFacts.model_validate(data), MAPPING, IRIS).provenance
 
-    assert not any(quad.predicate == P_PLAN["correspondsToStep"] for quad in provenance)
+    assert {quad.object for quad in nested if quad.predicate == P_PLAN["correspondsToStep"]} == {
+        IRIS.workflow_step(VersionRef.parse(sub_workflow), "annotate")
+    }
+    assert not any(quad.predicate == P_PLAN["correspondsToStep"] for quad in before_w13)
+
+
+def test_a_persons_answer_is_part_of_its_step_run_too() -> None:
+    facts = fictional.human_facts()
+    provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
+    thread = ThreadId.parse(fictional.THREAD)
+    run = IRIS.step_run(ThreadEntryRef(thread, facts.output_entry - 1), "review")
+
+    assert _objects(provenance, IRIS.answer(facts.source), DCTERMS["isPartOf"]) == {run}
+    assert _objects(provenance, run, P_PLAN["correspondsToStep"]) == {
+        IRIS.workflow_step(VersionRef.parse(fictional.WORKFLOW), "review")
+    }
 
 
 def test_the_graphs_write_only_declared_dmw_terms_the_same_under_every_base() -> None:

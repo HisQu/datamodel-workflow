@@ -13,6 +13,7 @@ from dmw.data import (
     LabelFacts,
     RecordedAgent,
     RecordedAnnotation,
+    RecordedPlacement,
     RecordedRoute,
 )
 from dmw.kernel.ids import ConnectorId, ItemId, ProjectId, ThreadId, TurnId, UserId
@@ -93,6 +94,7 @@ def agent_facts(*, output_entry: int = 7) -> ExtractionFacts:
             started_at=AT,
             finished_at=AT,
             server_version="0.1.0",
+            placement=RecordedPlacement(workflow=WORKFLOW, key="annotate"),
         ),
     )
 
@@ -114,5 +116,6 @@ def human_facts(*, reviewed_entry: int = 7, output_entry: int = 11) -> Extractio
             step=REVIEW_STEP,
             reviewer=REVIEWER,
             reviewed_output=f"{THREAD}#{reviewed_entry}",
+            placement=RecordedPlacement(workflow=WORKFLOW, key="review"),
         ),
     )

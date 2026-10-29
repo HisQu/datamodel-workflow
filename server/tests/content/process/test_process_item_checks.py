@@ -553,6 +553,9 @@ def test_flattening_prefixes_inner_keys_resolves_exports_and_inherits_input_role
     assert flat.steps[1].input_bindings == {"units": ("prepare.expand", "expanded")}
     assert flat.sub_workflows == {"prepare": _reference(21)}
     assert flatten_workflow(main, repository.read, maximum_depth=3) == flat
+    # Each step is placed by the Workflow version around it, under its own key (W-13).
+    assert flat.placement(flat.steps[0]) == (_reference(21), "expand")
+    assert flat.placement(flat.steps[1]) == (main, "again")
 
 
 def test_flattening_refuses_a_tree_deeper_than_the_limit() -> None:

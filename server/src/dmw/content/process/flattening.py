@@ -74,6 +74,14 @@ class FlatWorkflow:
     def step(self, key: str) -> FlatStep | None:
         return next((step for step in self.steps if step.key == key), None)
 
+    def placement(self, step: FlatStep) -> tuple[VersionRef, str]:
+        """The Workflow version that places `step` itself, and its key there: this Workflow
+        for a top-level step, else the innermost sub-workflow around it (`dmwp:WorkflowStep`)."""
+        if not step.enclosing:
+            return self.workflow, step.key
+        around = step.enclosing[-1]
+        return self.sub_workflows[around], step.key.removeprefix(f"{around}{KEY_SEPARATOR}")
+
 
 def flatten_workflow(
     reference: VersionRef, read: DefinitionReader, *, maximum_depth: int

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
-    from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
     from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 type StepKind = Literal["agent", "human", "tool"]
@@ -47,6 +47,9 @@ class OutlineStep:
     reviews: tuple[str, str] | None = None
     """A `review_output` human step: the (earlier step key, output part) its reviewed input
     is bound to (W-11)."""
+    placement: StepPlacement | None = None
+    """Where the step is placed: the Workflow version that places it itself and its key
+    there (`FlatWorkflow.placement`)."""
     asks_person: frozenset[str] = frozenset()
     """The step's required inputs a person gives, as module B plans them before anything ran:
     nothing binds them and no default fills them (W-7 as amended, option B, accepted by

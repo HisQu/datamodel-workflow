@@ -474,12 +474,14 @@ export type SelectorKind = string | null;
 export type SelectorVersion = number | null;
 export type Source = "selector" | "input";
 export type Placeholders = PlaceholderUse[];
+export type Key1 = string;
+export type Workflow2 = string;
 export type Prompt = string | null;
 export type Selection1 = string[];
 export type ServerVersion = string;
 export type Step1 = string | null;
 export type Subject1 = string | null;
-export type Workflow2 = string | null;
+export type Workflow3 = string | null;
 export type DurationMilliseconds = number;
 export type Kind11 = "tool_call";
 /**
@@ -723,7 +725,7 @@ export type SourceVersion1 = string | null;
 export type Step3 = string | null;
 export type Subject2 = string | null;
 export type Tool3 = string;
-export type Workflow3 = string | null;
+export type Workflow4 = string | null;
 export type ConnectorId1 = string | null;
 export type FinishedAt1 = string | null;
 export type Path = string;
@@ -791,7 +793,7 @@ export type Title4 = string;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
 export type Kind22 = "workflow_event";
 export type StepKey5 = string | null;
-export type Workflow4 = string | null;
+export type Workflow5 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
 export type Kind23 = "host_changed";
@@ -1355,12 +1357,17 @@ export interface VersionsUsed {
   history_preamble: HistoryPreamble1;
   input_entries: InputEntries;
   placeholders: Placeholders;
+  /**
+   * The step's placement, for a step's turn; `None` for a reply and in turns recorded
+   * before it (W-13).
+   */
+  placement?: StepPlacement | null;
   prompt: Prompt;
   selection?: Selection1;
   server_version: ServerVersion;
   step: Step1;
   subject: Subject1;
-  workflow: Workflow2;
+  workflow: Workflow3;
 }
 export interface CompactionReport {
   estimated_tokens_after: EstimatedTokensAfter;
@@ -1390,6 +1397,14 @@ export interface PlaceholderUse {
   selector_kind: SelectorKind;
   selector_version: SelectorVersion;
   source: Source;
+}
+/**
+ * Where a step of the Thread's Workflow is placed: the Workflow version that places it
+ * itself (a sub-workflow's, inside one) and its key there (module B's flattened plan).
+ */
+export interface StepPlacement {
+  key: Key1;
+  workflow: Workflow2;
 }
 /**
  * One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content
@@ -1721,7 +1736,7 @@ export interface ToolVersionsUsed {
   step: Step3;
   subject: Subject2;
   tool: Tool3;
-  workflow: Workflow3;
+  workflow: Workflow4;
 }
 /**
  * How one tool input was filled: by which selector or input slot, reading what.
@@ -1794,6 +1809,10 @@ export interface HumanStepRequestedPayload {
   inputs: Inputs2;
   instructions: Instructions;
   kind: Kind18;
+  /**
+   * Where the step is placed in the Workflow; `None` in requests recorded before W-13.
+   */
+  placement?: StepPlacement | null;
   response: Response;
   step: Step4;
   step_key: StepKey4;
@@ -1895,7 +1914,7 @@ export interface WorkflowEventPayload {
   event: WorkflowEventKind;
   kind: Kind22;
   step_key: StepKey5;
-  workflow: Workflow4;
+  workflow: Workflow5;
 }
 export interface HostChangedPayload {
   connector_id: ConnectorId2;
