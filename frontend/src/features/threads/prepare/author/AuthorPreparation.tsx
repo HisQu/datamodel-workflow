@@ -35,7 +35,8 @@ const WITH_THE_AGENT = "";
  * output is the server's `prepare` (ADR-0032 D7) once it lands. The prepared message names
  * the item at its exact version; it is sent in a free Thread, or answers the Workflow's first
  * person step. An edit by hand shows the "Edit an item" step's view right here: its save
- * starts the Thread (ADR-0031 D2, WA-11).
+ * starts the Thread (ADR-0031 D2, WA-11). Asked for by hand ("Bearbeiten …", F116), it is all
+ * the view shows.
  */
 export default function AuthorPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ItemIntent>) {
   const { t } = useTranslation();
@@ -64,6 +65,10 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const byHandOffered = intent.kind === "edit" ? editWorkflow !== null : handPath !== null;
   const workflow = workflows.find((candidate) => candidate.reference === way) ?? null;
   const byHand = way === BY_HAND && byHandOffered;
+  // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
+  if (intent.kind === "edit" && intent.byHand === true && editWorkflow !== null) {
+    return <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />;
+  }
 
   const start = () => {
     if (byHand && handPath !== null) {

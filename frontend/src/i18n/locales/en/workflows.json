@@ -278,7 +278,7 @@
     "noSources": "No earlier output fits this input.",
     "notSaved": "not saved",
     "nothingToAdd": "The draft has no changes yet.",
-    "open": "Edit",
+    "open": "Edit…",
     "openSubWorkflow": "Open the sub-workflow",
     "paletteHint": "Drag onto the main row or the inputs lane above it, or use the buttons. A Workflow becomes a sub-workflow.",
     "picker": {

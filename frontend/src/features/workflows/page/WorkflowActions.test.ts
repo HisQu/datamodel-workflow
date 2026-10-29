@@ -54,7 +54,8 @@ it("runs the Workflow by preparing a run of this exact version, beside this page
   });
 });
 
-it("edits by preparing the edit Thread on this Workflow version, never a modal", async () => {
+// Spec: F116 "Bearbeiten …", F51: the editor fills the Thread view; its Save runs the edit step (ADR-0031 D2).
+it("edits by preparing this Workflow version's edit by hand, the editor in the Thread view, never a modal", async () => {
   await act(async () => { button("workflows.edit.open").click(); await Promise.resolve(); });
   expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
     kind: "edit",
@@ -63,5 +64,6 @@ it("edits by preparing the edit Thread on this Workflow version, never a modal",
     itemKind: "workflow",
     item: REFERENCE,
     name: "Fictional Workflow",
+    byHand: true,
   });
 });

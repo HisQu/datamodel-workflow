@@ -70,15 +70,17 @@ it("opens the edit's Thread after a save by hand, past the draft guard of the fo
 
 it("asks the draft guard before another way closes the manual editor with unsaved changes (Sol R3-1)", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", byHand: true } as const;
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact" } as const;
   const router = createMemoryRouter([
     { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-2", onStarted: () => undefined })) },
   ], { initialEntries: ["/prepare"] });
   const container = document.createElement("div");
   const root = createRoot(container);
-  const agentWay = () => [...container.querySelectorAll("label")].find((label) => label.textContent.includes("threads.prepare.author.agent"));
+  const way = (key: string) => [...container.querySelectorAll("label")].find((label) => label.textContent.includes(key));
+  const agentWay = () => way("threads.prepare.author.agent");
   try {
     await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { way("threads.prepare.author.byHand")?.click(); await Promise.resolve(); });
     await act(async () => { button(container, "type").click(); await Promise.resolve(); });
     await act(async () => { agentWay()?.click(); await Promise.resolve(); });
     // The editor stays, its change kept, until the person drops it.
@@ -86,6 +88,27 @@ it("asks the draft guard before another way closes the manual editor with unsave
     expect(button(container, "type")).toBeTruthy();
     await act(async () => { button(document.body, "authoring.unsaved.drop").click(); await Promise.resolve(); });
     expect([...container.querySelectorAll("button")].some((candidate) => candidate.textContent === "type")).toBe(false);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+// Spec: F116 "Bearbeiten …": the Thread view is the item's editor; no choice of how, no list of Workflows, comes first.
+it("shows only the editor for an edit asked for by hand", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "workflow", item: "workflow-1@a", name: "Fictional Workflow", byHand: true } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-3", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(button(container, "type")).toBeTruthy();
+    expect(container.textContent).not.toContain("threads.prepare.author.how");
+    expect(container.textContent).not.toContain("threads.prepare.author.agent");
+    expect(container.textContent).not.toContain("threads.prepare.author.message");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
