@@ -27,6 +27,7 @@ class ProcessSearchHit(McpToolSchema):
     name: str
     description: str
     version: str
+    """The blob ID alone, as an edit of this version names it in `based_on`."""
     reference: str
     details: dict[str, JsonValue]
     score: float

@@ -22,7 +22,13 @@ from dmw.kernel.ids import (
     TurnId,
     UserId,
 )
-from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import (
+    CollectionVersionRef,
+    GitObjectId,
+    SegmentRef,
+    ThreadEntryRef,
+    VersionRef,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -49,6 +55,8 @@ ItemIdText = Annotated[str, parsed_by(ItemId.parse)]
 SessionKeyText = Annotated[str, parsed_by(AgentSessionKey.parse)]
 ConnectorIdText = Annotated[str, parsed_by(ConnectorId.parse)]
 HostOfferIdText = Annotated[str, parsed_by(HostOfferId.parse)]
+GitObjectIdText = Annotated[str, parsed_by(GitObjectId.parse)]
+"""A bare Git object ID: a blob or a commit, 40 or 64 lowercase hexadecimal characters."""
 VersionRefText = Annotated[str, parsed_by(VersionRef.parse)]
 """`<item id>@<blob id>`: one exact item version."""
 SegmentRefText = Annotated[str, parsed_by(SegmentRef.parse)]

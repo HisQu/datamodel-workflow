@@ -51,6 +51,9 @@ class McpEndpointSettings(SettingsSection):
     """How long a `run_tool` call holds its request for the run's result (W2-6): below the
     60-second request timeout MCP clients default to, so a longer run is answered
     `tool_timed_out` and its result still arrives in the Thread."""
+    maximum_tool_input_type_bytes: int = Field(ge=2000)
+    """The most bytes of a published input schema's type: agents fit a tool's schema into a
+    budget of their own and lose types beyond it (`api/mcp/client_schemas.py`)."""
 
 
 class LiveUpdatesSettings(SettingsSection):

@@ -39,7 +39,11 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
 from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn_item_tools
-from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
+from dmw.threads.preparation.preamble import (
+    history_preamble,
+    pending_messages_block,
+    thread_reference_line,
+)
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.talk_turns import EARLIER_EXCHANGE, talk_body
 from dmw.threads.preparation.turn_bodies import TurnBody, reply_turn_body
@@ -53,6 +57,7 @@ from dmw.threads.preparation.turn_inputs import (
 )
 from dmw.threads.preparation.turn_policy import (
     READ_MEMORIES_TOOL,
+    READ_THREAD_ENTRIES_TOOL,
     SAVE_MEMORY_TOOL,
     reply_context_requirement,
     reply_requirements,
@@ -195,7 +200,7 @@ class TurnBuilder:
                     text=pending_messages_block(handed_over, names),
                 )
             )
-        note = await self._turn_note(view, body, given)
+        note = await self._turn_note(view, path, body, given)
         blocks.append(InputBlock(purpose=InputPurpose.TURN_NOTE, text=note))
         self._check_size(blocks)
         payload = TurnRequestedPayload(
@@ -256,9 +261,18 @@ class TurnBuilder:
 
     # ------------------------------------------------------------ parts
 
-    async def _turn_note(self, view: PathView, body: TurnBody, given: Sequence[GivenTool]) -> str:
-        """The tools and skills, and the memory index when the turn may read memories."""
+    async def _turn_note(
+        self,
+        view: PathView,
+        path: Sequence[ThreadEntry],
+        body: TurnBody,
+        given: Sequence[GivenTool],
+    ) -> str:
+        """The tools and skills, the Thread's reference when the turn may read its entries,
+        and the memory index when it may read memories."""
         note = turn_note(body.tools, body.skills, given)
+        if READ_THREAD_ENTRIES_TOOL in body.tools.dmw:
+            note = "\n".join((note, thread_reference_line(view.thread_id, path)))
         if self._memories is None or READ_MEMORIES_TOOL not in body.tools.dmw:
             return note
         index = await self._memories.index_for_turn(

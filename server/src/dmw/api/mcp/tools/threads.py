@@ -97,8 +97,8 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
 
 
 class ReadEntriesInput(McpToolSchema):
-    entry: Annotated[str, Field(min_length=3, max_length=100)]
-    """`<thread id>#<entry number>`."""
+    entry: Annotated[str, Field(min_length=2, max_length=100)]
+    """`#<entry number>` on this Thread's path, or `<thread id>#<entry number>`."""
     before: Annotated[int, Field(ge=0, le=MAXIMUM_NEIGHBOURS)] = 0
     after: Annotated[int, Field(ge=0, le=MAXIMUM_NEIGHBOURS)] = 0
 
@@ -138,7 +138,7 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: ReadEntriesInput) -> ToolResult:
-        reference = ThreadEntryRef.parse(arguments.entry)
+        reference = ThreadEntryRef.parse_on(arguments.entry, context.loaded.thread.thread_id)
         record = await context.threads.reads.record(reference.thread_id)
         if record.project_id != ProjectId.parse(str(context.loaded.thread.project_id)):
             raise DmwError(

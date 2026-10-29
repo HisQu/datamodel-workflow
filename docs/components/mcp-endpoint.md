@@ -42,6 +42,37 @@ The Streamable HTTP transport of MCP 2025-11-25, in its stateless form:
 - Every tool declares `inputSchema` and `outputSchema`; results carry `structuredContent`
   and the same JSON as text, for clients that read only text.
 
+## Published schemas
+
+`tools/list` publishes a projection of each tool's Pydantic models made for agents
+(`api/mcp/client_schemas.py`); calls are still validated against the full models. Agents fit
+a tool's schema into a budget of their own. Codex compacts an input schema above 5,000 bytes
+of its type and descriptions: it drops the descriptions, then the `$defs` (a `$ref` becomes
+"anything"), then every object deeper than three levels (openai/codex
+`tools/src/json_schema/compaction.rs`). The unchanged 74 KB edit union of
+`propose_change_set` reached Codex as `edits: Array<unknown>`, so agents guessed the edit
+shape (X-1, 29 Oct). The projection:
+
+- inlines local `$ref`s; a union two or more definitions use stays one definition, written
+  once (the item content that `create` and `replace` both take); a type that contains itself
+  is written once, then named;
+- writes `anyOf` for `oneOf` and drops the OpenAPI `discriminator`: the branches differ by
+  their discriminator's constant, so a value still matches one of them only;
+- drops Pydantic's generated titles and keeps descriptions;
+- keeps the schema's type (its type keywords, without descriptions and value limits) within
+  `maximum_tool_input_type_bytes`, so a client that drops descriptions still has every
+  type. Above it, the largest branch of a union nested in another union's branch is
+  published as an object with its discriminator and the tool's hint where its shape is
+  shown, until the type fits. A tool's own choices, its top-level unions, are always
+  written out.
+- `propose_change_set` offers content of the item kinds the session may change only: an
+  isolated session's turn, otherwise every kind the Thread's steps and reply settings
+  allow (the call refuses any other). A session whose steps name none sees every kind.
+
+Within the default budget every library step that proposes keeps every type of its kinds;
+the process assistant's talk, which may change ten kinds, leaves out its six largest.
+`just verify`'s live turns call the real published `propose_change_set` on both agents.
+
 ## Tokens
 
 - **Issued** by module C, through module A, for each `fresh` or `isolated` agent session
@@ -106,7 +137,7 @@ sequenceDiagram
    `calls_per_minute_per_token` (`rate_limited`).
 4. A's permission for the tool's action, for the host. A turn that another participant's
    message started still acts with the host's rights; the turn records whose messages it
-   covered (Q-42).
+   covered (Q-42). Then the arguments are checked against the tool's input schema.
 5. The tool runs. Reads use the Thread's bindings unless the input names an exact
    version, and every result names the exact versions it read (NFR-16). An exact
    version the agent names (`read_source_text`'s reference, `submit_annotations`'
@@ -143,7 +174,7 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `read_dmw_term` | `iri` | `vocabularies`, `term` in full with its neighbourhood, or null | `read_project` |
 | `read_data_type` | `iri`, `limit?` (1–50, default 20) | `content_version`, `core_vocabularies`, `ontology_modules` read; `iri`, `status` (`usable`, `no_single_base`, `not_a_data_type`, `unknown`), `defined_in`, `term` or null; `base`, `lineage` (the type and each data type it extends, more specific first, with labels); `representation`; `filled_inputs` and `giving_outputs` (step and Workflow ports with every alternative, versions, tool) with totals; `extension` ([Data types](#data-types)) | `read_project` |
 | `search_threads` | `query`, `limit?`, `include_this_thread?` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
-| `read_thread_entries` | `entry` (`ThreadEntryRef`), `before?`, `after?` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
+| `read_thread_entries` | `entry` (`ThreadEntryRef`, or `#N` for entry N on the session's own path), `before?`, `after?` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
 | `search_memories` | `query`, `limit?` (≤ 20) | `hits: [{memory_id, title, note snippet, scope, last_used_at}]` | `read_project` |
 | `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, scope, sources: [{entry, thread_title, text}]}]` | `read_project` |
 | `save_memory` | `title`, `note?`, `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces?` | `memory_id`, `state` (`active` or `proposed`) | project: `keep_project_memory`; personal: `read_project`, owner scope; see MEM-2 (provisional permission defaults) |
@@ -362,7 +393,9 @@ by the connector in the turn result, not here.
   schema are a tool error too, as MCP 2025-11-25 recommends for input validation:
   `request_validation_failed`, whose `detail` names the tool and each wrong argument in
   plain words ("`reference`: Field required") and says to correct them and call again;
-  `details.problems` lists `{location, problem}` for each. Codes: `no_active_turn`,
+  `details.problems` lists `{location, problem}` for each. The Thread records such a call
+  like any refused one, with the wrong arguments' paths (`fields`) and no values (NFR-5).
+  Codes: `no_active_turn`,
   `tool_not_allowed`, `tool_call_limit_exceeded`, `rate_limited`, `permission_denied`,
   `request_validation_failed`,
   `resource_not_found`, `content_version_conflict`, `rdf_syntax_invalid`,
@@ -391,6 +424,7 @@ Section `[threads.mcp_endpoint]`. Connectors are told the URL `public_origin` (f
 | `maximum_search_results` | 50 | 1 to 500 |
 | `maximum_slice_iris`, `maximum_slice_depth` | 50, 2 | ≥ 1; 0 to 3 |
 | `maximum_annotations_per_submission` | 2000 | ≥ 1 |
+| `maximum_tool_input_type_bytes` | 4800 | ≥ 2000; below Codex's 5,000-byte compaction (Published schemas) |
 
 New in `[content]`: `search_index_directory` (`data/search-indexes`).
 

@@ -250,7 +250,7 @@ def derived_outputs(
         parts = definition.output_part_kinds_for({} if tool is None else tool.outputs)
     else:
         parts = definition.output_part_kinds()
-    held = tuple(item_class(kind) for kind in _proposed_item_kinds(definition))
+    held = tuple(item_class(kind) for kind in proposed_item_kinds(definition))
     return tuple(
         OutputDeclaration(
             name=name,
@@ -272,7 +272,7 @@ def _output_type(kind: ValueKind, held: tuple[str, ...]) -> TypeRef:
     return reference
 
 
-def _proposed_item_kinds(definition: StepDefinition) -> tuple[ProjectItemKind, ...]:
+def proposed_item_kinds(definition: StepDefinition) -> tuple[ProjectItemKind, ...]:
     """The item kinds the change set in a step's `result` may hold."""
     if isinstance(definition, AgentStepDefinition) and isinstance(
         definition.output, ChangeSetOutput

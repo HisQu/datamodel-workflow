@@ -4616,6 +4616,7 @@
       },
       "CreateItemBody": {
         "additionalProperties": false,
+        "description": "A new item with this content.",
         "properties": {
           "content": {"$ref": "#/components/schemas/ItemContent"},
           "item_id": {
@@ -11198,7 +11199,7 @@
         "properties": {
           "add_turtle": {"title": "Add Turtle", "type": "string"},
           "based_on": {
-            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "description": "The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
             "title": "Based On",
             "type": "string"
           },
@@ -12401,7 +12402,11 @@
           "name": {"title": "Name", "type": "string"},
           "reference": {"title": "Reference", "type": "string"},
           "score": {"title": "Score", "type": "number"},
-          "version": {"title": "Version", "type": "string"}
+          "version": {
+            "description": "The blob ID alone, as an edit of this version names it in `based_on`.",
+            "title": "Version",
+            "type": "string"
+          }
         },
         "required": [
           "kind",
@@ -13924,13 +13929,14 @@
       },
       "RemoveItemBody": {
         "additionalProperties": false,
+        "description": "The item, removed.",
         "properties": {
           "based_on": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "description": "The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
             "title": "Based On"
           },
           "item_id": {"title": "Item Id", "type": "string"},
@@ -13979,13 +13985,14 @@
       },
       "ReplaceItemBody": {
         "additionalProperties": false,
+        "description": "The item's whole content, replaced.",
         "properties": {
           "based_on": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "description": "The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
             "title": "Based On"
           },
           "content": {"$ref": "#/components/schemas/ItemContent"},
@@ -16252,7 +16259,7 @@
       "SourceTreeEntry": {
         "additionalProperties": false,
         "properties": {
-          "blob": {"pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$", "title": "Blob", "type": "string"},
+          "blob": {"title": "Blob", "type": "string"},
           "mode": {
             "enum": ["100644", "100755", "120000", "160000"],
             "title": "Mode",

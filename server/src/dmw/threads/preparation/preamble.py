@@ -1,5 +1,5 @@
-"""History preambles and the pending-messages block: pure renderings of the path
-(threads.md T-5, T-6).
+"""History preambles, the pending-messages block and the Thread's reference: pure renderings
+of the path (threads.md T-5, T-6).
 
 A fresh agent session starts with the Thread so far, rendered from the log by the
 Thread's preamble method. This is how forks, hand-offs and connector restarts continue
@@ -71,6 +71,35 @@ def history_preamble(
     if not lines:
         return "This Thread has no earlier conversation."
     return "The Thread so far, one entry per paragraph:\n\n" + "\n\n".join(lines)
+
+
+def thread_reference_line(thread_id: str, path: Sequence[ThreadEntry]) -> str:
+    """Which Thread `#N` counts in, and on a fork which Threads its first entries come from,
+    so an agent reads any entry it sees by number (`read_thread_entries`, SA-07)."""
+    line = (
+        f"This is DMW Thread {thread_id}; #N is entry N on its path. read_thread_entries reads "
+        "it as `#N`, or as `<thread id>#N` for another Thread."
+    )
+    earlier = [
+        f"#{first} to #{last} are Thread {owner}'s"
+        for owner, first, last in _segments(path)
+        if owner != thread_id
+    ]
+    if earlier:
+        line += f" It continues another Thread: entries {'; '.join(earlier)}."
+    return line
+
+
+def _segments(path: Sequence[ThreadEntry]) -> list[tuple[str, int, int]]:
+    """The path's runs of entries by the Thread that owns them: (Thread, first, last)."""
+    segments: list[tuple[str, int, int]] = []
+    for entry in path:
+        if segments and segments[-1][0] == entry.thread_id:
+            owner, first, _ = segments[-1]
+            segments[-1] = (owner, first, entry.number)
+        else:
+            segments.append((entry.thread_id, entry.number, entry.number))
+    return segments
 
 
 def pending_messages_block(messages: Sequence[UncoveredMessage], names: Mapping[str, str]) -> str:

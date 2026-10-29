@@ -14,10 +14,11 @@ import base64
 import hashlib
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
+from dmw.kernel.reference_texts import GitObjectIdText  # noqa: TC001 - pydantic reads it at runtime
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads.frozen_scopes.models import SourceInputModel
 from dmw.threads.protocol.values import (
@@ -32,8 +33,6 @@ if TYPE_CHECKING:
 
 SOURCE_VERSION_FORMAT: Final = "dmw-source-version/1"
 TREE_PAGE_ENTRIES: Final = 2000
-
-GitObjectIdText = Annotated[str, StringConstraints(pattern=r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")]
 
 
 class FrozenSourceVersion(SourceInputModel):
