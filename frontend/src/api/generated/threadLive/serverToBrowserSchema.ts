@@ -1534,6 +1534,27 @@ export const serverToBrowserSchema: object = {
       "title": "RouteKind",
       "type": "string"
     },
+    "RunValues": {
+      "additionalProperties": false,
+      "description": "The values typed for one step's inputs, by name, sent with a run to a step (PC-3).",
+      "properties": {
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        },
+        "values": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/JsonValue"}
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": ["step_key", "values"],
+      "title": "RunValues",
+      "type": "object"
+    },
     "SessionUse": {
       "enum": ["continued", "fresh", "isolated", "resumed"],
       "title": "SessionUse",
@@ -3496,6 +3517,14 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "event": {"$ref": "#/$defs/WorkflowEventKind"},
         "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
+        "run_values": {
+          "anyOf": [
+            {"$ref": "#/$defs/RunValues"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);\nabsent without them, and in older logs."
+        },
         "step_key": {
           "anyOf": [
             {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},

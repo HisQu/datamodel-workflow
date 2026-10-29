@@ -13,7 +13,8 @@ import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
 import CurrentStep from "../currentStep/CurrentStep";
 import { mayRunStep } from "../currentStep/stepRunPermission";
 import type { StepFocusView } from "../currentStep/useStepFocus";
-import { runReach } from "./runReach";
+import { useRunDraft } from "../currentStep/useRunDraft";
+import { NO_REACH, runReach } from "./runReach";
 import StepRow from "./StepRow";
 
 interface WorkflowStepsProps {
@@ -36,20 +37,28 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
   const order = Object.keys(progress);
-  const { current, steps, plans } = focus;
+  const { steps, plans } = focus;
+  // The typed values of the current step: Run, "Run to here" and "Run all" each send them (PC-3).
+  const draft = useRunDraft(threadId, focus.current, overview.lastEntryNumber);
+  const current = draft.current;
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
+  const skips = overview.workflowRunSkips;
   const reach = useMemo(
     () =>
-      runReach({
-        progress,
-        current,
-        kindOf: (stepKey) => {
-          const kind = steps.get(stepKey)?.step?.kind;
-          return kind === undefined ? null : stepKindOfDefinition(kind);
-        },
-        plans,
-      }),
-    [progress, current, steps, plans],
+      draft.pending
+        ? NO_REACH
+        : runReach({
+            progress,
+            current,
+            kindOf: (stepKey) => {
+              const kind = steps.get(stepKey)?.step?.kind;
+              return kind === undefined ? null : stepKindOfDefinition(kind);
+            },
+            startOf: (stepKey) => steps.get(stepKey)?.start ?? null,
+            plans: current === null || draft.plan === null ? plans : new Map([...plans, [current.stepKey, draft.plan]]),
+            skips,
+          }),
+    [progress, current, steps, plans, skips, draft.pending, draft.plan],
   );
   if (overview.workflow === null) return null;
   const workflow = overview.workflow;
@@ -59,7 +68,18 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
   const position = current === null ? order.length : current.position - 1;
   const before = order.slice(0, position);
   const after = current === null ? [] : order.slice(current.position);
-  const earlier = order.filter((stepKey) => progress[stepKey] === "done");
+  // Whether the viewer may run this step now, by its kind: a person step also in a saved Thread.
+  const mayRunThis = (stepKey: string) => viewerIsHost && mayRunStep(mayWrite, overview.state, steps.get(stepKey)?.step?.kind ?? null);
+  // A step a run skipped runs again like a done one (PC-4).
+  const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
+  const runToStep = (target: string) => {
+    runner.act("run_to", target, draft.values);
+  };
+  /** What a run to `target` skips on the way, named in its button's title. */
+  const skipsTitle = (target: string) => {
+    const skipped = (skips[target] ?? []).filter((stepKey) => !(progress[stepKey] === "done" || progress[stepKey] === "skipped") && order.indexOf(stepKey) >= (current?.position ?? 1) - 1);
+    return skipped.length === 0 ? undefined : t("threads.steps.skips", { steps: skipped.map((stepKey) => `${numberOf(stepKey)}. ${stepName(stepKey)}`).join(", ") });
+  };
   const row = (stepKey: string, onRunTo: (() => void) | null) => (
     <StepRow
       key={stepKey}
@@ -72,6 +92,9 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
       bindings={focus.bindings}
       stepName={stepName}
       onRunTo={onRunTo}
+      runToTitle={skipsTitle(stepKey)}
+      onRun={progress[stepKey] === "skipped" && mayRunThis(stepKey) ? (values) => { runner.run(stepKey, values); } : null}
+      runBusy={submitting || openTurn !== null}
       busy={submitting}
     />
   );
@@ -97,12 +120,12 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
             </>
           )}
           {runAll === null ? null : (
-            <AppButton variant="secondary" size="xs" disabled={submitting} onClick={() => { runner.act("run_to", runAll); }}>
+            <AppButton variant="secondary" size="xs" disabled={submitting} title={skipsTitle(runAll)} onClick={() => { runToStep(runAll); }}>
               {t("threads.steps.runAll")}
             </AppButton>
           )}
           {/* With no step current, as when the Workflow is done, earlier steps can still run again. */}
-          {current !== null || !mayRun || earlier.length === 0 ? null : (
+          {current !== null || earlier.length === 0 ? null : (
             <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
           )}
         </span>
@@ -115,10 +138,10 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
           <ol className="mt-1 space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
         </details>
       )}
-      <CurrentStep focus={focus} progress={progress} runner={runner} />
+      <CurrentStep focus={focus} progress={progress} runner={runner} draft={draft} />
       {after.length === 0 ? null : (
         <ol className="space-y-0.5">
-          {after.map((stepKey) => row(stepKey, mayRun && runTo !== stepKey && reach.runTo.has(stepKey) ? () => { runner.act("run_to", stepKey); } : null))}
+          {after.map((stepKey) => row(stepKey, mayRun && runTo !== stepKey && reach.runTo.has(stepKey) ? () => { runToStep(stepKey); } : null))}
         </ol>
       )}
       {current === null && runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}

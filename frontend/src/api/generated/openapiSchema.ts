@@ -13364,6 +13364,18 @@ export interface components {
             rules: string[];
         };
         /**
+         * RunValues
+         * @description The values typed for one step's inputs, by name, sent with a run to a step (PC-3).
+         */
+        RunValues: {
+            /** Step Key */
+            step_key: string;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
          * RunsWithBody
          * @description An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
          *     input. The Thread's settings choose the route; the step only says what it needs.
@@ -15082,6 +15094,10 @@ export interface components {
             workflow_progress: {
                 [key: string]: components["schemas"]["StepProgressState"];
             };
+            /** Workflow Run Skips */
+            workflow_run_skips?: {
+                [key: string]: string[];
+            };
             /** Workflow Run To */
             workflow_run_to?: string | null;
         };
@@ -16650,6 +16666,10 @@ export interface components {
             event: "skipped" | "left" | "resumed" | "started" | "run_to";
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
+            /** Input Values */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             /** Step Key */
             step_key?: string | null;
             /** Workflow */
@@ -16720,6 +16740,11 @@ export interface components {
              * @enum {string}
              */
             kind: "workflow_event";
+            /**
+             * @description With `run_to`: the current step's typed values, which its run takes as Run's do (PC-3);
+             *     absent without them, and in older logs.
+             */
+            run_values?: components["schemas"]["RunValues"] | null;
             /** Step Key */
             step_key: string | null;
             /** Workflow */

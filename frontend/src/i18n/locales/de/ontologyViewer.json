@@ -169,12 +169,12 @@
     "close": "Ganzes Datenmodell zeigen",
     "editInReview": "In der Prüfung bearbeiten",
     "loading": "Ausschnitt wird geladen…",
-    "merged": "Nach dem Zusammenführen",
     "missingBody": "Der Link nennt einen Thread-Eintrag ohne Ontologiebegriffe, oder der Thread ist nicht lesbar.",
     "missingTitle": "Hier ist kein Ausschnitt",
     "now": "Datenmodell jetzt",
     "of_one": "{{count}} Begriff des Ausschnitts aus",
     "of_other": "{{count}} Begriffe des Ausschnitts aus",
+    "proposed": "Wie vorgeschlagen",
     "versions": "Version des Datenmodells",
     "wholeBeside": "Ganzes Datenmodell daneben"
   },

@@ -8,15 +8,20 @@ these where each input's value comes from and what each step waits for
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import BaseType, GivenType, WiringFacts
+from dmw.content.public.process import BaseType, GivenType, WiringFacts, as_destinations
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.preparation.rendering import structured_output_text
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
     from dmw.threads.domain.path_types import PartOutput, PathView
     from dmw.threads.domain.settings import ThreadBindings
 
@@ -72,3 +77,15 @@ def _preview(output: PartOutput) -> str:
         else output.text or ""
     )
     return text if len(text) <= PREVIEW_CHARACTERS else f"{text[:PREVIEW_CHARACTERS]}…"
+
+
+def with_run_values(
+    facts: WiringFacts, step_key: str | None, values: Mapping[str, JsonValue] | None
+) -> WiringFacts:
+    """The facts with a run's values for `step_key`'s inputs, by name, over the start's: as
+    the step's run would take them (ADR-0032 D7)."""
+    if step_key is None or not values:
+        return facts
+    return replace(
+        facts, values=MappingProxyType({**facts.values, **as_destinations(step_key, values)})
+    )

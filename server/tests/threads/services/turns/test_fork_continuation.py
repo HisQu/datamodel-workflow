@@ -20,7 +20,7 @@ from dmw.threads.domain.fork_continuation import ForkContinuation, plan_continua
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import StepProgress, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
-from dmw.threads.domain.runner import CompleteWorkflow, NoDecision, decide
+from dmw.threads.domain.runner import COMPLETE_WORKFLOW, NoDecision, decide
 from tests.threads.log_builder import BINDINGS, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
@@ -132,7 +132,7 @@ def test_a_kept_prefix_lets_the_forks_own_run_complete() -> None:
 
     assert set(_states(view).values()) == {DONE}
     assert not view.workflow_completed, "the parent's run is not the fork's"
-    assert isinstance(decide(view, changed, serves_participants=False), CompleteWorkflow)
+    assert decide(view, changed, serves_participants=False) == COMPLETE_WORKFLOW
 
 
 def test_an_explicit_step_keeps_every_step_before_it_and_the_suffix_completes() -> None:
@@ -146,8 +146,9 @@ def test_an_explicit_step_keeps_every_step_before_it_and_the_suffix_completes() 
     fork = _fork(parent, changed, continuation)
     turn = TurnId.generate()
     fork.finished(turn, fork.requested(turn, step_key="propose"))
-    assert isinstance(
-        decide(_view(parent, fork, changed), changed, serves_participants=False), CompleteWorkflow
+    assert (
+        decide(_view(parent, fork, changed), changed, serves_participants=False)
+        == COMPLETE_WORKFLOW
     )
 
 
@@ -265,7 +266,7 @@ def test_every_step_kept_completes_without_running_anything() -> None:
     assert continuation.continue_with is None
     view = _view(parent, _fork(parent, newer, continuation), newer)
     assert not view.workflow_completed, "the ancestor's completed event stays the ancestor's"
-    assert isinstance(decide(view, newer, serves_participants=False), CompleteWorkflow)
+    assert decide(view, newer, serves_participants=False) == COMPLETE_WORKFLOW
 
 
 def test_a_fork_recorded_before_continuations_folds_as_before() -> None:
