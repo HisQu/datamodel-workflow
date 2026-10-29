@@ -1429,3 +1429,15 @@ On the open decisions the orchestrator listed (29 Oct, about 03:45), item by ite
 > 15 (a comment on dominate's issue #226): Yes
 > (but we should just make sure our deployment works for now, we ll pick up that later if necessary)
 > 16 (ontology release 1.2.0) / the 06:00 steps: Setup what i needto do and guide me on it if i need to do anything manually
+
+On passing his decisions to the builders, and on W-02's two design questions (29 Oct, about 04:05):
+
+> I would like you to add the intent and code quality introspection and challenge design and find correct abstraction levels to do this and reuse exsting design patters in the code rather than doing everything new from scratch
+>
+> yes and pelase just clean up the failed memory implementation and make that all consistant with the personal choice we did for memories, so that memories are personal and we can ofc still manage them there
+
+(The second answers: the change set bound to its "Review a change set" Thread like a Thread to its document; one "Change a memory" Workflow for edit, retire and restore, with an administrator deleting in "Clean up memories".)
+
+On how to handle the many queued messages (about 04:10):
+
+> there is a big queue of messages that was posted to you you migth want to take it in not all one by one but batched and therefore reduce the overall straign on focus and then make sure everything is done throroughly!
