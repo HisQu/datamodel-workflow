@@ -3,7 +3,7 @@ import type { ItemKind } from "../../../../api/content/reviewDecoders";
 import { readableJsonText } from "../../../../shared/formatting/readableJson";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import type { AppPath } from "../../../../shell/workspace";
-import type { AuthorIntent, EditIntent } from "../threadIntent";
+import type { AuthorIntent, EditIntent, EditWay } from "../threadIntent";
 
 /** Making or changing one item (F37, SB-10 to SB-12, SB-16): the same view for both. */
 export type ItemIntent = AuthorIntent | EditIntent;
@@ -16,16 +16,17 @@ export interface ItemAtVersion {
   readonly reference: string;
 }
 
-/** How an old address of a form or editor opens the edit: by hand, with what to add to a Workflow. */
-export interface ByHand {
+/** The way the caller asks for (F116); by hand, with what to add to a Workflow's draft. */
+export interface EditRequest {
+  readonly way: EditWay;
   readonly carry?: string;
 }
 
-/** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16); `byHand` preselects the manual way. */
-export function editIntent(projectId: string, item: ItemAtVersion, returnTo: AppPath | null, byHand: ByHand | null = null): EditIntent {
+/** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16); `request` names the way, else the person chooses it. */
+export function editIntent(projectId: string, item: ItemAtVersion, returnTo: AppPath | null, request: EditRequest | null = null): EditIntent {
   const intent: EditIntent = { kind: "edit", projectId, returnTo, itemKind: item.itemKind, item: item.reference, name: item.name };
-  if (byHand === null) return intent;
-  return { ...intent, byHand: true, ...(byHand.carry === undefined ? {} : { carry: byHand.carry }) };
+  if (request === null) return intent;
+  return { ...intent, way: request.way, ...(request.carry === undefined ? {} : { carry: request.carry }) };
 }
 
 const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {

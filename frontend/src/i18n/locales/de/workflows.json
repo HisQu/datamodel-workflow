@@ -266,6 +266,7 @@
     "exports": "Exporte dieses Workflows",
     "forwardBinding": "Eingang {{slot}} ist mit einem Schritt verbunden, der nicht früher kommt.",
     "graphLabel": "Workflow-Graph, Bearbeitung",
+    "inThread": "Im Thread bearbeiten…",
     "inputs": "Eingänge",
     "invalidBinding": "{{source}} (passt nicht)",
     "key": "Schlüssel {{key}}",

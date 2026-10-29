@@ -15,6 +15,7 @@ const INTENTS: readonly ThreadIntent[] = [
   },
   { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: { text: "Fictional prompt" }, name: "" },
   { kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@def", itemKind: "step", item: "step-1@def", name: "Annotate" },
+  { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "workflow", item: "wf-1@a", name: "Model", way: "with_the_agent" },
   { kind: "fork", projectId: "fictional-project", returnTo: "/threads/thread-1", threadId: "thread-1", atEntry: 12 },
   { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entry: "thread-1#3", quote: "a fictional quote", occurrence: 0 }], skipped: 1 },
   { kind: "release", projectId: "fictional-project", returnTo: "/data-model" },
@@ -47,4 +48,9 @@ it("goes back only to a path of this app", () => {
     const intent: ThreadIntent = { kind: "import", projectId: "fictional-project", returnTo, corpusId: null };
     expect(readPreparationAddress(searchOf(preparationPath({ intent, requestKey: "r" })))?.intent.returnTo).toBeNull();
   }
+});
+
+it("reads an edit address written before ways had names as the edit by hand (F116)", () => {
+  const saved = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", byHand: true };
+  expect(readPreparationAddress(new URLSearchParams({ intent: JSON.stringify(saved), request: "r" }))?.intent).toEqual({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", way: "by_hand" });
 });

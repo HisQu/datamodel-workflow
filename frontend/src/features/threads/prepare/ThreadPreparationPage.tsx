@@ -3,7 +3,6 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { classNames } from "../../../ui/styles/classNames";
 import { runOnOwnConnector } from "../hosting/automaticHosting";
 import { readPreparationAddress } from "./intentAddress";
 import AuthorPreparation from "./author/AuthorPreparation";
@@ -50,10 +49,8 @@ export default function ThreadPreparationPage() {
     }
   };
 
-  // A Thread takes the width its content needs (F80, F116): an edit by hand holds the item's editor.
-  const editsByHand = intent.kind === "edit" && intent.byHand === true;
   return (
-    <div className={classNames("mx-auto space-y-4 px-4 py-4", !editsByHand && "max-w-3xl")}>
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="app-text-muted text-xs uppercase tracking-wide">{t("threads.prepare.label")}</p>

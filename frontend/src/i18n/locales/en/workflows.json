@@ -266,6 +266,7 @@
     "exports": "Exports of this Workflow",
     "forwardBinding": "Input {{slot}} is bound to a step that is not earlier.",
     "graphLabel": "Workflow graph, edit mode",
+    "inThread": "Edit in a Thread…",
     "inputs": "Inputs",
     "invalidBinding": "{{source}} (does not fit)",
     "key": "Key {{key}}",
