@@ -1391,3 +1391,8 @@ On S-0, copying `s0-mongo-peers.sh` and `s2-v1-dump.sh` into a new folder `/root
 On who runs S-1 and S-2 (the v1 backup on the server), and on taking v1 offline (29 Oct, about 02:40):
 
 > As long as i don'ÄT have to look  the password or type it out, just get it done, you can take the v1 datamodel workflow offline now as well
+
+On where the v1 backup goes, and on how v1 goes offline and v2 comes up (29 Oct, about 02:45):
+
+> and backup would be nice to have on S: on khaleesi with S:/backup/DMW/ containing all the files, that would be my preferred location if thats possible to directly backup there, and ofc t on server stys there but we dont want to clutter its drive
+> -> it just becomes disconnected and the routing will connect the v2 afterwards and start a demo up once you got a new one ready with all the discussed features
