@@ -154,9 +154,6 @@ personal_skills_in_shared_threads = true
 publish_to_researchspace = false
 # F17: the project roles that may make releases (built provisionally, awaiting acceptance).
 release_roles = ["project_administrator"]
-memory_keep_roles = ["reader", "contributor", "project_administrator"]
-memory_edit_roles = ["project_administrator"]
-memory_approve_roles = ["contributor", "project_administrator"]
 # MA-C1: the installation merges the system change it proposes in a project (such as a move
 # to a new DMW process ontology release); off, the change waits for the project's curators.
 installation_merges_system_changes = true
@@ -477,14 +474,11 @@ rate_limit_backoff_seconds = 60
 # model lacks, a broken step) would fail every item, possibly paid.
 pause_after_consecutive_failures = 3
 
-# Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9). Agent
-# policies: "keep" (active at once), "confirm" (held for a person) or "off". A project
-# administrator can change them per project.
+# Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9). Each is its
+# owner's alone; what becomes of one an agent saves is each person's own setting.
 [threads.memories]
 enabled = true
-project_agent_policy = "confirm"
 maximum_span_characters = 4000
-maximum_active_memories_per_project = 500
 maximum_active_personal_memories = 200
 # The memory index in a turn's note is cut here (about 60 lines).
 memory_index_budget_tokens = 1200
@@ -573,6 +567,11 @@ maximum_annotations_per_submission = 2000
 # How long a run_tool call holds its request for the run's result (W2-6): below the
 # 60-second request timeout MCP clients default to.
 run_tool_wait_seconds = 50
+# The most bytes of a published tool input schema's type (compact JSON without descriptions
+# and value limits). Codex compacts an input schema above 5,000 bytes, dropping descriptions
+# first and then types; a schema whose type fits keeps every type. Above this the schema
+# leaves out its largest nested union branches (mcp-endpoint.md, Published schemas).
+maximum_tool_input_type_bytes = 4800
 
 # Knowledge data (module D). See docs/components/checks.md.
 [data]

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.rdf import Quad
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
     type ModuleCurators = Mapping[ProjectId, Mapping[ProjectItemKind, frozenset[UserId]]]
@@ -83,9 +84,13 @@ def process_graph_at(
     reference: CollectionVersionRef,
     project_id: ProjectId,
     curators: ModuleCurators,
+    *,
+    draft: ProcessItemVersion | None = None,
 ) -> bytes:
     """Synchronous, for a worker thread: the graph at `reference.commit` with its pinned
-    library closure (PG-5), from the cache if it holds it."""
+    library closure (PG-5), from the cache if it holds it. A `draft` stands in for its
+    item's version at the commit, or joins as a new item: the graph a save would give, built
+    without the cache, for the editor's check (reviews.md R-3)."""
     libraries = library_closure(context, reference)
     inputs = (
         project_id,
@@ -102,12 +107,19 @@ def process_graph_at(
     iris = context.instance_iris
 
     def versions_at(version: CollectionVersionRef) -> tuple[ProcessItemVersion, ...]:
-        return process_item_versions(context.open_store(version.collection_id), version.commit)
+        stored = process_item_versions(context.open_store(version.collection_id), version.commit)
+        if draft is None or version != reference:
+            return stored
+        item_id = draft.reference.item_id
+        return (*(other for other in stored if other.reference.item_id != item_id), draft)
 
-    return cache.graph(
-        reference,
-        inputs,
-        lambda: process_graph(
+    def quads_of(version: ProcessItemVersion) -> tuple[Quad, ...]:
+        if version is draft:
+            return item_version_quads(version, iris)
+        return cache.version_quads(version.reference, lambda: item_version_quads(version, iris))
+
+    def build() -> bytes:
+        return process_graph(
             ProcessGraphInput(
                 content_version=reference,
                 project_id=project_id,
@@ -125,11 +137,10 @@ def process_graph_at(
                 builtin_tools=context.step_catalogue.listing().builtin_tools,
             ),
             iris,
-            lambda version: cache.version_quads(
-                version.reference, lambda: item_version_quads(version, iris)
-            ),
-        ),
-    )
+            quads_of,
+        )
+
+    return build() if draft is not None else cache.graph(reference, inputs, build)
 
 
 def process_item_versions(

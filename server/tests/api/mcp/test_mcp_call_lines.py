@@ -194,13 +194,15 @@ def test_a_proposal_that_changes_nothing_says_so() -> None:
     assert proposed.en.startswith('Proposed change set "Harbour vocabulary" →')
 
 
-def test_project_memory_uses_its_recorded_title() -> None:
+def test_a_saved_memory_never_names_its_title() -> None:
+    """Every memory is its owner's (J-01 (a)): its title stays out of the Thread, also from
+    a call recorded when it was a project memory."""
     line = MCP_TOOLS["save_memory"].summarize(
         {"title": "Harbour rules", "scope": "project"}, {"state": "active"}
     )
     assert line is not None
-    assert line.en == 'Saved memory "Harbour rules" → active'
-    assert line.de == "Erinnerung „Harbour rules“ gespeichert → aktiv"
+    assert line.en == "Saved a memory → active"
+    assert line.de == "Erinnerung gespeichert → aktiv"
 
 
 @pytest.mark.parametrize("count", [0, 1, 12])

@@ -4,7 +4,6 @@ import { deferredToItsThread, memoryActions, passagePreview } from "./memoryActi
 
 const fictional: Memory = {
   memoryId: "01a15d66-5dbb-777c-925f-79bdd2ffe997",
-  scope: "project",
   ownerUserId: "01a15d66-5d7f-7623-9f99-748242d1036c",
   title: "Julian dates",
   note: null,
@@ -56,7 +55,6 @@ describe("decodeMemory", () => {
     const body = {
       memory_id: fictional.memoryId,
       project_id: "01a15d66-5406-7437-914b-ace9379c6a02",
-      scope: "personal",
       owner_user_id: fictional.ownerUserId,
       title: "My reminder",
       note: "Convert on export.",
@@ -78,7 +76,7 @@ describe("decodeMemory", () => {
       attached_to: null,
     };
     const memory = decodeMemory(body);
-    expect([memory.scope, memory.origin, memory.useCount, memory.sources[0]?.text]).toEqual(["personal", "person", 2, "Dates"]);
+    expect([memory.origin, memory.useCount, memory.sources[0]?.text]).toEqual(["person", 2, "Dates"]);
     expect(() => decodeMemory({ ...body, state: "forgotten" })).toThrow();
   });
 });

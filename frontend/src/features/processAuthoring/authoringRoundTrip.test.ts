@@ -1,0 +1,140 @@
+// @vitest-environment happy-dom
+import { act, createElement, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { decodeProcessItemContent, type ArtifactContent, type PromptContent } from "../../api/content/authoring/processContentDecoders";
+import type { CommitBuilder } from "../changeSets/changeSetChoice";
+import ArtifactForm from "./artifacts/ArtifactForm";
+import type { AuthoringOptions } from "./draft/authoringOptions";
+import LabelListForm from "./labelLists/LabelListForm";
+import StepForm from "./steps/StepForm";
+import { newStepDefinition } from "./steps/stepDefinitions";
+
+const observed = vi.hoisted<{ commits: (() => readonly CommitBuilder[]) | null }>(() => ({ commits: null }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("../threads/prepare", () => ({ useHerePath: () => "/fictional", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
+vi.mock("./draft/useDefinitionCheck", () => ({ useDefinitionCheck: () => ({ status: "checked", problems: [], shapes: { status: "checked", shapes: null } }) }));
+vi.mock("./draft/DefinitionPanel", () => ({ default: () => null }));
+vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
+vi.mock("./similar/SimilarItemsPanel", () => ({ default: () => null }));
+vi.mock("./steps/AgentStepBehaviour", () => ({ default: () => null }));
+vi.mock("./steps/ToolStepFields", () => ({ default: () => null }));
+vi.mock("./draft/AddToChangeSet", () => ({ default: (props: { commits: () => readonly CommitBuilder[] }) => { observed.commits = props.commits; return null; } }));
+
+const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
+const BLOB = "a".repeat(40);
+const BASE = { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID };
+const METADATA = { lifecycle: { state: "deprecated", reason: "Fictional successor. ", replaced_by: "none" }, kind_of: "general@1" } as const;
+const OPTIONS: AuthoringOptions = { projectId: "fictional-project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } } };
+const ARTIFACT: ArtifactContent = { kind: "artifact", name: "Fictional letters", description: "Explains fictional letters. ", media_type: "text/markdown", schema: "dmw-markdown/1", derived_from: ["source@1"], content: "Original **text**.\n", ...METADATA };
+let root: Root;
+let container: HTMLDivElement;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  observed.commits = null;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function mount(element: ReactElement) {
+  await act(async () => { root.render(element); await Promise.resolve(); });
+}
+
+function control(label: string): HTMLInputElement | HTMLTextAreaElement {
+  const labelled = [...container.querySelectorAll("label")].find((candidate) => candidate.textContent === label);
+  const field = labelled === undefined ? container.querySelector(`input[aria-label="${label}"], textarea[aria-label="${label}"]`) : document.getElementById(labelled.htmlFor);
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) throw new Error(`Missing field: ${label}`);
+  return field;
+}
+
+async function change(label: string, value: string) {
+  const field = control(label);
+  await act(async () => {
+    const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+async function savedEdit() {
+  const build = observed.commits?.()[0];
+  if (build === undefined) throw new Error("Missing save builder");
+  return (await build(null))[0];
+}
+
+describe("authoring round trips", () => {
+  // Spec: B6/TR-b-06 and ADR-0032 D8: a Markdown-only edit preserves the complete stored artifact.
+  it("saves only the changed Markdown and prefills the stored description", async () => {
+    const decoded = decodeProcessItemContent("artifact", ARTIFACT);
+    if (decoded?.kind !== "artifact") throw new Error("fixture");
+    await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
+    expect(control("authoring.artifact.description").value).toBe(ARTIFACT.description);
+    await change("authoring.artifact.content", "Changed **text**.\n");
+    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, content: "Changed **text**.\n" } });
+  });
+
+  // Spec: PS-1/B6: authors can supply the description through the artifact form; the server owns its constraints.
+  it.each([ARTIFACT.description, null, undefined])("saves an artifact description edit from %j", async (description) => {
+    const stored = { ...ARTIFACT, description };
+    const decoded = decodeProcessItemContent("artifact", stored);
+    if (decoded?.kind !== "artifact") throw new Error("fixture");
+    await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
+    expect(control("authoring.artifact.description").value).toBe(description ?? "");
+    await change("authoring.artifact.description", "Edited description. ");
+    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...ARTIFACT, description: "Edited description. " } });
+  });
+
+  // Spec: ADR-0032 D8: label-list form updates retain stored lifecycle and kind_of.
+  // Spec: B6, reviews.md R-3: a cleared description is none, so the save goes through and the review's shapes say what that means.
+  it("saves a cleared artifact description as no description", async () => {
+    const decoded = decodeProcessItemContent("artifact", ARTIFACT);
+    if (decoded?.kind !== "artifact") throw new Error("expected an artifact");
+    await mount(createElement(ArtifactForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, content: decoded.definition } }));
+    await change("authoring.artifact.description", "");
+    const { description: _cleared, ...withoutDescription } = ARTIFACT;
+    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: withoutDescription });
+  });
+
+  it("keeps label-list metadata when editing its description", async () => {
+    const stored = { kind: "label_list", name: "Fictional labels", description: "Original description.", labels: [], ...METADATA };
+    const decoded = decodeProcessItemContent("label_list", stored);
+    if (decoded?.kind !== "label_list") throw new Error("fixture");
+    await mount(createElement(LabelListForm, { projectId: "fictional-project", base: { ...BASE, content: decoded.definition } }));
+    await change("authoring.labelList.description", "Changed description.");
+    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { ...stored, description: "Changed description." } });
+  });
+
+  // Spec: ADR-0032 D8: form edits preserve every step kind's unedited metadata and declarations.
+  it.each(["agent", "human", "tool", "talk"] as const)("keeps %s step metadata when editing its name", async (kind) => {
+    const stored = { ...newStepDefinition(kind, "Fictional step", "Explains fictional letters."), ...METADATA, types: ["urn:fictional:SpecialStep"], declared_inputs: [], declared_outputs: [] };
+    const decoded = decodeProcessItemContent("step", { kind: "step", definition: stored });
+    if (decoded?.kind !== "step") throw new Error("fixture");
+    await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
+    await change("authoring.step.name", "Changed name");
+    expect(await savedEdit()).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: { kind: "step", definition: { ...stored, name: "Changed name" } } });
+  });
+
+  // Spec: PS-1/B6: a prompt copied in the agent-step form starts with its stored description and saves edits to it.
+  it("prefills a copied prompt's description and saves the edited description with the new prompt", async () => {
+    const stored: PromptContent = { kind: "prompt", name: "Fictional prompt", text: "Original prompt.\n", description: "Stored prompt description. ", ...METADATA };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ reference: "prompt@1", kind: "prompt", name: stored.name, definition: stored })));
+    const step = newStepDefinition("agent", "Fictional step", "Explains fictional letters.");
+    if (step.kind !== "agent") throw new Error("fixture");
+    await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: { ...step, prompt: "prompt@1" } } }));
+    const newPrompt = [...container.querySelectorAll("label")].find((label) => label.textContent === "authoring.step.agent.newPrompt")?.querySelector("input");
+    expect(newPrompt).toBeDefined();
+    await act(async () => { newPrompt?.click(); await Promise.resolve(); });
+    expect(control("authoring.step.agent.promptDescription").value).toBe(stored.description);
+    await change("authoring.step.agent.promptDescription", "Edited prompt description. ");
+    await change("authoring.step.agent.promptText", "Changed prompt.\n");
+    expect(await savedEdit()).toMatchObject({ operation: "create", content: { kind: "prompt", name: "Fictional step", description: "Edited prompt description. ", text: "Changed prompt.\n" } });
+  });
+});

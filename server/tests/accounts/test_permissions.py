@@ -222,8 +222,7 @@ def test_the_project_rules_name_the_roles_of_each_ruled_action(
     rule_roles: frozenset[ProjectRole],
     expected: bool,  # noqa: FBT001 - a table column
 ) -> None:
-    """Making releases (F17), and keeping, editing and approving project memories
-    (ADR-0031 D5): each rule names its own roles."""
+    """Making releases (F17): its rule names its own roles."""
     project_access = ProjectAccess(
         project_id=PROJECT,
         user_id=USER,

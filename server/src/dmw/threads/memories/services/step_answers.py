@@ -19,10 +19,10 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import MemoryId, ThreadId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.turn_entries import ToolValueOutput
-from dmw.threads.memories.domain.memory import MemoryAttachment, MemoryScope
+from dmw.threads.memories.domain.memory import MemoryAttachment
 from dmw.threads.memories.domain.states import MemoryEvent, MemoryState
 from dmw.threads.memories.services.memories import MemoryDraft
-from dmw.threads.memories.services.memory_rules import denied, may_review
+from dmw.threads.memories.services.memory_rules import may_change
 from dmw.threads.memories.services.sources import SourceDraft
 from dmw.threads.services.thread_actions.memory_answers import KeptMemory
 
@@ -54,8 +54,8 @@ class MemoryStepAnswers:
     async def reviewers_among(
         self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Collection[UserId]
     ) -> frozenset[UserId]:
-        """Who among `people` may confirm or discard the memory a review step shows, by the
-        rule `review` checks (`may_review`); nobody if the step names no memory."""
+        """Who among `people` may confirm or discard the memory a review step shows: its
+        owner alone (`may_change`); nobody if the step names no memory."""
         try:
             memory_id = _memory_id(request.reviewed_input())
         except DmwError:
@@ -66,8 +66,7 @@ class MemoryStepAnswers:
                 memory = await self._memories.visible(memory_id, person)
             except DmwError:
                 continue
-            rights = await self._memories.rights(project_id, person)
-            if memory.project_id == project_id and may_review(memory, person, rights):
+            if memory.project_id == project_id and may_change(memory, person):
                 found.add(person)
         return frozenset(found)
 
@@ -97,7 +96,6 @@ class MemoryStepAnswers:
         memory = kept or await self._memories.keep(
             thread.project_id,
             MemoryDraft(
-                scope=MemoryScope(answer.scope),
                 title=answer.title,
                 note=answer.note,
                 sources=tuple(
@@ -138,6 +136,7 @@ class MemoryStepAnswers:
             )
         event, reached = decision
         memory_id = _memory_id(request.reviewed_input())
+        # Visible only to its owner, who alone decides it.
         memory = await self._memories.visible(memory_id, actor)
         if memory.project_id != loaded.thread.project_id:
             raise DmwError(
@@ -145,8 +144,6 @@ class MemoryStepAnswers:
                 "The reviewed memory belongs to another project than the Thread.",
                 details={"memory_id": str(memory_id)},
             )
-        if not may_review(memory, actor, await self._memories.rights(memory.project_id, actor)):
-            raise denied(message="You may not confirm or discard this memory.")
         if memory.state is not reached:
             await self._memories.change(memory_id, event, actor)
 

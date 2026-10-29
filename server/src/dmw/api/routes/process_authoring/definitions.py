@@ -131,7 +131,8 @@ async def search_library(
 
 @process_authoring_router.post(
     "/projects/{project_id}/content/definitions/validate",
-    summary="Check a process item draft as saving it on top of main would, without saving",
+    summary="Check a process item draft as saving it on top of main would, and on request as "
+    "the review's shapes would, without saving",
     responses=VALIDATION_RESPONSES,
 )
 async def validate_definition(
@@ -140,10 +141,14 @@ async def validate_definition(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     item_id = ItemId.parse(body.item_id) if body.item_id is not None else ItemId.generate()
-    problems = await caller.content.process_items.validate_definition(
-        project, item_id, body.content
+    items = caller.content.process_items
+    problems = await items.validate_definition(project, item_id, body.content)
+    shapes = (
+        await items.draft_shape_violations(project, item_id, body.content)
+        if body.check_shapes and not problems
+        else None
     )
-    return DefinitionValidationResultBody.of(problems)
+    return DefinitionValidationResultBody.of(problems, shapes)
 
 
 @process_authoring_router.get(

@@ -320,8 +320,8 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         for entry in entries
         if at(entry, "payload", "kind") == "tool_call"
     ]
-    assert "tool_not_allowed" in outcomes
-    assert "output_invalid" in outcomes
+    # Refused calls are recorded too: by the turn's tools, the output check and the arguments.
+    assert {"tool_not_allowed", "output_invalid", "request_validation_failed"} <= set(outcomes)
     _assert_named_source_read(entries, exact_document)
     thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
     assert thread["workflow_progress"] == {"annotate": "done"}

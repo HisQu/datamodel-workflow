@@ -59,7 +59,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
           <AppButton variant="secondary" size="sm" disabled={busy} onClick={() => { decide("discard"); }}>{t("memories.action.discard")}</AppButton>
         </div>
       ) : (
-        <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.waitsForApprover")}</p>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.waitsForOwner")}</p>
       )}
       {answer.status === "failed" ? <ErrorNotice error={answer.error} compact={true} /> : null}
     </div>

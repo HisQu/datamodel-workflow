@@ -22,11 +22,12 @@ for what later turns must read without searching.
 1. Find the exact passages: messages, an agent's last answer or a person's comment. Tool
    results and step outputs are not passages; they can be read again from their versions.
 2. Save with `save_memory`: a short title, a note only when the passages need one, the
-   reason, the scope (`project` for everyone's agents, `personal` for the host's own), and
-   each passage as its entry and the exact `quote`. At most three per turn.
+   reason, and each passage as its entry and the exact `quote`. At most three per turn.
+   A memory is your host's alone: only they and their agents read it. What the whole
+   project should know belongs in a reviewed item, a skill or an artifact instead.
 3. Say in your answer that you kept it. The memory gets its own small Thread. Under the
-   project's `confirm` policy, or the host's own `confirm` setting for personal memories,
-   it waits there for a person; it is offered to later turns only once confirmed.
+   host's own `confirm` setting it waits there for them; it is offered to later turns only
+   once confirmed.
 4. A person can do the same from a selection in any Thread: the "Keep a memory" Workflow
    takes the passages and where they came from. Suggest it when a person asks to keep
    something you cannot save yourself.

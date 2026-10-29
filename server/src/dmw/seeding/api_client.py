@@ -1,9 +1,8 @@
 """The few API calls seeding makes, typed, over any HTTP transport.
 
-Paths are under `/api` (Q-35). A bearer session authenticates every call after
-`log_in`, so no CSRF token is needed. Responses are read into small models of the
-fields seeding uses; anything else in them is ignored.
-"""
+Paths are under `/api` (Q-35). A bearer session authenticates every call after `log_in`, so
+no CSRF token is needed. Responses are read into small models of the fields seeding uses;
+anything else in them is ignored."""
 
 from __future__ import annotations
 
@@ -16,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, review_path
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -383,7 +383,7 @@ class DmwApiClient:
         return self._call("POST", path, ChangeSetHead, json_body=body)
 
     def review(self, change_set_id: str) -> ReviewState:
-        return self._call("GET", f"/content/change-sets/{change_set_id}/review", ReviewState)
+        return self._call("GET", review_path(change_set_id), ReviewState, query=WITHOUT_BLOCKS)
 
     def merge(
         self,

@@ -53,6 +53,10 @@ export const problemCodeSpecifications = {
   "last_project_administrator": {"status": 409, "title": "Last project administrator"},
   "malformed_request": {"status": 400, "title": "Malformed request"},
   "merge_blocked_by_inconsistency": {"status": 409, "title": "Merge blocked by inconsistency"},
+  "merge_blocked_by_shape_violations": {
+    "status": 409,
+    "title": "Merge blocked by shape violations"
+  },
   "message_type_unsupported": {"status": 400, "title": "Message type unsupported"},
   "method_not_allowed": {"status": 405, "title": "Method not allowed"},
   "model_unavailable": {"status": 422, "title": "LLM unavailable"},

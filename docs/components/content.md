@@ -490,10 +490,12 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
   has no run; the change set shows "not checked" and the run can be requested.
 - A logically inconsistent data model blocks a merge: a failing consistency check at the head
-  refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it.
-  Other failing, not-runnable or missing checks do not block; the merging curator
+  refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it. So
+  does a shapes violation the change set brings that its base did not have
+  (`merge_blocked_by_shape_violations`, Q-40 revised 29 Oct); one the base already has does
+  not. Other failing, not-runnable or missing checks do not block; the merging curator
   acknowledges them, and the acknowledgement is recorded with the merge
-  ([reviews.md R-3](reviews.md#r-3--inconsistency-blocks-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
+  ([reviews.md R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
 - The conflict check runs on the same head right after every check run
   ([reviews.md R-5](reviews.md#r-5--the-conflict-check-fr-version-5-requirements-610)).
 

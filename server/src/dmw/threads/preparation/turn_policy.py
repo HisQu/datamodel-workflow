@@ -52,6 +52,7 @@ class PreparationPolicy:
 
 READ_MEMORIES_TOOL: Final = "read_memories"
 SAVE_MEMORY_TOOL: Final = "save_memory"
+READ_THREAD_ENTRIES_TOOL: Final = "read_thread_entries"
 
 
 class MemoryIndex(Protocol):

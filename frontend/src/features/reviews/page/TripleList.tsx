@@ -43,7 +43,7 @@ export default function TripleList({
   );
 }
 
-function Term({ term }: { term: PlainTerm }) {
+export function Term({ term }: { term: PlainTerm }) {
   const { t } = useTranslation();
   switch (term.kind) {
     case "term":

@@ -22,13 +22,20 @@ from dmw.accounts import (
     User,
 )
 from dmw.accounts.domain.identifiers import PermissionEventId
-from dmw.accounts.domain.project_settings import ProjectSettingsChange, project_settings_at
+from dmw.accounts.domain.project_settings import (
+    ProjectRuleName,
+    ProjectSettingsChange,
+    project_settings_at,
+)
 from dmw.accounts.domain.projects import Membership
 from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
 from dmw.accounts.domain.values import DisplayName, EmailAddress
+from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.persistence.settings_documents import RetiredProjectRuleName
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.persistence.documents import SortDirection
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.support import settings_with_local_configuration
 
@@ -103,6 +110,44 @@ async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_histor
         assert await records.permission_events.settings_in_force(project, at) == expected
     assert await records.permission_events.settings_in_force(project, NOON - 2 * minute) is None
     assert len(history) == 5
+
+
+@pytest.mark.mongo_integration
+async def test_a_rule_record_naming_the_retired_memory_rules_still_reads(tmp_path: Path) -> None:
+    """Records from before memories were personal only (J-01 (a)) name three rules that no
+    longer exist; the append-only history keeps them, and they read without them."""
+    defaults = ProjectSettings.from_defaults(
+        settings_with_local_configuration(tmp_path, "").accounts.project_defaults
+    )
+    project = ProjectId.generate()
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoAccountRecords(connection)
+        await records.ensure_ready()
+        record = _rule_record(project, defaults, NOON)
+        await records.permission_events.insert(record)
+        retired = {name.value: ["project_administrator"] for name in RetiredProjectRuleName}
+        collection = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
+        assert await collection.update_one(
+            {"_id": record.id.value},
+            {
+                "$set": {
+                    **{f"settings.{name}": roles for name, roles in retired.items()},
+                    "changed": [*retired, ProjectRuleName.RELEASE_ROLES.value],
+                }
+            },
+        )
+
+        (read,) = await records.permission_events.settings_records(project)
+        assert read.settings is not None
+        assert read.settings.settings == defaults
+        assert read.settings.changed == frozenset({ProjectRuleName.RELEASE_ROLES})
+        assert await records.permission_events.settings_in_force(project, NOON) == defaults
+        # A new record never writes them again.
+        await records.permission_events.insert(_rule_record(project, defaults, NOON))
+        written = await collection.find_many(
+            {"project_id": project.value}, sort=[("at", SortDirection.ASCENDING)], limit=None
+        )
+        assert [name in str(written[-1]) for name in retired] == [False] * len(retired)
 
 
 def _person(email: str, *, state: AccountState = AccountState.ACTIVE) -> User:

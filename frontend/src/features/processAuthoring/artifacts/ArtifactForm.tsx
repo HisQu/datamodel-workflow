@@ -37,6 +37,12 @@ export interface ArtifactBase {
 
 const NEW_ARTIFACT: ArtifactContent = { kind: "artifact", name: "", media_type: "application/json", schema: GLOSSARY_SCHEMA, derived_from: [], content: { terms: [] } };
 
+/** An empty description is none: the review's shapes say what a missing one means (PS-1), not a refused save. */
+function withDescription(artifact: ArtifactContent, description: string): ArtifactContent {
+  const { description: _previous, ...rest } = artifact;
+  return description === "" ? rest : { ...rest, description };
+}
+
 /** The empty content of a schema's editor. */
 function emptyContent(mediaType: ArtifactContent["media_type"], schema: string): unknown {
   switch (editorOf(mediaType, schema)) {
@@ -99,6 +105,12 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
             )}
           </Field>
           <FieldProblems check={check} path="name" />
+          <Field label={t("authoring.artifact.description")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={artifact.description ?? ""} onChange={(event) => { setArtifact(withDescription(artifact, event.target.value)); }} />
+            )}
+          </Field>
+          <FieldProblems check={check} path="description" />
           <div className="flex flex-wrap items-center gap-4 text-sm" role="radiogroup" aria-label={t("authoring.artifact.mediaType")}>
             <span className="app-label">{t("authoring.artifact.mediaType")}</span>
             <OptionLabel>

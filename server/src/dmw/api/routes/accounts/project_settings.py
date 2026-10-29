@@ -72,18 +72,6 @@ class ProjectRulesBody(RequestBody):
     release_roles: list[ProjectRole] = Field(
         description="The project roles that may make releases (F17, built provisionally)."
     )
-    memory_keep_roles: list[ProjectRole] = Field(
-        description="The project roles that may keep project memories (ADR-0031 D5, built "
-        "provisionally)."
-    )
-    memory_edit_roles: list[ProjectRole] = Field(
-        description="The project roles that may edit, retire, restore and delete any project "
-        "memory; its owner always may (built provisionally)."
-    )
-    memory_approve_roles: list[ProjectRole] = Field(
-        description="The project roles that may confirm or discard proposed project memories "
-        "(built provisionally)."
-    )
     server_key_groups: list[str] = Field(
         description="The IDs of the groups whose members run agent turns here on the server's "
         "paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built "
@@ -118,9 +106,6 @@ class ProjectRulesBody(RequestBody):
             if settings.pinning_projects is None
             else sorted(str(project) for project in settings.pinning_projects),
             release_roles=sorted(settings.release_roles),
-            memory_keep_roles=sorted(settings.memory_keep_roles),
-            memory_edit_roles=sorted(settings.memory_edit_roles),
-            memory_approve_roles=sorted(settings.memory_approve_roles),
             server_key_groups=sorted(str(group) for group in settings.server_key_groups),
             installation_merges_system_changes=settings.installation_merges_system_changes,
         )
@@ -140,9 +125,6 @@ class ProjectRulesBody(RequestBody):
             if self.pinning_projects is None
             else frozenset(ProjectId.parse(project) for project in self.pinning_projects),
             release_roles=frozenset(self.release_roles),
-            memory_keep_roles=frozenset(self.memory_keep_roles),
-            memory_edit_roles=frozenset(self.memory_edit_roles),
-            memory_approve_roles=frozenset(self.memory_approve_roles),
             server_key_groups=frozenset(GroupId.parse(group) for group in self.server_key_groups),
             installation_merges_system_changes=self.installation_merges_system_changes,
         )

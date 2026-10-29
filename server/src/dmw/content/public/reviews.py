@@ -63,6 +63,7 @@ from dmw.content.reviews.model import (
     AcknowledgementRequest,
     ItemCoverage,
     MergeAcknowledgement,
+    MergeBlocks,
     OpenFindings,
     ReleaseNote,
     ReviewDecision,
@@ -77,6 +78,7 @@ from dmw.content.reviews.model import (
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.rules import merge_approvers
+from dmw.content.reviews.shape_violations import ShapeViolation, ShapeViolations
 from dmw.content.reviews.subjects import ReviewSubject
 from dmw.content.reviews.units import ReviewUnit, UnitChange, UnitKind
 from dmw.content.term_alignment.alignments import (
@@ -135,6 +137,7 @@ __all__ = [
     "MarkVerdict",
     "MarkView",
     "MergeAcknowledgement",
+    "MergeBlocks",
     "OpenFindings",
     "Presence",
     "ReferenceConcept",
@@ -161,6 +164,8 @@ __all__ = [
     "ReviewSummary",
     "ReviewUnit",
     "ReviewView",
+    "ShapeViolation",
+    "ShapeViolations",
     "SubjectKind",
     "TermAlignment",
     "TermCandidate",

@@ -22,7 +22,7 @@ READ_ONLY_HEADING: Final = (
 )
 READ_AND_SAVE_HEADING: Final = (
     "DMW memories you may read (read one with read_memories before you rely on it; save "
-    "what the project needs again with save_memory, never in your own memory):"
+    "what your host needs again with save_memory, never in your own memory):"
 )
 
 
@@ -34,8 +34,8 @@ def index_heading(*, can_save: bool) -> str:
 def memory_index_lines(
     memories: Sequence[Memory], *, can_save: bool, budget_tokens: int, characters_per_token: int
 ) -> tuple[str, ...]:
-    """`<id> · <title> · <scope>` lines that fit the budget, the heading included; empty
-    when no memory fits. `can_save`: the turn is offered `save_memory`."""
+    """`<id> · <title>` lines that fit the budget, the heading included; empty when no
+    memory fits. `can_save`: the turn is offered `save_memory`."""
     heading = index_heading(can_save=can_save)
     ranked = sorted(
         memories,
@@ -45,7 +45,7 @@ def memory_index_lines(
     budget = budget_tokens * characters_per_token - len(heading) - 1
     lines: list[str] = []
     for memory in ranked:
-        line = f"- {memory.memory_id} · {memory.title} · {memory.scope.value}"
+        line = f"- {memory.memory_id} · {memory.title}"
         if len(line) + 1 > budget:
             break
         budget -= len(line) + 1

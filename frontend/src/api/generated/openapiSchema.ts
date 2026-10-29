@@ -2674,7 +2674,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check a process item draft as saving it on top of main would, without saving */
+        /** Check a process item draft as saving it on top of main would, and on request as the review's shapes would, without saving */
         post: operations["validate_definition_api_projects__project_id__content_definitions_validate_post"];
         delete?: never;
         options?: never;
@@ -3385,7 +3385,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The memory catalogue: project memories and your personal ones, newest change first */
+        /** The memory catalogue: your own memories in the project, newest change first */
         get: operations["list_memories_api_projects__project_id__memories_get"];
         put?: never;
         /** Keep a memory outside a Thread (API clients): it gets its own small Thread */
@@ -3420,7 +3420,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One memory with its passages: a project one for every reader, a personal one for its owner */
+        /** One of your memories with its passages */
         get: operations["read_memory_api_projects__project_id__memories__memory_id__get"];
         put?: never;
         post?: never;
@@ -3443,24 +3443,6 @@ export interface paths {
         put?: never;
         /** Confirm, discard, keep, retire or restore a memory */
         post: operations["change_memory_api_projects__project_id__memories__memory_id___action__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/memory-policy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What becomes of a project memory an agent saves in this project */
-        get: operations["read_memory_policy_api_projects__project_id__memory_policy_get"];
-        /** Set the project's agent memory policy (project administrators) */
-        put: operations["set_memory_policy_api_projects__project_id__memory_policy_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4885,6 +4867,12 @@ export interface components {
             conflict_check_id: string | null;
             /** Note */
             note: string;
+            /**
+             * Replays Recorded History
+             * @description A seed's replay of a merge its history records (ADR-0027): shapes violations are acknowledged as that merge accepted them. Needs `manage_accounts`.
+             * @default false
+             */
+            replays_recorded_history: boolean;
         };
         /** AcknowledgementRecordBody */
         AcknowledgementRecordBody: {
@@ -4900,7 +4888,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -5004,14 +4992,6 @@ export interface components {
             /** Version */
             version: string | null;
         };
-        /**
-         * AgentMemoryPolicy
-         * @description What becomes of a memory an agent saves (MEM-2): for project scope the project's
-         *     setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
-         *     awaiting acceptance.
-         * @enum {string}
-         */
-        AgentMemoryPolicy: "keep" | "confirm" | "off";
         /**
          * AgentProfileKind
          * @description Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
@@ -6456,6 +6436,13 @@ export interface components {
              *     or test data's name. `None` for the engine's own checks, which their kind names.
              */
             title?: string | null;
+            /**
+             * Violation Count
+             * @description For a check that ran to the end: how many of its findings are violations, all of them
+             *     where `findings` is cut, so a review can compare a head with its base (reviews.md R-3).
+             *     `None` where unknown.
+             */
+            violation_count?: number | null;
         };
         /** CheckResultBody */
         CheckResultBody: {
@@ -7418,7 +7405,10 @@ export interface components {
             /** Result Ref */
             result_ref: string;
         };
-        /** CreateItemBody */
+        /**
+         * CreateItemBody
+         * @description A new item with this content.
+         */
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
             /**
@@ -7812,6 +7802,12 @@ export interface components {
         };
         /** DefinitionValidationBody */
         DefinitionValidationBody: {
+            /**
+             * Check Shapes
+             * @description Also run the review's process shapes on the draft, if it has no problems: the violations a merge would block, and those `main` already has.
+             * @default false
+             */
+            check_shapes: boolean;
             /** @description The item content as a change set takes it, with its `kind` (`prompt`, `label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …). */
             content: components["schemas"]["JsonValue"];
             /**
@@ -7824,6 +7820,8 @@ export interface components {
         DefinitionValidationResultBody: {
             /** Problems */
             problems: components["schemas"]["DefinitionProblemBody"][];
+            /** @description With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3). */
+            shapes?: components["schemas"]["ShapeViolationsBody"] | null;
             /** Valid */
             valid: boolean;
         };
@@ -10421,11 +10419,13 @@ export interface components {
             items: components["schemas"]["ItemsOf"];
         };
         JsonValue: unknown;
-        /** KeepMemoryBody */
+        /**
+         * KeepMemoryBody
+         * @description A memory to keep: it is the keeper's alone (J-01 (a)).
+         */
         KeepMemoryBody: {
             /** Note */
             note?: string | null;
-            scope: components["schemas"]["MemoryScope"];
             /** Sources */
             sources: components["schemas"]["MemorySourceRequestBody"][];
             /** Title */
@@ -10433,11 +10433,11 @@ export interface components {
         };
         /**
          * KeepMemoryResponse
-         * @description The participant keeps the passages the step's inputs name as a memory, with a title,
-         *     an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
-         *     awaiting acceptance). Module C creates it through its memories service; the part
-         *     `result` names the memory. A memory active at once ends the Workflow; a proposed one
-         *     waits for the review step after it.
+         * @description The participant keeps the passages the step's inputs name as a memory of their own,
+         *     with a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,
+         *     awaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its
+         *     memories service; the part `result` names the memory. It is active at once, so it ends
+         *     the Workflow.
          */
         KeepMemoryResponse: {
             /**
@@ -10956,7 +10956,6 @@ export interface components {
             replaces: string | null;
             /** Retired At */
             retired_at: string | null;
-            scope: components["schemas"]["MemoryScope"];
             /** Sources */
             sources: components["schemas"]["MemorySourceBody"][];
             /** Stale Since */
@@ -10980,21 +10979,6 @@ export interface components {
             /** User Id */
             user_id: string;
         };
-        /** MemoryPolicyBody */
-        MemoryPolicyBody: {
-            project: components["schemas"]["AgentMemoryPolicy"];
-        };
-        /** MemoryPolicyViewBody */
-        MemoryPolicyViewBody: {
-            /** May Change */
-            may_change: boolean;
-            project: components["schemas"]["AgentMemoryPolicy"];
-        };
-        /**
-         * MemoryScope
-         * @enum {string}
-         */
-        MemoryScope: "project" | "personal";
         /** MemorySourceBody */
         MemorySourceBody: {
             /** End */
@@ -11042,6 +11026,20 @@ export interface components {
             conflict_check_id: string | null;
             /** Note */
             note: string;
+        };
+        /**
+         * MergeBlocksBody
+         * @description What no acknowledgement merges (R-3): send the change set back to be revised.
+         */
+        MergeBlocksBody: {
+            /** Blocked */
+            blocked: boolean;
+            /**
+             * Inconsistency Check Ids
+             * @description Failing consistency checks of the model at the head.
+             */
+            inconsistency_check_ids: string[];
+            shape_violations: components["schemas"]["ShapeViolationsBody"];
         };
         /** MergeFactsBody */
         MergeFactsBody: {
@@ -11632,7 +11630,7 @@ export interface components {
             add_turtle: string;
             /**
              * Based On
-             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             * @description The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
              */
             based_on: string;
             /** Item Id */
@@ -11801,8 +11799,8 @@ export interface components {
         };
         /**
          * PersonalMemoryPolicy
-         * @description What becomes of a memory the person's agent saves in personal scope (memory.md
-         *     MEM-2). Module C reads it for each such save.
+         * @description What becomes of a memory the person's agent saves for them (memory.md MEM-2); every
+         *     memory is its owner's alone (J-01 (a)). Module C reads it for each save.
          * @enum {string}
          */
         PersonalMemoryPolicy: "keep" | "confirm" | "off";
@@ -12160,7 +12158,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -12309,7 +12307,10 @@ export interface components {
             reference: string;
             /** Score */
             score: number;
-            /** Version */
+            /**
+             * Version
+             * @description The blob ID alone, as an edit of this version names it in `based_on`.
+             */
             version: string;
         };
         /** ProcessTermWordsBody */
@@ -12523,7 +12524,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles" | "server_key_groups" | "installation_merges_system_changes";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -12534,21 +12535,6 @@ export interface components {
              * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
              */
             installation_merges_system_changes: boolean;
-            /**
-             * Memory Approve Roles
-             * @description The project roles that may confirm or discard proposed project memories (built provisionally).
-             */
-            memory_approve_roles: components["schemas"]["ProjectRole"][];
-            /**
-             * Memory Edit Roles
-             * @description The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).
-             */
-            memory_edit_roles: components["schemas"]["ProjectRole"][];
-            /**
-             * Memory Keep Roles
-             * @description The project roles that may keep project memories (ADR-0031 D5, built provisionally).
-             */
-            memory_keep_roles: components["schemas"]["ProjectRole"][];
             /**
              * Merge Rules
              * @description One rule per kind of change (ADR-0028).
@@ -13378,11 +13364,14 @@ export interface components {
          * @enum {string}
          */
         RemoteRevocation: "revoked" | "failed" | "unsupported";
-        /** RemoveItemBody */
+        /**
+         * RemoveItemBody
+         * @description The item, removed.
+         */
         RemoveItemBody: {
             /**
              * Based On
-             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             * @description The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
              */
             based_on?: string | null;
             /** Item Id */
@@ -13419,11 +13408,14 @@ export interface components {
              */
             term: string;
         };
-        /** ReplaceItemBody */
+        /**
+         * ReplaceItemBody
+         * @description The item's whole content, replaced.
+         */
         ReplaceItemBody: {
             /**
              * Based On
-             * @description The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
+             * @description The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.
              */
             based_on?: string | null;
             content: components["schemas"]["ItemContent"];
@@ -13820,9 +13812,9 @@ export interface components {
         };
         /**
          * ReviewMemoryResponse
-         * @description A participant who may approve confirms or discards the proposed memory the input
-         *     `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
-         *     `discard`, applied through module C's memories service.
+         * @description The memory's owner confirms or discards the proposed memory the input `input` names
+         *     (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied
+         *     through module C's memories service.
          */
         ReviewMemoryResponse: {
             /** Input */
@@ -13934,6 +13926,13 @@ export interface components {
              */
             decisions: components["schemas"]["DecisionBody"][];
             historical_review?: components["schemas"]["ImportedReviewBody"] | null;
+            /**
+             * Maximum Comment Characters
+             * @description The longest comment or reason a decision takes, in characters.
+             */
+            maximum_comment_characters: number;
+            /** @description What blocks a merge of the head; null when the reader asked without. */
+            merge_blocks: components["schemas"]["MergeBlocksBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
@@ -14571,6 +14570,43 @@ export interface components {
             /** Previous Entry */
             previous_entry: number;
             settings: components["schemas"]["ThreadSettings"];
+        };
+        /** ShapeViolationBody */
+        ShapeViolationBody: {
+            /**
+             * Check Id
+             * @description The shapes item's version reference.
+             */
+            check_id: string;
+            /**
+             * Check Title
+             * @description The shapes item's name.
+             */
+            check_title: string | null;
+            finding: components["schemas"]["CheckFindingBody"];
+        };
+        /** ShapeViolationsBody */
+        ShapeViolationsBody: {
+            /**
+             * Introduced
+             * @description Violations the change brings, which its base does not have: they block the merge until the change set is revised (its model or its shapes).
+             */
+            introduced: components["schemas"]["ShapeViolationBody"][];
+            /**
+             * Pre Existing
+             * @description Violations the base already has: listed, never blocking.
+             */
+            pre_existing: components["schemas"]["ShapeViolationBody"][];
+            /**
+             * Uncompared Check Ids
+             * @description Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.
+             */
+            uncompared_check_ids: string[];
+            /**
+             * Unlisted Introduced
+             * @description New violations the engine's counts prove beyond the listed ones: they block the merge too.
+             */
+            unlisted_introduced: number;
         };
         /** ShapesContent */
         ShapesContent: {
@@ -25047,7 +25083,10 @@ export interface operations {
     };
     read_review_api_content_change_sets__change_set_id__review_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3). */
+                merge_blocks?: boolean;
+            };
             header?: never;
             path: {
                 change_set_id: string;
@@ -35352,7 +35391,6 @@ export interface operations {
         parameters: {
             query?: {
                 state?: components["schemas"]["MemoryState"][] | null;
-                scope?: components["schemas"]["MemoryScope"] | null;
                 /** @description Only the memories kept from this Thread, with their own Threads. */
                 attached_to?: string | null;
                 /** @description Only the memory this Thread keeps: a memory's own Thread. */
@@ -35894,173 +35932,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: Thread, entry, turn or offer. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    read_memory_policy_api_projects__project_id__memory_policy_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryPolicyViewBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: Thread, entry, turn or offer. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    set_memory_policy_api_projects__project_id__memory_policy_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemoryPolicyBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryPolicyViewBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

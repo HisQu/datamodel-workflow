@@ -279,7 +279,10 @@ menu. Each opens the decide drawer:
   not-runnable checks, missing runs, `conflict` findings, open candidate proposals over
   the threshold, pending label terms; the acknowledgement note (R-3);
 - logical inconsistency blocks the merge with no acknowledgement (Q-40 answer); the
-  drawer says which axioms.
+  drawer says which axioms. So does a shapes violation the change brings (Q-40 revised
+  29 Oct, R-3): the page lists each with its shape, focus and message, and the ones the
+  base already had apart, which don't block; the leading action is the send-back, its
+  comment holding the violations.
 
 Merge is disabled with a reason in words: "Waiting for Bo (label list)", "Head changed
 since you opened it: reload", "Inconsistent: 2 axioms".

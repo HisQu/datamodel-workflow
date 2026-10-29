@@ -16,8 +16,8 @@ import type { MemoryIntent } from "../threadIntent";
 /**
  * Keeping passages as a memory, prepared beside their Thread (ADR-0031 D5, MEM-2): the
  * passages, then Start, which makes the memory's own small Thread of the library's "Keep a
- * memory". Its first step holds the keep form; the project's memory policy decides whether a
- * review step follows. Preparing writes nothing.
+ * memory". Its step holds the keep form; the memory is the keeper's own and active at once
+ * (J-01 (a)). Preparing writes nothing.
  */
 export default function MemoryPreparation({ intent, requestKey, onStarted }: PreparationViewProps<MemoryIntent>) {
   const { t } = useTranslation();

@@ -1,5 +1,4 @@
-"""Reviews of project change sets: decisions, the merge rule and the review list
-(reviews.md R-1 to R-4, R-9).
+"""Reviews of change sets: decisions, merge rule, review list (reviews.md R-1 to R-4, R-9).
 
 Who curates which touched item, and whether the project has more than one member, are
 module A's answers; the API passes them in, and this service never checks permissions.
@@ -32,14 +31,13 @@ from dmw.content.reviews.rules import (
     ReviewRestrictions,
     approvals_missing,
     counted_coverage,
-    open_findings,
     review_summary,
     uncovered_items,
 )
 from dmw.content.services.reviews.merge_acknowledgements import (
     checked_acknowledgement,
-    open_candidate_count,
-    require_consistent,
+    head_findings,
+    require_mergeable,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -104,9 +102,11 @@ class ReviewService:
         caller_covered: frozenset[ItemLocation],
         caller: UserId | None = None,
         second_reviewer_required: bool = True,
+        merge_blocks: bool = True,
     ) -> ReviewView:
         """The review page. With `caller`, their coverage of executable items they wrote
-        does not count where four eyes apply (R-2)."""
+        does not count where four eyes apply (R-2). Without `merge_blocks`, for a reader that
+        will not show them, the head is not compared with its base (R-3)."""
         view = await self._project_change_sets.change_set_view(change_set_id)
         head = view.diff.head
         records = self._context.records
@@ -118,6 +118,9 @@ class ReviewService:
         )
         if caller is not None:
             caller_covered = counted_coverage(caller_covered, caller, restrictions=restrictions)
+        findings, blocks = await head_findings(
+            self._context, view, conflict_check, with_merge_blocks=merge_blocks
+        )
         return ReviewView(
             change_set=view,
             conflict_check=conflict_check,
@@ -125,12 +128,10 @@ class ReviewService:
             summary=review_summary(
                 touched, decisions, head, caller_covered=caller_covered, restrictions=restrictions
             ),
-            open_findings=open_findings(
-                view.check_run,
-                conflict_check,
-                open_candidate_count=await open_candidate_count(self._context, change_set_id),
-            ),
+            open_findings=findings,
+            maximum_comment_characters=self._context.maximum_comment_characters,
             subject=await records.review_subjects.find(change_set_id),
+            merge_blocks=blocks,
         )
 
     async def decide(  # noqa: PLR0913 - one decision, by keyword
@@ -216,13 +217,12 @@ class ReviewService:
         release: ReleaseNote | None = None,
         fence: FencingToken | None = None,
     ) -> ReviewView:
-        """Merge exactly `reviewed_head` if every touched item is covered (R-2), the model
-        at it is logically consistent (Q-40), and with an acknowledgement of whatever else
-        is open there (R-3). Executable items need a curator other than the change set's
-        authors where `content.reviews` says so. Nothing is written otherwise. A `fence`
-        older than one admitted for the change set is refused (ADR-0026-D5): before the
-        rules are checked, by the write of the merge decision, and by the merge's own
-        record write after Git."""
+        """Merge exactly `reviewed_head` if every touched item is covered (R-2), nothing
+        blocks it, and whatever else is open is acknowledged (R-3). Executable items need a
+        curator other than the change set's authors where `content.reviews` says so. Nothing
+        is written otherwise. A `fence` older than one admitted for the change set is refused
+        (ADR-0026-D5): before the rules are checked, by the write of the merge decision, and
+        by the merge's own record write after Git."""
         record = await self._change_sets.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
             return await self._caller_view(
@@ -324,8 +324,8 @@ class ReviewService:
         release: ReleaseNote | None,
     ) -> MergeAcknowledgement | None:
         """The merge rules on `reviewed_head`: the change set may merge in its state, every
-        touched item is covered (R-2), the model is consistent (Q-40), bumps name modified
-        items only (ADR-0033), and whatever else is open is acknowledged (R-3)."""
+        touched item is covered (R-2), nothing blocks it (R-3), bumps name modified items
+        only (ADR-0033), and whatever else is open is acknowledged (R-3)."""
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
         change_set_id = record.change_set_id
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
@@ -342,7 +342,7 @@ class ReviewService:
         )
         if uncovered:
             raise approvals_missing(uncovered, restrictions=restrictions)
-        await require_consistent(self._context, change_set_id, reviewed_head)
+        await require_mergeable(self._context, record, reviewed_head, acknowledgement)
         await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
         return await checked_acknowledgement(
             self._context, change_set_id, reviewed_head, acknowledgement

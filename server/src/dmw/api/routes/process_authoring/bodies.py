@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from dmw.api.routes.content.reviews.merge_block_bodies import ShapeViolationsBody
 from dmw.content.public.process import (
     SELECTOR_MODELS,
     ModelUse,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
         DefinitionProblem,
         StepCatalogueListing,
     )
+    from dmw.content.public.reviews import ShapeViolations
 
 
 class _Body(BaseModel):
@@ -45,6 +47,11 @@ class DefinitionValidationBody(_Body):
         max_length=36,
         description="The item the content would replace; null for a new item.",
     )
+    check_shapes: bool = Field(
+        default=False,
+        description="Also run the review's process shapes on the draft, if it has no "
+        "problems: the violations a merge would block, and those `main` already has.",
+    )
 
 
 class DefinitionProblemBody(_Body):
@@ -55,15 +62,21 @@ class DefinitionProblemBody(_Body):
 class DefinitionValidationResultBody(_Body):
     valid: bool
     problems: list[DefinitionProblemBody]
+    shapes: ShapeViolationsBody | None = Field(
+        default=None,
+        description="With `check_shapes`, for a process item without problems: what the "
+        "review's shapes say about it saved on top of `main` (reviews.md R-3).",
+    )
 
     @classmethod
-    def of(cls, problems: list[DefinitionProblem]) -> Self:
+    def of(cls, problems: list[DefinitionProblem], shapes: ShapeViolations | None = None) -> Self:
         return cls(
             valid=not problems,
             problems=[
                 DefinitionProblemBody(path=problem.path, message=problem.message)
                 for problem in problems
             ],
+            shapes=ShapeViolationsBody.of(shapes) if shapes is not None else None,
         )
 
 

@@ -40,7 +40,7 @@ export default function MemoryRow({ projectId, memory, onChanged, underReview = 
     <li className="app-card space-y-2 p-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={onChanged} readOnly={underReview} />
       <p className="app-text-muted text-xs">
-        {t(`memories.scope.${memory.scope}`)} · {t(`memories.state.${memory.state}`)} · {t(`memories.origin.${memory.origin}`)} · {lastUsed} · {t("memories.uses", { count: memory.useCount })}
+        {t(`memories.state.${memory.state}`)} · {t(`memories.origin.${memory.origin}`)} · {lastUsed} · {t("memories.uses", { count: memory.useCount })}
         {memory.keptIn === null ? null : (
           <>
             {" · "}

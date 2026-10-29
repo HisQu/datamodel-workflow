@@ -6,7 +6,7 @@ there is no server-initiated stream and no MCP session; every request carries it
 Thread-scoped bearer token. Protocol problems are JSON-RPC errors; tool failures,
 including arguments that do not match the tool's input schema, are results with
 `isError` and the problem, so the agent can correct itself in the same turn.
-Each tool call is recorded in the Thread's log by module C.
+Each tool call, a refused one too, is recorded in the Thread's log by module C.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse
 from pydantic import JsonValue, ValidationError
 
 from dmw.accounts import ProjectResource
-from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tool_framework import ToolContext, ToolScope
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.request_body import bounded_body
 from dmw.api.resources import resources_of
@@ -161,9 +161,13 @@ async def _dispatch(
         return _rpc_result(request_id, {})
     if method == "tools/list":
         await resources.threads.ensure_storage_ready()
-        names = await resources.threads.tool_support.session_tools(thread_id, session_key)
+        session = await resources.threads.tool_support.session_tools(thread_id, session_key)
+        scope = ToolScope(
+            item_kinds=session.item_kinds,
+            maximum_input_type_bytes=settings.maximum_tool_input_type_bytes,
+        )
         tools: list[JsonValue] = [
-            MCP_TOOLS[name].descriptor() for name in names if name in MCP_TOOLS
+            MCP_TOOLS[name].descriptor(scope) for name in session.tools if name in MCP_TOOLS
         ]
         return _rpc_result(request_id, {"tools": tools})
     if method == "tools/call":
@@ -192,29 +196,6 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
     if tool is None:
         return _rpc_error(request_id, INVALID_PARAMS, "Unknown tool.")
     arguments = params.get("arguments") or {}
-    try:
-        tool.validate(arguments)
-    except ValidationError as error:
-        # A tool error, not a protocol error: the agent reads it and corrects the call
-        # (MCP 2025-11-25, tools: input validation errors).
-        found = [
-            (".".join(str(part) for part in item["loc"]) or "arguments", item["msg"])
-            for item in error.errors(include_input=False, include_url=False, include_context=False)
-        ]
-        problems: list[JsonValue] = [
-            {"location": location, "problem": problem} for location, problem in found
-        ]
-        readable = "; ".join(f"{location}: {problem}" for location, problem in found)
-        return _tool_error(
-            request_id,
-            DmwError(
-                ErrorCode.REQUEST_VALIDATION_FAILED,
-                f"The arguments do not match the input schema of {tool.name} ({readable}). "
-                "Correct them and call the tool again.",
-                details={"problems": problems},
-                cause=error,
-            ),
-        )
     threads = resources.threads
     await threads.ensure_storage_ready()
     started_at = datetime.now(UTC)
@@ -231,6 +212,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
     failure: DmwError | None = None
     try:
         await _admit(resources, grant, tool, active)
+        _validate(tool, arguments)
         context = ToolContext(
             content=resources.content,
             threads=threads,
@@ -285,6 +267,30 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
             "isError": False,
         },
     )
+
+
+def _validate(tool: McpTool, arguments: object) -> None:
+    """Arguments that fail the tool's input schema are a tool error, not a protocol error:
+    the agent reads each wrong field's path and corrects the call (MCP 2025-11-25, tools:
+    input validation errors). The Thread records the code and the paths (NFR-5)."""
+    try:
+        tool.validate(arguments)
+    except ValidationError as error:
+        found = [
+            (".".join(str(part) for part in item["loc"]) or "arguments", item["msg"])
+            for item in error.errors(include_input=False, include_url=False, include_context=False)
+        ]
+        problems: list[JsonValue] = [
+            {"location": location, "problem": problem} for location, problem in found
+        ]
+        readable = "; ".join(f"{location}: {problem}" for location, problem in found)
+        raise DmwError(
+            ErrorCode.REQUEST_VALIDATION_FAILED,
+            f"The arguments do not match the input schema of {tool.name} ({readable}). "
+            "Correct them and call the tool again.",
+            details={"problems": problems},
+            cause=error,
+        ) from error
 
 
 async def _admit(

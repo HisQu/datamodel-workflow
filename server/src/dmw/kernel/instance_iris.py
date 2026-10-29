@@ -43,10 +43,13 @@ def workflow_step_of(workflow: Iri, step_key: str) -> Iri:
 class InstanceIris:
     """IRIs under `base` (scheme, host and path, no final slash)."""
 
-    __slots__ = ("_base",)
+    __slots__ = ("_base", "_item_version")
 
     def __init__(self, base: str) -> None:
         self._base = Iri(base)
+        self._item_version = re.compile(
+            re.escape(f"{self._base.value}/items/") + r"([^/<>\s\"]+)/versions/[^/<>\s\"#]+"
+        )
 
     @property
     def base(self) -> Iri:
@@ -61,6 +64,14 @@ class InstanceIris:
 
     def item_version(self, reference: VersionRef) -> Iri:
         return self.item(reference.item_id).child("versions", str(reference.version))
+
+    def without_versions(self, text: str) -> str:
+        """`text` with every item version IRI under the base read as its item's IRI (what
+        lies under a version stays under the item): what a finding says about an item,
+        whichever of its versions it was found on."""
+        return self._item_version.sub(
+            lambda match: f"{self._base.value}/items/{match.group(1)}", text
+        )
 
     def collection_version(self, reference: CollectionVersionRef) -> Iri:
         return self._base.child(

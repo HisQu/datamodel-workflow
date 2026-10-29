@@ -229,7 +229,13 @@
             "description": "The latest conflict check they saw.",
             "title": "Conflict Check Id"
           },
-          "note": {"maxLength": 2000, "minLength": 1, "title": "Note", "type": "string"}
+          "note": {"maxLength": 2000, "minLength": 1, "title": "Note", "type": "string"},
+          "replays_recorded_history": {
+            "default": false,
+            "description": "A seed's replay of a merge its history records (ADR-0027): shapes violations are acknowledged as that merge accepted them. Needs `manage_accounts`.",
+            "title": "Replays Recorded History",
+            "type": "boolean"
+          }
         },
         "required": ["check_run_id", "conflict_check_id", "note"],
         "title": "AcknowledgementBody",
@@ -275,9 +281,6 @@
           "read_repository",
           "push_repository",
           "make_release",
-          "keep_project_memory",
-          "edit_project_memory",
-          "approve_project_memory",
           "manage_server_keys",
           "use_server_keys",
           "delete_project",
@@ -492,12 +495,6 @@
         "required": ["name", "title", "version"],
         "title": "AgentInfo",
         "type": "object"
-      },
-      "AgentMemoryPolicy": {
-        "description": "What becomes of a memory an agent saves (MEM-2): for project scope the project's\nsetting, for personal scope the host's own (ADR-0031 D5). Built provisionally,\nawaiting acceptance.",
-        "enum": ["keep", "confirm", "off"],
-        "title": "AgentMemoryPolicy",
-        "type": "string"
       },
       "AgentProfileKind": {
         "description": "Whether the agent runs with a profile of its own (CN-3) or the user's normal one.",
@@ -3008,6 +3005,14 @@
             ],
             "description": "What the check is, in words: a competency question's text (H-01), a shapes item's\nor test data's name. `None` for the engine's own checks, which their kind names.",
             "title": "Title"
+          },
+          "violation_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "For a check that ran to the end: how many of its findings are violations, all of them\nwhere `findings` is cut, so a review can compare a head with its base (reviews.md R-3).\n`None` where unknown.",
+            "title": "Violation Count"
           }
         },
         "required": [
@@ -4602,6 +4607,7 @@
       },
       "CreateItemBody": {
         "additionalProperties": false,
+        "description": "A new item with this content.",
         "properties": {
           "content": {"$ref": "#/components/schemas/ItemContent"},
           "item_id": {
@@ -5144,6 +5150,12 @@
       "DefinitionValidationBody": {
         "additionalProperties": false,
         "properties": {
+          "check_shapes": {
+            "default": false,
+            "description": "Also run the review's process shapes on the draft, if it has no problems: the violations a merge would block, and those `main` already has.",
+            "title": "Check Shapes",
+            "type": "boolean"
+          },
           "content": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The item content as a change set takes it, with its `kind` (`prompt`, `label_list`, `step`, `workflow`, `tool`, `skill`, `artifact`, …)."
@@ -5168,6 +5180,13 @@
             "items": {"$ref": "#/components/schemas/DefinitionProblemBody"},
             "title": "Problems",
             "type": "array"
+          },
+          "shapes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ShapeViolationsBody"},
+              {"type": "null"}
+            ],
+            "description": "With `check_shapes`, for a process item without problems: what the review's shapes say about it saved on top of `main` (reviews.md R-3)."
           },
           "valid": {"title": "Valid", "type": "boolean"}
         },
@@ -9360,6 +9379,7 @@
       "JsonValue": {},
       "KeepMemoryBody": {
         "additionalProperties": false,
+        "description": "A memory to keep: it is the keeper's alone (J-01 (a)).",
         "properties": {
           "note": {
             "anyOf": [
@@ -9368,7 +9388,6 @@
             ],
             "title": "Note"
           },
-          "scope": {"$ref": "#/components/schemas/MemoryScope"},
           "sources": {
             "items": {"$ref": "#/components/schemas/MemorySourceRequestBody"},
             "maxItems": 5,
@@ -9378,13 +9397,13 @@
           },
           "title": {"maxLength": 120, "minLength": 1, "title": "Title", "type": "string"}
         },
-        "required": ["scope", "title", "sources"],
+        "required": ["title", "sources"],
         "title": "KeepMemoryBody",
         "type": "object"
       },
       "KeepMemoryResponse": {
         "additionalProperties": false,
-        "description": "The participant keeps the passages the step's inputs name as a memory, with a title,\nan optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance). Module C creates it through its memories service; the part\n`result` names the memory. A memory active at once ends the Workflow; a proposed one\nwaits for the review step after it.",
+        "description": "The participant keeps the passages the step's inputs name as a memory of their own,\nwith a title and an optional note, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance; memories are personal, J-01 (a)). Module C creates it through its\nmemories service; the part `result` names the memory. It is active at once, so it ends\nthe Workflow.",
         "properties": {
           "kind": {"const": "keep_memory", "title": "Kind", "type": "string"},
           "origin": {
@@ -10136,7 +10155,6 @@
             ],
             "title": "Retired At"
           },
-          "scope": {"$ref": "#/components/schemas/MemoryScope"},
           "sources": {
             "items": {"$ref": "#/components/schemas/MemorySourceBody"},
             "title": "Sources",
@@ -10157,7 +10175,6 @@
         "required": [
           "memory_id",
           "project_id",
-          "scope",
           "owner_user_id",
           "title",
           "note",
@@ -10197,30 +10214,6 @@
         "required": ["kind", "user_id", "turn_id"],
         "title": "MemoryOriginBody",
         "type": "object"
-      },
-      "MemoryPolicyBody": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
-        },
-        "required": ["project"],
-        "title": "MemoryPolicyBody",
-        "type": "object"
-      },
-      "MemoryPolicyViewBody": {
-        "additionalProperties": false,
-        "properties": {
-          "may_change": {"title": "May Change", "type": "boolean"},
-          "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
-        },
-        "required": ["project", "may_change"],
-        "title": "MemoryPolicyViewBody",
-        "type": "object"
-      },
-      "MemoryScope": {
-        "enum": ["project", "personal"],
-        "title": "MemoryScope",
-        "type": "string"
       },
       "MemorySourceBody": {
         "additionalProperties": false,
@@ -10291,6 +10284,23 @@
         },
         "required": ["check_run_id", "conflict_check_id", "note"],
         "title": "MergeAcknowledgementAnswer",
+        "type": "object"
+      },
+      "MergeBlocksBody": {
+        "additionalProperties": false,
+        "description": "What no acknowledgement merges (R-3): send the change set back to be revised.",
+        "properties": {
+          "blocked": {"title": "Blocked", "type": "boolean"},
+          "inconsistency_check_ids": {
+            "description": "Failing consistency checks of the model at the head.",
+            "items": {"type": "string"},
+            "title": "Inconsistency Check Ids",
+            "type": "array"
+          },
+          "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
+        },
+        "required": ["blocked", "inconsistency_check_ids", "shape_violations"],
+        "title": "MergeBlocksBody",
         "type": "object"
       },
       "MergeFactsBody": {
@@ -11169,7 +11179,7 @@
         "properties": {
           "add_turtle": {"title": "Add Turtle", "type": "string"},
           "based_on": {
-            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "description": "The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
             "title": "Based On",
             "type": "string"
           },
@@ -11444,7 +11454,7 @@
         "type": "object"
       },
       "PersonalMemoryPolicy": {
-        "description": "What becomes of a memory the person's agent saves in personal scope (memory.md\nMEM-2). Module C reads it for each such save.",
+        "description": "What becomes of a memory the person's agent saves for them (memory.md MEM-2); every\nmemory is its owner's alone (J-01 (a)). Module C reads it for each save.",
         "enum": ["keep", "confirm", "off"],
         "title": "PersonalMemoryPolicy",
         "type": "string"
@@ -12082,6 +12092,7 @@
               "review_approvals_missing",
               "review_acknowledgement_required",
               "merge_blocked_by_inconsistency",
+              "merge_blocked_by_shape_violations",
               "definition_invalid",
               "connector_limit_reached",
               "thread_log_conflict",
@@ -12371,7 +12382,11 @@
           "name": {"title": "Name", "type": "string"},
           "reference": {"title": "Reference", "type": "string"},
           "score": {"title": "Score", "type": "number"},
-          "version": {"title": "Version", "type": "string"}
+          "version": {
+            "description": "The blob ID alone, as an edit of this version names it in `based_on`.",
+            "title": "Version",
+            "type": "string"
+          }
         },
         "required": [
           "kind",
@@ -12714,9 +12729,6 @@
           "publish_to_researchspace",
           "pinning_projects",
           "release_roles",
-          "memory_keep_roles",
-          "memory_edit_roles",
-          "memory_approve_roles",
           "server_key_groups",
           "installation_merges_system_changes"
         ],
@@ -12731,24 +12743,6 @@
             "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).",
             "title": "Installation Merges System Changes",
             "type": "boolean"
-          },
-          "memory_approve_roles": {
-            "description": "The project roles that may confirm or discard proposed project memories (built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Memory Approve Roles",
-            "type": "array"
-          },
-          "memory_edit_roles": {
-            "description": "The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Memory Edit Roles",
-            "type": "array"
-          },
-          "memory_keep_roles": {
-            "description": "The project roles that may keep project memories (ADR-0031 D5, built provisionally).",
-            "items": {"$ref": "#/components/schemas/ProjectRole"},
-            "title": "Memory Keep Roles",
-            "type": "array"
           },
           "merge_rules": {
             "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
@@ -12794,9 +12788,6 @@
           "publish_to_researchspace",
           "pinning_projects",
           "release_roles",
-          "memory_keep_roles",
-          "memory_edit_roles",
-          "memory_approve_roles",
           "server_key_groups",
           "installation_merges_system_changes"
         ],
@@ -13894,13 +13885,14 @@
       },
       "RemoveItemBody": {
         "additionalProperties": false,
+        "description": "The item, removed.",
         "properties": {
           "based_on": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "description": "The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
             "title": "Based On"
           },
           "item_id": {"title": "Item Id", "type": "string"},
@@ -13949,13 +13941,14 @@
       },
       "ReplaceItemBody": {
         "additionalProperties": false,
+        "description": "The item's whole content, replaced.",
         "properties": {
           "based_on": {
             "anyOf": [
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The version (blob ID) the edit was made on. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
+            "description": "The version (blob ID) the edit was made on: the part after `@` of the item's version reference `<item id>@<blob id>`. If the item has another version where the edits apply, the commit fails with content_version_conflict and nothing is written.",
             "title": "Based On"
           },
           "content": {"$ref": "#/components/schemas/ItemContent"},
@@ -14649,7 +14642,7 @@
       },
       "ReviewMemoryResponse": {
         "additionalProperties": false,
-        "description": "A participant who may approve confirms or discards the proposed memory the input\n`input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or\n`discard`, applied through module C's memories service.",
+        "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
         "properties": {
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "review_memory", "title": "Kind", "type": "string"}
@@ -14827,6 +14820,18 @@
               {"type": "null"}
             ]
           },
+          "maximum_comment_characters": {
+            "description": "The longest comment or reason a decision takes, in characters.",
+            "title": "Maximum Comment Characters",
+            "type": "integer"
+          },
+          "merge_blocks": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeBlocksBody"},
+              {"type": "null"}
+            ],
+            "description": "What blocks a merge of the head; null when the reader asked without."
+          },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
           "review_subject": {
@@ -14837,7 +14842,15 @@
           },
           "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"}
         },
-        "required": ["review", "conflict_check", "decisions", "summary", "open_findings"],
+        "required": [
+          "review",
+          "conflict_check",
+          "decisions",
+          "summary",
+          "open_findings",
+          "maximum_comment_characters",
+          "merge_blocks"
+        ],
         "title": "ReviewViewBody",
         "type": "object"
       },
@@ -15904,6 +15917,59 @@
         "title": "SettingsChangedPayload",
         "type": "object"
       },
+      "ShapeViolationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "check_id": {
+            "description": "The shapes item's version reference.",
+            "title": "Check Id",
+            "type": "string"
+          },
+          "check_title": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The shapes item's name.",
+            "title": "Check Title"
+          },
+          "finding": {"$ref": "#/components/schemas/CheckFindingBody"}
+        },
+        "required": ["check_id", "check_title", "finding"],
+        "title": "ShapeViolationBody",
+        "type": "object"
+      },
+      "ShapeViolationsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "introduced": {
+            "description": "Violations the change brings, which its base does not have: they block the merge until the change set is revised (its model or its shapes).",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Introduced",
+            "type": "array"
+          },
+          "pre_existing": {
+            "description": "Violations the base already has: listed, never blocking.",
+            "items": {"$ref": "#/components/schemas/ShapeViolationBody"},
+            "title": "Pre Existing",
+            "type": "array"
+          },
+          "uncompared_check_ids": {
+            "description": "Checks whose violations are not all listed, at the head or the base: they are not compared and block nothing; their failing check needs the acknowledgement.",
+            "items": {"type": "string"},
+            "title": "Uncompared Check Ids",
+            "type": "array"
+          },
+          "unlisted_introduced": {
+            "description": "New violations the engine's counts prove beyond the listed ones: they block the merge too.",
+            "title": "Unlisted Introduced",
+            "type": "integer"
+          }
+        },
+        "required": ["introduced", "pre_existing", "unlisted_introduced", "uncompared_check_ids"],
+        "title": "ShapeViolationsBody",
+        "type": "object"
+      },
       "ShapesContent": {
         "additionalProperties": false,
         "properties": {
@@ -16149,7 +16215,7 @@
       "SourceTreeEntry": {
         "additionalProperties": false,
         "properties": {
-          "blob": {"pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$", "title": "Blob", "type": "string"},
+          "blob": {"title": "Blob", "type": "string"},
           "mode": {
             "enum": ["100644", "100755", "120000", "160000"],
             "title": "Mode",
@@ -28819,6 +28885,18 @@
             "name": "change_set_id",
             "required": true,
             "schema": {"title": "Change Set Id", "type": "string"}
+          },
+          {
+            "description": "False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3).",
+            "in": "query",
+            "name": "merge_blocks",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "False for a reader that never shows what blocks a merge, such as a seed's replay: the head is then not compared with its base, and `merge_blocks` is null (reviews.md R-3).",
+              "title": "Merge Blocks",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -35266,7 +35344,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Check a process item draft as saving it on top of main would, without saving",
+        "summary": "Check a process item draft as saving it on top of main would, and on request as the review's shapes would, without saving",
         "tags": ["process authoring"]
       }
     },
@@ -39684,18 +39762,6 @@
             }
           },
           {
-            "in": "query",
-            "name": "scope",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"$ref": "#/components/schemas/MemoryScope"},
-                {"type": "null"}
-              ],
-              "title": "Scope"
-            }
-          },
-          {
             "description": "Only the memories kept from this Thread, with their own Threads.",
             "in": "query",
             "name": "attached_to",
@@ -39782,7 +39848,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The memory catalogue: project memories and your personal ones, newest change first",
+        "summary": "The memory catalogue: your own memories in the project, newest change first",
         "tags": ["memories"]
       },
       "post": {
@@ -40124,7 +40190,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One memory with its passages: a project one for every reader, a personal one for its owner",
+        "summary": "One of your memories with its passages",
         "tags": ["memories"]
       },
       "patch": {
@@ -40325,169 +40391,6 @@
           }
         },
         "summary": "Confirm, discard, keep, retire or restore a memory",
-        "tags": ["memories"]
-      }
-    },
-    "/api/projects/{project_id}/memory-policy": {
-      "get": {
-        "operationId": "read_memory_policy_api_projects__project_id__memory_policy_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/MemoryPolicyViewBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: Thread, entry, turn or offer."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "What becomes of a project memory an agent saves in this project",
-        "tags": ["memories"]
-      },
-      "put": {
-        "operationId": "set_memory_policy_api_projects__project_id__memory_policy_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/MemoryPolicyBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/MemoryPolicyViewBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: Thread, entry, turn or offer."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Set the project's agent memory policy (project administrators)",
         "tags": ["memories"]
       }
     },

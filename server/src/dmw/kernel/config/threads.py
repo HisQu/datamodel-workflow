@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final, Literal, Self
+from typing import Final, Self
 
 from pydantic import Field, PositiveInt, field_validator, model_validator
 
@@ -51,6 +51,9 @@ class McpEndpointSettings(SettingsSection):
     """How long a `run_tool` call holds its request for the run's result (W2-6): below the
     60-second request timeout MCP clients default to, so a longer run is answered
     `tool_timed_out` and its result still arrives in the Thread."""
+    maximum_tool_input_type_bytes: int = Field(ge=2000)
+    """The most bytes of a published input schema's type: agents fit a tool's schema into a
+    budget of their own and lose types beyond it (`api/mcp/client_schemas.py`)."""
 
 
 class LiveUpdatesSettings(SettingsSection):
@@ -79,18 +82,13 @@ class BatchRunSettings(SettingsSection):
     problem."""
 
 
-type AgentMemoryPolicyName = Literal["keep", "confirm", "off"]
-
-
 class MemorySettings(SettingsSection):
     """Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9)."""
 
     enabled: bool
-    project_agent_policy: AgentMemoryPolicyName
-    """What becomes of a project memory an agent saves, unless the project says otherwise.
-    Personal memories follow each person's own setting in their profile (ADR-0031 D5)."""
+    """What becomes of a memory an agent saves is each person's own setting in their profile
+    (ADR-0031 D5); every memory is its owner's alone (J-01 (a))."""
     maximum_span_characters: PositiveInt
-    maximum_active_memories_per_project: PositiveInt
     maximum_active_personal_memories: PositiveInt
     """Per user and project."""
     memory_index_budget_tokens: PositiveInt

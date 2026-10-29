@@ -63,7 +63,7 @@ export function useSuggestionSources(query: SuggestionQuery | null, projectId: s
   const loadMemories = useCallback(
     (signal: AbortSignal) =>
       wantsContext
-        ? listMemories(projectId, "active", "personal", signal).then((memories) =>
+        ? listMemories(projectId, "active", signal).then((memories) =>
             memories.map((memory): Suggestion => ({ kind: "memory", reference: memory.memoryId, name: memory.title })),
           )
         : NOTHING(),

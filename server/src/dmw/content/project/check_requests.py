@@ -48,6 +48,7 @@ from dmw.kernel.checks import (
     TestDataCheck,
 )
 from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMW_TERMS_VOCABULARY_NAME
+from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -164,6 +165,15 @@ class GraphChecks:
             ),
             test_data_checks=(*self.test_data_checks, *other.test_data_checks),
         )
+
+
+def check_key(check_id: str) -> ItemId | str:
+    """The item a check is about, or the check ID itself for the engine's own checks: a new
+    version of a checked item is still the same check, at a change set's base and head."""
+    try:
+        return VersionRef.parse(check_id).item_id
+    except DmwError:
+        return check_id
 
 
 def check_request_for(

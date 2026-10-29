@@ -60,10 +60,22 @@ reviews_router = APIRouter(tags=["reviews"])
     summary="A change set as its review shows it: diff, checks, conflicts, decisions",
     responses=CONTENT_READ_RESPONSES,
 )
-async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
+async def read_review(
+    change_set_id: str,
+    caller: Caller,
+    *,
+    merge_blocks: Annotated[
+        bool,
+        Query(
+            description="False for a reader that never shows what blocks a merge, such as "
+            "a seed's replay: the head is then not compared with its base, and "
+            "`merge_blocks` is null (reviews.md R-3)."
+        ),
+    ] = True,
+) -> ReviewViewBody:
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     await caller.require(Action.READ_PROJECT, project_id)
-    view = await _review_view(caller, change_set, project_id, touched)
+    view = await _review_view(caller, change_set, project_id, touched, merge_blocks=merge_blocks)
     return ReviewViewBody.of(view, historical_review=await _imported_review(change_set, caller))
 
 
@@ -115,6 +127,11 @@ async def merge(
         )
     release = body.release()
     acknowledgement = body.acknowledgement
+    if acknowledgement is not None and acknowledgement.replays_recorded_history:
+        # Who may restore a seed's recorded reviews may replay its recorded merges (ADR-0027).
+        await caller.accounts.access.require(
+            caller.principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        )
     answer = ReviewAnswer(
         decision=ReviewDecisionKind.MERGE,
         reviewed_head=GitObjectId.parse(body.reviewed_head),
@@ -192,12 +209,15 @@ async def _review_view(
     change_set: ChangeSetId,
     project_id: ProjectId,
     touched: tuple[ItemLocation, ...],
+    *,
+    merge_blocks: bool = True,
 ) -> ReviewView:
     return await caller.content.reviews.review_view(
         change_set,
         caller_covered=await caller.coverage_of(project_id, touched),
         caller=caller.principal.user_id,
         second_reviewer_required=await caller.second_reviewer_required(project_id),
+        merge_blocks=merge_blocks,
     )
 
 

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { CheckResult } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
 import { CHECK_STATUS_TONE } from "./checkStatusTone";
+import CheckFindingView from "./CheckFindingView";
 
 /** At most this many findings are listed per check; the review's diff shows where they are. */
 const SHOWN_FINDINGS = 5;
@@ -43,7 +44,7 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
                 <ul className="app-text-muted list-disc pl-5 text-xs">
                   {result.findingMessages.slice(0, SHOWN_FINDINGS).map((message, index) => (
                     // A check may report the same message for several focus nodes.
-                    <li key={`${String(index)}:${message}`}>{message}</li>
+                    <li key={`${String(index)}:${message}`}><CheckFindingView finding={{ message }} /></li>
                   ))}
                 </ul>
               ) : null}

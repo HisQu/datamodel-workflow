@@ -108,6 +108,7 @@ def finished_result(
         findings=tuple(findings[:maximum_listed]),
         finding_count=len(findings),
         solution_count=None,
+        violation_count=sum(finding.severity is FindingSeverity.VIOLATION for finding in findings),
     )
 
 

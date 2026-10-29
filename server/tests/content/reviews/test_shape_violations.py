@@ -1,0 +1,360 @@
+"""Which shapes violations a change introduces (reviews.md R-3; Q-40 revised 29 Oct): only
+those its base did not have block a merge, so a project is never stopped by what it already
+holds. The pure comparison; fictional IRIs only."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Final
+
+from dmw.content.domain.project_items import CheckRun, CheckRunId
+from dmw.content.reviews.rules import merge_blocks
+from dmw.content.reviews.shape_violations import shape_violations
+from dmw.kernel.checks import (
+    CannotRunReason,
+    CheckFinding,
+    CheckKind,
+    CheckReport,
+    CheckResult,
+    CheckStatus,
+    FindingSeverity,
+)
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
+from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+
+IRIS: Final = InstanceIris("https://dmw.example.invalid/id")
+SHAPES: Final = ItemId.generate()
+PROMPT: Final = ItemId.generate()
+OLD: Final = GitObjectId("1" * 40)
+NEW: Final = GitObjectId("2" * 40)
+MIN_COUNT: Final = "sh:MinCountConstraintComponent"
+
+
+def _version(item: ItemId, blob: GitObjectId) -> str:
+    return f"<{IRIS.item_version(VersionRef(item_id=item, version=blob)).value}>"
+
+
+def _finding(
+    focus: str, message: str = "every version has a description", *, severity: FindingSeverity
+) -> CheckFinding:
+    return CheckFinding(
+        message=message, severity=severity, focus=focus, rule=MIN_COUNT, involved_triples=()
+    )
+
+
+def _violation(focus: str, message: str = "every version has a description") -> CheckFinding:
+    return _finding(focus, message, severity=FindingSeverity.VIOLATION)
+
+
+def _shapes(
+    *findings: CheckFinding,
+    shapes_version: GitObjectId = OLD,
+    shapes_item: ItemId = SHAPES,
+    finding_count: int | None = None,
+    violation_count: int | None = None,
+) -> CheckResult:
+    failed = any(finding.severity is FindingSeverity.VIOLATION for finding in findings)
+    return CheckResult(
+        check_id=str(VersionRef(item_id=shapes_item, version=shapes_version)),
+        kind=CheckKind.SHAPES,
+        status=CheckStatus.FAILED if failed else CheckStatus.PASSED,
+        summary="",
+        cannot_run_reason=None,
+        findings=findings,
+        finding_count=len(findings) if finding_count is None else finding_count,
+        solution_count=None,
+        title="Fictional process shapes",
+        violation_count=violation_count,
+    )
+
+
+def test_a_violation_the_base_had_is_listed_and_never_blocks() -> None:
+    # The prompt's new version has the description problem its old version had: the change
+    # rewrote the item, it did not bring the violation (the version IRI is read as the item's).
+    old, new = _version(PROMPT, OLD), _version(PROMPT, NEW)
+
+    split = shape_violations(
+        [_shapes(_violation(new), shapes_version=NEW)],
+        [_shapes(_violation(old))],
+        same_item=IRIS.without_versions,
+    )
+
+    assert not split.blocks
+    assert [violation.finding.focus for violation in split.pre_existing] == [new]
+
+
+def test_a_violation_the_base_did_not_have_blocks_and_is_named() -> None:
+    other = ItemId.generate()
+    split = shape_violations(
+        [_shapes(_violation(_version(PROMPT, NEW)), _violation(_version(other, NEW)))],
+        [_shapes(_violation(_version(PROMPT, OLD)))],
+        same_item=IRIS.without_versions,
+    )
+
+    assert split.blocks
+    assert [violation.finding.focus for violation in split.introduced] == [_version(other, NEW)]
+    assert split.introduced[0].check_title == "Fictional process shapes"
+    assert len(split.pre_existing) == 1
+
+
+def test_a_violation_counts_per_occurrence() -> None:
+    # Twice at the head where the base had it once: one of them is new.
+    focus = _version(PROMPT, OLD)
+    split = shape_violations(
+        [_shapes(_violation(focus), _violation(focus))],
+        [_shapes(_violation(focus))],
+        same_item=IRIS.without_versions,
+    )
+
+    assert (len(split.introduced), len(split.pre_existing)) == (1, 1)
+
+
+def test_a_violation_on_a_blank_node_is_the_same_whatever_its_label() -> None:
+    # Each check run labels blank nodes anew.
+    split = shape_violations(
+        [_shapes(_violation("_:b7", "no name on _:b7"))],
+        [_shapes(_violation("_:n41", "no name on _:n41"))],
+        same_item=IRIS.without_versions,
+    )
+
+    assert not split.blocks
+
+
+def test_warnings_infos_and_checks_that_did_not_run_never_block() -> None:
+    focus = _version(PROMPT, NEW)
+    not_run = CheckResult(
+        check_id=str(VersionRef(item_id=ItemId.generate(), version=NEW)),
+        kind=CheckKind.SHAPES,
+        status=CheckStatus.CANNOT_RUN,
+        summary="",
+        cannot_run_reason=CannotRunReason.TIME_LIMIT_EXCEEDED,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+    split = shape_violations(
+        [
+            _shapes(
+                _finding(focus, severity=FindingSeverity.WARNING),
+                _finding(focus, severity=FindingSeverity.INFO),
+            ),
+            not_run,
+        ],
+        [],
+        same_item=IRIS.without_versions,
+    )
+
+    assert not split.blocks
+    assert split.pre_existing == ()
+
+
+def test_a_violation_that_was_a_warning_at_the_base_is_new() -> None:
+    # A shape that turns a warning into a violation where the change touches an item
+    # (PS-7, PS-13, PS-14) means the change must fix it: the base had no violation.
+    focus = _version(PROMPT, OLD)
+    split = shape_violations(
+        [_shapes(_violation(focus))],
+        [_shapes(_finding(focus, severity=FindingSeverity.WARNING))],
+        same_item=IRIS.without_versions,
+    )
+
+    assert split.blocks
+
+
+def test_the_violations_of_shapes_the_change_adds_are_new() -> None:
+    # A new shapes item, or a library version that brings one, finds what its base never
+    # checked: the change set is revised, its shapes or its model.
+    split = shape_violations(
+        [_shapes(_violation(_version(PROMPT, OLD)), shapes_item=ItemId.generate())],
+        [_shapes()],
+        same_item=IRIS.without_versions,
+    )
+
+    assert split.blocks
+
+
+def _many(count: int, blob: GitObjectId = OLD) -> tuple[CheckFinding, ...]:
+    return tuple(_violation(_version(ItemId.generate(), blob)) for _ in range(count))
+
+
+def test_a_listed_head_violation_a_whole_base_lacks_is_new_even_if_the_list_is_cut() -> None:
+    # Sol R2 S1's witness: a clean base, more new violations than the engine lists.
+    listed = _many(2, NEW)
+
+    split = shape_violations(
+        [_shapes(*listed, finding_count=101, violation_count=101)],
+        [_shapes()],
+        same_item=IRIS.without_versions,
+    )
+
+    assert [violation.finding for violation in split.introduced] == list(listed)
+    assert split.unlisted_introduced == 99
+
+
+def test_the_counts_prove_new_violations_the_lists_hide() -> None:
+    # Sol R3 S1's witness: a whole base of exactly as many violations as the head lists, and
+    # one more past the head's cut. So too against a cut base, when the head has more.
+    old = _many(2)
+    whole_base = shape_violations(
+        [_shapes(*old, finding_count=3, violation_count=3)],
+        [_shapes(*old, violation_count=2)],
+        same_item=IRIS.without_versions,
+    )
+    cut_base = shape_violations(
+        [_shapes(*old, finding_count=6, violation_count=6)],
+        [_shapes(*old, finding_count=5, violation_count=5)],
+        same_item=IRIS.without_versions,
+    )
+
+    assert (whole_base.blocks, whole_base.unlisted_introduced) == (True, 1)
+    assert (cut_base.blocks, cut_base.unlisted_introduced) == (True, 1)
+
+
+def test_what_neither_lists_nor_counts_decide_is_not_compared_and_blocks_nothing() -> None:
+    # A cut base as large as the head: a listed head violation it does not list may be one
+    # it holds past its cut. Its failing check needs the acknowledgement, as before.
+    old = _many(2)
+    head = _shapes(old[0], _violation(_version(PROMPT, NEW)), finding_count=5, violation_count=5)
+
+    split = shape_violations(
+        [head], [_shapes(*old, finding_count=5, violation_count=5)], same_item=IRIS.without_versions
+    )
+
+    assert not split.blocks
+    assert split.uncompared_check_ids == (head.check_id,)
+
+
+def test_a_check_whose_base_did_not_run_is_not_compared() -> None:
+    # Sol R3 S6: a base that stopped is no clean base.
+    focus = _version(PROMPT, NEW)
+    head = _shapes(_violation(focus))
+    stopped = CheckResult(
+        check_id=head.check_id,
+        kind=CheckKind.SHAPES,
+        status=CheckStatus.CANNOT_RUN,
+        summary="",
+        cannot_run_reason=CannotRunReason.TIME_LIMIT_EXCEEDED,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+
+    split = shape_violations([head], [stopped], same_item=IRIS.without_versions)
+
+    assert not split.blocks
+    assert split.uncompared_check_ids == (head.check_id,)
+
+
+def test_a_literal_that_looks_like_a_blank_node_keeps_its_text() -> None:
+    # Sol R3 S5: only a focus that is a blank node loses its label.
+    split = shape_violations(
+        [_shapes(_violation('"_:new"', "does not start with good"))],
+        [_shapes(_violation('"_:old"', "does not start with good"))],
+        same_item=IRIS.without_versions,
+    )
+
+    assert split.blocks
+
+
+def test_a_new_warning_beyond_a_full_list_of_old_violations_blocks_nothing() -> None:
+    # Sol R1 S1's first witness: the base's violations unchanged, one new warning.
+    old = _many(2)
+    head = _shapes(
+        *old,
+        _finding(_version(PROMPT, NEW), severity=FindingSeverity.WARNING),
+        finding_count=4,
+        violation_count=2,
+    )
+
+    split = shape_violations(
+        [head], [_shapes(*old, violation_count=2)], same_item=IRIS.without_versions
+    )
+
+    assert not split.blocks
+    assert split.uncompared_check_ids == ()
+
+
+def test_without_versions_reads_every_version_iri_as_its_items() -> None:
+    step = f"{IRIS.item_version(VersionRef(item_id=PROMPT, version=NEW)).value}/steps/plan"
+
+    assert IRIS.without_versions(f"<{step}> pins {_version(PROMPT, OLD)}") == (
+        f"<{IRIS.item(PROMPT).value}/steps/plan> pins <{IRIS.item(PROMPT).value}>"
+    )
+
+
+def test_listed_violations_a_cut_base_cannot_hide_are_new() -> None:
+    # Sol R4 S1's witness, scaled down: base and head hold as many violations, each list is
+    # cut, and the listed ones differ. The base hides only one; so all but one listed head
+    # violation are new, whichever they are.
+    base = _shapes(*_many(4), finding_count=5, violation_count=5)
+    head = _shapes(*_many(4, NEW), finding_count=5, violation_count=5)
+
+    split = shape_violations([head], [base], same_item=IRIS.without_versions)
+
+    assert split.blocks
+    assert (split.introduced, split.unlisted_introduced) == ((), 3)
+
+
+def test_a_base_report_that_stopped_as_a_whole_leaves_its_checks_uncompared() -> None:
+    # Sol R4 S6: a base request refused before any check ran has one `run` result.
+    head = _shapes(_violation(_version(PROMPT, NEW)))
+    refused = CheckResult(
+        check_id="run",
+        kind=CheckKind.RUN,
+        status=CheckStatus.CANNOT_RUN,
+        summary="",
+        cannot_run_reason=CannotRunReason.TOO_MANY_CHECKS,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+
+    split = shape_violations([head], [refused], same_item=IRIS.without_versions)
+
+    assert not split.blocks
+    assert split.uncompared_check_ids == (head.check_id,)
+
+
+def test_each_report_is_compared_with_its_own_at_the_base() -> None:
+    # Sol R4 S6: a base model report that stopped as a whole leaves the model's checks
+    # uncompared, and the process graph's still compared.
+    refused = CheckResult(
+        check_id="run",
+        kind=CheckKind.RUN,
+        status=CheckStatus.CANNOT_RUN,
+        summary="",
+        cannot_run_reason=CannotRunReason.TOO_MANY_CHECKS,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+    model_check = _shapes(_violation(_version(PROMPT, NEW)))
+    process_check = _shapes(
+        _violation(_version(ItemId.generate(), NEW)), shapes_item=ItemId.generate()
+    )
+
+    blocks = merge_blocks(
+        _run((model_check,), (process_check,)),
+        _run((refused,), ()),
+        same_item=IRIS.without_versions,
+    )
+
+    assert blocks.shape_violations.uncompared_check_ids == (model_check.check_id,)
+    assert [v.check_id for v in blocks.shape_violations.introduced] == [process_check.check_id]
+
+
+def _run(model: tuple[CheckResult, ...], process: tuple[CheckResult, ...]) -> CheckRun:
+    def report(results: tuple[CheckResult, ...]) -> CheckReport:
+        return CheckReport(
+            engine="", asserted_triple_count=0, inferred_triple_count=None, results=results
+        )
+
+    return CheckRun(
+        check_run_id=CheckRunId.generate(),
+        change_set_id=ChangeSetId.generate(),
+        version=CollectionVersionRef(collection_id=CollectionId.generate(), commit=OLD),
+        ran_at=datetime(2026, 10, 29, tzinfo=UTC),
+        report=report(model),
+        process_report=report(process),
+    )

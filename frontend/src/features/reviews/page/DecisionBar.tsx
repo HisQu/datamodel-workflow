@@ -43,12 +43,13 @@ export default function DecisionBar({
   const { t } = useTranslation();
   const projects = useProjects();
   const submission = useSubmission();
+  const actions = offeredActions(review, chosenProjectPermits(projects, "propose_change"));
   const [pending, setPending] = useState<DecisionAction | null>(null);
   // A key asks for an action; open its form once per request (state adjusted while rendering).
   const [answered, setAnswered] = useState(requested);
   if (answered !== requested) {
     setAnswered(requested);
-    if (requested !== null) {
+    if (requested !== null && actions.includes(requested.action) && actionAvailable(requested.action, review, state)) {
       setPending(requested.action);
     }
   }
@@ -56,19 +57,21 @@ export default function DecisionBar({
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
   }
-  const actions = offeredActions(review, chosenProjectPermits(projects, "propose_change"));
   const primary = primaryAction(actions, review, state);
   const blocking = blockingCount(review);
   const open = openCount;
   const busy = submission.state.status === "submitting";
   const uncovered = review.summary.uncovered.length;
+  const mergeReason = review.mergeBlocks.blocked
+    ? t("reviews.mergeBlocks.explanation")
+    : !review.summary.callerCanMerge ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
 
   return (
     <section className="app-card sticky top-0 z-10 space-y-2 p-3 shadow-md" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full text-sm xl:basis-0 xl:flex-1" role="status">
-          <span className={classNames("font-semibold", blocking > 0 ? "app-status-text-error" : "app-status-text-success")}>
-            {blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
+          <span className={classNames("font-semibold", review.mergeBlocks.blocked || blocking > 0 ? "app-status-text-error" : "app-status-text-success")}>
+            {review.mergeBlocks.blocked ? t("reviews.mergeBlocks.title") : blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
           <Chip tone={open > 0 ? "warning" : "success"} className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>
@@ -86,7 +89,7 @@ export default function DecisionBar({
               className={action === "scrap" ? "app-status-text-error" : undefined}
               aria-expanded={pending === action}
               disabled={busy || !actionAvailable(action, review, state)}
-              title={action === "merge" && !review.summary.callerCanMerge ? t("reviews.merge.waiting", { count: uncovered }) : undefined}
+              title={action === "merge" ? mergeReason : undefined}
               onClick={() => {
                 setPending(pending === action ? null : action);
               }}
@@ -97,9 +100,9 @@ export default function DecisionBar({
         </div>
       </div>
       {!callerCanDecide(review) ? <p className="app-text-muted text-sm">{t("reviews.decisions.notCurator")}</p> : null}
-      {pending !== null ? (
+      {pending !== null && actions.includes(pending) && actionAvailable(pending, review, state) ? (
         <DecisionForm
-          key={pending}
+          key={`${pending}:${review.head}`}
           action={pending}
           review={review}
           state={state}

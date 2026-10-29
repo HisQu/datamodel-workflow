@@ -137,6 +137,7 @@ export type Code =
   | "review_approvals_missing"
   | "review_acknowledgement_required"
   | "merge_blocked_by_inconsistency"
+  | "merge_blocked_by_shape_violations"
   | "definition_invalid"
   | "connector_limit_reached"
   | "thread_log_conflict"

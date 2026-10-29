@@ -2,13 +2,12 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useProjects } from "../../projects/projectContext";
-import ProjectMemories from "./ProjectMemories";
+import MemoryCatalogue from "./MemoryCatalogue";
 
 /**
- * `/profile/memories`: the memories only the signed-in user may read, in the chosen project:
- * what they kept for themselves and what their agents saved for them (memory.md MEM-7,
- * personal scope; WA-8). Project memories are reached from the Threads they were kept from
- * and their own small Threads (ADR-0031 D5).
+ * `/profile/memories`: the signed-in person's memories in the chosen project, what they kept
+ * and what their agents saved for them (memory.md MEM-7, WA-8). Every memory is its owner's
+ * alone (J-01 (a)); here they manage them, deleting included.
  */
 export default function MyMemoriesPage() {
   const { t } = useTranslation();
@@ -27,7 +26,7 @@ export default function MyMemoriesPage() {
       {projectId === null ? (
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
       ) : (
-        <ProjectMemories key={projectId} projectId={projectId} onlyScope="personal" />
+        <MemoryCatalogue key={projectId} projectId={projectId} />
       )}
     </div>
   );

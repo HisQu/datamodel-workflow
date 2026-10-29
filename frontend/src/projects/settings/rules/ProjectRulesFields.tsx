@@ -16,15 +16,9 @@ const AUTHOR_ROLES = [
   ["projectAdministrator", "project_administrator"],
 ] as const;
 
-/**
- * The rules naming the roles allowed an action (F10's split, F17's form): releases, and who
- * may keep, edit any and approve project memories (ADR-0031 D5; built provisionally).
- */
+/** The rules naming the roles allowed an action (F10's split, F17's form): releases. */
 const ROLE_RULES: readonly { readonly field: RoleRuleField; readonly name: ProjectRuleName; readonly hint: string }[] = [
   { field: "releaseRoles", name: "release_roles", hint: "releaseRolesHint" },
-  { field: "memoryKeepRoles", name: "memory_keep_roles", hint: "memoryKeepRolesHint" },
-  { field: "memoryEditRoles", name: "memory_edit_roles", hint: "memoryEditRolesHint" },
-  { field: "memoryApproveRoles", name: "memory_approve_roles", hint: "memoryApproveRolesHint" },
 ];
 
 interface ProjectRulesFieldsProps {

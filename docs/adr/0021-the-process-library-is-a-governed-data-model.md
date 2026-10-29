@@ -60,7 +60,8 @@ Option 3.
 - **Checks.** Shapes and competency-question items gain `graph: model | process`. A change
   set touching process items gets a second check request on the process graph, reported
   in the same check run. Violations are open findings that need an acknowledgement (as
-  Q-40). Runnability stays in code-level definition checks, which refuse a commit. The
+  Q-40). Revised 2026-10-29 by Johannes's Q-40 revision: a violation the change brings
+  blocks the merge ([reviews.md R-3](../components/reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40)). Runnability stays in code-level definition checks, which refuse a commit. The
   base shapes and questions are reviewed items in the DMW library; projects add their
   own.
 - **Modules.** Libraries are projects whose items others pin by exact version; projects

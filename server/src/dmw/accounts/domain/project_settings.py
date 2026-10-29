@@ -1,9 +1,9 @@
 """A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
 change (ADR-0028), whether personal skills reach shared Threads (J-2), whether the
 project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
-K-13; module D applies it), which roles may make releases (F17), which roles may keep, edit
-and approve the project's memories (ADR-0031 D5), and, for a library, which projects may
-pin it (JD-2).
+K-13; module D applies it), which roles may make releases (F17), and, for a library, which
+projects may pin it (JD-2). Memories are no project's to rule: each is its owner's alone
+(J-01 (a)).
 
 Each change records the whole set of rules as it stands afterwards, with the rules it
 changed and why. The rules in force are the newest record up to a time, so the permission
@@ -39,9 +39,6 @@ class ProjectRuleName(StrEnum):
     PUBLISH_TO_RESEARCHSPACE = "publish_to_researchspace"
     PINNING_PROJECTS = "pinning_projects"
     RELEASE_ROLES = "release_roles"
-    MEMORY_KEEP_ROLES = "memory_keep_roles"
-    MEMORY_EDIT_ROLES = "memory_edit_roles"
-    MEMORY_APPROVE_ROLES = "memory_approve_roles"
     SERVER_KEY_GROUPS = "server_key_groups"
     INSTALLATION_MERGES_SYSTEM_CHANGES = "installation_merges_system_changes"
 
@@ -79,15 +76,6 @@ class ProjectSettings:
     release_roles: frozenset[ProjectRole]
     """The roles that may make releases (F17, built provisionally, awaiting acceptance);
     the shipped default is project administrators only."""
-    memory_keep_roles: frozenset[ProjectRole]
-    """The roles that may keep project memories (ADR-0031 D5, built provisionally); the
-    shipped default is every member."""
-    memory_edit_roles: frozenset[ProjectRole]
-    """The roles that may edit any project memory; its owner always may. Shipped default:
-    project administrators."""
-    memory_approve_roles: frozenset[ProjectRole]
-    """The roles that may confirm or discard proposed project memories. Shipped default:
-    contributors and project administrators."""
     server_key_groups: frozenset[GroupId]
     """The groups whose members run their agent turns here on the server's paid API keys
     (MA-C4; Johannes, 2026-10-28). Everyone else runs on their own PC's connector. Only
@@ -116,11 +104,6 @@ class ProjectSettings:
             # Off by default (JD-2); a list names projects, which the first start has none of.
             pinning_projects=None,
             release_roles=frozenset(ProjectRole(role) for role in defaults.release_roles),
-            memory_keep_roles=frozenset(ProjectRole(role) for role in defaults.memory_keep_roles),
-            memory_edit_roles=frozenset(ProjectRole(role) for role in defaults.memory_edit_roles),
-            memory_approve_roles=frozenset(
-                ProjectRole(role) for role in defaults.memory_approve_roles
-            ),
             # Groups are records, which the first start has none of.
             server_key_groups=frozenset(),
             installation_merges_system_changes=defaults.installation_merges_system_changes,
@@ -128,14 +111,7 @@ class ProjectSettings:
 
     def rule_roles(self) -> Mapping[Action, frozenset[ProjectRole]]:
         """The roles each ruled action's rule names (`permissions.RULED_ACTIONS`)."""
-        return MappingProxyType(
-            {
-                Action.MAKE_RELEASE: self.release_roles,
-                Action.KEEP_PROJECT_MEMORY: self.memory_keep_roles,
-                Action.EDIT_PROJECT_MEMORY: self.memory_edit_roles,
-                Action.APPROVE_PROJECT_MEMORY: self.memory_approve_roles,
-            }
-        )
+        return MappingProxyType({Action.MAKE_RELEASE: self.release_roles})
 
     def rule_groups(
         self, approved_server_key_groups: frozenset[GroupId]

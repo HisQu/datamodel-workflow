@@ -15,6 +15,7 @@ from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, review_path
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -333,7 +334,7 @@ def _merge(
     so its failing process checks are current ones and stop seeding. A failing model check,
     or a check that cannot run, always stops it: the model replays byte for byte, so its
     failure is a replay that went wrong."""
-    review = api.json("GET", f"/content/change-sets/{change_set_id}/review")
+    review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
@@ -364,6 +365,8 @@ def _merge(
             "check_run_id": _nested_id(review, "review", "checks", "check_run_id"),
             "conflict_check_id": _nested_id(review, "conflict_check", "conflict_check_id"),
             "note": f"Acknowledged as when it was recorded: {historical_note}{reason}"[:2000],
+            # Its shapes violations too, which would block a curator's merge (reviews.md R-3).
+            "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
 

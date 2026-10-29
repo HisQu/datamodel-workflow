@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, ClassVar, override
+from typing import TYPE_CHECKING, ClassVar, Final, override
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from dmw.api.mcp.client_schemas import client_schema
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.threads import CallLine, fill_call_line, found_call_line
 
 __all__ = ["CallLine", "fill_call_line", "found_call_line"]
@@ -46,6 +48,16 @@ class ToolContext:
 
 
 @dataclass(frozen=True, slots=True)
+class ToolScope:
+    """What an agent session may do: a tool's published schema offers only that."""
+
+    item_kinds: frozenset[str]
+    """The item kinds its turns may propose changes to; empty when none names any."""
+    maximum_input_type_bytes: int
+    """The budget of the published input schema's type (`threads.mcp_endpoint`)."""
+
+
+@dataclass(frozen=True, slots=True)
 class ToolResult:
     output: McpToolSchema
     recorded_arguments: dict[str, JsonValue]
@@ -62,6 +74,10 @@ class McpTool(ABC):
     """The project action the host needs, or `None` when the turn's step decides."""
     call_line: ClassVar[CallLine | None] = None
     """What the Thread view shows for a call that succeeded; `None`: a generic line."""
+    omitted_shape: ClassVar[str] = (
+        "Its fields are left out to fit this schema; a wrong one is refused with its path."
+    )
+    """Where an agent finds the shape of a union branch the published schema leaves out."""
 
     @property
     @abstractmethod
@@ -86,14 +102,30 @@ class McpTool(ABC):
             return None
         return fill_call_line(self.call_line, arguments, result_summary)
 
-    def descriptor(self) -> dict[str, JsonValue]:
-        """The tool as `tools/list` shows it."""
-        return {
-            "name": self.name,
-            "description": self.description,
-            "inputSchema": self.input_model.model_json_schema(),
-            "outputSchema": self.output_model.model_json_schema(),
-        }
+    def input_schema(self, scope: ToolScope) -> dict[str, JsonValue]:  # noqa: ARG002 - for overrides
+        """The input model's schema for this session; override to name only what it may do."""
+        return self.input_model.model_json_schema()
+
+    def descriptor(self, scope: ToolScope) -> dict[str, JsonValue]:
+        """The tool as `tools/list` shows it: the client projection of its models, built once
+        per scope; read only."""
+        return _DESCRIPTORS.get_or_build(
+            (self.name, scope),
+            lambda: {
+                "name": self.name,
+                "description": self.description,
+                "inputSchema": client_schema(
+                    self.input_schema(scope),
+                    maximum_type_bytes=scope.maximum_input_type_bytes,
+                    omitted_shape=self.omitted_shape,
+                ),
+                "outputSchema": client_schema(self.output_model.model_json_schema()),
+            },
+        )
+
+
+_DESCRIPTORS: Final = BoundedCache[tuple[str, ToolScope], dict[str, JsonValue]](maximum=256)
+"""Published descriptors by tool and scope: projecting the largest schema takes ~50 ms."""
 
 
 class TypedTool[InputT: McpToolSchema](McpTool):

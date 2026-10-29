@@ -7,7 +7,6 @@
     "restore": "Wiederherstellen",
     "retire": "Zurückziehen"
   },
-  "allScopes": "Alle Bereiche",
   "empty": "Hier sind keine Erinnerungen.",
   "inThread": {
     "keptHere": "Die Erinnerung, die dieser Thread behält",
@@ -19,9 +18,6 @@
     "fromEntry": "Eintrag #{{number}}",
     "note": "Notiz (optional)",
     "noteHelp": "In eigenen Worten, wenn die Passage allein nicht sagt, warum sie wichtig ist.",
-    "scope": "Wer sie nutzen darf",
-    "scopePersonal": "Nur ich und meine Agenten",
-    "scopeProject": "Alle im Projekt und ihre Agenten",
     "skipped_one": "{{count}} markierter Teil lässt sich nicht zitieren und bleibt weg: Er ist kein Text einer Nachricht, Antwort oder eines Kommentars.",
     "skipped_other": "{{count}} markierte Teile lassen sich nicht zitieren und bleiben weg: Sie sind kein Text einer Nachricht, Antwort oder eines Kommentars.",
     "title": "Titel"
@@ -36,12 +32,6 @@
   "neverUsed": "nie genutzt",
   "openThread": "Ihren Thread öffnen",
   "origin": {"agent": "von einem Agenten gespeichert", "person": "von einer Person behalten"},
-  "policy": {"project": "Projekt-Erinnerungen von Agenten:"},
-  "policyValue": {
-    "confirm": "auf Bestätigung warten",
-    "keep": "sofort behalten",
-    "off": "nicht erlaubt"
-  },
   "reason": "Warum: {{reason}}",
   "saved": {
     "kept": "Der Agent hat eine Erinnerung behalten: {{title}}.",
@@ -50,8 +40,6 @@
     "proposedPersonal": "Der Agent hat eine persönliche Erinnerung vorgeschlagen. Sie wartet auf Ihre Bestätigung.",
     "review": "In ihrem Thread prüfen"
   },
-  "scope": {"personal": "persönlich", "project": "Projekt"},
-  "scopeFilter": "Bereich",
   "state": {
     "active": "Aktiv",
     "proposed": "Wartend",
@@ -62,7 +50,7 @@
   "step": {
     "noMemory": "Dieser Prüfschritt nennt keine Erinnerung.",
     "noPassages": "Dieser Schritt nennt keine Passagen zum Behalten.",
-    "waitsForApprover": "Sie wartet auf jemanden, der Projekterinnerungen bestätigen darf."
+    "waitsForOwner": "Nur die Person, der diese Erinnerung gehört, kann sie bestätigen oder verwerfen."
   },
   "title": "Erinnerungen",
   "uses_one": "{{count}} Nutzung",

@@ -74,8 +74,11 @@ export function actionReady(action: DecisionAction, review: Review, state: Revie
   return true;
 }
 
-/** The action the bar weights most: merge once it is possible, resubmit when sent back, else approve. */
+/** A blocked open head leads with send-back; otherwise merge, resubmit, or approve. */
 export function primaryAction(actions: readonly DecisionAction[], review: Review, state: ReviewPageState): DecisionAction | null {
+  if (review.mergeBlocks.blocked && actions.includes("request_changes") && actionAvailable("request_changes", review, state)) {
+    return "request_changes";
+  }
   if (actions.includes("merge") && actionAvailable("merge", review, state)) {
     return "merge";
   }

@@ -15,6 +15,15 @@ and MEM-7 say what changed. The server part was first built provisionally; Johan
 accepted ADR-0031 on 27 October. The separately proposed permission defaults (MEM-2) and
 implementation conformance are not accepted merely by that status (*As built: ADR-0031 D5*).
 
+Revised 2026-10-29 for J-01 (a), Johannes: "Yes a"
+([his words](../sources/johannes-intent-2026-10-26.md), `:1420`, and `:1437`: "make that all
+consistant with the personal choice we did for memories, so that memories are personal and we
+can ofc still manage them there"). **Memories are personal only.** Every memory is its
+owner's alone; there is no project scope, no project policy for agents' memories and no
+memory rule in a project's settings. What the whole project should know goes into reviewed
+items, skills or artifacts (FR-THREAD-10's proposed row). Stored project memories went back
+to their authors (*As built: J-01 (a)*).
+
 Q-20 is revised ([status line](../open-questions.md#q-20--what-becomes-a-memory),
 [verbatim](../sources/johannes-intent-2026-10-21.md#verbatim)): Thread history stays the
 main memory, searched with `search_threads` and `read_thread_entries`
@@ -87,11 +96,11 @@ Memory); and expiry by the store (Copilot, Codex) versus pruning by the agent (C
 
 **For DMW.** DMW follows the dominant pattern and Copilot's evidence: agents save in the
 turn through an MCP tool, with a reason and the passages it rests on; people save too.
-Personal agent memories are kept at once; project memories wait for a member by default,
-because a project memory steers every member's agents and persistent memory is an
-injection surface (Cursor's warning, [industry practice](../research/2026-10-20-r1-r2/industry-practice.md)
-S18, S34). Both are a project setting, not code. No background extractor in the MVP: it
-would read Threads with no person present.
+Memories are personal (J-01 (a)), like Claude Code's auto memory: what the agent saves for
+its host is kept at once, or waits for the host if their own setting says so. Shared,
+always-loaded knowledge stays human-reviewed (pattern 4): a project's reviewed items, skills
+and artifacts, never a memory. No background extractor in the MVP: it would read Threads
+with no person present.
 
 ## Concepts
 
@@ -99,8 +108,8 @@ would read Threads with no person present.
 |---|---|
 | **Memory** | A title, an optional note, and 1 to 5 **sources**: spans of Thread entries in the same project. With no note the passage itself is the memory (verbatim); with a note the sources are its evidence. Source text is always read from the entry, never copied. |
 | **Origin** | `person` (kept by a person) or `agent` (saved by an agent in a turn, with its reason and turn). |
-| **Scope** | `project`: readable by the project's readers and offered to every agent turn in the project that may read memories. `personal`: readable only by its owner and offered only to turns run by the owner's agent (Q-101 (b)). No cross-project scope. |
-| **Agent memory policy** | Per project and scope: `keep` (active at once), `confirm` (held until a person confirms) or `off` (agents may not save). |
+| **Owner** | The person who kept it, or the host whose agent saved it. A memory is readable only by its owner and offered only to turns run by the owner's agent (Q-101 (b); J-01 (a)). No project or cross-project scope. |
+| **Agent memory policy** | The owner's own setting (`personal_memory_policy`): `keep` (active at once), `confirm` (held until they confirm) or `off` (their agents may not save). |
 | **Memory index** | Titles and IDs of the active memories a turn may read, within a token budget. |
 | **Use** | An agent's `read_memories` of it in a turn. Listing in the index is not use. |
 
@@ -110,7 +119,7 @@ would read Threads with no person present.
 
 ```text
 Memory {
-  memory_id, project_id, scope: project | personal, owner_user_id,
+  memory_id, project_id, owner_user_id,
   title (≤ 120), note (≤ 1000) | null, reason (≤ 300) | null,
   sources: [{ entry: ThreadEntryRef, start, end }]    # 1..5, code points of the entry text
   origin: { kind: person | agent, user_id, turn_id | null },
@@ -147,58 +156,41 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
 
 | Workflow (`purpose`) | Steps | Runs when |
 |---|---|---|
-| **Keep a memory** (`keep_memory`) | `keep`: a person step (`keep_memory`, on request) with inputs `passages` and `origin`; then `review`: a person step (`review_memory`) on `keep`'s `result` | a person keeps a selection, from any Thread or step |
-| **Review memories** (`review_memories`) | `review`: a person step (`review_memory`, on request) with input `memory` | a memory made outside a keep run waits; or a person reviews one |
+| **Keep a memory** (`keep_memory`) | `keep`: a person step (`keep_memory`, on request) with inputs `passages` and `origin` (its review step went with J-01 (a)) | a person keeps a selection, from any Thread or step |
+| **Review memories** (`review_memories`) | `review`: a person step (`review_memory`, on request) with input `memory` | a memory an agent saved for its host waits for the host; or the host reviews one |
 
 - **A person keeps** passages in the keep step's view, today's **Keep as memory** dialog:
-  title, optional note, scope and the passages. The answer creates the memory through the
-  memories service, kept in that Thread and attached to the `origin` input. A personal
-  memory is active at once. A project memory follows the project's agent memory policy:
-  under `confirm` it is `proposed` and the review step waits, unless the keeper may
-  approve project memories (then keeping is the confirmation); under `keep` (or `off`,
-  which only stops agents) it is active. An active memory's answer records
-  `ends_workflow`: the review step is skipped and the Workflow completes. Whoever may
-  approve answers the review step, also while the Thread is saved, as curators answer
-  change set reviews (ADR-0026 D2).
+  title, optional note and the passages. The answer creates the memory through the
+  memories service, kept in that Thread and attached to the `origin` input. It is the
+  keeper's own and active at once; the answer records `ends_workflow`, so the Workflow
+  completes. "Keep a memory" has no review step since J-01 (a).
 - **An agent saves** with `save_memory` (MEM-4) during a turn it runs, at most
   `maximum_saves_per_turn` (default 3). The tool call entry records it in the Thread, and
-  the memory is attached to the turn's Thread and step. Its state follows the policy for
-  its scope:
+  the memory is attached to the turn's Thread and step. It is the host's, and its state
+  follows the host's own setting:
 
-  | Policy | Agent memory becomes | Set by | Default |
-  |---|---|---|---|
-  | `keep` | `active` | | |
-  | `confirm` | `proposed`, until confirmed or discarded | | |
-  | `off` | refused with `permission_denied` | | |
-  | project scope | | the project (a project administrator, `manage_members`) | `confirm` |
-  | personal scope | | the host, in their own profile settings (`personal_memory_policy`) | `keep` |
+  | The host's `personal_memory_policy` | Agent memory becomes |
+  |---|---|
+  | `keep` (default) | `active` |
+  | `confirm` | `proposed`, until the host confirms or discards it |
+  | `off` | refused with `permission_denied` |
 
   The memory then gets its own Thread, a **Review memories** run: a proposed memory waits
   in its review step, run with the memory as its value; an active one has the step
   skipped, so the run completes. So an agent's proposal is a waiting step, not only a
   catalogue entry. The HTTP keep route (API clients) does the same.
-- **Who may** (module A, F17 style; **built provisionally, awaiting acceptance**): three
-  project actions, each with a project rule naming the roles that may. Defaults match the
-  rules before ADR-0031:
-
-  | Action | Rule | Default roles | Before |
-  |---|---|---|---|
-  | `keep_project_memory` | `memory_keep_roles` | reader, contributor, project administrator | `comment` |
-  | `approve_project_memory` | `memory_approve_roles` | contributor, project administrator | `propose_change` |
-  | `edit_project_memory` | `memory_edit_roles` | project administrator; the owner always may | owner or `manage_members` |
-
-  Personal memories stay their owner's: kept with `read_project`, confirmed, edited,
-  retired and deleted only by them. The memories service asks module A once per operation
-  through its `MemoryPermissions` port and decides there; routes and tools add no second
-  check. Setting the project's agent policy and running the cleanup stay with project
-  administrators (`manage_members`).
-- **Replacing.** `save_memory` may name `replaces`: when the new memory becomes active, the
-  old one is retired (Copilot's self-healing). Replacing a project memory follows the
-  project policy like any save.
+- **Who may** (J-01 (a)): a memory is its owner's alone. They keep it with `read_project`
+  and confirm, edit, retire, restore and delete it; anyone else is told no such memory
+  exists. The memories service asks module A once per operation through its
+  `MemoryPermissions` port and decides there; routes and tools add no second check.
+  Running the cleanup stays with project administrators (`manage_members`). The three
+  project memory actions and rules of ADR-0031 D5 are gone.
+- **Replacing.** `save_memory` may name `replaces`, one of the host's own memories: when
+  the new memory becomes active, the old one is retired (Copilot's self-healing).
 - **Keep as memory (web).** A person selects text in the Thread log; an action appears
   beside the selection. It starts a **Keep a memory** Thread and runs its keep step with
   the passages and the origin as input values; the step's view holds a title (the
-  passage's first words), an optional note and the scope (project, or only me). Each selected part becomes one source:
+  passage's first words) and an optional note. Each selected part becomes one source:
   the web app finds the selected text in the entry's own text, ignoring Markdown marks and
   line breaks, and sends that exact text as the `quote` with the `occurrence` the person
   marked (as MEM-1 asks of agents). A selection may span several entries, at most five
@@ -207,11 +199,11 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
   last answer and human step comments carry passages (MEM-1). Keeping needs no running
   Thread.
 - **Seen in the Thread.** An agent's successful `save_memory` shows as a card in the log:
-  "The agent kept a memory: *title*" or "The agent proposed a memory … It waits for a person
-  to confirm it", with a link to the memory's own Thread (ADR-0031 D5; the catalogue
-  before it). It is read from the tool call's record (`result_summary.state`), so it needs
-  no new entry. A
-  personal memory's card has no title (MEM-4). A failed save stays a collapsed tool call.
+  "The agent kept a personal memory" or "The agent proposed a personal memory … It waits
+  for you to confirm it", with a link to the memory's own Thread (ADR-0031 D5; the
+  catalogue before it). It is read from the tool call's record (`result_summary.state`), so
+  it needs no new entry. The card has no title (MEM-4). A failed save stays a collapsed
+  tool call.
 - **One place decides a pending memory** (OW-07). While a memory's review step waits in its
   own Thread, open and not closed, that step is where it is worded, confirmed or discarded;
   the Thread's own "kept here" card shows it read-only. An editor already open there when the
@@ -240,7 +232,7 @@ sequenceDiagram
 ```
 
 - **Index in the turn note.** When a turn may call `read_memories`, T-4's preparation adds
-  the active memories the turn may read, `id · title · scope`, most used and most recently
+  the host's active memories, `id · title`, most used and most recently
   used first, cut at `memory_index_budget_tokens` (default 1200, the order of Claude
   Code's 200-line index). The note is part of the frozen input, so the turn's record names
   exactly which memories it was offered (T-4, NFR-16). The heading names only what the turn
@@ -270,15 +262,14 @@ Listed in [mcp-endpoint.md's tools](mcp-endpoint.md#tools).
 
 | Tool | Input | Output | Action |
 |---|---|---|---|
-| `search_memories` | `query`, `limit` (≤ 20) | `hits: [{memory_id, title, note snippet, scope, last_used_at}]` | `read_project` |
-| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, scope, sources: [{entry, thread_title, text}]}]` | `read_project` |
-| `save_memory` | `title`, `note` (optional), `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | project: `keep_project_memory`; personal: `read_project`, owner scope; see MEM-2 (provisional permission defaults) |
+| `search_memories` | `query`, `limit` (≤ 20) | `hits: [{memory_id, title, note snippet, last_used_at}]` | `read_project` |
+| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, sources: [{entry, thread_title, text}]}]` | `read_project` |
+| `save_memory` | `title`, `note` (optional), `reason`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | `read_project`; the memory is the host's (MEM-2) |
 
-- A turn sees project memories and the memories personal to its host; never another
-  person's personal memories.
+- A turn sees only its host's memories, never another person's (J-01 (a)).
 - `read_memories` updates `last_used_at` and `use_count` and names each memory in the tool
-  call's `references_read` (`memory:<id>`). `save_memory` records the title only for project
-  scope, so a personal memory's title stays out of a Thread others read.
+  call's `references_read` (`memory:<id>`). `save_memory` records no title, so a memory's
+  title stays out of a Thread others read.
 
 ### MEM-5 · States
 
@@ -306,10 +297,9 @@ stateDiagram-v2
 - **Edit** (ADR-0031 D5): a new title or note, for whoever may change the memory (MEM-2),
   from its Thread or the Workflow view that uses it; the state stays. A retired or
   discarded memory is not edited (`illegal_state_transition`).
-- **Delete** removes the record at once from any state, for whoever may change the memory
-  (MEM-2): a personal memory only for its owner; a project memory for its owner or the roles
-  of `memory_edit_roles`. Project administration grants no access to another person's
-  personal memory. Thread entries are untouched; a turn that used the memory still names it.
+- **Delete** removes the record at once from any state, for its owner only (MEM-2).
+  Project administration grants no access to another person's memory. Thread entries are
+  untouched; a turn that used the memory still names it.
 
 ### MEM-6 · Cleanup is a Workflow
 
@@ -363,9 +353,8 @@ Threads.
   Thread. Editing the title or note (`PATCH …/memories/{memory_id}`) and retiring,
   restoring or deleting work from either view, under MEM-2's rules.
 - **A person's own memories** stay listed in the profile (**My memories**, WA-8), with
-  their own setting for their agents' personal memories (`personal_memory_policy`).
-- The project's settings hold the agent policy for project memories and the three memory
-  rules (MEM-2).
+  their own setting for what their agents save for them (`personal_memory_policy`).
+- The project's settings hold nothing about memories (J-01 (a)).
 - The catalogue below remains the HTTP list the web app reads; the page goes.
 
 Before ADR-0031, the **Memories** page (`/memories`, a section in the top bar, no sidebar)
@@ -384,12 +373,11 @@ showed the chosen project's catalogue; the profile page **My memories**
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Rows: title, scope, origin, note, each source's quoted text (first 200 characters) with
+- Rows: title, origin, note, each source's quoted text (first 200 characters) with
   its Thread link, last used, uses, state. Actions by state: **Confirm** and **Discard**
   for proposals, **Keep** for stale, **Retire**, **Restore**, **Delete**.
-- Who sees what: project memories, every project reader; personal memories, only their
-  owner. Who may change: the owner retires, restores and deletes; project administrators
-  may do that for every project memory and set the agent memory policy.
+- Who sees what (J-01 (a)): each memory only its owner, who also retires, restores and
+  deletes it.
 
 ### MEM-8 · Privacy and deletion
 
@@ -405,9 +393,7 @@ showed the chosen project's catalogue; the profile page **My memories**
 | Setting | Default |
 |---|---|
 | `enabled` | true |
-| `project_agent_policy` | `confirm` (a project may change it) |
 | `maximum_span_characters` | 4000 |
-| `maximum_active_memories_per_project` | 500 (project scope) |
 | `maximum_active_personal_memories` | 200 per user and project |
 | `memory_index_budget_tokens` | 1200 |
 | `maximum_saves_per_turn` | 3 |
@@ -416,38 +402,37 @@ showed the chosen project's catalogue; the profile page **My memories**
 The cleanup periods are the defaults of **Run cleanup now**; the Workflow takes them as
 parameters. Reaching a maximum refuses new memories with `content_limit_exceeded`.
 `personal_agent_policy` is gone (ADR-0031 D5): each person sets it in their profile, and
-it defaults to `keep`. The memory rules' defaults are under `[accounts.project_defaults]`
-(`memory_keep_roles`, `memory_edit_roles`, `memory_approve_roles`).
+it defaults to `keep`. `project_agent_policy`, `maximum_active_memories_per_project` and
+the memory rules' defaults are gone (J-01 (a)).
 
 ## Provided interface
 
 | Service · operation | Input → output | Errors |
 |---|---|---|
-| `memories.keep` | project, scope, title, note, sources, actor, kept in, attached to → memory | `secret_detected`, `content_limit_exceeded`, `invalid_value`, `permission_denied` |
-| `memories.save_from_turn` | turn, scope, title, note, reason, sources, replaces, attached to → memory | same, `permission_denied` (policy `off`, or no keep right), `tool_call_limit_exceeded` |
-| `memories.change` (`confirm`, `discard`, `keep`, `retire`, `restore`) | memory, event, actor → memory | `illegal_state_transition`, `permission_denied` |
-| `memories.edit` | memory, title, note, actor → memory | `illegal_state_transition`, `permission_denied`, `secret_detected` |
-| `memories.delete` | memory, actor | |
+| `memories.keep` | project, title, note, sources, actor, kept in, attached to → memory | `secret_detected`, `content_limit_exceeded`, `invalid_value`, `permission_denied` |
+| `memories.save_from_turn` | turn, title, note, reason, sources, replaces, attached to → memory | same, `permission_denied` (the host's setting `off`, or no `read_project`), `tool_call_limit_exceeded` |
+| `memories.change` (`confirm`, `discard`, `keep`, `retire`, `restore`) | memory, event, owner → memory | `illegal_state_transition`, `resource_not_found` (not the owner's) |
+| `memories.edit` | memory, title, note, owner → memory | `illegal_state_transition`, `resource_not_found`, `secret_detected` |
+| `memories.delete` | memory, owner | `resource_not_found` |
 | `memories.catalogue` · `search` · `read_for_turn` | project, filters (attached to), reader → memories | |
 | `memories.index_for_turn` | project, host → index lines | |
 | `memories.rights` | project, person → what they may do (from module A) | |
-| `memories.policy` · `set_policy` | project → policy for project memories | `permission_denied` |
 | `memory_threads.ensure_keep_thread` | memory → memory with its own Thread | |
 | `cleanup.flag_unused` · `retire_stale` · `expire_proposals` · `purge` | project, period → count | |
+| `personal_only.run` | → report (J-01 (a), at every start) | |
 
 HTTP under `/api/projects/{p}/memories` with problem details like every route: `GET`
-(`state`, `scope`, `attached_to`, `kept_in`), `GET /{memory_id}` (one memory, under the catalogue's read
-rule), `POST` (keep, API clients), `PATCH /{memory_id}` (edit),
-`POST /{memory_id}/{action}`, `DELETE /{memory_id}`; `GET`/`PUT /api/projects/{p}/memory-policy`
-(`{project}`); the person's own setting in `GET`/`PATCH /api/accounts/users/me/preferences`
-(`personal_memory_policy`). A memory step is answered through the Thread's human inputs:
+(the caller's own; `state`, `attached_to`, `kept_in`), `GET /{memory_id}` (one of the
+caller's), `POST` (keep, API clients), `PATCH /{memory_id}` (edit),
+`POST /{memory_id}/{action}`, `DELETE /{memory_id}`, `POST /cleanup`; the person's own
+setting in `GET`/`PATCH /api/accounts/users/me/preferences` (`personal_memory_policy`). A memory step is answered through the Thread's human inputs:
 `memory` for `keep_memory`, `choice` `confirm` or `discard` for `review_memory`.
 
 ## Invariants
 
 1. A source's text is always its entry's text; DMW stores no copy.
 2. Every source lies inside an entry text of a Thread in the memory's project.
-3. A personal memory is read only by its owner and offered only to the owner's turns.
+3. A memory is read only by its owner and offered only to the owner's turns (J-01 (a)).
 4. Only `active` and `stale` memories are offered to agents.
 5. Every memory a turn was offered is in its frozen input; every memory it read is in its
    tool call record.
@@ -455,7 +440,7 @@ rule), `POST` (keep, API clients), `PATCH /{memory_id}` (edit),
 ## Testing
 
 State machine transitions; source validation (quote occurrence, span limit, secret
-refusal); policy `keep`, `confirm`, `off`; scope filtering for another person's turn;
+refusal); the host's setting `keep`, `confirm`, `off`; nothing of another person's;
 index budget cut-off; use tracking; cleanup over a fake clock with fictional memories;
 purge leaves no record. Route tests for permissions. No tests for message wording.
 
@@ -503,13 +488,36 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
 - **Own Threads.** `threads/memories/services/memory_threads.py` starts a "Review memories"
   run for a memory kept by an agent or the HTTP route, finding the step by its response
   kind. A project without that Workflow keeps the memory without a Thread.
-- **Permissions.** Module A: `keep_project_memory`, `edit_project_memory`,
-  `approve_project_memory` with the project rules `memory_keep_roles`,
-  `memory_edit_roles`, `memory_approve_roles`; `ProjectAccess.rule_roles` serves them and
-  `make_release` alike. The person's `personal_memory_policy` is a user preference. Module
-  C asks both through the `MemoryPermissions` port (`api/threads_ports.py` adapts module A),
-  which replaced `MemoryCleanupPermission`; the pure rules are in
-  `threads/memories/services/memory_rules.py`.
+- **Permissions.** The person's `personal_memory_policy` is a user preference. Module C
+  asks it and `read_project` and `manage_members` through the `MemoryPermissions` port
+  (`api/threads_ports.py` adapts module A), which replaced `MemoryCleanupPermission`; the
+  pure rules are in `threads/memories/services/memory_rules.py`. The project memory actions
+  and rules built here went with J-01 (a).
+
+## As built: J-01 (a), memories are personal only (2026-10-29, provisional)
+
+- **Code.** `MemoryScope` is gone: `Memory.visible_to` and every query are the owner's
+  (`persistence/memories.py`), and `memory_rules.may_change` is the owner alone. Gone too:
+  the project's agent policy (`threads_memory_policies`, `GET`/`PUT …/memory-policy`,
+  `[threads.memories] project_agent_policy`), `maximum_active_memories_per_project`,
+  module A's `keep_project_memory`, `edit_project_memory`, `approve_project_memory` and
+  the rules `memory_keep_roles`, `memory_edit_roles`, `memory_approve_roles`, `save_memory`'s
+  `scope`, and the web's scope choice, scope filter and project memory settings. The
+  library's "Keep a memory" lost its review step; "Review memories" is the host's review of
+  what their agent proposed.
+- **Stored data.** The permission history is append-only: records naming the three rules
+  read them and drop them (`RetiredProjectRuleName`, `settings_documents.py`), and never
+  write them again. A memory stored with a `scope` reads as its owner's at once.
+- **The upgrade** (`threads/memories/upgrades/personal_only.py`, at every start from
+  `ThreadsModule.recover`) gives each stored project memory back to its author as a
+  personal memory: it removes `scope` from every memory that holds one and empties
+  `threads_memory_policies`. State, passages, Thread and use stay, so a proposed project
+  memory now waits for its author. A memory whose author can no longer read the project is
+  kept and named in a warning, "Memories personal only: kept a former project memory whose
+  author can no longer read its project", with its memory and project IDs, for "Clean up
+  memories". It logs the report before it changes anything, then "Memories personal only:
+  upgraded" with the counts; once done, "nothing to upgrade". When every installation logs
+  that, the upgrade, `persistence/retired_scope.py` and `StoredMemory.scope` are deleted.
 
 ## Proposed changes to other specs
 
@@ -522,8 +530,7 @@ The overview row and mcp-endpoint.md's three MEM-4 tools were applied on 28 Octo
 
 ## Open points
 
-- **MEM-Q1:** Is project memory confirmation by a member with `propose_change` right, or
-  should any member with `comment` confirm? (Built: `propose_change`.)
+- **MEM-Q1:** Closed by J-01 (a), 29 Oct: there are no project memories to confirm.
 - **MEM-Q2:** Are 90 days unused, 30 days grace, 14 days for proposals and 30 days
   retention the right defaults? (Copilot uses 28 days unused, Codex 30.)
 - **MEM-Q3:** Should personal agent memories also wait for confirmation by default? The

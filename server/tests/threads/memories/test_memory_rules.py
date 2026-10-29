@@ -20,7 +20,6 @@ from dmw.threads.memories.domain.index import (
 from dmw.threads.memories.domain.memory import (
     Memory,
     MemoryOrigin,
-    MemoryScope,
     MemorySource,
     OriginKind,
 )
@@ -87,7 +86,6 @@ def _memory(title: str, *, uses: int, last_used: datetime | None) -> Memory:
     return Memory(
         memory_id=MemoryId.generate(),
         project_id=ProjectId.generate(),
-        scope=MemoryScope.PROJECT,
         owner_user_id=user,
         title=title,
         note=None,
