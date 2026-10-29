@@ -1824,3 +1824,7 @@ To the orchestrator, 30 Oct, about 00:10, with the share link of the R10 researc
 > Shared link
 >
 > Also how far has the optimizer subagent come, make sure it takes priority
+
+To the orchestrator, 30 Oct, about 00:10, quoting its note "Each pattern is its own ontology module, with its own namespace and its own graph … This also settles where a DMW-written pattern lives (Q-4) …":
+
+> Ok we can make a PR with the request but first check industry standards for this is this even feasable i thought patters all together go to one extra named graphor ontology not each their own?
