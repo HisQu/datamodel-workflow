@@ -77,6 +77,7 @@ from dmw.content.process.declarations.step_declarations import (
     LlmRequirements,
     StepDeclarations,
     input_target,
+    proposed_item_kinds,
     step_declarations,
 )
 from dmw.content.process.definition_files import ProcessContent
@@ -441,6 +442,7 @@ __all__ = [
     "parameter_value_problem",
     "parse_tool_reference",
     "picked_reference",
+    "proposed_item_kinds",
     "read_dmw_term",
     "released_ontology",
     "search_dmw_vocabularies",

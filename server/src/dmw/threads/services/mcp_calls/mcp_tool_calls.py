@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import AgentStepDefinition, ChangeSetOutput
+from dmw.content.public.process import AgentStepDefinition, proposed_item_kinds
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -205,10 +205,7 @@ class ToolSupport:
                 opened = await self._context.content.process_items.open_step(step.step)
                 if isinstance(opened.definition, AgentStepDefinition):
                     tools.update(step_dmw_tools(opened.definition))
-                    if isinstance(opened.definition.output, ChangeSetOutput):
-                        item_kinds.update(
-                            kind.value for kind in opened.definition.output.allowed_item_kinds
-                        )
+                    item_kinds.update(kind.value for kind in proposed_item_kinds(opened.definition))
         return SessionTools(tools=tuple(sorted(tools)), item_kinds=frozenset(item_kinds))
 
     async def record_tool_call(self, active: ActiveTurn, record: ToolCallRecord) -> int:
