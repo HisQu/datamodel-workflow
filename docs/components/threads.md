@@ -651,8 +651,8 @@ live progress, human-step answers, run and cancel), the connector pairing page a
 connector list, on the generated API types and `schema/thread-live/`.
 
 **M4 then adds:** several users in one live Thread (permissions per Q-42), host offers and
-fork offers (T-9), forks (T-10), search in the web app (T-13), the account keychain
-([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
+fork offers (T-9), forks (T-10), search in the web app (T-13). The account keychain is after
+the MVP ([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
 "Save as Workflow" is M5 ([workflows.md W-12](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library)).
 
 ## As built in M3 (server)
@@ -1407,8 +1407,10 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   serves_participants=…)` uses it, and the guard `require_own_route` refuses a participant's
   explicit agent run on the host's PC. `services/turns/route_sharing.py` answers whether the
   attached connector serves participants, asking server keys (`ParticipantRoutes`, connected
-  by `build_server_keys`): a connector is a server host when a key-use grant names it, a fact
-  the server holds, never the connector's own report. Without server keys, none does.
+  by `build_server_keys`): a connector is a server host when the server holds a server-host
+  record for it (`server_keys/service.py`, `serves_participants`; one per person a project's
+  `server_key_groups` admits, ADR-0023), never the connector's own report. Without server
+  keys, none does.
 - **Overview.** `GET /threads/{t}` names `serves_participants` and `waiting_for_sender` (entry
   numbers). The web app marks a waiting message ("Waits until you take over…") and says so in
   the composer for a participant who doesn't hold the Thread.

@@ -11,6 +11,8 @@ it("marks the Data model's result and authoring as detours, and not the work the
   expect(isDetour(appPaths.extraction("fictional-thread", 3))).toBe(true);
   expect(isDetour("/workflows/new/step")).toBe(true);
   expect(isDetour("/items/fictional-item@a1/edit")).toBe(true);
+  // Project settings too (W-11b): the one Back leaves it, back to where it was opened.
+  expect(isDetour(appPaths.projectSettings("fictional-project"))).toBe(true);
   expect(isDetour(appPaths.ontology())).toBe(false);
   expect(isDetour(appPaths.workflows())).toBe(false);
 });

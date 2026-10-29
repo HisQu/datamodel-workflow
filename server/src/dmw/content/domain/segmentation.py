@@ -25,6 +25,7 @@ from pydantic import (
 )
 
 from dmw.content.domain.boundary_patterns import compile_boundary_pattern
+from dmw.content.domain.document_keys import MAXIMUM_KEY_FORMS, KeyForm
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -109,6 +110,13 @@ class SegmentationConfiguration(BaseModel):
         default=SegmentSource.RULES,
         description="`rules`: segments are cut by the rules. `input`: every imported document "
         "carries its own segment tree, whose top segment has `document_segment_type`.",
+    )
+    key_forms: tuple[KeyForm, ...] = Field(
+        default=(),
+        max_length=MAXIMUM_KEY_FORMS,
+        exclude_if=lambda forms: not forms,
+        description="Other ways people write a document's key, such as `3/58` for "
+        "`10300058` (`document_keys.py`); the search and references take them.",
     )
 
     @model_validator(mode="after")

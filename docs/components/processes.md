@@ -75,7 +75,20 @@ flowchart LR
 
 ## Decisions
 
-### P-1 · Three step kinds, one runner
+<a id="p-1--three-step-kinds-one-runner"></a>
+
+### P-1 · Four step kinds, one runner
+
+A step definition's `kind` is one of four. The process ontology defines each as a class and
+names it (`dmw-process.ttl`, PG-1); this table says how each runs and where it is placed. W-3
+and W-11 link here.
+
+| `kind` | Class (label) | How it runs | Where it is placed |
+|---|---|---|---|
+| `agent` | `dmwp:AgentStepDefinition` ("agent step") | A turn on the Thread's host, in an agent session or on an API-key route (threads T-4; W-3) | A Workflow's step, `automatic` or `on_request` (W-7) |
+| `human` | `dmwp:HumanStepDefinition` ("person step") | A request to the Thread's participants, settled by an answer of its response kind (W-11). Some answers act on the server through the module that owns the effect: a merge, an accepted result, a release part, a memory (ADR-0026 D2) | A Workflow's step; `automatic` makes it due at once |
+| `tool` | `dmwp:ToolStepDefinition` ("tool step") | A turn with a tool route: an item tool on the host's connector, a built-in in the module that owns its data (P-3, P-6) | A Workflow's step, `automatic` or `on_request` |
+| `talk` | `dmwp:TalkStepDefinition` ("talk step") | A run of the reviewed agent step, in that step's own session: the agent answers the person's changes and request with a new output for the reviewed item (F105; [workflows.md, As built: talk with the agent](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)) | Never in a Workflow: a `review_output` response offers it (`talk`; `dmwp:offersTalk`), and the person starts it while the review waits (`workflow_rules.py` refuses it as a step) |
 
 - `dmw-step/2` adds `kind: "tool"` next to `agent` and `human`. `dmw-step/1` files stay
   readable; they are read as `/2` with no skills and their capability object mapped to
@@ -567,6 +580,11 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
 - This format, process-graph export, reference validation and reverse lookup are engine
   follow-ups, not currently implemented by changing library items. No seed or code is
   changed by this correction. Preserve historical Workflow versions and saved runs.
+- *As built (spec sweep, 29 Oct).* The format, its reference validation and the graph's
+  `prov:wasDerivedFrom` are built with P-18 (`content/process/workflows.py`,
+  `content/process/graph/item_triples.py`). Not built: **Derived from** and **Derived
+  Workflows** in the library and item view (the listing's `part_of` means sub-Workflows,
+  not derivation), and the reverse lookup behind them (FR-WF-7).
 
 ### P-17 · Selected entries and ABox batch items
 
@@ -576,8 +594,9 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
 exact document/segment references, context heads, scope digest, parameters, versions
 and digest. Assembly manifests retain final checked Thread output references and
 statement membership; incomplete vitae stay partial. Neither tool calls an LLM.
-See W-14's instance-data extraction notes for defaults and adapter limits. Plan
-review/freezing, the unit executor and dependency-aware resume remain engine work.
+See W-14's instance-data extraction notes for defaults and adapter limits. The unit executor
+and dependency-aware resume are built ([workflows.md W-15](workflows.md#w-15--selected-entries-and-the-plan-executor-lane-x-design-2026-10-21),
+As built: E-1 to E-6); a dedicated plan review and freezing step remains engine work.
 
 **Corrected 2026-10-21; proposed representation.** W-13/W-14 define the behaviour.
 Extend the step format for batch-capable agent steps with `parameters.batch_size`
@@ -603,9 +622,10 @@ freezing its bytes/digest and recording the reviewer/output entry. A published p
 the existing artifact change-set path. Runtime identity is plan digest plus unit/step/
 attempt (W-14). Pending predecessor slots are fixed in the plan; exact result refs and
 their rendered context digest are frozen when each dependent unit is prepared. This is
-an explicit dependency contract, not a floating read of the latest output. The planned
-unit executor, dedicated plan review/freezing and dependency-aware resume are engine
-follow-ups; P-13's current static sub-Workflow flattening alone does not implement them.
+an explicit dependency contract, not a floating read of the latest output. The unit
+executor and dependency-aware resume are built (W-15, E-1 to E-6); a dedicated plan review
+and freezing step is a follow-up, which P-13's static sub-Workflow flattening alone does not
+provide.
 
 Reuse the `artifact` item kind with schema **`dmw-abox-batch/1`**, provisionally: a
 manifest of run/plan/unit identity, exact source refs, data model/Workflow versions and M3-4

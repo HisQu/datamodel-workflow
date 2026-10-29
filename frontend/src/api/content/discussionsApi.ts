@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
 
 /**
  * Comments and issues on any item (FR-VERSION-6, `docs/components/reviews.md` R-7). A
@@ -49,6 +49,8 @@ export interface Issue {
 export interface Discussion {
   readonly comments: readonly Comment[];
   readonly issues: readonly Issue[];
+  /** Each named person's display name by user ID, members or not, as the server read them (W-08c). */
+  readonly names: ReadonlyMap<string, string>;
 }
 
 function readSubject(object: Readonly<Record<string, unknown>>): DiscussionSubject {
@@ -86,6 +88,7 @@ function readDiscussion(value: unknown): Discussion {
   return {
     comments: readArray(body["comments"], "comments", readComment),
     issues: readArray(body["issues"], "issues", readIssue),
+    names: new Map(Object.entries(readStringRecord(body, "names"))),
   };
 }
 

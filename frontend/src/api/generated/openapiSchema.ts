@@ -7032,6 +7032,11 @@ export interface components {
              * @description Data attached to the document, the most developed first; empty if raw.
              */
             attached: components["schemas"]["AttachedFormBody"][];
+            /**
+             * By Key
+             * @description The query is this document's key, in full or in a short form its corpus declares (`key_forms`); such hits come first.
+             */
+            by_key: boolean;
             /** Corpus Version */
             corpus_version: string;
             /** Document */
@@ -7652,6 +7657,13 @@ export interface components {
              * @description Oldest first.
              */
             issues: components["schemas"]["IssueBody"][];
+            /**
+             * Names
+             * @description The display name of each person who wrote, opened or changed something in it, by user ID, members or not: a problem report's author need not be a member of the project that reads it (W-08c).
+             */
+            names: {
+                [key: string]: string;
+            };
         };
         /** DismissCandidateBody */
         DismissCandidateBody: {
@@ -10096,10 +10108,21 @@ export interface components {
             budget_tokens: number | null;
         };
         /**
+         * KeyForm
+         * @description One other way to write a document's key, and the key it stands for.
+         */
+        KeyForm: {
+            /** @description The key it stands for, with `{name:N}` for each number padded to N digits, such as `1{volume:2}{entry:5}`. */
+            key: components["schemas"]["KeyTemplate"];
+            /** @description How people write the key, with `{name}` for each number, such as `{volume}/{entry}`. */
+            short: components["schemas"]["KeyTemplate"];
+        };
+        /**
          * KeyState
          * @enum {string}
          */
         KeyState: "active" | "revoked";
+        KeyTemplate: string;
         /**
          * KeyUsageBody
          * @description DMW's own count of the key's use this month, as its turns reported it.
@@ -13715,6 +13738,12 @@ export interface components {
              * @constant
              */
             format: "dmw-segmentation/1";
+            /**
+             * Key Forms
+             * @description Other ways people write a document's key, such as `3/58` for `10300058` (`document_keys.py`); the search and references take them.
+             * @default []
+             */
+            key_forms: components["schemas"]["KeyForm"][];
             /**
              * Rules
              * @description Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input.
