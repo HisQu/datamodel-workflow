@@ -30,19 +30,46 @@ it.each([
   const configuration = parseConfiguration(`[[servers]]\norigin = "${origin}"\n${builtInAgentsOffToml}`, "fictional.toml");
   context.mockReturnValue({ configuration, paths: { dataDirectory, configurationFile: "fictional.toml" }, logger: silentLogger });
   writePairingRecord(directory, { server_origin: origin, connector_id: "fictional-pc", public_key: "fictional", paired_at: "2026-10-29T10:00:00Z" });
-  run.mockResolvedValue("authentication_refused");
+  const logs = path.join(dataDirectory, "logs");
+  fs.mkdirSync(logs);
+  run.mockImplementation(async () => {
+    fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: origin, connector_id: "fictional-pc", reason: "authentication_refused" }) + "\n");
+    return "authentication_refused";
+  });
   expect(await runCommand({ tray: true })).toBe(1);
   const expected = { summary: { level: "needs_you", label, detail: null, action: "pair_again" }, server: origin };
   expect(publish.mock.lastCall?.[0]).toMatchObject(expected);
 
-  const logs = path.join(dataDirectory, "logs");
-  fs.mkdirSync(logs);
-  fs.writeFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "connector_stopping", server: origin, reason: "authentication_refused" }) + "\n");
   await expect(runCommand({ tray: true })).rejects.toThrow("not paired");
   expect(publish.mock.lastCall?.[0]).toMatchObject(expected);
 
   writePairingRecord(directory, { server_origin: origin, connector_id: "fictional-new-pc", public_key: "fictional-new-key", paired_at: "2026-10-30T00:00:00Z" });
   fs.appendFileSync(path.join(logs, "connector.jsonl"), JSON.stringify({ event: "paired", server: origin, connector_id: "fictional-new-pc" }) + "\n");
+  run.mockResolvedValue("shutdown");
+  expect(await runCommand({ tray: true })).toBe(0);
+});
+
+// Spec: the no-delete steer/R2-S1: A's late refusal leaves replacement B startable in the tray.
+it.each(["authentication_refused", "revoked"])("keeps a replacement startable after the old runtime reports %s", async (reason) => {
+  const dataDirectory = temporaryDirectory("run-replaced");
+  const origin = parseServerOrigin("https://dmw.example.invalid");
+  const directory = serverDataDirectory(dataDirectory, origin);
+  const configuration = parseConfiguration(`[[servers]]\norigin = "${origin}"\n${builtInAgentsOffToml}`, "fictional.toml");
+  context.mockReturnValue({ configuration, paths: { dataDirectory, configurationFile: "fictional.toml" }, logger: silentLogger });
+  writePairingRecord(directory, { server_origin: origin, connector_id: "fictional-old-pc", public_key: "fictional-old", paired_at: "2026-10-29T10:00:00Z" });
+  run.mockImplementation(async () => {
+    writePairingRecord(directory, { server_origin: origin, connector_id: "fictional-new-pc", public_key: "fictional-new", paired_at: "2026-10-30T00:00:00Z" });
+    const logs = path.join(dataDirectory, "logs");
+    fs.mkdirSync(logs);
+    fs.writeFileSync(path.join(logs, "connector.jsonl"), [
+      { event: "paired", server: origin, connector_id: "fictional-new-pc" },
+      { event: "connector_stopping", server: origin, connector_id: "fictional-old-pc", reason },
+    ].map((event) => JSON.stringify(event)).join("\n") + "\n");
+    return reason;
+  });
+  expect(await runCommand({ tray: true })).toBe(1);
+  expect(publish.mock.lastCall?.[0]).toMatchObject({ summary: { level: "error", label: "Disconnected", detail: null }, server: origin });
+  expect(publish.mock.lastCall?.[0].summary.action).toBeUndefined();
   run.mockResolvedValue("shutdown");
   expect(await runCommand({ tray: true })).toBe(0);
 });

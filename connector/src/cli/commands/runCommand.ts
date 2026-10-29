@@ -74,8 +74,11 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
     throw error;
   });
   if (tray !== null && reason !== "shutdown") {
-    const summary = pairingProblemSummary(reason) ?? { level: "error" as const, label: "Disconnected", detail: stopExplanations[reason] };
-    tray.publish(stoppedStatus(summary, path.join(context.paths.dataDirectory, "logs"), server.origin));
+    const logFolder = path.join(context.paths.dataDirectory, "logs");
+    const currentPairing = readPairingRecord(server.directory);
+    const lastStop = lastConnectorStop(logFolder, context.configuration.logging.files_kept, server.origin, currentPairing?.connector_id ?? null);
+    const summary = pairingProblemSummary(lastStop) ?? { level: "error" as const, label: "Disconnected", detail: lastStop === reason ? stopExplanations[reason] : null };
+    tray.publish(stoppedStatus(summary, logFolder, server.origin));
   }
   (reason === "shutdown" ? say : printError)(stopExplanations[reason]);
   return reason === "shutdown" ? 0 : 1;
