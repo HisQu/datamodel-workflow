@@ -9,6 +9,7 @@ from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tools.model import OntologyModuleVersion
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ class TermCardsInput(McpToolSchema):
 
 class TermCardsOutput(McpToolSchema):
     content_version: str
-    modules: list[str]
+    modules: list[OntologyModuleVersion]
     cards: list[JsonValue]
     """Per term: iri, kind, labels, definition, parents, domain, range, module and the
     values of the requested annotation properties."""
@@ -76,8 +77,8 @@ class ReadTermCards(TypedTool[TermCardsInput]):
         return ToolResult(
             output=TermCardsOutput(
                 content_version=str(version),
-                modules=modules,
-                cards=list(cards.cards),
+                modules=[OntologyModuleVersion.of(module) for module in cards.modules_read],
+                cards=[OntologyModuleVersion.in_card(card) for card in cards.cards],
                 unknown_iris=list(cards.unknown_iris),
             ),
             recorded_arguments={
@@ -98,7 +99,7 @@ class UsingItem(McpToolSchema):
     item_id: str
     name: str
     reference: str
-    via: dict[str, str]
+    via: dict[str, OntologyModuleVersion]
     """For steps and Workflows: the pinned version that names the term."""
 
 
@@ -152,7 +153,10 @@ class FindTermUsage(TypedTool[TermUsageInput]):
                 item_id=str(item_usage.item.item_id),
                 name=item_usage.item.name,
                 reference=str(item_usage.item.reference),
-                via={term: str(reference) for term, reference in item_usage.via.items()},
+                via={
+                    term: OntologyModuleVersion.of(reference)
+                    for term, reference in item_usage.via.items()
+                },
             )
             for item_usage in usage.usage
         ]

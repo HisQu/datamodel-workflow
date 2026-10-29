@@ -14,6 +14,7 @@ import pytest
 
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools.data_types import ReadDataType, ReadDataTypeInput
 from dmw.api.mcp.tools.process_discovery import (
     FindProcessItems,
     FindProcessItemsInput,
@@ -267,6 +268,17 @@ async def test_term_cards_and_usage_read_the_bound_version_and_record_it(world: 
         "http://www.w3.org/2004/02/skos/core#altLabel": [{"text": "Human", "language": "en"}]
     }
     assert cards.references_read[0] == version
+    # Spec: PK-1 follow-up: every module read has an explicit bare blob version.
+    (module,) = output["modules"]
+    assert module == {
+        "reference": cards.references_read[1],
+        "version": str(VersionRef.parse(cards.references_read[1]).version),
+    }
+    assert card["module"] == module
+
+    data_type = await ReadDataType().run(context, ReadDataTypeInput(iri=f"{EX}Person"))
+    assert data_type.output.model_dump()["ontology_modules"] == [module]
+    assert data_type.output.model_dump()["defined_in"] == module
 
     usage = await FindTermUsage().run(context, TermUsageInput(iri=f"{EX}Person"))
     found = usage.output.model_dump()

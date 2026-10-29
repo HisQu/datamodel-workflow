@@ -4,7 +4,7 @@ version, read in parts."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, Self, override
 
 from pydantic import Field, JsonValue
 
@@ -21,7 +21,7 @@ from dmw.content.public.project import (
     TextUnit,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
@@ -30,12 +30,29 @@ if TYPE_CHECKING:
 LISTING_PAGE: Final = 200
 
 
+class OntologyModuleVersion(McpToolSchema):
+    reference: str
+    version: str
+    """The blob ID alone, as an edit names it in `based_on`."""
+
+    @classmethod
+    def of(cls, reference: VersionRef) -> Self:
+        return cls(reference=str(reference), version=str(reference.version))
+
+    @classmethod
+    def in_card(cls, card: JsonValue) -> JsonValue:
+        """Adapt module references in the content owner's JSON cards at the MCP boundary."""
+        if isinstance(card, dict) and isinstance(module := card.get("module"), str):
+            return {**card, "module": cls.of(VersionRef.parse(module)).model_dump(mode="json")}
+        return card
+
+
 class TermCard(McpToolSchema):
     iri: str
     kind: OntologyTermKind
     labels: list[str]
     definition: str | None
-    module: str
+    module: OntologyModuleVersion
     deprecated: bool
 
 
@@ -48,7 +65,7 @@ def _card(term: OntologyTerm) -> TermCard:
             for label in term.labels
         ],
         definition=term.definition,
-        module=str(term.module),
+        module=OntologyModuleVersion.of(term.module),
         deprecated=term.deprecated,
     )
 
@@ -136,7 +153,7 @@ def _edge(edge: Edge) -> EdgeCard:
 
 class SliceOutput(McpToolSchema):
     content_version: str
-    modules: list[str]
+    modules: list[OntologyModuleVersion]
     turtle: str | None
     terms: list[TermCard] | None
     edges: list[EdgeCard]
@@ -198,7 +215,7 @@ class ReadOntologySlice(TypedTool[SliceInput]):
         return ToolResult(
             output=SliceOutput(
                 content_version=str(version),
-                modules=modules,
+                modules=[OntologyModuleVersion.of(module) for module in sliced.modules_read],
                 turtle=turtle,
                 terms=[_card(term) for term in content.terms]
                 if arguments.format == "term_cards"
@@ -236,7 +253,7 @@ class SliceTermCard(McpToolSchema):
 
 class SelectSliceOutput(McpToolSchema):
     content_version: str
-    modules: list[str]
+    modules: list[OntologyModuleVersion]
     slice: str
     """The slice as compact cards grouped by tier, each with why it is there."""
     terms: list[SliceTermCard]
@@ -285,7 +302,7 @@ class SelectOntologySlice(TypedTool[SelectSliceInput]):
         return ToolResult(
             output=SelectSliceOutput(
                 content_version=str(version),
-                modules=modules,
+                modules=[OntologyModuleVersion.of(module) for module in entry.modules_read],
                 slice=entry.text,
                 terms=[
                     SliceTermCard(
