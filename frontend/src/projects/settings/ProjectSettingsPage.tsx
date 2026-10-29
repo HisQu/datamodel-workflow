@@ -1,9 +1,10 @@
-import { Fragment, useCallback, useEffect } from "react";
+import { Fragment, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { readProject } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
 import { useProjects } from "../projectContext";
+import { useOpenedProject } from "../useOpenedProject";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -26,16 +27,12 @@ export default function ProjectSettingsPage() {
   const { projectId = "" } = useParams();
   const loadProject = useCallback((signal: AbortSignal) => readProject(projectId, signal), [projectId]);
   const { state: project, reload: reloadProject, refresh: refreshProject } = useLoad(loadProject);
-  const { selectProject, refreshSelectedProject } = useProjects();
+  const { refreshSelectedProject } = useProjects();
   const loadSettings = useCallback((signal: AbortSignal) => readProjectSettings(projectId, signal), [projectId]);
   const { state: settings, reload: reloadSettings, refresh: refreshSettings } = useLoad(loadSettings);
 
-  // Once per opened project, and only one the user may see, so a mistyped address doesn't replace
-  // the choice and a later choice from the project menu stays.
-  const shownProjectId = project.status === "loaded" ? project.value.project.projectId : null;
-  useEffect(() => {
-    if (shownProjectId !== null) selectProject(shownProjectId);
-  }, [shownProjectId, selectProject]);
+  // Only a project the user may see, so a mistyped address doesn't replace the choice.
+  useOpenedProject(project.status === "loaded" ? project.value.project.projectId : null);
 
   // Roles, groups and rules decide what the user may do here and in the chosen project (F17, F18).
   const permissionsChanged = () => { refreshProject(); refreshSelectedProject(); };

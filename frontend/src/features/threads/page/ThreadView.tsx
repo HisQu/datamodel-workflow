@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { useOpenedProject } from "../../../projects/useOpenedProject";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import ThreadMemories from "../../memories/ThreadMemories";
@@ -61,6 +62,8 @@ export default function ThreadView(props: ThreadViewProps) {
 
 function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   const projects = useProjects();
+  // The project menu names the Thread's project, not "Choose a project…".
+  useOpenedProject(overview.projectId);
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
   useAcknowledgeWoke(overview.projectId, threadId);
