@@ -1658,3 +1658,16 @@ To the orchestrator, 29 Oct, about 11:55 to 12:05:
 > does the connector work (orthe command) on linux and mac?
 
 > command i would expect to like downloadthe package from somewhere and install it and do all the stuff for you that it can
+
+To the orchestrator, 29 Oct, about 12:40 to 13:00:
+
+> just update now before the demo if possible
+
+> thats fine as long as the updatime interruption is no more than 2 minutes
+
+> feel free to add up to 3 extra sol subagents for small tasks
+
+On the open decisions the orchestrator listed (F122's pairing ticket, the connector release workflow on `main` for macOS
+builds, the one-command install's provisional choices, F126 withdrawing a waiting review on a switch, F123's work areas):
+
+> accept all the recommendations yes
