@@ -53,6 +53,7 @@
 # ///
 
 """Rank labels and curated trigger forms; never infer semantic equivalence."""
+import hashlib
 import re
 import unicodedata
 from rapidfuzz.fuzz import WRatio
@@ -142,16 +143,25 @@ def core_records(cards, roles):
 
 def read_references(request, roles):
     """The terms of each vocabulary the settings name, from its Turtle as DMW sent it by
-    reference: one unit per artifact version, whose digest the connector checked."""
+    reference: units `<artifact version>#part-<n>`, whose digests the connector checked,
+    joined in unit order."""
     vocabularies = item_data(request["inputs"]["references"]).get("vocabularies")
     if not isinstance(vocabularies, list) or not 1 <= len(vocabularies) <= 4:
         fail("Reference settings must contain one to four vocabularies.")
+    parts = {}
+    for unit in sorted(request["inputs"]["vocabularies"], key=lambda unit: unit["unit"]):
+        version, mark, _ = unit["unit"].rpartition("#part-")
+        if not mark:
+            fail("A reference vocabulary unit names no part.")
+        parts.setdefault(version.split("@", 1)[0], {}).setdefault(version, []).append(unit["text"])
     texts = {}
-    for unit in request["inputs"]["vocabularies"]:
-        artifact = unit["unit"].split("@", 1)[0]
-        if artifact in texts:
-            fail("Two units hold the same reference vocabulary.")
-        texts[artifact] = unit
+    for artifact, versions in parts.items():
+        if len(versions) != 1:
+            fail("Two versions of the same reference vocabulary were sent.")
+        ((version, chunks),) = versions.items()
+        turtle = "".join(chunks)
+        digest = "sha256:" + hashlib.sha256(turtle.encode("utf-8")).hexdigest()
+        texts[artifact] = {"unit": version, "text": turtle, "text_sha256": digest}
     records, provenance = [], []
     for vocabulary in vocabularies:
         if not isinstance(vocabulary, dict):

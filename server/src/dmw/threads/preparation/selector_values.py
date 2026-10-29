@@ -13,9 +13,9 @@ kind with every reference it read:
   similarity search can rank them (`few_shot_examples.py`).
 - `source_version@1` → `source_version`: the bound source commit with its selected paths,
   frozen so the connector can check the commit ID (`source_inputs/versions.py`).
-- `reference_vocabularies@1` → `text_units`: the bound reference vocabularies, one unit per
-  vocabulary (its artifact version), frozen by reference like accepted data, whose text
-  module B gives again at read time: the vocabulary's Turtle.
+- `reference_vocabularies@1` → `text_units`: the bound reference vocabularies, each as ordered
+  parts `<artifact version>#part-<n>` of at most a unit (`frozen_scopes/vocabulary_parts.py`),
+  frozen by reference like accepted data, whose Turtle module B gives again at read time.
 - `accepted_instance_data@1` → `text_units`: module D's accepted instance data of the
   project, one unit per statement (K-9), frozen like a source scope so it goes by reference
   whatever its size (`frozen_scopes/service.py`), with each result read; `@2` only that on

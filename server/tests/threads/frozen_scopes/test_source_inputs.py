@@ -283,15 +283,24 @@ def _artifact(name: str, schema: str, content: JsonValue) -> ArtifactContent:
     )
 
 
+# Larger than one source unit (1 MiB), as Sol's r1 witness was.
+_LARGE_TAXONOMY = _TAXONOMY + "".join(
+    f'<urn:fictional:Office{number}> a owl:Class ; rdfs:label "Office {number}"@en .\n'
+    for number in range(20_000)
+)
+
+
+@pytest.mark.parametrize("turtle", [_TAXONOMY, _LARGE_TAXONOMY], ids=["one part", "several parts"])
 async def test_bound_reference_vocabularies_go_by_reference_as_their_turtle(
-    processes_world: World,
+    processes_world: World, turtle: str
 ) -> None:
     # TR-B1b-01: a tool gets each bound vocabulary's Turtle through the connector's paged,
-    # digest-checked reads, so the host's PC needs no copy and no workspace.
+    # digest-checked reads, so the host's PC needs no copy and no workspace. A vocabulary
+    # larger than a unit goes as ordered parts, which join back to its Turtle.
     world = processes_world
     proposal = Proposal(world)
     taxonomy = await proposal.add(
-        _artifact("Fictional taxonomy", "markdown", f"# Taxonomy\n\n```turtle\n{_TAXONOMY}```\n")
+        _artifact("Fictional taxonomy", "markdown", f"# Taxonomy\n\n```turtle\n{turtle}```\n")
     )
     descriptor = await proposal.add(
         _artifact(
@@ -316,7 +325,13 @@ async def test_bound_reference_vocabularies_go_by_reference_as_their_turtle(
     assert read == (taxonomy,)
     assert frozen.scope == {"kind": "reference_vocabularies"}
     page = await sources.page(frozen, offset=0, limit=128)
-    assert [(unit.unit, unit.kind) for unit in page.units] == [(taxonomy, "item")]
-    (text,) = (await sources.texts(frozen, (taxonomy,))).units
-    assert text.text == _TAXONOMY
-    assert text.text_sha256 == page.units[0].text_sha256
+    units = [unit.unit for unit in page.units]
+    assert units == [f"{taxonomy}#part-{number:04d}" for number in range(1, len(units) + 1)]
+    assert {unit.kind for unit in page.units} == {"item"}
+    assert (len(units) > 1) == (turtle is _LARGE_TAXONOMY)
+    texts = []
+    for unit in page.units:
+        (text,) = (await sources.texts(frozen, (unit.unit,))).units
+        assert text.text_sha256 == unit.text_sha256
+        texts.append(text.text)
+    assert "".join(texts) == turtle

@@ -1,12 +1,14 @@
 """Spec: TR-B1b-01, 29 Oct: "Find term candidates" runs on a historian's own PC. The tool reads
 each reference vocabulary's Turtle as DMW sent it by reference (`reference_vocabularies@1`),
-one unit per artifact version, matched to the settings by artifact ID; it reads no workspace,
+as ordered parts of one artifact version joined in unit order, matched to the settings by
+artifact ID; it reads no workspace,
 and a settings entry DMW sent no Turtle for stops the run with that name. Older settings that
 still carry `path` and `sha256` stay valid. The scorer is a stand-in; the reading is the
 tool's own. Fictional taxonomy only."""
 
 from __future__ import annotations
 
+import hashlib
 import sys
 import types
 from pathlib import Path
@@ -24,6 +26,7 @@ TAXONOMY: Final = """@prefix owl: <http://www.w3.org/2002/07/owl#> .
 <https://fictional.example/tax#Scribe> a owl:Class ; rdfs:label "Scribe"@en ;
     <https://fictional.example/tax#form> "scriptor"@la .
 """
+DIGEST: Final = hashlib.sha256(TAXONOMY.encode()).hexdigest()
 TRIGGER: Final = "https://fictional.example/tax#form"
 
 
@@ -72,8 +75,13 @@ def _request(vocabulary: dict[str, object], units: list[dict[str, object]]) -> d
     }
 
 
-def _unit() -> dict[str, object]:
-    return {"unit": UNIT, "text": TAXONOMY, "text_sha256": "sha256:" + "b" * 64, "source_map": None}
+def _units() -> list[dict[str, object]]:
+    """The taxonomy as two parts, sent out of order; the tool joins them in unit order."""
+    cut = TAXONOMY.index("<https")
+    return [
+        {"unit": f"{UNIT}#part-{number:04d}", "text": text, "text_sha256": "sha256:" + "b" * 64}
+        for number, text in ((2, TAXONOMY[cut:]), (1, TAXONOMY[:cut]))
+    ]
 
 
 @pytest.mark.parametrize(
@@ -85,13 +93,13 @@ def test_the_vocabulary_comes_by_reference_and_no_workspace_is_read(
     tool: tuple[types.ModuleType, dict[str, object]], retired: dict[str, str]
 ) -> None:
     module, seen = tool
-    seen["request"] = _request({"name": "Taxonomy", "artifact": TAXONOMY_ID, **retired}, [_unit()])
+    seen["request"] = _request({"name": "Taxonomy", "artifact": TAXONOMY_ID, **retired}, _units())
 
     module.main()
 
     candidates = seen["result"]["candidates"]  # type: ignore[index]
     assert "https://fictional.example/tax#Scribe" in candidates
-    assert f"- Taxonomy — artifact version: {UNIT}; Turtle sha256:{'b' * 64}." in candidates
+    assert f"- Taxonomy — artifact version: {UNIT}; Turtle sha256:{DIGEST}." in candidates
     assert "path" not in candidates.split("## Quote")[0]
 
 
