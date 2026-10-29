@@ -12,6 +12,7 @@ Earlier role changes and removals are not known.
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
@@ -27,7 +28,7 @@ from dmw.accounts.domain.permission_history import (
     permissions_at,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.domain.project_lifecycle import ProjectEvent, ProjectState
+from dmw.accounts.domain.project_lifecycle import ProjectEvent
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
@@ -54,6 +55,9 @@ _LIFECYCLE_CHANGES: Final = MappingProxyType(
     }
 )
 """The lifecycle moves the history shows (F121); starting a purge shows only as its end."""
+
+type _LifecycleLine = tuple[PermissionChange, UserId | None, datetime]
+"""A lifecycle line as the reconciliation counts it: change, actor and stored time."""
 
 
 @final
@@ -166,19 +170,23 @@ class PermissionHistoryService:
         write, matched by change, actor and time, so a second run writes none. Returns how
         many it wrote."""
         written = 0
-        for project in await self._storage.projects.list_in_states(set(ProjectState)):
-            if not project.transitions:
-                continue
-            events = await self._storage.permission_events.list_for(project.id, limit=None)
-            recorded = {(event.change, event.actor, event.at) for event in events}
-            for transition in project.transitions:
-                change = _LIFECYCLE_CHANGES.get(transition.event)
-                if change is None or (change, transition.actor, transition.at) in recorded:
-                    continue
-                await self._record(
-                    project.id, change, None, actor=transition.actor, at=transition.at
-                )
-                written += 1
+        for project in await self._storage.projects.list_with_transitions():
+            # Counted, not a set: the same move by the same person at the same stored
+            # millisecond twice needs two lines.
+            kept: Counter[_LifecycleLine] = Counter(
+                (change, transition.actor, transition.at)
+                for transition in project.transitions
+                if (change := _LIFECYCLE_CHANGES.get(transition.event)) is not None
+            )
+            recorded: Counter[_LifecycleLine] = Counter(
+                (event.change, event.actor, event.at)
+                for event in await self._storage.permission_events.lifecycle_records(project.id)
+            )
+            missing = kept - recorded
+            for (change, actor, at), count in missing.items():
+                for _ in range(count):
+                    await self._record(project.id, change, None, actor=actor, at=at)
+                    written += 1
         return written
 
     async def settings_recorded(

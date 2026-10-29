@@ -299,25 +299,30 @@ async def test_a_lifecycle_line_the_history_missed_is_written_from_the_record(
     accounts: AccountsModule, mongo_accounts_settings: DmwSettings
 ) -> None:
     """The move is kept on the project's record in the same write; a history line that
-    failed to write after it comes back at the next start, once."""
+    failed to write after it comes back at the next start, once. The controlled clock
+    stands still, so both deletions have the same stored time and the same person."""
     administrator = await set_up_administrator(accounts)
     admin = principal_of(administrator)
     project = await create_project(accounts, administrator, NAME)
-    await accounts.project_lifecycle.delete(admin, project.id, typed_name=NAME)
+    lifecycle = accounts.project_lifecycle
+    await lifecycle.delete(admin, project.id, typed_name=NAME)
+    await lifecycle.restore(admin, project.id)
+    await lifecycle.delete(admin, project.id, typed_name=NAME)
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
         events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
-        assert (
-            await events.delete_many({"project_id": project.id.value, "change": "project_deleted"})
-            == 1
+        assert await events.delete_one(
+            {"project_id": project.id.value, "change": "project_deleted"}
         )
 
     history = accounts.permission_history
     assert await history.reconcile_project_lifecycles() == 1
     assert await history.reconcile_project_lifecycles() == 0
-    await accounts.project_lifecycle.restore(admin, project.id)
-    assert await _lifecycle_history(accounts, admin, project.id) == [
-        (PermissionChange.PROJECT_DELETED, str(admin.user_id)),
-        (PermissionChange.PROJECT_RESTORED, str(admin.user_id)),
+    await lifecycle.restore(admin, project.id)
+    assert [change for change, _ in await _lifecycle_history(accounts, admin, project.id)] == [
+        PermissionChange.PROJECT_RESTORED,
+        PermissionChange.PROJECT_DELETED,
+        PermissionChange.PROJECT_DELETED,
+        PermissionChange.PROJECT_RESTORED,
     ]
 
 

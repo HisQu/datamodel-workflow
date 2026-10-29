@@ -41,6 +41,10 @@ class ProjectRecords(Protocol):
         """Projects in `states`, in creation order: those in `project_ids`, or all if None."""
         ...
 
+    async def list_with_transitions(self) -> list[Project]:
+        """The projects whose lifecycle moved at least once (F121), in creation order."""
+        ...
+
     async def change_state(
         self,
         project_id: ProjectId,

@@ -200,6 +200,15 @@ class ProjectRepository:
         )
         return [_project_from(document) for document in documents]
 
+    async def list_with_transitions(self) -> list[Project]:
+        """The projects whose lifecycle moved at least once (F121), in creation order."""
+        documents = await self._collection.find_many(
+            {"transitions.0": {"$exists": True}},
+            sort=(("created_at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_project_from(document) for document in documents]
+
     async def change_state(
         self,
         project_id: ProjectId,

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -42,6 +42,16 @@ class PermissionChange(StrEnum):
     PROJECT_RESTORED = "project_restored"
     PROJECT_PURGED = "project_purged"
     """The project's data was erased for good."""
+
+
+LIFECYCLE_CHANGES: Final = frozenset(
+    {
+        PermissionChange.PROJECT_DELETED,
+        PermissionChange.PROJECT_RESTORED,
+        PermissionChange.PROJECT_PURGED,
+    }
+)
+"""The changes a project's lifecycle records (F121)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
