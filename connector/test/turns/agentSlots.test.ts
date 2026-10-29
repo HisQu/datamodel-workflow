@@ -171,7 +171,10 @@ describe("agent process slots (X-2)", () => {
     await eventually(() => test.registry.find(third.payload.agent_session.key)?.busy === true);
     clearInterval(sampler);
     expect(mostProcesses).toBe(2);
-    expect(test.ofType("agent_session.closed").map((message) => message.payload.session_key)).toEqual([first.payload.agent_session.key, second.payload.agent_session.key]);
+    // Thread 1's session gave way to the talk; Thread 2's too only if Thread 1's adapter was still ending.
+    const closed = test.ofType("agent_session.closed").map((message) => message.payload);
+    expect(closed[0]).toEqual({ session_key: first.payload.agent_session.key, reason: "evicted" });
+    expect(closed.every((payload) => payload.reason === "evicted")).toBe(true);
   });
 
   it("keeps every idle session where the server did not agree to eviction: the turn waits as before", async () => {
