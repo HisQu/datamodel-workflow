@@ -60,10 +60,15 @@ def test_openapi_documents_problem_details(unreachable_mongo_settings: DmwSettin
     assert "ProblemDetails" in schema["components"]["schemas"]
 
 
+# The only routes outside /api: the public IRIs' resolver, and the connector install script
+# that `curl -fsSL <origin>/connector/install.sh | sh` fetches (accepted 29 Oct).
+ROUTES_OUTSIDE_API = {"/id/{iri_path}", "/connector/install.sh"}
+
+
 def test_routes_live_under_api_and_public_iris_keep_their_path(
     unreachable_mongo_settings: DmwSettings,
 ) -> None:
-    """One public origin (Q-35): the web server forwards /api and /id unchanged."""
+    """One public origin (Q-35): the web server forwards /api, /id and /connector unchanged."""
     application = create_app(unreachable_mongo_settings)
     paths = set(application.openapi()["paths"])
     with TestClient(application) as client:
@@ -71,7 +76,7 @@ def test_routes_live_under_api_and_public_iris_keep_their_path(
         assert client.get("/mcp").status_code == 404
         assert client.get("/api/mcp").status_code == 405
 
-    assert {path for path in paths if not path.startswith("/api/")} == {"/id/{iri_path}"}
+    assert {path for path in paths if not path.startswith("/api/")} == ROUTES_OUTSIDE_API
 
 
 def test_the_resolver_stays_at_id_when_the_public_iri_base_is_elsewhere(tmp_path: Path) -> None:
@@ -95,4 +100,4 @@ def test_the_resolver_stays_at_id_when_the_public_iri_base_is_elsewhere(tmp_path
         # Reaches the resolver, which then needs the unreachable MongoDB.
         assert client.get("/id/projects/example").status_code == 503
 
-    assert {path for path in paths if not path.startswith("/api/")} == {"/id/{iri_path}"}
+    assert {path for path in paths if not path.startswith("/api/")} == ROUTES_OUTSIDE_API
