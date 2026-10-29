@@ -86,11 +86,9 @@ and his words differ, his words win; report the difference to the companion.
 - **Help.** A "?" menu to the left of Profile: help for this page, the guide, the glossary, and "Report a problem"
   ([F7](decisions-frontend.md#f7--help-inside-the-app), [F13](decisions-frontend.md#f13--report-a-problem-in-the-help-menu)).
 - **A way back.** A consistent one, in a fixed place at the top left ([F87](decisions-frontend.md#f87--no-way-back-from-the-profile-pages)).
+- **Tab titles** name what the tab shows: the Thread's title, "Workflow: …", the document's key. Three tabs all
+  reading "Threads" ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct)) is a defect (settled by the orchestrator (practice), 29 Oct, reversible).
 - **After a new build,** the app says so; the user doesn't have to find the reload ([F89](decisions-frontend.md#f89--the-servers-answer-could-not-be-read-when-opening-a-new-or-live-thread)).
-
-**Open**
-- Tab titles. In his 29 Oct screenshot three tabs read "Threads" ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), the companion's observation). A tab should
-  name what it shows.
 
 **Journeys:**
 - switch sections;
@@ -125,8 +123,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **The sidebar is the inbox:** "The sidebar IS the Inbox" (ADR-0031 D4, answered 29 Oct, `sources/johannes-intent-2026-10-26.md:1526`).
   - Reviews waiting for you show in the sidebar's Input group.
   - There is no separate inbox page, and the Reviews page is gone.
-
-**Open**
 
 **Journeys:**
 - start a new Thread from the sidebar;
@@ -165,7 +161,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - you can run one step, run to here, or run all ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
 - **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
 - **What the Thread shows:**
-  - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline));
+  - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
+    the Thread's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
+    per Thread like any input (settled by the orchestrator (practice), 29 Oct, reversible);
   - nothing twice between the log and the step card ([F104](decisions-frontend.md#f104--the-same-annotations-twice-the-guideline-not-visible-and-nobody-tried-the-runs)).
 - **The chat** is for working with the agent ([F70](decisions-frontend.md#f70--the-chat-is-for-working-with-the-agent)):
   - "@" inserts context, "/" inserts skills and prompts;
@@ -184,9 +182,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Search:** the entry picker uses the one shared search ([F102](decisions-frontend.md#f102--the-entry-picker-doesnt-find-what-documents-shows-a-second-separate-search)).
 - **Editing an item in a Thread:** the Thread view is filled by the edit page, with no "Wie" choice before it ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct),
   29 Oct; ADR-0031 D2).
-
-**Open**
-- [F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline): "a control for" the guideline: a choice per Thread, or a way to the project's binding?
 
 **Journeys:**
 - start a Thread from a document;
@@ -211,12 +206,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - there is no Library page; steps and resources are seen from the Workflows, those of pinned libraries included
     ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step));
   - project items live in their project, and the DMW basis is inherited ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
-- **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)).
+- **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)),
+  where they are listed: the sidebar's Artifacts list, with the type filter beside it (settled by the orchestrator (practice), 29 Oct, reversible).
 - **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct;
   ADR-0032 D7; [ADR-0038](adr/0038-items-are-kinds-of-items.md)).
-
-**Open**
-- With the Library page gone ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step)), where does the artifact search live ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type))?
 
 **Journeys:**
 - find a Workflow in the sidebar and in the chooser, with the same groups in both;
@@ -251,12 +244,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - they are done by an agent or by hand, and saved after each;
   - they loop until the review is complete;
   - merging into the data model is the modelling Workflow's final step.
-- **Layout:** a vertical layout ([F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs)); density per view, with its default in the preferences ([F76](decisions-frontend.md#f76--view-density-owned-by-the-view-default-in-preferences)).
+- **Layout:** a vertical layout ([F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs)) and the density ([F76](decisions-frontend.md#f76--view-density-owned-by-the-view-default-in-preferences)) follow one rule: the view owns them, and their
+  defaults are in the preferences (settled by the orchestrator (practice), 29 Oct, reversible).
 - **Saving a change to a Workflow** offers two named buttons: update it, or derive a new one ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first)).
 - **Labels and fields** come from the process ontology (V1, V4, V22).
-
-**Open**
-- [F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs): is the direction a preference or set per view?
 
 **Journeys:**
 - open a Workflow and read it with the legend;
@@ -296,14 +287,14 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - annotations shown just like in v1, directly on the Documents page, from what the data model links to the
     document.
 - **Annotations:** select one to ask about it, or edit it and save ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
+- **One owner of instance data** (module D), two lenses. Documents is the per-document lens: a document's annotations
+  and statements, linked through the data model ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)). The Data model page is the overview lens. Neither repeats
+  the other (settled by the orchestrator (practice), 29 Oct, reversible).
 
 **Import**
 - One "Importieren", Local or Cloud. It is a lean form in the Thread view that runs the import Workflow ([F4](decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere), [F16](decisions-frontend.md#f16--the-import-dialog-a-lean-form-that-runs-the-import-workflow),
   I-4).
 - Writing back is a switch, off by default ([F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source)).
-
-**Open**
-- One owner of the ABox with two lenses (here, and on the Data model page): for the orchestrator to propose; open.
 
 **Journeys:**
 - open a document from the sidebar;
@@ -330,17 +321,17 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
     button;
   - there are no deprecated terms.
 - **Checks:** reasoning runs before the shapes and competency questions, in an OWL 2 profile the user can set ([F72](decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions)).
+  The profile is a project setting, because it is a property of the ontology; the reasoner stays swappable by
+  configuration (V17) (settled by the orchestrator (practice), 29 Oct, reversible).
+- **The overview lens of instance data:** classes, checks, and instance counts that link to their documents. The
+  per-document view is on Documents. The orchestrator answers his questions on checks and Instances directly
+  (settled by the orchestrator (practice), 29 Oct, reversible).
 - **The slice** of a Workflow's run can be browsed beside the full ontology, with Turtle to view and edit ([F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen)).
 - **Projects:**
   - a project's namespaces are a project setting (M-1, M-2);
   - standard ontologies are pinned from the web (M-5);
   - modules that change together live in one project (M-6, provisional until Daniel answers).
 - **The core** is read-only for now; later, administrators develop it ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
-
-**Open**
-- What a check is; whether Instances is the ABox; how this page avoids overlapping with the regest viewer (open item,
-  [vocabulary section](decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).
-- [F72](decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions): where is the OWL 2 profile set?
 
 **Journeys:**
 - browse the tree and open a term;
@@ -414,7 +405,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
   - a release permission;
-  - groups.
+  - groups: installation-level groups given access to particular projects, like GitHub's organisation teams on
+    repositories (settled by the orchestrator (practice), 29 Oct, reversible).
 - **Members** ([F12](decisions-frontend.md#f12--the-last-project-administrators-controls-are-greyed-out), [F15](decisions-frontend.md#f15--adding-members-one-field-with-suggestions)):
   - the last administrator's controls are greyed out, with the reason;
   - one member field, with suggestions.
@@ -425,7 +417,6 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Namespaces** are a project setting (M-1, M-2).
 
 **Open**
-- [F18](decisions-frontend.md#f18--permission-groups): are groups owned by projects, or installation groups limited to some projects?
 - M-6: the one project for FCO and RGO is read as RG. Not a conflict: it waits for Daniel's answer (he asks him on
   29 Oct).
 

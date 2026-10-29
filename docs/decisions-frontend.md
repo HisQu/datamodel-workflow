@@ -3209,6 +3209,29 @@ Eight went to the orchestrator for it to settle by v1 or practice, or to bring t
 
 M-6 isn't a conflict: it waits for Daniel's answer.
 
+**The eight, settled by the orchestrator (practice), 29 Oct.** It decided under his delegation ("please decide these
+things for me for now unless they are very unclear", the orchestrator's commit `c786fe8a`); all of them are
+reversible. They're in the map:
+1. **Tab titles.** A tab is titled by what it shows. Three "Threads" tabs is a defect, handled with F116.
+2. **F103's guideline** is one of the Thread's inputs, prefilled from the project's binding with that source named
+   (ADR-0032 D4), and changeable per Thread. *Superseded:* the guideline as a project binding only, hidden from the
+   Thread.
+3. **The artifact search** sits where the artifacts are listed: the sidebar's Artifacts list, with the type filter
+   beside it. *Superseded:* F38's "Library › Artifacts".
+4. **F59's direction** follows F76's rule: the view owns it, and the default is in the preferences. *Superseded:* the
+   direction as a preference only.
+5. **One owner of instance data** (module D), with two lenses that don't repeat each other:
+   - Documents, per document (his F94 answer);
+   - the Data model page, as the overview (classes, checks, instance counts linking to their documents).
+6. **His questions on the Data model page** (checks, Instances, the overlap) are answered by the orchestrator
+   directly, with point 5.
+7. **F72's OWL 2 profile** is a project setting, because it's a property of the ontology. The reasoner stays swappable
+   (V17). *Superseded:* the profile as a personal preference.
+8. **F18's groups** are installation-level groups given access to particular projects, like GitHub's organisation
+   teams. *Superseded:* groups owned by a project.
+
+Only M-6 stays open, waiting for Daniel.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
