@@ -819,8 +819,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) changes nothing in A. A reader could then ask the host's agent for a change set they could not propose themselves; it still needs review, and each turn records whose messages it covered. Participants' messages, with their display names, go to the host's provider; the web app should say so in every shared Thread.
 - **Proposal:** (a) for M4. While a Thread is saved only the host writes (threads T-8, from the Q-19 answer). A per-Thread "invited participants only" setting later, if teams need it.
 - **Status:** decided 2026-10-20: as built (writing needs comment rights; starting, forking and hosting need propose rights; the agent acts with the host's rights). ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
-- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): each participant's turns run on their
-  own connector and subscription, not the host's ([FR-THREAD-4](requirements.md#65-threads-thread); [threads.md T-6](components/threads.md#t-6--whose-messages-the-agent-answers)). Who may
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): whose connector and subscription run
+  each turn is now [FR-THREAD-4](requirements.md#65-threads-thread) as accepted, its shared routes included, built in [threads.md T-6](components/threads.md#t-6--whose-messages-the-agent-answers). Who may
   write, start, fork and host stays as above; the account of whose agent runs a turn is history.
 
 ### Q-43 · Where accepted annotations live
@@ -994,9 +994,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (b): one rule in one place, and the dialog can grey out models with the missing capabilities named.
 - **As built:** (b), carrying (a)'s answer too: `GET /threads/{t}/route-options?connector_id=` lists each reported route with the manifest's capabilities and, per turn of the default route, what it lacks or may lack. The dialog marks such models and does not put them live. Unknown counts as missing until Q-45 is decided.
 - **Status:** resolved by implementation
-- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): an unknown capability warns and the
-  turn runs; only a known shortfall keeps a route from going live ([CAP-3](components/capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server), as FR-CONN-6 was
-  amended). The account above is kept as history.
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): how an unknown capability is treated
+  is now [FR-CONN-6](requirements.md#66-model-access-and-connector-conn) as amended; [CAP-3](components/capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server) owns the matching rule. The
+  account above is kept as history.
 
 ### Q-64 · The agent mention in the browser
 
@@ -1388,7 +1388,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (b) follows C-3 (each user makes their own requests) and Johannes's expectation. The Slack integrations of Anthropic and OpenAI also have each user connect their own account. (b) means a participant without a running connector gets no answer; the turn waits and says so. It touches Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
 - **Proposal:** (b). Nothing is built until Johannes confirms.
 - **Status:** decided 2026-10-20: (b) ([statement](sources/johannes-intent-2026-10-20.md#answers-on-shared-threads-and-vocabulary-hosting-same-day-verbatim)). Not built yet; it changes Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
-- **Built, and accepted 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): option (b) is FR-THREAD-4,
+- **Built, and accepted 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): option (b) is [FR-THREAD-4](requirements.md#65-threads-thread),
   built in [threads.md T-6](components/threads.md#t-6--whose-messages-the-agent-answers). "Not built yet" above is history.
 
 ### Q-102 · Gemini over ACP on a personal Google login
