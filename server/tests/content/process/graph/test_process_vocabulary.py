@@ -42,11 +42,15 @@ def test_the_namespace_is_fixed_and_not_under_an_installation_base() -> None:
     assert f"@prefix dmwp: <{PROCESS_NAMESPACE}> ." in DMWP.turtle.decode()
 
 
-def test_the_file_names_its_release() -> None:
+def test_the_file_names_its_version_and_only_a_release_has_a_version_iri() -> None:
+    """W-12: between releases the file is a pre-release with no version IRI; records cite
+    its version and digest."""
     text = DMWP.turtle.decode()
-    assert f"dmw-process {DMWP.version}" == PROCESS_VOCABULARY_VERSION
+    assert PROCESS_VOCABULARY_VERSION.startswith(f"dmw-process {DMWP.version}+")
     assert f'owl:versionInfo "{DMWP.version}"' in text
-    assert f"owl:versionIRI <https://w3id.org/hisqu/dmw/process/{DMWP.version}>" in text
+    release_iri = f"owl:versionIRI <https://w3id.org/hisqu/dmw/process/{DMWP.version}>"
+    expected = [] if "-" in DMWP.version else [release_iri]
+    assert re.findall(r"owl:versionIRI <[^>]*>", text) == expected
 
 
 def test_a_declared_term_is_an_iri_in_the_namespace() -> None:

@@ -44,7 +44,8 @@ def test_both_vocabularies_are_read_with_exact_versions() -> None:
     assert set(summaries) == {"dmw-process", "dmw-terms"}
     assert summaries["dmw-process"].namespace == DMWP
     assert summaries["dmw-terms"].namespace == DMWT
-    assert summaries["dmw-process"].reference.startswith("dmw-process@sha256:")
+    version = PACKAGED_CORE.vocabulary.version
+    assert summaries["dmw-process"].reference.startswith(f"dmw-process {version}+")
     assert summaries["dmw-terms"].terms >= 3
 
 
