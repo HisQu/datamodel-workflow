@@ -1678,3 +1678,21 @@ To the orchestrator, 29 Oct, about 14:05 to 14:25, during the live demo:
 > can you do a fix for the connector connecting here now live i am in the demo and then still fix the underlying problem
 
 > the people can still not use their connector and the connector here on my PC is also still not working ?
+
+To the orchestrator, 29 Oct, about 14:40 to 15:00:
+
+> My collegue got it working but under finding term candidatesit got an error. I would like you to
+> 1. route the tool approval to the frontend of where we are at instead of opening a page on the PC... is that possible?-> reroute that pages input maybe
+> 2. then test end to end the workflows that we ahve in sandboxes with sol and Terra subagents by describing them exactly and guiding them what to do there so that we can make sure it actually works
+
+> also that the regest viewerr actually is fully integrated with the DMW
+
+> Can't do it now live in the demo still, you can figure it out with the end to end tests with multiple configurations on phuoc-Yu or sth like that
+>
+> and i want to have also end to end tested connectors working in sandboxes, you can use my own codex and claude connections where necessary
+>
+> any decisions or thigns i need to do? My collegue presents now
+
+On F121's provisional choices (restore stays possible after the 30 days until a purge starts; the state is called "gelöscht"; only administrators restore and purge):
+
+> Sounds good
