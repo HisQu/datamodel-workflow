@@ -115,3 +115,27 @@ it("closes through the draft guard, about this editor only", async () => {
   closing();
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+// Spec: Sol S5: the draft guard's Save goes through the session's one submission, so it never
+// writes again while "Propose the changes" is still running.
+it("never writes from the draft guard while a save is running", async () => {
+  const editors: { save: () => Promise<boolean> }[] = [];
+  const register = (_id: string, editor: { save: () => Promise<boolean> }) => { editors.push(editor); return () => undefined; };
+  save.mockReturnValue(new Promise(() => undefined));
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(DraftGuardContext.Provider, { value: { register, requestClose } },
+      createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose }))));
+    await Promise.resolve();
+  });
+  const click = async (text: string) => {
+    const button = [...host.querySelectorAll("button")].find((each) => each.textContent.startsWith(text));
+    await act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+  };
+  await click("label 0:");
+  await click("Propose the changes");
+  expect(save).toHaveBeenCalledTimes(1);
+  const guardSave = editors.at(-1)?.save;
+  if (guardSave === undefined) throw new Error("The editor registers with the draft guard.");
+  await expect(guardSave()).resolves.toBe(false);
+  expect(save).toHaveBeenCalledTimes(1);
+});

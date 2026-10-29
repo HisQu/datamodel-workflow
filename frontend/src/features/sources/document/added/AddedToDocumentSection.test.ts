@@ -15,10 +15,19 @@ vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () =
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectPermits: vi.fn() }));
 // The span views are the annotation feature's; here they only say which one shows.
 vi.mock("../../../annotation/AnnotationSetView", () => ({ default: () => createElement("p", null, "span view") }));
-vi.mock("./AnnotationSetEdit", () => ({ default: ({ onClose }: { onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, "span editor") }));
+vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
+// What the project's live Threads say about the document: a change makes the section read again.
+let activity = "first";
+vi.mock("./documentActivity", () => ({ documentActivity: () => activity }));
 vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: unknown }) => children, AskInChatButton: () => null }));
 
 const DOCUMENT = { documentId: "01a18493-0000-7000-8000-000000000002", version: "d".repeat(40) };
+const SET_ITEM = "01a18493-0000-7000-8000-000000000001";
+/** A merged content set at the blob `blob` repeated. */
+const merged = (blob: string) => ({
+  reference: `${SET_ITEM}@${blob.repeat(40)}`, name: "Annotations of a fictional entry", state: "merged" as const, changeSetId: null, origin: [],
+  annotationSet: { output_kind: "annotations" as const, document: `${DOCUMENT.documentId}@${DOCUMENT.version}`, label_list: `labels@${"b".repeat(40)}`, annotations: [] },
+});
 let host: HTMLDivElement;
 let root: Root;
 
@@ -38,6 +47,7 @@ beforeEach(() => {
   vi.mocked(listDocumentAnnotationSets).mockResolvedValue([]);
   vi.mocked(listDocumentResults).mockResolvedValue([]);
   vi.mocked(listAcceptedStatements).mockResolvedValue([]);
+  activity = "first";
 });
 afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
 
@@ -57,15 +67,28 @@ it("hides an empty section from a reader who may not propose", async () => {
 // first, AnnotationSetEdit.test.ts) shows the set again.
 it("edits a merged set in place and shows it again once the editor closes", async () => {
   vi.mocked(chosenProjectPermits).mockReturnValue(true);
-  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([{
-    reference: `01a18493-0000-7000-8000-000000000001@${"a".repeat(40)}`, name: "Annotations of a fictional entry", state: "merged", changeSetId: null, origin: [],
-    annotationSet: { output_kind: "annotations", document: `${DOCUMENT.documentId}@${DOCUMENT.version}`, label_list: `labels@${"b".repeat(40)}`, annotations: [] },
-  }]);
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
   await render();
   const button = (text: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === text);
   await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
-  expect(host.textContent).toContain("span editor");
+  expect(host.textContent).toContain(`span editor on ${SET_ITEM}@${"a".repeat(40)}`);
   expect(button("Edit")).toBeUndefined();
-  await act(async () => { button("span editor")?.click(); await Promise.resolve(); });
+  await act(async () => { button(`span editor on ${SET_ITEM}@${"a".repeat(40)}`)?.click(); await Promise.resolve(); });
   expect(host.textContent).toContain("span view");
+});
+
+// Spec: Sol S4: a refresh that brings a newer version of the set keeps the open editor, on the
+// version its unsaved edits are based on; the save then meets the newer one in its review.
+it("keeps an open editor, and its version, when a refresh brings a newer version", async () => {
+  vi.mocked(chosenProjectPermits).mockReturnValue(true);
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
+  await render();
+  const button = (text: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === text);
+  await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
+
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("c")]);
+  activity = "a Thread about the document moved";
+  await render();
+  expect(listDocumentAnnotationSets).toHaveBeenCalledTimes(2);
+  expect(host.textContent).toContain(`span editor on ${SET_ITEM}@${"a".repeat(40)}`);
 });

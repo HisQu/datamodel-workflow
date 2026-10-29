@@ -22,6 +22,7 @@ import DocumentRegest from "../regest/DocumentRegest";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import { chosenProjectPermits, useProjects } from "../../../../projects/projectContext";
+import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
@@ -92,7 +93,7 @@ export default function AddedToDocumentSection({ projectId, document, segments }
       {shownAnnotations.length === 0 ? null : (
         <div className="space-y-3">
           <h4 className="app-label text-xs">{t("sources.document.added.annotations")}</h4>
-          {shownAnnotations.map((item) => <AnnotationItem key={item.key} projectId={projectId} item={item} shown={shown} />)}
+          {shownAnnotations.map((item) => <AnnotationItem key={item.identity} projectId={projectId} item={item} shown={shown} />)}
         </div>
       )}
       {accepted.length === 0 && shownStatements.length === 0 ? null : (
@@ -113,12 +114,13 @@ export default function AddedToDocumentSection({ projectId, document, segments }
 /**
  * One annotation set; selecting text in it asks the agent about the set by its reference, and in
  * one segment about that segment (F96). A merged content set is edited here in place (W-15); a
- * proposal is edited in its review, a recorded result in its acceptance step.
+ * proposal is edited in its review, a recorded result in its acceptance step. The editor keeps the
+ * version it opened on, so a refresh never changes what its unsaved edits are based on (Sol S4).
  */
 function AnnotationItem({ projectId, item, shown }: { projectId: string; item: AddedAnnotations; shown: string }) {
   const { t } = useTranslation();
   const projects = useProjects();
-  const [editing, setEditing] = useState(false);
+  const [opened, setOpened] = useState<{ readonly reference: string; readonly name: string; readonly set: AnnotationSet } | null>(null);
   const subject = { reference: item.key, name: t("chatReferences.annotations") };
   const editable = item.target.kind === "item" && chosenProjectPermits(projects, "propose_change") ? item.target : null;
   return (
@@ -130,13 +132,13 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
           <TargetLink target={item.target} />
           {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
           <AskInChatButton projectId={projectId} subject={subject} />
-          {editable === null || editing ? null : (
-            <AppButton size="xs" variant="ghost" onClick={() => { setEditing(true); }}>{t("sources.document.added.edit")}</AppButton>
+          {editable === null || opened !== null ? null : (
+            <AppButton size="xs" variant="ghost" onClick={() => { setOpened({ reference: editable.reference, name: editable.name, set: item.set }); }}>{t("sources.document.added.edit")}</AppButton>
           )}
         </p>
-        {editable !== null && editing
-          ? <AnnotationSetEdit projectId={projectId} reference={editable.reference} name={editable.name} set={item.set} onClose={() => { setEditing(false); }} />
-          : <AnnotationSetView output={item.set} askInProject={projectId} />}
+        {opened === null
+          ? <AnnotationSetView output={item.set} askInProject={projectId} />
+          : <AnnotationSetEdit projectId={projectId} {...opened} onClose={() => { setOpened(null); }} />}
       </article>
     </SelectionToChat>
   );
