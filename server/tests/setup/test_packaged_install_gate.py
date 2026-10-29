@@ -149,6 +149,19 @@ def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
     assert "docker" not in spec["requires"].get("has", [])
 
 
+def test_the_full_gate_with_the_installed_check_stays_on_the_local_stack_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A job-level `has` replaces the kind's, so dmw.gate-local's own host pin would go and a
+    shared host could take the job (29 Oct, `dmw-gate-this-pc-6e62750e-0c19` refused)."""
+    fleet = importlib.import_module("gate_runner.fleet")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    spec = fleet.job("this-pc", "a" * 40, tmp_path, ["--packaged-install", "run"], None)
+    assert spec["kind"] == "dmw.gate-local"
+    assert "has" not in spec["requires"]
+    assert spec["requires"]["ram_gb"] >= 5
+
+
 def test_a_full_gate_dispatches_the_required_installed_connector_phase(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

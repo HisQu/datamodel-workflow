@@ -197,12 +197,10 @@ def job(
         # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
         # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
         # 5 GB covers the larger peak plus over a third; six minutes leaves two minutes
-        # beyond the measured run for cold Docker layers and network variation.
-        spec["requires"] = {
-            **requirements,
-            "has": ["docker"],
-            "ram_gb": max(target.ram_gb, 5),
-        }
+        # beyond the measured run for cold Docker layers and network variation. Only the ask
+        # grows: every full-gate host already has Docker (this PC through dmw.gate-local's own
+        # `has`, which a job-level `has` would replace, letting a shared envelope host take it).
+        spec["requires"] = {**requirements, "ram_gb": max(target.ram_gb, 5)}
         spec["est_min"] = target.est_min + 6
     if target.prefer:
         spec["prefer"] = list(target.prefer)
