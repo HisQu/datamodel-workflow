@@ -84,6 +84,25 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+// Spec: PK-8: a curator sees the release summary; exact model and result references stay behind Details.
+it("keeps a sole release input's raw request in a closed disclosure", async () => {
+  const model = "d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5";
+  const member = "fictional-thread@9";
+  const request = { model_version: model, members: [member], expected_latest_version: 0, metadata: null, publish_to_researchspace: null };
+  const payload: HumanStepRequestedPayload = {
+    kind: "human_step_requested", step_key: "release", step: "step@blob", instructions: "Review the release",
+    inputs: [{ slot: "release", part: "result", from_entry: 4, text: JSON.stringify(request), value: { output_kind: "value", value_kind: "release_request", digest: "fictional", value: request } }],
+    response: { kind: "review_output", input: "release", comment: "optional" },
+  };
+  await render(createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload }));
+  const visible = host.cloneNode(true) as HTMLElement;
+  visible.querySelectorAll("details:not([open])").forEach((details) => { details.remove(); });
+  expect(visible.textContent).toContain("Oct 19, 2026");
+  expect(visible.textContent).not.toContain(model);
+  expect(visible.textContent).not.toContain(member);
+  expect(host.querySelector("details:not([open])")?.textContent).toContain(model);
+});
+
 describe("Thread annotation entries", () => {
   const payload: HumanStepRequestedPayload = {
     kind: "human_step_requested", step_key: "review", step: "step@blob", instructions: "Review the annotations",

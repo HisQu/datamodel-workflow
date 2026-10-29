@@ -88,11 +88,14 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   }
   const release = readReleaseRequest(value);
   if (release !== null) {
-    // The summary first; the whole request (every member, the description and keywords) below it.
+    // The summary leads; exact references remain available on request.
     return (
       <div className="mt-1 space-y-1">
         <ReleaseRequestSummary projectId={overview.projectId} request={release} />
-        <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+        <details>
+          <summary className="app-link cursor-pointer text-xs">{t("threads.turn.details")}</summary>
+          <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+        </details>
       </div>
     );
   }
