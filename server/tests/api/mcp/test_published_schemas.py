@@ -28,17 +28,21 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 _LIBRARY_STEPS: Final = Path(__file__).resolve().parents[3] / "seed/library/items/steps"
-_BUDGET: Final = load_settings(local_configuration_file=None).threads.mcp_endpoint
 _OPERATIONS: Final = {"create", "replace", "patch_rdf", "remove"}
 _PROCESS_ASSISTANT: Final = "Talk to the process assistant"
 """A talk that may change ten kinds: its largest kinds are left out by design."""
 
 
+def _budget() -> int:
+    """The shipped budget, read inside a test: at collection, the autouse fixture that
+    clears DMW_ variables hasn't run, and the gate's exchange variables would be refused."""
+    return load_settings(
+        local_configuration_file=None
+    ).threads.mcp_endpoint.maximum_tool_input_type_bytes
+
+
 def _scope(kinds: Sequence[str] = ()) -> ToolScope:
-    return ToolScope(
-        item_kinds=frozenset(kinds),
-        maximum_input_type_bytes=_BUDGET.maximum_tool_input_type_bytes,
-    )
+    return ToolScope(item_kinds=frozenset(kinds), maximum_input_type_bytes=_budget())
 
 
 def _proposing_steps() -> list[tuple[str, tuple[str, ...]]]:
@@ -86,7 +90,7 @@ def _edit_operations(schema: Mapping[str, JsonValue]) -> set[object]:
 def test_every_published_input_schema_keeps_its_types_within_the_budget(name: str) -> None:
     schema = MCP_TOOLS[name].descriptor(_scope())["inputSchema"]
     assert isinstance(schema, dict)
-    assert type_bytes(schema) <= _BUDGET.maximum_tool_input_type_bytes
+    assert type_bytes(schema) <= _budget()
     keywords = {key for node in _nodes(schema) for key in node}
     assert not keywords & {"oneOf", "discriminator", "title"}, "the client projection"
     definitions = schema.get("$defs", {})
@@ -106,7 +110,7 @@ def test_each_library_proposal_shows_the_agent_every_edit_and_kind_it_may_make(
     each with its full type; only the process assistant's largest kinds are left out."""
     schema = MCP_TOOLS["propose_change_set"].descriptor(_scope(kinds))["inputSchema"]
     assert isinstance(schema, dict)
-    assert type_bytes(schema) <= _BUDGET.maximum_tool_input_type_bytes
+    assert type_bytes(schema) <= _budget()
     assert _edit_operations(schema) == _OPERATIONS
     offered = _content_branches(schema)
     assert set(offered) == set(kinds)
