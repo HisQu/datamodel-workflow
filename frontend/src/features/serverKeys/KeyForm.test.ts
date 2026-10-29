@@ -90,15 +90,22 @@ it.each([
   expect(requests).toHaveLength(0);
 });
 
+// Spec: F124 review S1 requires the server's existing instruction to revoke the key first
+// to remain visible in either locale, without a second local recovery formatter.
 it.each([
   ["en", "Something with this name or address exists already."],
   ["de", "Etwas mit diesem Namen oder dieser Adresse gibt es bereits."],
-])("shows the existing server conflict in plain %s words", async (language, message) => {
+])("preserves the server's conflict recovery instruction in the %s form", async (language, message) => {
   conflict = true;
   await render(language);
   await type(nameInput(), "Anthropic Server");
+  await type(host.querySelector("input[type=password]") as HTMLInputElement, "fictional-key-0000");
   await submit();
-  expect(host.querySelector("[role=alert]")?.textContent).toContain(message);
+  const alert = host.querySelector("[role=alert]");
+  expect(alert?.textContent).toContain(message);
+  const explanation = [...(alert?.querySelectorAll("p") ?? [])].find((paragraph) => paragraph.textContent.includes("An active server key has this route name; revoke it first."));
+  expect(explanation).toBeDefined();
+  expect(explanation?.closest("details")).toBeNull();
   expect(nameInput().value).toBe("Anthropic Server");
   expect(added).not.toHaveBeenCalled();
 });
