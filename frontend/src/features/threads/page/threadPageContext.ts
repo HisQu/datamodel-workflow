@@ -15,16 +15,11 @@ export interface OpenTurnView {
   readonly requestedAt: string;
   /** A tool's latest count of its work, from the live progress; `null` before or without one. */
   readonly work: WorkProgress | null;
-  /**
-   * It waits for its tool's approval on the host's PC and runs once approved (TR-B1-01): what
-   * to approve, or `null` when it waits for none. Named once, by the current step (F104).
-   */
-  readonly awaitedApproval: ToolApproval | null;
   /** It waits for an approval, even while its request isn't held to name the tool. */
   readonly awaitingApproval: boolean;
 }
 
-/** Tool runs an agent asked for (`run_tool`) that wait for their tool's approval, by turn ID (TA-6). */
+/** Every tool turn waiting for approval, including an agent's `run_tool` calls, by turn ID (TA-6, RL-1). */
 export type RunApprovals = ReadonlyMap<string, ToolApproval>;
 
 /** What every entry of a shown Thread needs to know about it and about the viewer. */

@@ -79,6 +79,33 @@ def test_this_checkout_builds_exactly_the_reviewed_wheels(tmp_path: Path) -> Non
         assert hashlib.sha256(wheel.read_bytes()).hexdigest() == package.sha256, package.name
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32" or shutil.which("uv") is None,
+    reason="uv and POSIX executable file bits are required",
+)
+def test_checkout_wheel_bytes_do_not_depend_on_host_executable_bits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WSL executable bits must not change the reviewed wheel or the original source."""
+    module = _tool_wheels()
+    packages = module.read_manifest(module.MANIFEST_FILE.read_text(encoding="utf-8"))
+    package = next(p for p in packages if p.name == "dmw-text-corpus")
+    source = tmp_path / "checkout" / package.path
+    shutil.copytree(
+        module.REPOSITORY_ROOT / package.path, source, ignore=shutil.ignore_patterns(".venv")
+    )
+    files = [file for file in source.rglob("*") if file.is_file()]
+    for file in files:
+        file.chmod(0o755)
+    monkeypatch.setattr(module, "REPOSITORY_ROOT", tmp_path / "checkout")
+
+    wheel, built = module.build(package, tmp_path / "wheels", rebuild=True)
+
+    assert built
+    assert hashlib.sha256(wheel.read_bytes()).hexdigest() == package.sha256
+    assert all(file.stat().st_mode & 0o111 == 0o111 for file in files)
+
+
 COMMIT: Final = "a" * 40
 SOURCE: Final = "ssh://git@example.invalid/x.git"
 

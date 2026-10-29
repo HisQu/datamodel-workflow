@@ -134,10 +134,18 @@ def test_the_connector_downloads_the_pinned_uv_for_each_released_system() -> Non
     uv = VERSIONS.tools["uv"]
     entries = tomllib.loads(_read("versions.toml"))["connector_tool"]
 
-    assert {(e["os"], e["cpu"]) for e in entries if e["name"] == "uv"} >= {
-        ("win32", "x64"),
-        ("darwin", "arm64"),
+    # The release job owns which systems are packaged; translate its artifact names to Node's.
+    platforms = re.findall(
+        r"^\s+platform: (\S+)\s*$", _read(".github/workflows/connector-release.yml"), re.MULTILINE
+    )
+    assert platforms, "The connector release job must declare its packaged platforms."
+    node_os = {"windows": "win32"}
+    node_cpu = {"x86_64": "x64", "aarch64": "arm64"}
+    packaged = {
+        (node_os.get(os, os), node_cpu[cpu])
+        for os, cpu in (platform.split("-", 1) for platform in platforms)
     }
+    assert {(e["os"], e["cpu"]) for e in entries if e["name"] == "uv"} >= packaged
     for entry in entries:
         assert entry["url"].startswith(
             f"https://github.com/astral-sh/uv/releases/download/{uv}/uv-"

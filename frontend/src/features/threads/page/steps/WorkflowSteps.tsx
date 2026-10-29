@@ -130,7 +130,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
     <section aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
       <header className="flex flex-wrap items-center gap-2 text-xs">
         <WorkspaceLink route={appPaths.workflowRun(workflow, threadId)} placement="beside" className="app-link font-semibold" title={t("threads.steps.openRun")}>
-          {workflowName ?? workflow}
+          {workflowName ?? t("threads.workflow.unnamed")}
         </WorkspaceLink>
         {overview.workflowActive && !overview.workflowCompleted ? null : (
           <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>

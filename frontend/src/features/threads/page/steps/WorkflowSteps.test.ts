@@ -145,6 +145,17 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("review", {});
 });
 
+it("names the Workflow plainly, never by its reference, while its name isn't read yet (visible IDs, 29 Oct)", async () => {
+  const unnamed = { ...context, workflowName: null } as unknown as ThreadContextValue;
+  const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null };
+  await act(async () => {
+    root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    await Promise.resolve();
+  });
+  expect(container.querySelector("header")?.textContent).toContain("threads.workflow.unnamed");
+  expect(container.textContent).not.toContain("workflow@1");
+});
+
 it("offers the host Switch Workflow…, which opens the switch inside the steps, not a modal (F126, F31)", async () => {
   await show({ write: "done", check: "due" }, { stepKey: "check", position: 2, state: "ready" });
   expect(container.textContent).not.toContain("the-workflow-switch");

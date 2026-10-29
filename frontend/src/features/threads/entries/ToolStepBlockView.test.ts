@@ -13,7 +13,7 @@ import { TurnFinishedBody } from "./TurnEntries";
 const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({
   highlightedEntry: null as number | null,
-  openTurn: null as { turnId: string; awaitingApproval: boolean; awaitedApproval: null } | null,
+  openTurn: null as { turnId: string; awaitingApproval: boolean } | null,
   runApprovals: new Map<string, ToolApproval>(),
 }));
 vi.mock("../page/threadPageContext", () => ({
@@ -96,18 +96,18 @@ describe("a tool step's block", () => {
   });
 
   it("says a step whose tool waits for its approval waits, not runs; its current step names what to approve (TR-B1-01)", () => {
-    context.openTurn = { turnId: "t1", awaitingApproval: true, awaitedApproval: null };
+    context.openTurn = { turnId: "t1", awaitingApproval: true };
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for approval");
     expect(shown).not.toContain("running…");
   });
 
-  it("asks for the approval a tool run its agent asked for waits on, beside the agent's open turn (TA-6)", () => {
+  it("leaves a live tool's approval to the activity indicator, without a second prompt in the log (RL-1, F104)", () => {
     const approval: ToolApproval = { toolName: "expand_abbreviations", toolReference: "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585", connectorCommand: "dmw-connector tools approve --server http://127.0.0.1:5173", answerable: null };
     context.runApprovals = new Map([["t1", approval]]);
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("waiting for approval");
-    expect(shown).toContain("Open the approvals on Desk PC");
+    expect(shown).not.toContain("Open the approvals on Desk PC");
   });
 
   it("shows an outcome that isn't the expected one", () => {

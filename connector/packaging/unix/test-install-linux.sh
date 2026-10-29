@@ -3,23 +3,39 @@
 # A fictional DMW server (MongoDB, and the server and web images built from this checkout)
 # offers a Linux release. A fictional person, ada, on an Ubuntu with systemd and GNOME Keyring:
 #   1. installs the connector with the one command, without a terminal, and the server approves it;
+#      runs the library's Python merge_rankings tool, with no host uv or Python;
 #   2. runs it again in a terminal: an upgrade in place that keeps the pairing and asks the setup's questions;
 #   3. removes it all with --uninstall.
 # It also checks that a connector path the server doesn't know is a 404, never the web app's page.
 #
-# Usage: bash connector/packaging/unix/test-install-linux.sh <release folder>
+# Usage: bash connector/packaging/unix/test-install-linux.sh [--label name=value ...] [release folder]
+#   Without a folder, build the committed checkout's Linux release in a limited container.
 #   <release folder>: `current` and `<version>/` with a linux-x86_64 package and the install
 #   script, as `just connector-release-unsigned` writes them on Linux.
-# Every container, the network and the images carry the label dmw.owner=connector-install-test
-# and the run's ID, and go on every exit.
+# Standalone resources carry dmw.owner=connector-install-test and the run's ID; the
+# gate adds its ownership labels. They go on every exit.
 set -euo pipefail
 
-[ $# -eq 1 ] && [ -f "$1/current" ] || { echo "Usage: $0 <release folder with current and <version>/>" >&2; exit 2; }
-release_folder=$(cd "$1" && pwd)
+# The gate passes its existing stack_labels here, so it can clean up even when its
+# process supervisor terminates Bash before EXIT traps can run.
+extra_labels=()
+while [ "${1:-}" = --label ]; do
+    [ $# -ge 2 ] || { echo "--label needs name=value" >&2; exit 2; }
+    extra_labels+=(--label "$2")
+    shift 2
+done
+
+[ $# -le 1 ] || { echo "Usage: $0 [release folder]" >&2; exit 2; }
+release_folder=${1:-}
+if [ -n "$release_folder" ]; then
+    [ -f "$release_folder/current" ] || { echo "No current in $release_folder" >&2; exit 2; }
+    release_folder=$(cd "$release_folder" && pwd)
+fi
 repository=$(cd "$(dirname "$0")/../../.." && pwd)
 run="dmw-install-test-$(date +%s)"
-label=(--label dmw.owner=connector-install-test --label "dmw.run=$run")
+label=(--label dmw.owner=connector-install-test --label "dmw.run=$run" "${extra_labels[@]}")
 work=$(mktemp -d)
+started=$SECONDS
 origin=http://127.0.0.1:8080
 export MSYS_NO_PATHCONV=1
 
@@ -29,7 +45,13 @@ host_path() {
 }
 
 cleanup() {
-    docker rm -f "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
+    local code=$?
+    for container in "$run-client" "$run-web" "$run-server" "$run-mongo"; do
+        peak=$(docker exec "$container" cat /sys/fs/cgroup/memory.peak 2>/dev/null || true)
+        printf 'METRIC %s peak_memory_bytes=%s\n' "$container" "${peak:-unavailable}"
+    done
+    printf 'METRIC packaged-install wall_seconds=%s exit_code=%s\n' "$((SECONDS-started))" "$code"
+    docker rm -f "$run-build" "$run-client" "$run-web" "$run-server" "$run-mongo" >/dev/null 2>&1 || true
     docker network rm "$run" >/dev/null 2>&1 || true
     docker image rm "$run-server" "$run-web" "$run-client" >/dev/null 2>&1 || true
     rm -rf "$work"
@@ -55,6 +77,36 @@ wait_for() {
     for _ in $(seq "$seconds"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done
     fail "$description within $seconds s"
 }
+
+if [ -z "$release_folder" ]; then
+    step "Build this checkout's Linux release in a disposable limited container"
+    release_folder=$work/releases
+    mkdir "$release_folder"
+    # Git's archive gives release builds canonical bytes on Windows too (wheel hashes
+    # must not depend on core.autocrlf). The gate already runs a committed snapshot.
+    release_source() {
+        if [ -f "$repository/.gate-tracked-files" ]; then
+            tar -C "$repository" --null -T "$repository/.gate-tracked-files" -cf -
+        else
+            (cd "$repository" && git archive HEAD)
+        fi
+    }
+    release_source | docker run -i --rm "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
+        -v "$(host_path "$release_folder"):/release" \
+        ubuntu:24.04 bash -ec '
+            mkdir /build
+            tar -C /build -xf -
+            apt-get update -qq
+            apt-get install -qq --yes --no-install-recommends curl ca-certificates xz-utils git
+            cd /build
+            mkdir -p /root/fleet/cache
+            sh scripts/fleet/install-toolchain.sh install
+            eval "$(sh scripts/fleet/install-toolchain.sh env)"
+            just connector-release-unsigned /release
+            printf "METRIC release-build peak_memory_bytes="
+            cat /sys/fs/cgroup/memory.peak
+        '
+fi
 
 step "Images from this checkout"
 docker build -q "${label[@]}" -t "$run-server" "$(host_path "$repository/server")" >/dev/null
@@ -145,6 +197,34 @@ as_ada grep -q 'added by the DMW Connector' /home/ada/.profile || fail "ada's .l
 wait_for 60 "the connector online on the server" online
 connector_id=$(api -fsS "$origin/api/connectors" | grep -o '"connector_id": *"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
 pass "installed, paired as $connector_id, running as a systemd user service, online"
+
+step "1b. The installed connector runs a real library Python tool without host uv or Python"
+as_ada sh -ec 'for program in uv python python3; do
+    if command -v "$program"; then echo "Unexpected host runtime: $program" >&2; exit 1; fi
+done'
+docker cp "$(host_path "$repository/connector/packaging/unix/library-tool-check.py")" "$run-server:/tmp/library-tool-check.py"
+docker exec "$run-server" python /tmp/library-tool-check.py start "$connector_id"
+# Consent goes through the installed CLI, in ada's own disposable terminal.
+for _ in $(seq 30); do
+    as_ada sh -c '/home/ada/.local/bin/dmw-connector tools list | grep -q merge_rankings' && break
+    # A missing runtime can fail before consent. Keep that actual result in the log.
+    docker exec "$run-server" python /tmp/library-tool-check.py probe
+    sleep 1
+done
+as_ada sh -c 'cat >/tmp/approve-tool.sh' <<'EOF'
+mkfifo /tmp/tool-answer
+script -qec '/home/ada/.local/bin/dmw-connector tools approve' /dev/null </tmp/tool-answer >/tmp/tool-approval.log 2>&1 &
+approver=$!
+exec 3>/tmp/tool-answer
+for _ in $(seq 30); do grep -q 'Run this tool version' /tmp/tool-approval.log && break; sleep 1; done
+printf 'y\n' >&3
+wait "$approver"
+EOF
+as_ada sh /tmp/approve-tool.sh
+docker exec "$run-server" python /tmp/library-tool-check.py finish
+# No toolchain or developer checkout is mounted on the client; the downloaded uv is its own.
+as_ada sh -ec 'find /home/ada/.local/share/dmw -path "*/tool-programs/*/uv" -type f | grep -q .'
+pass "installed library tool, pinned uv and managed Python, with no developer runtime"
 
 step "2. Run it again in a terminal: an upgrade in place that asks about the agents"
 # script gives the command a terminal. ada answers each question once it shows, as a person

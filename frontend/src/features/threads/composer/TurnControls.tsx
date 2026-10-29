@@ -10,6 +10,7 @@ import ProgressBar from "../../../ui/feedback/ProgressBar";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
 import { formatElapsed, turnActivityKey } from "../status/turnActivity";
+import ToolApprovalNotice from "../entries/ToolApprovalNotice";
 
 /**
  * The open turn: what state it is in, how long since it was asked for, a tool's share of its
@@ -17,7 +18,7 @@ import { formatElapsed, turnActivityKey } from "../status/turnActivity";
  */
 export default function TurnControls() {
   const { t } = useTranslation();
-  const { threadId, openTurn, stepName } = useThreadContext();
+  const { threadId, openTurn, stepName, runApprovals, viewerIsHost, overview } = useThreadContext();
   const { state, submit } = useSubmission();
   if (openTurn === null) {
     return null;
@@ -36,24 +37,36 @@ export default function TurnControls() {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-      {openTurn.awaitingApproval ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
-      <span className="app-text min-w-0 flex-1">
-        {t(turnActivityKey(openTurn))}
-        {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
-      </span>
-      {openTurn.work === null ? null : (
-        <span className="flex items-center gap-2">
-          <ProgressBar value={(openTurn.work.done / openTurn.work.total) * 100} className="w-32" />
-          <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: openTurn.work.done, total: openTurn.work.total })}</span>
+    <div className="space-y-2">
+      <div className="max-h-[45vh] space-y-2 overflow-y-auto">
+        {[...runApprovals].map(([turnId, approval]) => (
+          <ToolApprovalNotice
+            key={`${turnId}:${approval.answerable?.pending.request_id ?? ""}`}
+            approval={approval}
+            waiting={true}
+            hostConnectorId={viewerIsHost ? overview.attachedConnector : null}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+        {openTurn.awaitingApproval ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
+        <span className="app-text min-w-0 flex-1">
+          {t(turnActivityKey(openTurn))}
+          {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
-      )}
-      <Elapsed since={openTurn.requestedAt} />
-      <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
-        <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
-        {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}
-      </AppButton>
-      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+        {openTurn.work === null ? null : (
+          <span className="flex items-center gap-2">
+            <ProgressBar value={(openTurn.work.done / openTurn.work.total) * 100} className="w-32" />
+            <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: openTurn.work.done, total: openTurn.work.total })}</span>
+          </span>
+        )}
+        <Elapsed since={openTurn.requestedAt} />
+        <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
+          <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}
+        </AppButton>
+        {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+      </div>
     </div>
   );
 }
