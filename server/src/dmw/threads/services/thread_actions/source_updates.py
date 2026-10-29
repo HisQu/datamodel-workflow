@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.git_host import SourceConnection, UpdateRequest
+    from dmw.threads.ports import RemovedProjects
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.presence import ConnectorPresence
@@ -50,9 +51,9 @@ def creation_key(connection: SourceConnection, request: UpdateRequest) -> str:
 
 @final
 class SourceUpdates:
-    __slots__ = ("_content", "_hosting", "_presence", "_runner", "_starts")
+    __slots__ = ("_content", "_hosting", "_presence", "_removed_projects", "_runner", "_starts")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
         content: ContentModule,
@@ -60,12 +61,14 @@ class SourceUpdates:
         hosting: Hosting,
         runner: Runner,
         presence: ConnectorPresence,
+        removed_projects: RemovedProjects | None = None,
     ) -> None:
         self._content = content
         self._starts = starts
         self._hosting = hosting
         self._runner = runner
         self._presence = presence
+        self._removed_projects = removed_projects
 
     async def sweep(self) -> None:
         """One round; a failure of one request is logged and tried again next round."""
@@ -79,6 +82,10 @@ class SourceUpdates:
     async def _start(self, connection: SourceConnection, request: UpdateRequest) -> None:
         content = self._content
         source = await content.hosting.describe(connection.source_id)
+        # A deleted project's request waits, pending, for a restore (F121).
+        removed = self._removed_projects
+        if removed is not None and await removed.is_removed(source.project_id):
+            return
         corpus = await content.corpora.corpus_overview(connection.corpus_id)
         title = f"Update {corpus.record.name} to {str(request.new_commit)[:12]}"
         content_version = await content.project_content.latest_version(source.project_id)

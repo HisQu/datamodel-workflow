@@ -2142,6 +2142,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deleted-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deleted projects, oldest first, with those being purged and purged ones */
+        get: operations["list_deleted_projects_api_deleted_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deleted-projects/{project_id}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase a deleted project's data for good (administrators)
+         * @description Once its restore period is over. Each module erases what it holds for the project; the project's record and its history stay. A purge cut off is finished by asking again.
+         */
+        post: operations["purge_project_api_deleted_projects__project_id__purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deleted-projects/{project_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a deleted project as it was (administrators) */
+        post: operations["restore_project_api_deleted_projects__project_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dmw-library": {
         parameters: {
             query?: never;
@@ -3001,6 +3055,26 @@ export interface paths {
         get: operations["list_datasets_api_projects__project_id__datasets_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete a project; an administrator can restore it until it is purged
+         * @description For project administrators and administrators. The project leaves every list and nobody may open it; its data stays until an administrator purges it, once the installation's restore period is over. The installation's own project can't be deleted.
+         */
+        post: operations["delete_project_api_projects__project_id__deletion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4789,7 +4863,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "report_problem" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys" | "delete_project" | "manage_deleted_projects";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -7664,6 +7738,38 @@ export interface components {
             /** Valid */
             valid: boolean;
         };
+        /** DeletedProjectBody */
+        DeletedProjectBody: {
+            /**
+             * Deleted At
+             * Format: date-time
+             */
+            deleted_at: string;
+            deleted_by: components["schemas"]["PersonBody"];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Purge Available
+             * @description False while some module can't purge a project's data yet; a purge then refuses with `project_purge_unavailable`, and the project stays restorable.
+             */
+            purge_available: boolean;
+            /**
+             * Purgeable From
+             * Format: date-time
+             * @description From then on an administrator may purge it; until it is purged, it can be restored.
+             */
+            purgeable_from: string;
+            /**
+             * Purged At
+             * @description When the purge finished.
+             */
+            purged_at: string | null;
+            /** @description Who started the purge, once someone did. */
+            purged_by: components["schemas"]["PersonBody"] | null;
+            state: components["schemas"]["ProjectState"];
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /**
@@ -9654,7 +9760,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -9680,6 +9786,11 @@ export interface components {
         InstallationSettingsValuesBody: {
             /** Creator Curates */
             creator_curates: boolean;
+            /**
+             * Deleted Project Restore Days
+             * @description How many days an administrator can restore a deleted project before it may be purged (F121, built provisionally).
+             */
+            deleted_project_restore_days: number;
             /**
              * Member Project Limit
              * @description None: no limit.
@@ -11417,7 +11528,7 @@ export interface components {
          * PermissionChange
          * @enum {string}
          */
-        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked";
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "project_deleted" | "project_restored" | "project_purged";
         /** PermissionEventBody */
         PermissionEventBody: {
             /** @description None for an event rebuilt from old records. */
@@ -11869,7 +11980,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -12315,6 +12426,11 @@ export interface components {
              */
             started_at: string;
         };
+        /**
+         * ProjectState
+         * @enum {string}
+         */
+        ProjectState: "active" | "deleted" | "purging" | "purged";
         /** PromptCapabilities */
         PromptCapabilities: {
             /** Audio */
@@ -16679,6 +16795,14 @@ export interface components {
             segment_type?: string | null;
             /** Type */
             type: string;
+        };
+        /** TypedProjectNameBody */
+        TypedProjectNameBody: {
+            /**
+             * Typed Name
+             * @description The project's name, typed once more to confirm (GitHub's pattern).
+             */
+            typed_name: string;
         };
         /** UnionScope */
         UnionScope: {
@@ -28026,6 +28150,223 @@ export interface operations {
             };
         };
     };
+    list_deleted_projects_api_deleted_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedProjectBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    purge_project_api_deleted_projects__project_id__purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypedProjectNameBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedProjectBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `project_restore_period_running`: it can still be restored; `project_purge_unavailable`: some of its data can't be purged yet; `illegal_state_transition`: it isn't deleted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: the typed name is not the project's name. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    restore_project_api_deleted_projects__project_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: it isn't deleted, or its purge has started. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_dmw_library_api_dmw_library_get: {
         parameters: {
             query?: never;
@@ -32598,6 +32939,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    delete_project_api_projects__project_id__deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypedProjectNameBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedProjectBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project, or it is deleted already. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: someone deleted it meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: the typed name is not the project's name. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

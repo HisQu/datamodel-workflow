@@ -137,7 +137,8 @@ class Runner:
         if self._server_tools is None:
             return
         for turn in await self._server_tools.expired():
-            self.recoveries.start(self._take_over(turn))
+            if not await self._parts.project_removed(turn.project_id):
+                self.recoveries.start(self._take_over(turn))
 
     async def _take_over(self, turn: TurnRecord) -> None:
         """Finish the turn from its recovery, then let its Thread go on."""
@@ -158,7 +159,8 @@ class Runner:
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch; a batch of
         decisions that met its round limit, such as a run's skips, is followed by another.
-        Never raises for a decision that could not be made: a `problem` entry or a log line."""
+        Never raises for a decision that could not be made: a `problem` entry or a log line.
+        A deleted project's Thread stays as it is until a restore (F121)."""
         for _run in range(MAXIMUM_ROUNDS):
             more = False
             try:
@@ -169,6 +171,8 @@ class Runner:
                     "The runner could not advance a Thread",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
+            if await self._parts.thread_held(thread_id):
+                return
             ran = self._server_tools is not None and await self._server_tools.run_queued(thread_id)
             if not (more or ran):
                 break
@@ -191,6 +195,8 @@ class Runner:
     async def _advance_locked(self, thread_id: ThreadId) -> bool:
         """`True` when it stopped at its round limit, with more possibly due."""
         for _round in range(MAXIMUM_ROUNDS):
+            if await self._parts.thread_held(thread_id):
+                return False
             loaded = await self.refresh(thread_id)
             serves = await self.route_sharing.serves_participants(loaded.view)
             decision = decide(loaded.view, loaded.outline, serves_participants=serves)

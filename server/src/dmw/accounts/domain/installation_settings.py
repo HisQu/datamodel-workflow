@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Final, Self
 
 from dmw.accounts.domain.permissions import MemberPermissions
 from dmw.accounts.domain.project_settings import ProjectSettings
@@ -29,6 +29,14 @@ class InstallationSettingName(StrEnum):
     CREATOR_CURATES = "creator_curates"
     NEW_PROJECTS = "new_projects"
     SERVER_KEY_GROUPS = "server_key_groups"
+    DELETED_PROJECT_RESTORE_DAYS = "deleted_project_restore_days"
+
+
+DEFAULT_DELETED_PROJECT_RESTORE_DAYS: Final = 30
+"""The restore period at the first start, and in records made before the setting existed.
+Google Drive's bin and GitHub's organisations keep deleted things for 30 and 90 days."""
+DELETED_PROJECT_RESTORE_DAYS_RANGE: Final = range(1, 366)
+"""At least a day, so a deletion is never purged at once; at most a year."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -45,6 +53,9 @@ class InstallationSettings:
     keys (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading standards"): a
     project's rule `server_key_groups` names only these, and only these count. None at the
     first start. Built provisionally, awaiting acceptance of ADR-0023."""
+    deleted_project_restore_days: int = DEFAULT_DELETED_PROJECT_RESTORE_DAYS
+    """How many days an administrator can restore a deleted project before it may be purged
+    (F121, built provisionally). Within `DELETED_PROJECT_RESTORE_DAYS_RANGE`."""
 
     @classmethod
     def from_configuration(cls, settings: AccountsSettings) -> Self:

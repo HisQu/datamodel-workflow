@@ -8,6 +8,7 @@ import { useOpenedProject } from "../useOpenedProject";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { RELEASE_ACTION } from "../../features/knowledgeData/releases/releasePermission";
+import DangerZoneSection from "./danger/DangerZoneSection";
 import ExportSection from "./export/ExportSection";
 import GroupsSection from "./groups/GroupsSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
@@ -18,8 +19,9 @@ import RulesSections from "./rules/RulesSections";
 /**
  * `/projects/<id>/settings`: what belongs to one project (web-app.md WA-5): members, their
  * roles and curations, the groups it gives roles (F18), the project's rules, what the
- * installation sets, its export (F11), and the permission history. Opening it makes its project
- * the chosen one, so the project menu names the project whose settings show.
+ * installation sets, its export (F11), the permission history, and last the danger zone for
+ * deleting it (F121). Opening it makes its project the chosen one, so the project menu names
+ * the project whose settings show.
  */
 export default function ProjectSettingsPage() {
   const { t } = useTranslation();
@@ -52,6 +54,9 @@ export default function ProjectSettingsPage() {
         <MemoriesSection projectId={summary.projectId} />
         <ExportSection projectId={summary.projectId} canRelease={permittedActions.has(RELEASE_ACTION)} />
         {permittedActions.has("manage_members") ? <PermissionHistoryPanel projectId={summary.projectId} /> : null}
+        {permittedActions.has("delete_project") ? (
+          <DangerZoneSection projectId={summary.projectId} projectName={summary.name} restoreDays={settings.value.installation.deletedProjectRestoreDays} />
+        ) : null}
       </Fragment>
     </div>
   );

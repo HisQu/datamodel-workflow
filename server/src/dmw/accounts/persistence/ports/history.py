@@ -24,6 +24,10 @@ class PermissionEventRecords(Protocol):
         """The project's events in recorded order; with `limit`, the newest that many."""
         ...
 
+    async def lifecycle_records(self, project_id: ProjectId) -> list[PermissionEvent]:
+        """The project's deletions, restores and purges (F121) in recorded order."""
+        ...
+
     async def settings_records(self, project_id: ProjectId) -> list[PermissionEvent]:
         """The project's rule records (ST-1) in recorded order: its history."""
         ...

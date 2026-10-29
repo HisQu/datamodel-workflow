@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import check_approved
 from dmw.accounts.domain.installation_settings import (
+    DELETED_PROJECT_RESTORE_DAYS_RANGE,
     InstallationSettingName,
     InstallationSettingsRecord,
 )
@@ -106,6 +107,14 @@ class InstallationSettingsService:
         if not changed:
             raise invalid_value(
                 field="settings", rule="changed", message="The settings already have these values."
+            )
+        if settings.deleted_project_restore_days not in DELETED_PROJECT_RESTORE_DAYS_RANGE:
+            raise invalid_value(
+                field="deleted_project_restore_days",
+                rule="range",
+                message=f"A deleted project stays restorable for "
+                f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.start} to "
+                f"{DELETED_PROJECT_RESTORE_DAYS_RANGE.stop - 1} days.",
             )
         await self._group_access.require_approvable(settings.server_key_groups)
         check_approved(settings.new_projects.server_key_groups, settings.server_key_groups)

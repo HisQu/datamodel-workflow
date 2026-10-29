@@ -70,6 +70,8 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. A group-ruled action (`GROUP_RULED_ACTIONS`): `ProjectAccess.group_ids` (the person's groups and those around them) and `rule_groups` carry the rule to `can()`. Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
+| `delete_project` | project | project administrators; administrators. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121-built-provisionally)) |
+| `manage_deleted_projects` | installation | administrators: list, restore and purge deleted projects (F121, built provisionally) |
 | `review_change` | item | members whose curation scopes cover the item |
 
 A project role is the strongest that a person's own membership or any of their groups
@@ -253,6 +255,13 @@ stateDiagram-v2
     [*] --> active
     active --> revoked: revoke (by scope)
     active --> expired: expire (observed)
+  }
+  state "Project (F121)" as P {
+    [*] --> active
+    active --> deleted: delete (name typed)
+    deleted --> active: restore
+    deleted --> purging: start_purge (restore period over)
+    purging --> purged: finish_purge (every module purged)
   }
 ```
 
@@ -675,6 +684,72 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
 - **Pinning it** (`require_pinnable`): every project may pin the DMW project's library,
   whatever the caller can read and whatever its `pinning_projects` says (D2). Module A tells
   module B which library no project may unpin (`RequiredLibraries`, content.md).
+
+## As built: deleting a project (F121, built provisionally)
+
+Johannes, 29 Oct: "for admins there needs to be a button to remove it… danger zone… red…
+type the project's name", "(and owners of the project)". The design for a database that is
+never reset is the orchestrator's, built provisionally: GitHub's deleted repositories and
+GitLab's delayed deletion.
+
+- **Who:** `delete_project`, for the project's administrators and for administrators, from
+  the danger zone at the end of the project's settings. The name is typed once more, and the
+  server compares it too (`typed_name`, `invalid_value`). Nobody deletes the installation's
+  own project: `Project.deletable` is false, and `can()` refuses even the installation.
+- **Deleted:** `ProjectState.DELETED`. The project leaves every list and grants nobody
+  anything: `can()` is false for every action, and `require` answers `resource_not_found`.
+  People, connectors' Git access, agents' tool calls and turns on the server's keys stop
+  there, since they all ask `AccessControl`; scoped tokens bound to the project stop
+  authenticating, so a running tool can't read sources or upload either. ResearchSpace drops
+  its pages (`publishes` is false; A announces `ProjectLifecycleChanged`, and D applies its
+  configuration again). Nothing is erased, and a restore brings all of it back. A library
+  version another project pins stays readable through that project, as the DMW core's does
+  (JD-2): deleting a library never breaks its users; only a purge would, and content's purger
+  refuses while it is pinned.
+- **Restore period:** the installation setting `deleted_project_restore_days` (1 to 365,
+  default 30; older records read the default). The deletion stores `purgeable_from`, so a
+  later change moves no date already shown.
+- **Restore and purge:** administrators (`manage_deleted_projects`), on Administration →
+  Deleted projects. Restoring brings the project back as it was, until it is purged. A purge
+  waits for `purgeable_from` and needs the name typed. It first moves the project to
+  `purging`, so no restore races the erasing; then each module's `ProjectDataPurger` erases
+  what it holds, and A erases its memberships, curators, group grants, the project's groups,
+  invitations, scoped tokens and repository bindings. Then `purged`. A purge cut off stays
+  `purging` and is finished by purging again; every purger is idempotent.
+- **Work nobody asked for:** module C asks A through its `RemovedProjects` port, so a deleted
+  project's Threads decide, run and send nothing (the runner's `advance`, the dispatch of
+  queued turns, the take-over of built-in turns), and its batch rounds and source-update
+  Threads start nothing; all of it waits for a restore. On `ProjectLifecycleChanged` after a
+  restore, module C advances the project's live Threads, so a turn that finished meanwhile
+  goes on to its next step (a restart's recovery does the same if the event is missed); the
+  batch, source-update and dispatch sweeps resume by themselves. Mirrors and workspace pins
+  keep refreshing files nobody can open; they skip nothing yet.
+- **Durable record:** each move (`ProjectTransition`: event, actor, time) is pushed onto the
+  project's record in the same conditional write as the state. A then publishes
+  `ProjectLifecycleChanged` and writes the history line at the move's own time; a line that
+  failed to write is written at the next start from the record
+  (`reconcile_project_lifecycles`, matched by change, actor and time, so never twice).
+- **Purgers still to build** (`UNPURGED_PROJECT_DATA` at the composition root; a purge
+  refuses with `project_purge_unavailable` before it starts while any is listed, and the
+  list only shrinks). Each module provides one idempotent `ProjectDataPurger` that erases,
+  through its own records:
+  - **C, Threads:** the project's Threads and their entries, turns, claim tokens, agent
+    sessions, host offers, connector reports, imports, HTML pages, placements, pin orders,
+    last hosts and due presentations; its batches with their items and chunks; its project
+    memories and memory policies; their files on disk (frozen scopes, tool uploads).
+  - **D, knowledge data:** the project's datasets, versions, exports, extractions, companion
+    admissions and ResearchSpace publications, and their graphs in the knowledge store.
+  - **B, content:** the project's collections with their Git repositories, mirrors, uploads
+    and quarantine; their change sets with checks, conflict checks, reviews, marks,
+    requests, subjects, impact decisions and term candidates; comments, issues, item
+    locations and search documents. B refuses while another project that isn't purged pins
+    one of the project's library versions.
+- **What stays:** the project record (name, who deleted and purged it, when) and its
+  permission history, append-only as ever: `project_deleted`, `project_restored` and
+  `project_purged`, each with its actor.
+- **Older records:** a project stored without `state` is active; queries fold a missing state
+  into `active`, so no migration writes the live database.
+- **Counting:** a member's project limit counts their active projects only.
 
 ## As built: installation account approval (M-7, 2026-10-20)
 

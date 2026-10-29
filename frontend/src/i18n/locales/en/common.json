@@ -23,5 +23,6 @@
     "showUnchanged_other": "Show {{count}} unchanged lines",
     "sideBySide": "Side by side",
     "unified": "Unified"
-  }
+  },
+  "typeToConfirm": "To confirm, type “{{text}}”"
 }

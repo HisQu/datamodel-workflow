@@ -110,3 +110,6 @@ class ScopedTokenRepository:
             query,
             {"$set": {"stored_state": ScopedTokenState.REVOKED.value, "revoked_at": now}},
         )
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})

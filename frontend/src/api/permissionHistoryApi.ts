@@ -31,6 +31,9 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   group_role_granted: true,
   group_role_changed: true,
   group_role_revoked: true,
+  project_deleted: true,
+  project_restored: true,
+  project_purged: true,
 });
 
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });

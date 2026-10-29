@@ -62,6 +62,7 @@ from dmw.accounts.domain.identifiers import (
     SessionId,
 )
 from dmw.accounts.domain.installation_settings import (
+    DELETED_PROJECT_RESTORE_DAYS_RANGE,
     InstallationSettingName,
     InstallationSettings,
     InstallationSettingsRecord,
@@ -106,6 +107,7 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphDensity,
     WorkflowGraphLayout,
 )
+from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
 from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
     CurationScope,
@@ -151,7 +153,7 @@ from dmw.accounts.external_connections.service import (
     RepositoryCheckOutcome,
     provider_display_name,
 )
-from dmw.accounts.ports import Clock, EmailSender, OidcEngine
+from dmw.accounts.ports import Clock, EmailSender, OidcEngine, ProjectDataPurger
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
     CompanionIdentityService,
@@ -194,6 +196,7 @@ from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 __all__ = [
     "AVATAR_LIMIT_TEXT",
     "AVATAR_MAXIMUM_BYTES",
+    "DELETED_PROJECT_RESTORE_DAYS_RANGE",
     "REASON_MAXIMUM_LENGTH",
     "RULED_ACTIONS",
     "SIGN_IN_PAGE",
@@ -287,6 +290,8 @@ __all__ = [
     "Principal",
     "Project",
     "ProjectAccess",
+    "ProjectDataPurger",
+    "ProjectDeletion",
     "ProjectGroup",
     "ProjectMember",
     "ProjectName",
@@ -297,6 +302,7 @@ __all__ = [
     "ProjectRuleName",
     "ProjectRules",
     "ProjectSettings",
+    "ProjectState",
     "ProviderOff",
     "ProviderStatus",
     "PullRequestDraft",

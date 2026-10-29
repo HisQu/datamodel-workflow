@@ -2,8 +2,8 @@
 
 Module C asks for a token per agent session, scoped to that session of one Thread, and
 revokes them when the session ends, the Thread is saved or closed, or the host changes.
-A token works only while it is active, unexpired and its user enabled; anything else is
-`authentication_required` without a reason, like a session.
+A token works only while it is active, unexpired, its user enabled and its project not
+deleted (F121); anything else is `authentication_required` without a reason, like a session.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import ScopedTokenId
 from dmw.accounts.domain.permissions import Principal
+from dmw.accounts.domain.project_lifecycle import REMOVED_PROJECT_STATES
 from dmw.accounts.domain.scoped_tokens import ScopedToken, ScopedTokenState
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.services.shared_lookups import existing_user
@@ -97,6 +98,9 @@ class ScopedTokenService:
             raise _authentication_required()
         user = await self._storage.users.find_by_id(record.user_id)
         if user is None or user.state is not AccountState.ACTIVE:
+            raise _authentication_required()
+        project = await self._storage.projects.find_by_id(record.project_id)
+        if project is not None and project.state in REMOVED_PROJECT_STATES:
             raise _authentication_required()
         return ScopedTokenGrant(
             token_id=record.id,

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import Password, PasswordHash
     from dmw.accounts.domain.sessions import Authentication
     from dmw.accounts.email.messages import RenderedEmail
+    from dmw.kernel.ids import ProjectId
 
 
 class Clock(Protocol):
@@ -130,4 +131,19 @@ class SignatureVerifier(Protocol):
     def verify(self, *, public_key: bytes, message: bytes, signature: bytes) -> bool:
         """True if `signature` is the key's signature of `message`; never raises for a
         wrong signature or key."""
+        ...
+
+
+class ProjectDataPurger(Protocol):
+    """One module's part of a project's purge (F121): it erases everything it holds for the
+    project, through its own records. Modules B, C and D each provide one; the composition
+    root hands them to `ProjectLifecycle`."""
+
+    @property
+    def purged_data(self) -> str:
+        """What it erases, for logs: "Threads", "content", ..."""
+        ...
+
+    async def purge_project(self, project_id: ProjectId) -> None:
+        """Erase the project's data. Idempotent: a purge cut off runs it again."""
         ...

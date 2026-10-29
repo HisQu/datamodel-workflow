@@ -233,6 +233,9 @@ class GroupGrantRepository:
             {"project_id": project_id.value, "group_id": group_id.value}
         )
 
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})
+
     async def _list(self, query: Document) -> list[GroupGrant]:
         documents = await self._collection.find_many(
             query, sort=(("granted_at", SortDirection.ASCENDING),), limit=None

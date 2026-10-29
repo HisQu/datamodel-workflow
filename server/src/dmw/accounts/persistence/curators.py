@@ -102,3 +102,6 @@ class CuratorAssignmentRepository:
         return await self._collection.delete_many(
             {"project_id": project_id.value, "user_id": user_id.value}
         )
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})

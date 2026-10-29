@@ -10,7 +10,11 @@ from typing import Final, Self
 from pydantic import Field
 
 from dmw.accounts.domain.identifiers import GroupId
-from dmw.accounts.domain.installation_settings import InstallationSettingName, InstallationSettings
+from dmw.accounts.domain.installation_settings import (
+    DEFAULT_DELETED_PROJECT_RESTORE_DAYS,
+    InstallationSettingName,
+    InstallationSettings,
+)
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -106,6 +110,8 @@ class InstallationSettingsDocument(StoredDocument):
     new_projects: ProjectSettingsDocument
     server_key_groups: list[uuid.UUID] = Field(default_factory=list)
     """Absent from records made before the setting existed: no group approved (Q-SK-1)."""
+    deleted_project_restore_days: int = DEFAULT_DELETED_PROJECT_RESTORE_DAYS
+    """Absent from records made before the setting existed: the default period (F121)."""
     # Retired (ADR-0037 D2): the libraries new projects pinned before the DMW library was
     # built in. Records from then hold them; they are read and ignored, never written.
     new_project_libraries: list[uuid.UUID] = Field(default_factory=list)
@@ -119,6 +125,7 @@ class InstallationSettingsDocument(StoredDocument):
             creator_curates=settings.creator_curates,
             new_projects=ProjectSettingsDocument.of(settings.new_projects),
             server_key_groups=sorted(group.value for group in settings.server_key_groups),
+            deleted_project_restore_days=settings.deleted_project_restore_days,
         )
 
     def domain(self) -> InstallationSettings:
@@ -128,6 +135,7 @@ class InstallationSettingsDocument(StoredDocument):
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
             server_key_groups=frozenset(GroupId(group) for group in self.server_key_groups),
+            deleted_project_restore_days=self.deleted_project_restore_days,
         )
 
 

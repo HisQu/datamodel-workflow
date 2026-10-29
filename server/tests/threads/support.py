@@ -62,6 +62,7 @@ from tests.threads.fictional_threads import (
     one_step_workflow,
 )
 from tests.threads.knowledge_support import FakeKnowledgeIntake
+from tests.threads.removed_projects import FakeRemovedProjects
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
@@ -304,6 +305,7 @@ class World:
     pins: FakeLibraryPins
     curation: FakeCuration
     memory_permissions: FakeMemoryPermissions
+    removed_projects: FakeRemovedProjects
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -333,6 +335,7 @@ class World:
             change_set_curation=self.curation,
             result_curation=self.curation,
             memory_permissions=self.memory_permissions,
+            removed_projects=self.removed_projects,
         )
 
     def settings(self) -> ThreadSettings:
@@ -430,6 +433,7 @@ async def build_world(
         pins = FakeLibraryPins()
         curation = FakeCuration()
         memory_permissions = FakeMemoryPermissions()
+        removed_projects = FakeRemovedProjects()
         connector_id = ConnectorId.generate()
         identity.connectors[connector_id] = host
         threads = build_threads_module(
@@ -449,6 +453,7 @@ async def build_world(
             change_set_curation=curation,
             result_curation=curation,
             memory_permissions=memory_permissions,
+            removed_projects=removed_projects,
         )
         await threads.ensure_storage_ready()
         return World(
@@ -463,6 +468,7 @@ async def build_world(
             pins=pins,
             curation=curation,
             memory_permissions=memory_permissions,
+            removed_projects=removed_projects,
             project_id=project_id,
             host=host,
             connector_id=connector_id,

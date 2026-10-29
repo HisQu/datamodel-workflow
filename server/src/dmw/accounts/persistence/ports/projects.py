@@ -5,10 +5,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
 
     from dmw.accounts.domain.groups import Group, GroupGrant, GroupMember
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId
+    from dmw.accounts.domain.project_lifecycle import (
+        ProjectDeletion,
+        ProjectState,
+        ProjectTransition,
+    )
     from dmw.accounts.domain.projects import (
         CuratorAssignment,
         Membership,
@@ -30,6 +35,29 @@ class ProjectRecords(Protocol):
         """Projects in creation order: those in `project_ids`, or all if None."""
         ...
 
+    async def list_in_states(
+        self, states: Collection[ProjectState], project_ids: Iterable[ProjectId] | None = None
+    ) -> list[Project]:
+        """Projects in `states`, in creation order: those in `project_ids`, or all if None."""
+        ...
+
+    async def list_with_transitions(self) -> list[Project]:
+        """The projects whose lifecycle moved at least once (F121), in creation order."""
+        ...
+
+    async def change_state(
+        self,
+        project_id: ProjectId,
+        *,
+        expected: ProjectState,
+        target: ProjectState,
+        deletion: ProjectDeletion | None,
+        transition: ProjectTransition,
+    ) -> Project | None:
+        """Move from `expected` to `target` with `deletion`, keeping `transition` with it, in
+        one conditional write; None if the project is not in `expected` now."""
+        ...
+
     async def find_installation_owned(self) -> Project | None:
         """The installation's own project, "DMW", if it has one (ADR-0037 D5)."""
         ...
@@ -39,7 +67,9 @@ class ProjectRecords(Protocol):
         False if it does not exist. There is only ever one: the store refuses a second."""
         ...
 
-    async def count_created_by(self, user_id: UserId) -> int: ...
+    async def count_created_by(self, user_id: UserId) -> int:
+        """The active projects `user_id` created."""
+        ...
 
 
 class MembershipRecords(Protocol):
@@ -61,6 +91,10 @@ class MembershipRecords(Protocol):
 
     async def delete(self, project_id: ProjectId, user_id: UserId) -> bool: ...
 
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """At the project's purge (F121); the history keeps who held what."""
+        ...
+
 
 class CuratorAssignmentRecords(Protocol):
     async def insert(self, assignment: CuratorAssignment) -> bool:
@@ -76,6 +110,10 @@ class CuratorAssignmentRecords(Protocol):
     async def delete(self, project_id: ProjectId, assignment_id: CuratorAssignmentId) -> bool: ...
 
     async def delete_all_of(self, project_id: ProjectId, user_id: UserId) -> int: ...
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """At the project's purge (F121)."""
+        ...
 
 
 class GroupRecords(Protocol):
@@ -131,3 +169,7 @@ class GroupGrantRecords(Protocol):
     async def list_for_groups(self, group_ids: Iterable[GroupId]) -> list[GroupGrant]: ...
 
     async def delete(self, project_id: ProjectId, group_id: GroupId) -> bool: ...
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """At the project's purge (F121); the history keeps what groups held."""
+        ...

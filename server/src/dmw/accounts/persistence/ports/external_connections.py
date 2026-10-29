@@ -22,7 +22,7 @@ if TYPE_CHECKING:
         StoredConnection,
         UpstreamAccount,
     )
-    from dmw.kernel.ids import UserId
+    from dmw.kernel.ids import ProjectId, UserId
 
 
 class ExternalConnectionRecords(Protocol):
@@ -84,6 +84,10 @@ class ExternalConnectionRecords(Protocol):
     async def revoke_bindings(
         self, binding_ids: list[RepositoryBindingId], *, now: datetime
     ) -> None: ...
+
+    async def delete_bindings_in(self, project_id: ProjectId) -> int:
+        """The project's repository bindings, at its purge (F121)."""
+        ...
 
     async def insert_attempt(self, attempt: ConnectAttempt) -> None: ...
 
