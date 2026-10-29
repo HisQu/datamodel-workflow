@@ -205,7 +205,7 @@
   box-shadow: var(--app-shadow);
 }
 
-/* Placed in a portal; its top padding bridges the visual gap for the pointer. */
+/* The hook tracks travel through the gap; only the visible surface receives pointers. */
 .app-anchored-tooltip {
   position: fixed;
   z-index: 70;
@@ -213,12 +213,13 @@
   max-width: min(26rem, 80vw);
   padding-top: 4px;
   font-size: var(--app-font-size-xs);
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .app-anchored-tooltip > .app-tooltip {
   display: block;
   padding: var(--app-space-2) var(--app-space-3);
+  pointer-events: auto;
 }
 
 /* A reference to copy: long and unbroken, so it wraps anywhere. */

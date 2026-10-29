@@ -119,3 +119,21 @@ it("removes a hovered tooltip when its anchor is removed", async () => {
   expect(shown()).toBe("none");
   expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
 });
+
+// Spec: S1's gap must pass clicks through, while WCAG 1.4.13 still permits traversal.
+it("keeps hover through a hit-test-free gap and closes when the pointer leaves that gap", async () => {
+  const anchor = element("hovered");
+  await move(document.body, anchor);
+  const tooltip = tooltipElement();
+  const surface = tooltip.firstElementChild;
+  if (surface === null) throw new Error("Missing tooltip surface");
+  vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 20, 100, 34));
+  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 24, 100, 30));
+  await step(() => {
+    anchor.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body, clientX: 50, clientY: 22 }));
+    document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 50, clientY: 22 }));
+  });
+  expect(shown()).toBe("hovered note");
+  await step(() => { document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 200, clientY: 22 })); });
+  expect(shown()).toBe("none");
+});
