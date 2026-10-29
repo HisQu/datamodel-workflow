@@ -14,12 +14,14 @@ from dmw.kernel.ids import AgentSessionKey, ConnectorId
 from dmw.threads.domain.entries import HostingChange, HostingChangedPayload, HostingReason
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
-from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ThreadId
-    from dmw.threads.connector_hub.hub import ConnectorHub
+    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.threads import LoadedThread
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+    from dmw.threads.services.thread_actions.thread_control import Hosting
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -142,26 +144,33 @@ async def test_a_close_between_the_choice_and_the_move_voids_the_move(
     in between makes the move refuse, and the log stays readable."""
     thread_id = await _start(world, with_workflow=False)
     laptop = _second_pc(world)
-    hub_class = type(world.threads.connector_hub)
-    close_sessions = hub_class.close_thread_sessions
-    closed_in_between: list[bool] = []
+    hosting_class = type(world.threads.hosting)
+    append_settings = hosting_class._append_settings  # noqa: SLF001 - the step the race follows
 
-    async def close_and_meanwhile_close_the_thread(
-        hub: ConnectorHub,
-        thread: ThreadId,
-        reason: AgentSessionCloseReason,
+    async def append_and_meanwhile_close_the_thread(
+        hosting: Hosting,
+        loaded: LoadedThread,
         *,
-        on: ConnectorId | None = None,
-    ) -> None:
-        await close_sessions(hub, thread, reason, on=on)
-        if reason is AgentSessionCloseReason.SETTINGS_CHANGED and not closed_in_between:
-            closed_in_between.append(True)
-            await world.threads.hosting.close(thread, world.host, actor_administers_project=False)
+        expected_last_entry: int,
+        settings: ThreadSettings,
+        bindings: ThreadBindings,
+        actor: UserId,
+    ) -> ThreadEntry:
+        written = await append_settings(
+            hosting,
+            loaded,
+            expected_last_entry=expected_last_entry,
+            settings=settings,
+            bindings=bindings,
+            actor=actor,
+        )
+        await hosting.close(thread_id, world.host, actor_administers_project=False)
+        return written
 
     async with connected(world), connected(world, connector_id=laptop):
         live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         monkeypatch.setattr(
-            hub_class, "close_thread_sessions", close_and_meanwhile_close_the_thread
+            hosting_class, "_append_settings", append_and_meanwhile_close_the_thread
         )
         with pytest.raises(DmwError) as moved:
             await world.threads.hosting.attach(
@@ -174,3 +183,35 @@ async def test_a_close_between_the_choice_and_the_move_voids_the_move(
 
     assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
     assert (await world.threads.runner.load(thread_id)).view.state is ThreadState.CLOSED
+
+
+async def test_a_move_with_a_choice_during_an_open_turn_writes_and_closes_nothing(
+    world: World,
+) -> None:
+    """W's finding on 6b1e86b78: the open turn on the PC it leaves is checked before anything is
+    written; the host's choice isn't written and the turn's session stays open."""
+    thread_id = await _start(world, with_workflow=True)
+    laptop = _second_pc(world)
+
+    async with connected(world) as office, connected(world, connector_id=laptop):
+        live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await office.wait_for("turn.start")
+        before = await world.threads.runner.load(thread_id)
+        sessions = await world.threads.storage.sessions.active_of_thread(thread_id)
+        with pytest.raises(DmwError) as busy:
+            await world.threads.hosting.attach(
+                thread_id,
+                laptop,
+                world.host,
+                settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
+                expected_last_entry=before.view.last_number,
+            )
+        after = await world.threads.runner.load(thread_id)
+        still_open = await world.threads.storage.sessions.active_of_thread(thread_id)
+
+    assert busy.value.code is ErrorCode.THREAD_BUSY
+    assert after.view.last_number == before.view.last_number, "nothing is written"
+    assert after.view.settings == live.view.settings
+    assert [stored.session_key for stored in still_open] == [
+        stored.session_key for stored in sessions
+    ]

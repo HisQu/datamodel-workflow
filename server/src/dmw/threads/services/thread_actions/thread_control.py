@@ -83,8 +83,9 @@ class Hosting:
         the one it is live on (TR-B1b-02), with `settings` when the host chose them, written
         conditional on `expected_last_entry`. A Thread without a route takes the automatic
         choice on that connector instead (`AutomaticHosting`), as the host's own settings
-        change (F55). Hosting orders it all: the settings, then, with no turn open on the PC it
-        leaves, the go-live, then that PC's sessions close; nothing runs in between."""
+        change (F55). Hosting orders it all: a move first checks no turn is open on the PC it
+        leaves, before anything is written; then the settings, the go-live conditional on them,
+        and the closing of that PC's sessions; nothing runs in between."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         leaves = (
@@ -101,8 +102,13 @@ class Hosting:
                 "Attach one of your connectors while it is online.",
                 details={"connector_id": str(connector_id)},
             )
+        moves = leaves is not None and leaves != connector_id
         if leaves != connector_id:
             THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
+        if moves:
+            # A turn running on the PC it leaves would answer for a Thread no longer there;
+            # checked before anything is written (W's finding on 6b1e86b78).
+            require_no_open_turn(loaded.view)
         chosen = (
             settings
             if settings is not None
@@ -120,9 +126,12 @@ class Hosting:
                 bindings=loaded.view.bindings,
                 actor=actor,
             )
-            await self._context.require_hub().close_thread_sessions(
-                thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
-            )
+            if not moves:
+                # A move closes the sessions on the PC it leaves once it went live, the only
+                # ones there are; otherwise the settings change closes them here (T-5).
+                await self._context.require_hub().close_thread_sessions(
+                    thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
+                )
             loaded = await self._context.runner.load(thread_id)
             # One decision (Sol S3): anything another request appended after the settings,
             # such as a close, voids the go-live decided before it.
@@ -130,13 +139,10 @@ class Hosting:
                 raise log_conflict(loaded.view.last_number)
         if leaves == connector_id:
             return await self._after(thread_id)
-        if leaves is not None:
-            # A turn running on the PC it leaves would answer for a Thread no longer there.
-            require_no_open_turn(loaded.view)
         await self._hosting_entry(
             loaded, actor, HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id
         )
-        if leaves is not None:
+        if moves:
             # For the PC it leaves, the Thread is saved; sessions on its new PC stay.
             await self._context.require_hub().close_thread_sessions(
                 thread_id, AgentSessionCloseReason.THREAD_SAVED, on=leaves
