@@ -27,7 +27,9 @@ artefacts as a draft pull request on `HisQu/hisqu.github.io` in pull request #23
 (`items/artifacts/dmw-process-ontology-publication.json`, a dry run until `dry_run` is turned
 off). Shipping a release in the server stays a commit Johannes authorises that replaces the
 shipped file with the release's `base` and its entry in `released-ontologies.toml` (version and
-SHA-256); the server then refuses any other bytes.
+SHA-256). Between releases the file says the coming release as a pre-release, such as
+`1.2.0-dev`, which the entry names (`development`, W-12); only then does the server read
+other bytes.
 The checks that were the expert's `run-checks.py` (`.local/vocab-review/v3`) are these items
 now.
 

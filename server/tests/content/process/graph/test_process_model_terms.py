@@ -19,10 +19,12 @@ may not gain a value, and an entry that is closed or gone must be removed, so th
 shrinks.
 
 When it fails, change the ontology in the same commit as the code: the term in
-`dmw-process.ttl` in its house style, the value in the mapping that owns it, and the file's
-SHA-256 in `kernel/released-ontologies.toml`. The development project "DMW process ontology"
-loads that file, so it has no second copy to edit. A rename or a removal deprecates the old
-term (VR-9). The version moves once per release, which Johannes authorises (F29, V14).
+`dmw-process.ttl` in its house style and the value in the mapping that owns it. The
+development project "DMW process ontology" loads that file, so it has no second copy to edit.
+A rename or a removal deprecates the old term (VR-9). Between releases the file is a
+pre-release, such as 1.2.0-dev, that `kernel/released-ontologies.toml` names (`development`),
+so its digest needs no update; the first change after a release sets it (W-12). The version
+moves once per release, which Johannes authorises (F29, V14).
 """
 
 from __future__ import annotations

@@ -13,7 +13,6 @@ from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.content.public.process import PROCESS_VOCABULARY_VERSION
 from dmw.kernel.ids import ProjectId
 
 N_TRIPLES: Final = "application/n-triples"
@@ -28,7 +27,8 @@ process_graphs_router = APIRouter(tags=["process graph"])
     responses={
         **CONTENT_READ_RESPONSES,
         200: {
-            "description": f"Canonical N-Triples in the ontology {PROCESS_VOCABULARY_VERSION}.",
+            "description": "Canonical N-Triples in the terms of the DMW process ontology the "
+            "model version's closure uses.",
             "content": {N_TRIPLES: {}, TURTLE: {}},
         },
     },

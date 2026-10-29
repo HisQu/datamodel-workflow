@@ -4,7 +4,9 @@
 module owns its namespace, the one constant `PROCESS_NAMESPACE`: the file's `dmwp:` prefix
 must name exactly it, or loading fails. A vocabulary is global like `prov:`, so the
 namespace is fixed (Q-77, w3id.org) and never under an installation's IRI base, which
-names instances only. The release is the file's `owl:versionInfo`.
+names instances only. The version is the file's `owl:versionInfo`, which must be the one the
+release record names: the release, or between releases its pre-release (W-12). Records cite
+the exact bytes (`PROCESS_VOCABULARY_VERSION`).
 
 `DMWP.term(name)` gives a declared term and refuses any other, so a misspelt term fails
 when the module that names it is imported, not in a graph nobody reads. Earlier drafts'
@@ -72,8 +74,17 @@ class ProcessVocabulary:
 
 @cache
 def process_vocabulary() -> ProcessVocabulary:
-    """The file shipped with the server, read once, as released (checked by its digest)."""
-    return read_process_vocabulary(released_ontology("dmw-process").turtle, shipped=True)
+    """The file shipped with the server, read once: its release, checked by its digest, or the
+    pre-release the record names; its `owl:versionInfo` must say which."""
+    released = released_ontology("dmw-process")
+    vocabulary = read_process_vocabulary(released.turtle, shipped=True)
+    if vocabulary.version != released.version:
+        message = (
+            f"{VOCABULARY_FILE} says owl:versionInfo {vocabulary.version!r}, but the release "
+            f"record reads it as {released.version!r}."
+        )
+        raise DmwError(ErrorCode.INTERNAL_ERROR, message)
+    return vocabulary
 
 
 def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessVocabulary:
@@ -129,8 +140,9 @@ def read_process_vocabulary(turtle: bytes, *, shipped: bool = False) -> ProcessV
 
 
 DMWP: Final = process_vocabulary()
-PROCESS_VOCABULARY_VERSION: Final = f"dmw-process {DMWP.version}"
-"""The release's name, as its citation gives it, such as `dmw-process 3.0.0`."""
+PROCESS_VOCABULARY_VERSION: Final = released_ontology("dmw-process").citation
+"""The exact file read, as records cite it: `dmw-process 1.2.0-dev+1a51772e41fb`, its version
+and its SHA-256's first twelve digits (NFR-16, W-12)."""
 
 
 def process_vocabulary_schema() -> dict[str, object]:
