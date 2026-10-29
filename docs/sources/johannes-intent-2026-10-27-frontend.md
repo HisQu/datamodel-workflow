@@ -1609,6 +1609,20 @@ On the companion's explanation ("Each piece was built to match its own ticket, n
 
 > Ok that is a big yikes then the orchestrator is not doing a good job can you give it input and feedback here so that this does not happen, and the subagetns all have the ability to check against the overall intent and make good decisions on their own to the entirety of the plattform?
 
+## Edit a Workflow: two buttons; the DMW core; RG preinstalled (F116, 29 Oct)
+
+His screenshot: Edit on the Modelling mode Workflow opens a Thread tab "Vorbereiten · An einem Element arbeiten", with "Wie": Mit dem Agenten, Von Hand, then every Workflow of the library (Modelling mode, Build the annotation guideline, Extraction mode, Improve this process, Prepare the entry, Update the corpus …, Draft shapes, Select similar examples …). Three tabs read "Threads".
+
+> This is not a choice for a thread view, this bearbeiten should be two buttons, one for Bearbeiten ... (changing the workflow page to the one where you can edit, and clickign save in that exact button location saving the workflow, creating the necessary thigns that represent the bearbeiten workflow step itself in the backgroudn for provenence) and the button 'Bearbeiten im Thread' or sth like that (the wording needs to be simialr to the other ones that open a thread) and then it opens a thread and has the workflow as the item of input preselected and fits which steps have that input and lets you select one of those, with the input already selected that can handle it, the most specific one first
+
+On the companion's answer that in the DMW project even administrators can only read:
+
+> I would expect the very reason we have the DMW editable in the DMW ist that admins can develop it further along. But ok for now just read only that will shift in the future!
+
+On the companion's answer that loading RG is a separate step after deploying:
+
+> Ok then i ll try the connector thing first so i can actually do the RG loading project. I thought just that i asked for the deployment to come with the RG project preinstalled!
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

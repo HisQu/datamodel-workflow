@@ -2936,6 +2936,52 @@ the full version with just the RG project and the DMW project" (`sources/johanne
   `server/src/dmw/seeding`, `tools/rg`, `justfile`: empty). That assumes the server runs that merge, which the
   companion didn't check.
 - **Gap in the deploy's acceptance:** nobody signed in as a user and looked at what the projects page holds (P-I, P-J).
+- **His answer (29 Oct).** He had asked for the deployment to come with RG preinstalled. He'll try the connector
+  first, then load RG.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#edit-a-workflow-two-buttons-the-dmw-core-rg-preinstalled-f116-29-oct)
+
+### F107 addendum · The DMW core: read-only for now, editable by administrators later
+
+**His direction (29 Oct).** "the very reason we have the DMW editable in the DMW ist that admins can develop it
+further along. But ok for now just read only that will shift in the future!"
+- This answers F107's open question for now: the core stays read-only.
+- Later, administrators develop DMW inside its own project. That shift changes ADR-0037 D5 ("the core is for
+  administrators", read-only until releases) and V14, where he alone releases the process ontology.
+- Until then, the empty state in the core should say why nothing can be started there (P-B).
+
+## F116 · Edit a Workflow: two buttons, not a choice in a Thread view (29 Oct)
+
+**Collected, not passed on.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edit-a-workflow-two-buttons-the-dmw-core-rg-preinstalled-f116-29-oct)
+**His finding.** Edit on a Workflow opens a Thread tab, "Vorbereiten · An einem Element arbeiten". Its "Wie" offers
+"Mit dem Agenten", "Von Hand" and then every Workflow in the library. "This is not a choice for a thread view."
+**His design.** Two buttons.
+1. **"Bearbeiten …"**
+   - It turns the Workflow page itself into the editor.
+   - Save sits in that same button's place and saves the Workflow.
+   - Whatever represents the edit step is created in the background, for provenance.
+2. **"Bearbeiten im Thread"**, or similar wording, consistent with the other buttons that open a Thread.
+   - It opens a Thread with the Workflow preselected as the input item.
+   - It offers only the steps that take that input, with the input already filled in.
+   - The most specific step comes first.
+
+**Evidence.**
+- Edit opens the edit Thread (`frontend/src/features/workflows/page/WorkflowActions.tsx:16-17`, `:26`). That follows
+  F51 and F36, and ADR-0031 D2: "Edit … opens a Thread of the library Workflow 'Edit an item'. Its first step is a
+  person step, and today's form or editor is that step's view."
+- His design keeps D2's record (the edit step, for provenance) but moves the editing onto the page itself. The
+  Thread runs in the background instead of being the place where he edits. That revises the D2 reading and F51
+  ("Edit opens a Thread … not a modal"), for him to confirm with the orchestrator's proposal.
+- The list offers every library Workflow, including ones that take no Workflow as input (Prepare the entry, Draft
+  shapes, Select similar examples).
+  - ADR-0031 D3 meant "every Workflow whose output is that item kind … matched by ADR-0032's declared inputs and
+    outputs".
+  - His rule: offer the steps whose input fits the item, the most specific first. That fits ADR-0032 D7 ("one owner
+    answers what fits") and ADR-0038's kinds.
+- F113 (the native graph editor with type-checked connections) is what "Bearbeiten …" opens.
+- **Seen by the companion, not raised by him:**
+  - all three tabs in his screenshot are named "Threads";
+  - the form has an eyebrow label, "VORBEREITEN", which the no-eyebrow-labels rule forbids.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
