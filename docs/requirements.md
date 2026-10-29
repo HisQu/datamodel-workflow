@@ -140,7 +140,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-MODEL-1 | Keep the data model as OWL modules with SHACL shapes. | must | Modules and shapes load, are versioned and can be checked. | [S1 ¶4] |
 | FR-MODEL-2 | Check TBox changes with SHACL. | must | A proposed change that violates a shape shows the violation before review. | [S1 ¶4] |
 | FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
-| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
+| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question reports pass, fail, cannot-run or not-checked per model version: not-checked when it has no query, or when its query ran and it has no expected answer to compare; cannot-run when its query does not parse or exceeds a limit. | [S10; S31] |
 | FR-MODEL-5 | Logical checks of the ontology: consistency and unsatisfiable classes at least, through a connected tool or reasoner; full reasoning (for example with NRESE) may follow the MVP. | must | Inconsistency is reported with the axioms involved. | [S11; S26] |
 | FR-MODEL-6 | People edit the model with DMW's simple forms and with agents in Threads. Protégé is for viewing only: a "Download the ontology file (with its imports)" action hands it the model, and DMW builds no round trip back from Protégé. Amended 2026-10-27 ([S29]); the download action is not built yet ([roadmap inputs §7](roadmap-inputs.md#7-knowledge-data-and-rdf)). | should | Classes, properties and axioms can be created and edited in DMW's forms or by an agent in a Thread, and browsed in DMW; the downloaded file, with its imports, opens in Protégé. | [S24; S26; S29] |
 | FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
@@ -192,42 +192,13 @@ All rows were agreed on 2026-10-19 [S26].
 |---|---|---|---|---|
 | FR-THREAD-1 | Running a Workflow creates a Thread, shown as a chat, saved and versioned, and continuable later. | must | A Thread can be closed, found and continued. | [S1 ¶2] |
 | FR-THREAD-2 | Fork a Thread at any output and continue with other steps, inputs or versions; nothing reruns by itself. | must | A fork shares history up to the fork point; sibling forks do not affect each other. | [S4] |
-| FR-THREAD-3 | Several users write in one shared Thread; the agent listens and answers. | must | Two users and the agent converse in one Thread with each message attributed. | [S3] |
-| FR-THREAD-4 | A shared Thread has one host whose connector runs the agent. While the host is online the Thread is live; offline, it is saved and can only be picked up as a fork. | must | When the host disconnects, others can fork but not continue the live Thread. | [S15] |
+| FR-THREAD-3 | Several users take part in one shared Thread: each talks to the agent in its chat and acts on its Workflow's person steps; people don't chat with each other there. | must | Two users each send a message to the agent and answer a person step in one Thread; every entry names its author. | [S3; S31] |
+| FR-THREAD-4 | A shared Thread has one owner and, while live, one host who controls execution. Each participant's agent turns run on that participant's own connector and subscription (Q-101). The host's route serves the host's own turns and declared shared routes (administrator-held server keys, FR-CONN-3). Offline, the Thread is saved; it continues in the same Thread after an accepted hand-off (FR-THREAD-6), or as a fork. | must | When the host disconnects, the Thread is saved and no one's agent runs on another person's subscription; after an accepted hand-off the new host continues the same Thread from the server's log. | [S15; S31] |
 | FR-THREAD-5 | One authoritative order of all entries, so no desyncs; all linked information is versioned and FAIR, so a Thread can be reproduced. | must | Messages sent at the same time by different users end up in one order for everyone; every entry names the exact versions it used. | [S15; S26] |
-| FR-THREAD-6 | Hand-off by passing the host role while live, or by offering a fork. | must | Both work, and the host change is recorded in the Thread. | [S3; S16] |
-| FR-THREAD-7 | The agent answers only when addressed or when a step is due by default; the host can change this per Thread. | must | With the default, a message between humans triggers no model call. | [S17] |
+| FR-THREAD-6 | Hand-off by passing the host role, by a participant asking for it and the host approving (F55), on a live or a saved Thread, or by offering a fork. | must | All three work; every host change is recorded in the Thread. | [S3; S16; S31] |
+| FR-THREAD-7 | Every chat message is a request to the agent and runs as one turn on its sender's route (FR-THREAD-4). Answering a person step never starts a model call. '@' inserts context (documents, artifacts, tools, memories) and '/' inserts skills and prompts; people are reached through person steps assigned to curators or groups. | must | A person-step answer triggers no model call; two participants' messages run as two turns, each on its sender's route. | [S17; S31] |
 | FR-THREAD-8 | All Threads can be searched, and referenced from other Threads by people (mentions) and agents (skills or tools). | must | An agent in a new Thread finds and quotes a relevant earlier Thread. | [S18] |
 | FR-THREAD-9 | The agent reaches DMW data through MCP tools and skills that shape and condense context to the relevant data and model parts. | must | A step can read a document slice and an ontology slice through tools, without the full corpus in context. | [S1 §1, ¶5] |
-
-> **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-THREAD-3, 4, 6 and 7**
-> (28 Oct, spec consistency SC-09 and the design pass's K-01). Records Q-101 (b) (20 Oct: each
-> participant's turn runs on their own agent), the shared-Thread decisions of 26 Oct
-> ([decisions-pending-2026-10-26.md](decisions-pending-2026-10-26.md)), F55 (27 Oct: asking for
-> the host role) and F70 (28 Oct: "we don't chat with people here … its for communicating with the
-> agent", [verbatim](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)).
-> The rows above keep their text until he accepts. Lease timings stay open.
-> - **FR-THREAD-3:** "Several users take part in one shared Thread: each talks to the agent in its
->   chat and acts on its Workflow's person steps; people don't chat with each other there."
->   *Acceptance:* "Two users each send a message to the agent and answer a person step in one
->   Thread; every entry names its author."
-> - **FR-THREAD-4:** "A shared Thread has one owner and, while live, one host who controls
->   execution. Each participant's agent turns run on that participant's own connector and
->   subscription (Q-101). The host's route serves the host's own turns and declared shared routes
->   (administrator-held server keys, FR-CONN-3). Offline, the Thread is saved; it continues in the
->   same Thread after an accepted hand-off (FR-THREAD-6), or as a fork." *Acceptance:* "When the
->   host disconnects, the Thread is saved and no one's agent runs on another person's
->   subscription; after an accepted hand-off the new host continues the same Thread from the
->   server's log."
-> - **FR-THREAD-6:** "Hand-off by passing the host role, by a participant asking for it and the
->   host approving (F55), on a live or a saved Thread, or by offering a fork." *Acceptance:* "All
->   three work; every host change is recorded in the Thread."
-> - **FR-THREAD-7:** "Every chat message is a request to the agent and runs as one turn on its
->   sender's route (FR-THREAD-4). Answering a person step never starts a model call. '@' inserts
->   context (documents, artifacts, tools, memories) and '/' inserts skills and prompts; people are
->   reached through person steps assigned to curators or groups." *Acceptance:* "A person-step
->   answer triggers no model call; two participants' messages run as two turns, each on its
->   sender's route."
 
 > **Proposed new row (provisional, awaiting Johannes's acceptance), FR-THREAD-10** (28 Oct, spec
 > consistency SC-11). Records Q-20's revision of 21 Oct and ADR-0031 D5 (accepted 27 Oct) for the
@@ -251,7 +222,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-CONN-3 | All provider traffic leaves from the user's PC; the server never calls a provider. | must | With the connector offline, no model call happens anywhere. | [S13] |
 | FR-CONN-4 | Keys stay on the PC by default; optionally in an account keychain stored on the server with state-of-the-art end-to-end encryption. | must | The server holds no readable key. | [S20] |
 | FR-CONN-5 | The user configures what an agent may do on their PC, including local workspaces. | must | An agent can be limited to DMW tools, or given a chosen local folder. | [S13] |
-| FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills); later, add scores from reviewed outputs. | must | A model without tool use cannot be picked for a step that uses tools. | [S14] |
+| FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills): a known shortfall blocks, an unknown capability shows a warning and runs; later, add scores from reviewed outputs. | must | A model known to lack tool use cannot be picked for a step that uses tools; a model whose tool use is unknown can be picked, with a warning. | [S14; S31] |
 | FR-CONN-7 | Record usage metadata for every call where available. | must | Each step shows its model, route, tokens and cost where the provider reports them. | [S25 point 6] |
 
 > **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-CONN-3 and FR-CONN-4**
@@ -454,6 +425,7 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | [S28] | [Accepting NFR-17](sources/johannes-intent-2026-10-20.md#accepting-nfr-17-and-mongodb-search-same-day-verbatim) (2026-10-20) |
 | [S29] | [Answers to the open-decisions list](sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening) (2026-10-27): "(FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes" |
 | [S30] | [Answers on tonight's decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-28, night): ADR-0023 with the NFR-6 wording, "3. accept" (`:1307`); NFR-17's refactor branches, "Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version." (`:1321`); the keychain, "keychain postpone i will pick it up myself when it is time" (`:1345`) |
+| [S31] | [Answers on the open decisions](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening) (2026-10-29, about 03:45): J-01 "Yes a" (`:1420`); J-02 "yes agree (a)" (`:1421`); J-03 "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too" (`:1422`–`:1423`); J-04 and AM-1 to AM-9 "just do them we can bring em up later for a new review round if necessary" (`:1424`) |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -466,3 +438,4 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-20 | NFR-17 agreed ([S28]) | Johannes |
 | 2026-10-27 | FR-MODEL-6 amended: DMW's forms and agents in Threads edit the model; Protégé views a downloaded ontology file with its imports, no round trip ([S29]) | Johannes |
 | 2026-10-28 | NFR-6 amended for keys the server holds (ADR-0023, ADR-0035); NFR-17's amendment of 26 Oct accepted, with the refactor-branch pins; the optional account keychain moved after the MVP (§11) ([S30]) | Johannes |
+| 2026-10-29 | FR-THREAD-3, 4, 6, 7, FR-CONN-6 and FR-MODEL-4 amended as proposed (J-04, AM-1 to AM-3; [S31]) | Johannes |
