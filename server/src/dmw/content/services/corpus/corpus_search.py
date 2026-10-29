@@ -24,7 +24,7 @@ from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
 from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.matching import locate_hit
 from dmw.content.search.ports import DocumentMatch, SearchedCorpus, SearchFeature
-from dmw.content.search.query import parse_search_query
+from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery, parse_search_query
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef
@@ -34,7 +34,6 @@ if TYPE_CHECKING:
 
     from dmw.content.search.attached import AttachedFilter, DocumentRestriction
     from dmw.content.search.ports import SearchEngineDescription
-    from dmw.content.search.query import SearchQuery
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
     from dmw.kernel.refs import CollectionVersionRef
@@ -61,8 +60,15 @@ class CorpusSearchService:
     ) -> CorpusSearchResult:
         """Documents of the corpus versions that match `query`, best first, each with the
         segment where it matches most, a snippet with the matches in `[` `]` and what is
-        attached to it. With `attached`, only the documents that filter leaves."""
-        parsed = self._checked_query(query)
+        attached to it. With `attached`, only the documents that filter leaves. A query that
+        is a document's key finds it even where it isn't search syntax (`Letter~1`)."""
+        try:
+            parsed: SearchQuery | None = self._checked_query(query)
+            refusal: DmwError | None = None
+        except DmwError as error:
+            if len(query) > self._context.maximum_search_query_characters:
+                raise
+            parsed, refusal = None, error
         versions = tuple(dict.fromkeys(corpus_versions))
         if not versions:
             raise DmwError(
@@ -79,17 +85,27 @@ class CorpusSearchService:
         }
         restriction, attachments = await self._attachments.across(projects, attached)
         if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
+            if refusal is not None:
+                raise refusal
             return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
         corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
         keyed = await in_worker_thread(lambda: self._key_matches(corpora, query, restriction))
-        matches = await self._context.corpus_search.search(
-            corpora, parsed, segment_type=segment_type, limit=page_size, restriction=restriction
-        )
+        if parsed is None:
+            if refusal is not None and not keyed:
+                raise refusal
+            matches: list[DocumentMatch] = []
+        else:
+            matches = await self._context.corpus_search.search(
+                corpora, parsed, segment_type=segment_type, limit=page_size, restriction=restriction
+            )
         named = {match.document for match in keyed}
         found = [*keyed, *(match for match in matches if match.document not in named)]
         hits = await in_worker_thread(
             lambda: [
-                replace(self._hit(match, parsed, segment_type), by_key=match.document in named)
+                replace(
+                    self._hit(match, parsed or _key_query(match.document_key), segment_type),
+                    by_key=match.document in named,
+                )
                 for match in found[:page_size]
             ]
         )
@@ -185,3 +201,8 @@ class CorpusSearchService:
             snippet=located.snippet,
             score=match.score,
         )
+
+
+def _key_query(key: str) -> SearchQuery:
+    """A query for the snippet of a document found by a key that is no search syntax."""
+    return SearchQuery((AllTerms((PhraseTerm(key),)),))

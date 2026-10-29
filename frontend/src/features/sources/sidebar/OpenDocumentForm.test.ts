@@ -53,12 +53,13 @@ afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
 // Spec: TR-B4-03 with Johannes's "switch seemless between 10300058 and 3/58": the reference field
 // takes a document's key as the list shows it, in full or short, with a version and a segment, and
 // opens the document the one search names by that key.
-it("opens a document by its short key, and by its full key with a version and a segment", async () => {
+it("opens a document by its short key, spaced as people write it, and by its full key with a version and a segment", async () => {
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [hit(true)] });
-  await open("3/58");
-  expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("3/58");
-  expect(shown).toContain(`${ENTRY}@${BLOB}`);
+  await open("3 / 58");
+  expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("3 / 58");
+  expect(shown).toBe(`/documents/${ENTRY}`);
 
+  vi.mocked(searchCorpora).mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [] });
   await open(`10300058@${"d".repeat(40)}#head`);
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("10300058");
   expect(shown).toContain(`${ENTRY}@${"d".repeat(40)}`);

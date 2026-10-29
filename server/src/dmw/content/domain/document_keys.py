@@ -1,17 +1,17 @@
 """Other ways a corpus writes its documents' keys (TR-B5-02, TR-B4-03; v1's
-`frontend/src/utils/regestIdFormatter.ts`, carry-over CO-13).
+`frontend/src/utils/regestIdFormatter.ts`, carry-over CO-14).
 
 A corpus declares them in its configuration (`SegmentationConfiguration.key_forms`, D-6), so no
 code knows one corpus's spelling (FR-CORPUS-1). Each form is two templates over the same named
-numbers: how people write it short, and the key it stands for. RG writes entry 58 of volume 3
-as `3/58`; its key is `10300058`:
+numbers: how people write it short, and the key it stands for. A register may write entry 58
+of volume 3 as `3/58` for the key `10300058`:
 
     {"short": "{volume}/{entry}", "key": "1{volume:2}{entry:5}"}
 
-In `short`, `{name}` is a number of any length, and whitespace may stand around every other
-character. In `key`, `{name:N}` is the number padded with zeros to N digits; a larger number
-makes no key. The templates are data, never code: they compile to a pattern of digits and
-literals, so no input can make matching slow.
+In `short`, `{name}` is a number of up to nine digits, and whitespace may stand around every
+other character. Two numbers are always parted by another character, so a written key splits one
+way only and matching takes linear time. In `key`, `{name:N}` is the number padded with zeros to
+N digits; a larger number makes no key. The templates are data, never code.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 MAXIMUM_KEY_FORMS: Final = 10
 _PLACEHOLDER: Final = re.compile(r"\{([a-z][a-z_]{0,30})(?::([1-9]))?\}")
 _MAXIMUM_DIGITS: Final = 9
+_ADJACENT_NUMBERS: Final = re.compile(r"\}\s*\{")
 
 type KeyTemplate = Annotated[str, StringConstraints(min_length=1, max_length=100)]
 
@@ -54,6 +55,9 @@ class KeyForm(BaseModel):
             raise ValueError(message)
         if any(width is None for _, width in key):
             message = "a key's numbers have a width: write {name:N}"
+            raise ValueError(message)
+        if _ADJACENT_NUMBERS.search(self.short) is not None:
+            message = "a short form parts its numbers with another character, such as {a}/{b}"
             raise ValueError(message)
         short_names = [name for name, _ in short]
         if not short_names or len(set(short_names)) != len(short_names):

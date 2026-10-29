@@ -388,6 +388,7 @@ _KEYED_RECORDS: Final = (
     CorpusImportRecord(
         key="10300059", text="Gerold Erdacht, cleric. Mentions 10300058 in passing."
     ),
+    CorpusImportRecord(key="Letter~1", text="A fictional letter whose key is no search syntax."),
 )
 
 
@@ -415,3 +416,5 @@ async def test_a_document_is_found_by_its_key_in_full_or_in_its_corpus_short_for
     assert await first("3/99999") is None
     # A word that is no key is searched as text only.
     assert await first("benefice") == ("10300058", False)
+    # A key is found even where it is no search syntax, on either engine (Sol S3).
+    assert await first("Letter~1") == ("Letter~1", True)

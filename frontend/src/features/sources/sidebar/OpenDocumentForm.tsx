@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { parseContentAddress } from "../../../shared/references/contentReferences";
+import { parseContentAddress, type ContentAddress } from "../../../shared/references/contentReferences";
 import { FORM_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import Field from "../../../ui/forms/Field";
 import { findDocumentByKey } from "../../search";
@@ -25,22 +25,36 @@ export default function OpenDocumentForm({ projectId }: { projectId: string }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<UiError | null>(null);
 
+  /** The whole input as a key (`3 / 58`), else its document part with `@version` and `#segment`, else a reference. */
+  const resolve = async (written: string): Promise<ContentAddress | null> => {
+    const whole = await findDocumentByKey(projectId, written);
+    if (whole !== null) return { document: { documentId: whole.document.documentId, version: null }, segmentPath: null };
+    const address = parseContentAddress(written);
+    if (address === null) return null;
+    const keyed = address.document.documentId === written ? null : await findDocumentByKey(projectId, address.document.documentId);
+    if (keyed === null) return address;
+    return { document: { documentId: keyed.document.documentId, version: address.document.version ?? keyed.document.version }, segmentPath: address.segmentPath };
+  };
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const address = parseContentAddress(reference);
-    if (address === null) {
+    const written = reference.trim();
+    if (written === "") {
       setInvalid(true);
       return;
     }
     setInvalid(false);
     setFailure(null);
     setBusy(true);
-    findDocumentByKey(projectId, address.document.documentId).then(
-      (hit) => {
+    resolve(written).then(
+      (address) => {
         setBusy(false);
+        if (address === null) {
+          setInvalid(true);
+          return;
+        }
         setReference("");
-        const document = hit === null ? address.document : { documentId: hit.document.documentId, version: address.document.version ?? hit.document.version };
-        void navigate(appPaths.sourceDocument(document, address.segmentPath));
+        void navigate(appPaths.sourceDocument(address.document, address.segmentPath));
       },
       (caught: unknown) => {
         setBusy(false);
