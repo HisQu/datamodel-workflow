@@ -21,6 +21,7 @@
     "editPageTitle": "Neue Version von „{{name}}“",
     "editTitle": "Artefakt ändern: {{name}}",
     "editorHints": {
+      "annotations": "Annotationen eines Dokuments: am Text bearbeitet, in der Spannenansicht.",
       "checklist": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert.",
       "glossary": "Bekanntes Schema: als Tabelle bearbeitet, als kanonisches JSON gespeichert. Von Hand gemacht, daher ohne derived_from.",
       "json": "Als JSON bearbeitet; der Server prüft das Artefaktformat.",

@@ -21,6 +21,7 @@
     "editPageTitle": "New version of “{{name}}”",
     "editTitle": "Change artifact: {{name}}",
     "editorHints": {
+      "annotations": "Annotations of a document: edited on its text, in the span view.",
       "checklist": "Known schema: edited as a table, stored as canonical JSON.",
       "glossary": "Known schema: edited as a table, stored as canonical JSON. Made by hand, so it has no derived_from.",
       "json": "Edited as JSON; the server checks the artifact format.",
