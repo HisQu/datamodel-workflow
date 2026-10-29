@@ -3249,6 +3249,36 @@ a document as an input on their first step".
 **What it shows.** F111's "the built ones match his groups" was read as "two groups exist"; his "proper grouping and
 organization" asks for more than that. How to group, and how a card shows its inputs, is the orchestrator's design.
 
+## F124 · Adding a server key: "Routenname" refuses spaces without saying which format (29 Oct)
+
+**Passed on 29 Oct, 09:54 Berlin**, with F125.
+**What he hit.** Adding his first Anthropic server key, he typed a route name with spaces. The browser answered only
+"Deine Eingabe muss mit dem geforderten Format übereinstimmen." (his screenshot, no words).
+**What the code does.** The field is a technical ID labelled as a name: `pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}"`,
+no spaces, with no hint, example or own message (`frontend/src/features/serverKeys/KeyForm.tsx:42-44`).
+**The principle it breaks:** P-B, a field must say what it accepts before it refuses. Whether the person names the
+route at all, or DMW derives the ID from a free name, is the orchestrator's design.
+
+## F125 · Adding a server key fails: "The server's GTA could not be started." (29 Oct)
+
+**Passed on 29 Oct, 09:54 Berlin, as a priority before the next update**, on his word.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-server-key-fails-gta-could-not-be-started-f124-f125-29-oct)
+**What he hit.** On datamodel.hisqu.de, Administration › Serverschlüssel, route `Anthropic-Server`, provider Anthropic,
+a key from his Console organization linked to his Max plan's API credits: "Ein Dienst, den DMW braucht, ist gerade
+nicht verfügbar … The server's GTA could not be started." Reference `01a186dd-0b47-71f8-9cbe-8ff293b4aa6b`.
+"Noch keine Schlüssel": the key was not stored.
+**What the code does.**
+- The server checks a key through its own GTA before storing it. Starting GTA failed, so it raises
+  `dependency_unavailable` with the setting `threads.server_keys.gta_command`
+  (`server/src/dmw/threads/server_keys/gta_client.py:229-238`).
+- With `gta_command = []`, the server runs GTA through `uv tool run --from` the pinned requirement
+  `gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@8844849e…`
+  (`server/src/dmw/kernel/configuration_defaults.toml:500-504`).
+- **Companion's hypothesis, not checked** (no access to the server or its logs): the deployed server has no GitHub SSH
+  access to the private GTA repository, or no `uv`, so GTA can't be fetched. The deploy needs GTA installed or
+  `gta_command` set.
+**Also:** the page offered the form, so server keys are on (vault set), but the GTA they need wasn't proven at deploy.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
