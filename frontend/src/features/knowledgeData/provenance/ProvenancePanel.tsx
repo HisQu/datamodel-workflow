@@ -5,6 +5,8 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import { resultProvenance, type ProvenanceLink, type ProvenanceRow, type ProvenanceRowKey } from "./resultProvenance";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 const MONOSPACED_ROWS: ReadonlySet<ProvenanceRowKey> = new Set(["contentVersion", "corpusVersion", "inputDigest"]);
 
@@ -30,7 +32,7 @@ export default function ProvenancePanel({ extraction }: { extraction: Extraction
       <dl className="grid grid-cols-[minmax(7rem,9rem)_1fr] gap-x-3 gap-y-1 text-sm">
         {rows.map((row, index) => (
           <Fragment key={`${row.key}-${String(index)}`}>
-            <dt className="app-text-muted">{t(`data.provenance.rows.${row.key}`)}</dt>
+            <dt className="app-text-muted">{row.key === "contentVersion" ? classText(processTerm("ContentVersion"), t) : t(`data.provenance.rows.${row.key}`)}</dt>
             <dd className="min-w-0 break-all">
               {row.link === null || row.link.kind === "person" ? (
                 <span className={MONOSPACED_ROWS.has(row.key) ? "font-mono text-xs" : ""}>{shown(row)}</span>

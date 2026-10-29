@@ -107,7 +107,6 @@
     "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des LLM.",
     "rows": {
       "agent": "Agent",
-      "contentVersion": "Inhaltsversion",
       "corpusVersion": "Korpusversion",
       "curator": "Kuratierung",
       "finished": "Beendet",
@@ -137,7 +136,6 @@
     "metadataFirst": "Das ist die erste Veröffentlichung des Projekts: Sie legt die Reihe der Veröffentlichungen an. Geben Sie ihr einen Titel und eine Lizenz.",
     "metadataFromLast": "Aus der letzten Veröffentlichung übernommen; Änderungen gelten ab dieser Veröffentlichung.",
     "metadataInDialog": "Titel, Lizenz und Beschreibung werden im Schritt „Describe the release“ des Veröffentlichungs-Workflows gesetzt.",
-    "modelVersion": "Inhaltsversion",
     "modelVersionHint": "Die Veröffentlichung wird als Ganzes gegen diese Version geprüft: die Begriffe jedes Ergebnisses, dann Shapes und Konsistenz der zusammengeführten Ergebnisse. Eine Veröffentlichung, die nicht besteht, wird nicht erstellt.",
     "newestVersion": "{{name}} ({{time}}, neueste)",
     "noModelVersion": "Dieses Projekt hat noch keine Inhaltsversion. Eine Veröffentlichung wird gegen eine geprüft.",

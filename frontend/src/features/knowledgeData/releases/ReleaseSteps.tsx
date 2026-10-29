@@ -9,6 +9,8 @@ import { versionName } from "../../ontology/modelVersions";
 import type { AcceptedChoice } from "../datasets/acceptedResults";
 import AcceptedResultsPicker from "./AcceptedResultsPicker";
 import type { ReleaseDraft } from "./releaseRequest";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 type DraftChange = (change: Partial<ReleaseDraft>) => void;
 
@@ -30,7 +32,7 @@ export function WhatStep({
   }
   return (
     <div className="space-y-4">
-      <Field label={t("data.release.modelVersion")} hint={t("data.release.modelVersionHint")}>
+      <Field label={classText(processTerm("ContentVersion"), t)} hint={t("data.release.modelVersionHint")}>
         {(control) => (
           <select
             {...control}

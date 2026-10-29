@@ -3,8 +3,7 @@
   "confirmed": {"bump": "{{subject}}: {{bump}}", "changeLine": "Change line: {{line}}"},
   "contentVersions": {
     "loading": "Reading the content versions…",
-    "none": "No content version has changed what this Workflow reads.",
-    "title": "Content version"
+    "none": "No content version has changed what this Workflow reads."
   },
   "corpus": "Corpus",
   "edit": {

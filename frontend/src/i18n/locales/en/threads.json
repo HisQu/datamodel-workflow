@@ -534,7 +534,6 @@
       "chooseEntry": "Choose the entry to work on.",
       "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
       "chosenMissingTitle": "This content version lacks the chosen Workflow",
-      "contentVersion": "Content version",
       "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
       "corpus": "Corpus: {{corpus}} at its latest version.",
       "free": "No Workflow",
@@ -839,7 +838,6 @@
   },
   "versions": {
     "compaction": "Shortened",
-    "contentVersion": "Content version",
     "corpusVersion": "Corpus version",
     "historyPreamble": "History method",
     "inputEntries": "Input entries",

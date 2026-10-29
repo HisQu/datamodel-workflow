@@ -539,7 +539,6 @@
       "chooseEntry": "Wählen Sie den Eintrag, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
-      "contentVersion": "Inhaltsversion",
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
@@ -848,7 +847,6 @@
   },
   "versions": {
     "compaction": "Gekürzt",
-    "contentVersion": "Inhaltsversion",
     "corpusVersion": "Korpusversion",
     "historyPreamble": "Verlaufsmethode",
     "inputEntries": "Eingabe-Einträge",

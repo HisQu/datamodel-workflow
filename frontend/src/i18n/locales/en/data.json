@@ -107,7 +107,6 @@
     "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the LLM wrote.",
     "rows": {
       "agent": "Agent",
-      "contentVersion": "Content version",
       "corpusVersion": "Corpus version",
       "curator": "Curator",
       "finished": "Finished",
@@ -137,7 +136,6 @@
     "metadataFirst": "This is the project's first release: it creates the release series. Give it a title and a licence.",
     "metadataFromLast": "Taken from the last release; changes apply from this release on.",
     "metadataInDialog": "Title, licence and description are set in the release Workflow's step \"Describe the release\".",
-    "modelVersion": "Content version",
     "modelVersionHint": "The release is checked against this version as a whole: each result's terms, then the shapes and the consistency of the merged results. A release that fails is not made.",
     "newestVersion": "{{name}} ({{time}}, newest)",
     "noModelVersion": "This project has no content version yet. A release is checked against one.",

@@ -128,7 +128,6 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "workflow",
     "step",
     "prompt",
-    "contentVersion",
     "corpusVersion",
     "subject",
     "historyPreamble",
