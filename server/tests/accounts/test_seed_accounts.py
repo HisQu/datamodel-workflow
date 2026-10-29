@@ -4,6 +4,7 @@ only; unmatched actors become passwordless invited members without project power
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -49,6 +50,36 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 OWNER_PASSWORD = Password("the placeholder owner's fictional passphrase")
+
+
+async def test_pending_registrations_exclude_unclaimed_seed_actors(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """Spec: pending-account contract: seed actors await no administrator decision;
+    genuine registrations remain listed, oldest first, before and after verification.
+    """
+    async with signup_accounts(tmp_path, clock) as accounts:
+        admin = principal_of(await set_up_administrator(accounts))
+        await register(accounts, email("first.registration"))
+        verified = await accounts.registration.confirm_verification(
+            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        )
+        clock.advance(timedelta(minutes=1))
+        for local_part, name in [("ada", "Ada Fictional"), ("rhea", "Rhea Ontology Curator")]:
+            await accounts.seed_accounts.resolve(
+                admin,
+                email=email(local_part),
+                display_name=DisplayName(name),
+                source_email_verified=False,
+            )
+        clock.advance(timedelta(minutes=1))
+        await register(accounts, email("second.registration"))
+
+        pending = await accounts.users.list_pending(admin)
+        assert [(user.email, user.state) for user in pending] == [
+            (verified.email, AccountState.PENDING_APPROVAL),
+            (email("second.registration"), AccountState.PENDING_VERIFICATION),
+        ]
 
 
 async def test_seed_actors_match_verified_accounts_and_invite_unknown_people(
@@ -197,6 +228,7 @@ async def test_invitation_acceptance_claims_the_seed_account_without_creating_an
         )
         assert accepted.user.id == actor.id
         assert not accepted.user.invited
+        assert await accounts.users.list_pending(admin) == [accepted.user]
         assert len(await accounts.users.list_users(admin)) == 2
 
 

@@ -80,10 +80,15 @@ class UserAdministrationService:
         return await self._users.list_all()
 
     async def list_pending(self, principal: Principal) -> list[User]:
-        """Pending registrations, oldest first. Approval needs a verified email, unless the
-        server sends no mail."""
+        """Pending registrations, oldest first, excluding unclaimed seed actors.
+        Approval needs a verified email, unless the server sends no mail.
+        """
         await self._require_administrator(principal)
-        return await self._users.list_in_states(PENDING_ACCOUNT_STATES)
+        return [
+            user
+            for user in await self._users.list_in_states(PENDING_ACCOUNT_STATES)
+            if not user.invited
+        ]
 
     async def approve(self, principal: Principal, user_id: UserId) -> User:
         """Approve a verified registration. Where the server sends no mail, an account
