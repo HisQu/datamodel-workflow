@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.placements import ListedPlacement, ThreadPlacement
-    from dmw.threads.events import ThreadEntryAppended
+    from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import QuietPosition, ThreadRecord
     from dmw.threads.ports import AutoSettlePolicies, PersonStepAudience
@@ -284,6 +284,19 @@ class ThreadPlacements:
         if woken:
             await self._events.publish(
                 ThreadPlacementChanged(project_id=event.project_id, user_ids=tuple(woken))
+            )
+
+    async def on_approved_turn_started(self, event: ApprovedTurnStarted) -> None:
+        """A turn that waited for its tool's approval started (TR-B1-01): work starting wakes
+        everyone's snoozes begun before it, as a requested turn's entry does."""
+        storage = self._context.storage
+        thread = await storage.threads.find(event.thread_id)
+        if thread is None:
+            return
+        woken = await storage.placements.wake_snoozed(event.thread_id, event.at)
+        if woken:
+            await self._events.publish(
+                ThreadPlacementChanged(project_id=thread.project_id, user_ids=tuple(woken))
             )
 
     async def _asked(

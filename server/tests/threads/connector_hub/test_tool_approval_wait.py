@@ -1,8 +1,8 @@
 """A tool step whose version the host's PC has not approved waits, not fails (TR-B1-01):
 the connector's retriable `tool_consent_required` puts the turn back in the queue, its record
 and the Thread's overview say it waits for the approval, the Thread may still be snoozed, and
-the same turn is sent again until the connector accepts it once approved. Fictional data
-only."""
+the same turn is sent again until the connector accepts it once approved, which wakes the
+snooze as work starting does. Fictional data only."""
 
 from __future__ import annotations
 
@@ -85,6 +85,17 @@ async def _record(world: World, start: object, state: TurnState) -> TurnRecord:
     pytest.fail(f"the turn never reached {state.value}")
 
 
+async def _placement(world: World, thread_id: ThreadId, state: PlacementState) -> PlacementState:
+    """The host's placement of the Thread once it is `state`, or as it stays."""
+    placement = await world.threads.storage.placements.find(world.host, thread_id)
+    for _ in range(100):
+        if placement.state is state:
+            break
+        await asyncio.sleep(0.02)
+        placement = await world.threads.storage.placements.find(world.host, thread_id)
+    return placement.state
+
+
 async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it(
     world: World,
 ) -> None:
@@ -121,7 +132,9 @@ async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it
             "turn.accepted", {"turn_id": at(again, "turn_id"), "attempt": at(again, "attempt")}
         )
         running = await _record(world, again, TurnState.RUNNING)
+        woke = await _placement(world, thread_id, PlacementState.WOKE)
 
     assert not running.awaiting_approval
+    assert woke is PlacementState.WOKE, "work starting once approved wakes the snooze (F44)"
     log = (await world.threads.runner.load(thread_id)).view
     assert log.step_progress["expand"].state.value == "in_progress", "the step never failed"

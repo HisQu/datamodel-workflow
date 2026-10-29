@@ -23,7 +23,7 @@ from dmw.threads.connector_hub.transport import CloseCode
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnEvent, TurnState
-from dmw.threads.events import ThreadStateChanged, TurnProgressed
+from dmw.threads.events import ApprovedTurnStarted, ThreadStateChanged, TurnProgressed
 from dmw.threads.protocol.connector_messages import (
     AgentSessionClosedMessage,
     AuthResponseMessage,
@@ -235,11 +235,16 @@ class MessageHandlers:
         """A `dispatched` turn is running: on `turn.accepted`, or on a first tool call from
         its own agent session (mcp-endpoint.md, step 2). `None` if another task moved it
         first."""
+        now = self._parts.now()
         accepted = await self._move(
-            turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now(), "awaiting_approval": False}
+            turn, TurnEvent.ACCEPTED, {"accepted_at": now, "awaiting_approval": False}
         )
         if accepted is not None:
             await self._parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            if turn.awaiting_approval:
+                await self._parts.events.publish(
+                    ApprovedTurnStarted(thread_id=turn.thread_id, at=now)
+                )
         return accepted
 
     async def _accepted(self, connection: ConnectorConnection, turn_id: TurnId) -> None:

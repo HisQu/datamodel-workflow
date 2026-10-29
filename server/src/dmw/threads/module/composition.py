@@ -21,6 +21,7 @@ from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
 from dmw.threads.events import (
+    ApprovedTurnStarted,
     ThreadEntryAppended,
     ThreadListingChanged,
     ThreadPlacementChanged,
@@ -318,6 +319,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
     # these two doesn't decide what a browser sees (Sol S5).
     events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
+    events.subscribe(ApprovedTurnStarted, placements.on_approved_turn_started)
     events.subscribe(ThreadPlacementChanged, live.on_placement_changed)
     events.subscribe(ThreadEntryAppended, live.on_entry_appended)
     events.subscribe(ThreadStateChanged, live.on_state_changed)
