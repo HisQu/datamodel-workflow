@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
+    from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -82,12 +83,24 @@ def merge_blocks(
             for result in check_run.report.results
             if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED
         ),
+        # Each report against the same report at the base: a base report that stopped as a
+        # whole leaves only its own checks uncompared.
         shape_violations=shape_violations(
-            check_run.results,
-            base_run.results if base_run is not None else (),
+            check_run.report.results,
+            base_run.report.results if base_run is not None else (),
+            same_item=same_item,
+        )
+        + shape_violations(
+            _process_results(check_run),
+            _process_results(base_run),
             same_item=same_item,
         ),
     )
+
+
+def _process_results(run: CheckRun | None) -> tuple[CheckResult, ...]:
+    report = run.process_report if run is not None else None
+    return report.results if report is not None else ()
 
 
 @dataclass(frozen=True, slots=True)

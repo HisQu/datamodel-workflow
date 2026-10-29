@@ -143,12 +143,15 @@ orchestrator's brief, not his words.
     start as `sh:Warning`).
   - *Cut lists:* a check lists at most `maximum_findings_per_check` findings, violations
     first, and the engine counts every violation (`violation_count`, stored with the run).
-    A listed head violation that a fully listed base lacks is new. Beyond the lists the
-    counts decide: a head with more violations than its base has at least that many new
-    ones (`unlisted_introduced`), and they block too. What neither decides (a base cut by
-    the limit and a head no larger) is named as not compared (`uncompared_check_ids`) and
-    blocks nothing; its failing check needs the acknowledgement. So does a check whose
-    base did not run; the base is checked again when it stopped for a passing reason.
+    A listed head violation that a fully listed base lacks is new. Beyond that, two lower
+    bounds count new ones (`unlisted_introduced`, blocking too): the listed head violations
+    the base lacks, less the base's violations its list does not show; and the head's
+    surplus over the base. What neither decides is named as not compared
+    (`uncompared_check_ids`) and blocks nothing; its failing check needs the
+    acknowledgement. So does a check whose base did not run: the model's report and the
+    process graph's are each compared with their own at the base, and a base report that
+    stopped as a whole leaves only its own checks uncompared. A base that stopped for a
+    passing reason is checked again.
   - *The send-back report* lists as many new violations as the configured comment limit
     holds (at most 20; the review carries `maximum_comment_characters`) and counts the
     rest.

@@ -70,6 +70,15 @@ class ShapeViolations:
     def blocks(self) -> bool:
         return bool(self.introduced) or self.unlisted_introduced > 0
 
+    def __add__(self, other: ShapeViolations) -> ShapeViolations:
+        """Both reports' splits: the model's and the process graph's."""
+        return ShapeViolations(
+            introduced=(*self.introduced, *other.introduced),
+            pre_existing=(*self.pre_existing, *other.pre_existing),
+            unlisted_introduced=self.unlisted_introduced + other.unlisted_introduced,
+            uncompared_check_ids=(*self.uncompared_check_ids, *other.uncompared_check_ids),
+        )
+
 
 NO_SHAPE_VIOLATIONS = ShapeViolations(introduced=(), pre_existing=())
 
@@ -87,8 +96,12 @@ def shape_violations(
     *,
     same_item: Callable[[str], str],
 ) -> ShapeViolations:
-    """Split the head's shapes violations against the base's. `same_item` rewrites every item
-    version IRI in a text to its item's IRI (`InstanceIris.without_versions`)."""
+    """Split one report's shapes violations, the model's or the process graph's, against the
+    same report at the base. `same_item` rewrites every item version IRI in a text to its
+    item's IRI (`InstanceIris.without_versions`)."""
+    base_stopped = any(
+        result.kind is CheckKind.RUN and result.status is CheckStatus.CANNOT_RUN for result in base
+    )
     base_by_check: dict[ItemId | str, list[CheckResult]] = {}
     for result in base:
         if result.kind is CheckKind.SHAPES:
@@ -103,38 +116,49 @@ def shape_violations(
             continue
         key = check_key(result.check_id)
         at_base = base_by_check.get(key, [])
-        if any(base_result.status is CheckStatus.CANNOT_RUN for base_result in at_base):
+        if base_stopped or any(r.status is CheckStatus.CANNOT_RUN for r in at_base):
             uncompared.append(result.check_id)
             continue
         base_totals = [_violation_total(base_result) for base_result in at_base]
-        base_listed_whole = all(
-            total == len(_listed_violations(r))
-            for total, r in zip(base_totals, at_base, strict=True)
+        base_listed = sum(len(_listed_violations(r)) for r in at_base)
+        # How many base violations the base's lists do not show: where a head violation the
+        # lists lack may hide. Unknown for a cut list stored before the engine counted.
+        hidden_at_base = (
+            sum(t for t in base_totals if t is not None) - base_listed
+            if None not in base_totals
+            else None
         )
         remaining = Counter(
             _identity(key, finding, same_item)
             for base_result in at_base
             for finding in _listed_violations(base_result)
         )
-        proven: list[ShapeViolation] = []
+        unmatched: list[ShapeViolation] = []
         for finding in _listed_violations(result):
             violation = ShapeViolation(result.check_id, result.title, finding)
             identity = _identity(key, finding, same_item)
             if remaining[identity] > 0:
                 remaining[identity] -= 1
                 pre_existing.append(violation)
-            elif base_listed_whole:
-                proven.append(violation)
-        surplus = (
+            else:
+                unmatched.append(violation)
+        # Two lower bounds on the new ones: the listed ones the base's hidden part cannot
+        # hold, and the head's surplus over the base. Named only where the base hides none.
+        by_lists = 0 if hidden_at_base is None else max(0, len(unmatched) - hidden_at_base)
+        by_counts = (
             head_total - sum(t for t in base_totals if t is not None)
             if head_total is not None and None not in base_totals
             else 0
         )
-        beyond = max(0, surplus - len(proven))
-        introduced.extend(proven)
-        unlisted += beyond
+        named = unmatched if hidden_at_base == 0 else []
+        introduced.extend(named)
+        unlisted += max(0, by_lists, by_counts) - len(named)
         listed_whole = head_total == len(_listed_violations(result))
-        if not proven and not beyond and not (listed_whole and base_listed_whole):
+        if (
+            not named
+            and max(by_lists, by_counts) <= 0
+            and not (listed_whole and hidden_at_base == 0)
+        ):
             uncompared.append(result.check_id)
     return ShapeViolations(
         introduced=tuple(introduced),

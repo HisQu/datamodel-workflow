@@ -4,20 +4,24 @@ holds. The pure comparison; fictional IRIs only."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Final
 
+from dmw.content.domain.project_items import CheckRun, CheckRunId
+from dmw.content.reviews.rules import merge_blocks
 from dmw.content.reviews.shape_violations import shape_violations
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,
     CheckKind,
+    CheckReport,
     CheckResult,
     CheckStatus,
     FindingSeverity,
 )
-from dmw.kernel.ids import ItemId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
 from dmw.kernel.instance_iris import InstanceIris
-from dmw.kernel.refs import GitObjectId, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 IRIS: Final = InstanceIris("https://dmw.example.invalid/id")
 SHAPES: Final = ItemId.generate()
@@ -276,4 +280,81 @@ def test_without_versions_reads_every_version_iri_as_its_items() -> None:
 
     assert IRIS.without_versions(f"<{step}> pins {_version(PROMPT, OLD)}") == (
         f"<{IRIS.item(PROMPT).value}/steps/plan> pins <{IRIS.item(PROMPT).value}>"
+    )
+
+
+def test_listed_violations_a_cut_base_cannot_hide_are_new() -> None:
+    # Sol R4 S1's witness, scaled down: base and head hold as many violations, each list is
+    # cut, and the listed ones differ. The base hides only one; so all but one listed head
+    # violation are new, whichever they are.
+    base = _shapes(*_many(4), finding_count=5, violation_count=5)
+    head = _shapes(*_many(4, NEW), finding_count=5, violation_count=5)
+
+    split = shape_violations([head], [base], same_item=IRIS.without_versions)
+
+    assert split.blocks
+    assert (split.introduced, split.unlisted_introduced) == ((), 3)
+
+
+def test_a_base_report_that_stopped_as_a_whole_leaves_its_checks_uncompared() -> None:
+    # Sol R4 S6: a base request refused before any check ran has one `run` result.
+    head = _shapes(_violation(_version(PROMPT, NEW)))
+    refused = CheckResult(
+        check_id="run",
+        kind=CheckKind.RUN,
+        status=CheckStatus.CANNOT_RUN,
+        summary="",
+        cannot_run_reason=CannotRunReason.TOO_MANY_CHECKS,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+
+    split = shape_violations([head], [refused], same_item=IRIS.without_versions)
+
+    assert not split.blocks
+    assert split.uncompared_check_ids == (head.check_id,)
+
+
+def test_each_report_is_compared_with_its_own_at_the_base() -> None:
+    # Sol R4 S6: a base model report that stopped as a whole leaves the model's checks
+    # uncompared, and the process graph's still compared.
+    refused = CheckResult(
+        check_id="run",
+        kind=CheckKind.RUN,
+        status=CheckStatus.CANNOT_RUN,
+        summary="",
+        cannot_run_reason=CannotRunReason.TOO_MANY_CHECKS,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+    model_check = _shapes(_violation(_version(PROMPT, NEW)))
+    process_check = _shapes(
+        _violation(_version(ItemId.generate(), NEW)), shapes_item=ItemId.generate()
+    )
+
+    blocks = merge_blocks(
+        _run((model_check,), (process_check,)),
+        _run((refused,), ()),
+        same_item=IRIS.without_versions,
+    )
+
+    assert blocks.shape_violations.uncompared_check_ids == (model_check.check_id,)
+    assert [v.check_id for v in blocks.shape_violations.introduced] == [process_check.check_id]
+
+
+def _run(model: tuple[CheckResult, ...], process: tuple[CheckResult, ...]) -> CheckRun:
+    def report(results: tuple[CheckResult, ...]) -> CheckReport:
+        return CheckReport(
+            engine="", asserted_triple_count=0, inferred_triple_count=None, results=results
+        )
+
+    return CheckRun(
+        check_run_id=CheckRunId.generate(),
+        change_set_id=ChangeSetId.generate(),
+        version=CollectionVersionRef(collection_id=CollectionId.generate(), commit=OLD),
+        ran_at=datetime(2026, 10, 29, tzinfo=UTC),
+        report=report(model),
+        process_report=report(process),
     )
