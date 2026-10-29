@@ -5,9 +5,9 @@ holds DMW's local stacks). The fleet checks the commit out and runs `hold` there
 
 1. writes the rehearsal's installation with `deploy_setup.py configure` for `localhost`, with
    Caddy's own certificate authority, on ports that clash with no developer server;
-2. starts compose.yaml + compose.production.yml with every container labelled with the job
-   (`fleet.job`, `dmw.owner=deploy-rehearse`), waits until each is healthy, and copies Caddy's
-   root certificate out, for clients that must trust it;
+2. starts compose.yaml + compose.production.yml + compose.caddy.yml with every container
+   labelled with the job (`fleet.job`, `dmw.owner=deploy-rehearse`), waits until each is
+   healthy, and copies Caddy's root certificate out, for clients that must trust it;
 3. samples memory every 30 s (the host's available memory and each container's use) until
    the deadline, the stop file, or two samples under the floor;
 4. takes the stack down: with its volumes and built images, or with `--keep` only its
@@ -34,6 +34,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import deploy_installation
 import deploy_setup
 from gate_runner import fleet
 
@@ -142,7 +143,7 @@ def hold(arguments: argparse.Namespace) -> int:
     results.mkdir(parents=True, exist_ok=True)
     for stale in ("stop", "ready.json", "result.json"):
         (folder / stale).unlink(missing_ok=True)
-    installation = deploy_setup.Installation((folder / "install").resolve())
+    installation = deploy_installation.Installation((folder / "install").resolve())
     configured = deploy_setup.main(
         [
             "--directory",
@@ -198,7 +199,7 @@ def hold(arguments: argparse.Namespace) -> int:
 
 
 def _overrides(
-    folder: Path, installation: deploy_setup.Installation, http_port: int, https_port: int
+    folder: Path, installation: deploy_installation.Installation, http_port: int, https_port: int
 ) -> Path:
     """A compose file that labels every service with the job, so the fleet can prove they're
     its, and publishes Caddy on this PC's loopback alone: a rehearsal is no server."""

@@ -1,0 +1,40 @@
+# A server installation's front when nothing else holds 80 and 443 (docs/deploy.md, D-2):
+# Caddy ends https and wss for DEPLOY_DOMAIN, with automatic certificates (or its own CA for a
+# test machine), and forwards to `web`. Used with compose.yaml and compose.production.yml.
+
+services:
+  caddy:
+    # pinned in versions.toml: image "caddy"
+    image: caddy@sha256:5e5286cb37d44086d651a5363f05f43a692ce4d649d88fb1bd844579f45fa9e8
+    environment:
+      DEPLOY_DOMAIN: ${DEPLOY_DOMAIN:?run just deploy-configure}
+      DEPLOY_TLS: ${DEPLOY_TLS:?run just deploy-configure}
+    ports:
+      - "${DEPLOY_HTTP_PORT:-80}:80"
+      - "${DEPLOY_HTTPS_PORT:-443}:443"
+      - "${DEPLOY_HTTPS_PORT:-443}:443/udp"
+    networks:
+      dmw:
+        # The one peer inside the network `web` lets name the client (frontend/nginx.conf,
+        # set_real_ip_from).
+        ipv4_address: 172.28.71.11
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and the ACME account; keep them, or Let's Encrypt's limits may bite.
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      # 127.0.0.1, not localhost: the admin API listens on IPv4 alone, and wget tries ::1 first.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:
