@@ -67,10 +67,11 @@ class Hosting:
     async def attach(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> LoadedThread:
-        """Make the Thread live on one of the host's online connectors. A Thread without a
-        route takes the automatic choice on that connector first (`AutomaticHosting`), as the
-        host's own settings change (F55), so its replies and agent steps can run; with a
-        choice to make, the host makes it."""
+        """Make the Thread live on one of the host's online connectors, or move it there from
+        the one it is live on (TR-B1b-02): with no turn open, the sessions on the PC it leaves
+        close. A Thread without a route takes the automatic choice on that connector first
+        (`AutomaticHosting`), as the host's own settings change (F55), so its replies and
+        agent steps can run; with a choice to make, the host makes it."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector == str(
@@ -85,6 +86,10 @@ class Hosting:
                 details={"connector_id": str(connector_id)},
             )
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
+        moves = loaded.view.state is ThreadState.LIVE
+        if moves:
+            # A turn running on the PC it leaves would answer for a Thread no longer there.
+            require_no_open_turn(loaded.view)
         if loaded.view.settings.route is None:
             settings = await self._automatic_settings(thread_id, connector_id, actor)
             if settings is not None:
@@ -99,6 +104,11 @@ class Hosting:
         await self._hosting_entry(
             loaded, actor, HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id
         )
+        if moves:
+            # For the PC it leaves, the Thread is saved.
+            await self._context.require_hub().close_thread_sessions(
+                thread_id, AgentSessionCloseReason.THREAD_SAVED
+            )
         return await self._after(thread_id)
 
     async def detach(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
