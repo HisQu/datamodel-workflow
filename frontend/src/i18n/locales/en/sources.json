@@ -33,6 +33,7 @@
     "shown": "Corpora in the list"
   },
   "document": {
+    "unnamed": "Document",
     "added": {
       "annotations": "Annotations",
       "edit": "Edit",

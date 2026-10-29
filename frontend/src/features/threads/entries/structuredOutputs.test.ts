@@ -147,7 +147,8 @@ describe("Thread annotation entries", () => {
     const loaded = await readSourceDocument({ documentId: "", version: "" });
     vi.mocked(readSourceDocument).mockReset().mockRejectedValueOnce(new Error("fictional failure")).mockResolvedValue(loaded);
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }));
-    expect(host.querySelector("section > p")?.textContent).toContain("annotations of 0d0c0000…");
+    // Spec: 29 Oct label sweep: an unread document uses a neutral name, never a sliced ID.
+    expect(host.querySelector("section > p")?.textContent).toContain("annotations of Document");
     const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
     if (retry === undefined) throw new Error("Missing retry");
     await act(async () => { retry.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });

@@ -20,6 +20,8 @@ import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import SourceView from "../../../ui/content/source/SourceView";
 import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
+import DocumentVersionName from "../../sources/document/DocumentVersionName";
+import { segmentDisplayName } from "../../sources/document/documentNames";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -204,7 +206,9 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
         <ul className="space-y-0.5 text-xs">
           {preview.units.map((unit) => (
             <li key={unit.reference}>
-              <span className="app-text-muted break-all font-mono text-[10px]">{unit.reference}</span> {unit.text}
+              <DocumentVersionName reference={unit.reference.split("#")[0] ?? ""} />
+              {unit.reference.includes("#") ? ` · ${segmentDisplayName(unit.reference.split("#")[1] ?? "")}` : null}
+              {" "}{unit.text}
             </li>
           ))}
           {preview.more === 0 ? null : <li className="app-text-muted">{t("threads.toolTurn.more", { count: preview.more })}</li>}
