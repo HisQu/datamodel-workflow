@@ -56,7 +56,7 @@ it("keeps what was sent back, and knowledge data to review, in Waiting for you (
     myOpenProposals: [],
     knowledgeData: { waitingForMe: [knowledge("Fictional charter")], myProposals: [] },
   });
-  const waiting = host.querySelector('section[aria-labelledby="threads-waiting-for-you"]');
+  const waiting = host.querySelector("section[aria-labelledby]");
   expect(waiting?.textContent).toContain("Returned proposal");
   expect(waiting?.textContent).toContain("Please name the source");
   expect(waiting?.textContent).toContain("Fictional charter");
@@ -64,7 +64,7 @@ it("keeps what was sent back, and knowledge data to review, in Waiting for you (
 
 it("shelves the person's own open proposals, collapsed, outside Waiting for you", async () => {
   await show({ waitingForMe: [], sentBackToMe: [], myOpenProposals: [entry("cs-mine", "My proposal")], knowledgeData: { waitingForMe: [], myProposals: [] } });
-  expect(host.querySelector('section[aria-labelledby="threads-waiting-for-you"]')).toBeNull();
+  expect(host.querySelector("section[aria-labelledby]")).toBeNull();
   expect(host.textContent).toContain("reviews.collaboration.inbox.sections.myOpenProposals.shelf");
   expect(host.textContent).not.toContain("My proposal");
 });

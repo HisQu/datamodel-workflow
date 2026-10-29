@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import KnowledgeDataSection from "../../reviews/inbox/KnowledgeDataSection";
@@ -17,6 +17,8 @@ import SidebarShelf from "./SidebarShelf";
 export default function ProjectInbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const state = useReviewInbox(projectId);
+  // Two Threads tabs side by side show two inboxes, so the heading's id is this one's own.
+  const waitingHeadingId = useId();
   // Read again whenever the inbox shows, as the page it replaced did: the badge keeps the
   // snapshot alive, so returning to Threads after a decision would otherwise show the old one.
   useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
@@ -27,8 +29,8 @@ export default function ProjectInbox({ projectId }: { projectId: string }) {
   return (
     <>
       {waitingCount(inbox) === 0 ? null : (
-        <section aria-labelledby="threads-waiting-for-you">
-          <h3 id="threads-waiting-for-you" className="app-text-muted px-2 text-xs font-semibold">{t("reviews.collaboration.inbox.sections.waitingForMe.title")}</h3>
+        <section aria-labelledby={waitingHeadingId}>
+          <h3 id={waitingHeadingId}className="app-text-muted px-2 text-xs font-semibold">{t("reviews.collaboration.inbox.sections.waitingForMe.title")}</h3>
           <InboxRows projectId={projectId} section="waitingForMe" entries={inbox.waitingForMe} />
           <InboxRows projectId={projectId} section="sentBackToMe" entries={inbox.sentBackToMe} />
           <KnowledgeDataSection projectId={projectId} entries={inbox.knowledgeData.waitingForMe} />
