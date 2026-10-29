@@ -1,0 +1,447 @@
+# Intent map: Johannes's intent, screen by screen
+
+Owner: the frontend companion (DMW Grilling). The companion records here and doesn't design. Each line points to its
+record in [decisions-frontend.md](decisions-frontend.md), which links his verbatim words in `sources/`. Where this map
+and his words differ, his words win; report the difference to the companion.
+
+**How to use it.**
+- A brief names its sections on a "Surface intent: IM-…" line (`template.dmw-brief`). Before building or reviewing,
+  read [IM-RULES](#im-rules--standing-rules-for-every-screen) and those sections.
+- A report or review gives a **surface verdict**:
+  - Does the whole screen still meet its section?
+  - Does a second component do the same job?
+  - Does anything still point at a replaced entry?
+- **Open** points are his to decide. Build on one reading only after asking him through the orchestrator.
+- **Status words:**
+  - *decided* and *passed on* are his decisions, with the orchestrator.
+  - *collected* means he said it on 29 Oct and it isn't passed on yet. It is still his intent.
+  - *withdrawn* and *superseded* items are left out, unless a later item points back to them.
+
+**Sections:**
+[IM-RULES](#im-rules--standing-rules-for-every-screen) ·
+[IM-SHELL](#im-shell--top-bar-navigation-tabs-help) ·
+[IM-THREADS](#im-threads--the-threads-sidebar-and-the-threads-page) ·
+[IM-THREAD](#im-thread--the-thread-view-starting-steps-chat-hosting) ·
+[IM-WORKFLOW-LISTS](#im-workflow-lists--lists-and-choosers-of-workflows-and-items) ·
+[IM-WORKFLOW-EDITOR](#im-workflow-editor--the-workflow-graph-its-legend-and-editing) ·
+[IM-DOCUMENTS](#im-documents--documents-corpora-the-regest-search-import) ·
+[IM-DATA-MODEL](#im-data-model--the-data-model-page) ·
+[IM-CONNECTORS](#im-connectors--the-connector-and-the-connectors-page) ·
+[IM-ACCOUNT](#im-account--profile-preferences-memories) ·
+[IM-PROJECTS](#im-projects--projects-settings-members-permissions) ·
+[IM-DEPLOY](#im-deploy--the-demo-and-the-deployed-server)
+
+## IM-RULES · Standing rules for every screen
+
+- **Named references.** Where he names a product as a screen's reference, do what it does unless he says otherwise.
+  Without direction, follow the field's leading practice (Lords `follow-industry-practice`). Where v1 did it better,
+  reuse v1 ([F35](decisions-frontend.md#f35--v1s-random-previous-and-next-buttons), [F77](decisions-frontend.md#f77--the-data-model-page-one-level-v1s-layout-real-versions), [F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled), [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
+- **Principles** ([P-A to P-K](decisions-frontend.md#principles-and-lessons-from-the-28-oct-review-f78-to-f83-for-the-orchestrator)):
+  - **P-A, P-K:** one shared part per job, used everywhere. Sweep for a second component before building one.
+  - **P-B:** actions, not dead displays. Something unavailable says why, and where it can be done.
+  - **P-C:** what's needed now first; details on demand; explanations on hover or focus.
+  - **P-D:** compact option cards. Settings are declared in one place.
+  - **P-E:** one name for one thing everywhere.
+  - **P-F:** written for historians. Internal names, IDs and test labels never reach the screen; the console stays a
+    backup.
+  - **P-G:** data lives with its owner. Memories are personal ([F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct)).
+  - **P-H:** UI code sorted by meaning, short files, less of it.
+  - **P-I:** a screen is accepted against his intent, not only against its function. It leads the focus and answers
+    questions without extra reading.
+  - **P-J:** the demo shows DMW as decided, or says where it doesn't.
+- **Work happens in Threads.** Starting work opens the Thread view, never a modal ([F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation)). Every change to
+  content is a step in a Thread ([ADR-0031](adr/0031-work-happens-in-threads.md) D1).
+- **Actions are buttons; links only navigate** ([F48](decisions-frontend.md#f48--actions-are-buttons-not-text-links)).
+- **One page frame; width follows the content** ([F80](decisions-frontend.md#f80--ui-split-brain-pages-built-one-by-one-instead-of-from-shared-parts)):
+  - categories are form, list, and full-width workspace;
+  - Threads, the graph, Documents and the Data model take the full width;
+  - the width scales down with the window;
+  - a Thread takes the width its content needs (29 Oct, [F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct)).
+- **Readable versions:** release numbers, never hashes, UUIDs or URNs on screen ([F29](decisions-frontend.md#f29--versions-people-can-read-semantic-versions-aware-of-their-changes),
+  [ADR-0033](adr/0033-readable-versions-and-lineage.md), [F92](decisions-frontend.md#f92--the-demos-rg-holds-361-documents-not-the-corpus-its-version-is-a-raw-id), [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
+- **Labels:**
+  - the standard's own term first, plain DMW words only where no standard exists;
+  - hints are subtle, on hover or focus, the same everywhere;
+  - labels are served from the data model (V23 in the [vocabulary section](decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).
+- **Names:** "DMW process ontology" (V18). "Model" always says which: LLM or data model.
+- **No filler on screen:** no explanatory paragraphs, eyebrow labels or repeated text (Lords UI rule).
+
+## IM-SHELL · Top bar, navigation, tabs, help
+
+**Reference:** VS Code, for tabs and docking ([F90](decisions-frontend.md#f90--tabs-and-docking-like-vs-code-instead-of-two-panes)).
+- **Sections.** Four: Documents, Threads, Workflows, Data model. There are no Memories, Reviews or Library pages
+  ([F19](decisions-frontend.md#f19--four-pages-documents-threads-workflows-ontology-or-datamodel), [F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step)).
+- **Top bar** ([F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation), [F65](decisions-frontend.md#f65--the-top-bar-sections-that-read-as-one-centred), [F66](decisions-frontend.md#f66--the-avatar-without-a-square-frame)):
+  - fixed and full width, with the sidebars beneath it;
+  - the sections read as one centred group;
+  - the avatar has no frame and opens the profile menu ([F14](decisions-frontend.md#f14--avatars-generated-uploadable-shown-in-threads)).
+- **Tabs and docking.** Tabs as in VS Code, with one router per tab, one history and one docking component
+  ([ADR-0039](adr/0039-work-tabs-a-router-per-tab-one-docking-component.md), [F90](decisions-frontend.md#f90--tabs-and-docking-like-vs-code-instead-of-two-panes)). They replace the two panes. What
+  the pane rules wanted carries over:
+  - the active place is clear ([F22](decisions-frontend.md#f22--split-view-one-section-bar-on-top-decided-by-delegation));
+  - each part scrolls on its own ([F45](decisions-frontend.md#f45--split-view-each-pane-scrolls-on-its-own));
+  - closing keeps the active one ([F53](decisions-frontend.md#f53--closing-the-split-keeps-the-active-pane));
+  - questions have buttons named for what they do, and × cancels ([F42](decisions-frontend.md#f42--the-split-question-buttons-that-say-what-they-do-and--cancels)).
+- **Help.** A "?" menu to the left of Profile: help for this page, the guide, the glossary, and "Report a problem"
+  ([F7](decisions-frontend.md#f7--help-inside-the-app), [F13](decisions-frontend.md#f13--report-a-problem-in-the-help-menu)).
+- **A way back.** A consistent one, in a fixed place at the top left ([F87](decisions-frontend.md#f87--no-way-back-from-the-profile-pages)).
+- **After a new build,** the app says so; the user doesn't have to find the reload ([F89](decisions-frontend.md#f89--the-servers-answer-could-not-be-read-when-opening-a-new-or-live-thread)).
+
+**Open**
+- With tabs, are the L/R marks ([F22](decisions-frontend.md#f22--split-view-one-section-bar-on-top-decided-by-delegation)) and the split question ([F42](decisions-frontend.md#f42--the-split-question-buttons-that-say-what-they-do-and--cancels), I-5) gone? ADR-0039 implies it; he hasn't said.
+- Tab titles. In his 29 Oct screenshot three tabs read "Threads" ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), the companion's observation). A tab should
+  name what it shows.
+
+**Journeys:**
+- switch sections;
+- open two things side by side and drag a tab;
+- go back from a profile page;
+- open help for the current page;
+- report a problem.
+
+## IM-THREADS · The Threads sidebar and the Threads page
+
+**Reference: T3 Code.** "just do what t3 code does in the absence of better direction for threads"
+([29 Oct](sources/johannes-intent-2026-10-27-frontend.md#the-deployed-demo-29-oct-the-threads-page-new-thread-and-the-workflow-lists-f107-to-f111)). Also: "mirror the behaviour of the threads getting sorted and being pinnable in the sidebar
+like in t3 code on the left by category" (`sources/johannes-intent-2026-10-26.md:789`); "we already agreed we take T3
+as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend.md:935`).
+- **Organising.** Organisation and filtering live in the sidebar, by category: pinned, active, working, snoozed,
+  settled ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar) collected).
+- **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), collected).
+- **Settle, snooze and wake** as in T3 Code ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go)):
+  - settling replaces Close;
+  - a snoozed Thread shows a "Woke" badge when it wakes;
+  - the auto-settle time is a user setting.
+- **State names** as in T3 Code: Input (Eingabe) and the rest ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code)).
+- **Rows.** Small buttons clear of the title, and renaming ([F68](decisions-frontend.md#f68--threads-list-smaller-row-buttons-and-renaming)).
+- **New Thread,** at the top left of the sidebar, is the main entry ([F107](decisions-frontend.md#f107--the-new-thread-button-is-gone), collected). It is never hidden without
+  saying why.
+- **Choosing a Workflow** for a new Thread keeps you in the Thread view ([F110](decisions-frontend.md#f110--einen-workflow-wählen-leaves-the-thread-view), collected). There is one entry
+  function for starting a Thread.
+- **Reviews** waiting for you show in the Threads list's Input group. The Reviews page is gone
+  ([ADR-0031](adr/0031-work-happens-in-threads.md) D4).
+
+**Open**
+- ADR-0031 D4 says "The Threads list is the inbox". It reads two ways:
+  - a group in the sidebar list (his T3 reference, [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar));
+  - a separate inbox page, as built 27 Oct, which now shows "waiting for you" twice.
+- "Zuletzt übernommen" (recently merged) comes from the curation spec CU-10, not from him. Keep it, move it, or drop
+  it? ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar))
+- In the read-only DMW core, what does the Threads area say while nothing can be started there? ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later))
+
+**Journeys:**
+- start a new Thread from the sidebar;
+- start the first Thread in an empty project;
+- find a Thread someone shared;
+- pin, snooze, settle and rename;
+- answer a review waiting for you.
+
+## IM-THREAD · The Thread view: starting, steps, chat, hosting
+
+**Reference:**
+- T3 Code: one continuous Thread (D18, `sources/johannes-intent-2026-10-26.md:141`); the LLM dropdown with stars
+  ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it)); selecting text adds it as context ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
+- Jupyter notebooks, for running steps ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
+
+**Starting**
+- Starting work opens the Thread view beside the work. There is no form in front, and the title is generated and can
+  be renamed ([F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation)).
+- **Which Workflows are offered:**
+  - only those whose inputs fit the context; the start form is generated from those inputs ([F28](decisions-frontend.md#f28--starting-a-workflow-inputs-decide-what-can-start-and-the-form-follows-them),
+    [ADR-0032](adr/0032-typed-inputs-and-outputs.md));
+  - "New …" offers the Workflows that make that kind of item, by agent or by hand (ADR-0031 D3, [F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)).
+- **Choosing a Workflow:**
+  - the Workflow carries into the Thread ([F52](decisions-frontend.md#f52--run-this-workflow-carries-the-workflow-into-the-thread));
+  - choosing one closes the list and moves the focus to its inputs ([F98](decisions-frontend.md#f98--choosing-a-workflow-closes-the-list-and-moves-the-focus-to-its-inputs)).
+- **Inputs:**
+  - inputs are asked at the step that needs them; a person may give a required input there (W-7 option B, [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them));
+  - Start never looks possible while a required input is missing ([F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input)).
+- **Starting from a document with earlier runs:** start fresh, or resume at a step, as a tree ([F30](decisions-frontend.md#f30--starting-from-a-document-that-already-has-runs-fresh-or-resume-as-a-tree)).
+
+**Running**
+- **The current step:**
+  - comes first, open, with prefilled input cards; the other steps are collapsed ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first), [F56](decisions-frontend.md#f56--the-current-step-generated-input-cards-prefilled), [F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook));
+  - you can run one step, run to here, or run all ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
+- **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
+- **What the Thread shows:**
+  - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline));
+  - nothing twice between the log and the step card ([F104](decisions-frontend.md#f104--the-same-annotations-twice-the-guideline-not-visible-and-nobody-tried-the-runs)).
+- **The chat** is for working with the agent ([F70](decisions-frontend.md#f70--the-chat-is-for-working-with-the-agent)):
+  - "@" inserts context, "/" inserts skills and prompts;
+  - people are reached through person steps, with no free chat.
+- **What the agents made:**
+  - select it to reference it in the chat, or edit it in place, then Save or Discard ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard));
+  - a "talk with agent" step after any review step feeds the changes and a prompt back to the same agent thread
+    ([F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context)).
+- **Where it runs:**
+  - your own Thread runs on its own ("Runs on … Change"); someone else's needs Take over, or Fork ([F55](decisions-frontend.md#f55--going-live-happens-on-its-own), [F58](decisions-frontend.md#f58--fork-with-githubs-fork-icon));
+  - without an agent, a connect button, not a message ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission), [F67](decisions-frontend.md#f67--the-thread-view-round-3));
+  - an agent step's LLM is chosen from a dropdown with starred models ([F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it)).
+- **Search:** the entry picker uses the one shared search ([F102](decisions-frontend.md#f102--the-entry-picker-doesnt-find-what-documents-shows-a-second-separate-search)).
+- **Editing an item in a Thread:** the Thread view is filled by the edit page, with no "Wie" choice before it ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct),
+  collected; ADR-0031 D2).
+
+**Open**
+- [F106](decisions-frontend.md#f106--an-agent-step-shows-no-model-choice-the-ontology-generated-input-cards-dont-carry-it): is the LLM chosen per agent step (his words) or per Thread (as built)?
+- [F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline): "a control for" the guideline: a choice per Thread, or a way to the project's binding?
+- [F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input) against [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them) and W-7: block Start, or ask at the step?
+- [F105](decisions-frontend.md#f105--rerun-a-step-with-feedback-keeping-its-context): "the same agent thread" against the annotate step running isolated.
+
+**Journeys:**
+- start a Thread from a document;
+- from New Thread, choose a Workflow;
+- give a missing input at its step;
+- run a step, run to here, run all;
+- select an annotation and ask the agent about it;
+- edit it, then save or discard;
+- change the LLM;
+- rerun with feedback;
+- take over or fork.
+
+## IM-WORKFLOW-LISTS · Lists and choosers of Workflows and items
+
+**Reference:** "some better industry standard way for ordering and organizing" ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)).
+- **The grouping.** Grouped, with favourites (stars), and marks for parts of other Workflows, the DMW basis and the
+  project ([F97](decisions-frontend.md#f97--the-workflow-list-grouped-with-favourites-and-clear-about-parts-basis-and-project)).
+- **One design for every list of Workflows:** the Workflows sidebar and the chooser in the Thread view ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists),
+  collected).
+- **Where items live:**
+  - there is no Library page; steps and resources are seen from the Workflows, those of pinned libraries included
+    ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step));
+  - project items live in their project, and the DMW basis is inherited ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
+- **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)).
+- **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), collected;
+  ADR-0032 D7; [ADR-0038](adr/0038-items-are-kinds-of-items.md)).
+
+**Open**
+- His groups are "supplied by the DMW and … used for DMW internal stuff" and "for the Project" ([F111](decisions-frontend.md#f111--the-grouped-workflow-list-with-favourites-exists-in-one-of-two-lists)). The built ones
+  are favourites, project, basis, and parts. Do they match?
+- With the Library page gone ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step)), where does the artifact search live ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type))?
+
+**Journeys:**
+- find a Workflow in the sidebar and in the chooser, with the same groups in both;
+- star one;
+- open a part;
+- make a new item.
+
+## IM-WORKFLOW-EDITOR · The Workflow graph, its legend and editing
+
+- **Viewing first.** Every card has an Edit for that one element ([F51](decisions-frontend.md#f51--the-workflow-graph-view-first-edit-on-every-card-opens-a-thread)).
+- **Edit is two buttons** ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), collected):
+  - **"Bearbeiten …"** fills the Thread view with the edit page: the native graph editor, with Save in the button's
+    place. The edit step is recorded for provenance (ADR-0031 D2, ADR-0032 D12).
+  - **"Bearbeiten im Thread"** opens a Thread with the Workflow preselected as the input, and offers the fitting
+    steps, the most specific first.
+- **The native editor** ([F113](decisions-frontend.md#f113--edit-workflow-should-open-a-native-graph-editor-with-type-checked-connections), collected):
+  - add nodes chosen from the steps;
+  - connect them where the output and input types match, in DMW's vocabulary;
+  - a mismatch doesn't connect.
+- **Ports:** they carry types; required is solid, optional dotted ([F40](decisions-frontend.md#f40--the-workflow-graph-typed-ports-required-or-optional-and-a-clear-legend)).
+- **The legend** ([F60](decisions-frontend.md#f60--a-shorter-legend), [F112](decisions-frontend.md#f112--the-expandable-legend-is-useless-the-marks-were-never-explained-to-him) collected):
+  - short, each mark said once;
+  - each meaning shown with its mark;
+  - the step-kind icons included.
+- **Cards** ([F61](decisions-frontend.md#f61--card-kinds-in-the-graph-three-step-kinds-one-typed-input-card), [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen)):
+  - three step kinds (person, agent, tool), told apart by icon and colour, without a "definition" prefix;
+  - a sub-workflow is a collapsible group;
+  - one typed input card;
+  - steps that run only on request read as optional;
+  - the curators' review and merge is the last step.
+- **Layout:** a vertical layout ([F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs)); density per view, with its default in the preferences ([F76](decisions-frontend.md#f76--view-density-owned-by-the-view-default-in-preferences)).
+- **Saving a change to a Workflow** offers two named buttons: update it, or derive a new one ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first)).
+- **Labels and fields** come from the process ontology (V1, V4, V22).
+
+**Open**
+- [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen) drops "definition" on screen, while V4 labels `Step` "step definition". Which applies on screen?
+- [F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen) puts the review and merge in the Workflow as its last step. [ADR-0026](adr/0026-reviews-and-server-actions-as-process-steps.md)
+  puts them in the review inbox. Which holds?
+- [F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs): is the direction a preference or set per view?
+
+**Journeys:**
+- open a Workflow and read it with the legend;
+- Bearbeiten: add a step, connect two ports that fit, see a mismatch refused, save;
+- Bearbeiten im Thread;
+- edit one card.
+
+## IM-DOCUMENTS · Documents, corpora, the regest, search, import
+
+**Reference:**
+- v1: its annotation view, its random, previous and next buttons, and its regest list with status ([F35](decisions-frontend.md#f35--v1s-random-previous-and-next-buttons), [F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled),
+  [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
+- Daniel's regest viewer, pinned ([F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer), [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)).
+- Simeon's search ([F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled)).
+
+**The page**
+- **Name and corpora:** the section is called Documents ([F3](decisions-frontend.md#f3--the-name-of-the-quellen-section)). Several corpora can be deselected ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).
+- **Start page and sidebar** ([F24](decisions-frontend.md#f24--the-documents-start-page-and-the-source-card), [F35](decisions-frontend.md#f35--v1s-random-previous-and-next-buttons), [F41](decisions-frontend.md#f41--previous-random-and-next-at-the-very-top-of-the-documents-sidebar)):
+  - the source card shows the repository as a link;
+  - previous, random and next sit at the very top of the sidebar.
+- **Navigation inside a document:**
+  - no breadcrumb for now ([F25](decisions-frontend.md#f25--a-way-back-to-the-documents-overview-left-out-for-now));
+  - no second split inside the document ([F26](decisions-frontend.md#f26--no-second-split-inside-the-document-use-the-split-view));
+  - a focused segment has one set of buttons ([F27](decisions-frontend.md#f27--a-focused-segment-one-set-of-buttons)).
+
+**Search**
+- One search, MongoDB Search by default ([ADR-0034](adr/0034-one-search-mongodb-search-by-default.md), [F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form)).
+- It runs over all corpora or a selection ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).
+- It carries filters: status (raw, annotated, modelled), type and corpus ([F91](decisions-frontend.md#f91--the-demo-runs-the-light-search-the-search-should-carry-the-filters)).
+
+**The regest**
+- **The list shows what is attached,** and can be filtered by it, kept agnostic through the process ontology ([F88](decisions-frontend.md#f88--the-regest-list-doesnt-show-which-regests-are-already-annotated-or-modelled)).
+- **The regest viewer is on this page;** its ontology links open beside it ([F64](decisions-frontend.md#f64--the-regest-viewer-belongs-fully-in-the-documents-page), [F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer)).
+- **What the regest shows** ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)):
+  - DMW's own design, with labels, not IDs, URNs or hashes;
+  - v1's annotation view is the minimum.
+- **Annotations:** select one to ask about it, or edit it and save ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
+
+**Import**
+- One "Importieren", Local or Cloud. It is a lean form in the Thread view that runs the import Workflow ([F4](decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere), [F16](decisions-frontend.md#f16--the-import-dialog-a-lean-form-that-runs-the-import-workflow),
+  I-4).
+- Writing back is a switch, off by default ([F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source)).
+
+**Open**
+- "Fully incorporated from Daniel, the newest version there" (the Data model page's open item) against [F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design): Daniel's
+  page in a frame, or DMW's own rendering?
+- One owner of the ABox with two lenses (here, and on the Data model page): for the orchestrator to propose; open.
+
+**Journeys:**
+- open a document from the sidebar;
+- step with previous, random and next;
+- search with filters;
+- see an annotated regest's labels;
+- select an annotation and ask about it;
+- open a term beside it;
+- import a corpus.
+
+## IM-DATA-MODEL · The Data model page
+
+**Reference:** v1's Data model page, "just like the old one" ([F77](decisions-frontend.md#f77--the-data-model-page-one-level-v1s-layout-real-versions)); OWL's own labels (V23).
+- **The page** ([F19](decisions-frontend.md#f19--four-pages-documents-threads-workflows-ontology-or-datamodel), [F11](decisions-frontend.md#f11--no-data-tab-the-data-lives-under-the-ontology-page), [F64](decisions-frontend.md#f64--the-regest-viewer-belongs-fully-in-the-documents-page), [F77](decisions-frontend.md#f77--the-data-model-page-one-level-v1s-layout-real-versions)):
+  - called Data model (Datenmodell);
+  - no Data tab and no Regests tab;
+  - one navigation level, a tree that fills the page with the details beside it, and release numbers.
+- **Releasing** ([F2](decisions-frontend.md#f2--releasing-and-exporting-move-to-the-ontology-page), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), V14):
+  - release and export are a button on this page, with their own permission;
+  - only he releases the process ontology; later, through a release Workflow.
+- **The process ontology** ([F73](decisions-frontend.md#f73--the-dmw-project-is-realized-its-own-data-model-the-process-vocabulary), V15):
+  - the DMW project carries it, every term labelled in English and German with a definition, updated with the update
+    button;
+  - there are no deprecated terms.
+- **Checks:** reasoning runs before the shapes and competency questions, in an OWL 2 profile the user can set ([F72](decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions)).
+- **The slice** of a Workflow's run can be browsed beside the full ontology, with Turtle to view and edit ([F95](decisions-frontend.md#f95--the-modelling-workflow-is-hard-to-follow-and-its-answers-arent-on-screen)).
+- **Projects:**
+  - a project's namespaces are a project setting (M-1, M-2);
+  - standard ontologies are pinned from the web (M-5);
+  - modules that change together live in one project (M-6, provisional until Daniel answers).
+- **The core** is read-only for now; later, administrators develop it ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
+
+**Open**
+- What a check is; whether Instances is the ABox; how this page avoids overlapping with the regest viewer (open item,
+  [vocabulary section](decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).
+- [F72](decisions-frontend.md#f72--reasoning-before-shapes-and-competency-questions): where is the OWL 2 profile set?
+- V16 (the checks and the release run as a Thread) against V14 (no release from the app for now).
+
+**Journeys:**
+- browse the tree and open a term;
+- open a run's slice beside the full ontology;
+- view the Turtle;
+- release, as an administrator.
+
+## IM-CONNECTORS · The connector and the Connectors page
+
+**Reference:** T3 Code, one card per provider ([F49](decisions-frontend.md#f49--connectors-shown-per-provider-as-in-t3-code)); Tailscale as the bar to beat, "even simpler than that"
+([F47](decisions-frontend.md#f47--getting-the-connector-as-simple-as-possible)).
+- **Getting the connector:**
+  - a downloadable installer, no console, unsigned for now; the copied command is only a backup ([F47](decisions-frontend.md#f47--getting-the-connector-as-simple-as-possible), P-F);
+  - the first sign-in offers it ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).
+- **The page** ([F46](decisions-frontend.md#f46--the-connectors-page-leads-with-set-up-my-pc), [F85](decisions-frontend.md#f85--set-up-on-this-pc-does-nothing-a-fundamental-flaw-in-the-connect-design), [F49](decisions-frontend.md#f49--connectors-shown-per-provider-as-in-t3-code), [F78](decisions-frontend.md#f78--the-connectors-page-text-written-for-developers-test-names-a-pc-list-he-doesnt-need), [F86](decisions-frontend.md#f86--the-new-demos-connectors-page-two-pcs-he-doesnt-have-and-ready-for-an-agent-that-isnt)):
+  - "Set up my PC" leads; the live connection decides what it does, otherwise "Get the connector";
+  - one condensed card per provider;
+  - product names;
+  - this PC first, other PCs second;
+  - no badge claims more than is true.
+- **Pairing** writes the configuration and starts the connector ([F57](decisions-frontend.md#f57--the-connector-flow-and-the-demos-revoked-connectors)). A tray icon keeps it in the user's control
+  ([F50](decisions-frontend.md#f50--the-connector-in-the-tray-always-visible-in-the-users-control)).
+- **Your own Claude Code and Codex** are found and offered, never downloaded again ([F117](decisions-frontend.md#f117--the-connector-offers-to-download-claude-code-he-already-has-29-oct), collected).
+- **Choosing a model:**
+  - while nothing is connected, every model picker offers to connect;
+  - cloud models without a connector need an administrator's permission ([F32](decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).
+- **Capabilities:** fetched from the providers; an unknown context size is asked where the model is picked ([F39](decisions-frontend.md#f39--model-capabilities-fetched-kept-with-the-models-and-a-connect-button)).
+
+**Journeys:**
+- first sign-in, install, pair; your own Claude Code and Codex are found; first agent turn;
+- see which PC you are on.
+
+## IM-ACCOUNT · Profile, preferences, memories
+
+- **The profile area** ([F79](decisions-frontend.md#f79--the-profile-area-the-menu-and-the-page-tabs-disagree-and-memories-sit-there-unexplained), [F87](decisions-frontend.md#f87--no-way-back-from-the-profile-pages)):
+  - the avatar menu and the profile tabs are one list, with the same names;
+  - a way back at the top left.
+- **The picture** is generated, or uploaded up to 2 MB, and has no square frame ([F14](decisions-frontend.md#f14--avatars-generated-uploadable-shown-in-threads), [F66](decisions-frontend.md#f66--the-avatar-without-a-square-frame)). Uploading works on the
+  server ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture), collected).
+- **Preferences** ([F71](decisions-frontend.md#f71--user-settings-as-short-option-cards), [F81](decisions-frontend.md#f81--personal-preferences-as-compact-option-cards-not-radio-lists-with-paragraphs), [F34](decisions-frontend.md#f34--one-top-bar-sidebars-beneath-it-and-no-private-navigation), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go), [F75](decisions-frontend.md#f75--ontology-references-open-beside-the-regest-viewer), [F76](decisions-frontend.md#f76--view-density-owned-by-the-view-default-in-preferences), [F59](decisions-frontend.md#f59--a-vertical-layout-for-workflow-graphs)):
+  - short option cards, with hints on hover;
+  - the sidebar layout, language, theme, auto-settle time, the split choice, the default density and the graph
+    direction.
+- **The Account page** offers actions, not dead displays ([F82](decisions-frontend.md#f82--the-account-page-actions-instead-of-dead-displays)).
+- **Memories** are personal and keep their existing design ([F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct), withdrawn as project data; [F23](decisions-frontend.md#f23--memories-are-made-and-reviewed-by-workflows-that-ship-with-dmw)).
+
+**Open**
+- [F83](decisions-frontend.md#f83--memories-as-project-data-beside-skills-and-tools-and-shareable-withdrawn-28-oct): does "personal work only" keep project memories? They are kept provisionally.
+
+**Journeys:**
+- set a picture;
+- change the language, theme and auto-settle time;
+- find my memories;
+- go back.
+
+## IM-PROJECTS · Projects, settings, members, permissions
+
+- **The project menu** holds managing and creating projects. Settings have their own page ([F1](decisions-frontend.md#f1--where-manage-projects-lives)).
+- **The DMW core** is greyed out, for administrators, and protected ([F62](decisions-frontend.md#f62--the-dmw-core-project-is-protected-greyed-out-and-for-administrators),
+  [ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md) D5). It is read-only for now; administrators develop it later
+  ([F107 addendum](decisions-frontend.md#f107-addendum--the-dmw-core-read-only-for-now-editable-by-administrators-later)).
+- **A project's own items** live in it. The DMW basis is inherited by default, shown, and swappable ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
+- **Permissions** ([F10](decisions-frontend.md#f10--permissions-on-screen), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), [F18](decisions-frontend.md#f18--permission-groups)):
+  - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
+    each person decides for their own PC;
+  - a release permission;
+  - groups.
+- **Members** ([F12](decisions-frontend.md#f12--the-last-project-administrators-controls-are-greyed-out), [F15](decisions-frontend.md#f15--adding-members-one-field-with-suggestions)):
+  - the last administrator's controls are greyed out, with the reason;
+  - one member field, with suggestions.
+- **ResearchSpace:** one per installation; each project switches publishing on ([F5](decisions-frontend.md#f5--a-researchspace-for-the-project-started-from-its-settings)).
+- **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source)).
+- **Namespaces** are a project setting (M-1, M-2).
+
+**Open**
+- [F1](decisions-frontend.md#f1--where-manage-projects-lives): did he accept the whole menu layout, or only the separate settings page?
+- [F18](decisions-frontend.md#f18--permission-groups): are groups owned by projects, or installation groups limited to some projects?
+- [F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account): "out of scope for now" against "I would like github auth connection".
+- M-6: the one project for FCO and RGO is read as RG. Waits for Daniel.
+
+**Journeys:**
+- switch projects;
+- open the project settings;
+- add a member;
+- give a group a role;
+- open the DMW core as an administrator and see why nothing can start there.
+
+## IM-DEPLOY · The demo and the deployed server
+
+- **Showing DMW as decided** (P-J, [F86](decisions-frontend.md#f86--the-new-demos-connectors-page-two-pcs-he-doesnt-have-and-ready-for-an-agent-that-isnt), [F91](decisions-frontend.md#f91--the-demo-runs-the-light-search-the-search-should-carry-the-filters), [F92](decisions-frontend.md#f92--the-demos-rg-holds-361-documents-not-the-corpus-its-version-is-a-raw-id)):
+  - the full search and the full corpus;
+  - no test-made PCs.
+- **What the server holds:** "the full version with just the RG project and the DMW project"
+  (`sources/johannes-intent-2026-10-26.md:1406`, [F115](decisions-frontend.md#f115--the-server-has-only-the-dmw-project-rg-was-never-loaded) collected).
+- **Connectors:** people install their own and use the server ([F93](decisions-frontend.md#f93--a-full-demo-on-the-server-tomorrow-how-to-set-it-up)).
+- **What a deploy is accepted on** (the orchestrator, 29 Oct):
+  - checks run on the deployed build, its CSP included ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture));
+  - acceptance includes loading the projects (runbook D-7);
+  - a journey walk on the deployed build.
+
+**Journeys:**
+- sign in on the server as a fictional user;
+- open RG;
+- walk every section's journeys above;
+- set a picture.
