@@ -1832,3 +1832,7 @@ To the orchestrator, 30 Oct, about 00:10, quoting its note "Each pattern is its 
 To the orchestrator, 30 Oct, about 00:15, after its check that ODPA and MODL keep one ontology per pattern in one library:
 
 > Create a very small PR text and PR for Daniel being super precise in plain english, no extras, just like i would have wrote it, make sure a sol agent checks the writing and gives it a passing grade based on what i wrote so far in the thread with you here
+
+To the orchestrator, 30 Oct, about 00:20, on the English text of PR #74 to Daniel (HisQu/Ontology-Development):
+
+> The main reasons are that it is too long, and english intead of german and its not like i would talk to daniel
