@@ -21,7 +21,9 @@ import DocumentVersionName from "../DocumentVersionName";
 import DocumentRegest from "../regest/DocumentRegest";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
+import { chosenProjectPermits, useProjects } from "../../../../projects/projectContext";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
+import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
 
 interface AddedToDocumentSectionProps {
@@ -105,10 +107,17 @@ export default function AddedToDocumentSection({ projectId, document, segments }
   );
 }
 
-/** One annotation set; selecting text in it asks the agent about the set by its reference, and in one segment about that segment (F96). */
+/**
+ * One annotation set; selecting text in it asks the agent about the set by its reference, and in
+ * one segment about that segment (F96). A merged content set is edited here in place (W-15); a
+ * proposal is edited in its review, a recorded result in its acceptance step.
+ */
 function AnnotationItem({ projectId, item, shown }: { projectId: string; item: AddedAnnotations; shown: string }) {
   const { t } = useTranslation();
+  const projects = useProjects();
+  const [editing, setEditing] = useState(false);
   const subject = { reference: item.key, name: t("chatReferences.annotations") };
+  const editable = item.target.kind === "item" && chosenProjectPermits(projects, "propose_change") ? item.target : null;
   return (
     <SelectionToChat projectId={projectId} subject={subject}>
       <article className="app-card space-y-2 p-3">
@@ -118,8 +127,15 @@ function AnnotationItem({ projectId, item, shown }: { projectId: string; item: A
           <TargetLink target={item.target} />
           {item.target.kind === "result" ? <OpenReview source={item.target.source} state={item.state} review={item.target.review} /> : null}
           <AskInChatButton projectId={projectId} subject={subject} />
+          {editable === null ? null : (
+            <AppButton size="xs" variant="ghost" aria-pressed={editing} onClick={() => { setEditing(!editing); }}>
+              {t(editing ? "sources.document.added.stopEditing" : "sources.document.added.edit")}
+            </AppButton>
+          )}
         </p>
-        <AnnotationSetView output={item.set} askInProject={projectId} />
+        {editable !== null && editing
+          ? <AnnotationSetEdit projectId={projectId} reference={editable.reference} name={editable.name} set={item.set} />
+          : <AnnotationSetView output={item.set} askInProject={projectId} />}
       </article>
     </SelectionToChat>
   );

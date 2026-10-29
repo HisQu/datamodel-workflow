@@ -18,7 +18,9 @@ import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
-import { CHECKLIST_SCHEMA, checklistContent, checklistHints, checklistRows, editorOf, GLOSSARY_SCHEMA, glossaryContent, glossaryHints, glossaryRows, MARKDOWN_SCHEMA } from "./artifactTables";
+import { annotationSetContent } from "../../../api/content/documentAnnotationsApi";
+import EditableAnnotationSet from "../../annotation/EditableAnnotationSet";
+import { annotationSetOf, CHECKLIST_SCHEMA, checklistContent, checklistHints, checklistRows, editorOf, GLOSSARY_SCHEMA, glossaryContent, glossaryHints, glossaryRows, MARKDOWN_SCHEMA } from "./artifactTables";
 import ChecklistTable from "./ChecklistTable";
 import GlossaryTable from "./GlossaryTable";
 import JsonContentEditor from "./JsonContentEditor";
@@ -44,6 +46,7 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
       return { terms: [] };
     case "checklist":
       return { items: [] };
+    case "annotations":
     case "json":
       return {};
   }
@@ -71,6 +74,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const editor = editorOf(artifact.media_type, artifact.schema);
   const glossary = editor === "glossary" ? glossaryRows(artifact.content) : null;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
+  const annotationSet = editor === "annotations" ? annotationSetOf(artifact.content) : null;
   const hints = useMemo(() => (glossary !== null ? glossaryHints(glossary, labelKeys) : checklist !== null ? checklistHints(checklist, labelKeys) : []), [glossary, checklist, labelKeys]);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, artifact)]], [projectId, target, artifact]);
 
@@ -128,7 +132,8 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           ) : null}
           {glossary !== null ? <GlossaryTable rows={glossary} labelKeys={labelKeys} onChange={(rows) => { setArtifact({ ...artifact, content: glossaryContent(rows) }); }} /> : null}
           {checklist !== null ? <ChecklistTable rows={checklist} onChange={(rows) => { setArtifact({ ...artifact, content: checklistContent(rows) }); }} /> : null}
-          {editor === "json" || (editor === "glossary" && glossary === null) || (editor === "checklist" && checklist === null) ? (
+          {annotationSet !== null ? <EditableAnnotationSet set={annotationSet} onChange={(set) => { setArtifact({ ...artifact, content: annotationSetContent(set) }); }} /> : null}
+          {editor === "json" || (editor === "glossary" && glossary === null) || (editor === "checklist" && checklist === null) || (editor === "annotations" && annotationSet === null) ? (
             <JsonContentEditor value={artifact.content} onChange={(content) => { setArtifact({ ...artifact, content }); }} />
           ) : null}
           <RowHints hints={hints} />

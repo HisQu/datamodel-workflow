@@ -34,6 +34,7 @@
   "document": {
     "added": {
       "annotations": "Annotationen",
+      "edit": "Bearbeiten",
       "hideOthers": "Vorschläge und abgeschlossene Ergebnisse ausblenden",
       "loading": "Hinzugefügtes wird geladen …",
       "none": "Zu diesem Dokument wurde noch nichts hinzugefügt. Starten Sie einen Thread damit, um es zu annotieren oder Daten daraus zu gewinnen.",
@@ -43,11 +44,13 @@
       "openReview": "Prüfung öffnen",
       "openThread": "Thread öffnen",
       "otherVersion": "Auf",
+      "proposeEdits": "Änderungen vorschlagen",
       "showOthers_one": "{{count}} Vorschlag oder abgeschlossenes Ergebnis zeigen",
       "showOthers_other": "{{count}} Vorschläge und abgeschlossene Ergebnisse zeigen",
       "statementCount_one": "{{count}} Aussage",
       "statementCount_other": "{{count}} Aussagen",
       "statements": "Aussagen",
+      "stopEditing": "Editor schließen",
       "title": "Zu diesem Dokument hinzugefügt"
     },
     "findingLatest": "Neueste Version wird gesucht…",

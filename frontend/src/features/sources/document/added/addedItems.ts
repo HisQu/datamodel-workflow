@@ -14,7 +14,7 @@ import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 export type AddedTarget =
   | { readonly kind: "result"; readonly source: string; readonly review: AcceptanceStep | null }
   | { readonly kind: "review"; readonly changeSetId: string; readonly origin: string | null }
-  | { readonly kind: "item"; readonly reference: string };
+  | { readonly kind: "item"; readonly reference: string; readonly name: string };
 
 export interface AddedAnnotations {
   readonly key: string;
@@ -48,7 +48,7 @@ export function addedToDocument(sets: readonly DocumentAnnotationSet[], results:
     key: set.reference,
     state: set.state === "merged" ? "accepted" : "proposed",
     set: set.annotationSet,
-    target: set.changeSetId === null ? { kind: "item", reference: set.reference } : { kind: "review", changeSetId: set.changeSetId, origin: set.origin[0] ?? null },
+    target: set.changeSetId === null ? { kind: "item", reference: set.reference, name: set.name } : { kind: "review", changeSetId: set.changeSetId, origin: set.origin[0] ?? null },
   }));
   const recorded = results.flatMap((result): AddedAnnotations[] => result.annotationSet === null ? [] : [{
     key: result.source,

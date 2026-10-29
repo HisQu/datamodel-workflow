@@ -34,6 +34,7 @@
   "document": {
     "added": {
       "annotations": "Annotations",
+      "edit": "Edit",
       "hideOthers": "Hide proposals and closed results",
       "loading": "Loading what was added…",
       "none": "Nothing has been added to this document yet. Start a Thread with it to annotate it or extract data from it.",
@@ -43,11 +44,13 @@
       "openReview": "Open its review",
       "openThread": "Open its Thread",
       "otherVersion": "On",
+      "proposeEdits": "Propose the changes",
       "showOthers_one": "Show {{count}} proposal or closed result",
       "showOthers_other": "Show {{count}} proposals and closed results",
       "statementCount_one": "{{count}} statement",
       "statementCount_other": "{{count}} statements",
       "statements": "Statements",
+      "stopEditing": "Close the editor",
       "title": "Added to this document"
     },
     "findingLatest": "Finding the latest version…",
