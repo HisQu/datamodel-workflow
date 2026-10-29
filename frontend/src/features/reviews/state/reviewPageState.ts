@@ -48,6 +48,7 @@ export function blockingCount(review: Review): number {
 export function mergeReady(review: Review, state: ReviewPageState): boolean {
   return (
     review.changeSet.state === "open" &&
+    !review.mergeBlocks.blocked &&
     review.summary.callerCanMerge &&
     state.head === review.head &&
     (!review.openFindings.needsAcknowledgement || state.acknowledged)

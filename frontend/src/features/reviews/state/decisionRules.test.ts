@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
 import { actionAvailable, actionReady, offeredActions, primaryAction } from "./decisionRules";
-import { fictionalReview } from "./reviewFixtures";
+import { fictionalBlockedReview, fictionalReview } from "./reviewFixtures";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "./reviewPageState";
 
 const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
@@ -15,6 +15,24 @@ function inState(state: Review["changeSet"]["state"], overrides: Partial<Review>
 }
 
 describe("decision rules", () => {
+  // Spec: reviews.md R-3: a blocked head cannot merge even acknowledged; send-back leads.
+  it("leads with send-back and refuses a blocked merge despite acknowledgement", () => {
+    const review = fictionalBlockedReview();
+    expect(actionAvailable("merge", review, loaded)).toBe(false);
+    expect(actionReady("merge", review, acknowledged, typed("Merge", "Acknowledged"))).toBe(false);
+    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("request_changes");
+    expect(actionReady("request_changes", review, loaded, typed("Revise the shapes"))).toBe(true);
+  });
+
+  // Spec: R-3: the server owns the block, irrespective of displayed findings or their count.
+  it("obeys the server's blocked flag rather than inferring it from violations", () => {
+    const blocks = fictionalBlockedReview().mergeBlocks;
+    const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false } });
+    expect(actionAvailable("merge", review, loaded)).toBe(true);
+    expect(primaryAction(offeredActions(review, true), review, loaded)).toBe("merge");
+    const nonCurator = fictionalBlockedReview();
+    expect(primaryAction([], nonCurator, loaded)).toBeNull();
+  });
   it("offers a covering curator every decision and the merge on an open change set", () => {
     expect(offeredActions(fictionalReview(), true)).toEqual(["request_changes", "approve", "merge", "scrap"]);
   });

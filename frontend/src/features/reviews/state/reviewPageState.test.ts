@@ -6,9 +6,13 @@ import {
   mergeReady,
   reviewPageReducer,
 } from "./reviewPageState";
-import { EX, fictionalReview as review } from "./reviewFixtures";
+import { EX, fictionalBlockedReview, fictionalReview as review } from "./reviewFixtures";
 
 describe("review page state", () => {
+  // Spec: R-3: neither approval nor acknowledgement overrides a server block.
+  it("refuses a blocked head even with permission, matching head and acknowledgement", () => {
+    expect(mergeReady(fictionalBlockedReview(), { head: "h1", acknowledged: true, technical: false })).toBe(false);
+  });
   it("needs an acknowledgement to merge while conflicts are open, and forgets it on a new head", () => {
     const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
     expect(blockingCount(review())).toBe(1);

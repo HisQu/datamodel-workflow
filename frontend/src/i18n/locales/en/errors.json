@@ -169,6 +169,10 @@
       "message": "The app sent something the server could not read. Reload the page and try again.",
       "title": "The request could not be read"
     },
+    "merge_blocked_by_shape_violations": {
+      "message": "The checks find shape violations that the version before this change did not have. No acknowledgement merges them: send the change back so its data model or its shapes are revised.",
+      "title": "The change adds shape violations"
+    },
     "method_not_allowed": {
       "message": "The app and the server may be out of step. Reload the page and try again.",
       "title": "The server does not allow this action"

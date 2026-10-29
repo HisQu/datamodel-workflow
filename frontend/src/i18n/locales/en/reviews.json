@@ -27,7 +27,7 @@
     },
     "notRun": "This version has not been checked.",
     "process": "Process checks",
-    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. A violation needs your acknowledgement when you merge.",
+    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
     "questionCoverage_one": "{{count}} question: {{checked}} checked, {{notChecked}} not checked.",
     "questionCoverage_other": "{{count}} questions: {{checked}} checked, {{notChecked}} not checked.",
     "ruleSet_one": "Ran the {{name}}: {{count}} rule ({{rules}}). A pass means only that this rule found nothing.",
@@ -354,7 +354,7 @@
   },
   "decisions": {
     "acknowledged": "acknowledged: {{note}}",
-    "actions": {"approve": "Approve", "request_changes": "Request changes", "scrap": "Scrap"},
+    "actions": {"approve": "Approve", "request_changes": "Send back", "scrap": "Scrap"},
     "barLabel": "Your decision",
     "by": "by {{name}} {{time}}",
     "byYou": "by you {{time}}",
@@ -466,6 +466,16 @@
     "note": "Why merging is right despite them (recorded with the merge)",
     "waiting_one": "{{count}} item still needs its curator's approval.",
     "waiting_other": "{{count}} items still need their curators' approval."
+  },
+  "mergeBlocks": {
+    "explanation": "Revise the data model or its shapes before merging. Send this version back with the findings below.",
+    "inconsistent": "Inconsistent checks:",
+    "introduced": "New shapes violations:",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "noFocus": "Focus not specified",
+    "preExisting": "Already in the base version; these do not block merging:",
+    "title": "This version cannot be merged"
   },
   "page": {
     "changes_one": "{{count}} changed item",
