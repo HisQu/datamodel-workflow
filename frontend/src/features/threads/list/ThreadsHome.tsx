@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useProjects } from "../../../projects/projectContext";
 import ProjectNeeded from "../../../projects/ProjectNeeded";
-import { usePaneRedirect } from "../../../shell/workspace";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked from "./NewThreadBlocked";
 
@@ -17,11 +16,10 @@ export default function ThreadsHome() {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   const newThread = useNewThread(projectId);
-  const redirect = usePaneRedirect();
-  const { status, draftPath } = newThread;
+  const { status, startInPlace } = newThread;
   useEffect(() => {
-    if (status === "may" && draftPath !== null) redirect(draftPath);
-  }, [status, draftPath, redirect]);
+    if (status === "may") startInPlace();
+  }, [status, startInPlace]);
 
   if (projectId === null) return <div className="mx-auto max-w-3xl p-4"><ProjectNeeded /></div>;
   if (status === "may" || status === "checking") return null;

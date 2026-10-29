@@ -7,7 +7,7 @@ import ThreadsHome from "./ThreadsHome";
 
 /** `/threads` is no inbox page: it becomes a new Thread's preparation, as T3 Code's draft (F108, F110). Fictional data only. */
 
-const { chosen } = vi.hoisted(() => ({ chosen: { core: false } }));
+const { chosen, prepare } = vi.hoisted(() => ({ chosen: { core: false }, prepare: vi.fn() }));
 
 vi.mock("react-i18next", async () => {
   const { createElement: element } = await import("react");
@@ -23,13 +23,14 @@ vi.mock("../../../projects/projectContext", () => ({
   }),
   chosenProjectPermits: (_projects: unknown, action: string) => action === "propose_change" && !chosen.core,
 }));
-vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }) }));
+vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
 
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   chosen.core = false;
+  prepare.mockClear();
   host = document.createElement("div");
   root = createRoot(host);
 });
@@ -56,16 +57,14 @@ function show() {
   });
 }
 
-it("opens the Thread view of a new Thread in preparation, with no inbox page (F108, F110)", () => {
+it("becomes a new Thread's preparation in place, through the one entry New Thread uses (F108, F110)", () => {
   show();
-  const shown = host.querySelector("output")?.textContent ?? "";
-  expect(shown).toMatch(/^\/threads\/new\?/);
-  expect(decodeURIComponent(shown)).toContain('"kind":"run"');
+  expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }), { inPlace: true });
 });
 
 it("in the read-only DMW core, says why nothing starts instead (F107)", () => {
   chosen.core = true;
   show();
-  expect(host.querySelector("output")).toBeNull();
+  expect(prepare).not.toHaveBeenCalled();
   expect(host.textContent).toContain("threads.start.coreReadOnly");
 });

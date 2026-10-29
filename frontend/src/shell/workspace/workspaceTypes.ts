@@ -24,6 +24,8 @@ export type Placement = "active" | "newTab" | "beside";
 
 export interface OpenOptions {
   readonly placement: Placement;
+  /** With `active`: become this tab's current place instead of adding a step to its history. */
+  readonly replace?: boolean;
 }
 
 export interface Workspace {

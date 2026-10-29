@@ -1,8 +1,5 @@
 import { useMemo } from "react";
-import { newClientKey } from "../../../api/threads/threadsApi";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
-import type { AppPath } from "../../../shell/workspace";
-import { preparationPath } from "./intentAddress";
 import type { RunIntent } from "./threadIntent";
 import { useThreadPreparation } from "./useThreadPreparation";
 
@@ -18,8 +15,8 @@ export interface NewThread {
   readonly status: NewThreadStatus;
   /** Opens the Thread view in preparation, where the Workflow is chosen (WA-11, F110). */
   readonly start: () => void;
-  /** The same preparation's address, for a page that becomes it in place (`/threads`, F108); `null` without a project. */
-  readonly draftPath: AppPath | null;
+  /** The same, in place of the current page, as `/threads` becomes a new Thread's draft (F108). */
+  readonly startInPlace: () => void;
 }
 
 /**
@@ -48,7 +45,9 @@ export function useNewThread(projectId: string | null): NewThread {
       start: () => {
         if (intent !== null) preparation.prepare(intent);
       },
-      draftPath: intent === null ? null : preparationPath({ intent, requestKey: newClientKey() }),
+      startInPlace: () => {
+        if (intent !== null) preparation.prepare(intent, { inPlace: true });
+      },
     };
   }, [status, projectId, preparation]);
 }

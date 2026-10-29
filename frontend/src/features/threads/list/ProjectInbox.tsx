@@ -1,11 +1,9 @@
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { getInbox } from "../../../api/content/reviewCollaborationApi";
-import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import KnowledgeDataSection from "../../reviews/inbox/KnowledgeDataSection";
 import { InboxRows } from "../../reviews/inbox/InboxView";
 import { myOpenCount, waitingCount } from "../../reviews/inbox/inboxCounts";
+import { refreshReviewInbox, useReviewInbox } from "../../reviews/inbox/reviewInbox";
 import SidebarShelf from "./SidebarShelf";
 
 /**
@@ -17,9 +15,9 @@ import SidebarShelf from "./SidebarShelf";
  */
 export default function ProjectInbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => getInbox(projectId, signal), [projectId]);
-  const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  const state = useReviewInbox(projectId);
+  if (state === null) return null;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={() => { refreshReviewInbox(projectId); }} compact />;
   const inbox = state.value;
   const mine = myOpenCount(inbox);
   return (

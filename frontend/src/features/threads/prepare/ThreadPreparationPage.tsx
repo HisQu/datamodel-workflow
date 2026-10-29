@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { appPaths, HOME_PATH } from "../../../shared/routing/appPaths";
 import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
@@ -45,7 +45,8 @@ export default function ThreadPreparationPage() {
     if (intent.returnTo !== null) {
       workspace.close();
     } else {
-      workspace.open(appPaths.threads());
+      // `/threads` itself becomes a new Thread's draft (F108), so cancelling steps back instead.
+      workspace.back(HOME_PATH);
     }
   };
 

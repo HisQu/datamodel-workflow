@@ -156,7 +156,7 @@ export class WorkspaceController {
     return {
       tab,
       isActive,
-      open: (route, options) => { this.open(tab, route, options?.placement ?? "active"); },
+      open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
       confirmLeave: (then) => { this.requestCloseAll(then); },
@@ -215,7 +215,7 @@ export class WorkspaceController {
 
   // ---- Commands -------------------------------------------------------------------------
 
-  open(from: TabId, route: AppPath, placement: Placement): void {
+  open(from: TabId, route: AppPath, placement: Placement, replace = false): void {
     if (!this.browser.isWorkspacePath(route)) {
       this.leaveFor(route, false, null);
       return;
@@ -224,7 +224,7 @@ export class WorkspaceController {
     if (tab === null) return;
     switch (placement) {
       case "active":
-        this.navigateTab(tab, route, false);
+        this.navigateTab(tab, route, replace);
         break;
       case "newTab": {
         const added = addTabNextTo(this.model, tab, route);

@@ -50,6 +50,19 @@ const groupCount = (controller: WorkspaceController) => {
 afterEach(() => { localStorage.clear(); });
 
 describe("the workspace owner (F90)", () => {
+  it("opens a route in place of the current one, without a step to go back to, when asked to replace (F108)", async () => {
+    const { controller, address, active, tabRouter, browser } = start("/documents");
+    const first = active();
+    await tabRouter(first).navigate("/threads");
+    await settle();
+    controller.open(first, "/threads/new?request=fictional", "active", true);
+    await settle();
+    expect(address()).toBe("/threads/new?request=fictional");
+    await browser.router.navigate(-1);
+    await settle();
+    expect(address()).toBe("/documents");
+  });
+
   it("shows the active tab's route in the address, and Back returns across tabs to exactly the previous place (F87)", async () => {
     const { controller, mountAll, address, active, tabRouter, browser } = start("/threads");
     const first = active();
