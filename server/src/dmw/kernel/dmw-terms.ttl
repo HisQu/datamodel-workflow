@@ -212,9 +212,7 @@ dmwt:CuratorRole a owl:NamedIndividual , prov:Role ;
 
 # ---------------------------------------------------------------- provenance: recorded values (K-3, ID-6)
 #
-# Plain values a turn, a carry-forward or a dataset version records. No rdfs:domain: each is
-# written on a prov:Activity or a dataset version, which share no class but prov:Entity's
-# and prov:Activity's owl:Thing.
+# Plain values a turn, a carry-forward or a dataset version records.
 
 dmwt:inputDigest a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
@@ -223,6 +221,8 @@ dmwt:inputDigest a owl:DatatypeProperty ;
         "Die SHA-256-Prüfsumme der kanonischen Eingabe eines Zugs, sodass sich Läufe mit gleicher Eingabe von Läufen mit anderer unterscheiden lassen."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:inputDigest \"sha256-jcs:3f0a…\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:serverVersion a owl:DatatypeProperty ;
@@ -232,6 +232,8 @@ dmwt:serverVersion a owl:DatatypeProperty ;
         "Die Version des DMW-Servers, der einen Zug festgehalten hat."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:serverVersion \"0.9.2\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:requestedLlm a owl:DatatypeProperty ;
@@ -241,6 +243,8 @@ dmwt:requestedLlm a owl:DatatypeProperty ;
         "Das LLM, das die Route eines Zugs angefragt hat; ohne Angabe nutzte der Agent sein Standard-LLM."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:requestedLlm \"gpt-6.1\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:agentName a owl:DatatypeProperty ;
@@ -250,6 +254,8 @@ dmwt:agentName a owl:DatatypeProperty ;
         "Der Name, den der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:agentName \"Codex\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:agentVersion a owl:DatatypeProperty ;
@@ -259,6 +265,8 @@ dmwt:agentVersion a owl:DatatypeProperty ;
         "Die Version, die der Agent, der einen Zug ausgeführt hat, für sich angab."@de ;
     obo:IAO_0000112 "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@en ,
         "ex:threads/t5/turns/u1 dmwt:agentVersion \"0.48.0\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:changeSetId a owl:DatatypeProperty ;
@@ -269,6 +277,8 @@ dmwt:changeSetId a owl:DatatypeProperty ;
         "Die Kennung des übernommenen Änderungssatzes, wegen dessen ein Ergebnis übertragen wurde."@de ;
     obo:IAO_0000112 "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@en ,
         "ex:extractions/t5/14/revisions/1/carry-forward dmwt:changeSetId \"0193…\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a prov:Activity, which this vocabulary does not narrow (V6)."@en ,
+        "Kein rdfs:domain: Er wird an einer prov:Activity geschrieben, die dieses Vokabular nicht einengt (V6)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:provenanceMapping a owl:DatatypeProperty ;
@@ -278,6 +288,8 @@ dmwt:provenanceMapping a owl:DatatypeProperty ;
         "Die Version der Provenienz-Abbildung des Projekts, mit der eine Datensatzversion veröffentlicht wurde."@de ;
     obo:IAO_0000112 "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"dmw-standard-provenance@1\" ."@en ,
         "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"dmw-standard-provenance@1\" ."@de ;
+    skos:scopeNote "No rdfs:domain: it is written on a dataset version, a dcat:Dataset this vocabulary does not declare."@en ,
+        "Kein rdfs:domain: Er wird an einer Datensatzversion geschrieben, einem dcat:Dataset, das dieses Vokabular nicht deklariert."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 # ---------------------------------------------------------------- the documents a release carries (K-5)
@@ -308,7 +320,7 @@ dmwt:SegmentVersion a owl:Class ;
 dmwt:segmentType a owl:DatatypeProperty ;
     rdfs:domain dmwt:SegmentVersion ;
     rdfs:range xsd:string ;
-    rdfs:label "segment type"@en , "Segmenttyp"@de ;
+    rdfs:label "segment version type"@en , "Typ der Segmentversion"@de ;
     obo:IAO_0000115 "The segment type, of the corpus, that a segment version is."@en ,
         "Der Segmenttyp des Korpus, den eine Segmentversion hat."@de ;
     obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:segmentType \"paragraph\" ."@en ,
@@ -334,8 +346,8 @@ dmwt:start a owl:DatatypeProperty ;
         "Wo der Text einer Dokumentversion oder eines Segments im Text des Dokuments beginnt, in Zeichen ab 0."@de ;
     obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:start 212 ."@en ,
         "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:start 212 ."@de ;
-    skos:scopeNote "Not oa:start, whose subject is a text position selector; here the subject is the document or segment itself."@en ,
-        "Nicht oa:start, dessen Subjekt ein Textpositions-Selektor ist; hier ist das Subjekt das Dokument oder Segment selbst."@de ;
+    skos:scopeNote "No rdfs:domain: its subject is a document version or a segment version, which share no narrower class than prov:Entity. Not oa:start, whose subject is a text position selector; here the subject is the document or segment itself."@en ,
+        "Kein rdfs:domain: Sein Subjekt ist eine Dokumentversion oder eine Segmentversion, die keine engere gemeinsame Klasse als prov:Entity haben. Nicht oa:start, dessen Subjekt ein Textpositions-Selektor ist; hier ist das Subjekt das Dokument oder Segment selbst."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 dmwt:end a owl:DatatypeProperty ;
@@ -345,5 +357,6 @@ dmwt:end a owl:DatatypeProperty ;
         "Wo der Text einer Dokumentversion oder eines Segments im Text des Dokuments endet, in Zeichen ab 0, ausschließlich."@de ;
     obo:IAO_0000112 "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:end 498 ."@en ,
         "ex:items/doc-3/versions/a1b2/segments/paragraph.2 dmwt:end 498 ."@de ;
-    skos:scopeNote "Not oa:end, as for dmwt:start."@en , "Nicht oa:end, wie bei dmwt:start."@de ;
+    skos:scopeNote "No rdfs:domain, as for dmwt:start. Not oa:end, as for dmwt:start."@en ,
+        "Kein rdfs:domain, wie bei dmwt:start. Nicht oa:end, wie bei dmwt:start."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .

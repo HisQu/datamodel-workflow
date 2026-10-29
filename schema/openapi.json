@@ -417,7 +417,7 @@
           },
           "step_key": {
             "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
               {"type": "null"}
             ],
             "title": "Step Key"
@@ -7424,7 +7424,11 @@
           },
           "reviewer": {"title": "Reviewer", "type": "string"},
           "step": {"title": "Step", "type": "string"},
-          "step_key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step Key", "type": "string"},
+          "step_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key",
+            "type": "string"
+          },
           "step_request_entry": {"minimum": 1, "title": "Step Request Entry", "type": "integer"}
         },
         "required": [

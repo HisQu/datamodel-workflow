@@ -13,6 +13,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
+from dmw.content.public.process import FlatStepKey
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText
 from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
 from dmw.kernel.ids import ChangeSetId, ThreadId
@@ -126,7 +127,7 @@ class AgentGeneration(KnowledgeModel):
     turn_id: TurnIdText
     request_entry: EntryNumber
     result_entry: EntryNumber
-    step_key: KeyName | None
+    step_key: FlatStepKey | None
     workflow: VersionRefText | None
     step: VersionRefText | None
     prompt: VersionRefText | None
@@ -160,7 +161,7 @@ class HumanGeneration(KnowledgeModel):
 
     kind: Literal["human_review"]
     step_request_entry: EntryNumber
-    step_key: KeyName
+    step_key: FlatStepKey
     step: VersionRefText
     reviewer: UserIdText
     reviewed_output: ResultKeyText | None
