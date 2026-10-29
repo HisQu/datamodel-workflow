@@ -1396,3 +1396,7 @@ On where the v1 backup goes, and on how v1 goes offline and v2 comes up (29 Oct,
 
 > and backup would be nice to have on S: on khaleesi with S:/backup/DMW/ containing all the files, that would be my preferred location if thats possible to directly backup there, and ofc t on server stys there but we dont want to clutter its drive
 > -> it just becomes disconnected and the routing will connect the v2 afterwards and start a demo up once you got a new one ready with all the discussed features
+
+On when v2 goes live and how it is updated (29 Oct, about 02:45):
+
+> I would like a full build of what we have now, deployed now or asap kinda so i can critique it and give feedback on fromtend and ux ui to grilling dmw to collect to be fixed included in the morning deploy update. The deployed version should also be updated once in between around 6:00 because then a hiwi of mine is also gonling to test it
