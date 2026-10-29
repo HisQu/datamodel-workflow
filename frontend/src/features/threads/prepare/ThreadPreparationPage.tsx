@@ -25,9 +25,11 @@ export default function ThreadPreparationPage() {
   const workspace = useWorkspace();
   const address = readPreparationAddress(query);
   // The tab names what is prepared, the item by its name where there is one (F116), not the section.
-  const heading = address === null ? null : t(`threads.prepare.titles.${address.intent.kind}`);
-  const itemName = address !== null && "name" in address.intent ? address.intent.name : "";
-  useTabTitle(heading === null ? null : { kind: "other", name: itemName === "" ? heading : t("threads.prepare.tabTitle", { title: heading, name: itemName }) });
+  useTabTitle(address === null ? null : {
+    kind: "preparation",
+    heading: t(`threads.prepare.titles.${address.intent.kind}`),
+    name: "name" in address.intent ? address.intent.name : "",
+  });
 
   if (address === null) {
     return (

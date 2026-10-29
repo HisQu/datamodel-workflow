@@ -556,7 +556,6 @@
       "worksOn": "Works on"
     },
     "starting": "Starting…",
-    "tabTitle": "{{title}}: {{name}}",
     "titles": {
       "author": "Make a new item",
       "batch": "Run on many documents",

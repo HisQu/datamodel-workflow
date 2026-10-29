@@ -28,6 +28,7 @@
       "problemReport": "Problem melden",
       "review": "Prüfung"
     },
+    "preparationTitle": "{{heading}}: {{name}}",
     "resize": "Größe der Gruppen ändern",
     "restore": "Zurück zu den Gruppen",
     "retry": "Erneut versuchen",

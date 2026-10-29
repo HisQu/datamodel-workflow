@@ -27,7 +27,10 @@ it("names a tab after what it shows: a Workflow as 'Workflow: …', a Thread, a 
   await show({ kind: "workflow", name: "Annotate the letters" });
   await show({ kind: "thread", name: "Annotate letter 12" });
   await show({ kind: "document", name: "Letter 12" });
+  // Spec: T-S1 says the workspace owner composes preparation titles from the page's content facts.
+  await show({ kind: "preparation", heading: "Work on an item", name: "Annotate" });
+  await show({ kind: "preparation", heading: "Start a Thread", name: "" });
   await show(null);
-  expect(setTitle.mock.calls).toEqual([["Workflow: Annotate the letters"], ["Annotate letter 12"], ["Letter 12"], [null]]);
+  expect(setTitle.mock.calls).toEqual([["Workflow: Annotate the letters"], ["Annotate letter 12"], ["Letter 12"], ["Work on an item: Annotate"], ["Start a Thread"], [null]]);
   act(() => { root.unmount(); });
 });

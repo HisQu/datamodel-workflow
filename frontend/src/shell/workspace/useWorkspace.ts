@@ -41,6 +41,11 @@ export function usePaneRedirect(): (route: AppPath) => void {
 export function useTabTitle(shows: TabShows | null): void {
   const { t } = useTranslation();
   const { setTitle } = useWorkspace();
-  const title = shows === null ? null : shows.kind === "workflow" ? t("shell.tabs.workflowTitle", { name: shows.name }) : shows.name;
+  let title = shows?.name ?? null;
+  if (shows?.kind === "workflow") {
+    title = t("shell.tabs.workflowTitle", { name: shows.name });
+  } else if (shows?.kind === "preparation") {
+    title = shows.name === "" ? shows.heading : t("shell.tabs.preparationTitle", { heading: shows.heading, name: shows.name });
+  }
   useEffect(() => { setTitle(title); }, [setTitle, title]);
 }

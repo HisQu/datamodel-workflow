@@ -28,6 +28,7 @@
       "problemReport": "Report a problem",
       "review": "Review"
     },
+    "preparationTitle": "{{heading}}: {{name}}",
     "resize": "Resize the groups",
     "restore": "Back to the groups",
     "retry": "Try again",
