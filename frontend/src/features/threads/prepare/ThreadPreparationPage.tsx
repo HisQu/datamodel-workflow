@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { appPaths, HOME_PATH } from "../../../shared/routing/appPaths";
-import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
+import { usePaneQuery, useTabTitle, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { runOnOwnConnector } from "../hosting/automaticHosting";
@@ -24,6 +24,12 @@ export default function ThreadPreparationPage() {
   const [query] = usePaneQuery();
   const workspace = useWorkspace();
   const address = readPreparationAddress(query);
+  // The tab names what is prepared, the item by its name where there is one (F116), not the section.
+  useTabTitle(address === null ? null : {
+    kind: "preparation",
+    heading: t(`threads.prepare.titles.${address.intent.kind}`),
+    name: "name" in address.intent ? address.intent.name : "",
+  });
 
   if (address === null) {
     return (

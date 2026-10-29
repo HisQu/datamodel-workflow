@@ -23,6 +23,7 @@ vi.mock("../ResearchSpaceLink", () => ({ default: () => null }));
 vi.mock("./ReleaseDownloads", () => ({ default: () => null }));
 vi.mock("./PublishToResearchSpace", () => ({ default: () => null }));
 vi.mock("../datasets/VersionChecks", () => ({ default: () => null }));
+vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined }));
 
 let host: HTMLDivElement;
 let root: Root;

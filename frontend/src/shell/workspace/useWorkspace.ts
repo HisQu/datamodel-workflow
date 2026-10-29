@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { WorkspaceContext } from "./workspaceContext";
-import type { AppPath, PaneQuery, PaneQueryOptions, Workspace } from "./workspaceTypes";
+import type { AppPath, PaneQuery, PaneQueryOptions, TabShows, Workspace } from "./workspaceTypes";
 
 /** The workspace: open a route in this tab, a new tab or beside it, or close this tab (WA-10, F90). */
 export function useWorkspace(): Workspace {
@@ -33,8 +34,18 @@ export function usePaneRedirect(): (route: AppPath) => void {
   return useCallback((route: AppPath) => { void navigate(route, { replace: true }); }, [navigate]);
 }
 
-/** Names this tab after the page, such as a Thread's title, once the page knows it (F90). */
-export function useTabTitle(title: string | null): void {
+/**
+ * Names this tab after what the page shows, once the page knows it (F90). One rule, here (IM-SHELL):
+ * the Thread's title, "Workflow: …" for a Workflow, the document's key, any other thing by its name.
+ */
+export function useTabTitle(shows: TabShows | null): void {
+  const { t } = useTranslation();
   const { setTitle } = useWorkspace();
+  let title = shows?.name ?? null;
+  if (shows?.kind === "workflow") {
+    title = t("shell.tabs.workflowTitle", { name: shows.name });
+  } else if (shows?.kind === "preparation") {
+    title = shows.name === "" ? shows.heading : t("shell.tabs.preparationTitle", { heading: shows.heading, name: shows.name });
+  }
   useEffect(() => { setTitle(title); }, [setTitle, title]);
 }

@@ -63,7 +63,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
   const run = useThreadRun(searchParams.get(WORKFLOW_THREAD_PARAMETER), reference);
   // A Thread's run reads its project items as the Thread does, at its bound content version (F103).
   const { state, reload } = useProcess(reference, run?.scope ?? null);
-  useTabTitle(state.status === "loaded" ? state.value.workflow.name : null);
+  useTabTitle(state.status === "loaded" ? { kind: "workflow", name: state.value.workflow.name } : null);
   const setDisplay = (next: ProcessDisplay) => {
     setSearchParams(
       (current) => {

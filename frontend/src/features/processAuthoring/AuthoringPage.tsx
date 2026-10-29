@@ -6,6 +6,7 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { useAuthoringOptions, type AuthoringOptions } from "./draft/authoringOptions";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { useTabTitle } from "../../shell/workspace";
 
 interface AuthoringPageProps {
   title: string;
@@ -16,6 +17,7 @@ interface AuthoringPageProps {
 
 /** The frame of every authoring form, a detour that the one Back leaves (F87, W-11): title, what the item is, then the form. */
 export default function AuthoringPage({ title, intro, children }: AuthoringPageProps) {
+  useTabTitle({ kind: "other", name: title });
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   return (
