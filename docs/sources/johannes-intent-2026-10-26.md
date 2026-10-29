@@ -1796,3 +1796,12 @@ To the orchestrator, 29 Oct, about 23:43, answering its question whether to rais
 To the orchestrator, 29 Oct, about 23:45, after pasting the result of research task R10 (stored unchanged in `docs/research/2026-10-29-r10-ontology-design-patterns/original-report.md`):
 
 > Is the research that came back you can file it with the research assistant of yours
+
+To the orchestrator, 29 Oct, about 23:50, after the fleet owner's two-kinds rule for full gates on khaleesi-wsl (F45):
+
+> give info on this to the performance agent, also take the whole queue on all together now when you take the next item, and work through the combined messages. Would it be possible to structure all the DMW orchestrator message Queues between agents like this in t3 code
+
+Queued for the orchestrator, 29 Oct, about 23:50:
+
+> Make sure that the orchestrator of the end to end tests keeps cleaning up after its codex terra and sol subagents and computeruse tools it creates
+> Especially on ram and processes to free up!!!
