@@ -67,7 +67,11 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
       ...(tray === null ? {} : { tray }),
     },
     stop.signal,
-  );
+  ).catch((error: unknown) => {
+    // A refusal at the runtime's own start (no device key) reaches the tray as prepareRun's do.
+    if (error instanceof NoDeviceKeyError) tray?.publish(stoppedStatus(startProblemSummary(error, flags), path.join(context.paths.dataDirectory, "logs")));
+    throw error;
+  });
   if (tray !== null && reason !== "shutdown") {
     tray.publish(stoppedStatus({ level: "error", label: "Disconnected", detail: stopExplanations[reason] }, path.join(context.paths.dataDirectory, "logs"), server.origin));
   }

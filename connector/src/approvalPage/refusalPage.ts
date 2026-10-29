@@ -30,7 +30,7 @@ export function refusalPageHtml(problem: string, webAppOrigin: string, openBrows
 <p>The connector shows this page only to you, on this PC. Open it in one of two ways:</p>
 <ul>
 <li>In DMW at <code>${escapeHtml(webAppOrigin)}</code>, use <strong>Approve on this PC</strong> on the step that waits.</li>
-<li>In a terminal on this PC, run <code>dmw-connector tools page</code>. ${toolsPage}</li>
+<li>In a terminal on this PC, run <code>dmw-connector tools page --server ${escapeHtml(webAppOrigin)}</code>. ${toolsPage}</li>
 </ul>
 </main>
 </body>

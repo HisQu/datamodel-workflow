@@ -7,64 +7,51 @@ import path from "node:path";
  * adds it after installing and removes it before uninstalling (`__user-path`, the NSIS hooks in
  * `packaging/tray/src-tauri/windows/hooks.nsh`), and broadcasts the change itself.
  *
- * The value is read and written whole through `reg.exe`, never through a shell: it can be longer
- * than an installer's strings, its type stays (`REG_EXPAND_SZ` keeps other entries' `%VARIABLES%`),
- * and nothing in it is expanded.
+ * The value is read and written whole, through .NET's registry API: it can be longer than an
+ * installer's strings, its type stays (`REG_EXPAND_SZ` keeps other entries' `%VARIABLES%`), nothing
+ * in it is expanded, and it crosses the process boundary only as base64 of its UTF-16 text, so no
+ * console code page can change a character of it.
  */
-export type RegistryCall = (args: readonly string[]) => { readonly status: number; readonly stdout: string };
-
-const environmentKey = "HKCU\\Environment";
-
-interface UserPath {
+export interface UserPath {
   readonly value: string;
-  readonly type: "REG_SZ" | "REG_EXPAND_SZ";
+  readonly type: "String" | "ExpandString";
+}
+
+/** Where the user's `PATH` is kept: the registry, or a stand-in in tests. */
+export interface UserPathStore {
+  /** `null` when the user has no `PATH` of their own. */
+  read(): UserPath | null;
+  write(userPath: UserPath): void;
 }
 
 /** Adds `folder` to the user's `PATH` unless it is there; whether the value changed. */
-export function addToUserPath(folder: string, call: RegistryCall = callRegistry): boolean {
-  const current = readUserPath(call);
-  if (entriesOf(current.value).some((entry) => sameFolder(entry, folder))) return false;
+export function addToUserPath(folder: string, store: UserPathStore = registryUserPath): boolean {
+  const current = store.read() ?? { value: "", type: "ExpandString" };
+  if (current.value.split(";").some((entry) => sameFolder(entry, folder))) return false;
   const kept = current.value.replace(/;+$/, "");
-  writeUserPath({ ...current, value: kept === "" ? folder : `${kept};${folder}` }, call);
+  store.write({ ...current, value: kept === "" ? folder : `${kept};${folder}` });
   return true;
 }
 
 /** Removes every entry naming `folder` from the user's `PATH`; whether the value changed. */
-export function removeFromUserPath(folder: string, call: RegistryCall = callRegistry): boolean {
-  const current = readUserPath(call);
+export function removeFromUserPath(folder: string, store: UserPathStore = registryUserPath): boolean {
+  const current = store.read();
+  if (current === null) return false;
   const entries = current.value.split(";");
   const kept = entries.filter((entry) => !sameFolder(entry, folder));
   if (kept.length === entries.length) return false;
-  writeUserPath({ ...current, value: kept.join(";") }, call);
+  store.write({ ...current, value: kept.join(";") });
   return true;
 }
 
 /** `__user-path add|remove <folder>`, run by the installer; an exit code. */
-export function runUserPathCommand(args: readonly string[], call: RegistryCall = callRegistry): number {
+export function runUserPathCommand(args: readonly string[], store: UserPathStore = registryUserPath): number {
   const [action, folder] = args;
   if (process.platform !== "win32" || folder === undefined || !path.win32.isAbsolute(folder)) return 2;
-  if (action === "add") addToUserPath(folder, call);
-  else if (action === "remove") removeFromUserPath(folder, call);
+  if (action === "add") addToUserPath(folder, store);
+  else if (action === "remove") removeFromUserPath(folder, store);
   else return 2;
   return 0;
-}
-
-function readUserPath(call: RegistryCall): UserPath {
-  const answer = call(["query", environmentKey, "/v", "Path"]);
-  // No Path value yet: reg.exe exits with 1.
-  if (answer.status !== 0) return { value: "", type: "REG_EXPAND_SZ" };
-  const match = /^\s*Path\s+(REG_EXPAND_SZ|REG_SZ)\s+(.*?)\s*$/im.exec(answer.stdout);
-  if (match === null) throw new Error("reg.exe answered with a Path value it did not name as text.");
-  return { type: match[1] === "REG_SZ" ? "REG_SZ" : "REG_EXPAND_SZ", value: match[2] ?? "" };
-}
-
-function writeUserPath(userPath: UserPath, call: RegistryCall): void {
-  const answer = call(["add", environmentKey, "/v", "Path", "/t", userPath.type, "/d", userPath.value, "/f"]);
-  if (answer.status !== 0) throw new Error("reg.exe could not write the user's Path.");
-}
-
-function entriesOf(value: string): string[] {
-  return value.split(";").filter((entry) => entry.trim() !== "");
 }
 
 function sameFolder(entry: string, folder: string): boolean {
@@ -72,11 +59,38 @@ function sameFolder(entry: string, folder: string): boolean {
   return entry.trim() !== "" && normal(entry) === normal(folder);
 }
 
-function callRegistry(args: readonly string[]): { status: number; stdout: string } {
-  try {
-    return { status: 0, stdout: execFileSync("reg.exe", [...args], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }) };
-  } catch (error) {
-    const status = (error as { status?: unknown }).status;
-    return { status: typeof status === "number" ? status : 1, stdout: "" };
-  }
+const utf16Base64 = (text: string): string => Buffer.from(text, "utf16le").toString("base64");
+
+/** Runs a PowerShell script given as `-EncodedCommand`; its output is ASCII by construction. */
+function powershell(script: string): string {
+  return execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", utf16Base64(script)], {
+    encoding: "ascii",
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
 }
+
+const environmentKey = "[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment'";
+
+/** The user's `PATH` in HKCU\Environment. */
+export const registryUserPath: UserPathStore = {
+  read() {
+    const answer = powershell(
+      `$k = ${environmentKey}); $v = $k.GetValue('Path', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); ` +
+        "if ($null -eq $v) { 'none' } else { $k.GetValueKind('Path').ToString() + ' ' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([string]$v)) }",
+    );
+    if (answer === "none") return null;
+    const [type, encoded] = answer.split(" ");
+    if ((type !== "String" && type !== "ExpandString") || encoded === undefined) {
+      throw new Error(`The user's Path is a ${type ?? "missing"} value, not text; it was left as it is.`);
+    }
+    return { type, value: Buffer.from(encoded, "base64").toString("utf16le") };
+  },
+  write({ value, type }) {
+    // Both values are base64 or one of two fixed words: nothing in the script comes from the PATH as text.
+    powershell(
+      `$k = ${environmentKey}, $true); ` +
+        `$k.SetValue('Path', [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('${utf16Base64(value)}')), [Microsoft.Win32.RegistryValueKind]::${type})`,
+    );
+  },
+};
