@@ -1229,9 +1229,17 @@
             "items": {"$ref": "#/components/schemas/AttachedTermCountBody"},
             "title": "Terms",
             "type": "array"
+          },
+          "terms_named_at": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The model version (`<collection>@<commit>`) to name the terms by: the project's latest; null without project content.",
+            "title": "Terms Named At"
           }
         },
-        "required": ["kinds", "labels", "terms"],
+        "required": ["kinds", "labels", "terms", "terms_named_at"],
         "title": "AttachedChoicesBody",
         "type": "object"
       },
@@ -1337,16 +1345,21 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "route": {
-            "discriminator": {
-              "mapping": {
-                "agent": "#/components/schemas/AgentRoute",
-                "api_key": "#/components/schemas/ApiKeyRoute"
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "agent": "#/components/schemas/AgentRoute",
+                    "api_key": "#/components/schemas/ApiKeyRoute"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {"$ref": "#/components/schemas/AgentRoute"},
+                  {"$ref": "#/components/schemas/ApiKeyRoute"}
+                ]
               },
-              "propertyName": "kind"
-            },
-            "oneOf": [
-              {"$ref": "#/components/schemas/AgentRoute"},
-              {"$ref": "#/components/schemas/ApiKeyRoute"}
+              {"type": "null"}
             ],
             "title": "Route"
           },
@@ -5303,6 +5316,11 @@
       "DocumentBody": {
         "additionalProperties": false,
         "properties": {
+          "corpus_id": {
+            "description": "The corpus that holds the document: a start on it binds a version of this corpus (BA16-07).",
+            "title": "Corpus Id",
+            "type": "string"
+          },
           "item_id": {"title": "Item Id", "type": "string"},
           "key": {"title": "Key", "type": "string"},
           "metadata": {
@@ -5314,7 +5332,7 @@
           "segments": {"$ref": "#/components/schemas/SegmentBody"},
           "text": {"title": "Text", "type": "string"}
         },
-        "required": ["reference", "item_id", "key", "metadata", "text", "segments"],
+        "required": ["reference", "item_id", "corpus_id", "key", "metadata", "text", "segments"],
         "title": "DocumentBody",
         "type": "object"
       },
@@ -14270,6 +14288,7 @@
             "title": "Capabilities",
             "type": "array"
           },
+          "drops_default_reply_tools": {"title": "Drops Default Reply Tools", "type": "boolean"},
           "fits": {
             "items": {"$ref": "#/components/schemas/TurnFitBody"},
             "title": "Fits",
@@ -14312,7 +14331,8 @@
           "route_identity",
           "capabilities",
           "fits",
-          "runs_every_turn"
+          "runs_every_turn",
+          "drops_default_reply_tools"
         ],
         "title": "RouteOptionBody",
         "type": "object"
@@ -14320,6 +14340,7 @@
       "RouteOptionsBody": {
         "additionalProperties": false,
         "properties": {
+          "needs_route": {"title": "Needs Route", "type": "boolean"},
           "options": {
             "items": {"$ref": "#/components/schemas/RouteOptionBody"},
             "title": "Options",
@@ -14352,7 +14373,8 @@
           "overrides_used",
           "options",
           "workspace_file_steps",
-          "suggested_permission_profile"
+          "suggested_permission_profile",
+          "needs_route"
         ],
         "title": "RouteOptionsBody",
         "type": "object"
@@ -15656,6 +15678,20 @@
         "title": "StarredLlmBody",
         "type": "object"
       },
+      "StarredLlmChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "llm": {"$ref": "#/components/schemas/StarredLlmBody"},
+          "starred": {
+            "description": "`true` stars it, after the others; `false` unstars it.",
+            "title": "Starred",
+            "type": "boolean"
+          }
+        },
+        "required": ["llm", "starred"],
+        "title": "StarredLlmChangeBody",
+        "type": "object"
+      },
       "StarredRouteKind": {
         "enum": ["agent", "api_key"],
         "title": "StarredRouteKind",
@@ -15707,7 +15743,14 @@
         "additionalProperties": false,
         "description": "The route options of a start not made yet, and the LLM routes chosen so far.",
         "properties": {
-          "connector_id": {"title": "Connector Id", "type": "string"},
+          "connector_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC whose routes are listed; none: no routes, only whether the start needs an LLM at all (`needs_route`).",
+            "title": "Connector Id"
+          },
           "content_version": {"title": "Content Version", "type": "string"},
           "routes": {
             "anyOf": [
@@ -15726,7 +15769,7 @@
           },
           "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
         },
-        "required": ["workflow", "content_version", "connector_id"],
+        "required": ["workflow", "content_version"],
         "title": "StartRouteOptionsBody",
         "type": "object"
       },
@@ -19833,17 +19876,12 @@
               {"type": "null"}
             ]
           },
-          "starred_llms": {
+          "starred_llm": {
             "anyOf": [
-              {
-                "items": {"$ref": "#/components/schemas/StarredLlmBody"},
-                "maxItems": 200,
-                "type": "array"
-              },
+              {"$ref": "#/components/schemas/StarredLlmChangeBody"},
               {"type": "null"}
             ],
-            "description": "The whole list of starred LLMs, replacing the stored one.",
-            "title": "Starred Llms"
+            "description": "Star or unstar one LLM; the others stay as they are."
           },
           "workflow_graph_density": {
             "anyOf": [

@@ -21,7 +21,7 @@ const APP_LINK_WAIT_MILLISECONDS = 2_000;
 /**
  * Getting the connector without a console (F47, O-5): the installer for this browser's system
  * from this server's release channel (`threads.connector_hub.release_folder`, its links on the
- * server's public address). The SHA-256 is shown beside it (trust on first use, CI-9), and the
+ * server's public address). Its SHA-256 waits behind Details (trust on first use, CI-9; P-I), and the
  * one warning an unsigned build meets on that system. Without a release, it says so in one line
  * with the next step, the administrator's (D-03, TR-A1-01); a list that couldn't be read says
  * that, never an empty step.
@@ -56,7 +56,10 @@ export default function GetTheConnector() {
             {t("connectors.download.button", { system: systemName(chosen.os, chosen.arch), version, size: Math.max(1, Math.round(chosen.size / 1e6)) })}
           </ButtonLink>
           <p className="app-help-text text-xs">{t(chosen.os === "darwin" ? "connectors.download.macNote" : chosen.os === "windows" ? "connectors.download.windowsNote" : "connectors.download.linuxNote")}</p>
-          <p className="app-text-muted break-all text-xs">SHA-256 <code className="font-mono">{chosen.sha256}</code></p>
+          <details className="app-text-muted text-xs">
+            <summary className="cursor-pointer">{t("connectors.list.details")}</summary>
+            <p className="mt-1 break-all">SHA-256 <code className="font-mono">{chosen.sha256}</code></p>
+          </details>
         </div>
       )}
       {others.length === 0 ? null : (

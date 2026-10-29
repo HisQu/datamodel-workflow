@@ -11,13 +11,14 @@ const INTENTS: readonly ThreadIntent[] = [
     returnTo: "/documents/letter-1@v2#part.1",
     workflow: "workflow-1@abc",
     entries: [{ document: { documentId: "letter-1", version: "v2" }, label: "Letter 1", segmentPath: "part.1" }],
+    corpusVersion: "letters@c1",
   },
   { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: { text: "Fictional prompt" }, name: "" },
   { kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@def", itemKind: "step", item: "step-1@def", name: "Annotate" },
   { kind: "fork", projectId: "fictional-project", returnTo: "/threads/thread-1", threadId: "thread-1", atEntry: 12 },
   { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entry: "thread-1#3", quote: "a fictional quote", occurrence: 0 }], skipped: 1 },
   { kind: "release", projectId: "fictional-project", returnTo: "/data-model" },
-  { kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" },
+  { kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], corpusVersion: null, contentVersion: "project@older" },
 ];
 
 it.each(INTENTS)("reads back the $kind intent and its request key from the address", (intent) => {

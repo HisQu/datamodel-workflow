@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, TypedDict
 
 from dmw.content.conflicts.conflict_checker import ConflictChecker
-from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChangeKind
+from dmw.content.conflicts.model import conflict_rules_of
 from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.domain.segmentation import SegmentationLimits
 from dmw.content.git_host.host import GitRepositoryHost
@@ -99,7 +99,7 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
-    from dmw.kernel.config import ConflictRuleSettings, ContentSettings
+    from dmw.kernel.config import ContentSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -395,7 +395,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     corpora = CorpusService(context)
     document_annotations = DocumentAnnotationSets(context, project_content)
     document_attachments = DocumentAttachmentsService(
-        context, annotation_sets=document_annotations, process_items=process_items, corpora=corpora
+        context, document_annotations, process_items, corpora, project_content
     )
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
@@ -438,7 +438,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         document_annotations=document_annotations,
         document_attachments=document_attachments,
         ontology=ontology,
-        ontology_releases=OntologyReleaseService(context, project_content, project_change_sets),
+        ontology_releases=OntologyReleaseService(
+            context, project_content, project_change_sets, process_items
+        ),
         examples=ExampleEligibility(context, ontology, version_labels),
         instance_data=InstanceDataService(context, ontology),
         term_alignments=TermAlignmentService(context, project_change_sets),
@@ -468,25 +470,6 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,
-    )
-
-
-def conflict_rules_of(settings: ConflictRuleSettings) -> ConflictRules:
-    """The rules of `[content.conflict_rules]` as the conflict check's values."""
-    return ConflictRules(
-        rules_version=settings.rules_version,
-        term_levels={
-            TermChangeKind.REMOVED: ConflictLevel(settings.term_removed),
-            TermChangeKind.RENAMED: ConflictLevel(settings.term_renamed),
-            TermChangeKind.SIGNATURE_CHANGED: ConflictLevel(settings.term_signature_changed),
-            TermChangeKind.HIERARCHY_CHANGED: ConflictLevel(settings.term_hierarchy_changed),
-            TermChangeKind.LABEL_CHANGED: ConflictLevel(settings.term_label_changed),
-            TermChangeKind.DEFINITION_CHANGED: ConflictLevel(settings.term_definition_changed),
-            TermChangeKind.OTHER_CHANGED: ConflictLevel(settings.term_other_changed),
-            TermChangeKind.ADDED: ConflictLevel(settings.term_added),
-        },
-        check_regressed=ConflictLevel(settings.check_regressed),
-        unused_term_changed=ConflictLevel(settings.unused_term_changed),
     )
 
 

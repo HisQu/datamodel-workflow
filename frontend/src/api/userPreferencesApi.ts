@@ -57,8 +57,19 @@ export interface FavouriteWorkflowChange {
   readonly favourite: boolean;
 }
 
-/** The settings to change; stars change one Workflow at a time, so two devices never undo each other's. */
-export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange };
+/** Star or unstar one LLM; the other stars stay, and a new one goes after them (BA16-04). */
+export interface StarredLlmChange {
+  readonly llm: StarredLlm;
+  readonly starred: boolean;
+}
+
+/** Whether two stars name the same LLM: by its route and model, never by PC. */
+export function sameStarredLlm(left: StarredLlm, right: StarredLlm): boolean {
+  return left.routeKind === right.routeKind && left.route === right.route && left.modelId === right.modelId;
+}
+
+/** The settings to change; stars change one Workflow or LLM at a time, so two devices never undo each other's. */
+export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange };
 
 /** What an account without stored settings reads as; the server's defaults. */
 export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [] };
@@ -93,7 +104,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
     ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
-    ...(change.starredLlms === undefined ? {} : { starred_llms: change.starredLlms.map((star) => ({ route_kind: star.routeKind, route: star.route, model_id: star.modelId })) }),
+    ...(change.starredLlm === undefined ? {} : { starred_llm: { llm: { route_kind: change.starredLlm.llm.routeKind, route: change.starredLlm.llm.route, model_id: change.starredLlm.llm.modelId }, starred: change.starredLlm.starred } }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

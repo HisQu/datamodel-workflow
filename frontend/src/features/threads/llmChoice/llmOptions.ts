@@ -4,7 +4,7 @@ import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedEffort } from "../../../api/connectorStatus";
 import type { RouteOptionListing } from "../../../api/threads/routeOptions";
-import type { StarredLlm } from "../../../api/userPreferencesApi";
+import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
 import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
 import { routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
 
@@ -41,11 +41,7 @@ export interface ConnectorOptions {
   readonly listing: RouteOptionListing;
 }
 
-/**
- * `withoutReplyTools`: the Thread's reply tools are only the defaults, which come off a route
- * without tools, so reply turns don't need them there (as `routeFitOf` says).
- */
-export function llmOptionsOf(connectors: readonly ConnectorOptions[], withoutReplyTools = false): LlmOption[] {
+export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption[] {
   return connectors.flatMap(({ connector, listing }) =>
     routeChoicesOf(connector).flatMap((choice) => {
       const group = `${connector.device.label} › ${choice.title}`;
@@ -60,7 +56,7 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[], withoutRep
         defaultModelName: modelId === null ? modelNameOf(choice, agent?.defaultModelId ?? null) : null,
         star: modelId === null ? null : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
         unavailableBecause: choice.unavailableBecause,
-        fit: routeFitOf(listing.options, route, withoutReplyTools),
+        fit: routeFitOf(listing.options, route),
         efforts: agent?.reasoningEfforts ?? [],
       });
       const models = choice.models.map((model) =>
@@ -78,16 +74,7 @@ function modelNameOf(choice: RouteChoice, modelId: string | null): string | null
 
 /** Whether the person starred this LLM: on its route, on any PC. */
 export function isStarred(stars: readonly StarredLlm[], star: StarredLlm | null): boolean {
-  return star !== null && stars.some((candidate) => sameStar(candidate, star));
-}
-
-/** The stars with this one added, or taken off when it was starred. */
-export function toggledStar(stars: readonly StarredLlm[], star: StarredLlm): readonly StarredLlm[] {
-  return isStarred(stars, star) ? stars.filter((candidate) => !sameStar(candidate, star)) : [...stars, star];
-}
-
-function sameStar(left: StarredLlm, right: StarredLlm): boolean {
-  return left.routeKind === right.routeKind && left.route === right.route && left.modelId === right.modelId;
+  return star !== null && stars.some((candidate) => sameStarredLlm(candidate, star));
 }
 
 /** A route without its reasoning effort: the server's options name routes without one. */

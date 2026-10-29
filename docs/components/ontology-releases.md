@@ -11,7 +11,9 @@ we should follow industry standards here!"
 
 "Release an ontology module" (`server/seed/library/items/workflows/release-an-ontology-module.json`)
 releases the module a project binds to the role `released_module`, at the model version the
-Thread is bound to (F29: the version the start dialog picks). Every project that pins the DMW
+Thread is bound to (F29: the version the start dialog picks). The released module must be
+the version that model version holds, so the gate checked exactly what is published; a step
+pinned to another version of it is refused (BA16-03). Every project that pins the DMW
 library has it; the project "DMW process ontology" binds its process ontology and its target.
 
 | Step | Kind | Owner of the work |
@@ -112,9 +114,12 @@ request #23's layout.
 - **Live:** module A's GitHub App ("Datamodel Workflow") mints an installation token for exactly
   that one repository with `contents: write` and `pull_requests: write`, writes one commit on a
   new branch from the base branch's head, opens a **draft** pull request and revokes the token.
-  It never merges, never force-pushes and never moves a branch that exists: a branch with these
-  very files gets its pull request opened, any other is refused. An open pull request from the
-  branch is returned as it is, so the step runs again safely after a stop.
+  It never merges, never force-pushes and never moves a branch that exists. One rule says when
+  the release is already there (BA16-02): the branch's head is one commit holding exactly
+  these files on the commit it was cut from, and an open pull request from it targets the
+  requested base branch. Then the step returns that pull request, or opens one for the
+  branch, so it runs again safely after a stop, even after the base branch moved on; any
+  other content on the branch is refused (`export_target_failed`).
 - The App must be installed on the repository with both permissions; otherwise the step fails
   with `permission_denied` and writes nothing.
 

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
-import { readStartAutomaticHost } from "../../../../api/threads/threadHostingApi";
+import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import RunPreparation from "./RunPreparation";
@@ -23,8 +23,10 @@ const COMMIT = "c".repeat(40);
 const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {} });
 const LETTERS = corpus("letters", "Fictional letters");
 const CHARTERS = corpus("charters", "Fictional charters");
+// The corpus worked in, which another tab may change while a preparation stays open.
+const workedIn = vi.hoisted(() => ({ corpusId: "letters" }));
 vi.mock("../../../sources/corpus/corpusSelectionContext", () => ({
-  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS] }, selectedCorpus: LETTERS, hiddenCorpusIds: new Set() }),
+  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS] }, selectedCorpus: workedIn.corpusId === "letters" ? LETTERS : CHARTERS, hiddenCorpusIds: new Set() }),
 }));
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ reference: "project@model", commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
@@ -49,8 +51,17 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
-/** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step. */
+// "Connect this PC", as a marker: its own rule of when to show is the connectors feature's.
+vi.mock("../../../connectors/setup/ConnectorSetupButton", async () => {
+  const { createElement: element } = await import("react");
+  return { default: () => element("a", { "data-testid": "connect-this-pc" }, "Connect this PC") };
+});
+/** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step and answers whether the start needs one. */
 const agentStep = vi.hoisted(() => ({ runsWith: false }));
+vi.mock("../../../../api/threads/routeOptions", async (original) => ({
+  ...await original(),
+  listStartRouteOptions: vi.fn(() => Promise.resolve({ reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "fictional-profile", needsRoute: agentStep.runsWith })),
+}));
 const starred = vi.hoisted(() => new Set<string>());
 const stars = vi.hoisted(() => ({ status: "loaded", saving: false }));
 vi.mock("../../../profile/preferences/userPreferences", async () => {
@@ -90,6 +101,7 @@ beforeEach(async () => {
   stars.status = "loaded";
   stars.saving = false;
   agentStep.runsWith = false;
+  workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
   container = document.createElement("div");
@@ -97,7 +109,7 @@ beforeEach(async () => {
   root = createRoot(container);
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
-      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] },
+      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null },
       requestKey: "request-1",
       onStarted: vi.fn(),
     })));
@@ -177,15 +189,28 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
 it("holds Start until the start's PCs are read when a step runs with an LLM", async () => {
   agentStep.runsWith = true;
   // Automatic hosting's choice for this start, the first LLM the form shows (Sol round 3 R1).
-  let answer: (host: null) => void = () => undefined;
+  let answer: (host: AutomaticHost) => void = () => undefined;
   vi.mocked(readStartAutomaticHost).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   // The server finds the start ready: only the LLM choice can hold it.
   vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
   await choose("Fictional annotation");
 
   expect(startButton().disabled).toBe(true);
-  await act(async () => { answer(null); await settle(); });
+  await act(async () => { answer({ connectorId: "pc-a", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, settings: null }); await settle(); });
   expect(startButton().disabled).toBe(false);
+});
+
+// Spec: TR-B5-01 with F101: a start that needs an LLM, with none chosen and no PC to choose one on, doesn't offer Start; it names what is missing and the next action beside it.
+it("offers no Start without an LLM where one is needed, and names connecting a PC beside it", async () => {
+  agentStep.runsWith = true;
+  vi.mocked(readStartAutomaticHost).mockResolvedValue(null);
+  vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
+  await choose("Fictional annotation");
+  await act(async () => { await settle(); });
+
+  expect(startButton().disabled).toBe(true);
+  expect(container.textContent).toContain("threads.prepare.run.missingLlm");
+  expect(container.querySelector('[data-testid="connect-this-pc"]')).not.toBeNull();
 });
 
 // Spec: the orchestrator's finding on start-route-choice: tool and person steps run without an LLM, so their start asks for none.
@@ -224,8 +249,46 @@ it("groups the Workflows: favourites first, then the project's, the DMW basis, a
 
 it("holds the stars while a star is saving (Sol F97 S1)", async () => {
   stars.saving = true;
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
   const buttons = [...(container.querySelector("fieldset")?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])];
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.every((button) => button.disabled)).toBe(true);
+});
+
+it("starts a document's entry on the corpus it came with, whatever corpus is chosen later (BA16-07)", async () => {
+  workedIn.corpusId = "charters";
+  const prepareFromDocument = async () => {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+        key: "request-3",
+        intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
+        requestKey: "request-3",
+        onStarted: vi.fn(),
+      })));
+      await settle();
+    });
+  };
+  await prepareFromDocument();
+  // Another tab chooses another corpus to work in; this preparation renders again with it.
+  workedIn.corpusId = "letters";
+  await prepareFromDocument();
+  await act(async () => { startButton().click(); await settle(0); });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    bindings: expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}`, corpus_version: `charters@${COMMIT}` }) as unknown,
+  }));
+});
+
+it("moves the focus to the inputs again when the chosen Workflow is chosen again (TR-B5-06)", async () => {
+  await choose("Fictional annotation");
+  const search = () => container.querySelector<HTMLInputElement>('main input[type="search"], input[type="search"]');
+  // The person reopens the list, then keeps the same Workflow.
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.prepare.run.chooseAnother")?.click();
+    await settle();
+  });
+  (document.activeElement as HTMLElement | null)?.blur();
+  expect(document.activeElement).toBe(document.body);
+  await choose("Fictional annotation");
+  expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
+  expect(document.activeElement).toBe(search());
 });

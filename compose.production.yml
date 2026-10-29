@@ -1,48 +1,20 @@
-# A server installation (docs/deploy.md): compose.yaml plus this file. `just deploy-configure`
-# writes the installation's folder (DEPLOY_DIRECTORY, default .local/deploy): deploy.env with
-# the variables below, MongoDB's secrets, and server/ with the server's configuration and the
-# vault's key. `just deploy-up` starts it; `just deploy-check` checks it without starting.
+# A server installation (docs/deploy.md): compose.yaml, this file, and one front that ends
+# https: compose.caddy.yml (Caddy on 80 and 443) or compose.host-proxy.yml (the host's own
+# proxy, with `web` on a loopback port). `just deploy-configure` writes the installation's
+# folder (DEPLOY_DIRECTORY, default .local/deploy): deploy.env with the variables these files
+# read and the front it chose, MongoDB's secrets, and server/ with the server's configuration
+# and the vault's key. `just deploy-up` starts it; `just deploy-check` checks it without
+# starting. scripts/deploy_setup.py puts the files together.
 #
-# Over compose.yaml it adds Caddy, which ends https and wss for DEPLOY_DOMAIN, and takes every
-# secret from that folder instead of .local/dmw. Nothing but Caddy is published. Every
-# long-running service restarts with Docker and has a memory limit.
+# Over compose.yaml this file takes every secret from the installation's folder instead of
+# .local/dmw, and publishes nothing: the front does. Every long-running service restarts with
+# Docker and has a memory limit.
 
 name: ${DEPLOY_NAME:-dmw}
 
 services:
-  caddy:
-    # pinned in versions.toml: image "caddy"
-    image: caddy@sha256:5e5286cb37d44086d651a5363f05f43a692ce4d649d88fb1bd844579f45fa9e8
-    environment:
-      DEPLOY_DOMAIN: ${DEPLOY_DOMAIN:?run just deploy-configure}
-      DEPLOY_TLS: ${DEPLOY_TLS:?run just deploy-configure}
-    ports:
-      - "${DEPLOY_HTTP_PORT:-80}:80"
-      - "${DEPLOY_HTTPS_PORT:-443}:443"
-      - "${DEPLOY_HTTPS_PORT:-443}:443/udp"
-    networks:
-      dmw:
-        # The one peer `web` lets name the client (frontend/nginx.conf, set_real_ip_from).
-        ipv4_address: 172.28.71.11
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      # Certificates and the ACME account; keep them, or Let's Encrypt's limits may bite.
-      - caddy-data:/data
-      - caddy-config:/config
-    restart: unless-stopped
-    mem_limit: 256m
-    healthcheck:
-      # 127.0.0.1, not localhost: the admin API listens on IPv4 alone, and wget tries ::1 first.
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
-      interval: 10s
-      timeout: 3s
-      retries: 6
-    depends_on:
-      web:
-        condition: service_healthy
-
   web:
-    # Reached through Caddy only.
+    # Published only by the front.
     ports: !reset []
     restart: unless-stopped
     mem_limit: 256m
@@ -76,7 +48,3 @@ services:
     volumes:
       - ${DEPLOY_DIRECTORY:-./.local/deploy}/mongot.env:/run/secrets/mongot.env:ro
     restart: unless-stopped
-
-volumes:
-  caddy-data:
-  caddy-config:

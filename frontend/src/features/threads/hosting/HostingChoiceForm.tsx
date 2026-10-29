@@ -17,7 +17,7 @@ import RouteFitNotice from "./RouteFitNotice";
 import LlmPicker from "../llmChoice/LlmPicker";
 import { offeredOn, withoutEffort } from "../llmChoice/llmOptions";
 import { useLlmChoices } from "../llmChoice/useLlmChoices";
-import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
+import { onlineConnectors, opensWorkspaceToTools, optionOf, routeChoicesOf, routeFitOf, routeOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
@@ -26,7 +26,7 @@ interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
   /** The route, fallbacks and profile the Thread has now, preselected where the connector offers them. */
-  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null; replyTools: readonly string[] };
+  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null };
   submitLabel: string;
   submitting: boolean;
   onSubmit: (choice: HostingChoice) => void;
@@ -130,18 +130,21 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   const profileLacksWorkspace = workspaceFileSteps.length > 0 && !opensWorkspaceToTools(profiles.find((candidate) => candidate.name === profile));
   // The server's options name routes without a reasoning effort.
   const offeredRoute = route === null ? null : withoutEffort(route);
-  // Only the default memory tools make reply turns need tools: a route without them starts without those tools.
-  const onlyDefaultTools = hasOnlyDefaultReplyTools(current.replyTools);
-  const dropsDefaultTools = onlyDefaultTools && replyLacksTools(optionOf(options, offeredRoute));
-  const fit = routeFitOf(options, offeredRoute, onlyDefaultTools);
+  // Whether the default memory tools come off, and whether any route is needed, are the server's answers.
+  const dropsDefaultTools = optionOf(options, offeredRoute)?.dropsDefaultReplyTools ?? false;
+  const fit = routeFitOf(options, offeredRoute);
+  const needsRoute = loaded?.listing.needsRoute ?? true;
   // The PC's report as last read: an LLM a Refresh no longer finds can't be chosen (F106).
   const offered = route !== null && offeredOn(route, connector);
+  // The route the choice carries: one offered that doesn't lack what the turns need. With no
+  // agent step left to run, none is needed, so the Thread goes live without one (Sol R1 S2).
+  const sentRoute = route !== null && offered && fit.kind !== "lacks" ? route : null;
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
     <>
       {optionsState.status === "loaded" ? (
-        <LlmPicker choices={optionsState.value} onRefresh={refresh} withoutReplyTools={onlyDefaultTools} value={route === null ? null : { connectorId: connector.connectorId, route }} onChoose={(choice) => { setRoute(choice.route); }} />
+        <LlmPicker choices={optionsState.value} onRefresh={refresh} value={route === null ? null : { connectorId: connector.connectorId, route }} onChoose={(choice) => { setRoute(choice.route); }} />
       ) : (
         <LoadStatus state={optionsState} loadingLabel={t("threads.llm.loading")} onRetry={reload} />
       )}
@@ -165,15 +168,15 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />
       <ContextSizeField option={optionOf(options, offeredRoute)} />
-      <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
+      <FallbackRoutesField llmChoices={optionsState.status === "loaded" ? optionsState.value : []} onRefresh={refresh} connector={connector} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
         <AppButton
           variant="primary"
           size="sm"
-          disabled={submitting || route === null || !offered || profile === null || fit.kind === "lacks"}
+          disabled={submitting || (sentRoute === null && needsRoute) || profile === null}
           onClick={() => {
-            if (route !== null && offered && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools });
+            if ((sentRoute !== null || !needsRoute) && profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
           }}
         >
           {submitLabel}

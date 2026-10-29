@@ -6,7 +6,7 @@
 #
 # One public origin (Q-35): `web` serves the app and forwards /api/... (with WebSockets)
 # and /id/... to `server`, which is reachable only inside this network. On a server,
-# compose.production.yml adds Caddy in front for https (docs/deploy.md).
+# compose.production.yml with a front adds https (docs/deploy.md).
 
 # Images are pinned in versions.toml; this file keeps checked copies (server/tests/setup/test_pins.py).
 name: dmw-v2
@@ -162,7 +162,7 @@ services:
 # A fixed subnet, so the server can trust `web` by address, and `web` can trust the
 # gateway, where the published port's connections (the host's TLS proxy) come from. If it
 # clashes with another network on the host, change it here, in the addresses above, in
-# compose.production.yml (Caddy's address), deploy/dmw.toml (web's) and in
+# compose.caddy.yml (Caddy's address), deploy/dmw.toml (web's) and in
 # frontend/nginx.conf (set_real_ip_from) together.
 networks:
   dmw:

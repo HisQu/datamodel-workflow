@@ -106,6 +106,8 @@ def test_fictional_corpus_imports_and_opens_by_reference(client: TestClient) -> 
 
     assert document.status_code == 200, document.text
     assert document.json()["key"] == "2/1"
+    # The corpus that holds it, which a start on it binds (BA16-07).
+    assert document.json()["corpus_id"] == corpus_id
     assert [child["path"] for child in document.json()["segments"]["children"]] == [
         "head",
         "subentry.1",
