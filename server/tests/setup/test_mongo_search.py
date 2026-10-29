@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib
 import re
 import subprocess
+from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -62,6 +63,33 @@ def test_mongot_config_and_replica_set_setup_name_the_same_user_and_members() ->
     assert f'hostAndPort: "{member[1]}"' in config
     assert f'address: "0.0.0.0:{SEARCH.MONGOT_GRPC_PORT}"' in config
     assert f"mongotHost={SEARCH.MONGOT_ALIAS}:{SEARCH.MONGOT_GRPC_PORT}" in SEARCH.MONGOD_COMMAND
+
+
+# Spec: F39 (29 Oct 2026): both Mongo containers get 64000 open files and json-file
+# logs rotated at 50 MB, retaining three files, instead of Docker's unsafe defaults.
+def test_mongo_containers_raise_open_file_limits_and_bound_their_logs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runs: list[list[str]] = []
+
+    def docker(argv: list[str], _password: str | None = None) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "run":
+            runs.append(argv)
+        output = "127.0.0.1:27141\n" if argv[1] == "port" else "1"
+        return subprocess.CompletedProcess(argv, 0, output, "")
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    stack = SEARCH.SearchStack.named("dmw-f39-test")
+
+    SEARCH.start_disposable("docker", stack, {"dmw.owner": "f39-test"}, SEARCH.PROFILES["focused"])
+
+    assert {argv[argv.index("--name") + 1] for argv in runs} == {stack.mongo, stack.mongot}
+    for argv in runs:
+        options = set(pairwise(argv))
+        assert ("--ulimit", "nofile=64000:64000") in options
+        assert ("--log-driver", "json-file") in options
+        assert ("--log-opt", "max-size=50m") in options
+        assert ("--log-opt", "max-file=3") in options
 
 
 def test_light_mode_sets_only_the_search_engine_and_leaves_mongot_out() -> None:
