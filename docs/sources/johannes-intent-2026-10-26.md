@@ -1410,3 +1410,22 @@ On finding a document by its key in the one search (29 Oct, about 00:30, with a 
 > You know the problem was that the search field was not working as in v1 and didnt follow the unified design where you could switch seemeless between 10300058 and 3/58 as the reference for the 58th petentenvitae in RG3
 >
 > Also the ram is almost full and the CPU maxed we migth wanna check which inefficiencies are going on?
+
+On the open decisions the orchestrator listed (29 Oct, about 03:45), item by item (the item labels are the orchestrator's list; the answers are his words):
+
+> 1 (approve the fictional smoke-test account): I approve and we need to be sure its cleaned up after and not in the database on the server
+> 2 (install the T3 fix for the Codex leftovers): DO that asap let the OWL-RS agent also know and coordinate the shutdown of the current running agents for a pause if necessary
+> 3 (where the Codex sign-in for computer-use tests may live): Coordiante setup with OWL-RS for that and it can live on khaleesi, phuoc-Yu and office i think. GamerGrill is low on ram and i woudnt use it for that
+> 4 (the two Node.js firewall rules): Ok if they are not needed go ahead and remove em, we ll find out later if they were necessary
+> 5 (J-01, project-wide memories): Yes a
+> 6 (J-02, backup and write-back in the MVP): yes agree (a)
+> 7 (J-03, measurable quality targets): are these realistic? If so sure
+> -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too we can optimize later as long as the codebase is done well
+> 8 (J-04 and AM-1 to AM-9): just do them we can bring em up later for a new review round if necessary
+> 9. 10. and 11. accepted but i would like it done properly if possible. Just don'T block yourself from the next deployment!
+> 12 (library step 18's release line): Whats that about, whats the context and implications?
+> 13 (wording): Hope its done soon :)
+> 14 (views as data): Not sure elaborate, but the view for now doesn'T need to be data that we built out of the inspiration of the regest viewer by Daniel
+> 15 (a comment on dominate's issue #226): Yes
+> (but we should just make sure our deployment works for now, we ll pick up that later if necessary)
+> 16 (ontology release 1.2.0) / the 06:00 steps: Setup what i needto do and guide me on it if i need to do anything manually
