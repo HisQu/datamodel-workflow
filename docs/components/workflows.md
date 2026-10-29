@@ -95,7 +95,13 @@ v1 kept prompt sets as YAML in Git with defaults never overridden (V1-D14/D15,
 [v1 digest](../carry-over/v1-requirements-digest.md)); this keeps the "prompts are
 versioned data" part and drops the format.
 
-### W-3 · One generic step; agent and human are its two kinds
+<a id="w-3--one-generic-step-agent-and-human-are-its-two-kinds"></a>
+
+### W-3 · One generic step; the agent step
+
+A step has four kinds today, `agent`, `human`, `tool` and `talk`; the one list, with how each
+runs and where it is placed, is [processes.md P-1](processes.md#p-1--four-step-kinds-one-runner).
+This section defines the agent step.
 
 `dmw-step/1` is one JSON format with a `kind` discriminator. There is no step-kind
 registry in code (V1-K4 needed one because v1 had fifteen step kinds; here NER-like and
@@ -447,17 +453,31 @@ module C's ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-repo
 
 ### W-11 · Human steps
 
-`kind: "human"` with `instructions` (Markdown shown to participants), `inputs` (as for
-agent steps, to show what is reviewed) and `response`, one of:
+`kind: "human"` (one of the four kinds in [processes.md P-1](processes.md#p-1--four-step-kinds-one-runner))
+with `instructions` (Markdown shown to participants), `inputs` (as for agent steps, to show
+what is reviewed) and `response`, one of ten kinds. Their fields and validation are defined
+once, in `server/src/dmw/content/process/step_responses.py` and `steps.py`; here is what each
+asks for:
 
-- `{"kind": "text"}`: a free-text answer (part `comment`).
-- `{"kind": "choice", "options": [{"key", "label"}]}`: one option (part `choice`), with an
-  optional comment.
-- `{"kind": "review_output", "input": "<slot>", "comment": "optional"}` (or `"required"`): the
-  participant confirms or edits the structured input; the edited result is validated
-  like an agent's submission and becomes part `result`. Where that input is an agent step's
-  content annotations, the Thread proposes this result, not the agent's
+- `text`: a free-text answer (part `comment`).
+- `choice`: one option (part `choice`), with an optional comment.
+- `review_output`: the participant confirms or edits a structured input; the edited result is
+  validated like an agent's submission and becomes part `result`. Where that input is an agent
+  step's content annotations, the Thread proposes this result, not the agent's
   ([threads.md, As built](threads.md#as-built-content-annotations-after-review-2026-10-26)).
+  It may offer a talk step for while the review waits (F105).
+- `workspace_file`: one file in the host's workspace, by its relative path (Q-81); the file
+  stays on the host's PC.
+- `review_change_set`: curators approve, request changes, scrap or merge a change set through
+  module B's review rules (ADR-0026 D2).
+- `decide_results`: a curator accepts or rejects a knowledge-data result through module D's
+  curation rules (ADR-0026 slice 3a).
+- `propose_change`: the participant edits in the step's view and answers with the change set
+  they saved (ADR-0031 D2).
+- `release_part`: one part of a release, filled in its form (ADR-0026 slice 3b).
+- `keep_memory`: the participant keeps passages as a memory (ADR-0031 D5).
+- `review_memory`: a participant who may approve confirms or discards a proposed memory
+  (ADR-0031 D5).
 
 Human steps cost nothing, so `automatic` makes them due at once. Who may answer: any
 participant who may write in the Thread (Q-42); the answer records its author.
@@ -1094,12 +1114,12 @@ modelling Workflows just to run extraction.
   requested vita and pinned data model is accepted. Missing units keep it partial;
   unplannable vitae cannot be assembled. A reviewed artifact can use the existing
   human review and artifact change-set paths; dedicated plan review/freezing is pending.
-- **Not built (engine work).** The unit executor that runs a frozen plan with dependency
-  order and concurrency, freezes earlier-part context, and resumes per
-  `(run, plan digest, unit, step, attempt)`; multi-document Thread subjects and
-  submission (a call still reads one document version); per-unit ABox manifests and
-  the ABox view. Grouped plan units therefore await that executor/submission contract.
-  The shared cached prefix is only as good as the existing render order
+- **Built since** (W-15, As built: S-1 to S-4 and E-1 to E-6, 2026-10-21): the unit executor
+  that runs a frozen plan in dependency order with earlier-part context and resumes
+  completed calls; multi-document Thread subjects and submission; per-vita ABox manifests
+  and the ABox view. **Still not built** (spec sweep, FR-DATA-8): shared context managed as a
+  frozen cache across units, and a plan-and-review sequence in the shipped extraction
+  Workflow. The shared cached prefix is only as good as the existing render order
   (data model terms and guideline come before the entry text in the prompt).
 
 ## As built: inputs bound to the fork point (W-11, M3-7; 2026-10-21)
@@ -1150,7 +1170,7 @@ with each entry's own heading and segment paths. Both submission tools check eve
 anchor against the selection and record all anchored documents. Knowledge provenance
 and release source graphs include those documents. Empty selections and single-document
 results omit the new fields from stored records. The frontend has type compatibility
-changes only; choosing entries remains a later task. Fictional integration tests cover
+changes only; choosing entries came with web entry selection (above). Fictional integration tests cover
 rendering, forks, refused anchors, provenance and release graphs.
 
 **As built: the library reads the selection (2026-10-21, history `13-`).** The steps
@@ -1159,7 +1179,7 @@ data, expand abbreviations, and the four rankings) use `scope: "selection"`, so 
 and extraction work on every selected entry. The Workflows that pin them are repinned. A
 Thread without a selection renders its subject as one entry, under an "Entry 1" heading, so
 those runs get a new input digest. Choosing 1–N entries in the web app's Thread start is
-still open.
+built (web entry selection, above; `frontend/src/features/threads/prepare/run/DocumentSetField.tsx`).
 
 **The plan executor (FR-DATA-8, W-14).**
 

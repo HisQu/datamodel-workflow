@@ -23,6 +23,7 @@
 export { narrowingCount } from "./attached/attachedFilter";
 export { default as AttachedStatus } from "./attached/AttachedStatus";
 export { default as CorpusSearch, type CorpusSearchProps } from "./corpus/CorpusSearch";
+export { findDocumentByKey } from "./corpus/documentByKey";
 export type { CorpusSearchHit } from "../../api/content/searchApi";
 export type { LibrarySearchItem } from "../../api/content/searchApi";
 export { default as LibraryPicker } from "./picker/LibraryPicker";

@@ -24,7 +24,6 @@ facts provenance is built from); NFR-3 to 6, NFR-13, NFR-14, NFR-16 for its part
 | Agent session | `threads_agent_sessions` | the server's view of each agent session on a connector (T-5) |
 | Host offer | `threads_host_offers` | pending hand-offs (T-9) |
 | Connector report | `threads_connector_reports` | the latest capability report per connector ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-reporting)) |
-| Presentation due | `threads_presentations_due` | an accepted instance-data result whose documents' presentation runs are still due, by result key; written before the acceptance answer, deleted once delivered; indexed by due time for oldest-first paging ([knowledge-data.md](knowledge-data.md), BA15C-02) |
 
 Decisions only C makes: when the agent answers, what a turn's input is, which connector
 runs it, and the rules for forks and hand-offs. Not owned: connector device credentials
@@ -652,8 +651,8 @@ live progress, human-step answers, run and cancel), the connector pairing page a
 connector list, on the generated API types and `schema/thread-live/`.
 
 **M4 then adds:** several users in one live Thread (permissions per Q-42), host offers and
-fork offers (T-9), forks (T-10), search in the web app (T-13), the account keychain
-([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
+fork offers (T-9), forks (T-10), search in the web app (T-13). The account keychain is after
+the MVP ([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
 "Save as Workflow" is M5 ([workflows.md W-12](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library)).
 
 ## As built in M3 (server)
@@ -1408,8 +1407,10 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   serves_participants=…)` uses it, and the guard `require_own_route` refuses a participant's
   explicit agent run on the host's PC. `services/turns/route_sharing.py` answers whether the
   attached connector serves participants, asking server keys (`ParticipantRoutes`, connected
-  by `build_server_keys`): a connector is a server host when a key-use grant names it, a fact
-  the server holds, never the connector's own report. Without server keys, none does.
+  by `build_server_keys`): a connector is a server host when the server holds a server-host
+  record for it (`server_keys/service.py`, `serves_participants`; one per person a project's
+  `server_key_groups` admits, ADR-0023), never the connector's own report. Without server
+  keys, none does.
 - **Overview.** `GET /threads/{t}` names `serves_participants` and `waiting_for_sender` (entry
   numbers). The web app marks a waiting message ("Waits until you take over…") and says so in
   the composer for a participant who doesn't hold the Thread.
@@ -1440,8 +1441,9 @@ in. What the intent holds comes from the start's request: its title, Workflow, b
 settings as given (or the policy's default settings), and its input values as module B
 resolves them at the pinned model version; nothing generated per call. So a start retried with
 the same request, after the model moved on, returns its Thread (`test_thread_start_retries.py`).
-Callers ask the start owner, never the record: a presentation's delivery (its due record
-goes only once each document's run loads) and a batch item's child Thread. A record from
+Callers ask the start owner, never the record: a curator's acceptance review (BA16-06), a
+document's presentation started on request, and a batch item's child Thread; only an absent
+start reads today's model and Workflow. A record from
 before starts kept their intent, or a fork's, is completed by a start with the key, as
 before. The other form, making the record and entry 1 durable together, needs a multi-document
 transaction, which DMW's persistence does not use.

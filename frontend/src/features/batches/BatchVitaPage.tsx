@@ -21,7 +21,6 @@ export default function BatchVitaPage() {
   }, [batchId, vita, t]);
   const { state, reload } = useLoad(load);
   return <div className="mx-auto max-w-5xl space-y-4 py-4">
-    <Link className="app-link underline" to={appPaths.batch(batchId)}>{t("batches.vitaAssemblies")}</Link>
     <h2 className="app-title break-all text-xl font-bold">{vita}</h2>
     <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
     {state.status === "loaded" ? <>

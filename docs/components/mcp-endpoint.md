@@ -251,8 +251,9 @@ given its DMW parent by search (core-skills.md CSK-3).
   A `dmwp:` term the exporter never writes itself has `abstract: true`; one whose item
   format is not built yet has `reserved_for` with its work package. Neither is a type to
   extend for an item.
-- **Versions.** Each vocabulary's version is its name and the first 16 hex digits of the
-  file's SHA-256 (`dmw-process@sha256:…`); `references_read` names both.
+- **Versions.** Each vocabulary's version is cited as every ontology's is: its name, its
+  `owl:versionInfo` and the first 12 hex digits of the file's SHA-256 as build metadata
+  (`dmw-process 1.2.0-dev+1a51772e41fb`, W-12); `references_read` names both.
 - **Resource.** Both tools read process items' vocabulary (`process_items` in the
   Workflow view's map), and need no binding.
 - **Scope.** `read_dmw_term` reads the server's core vocabulary files only: the core a

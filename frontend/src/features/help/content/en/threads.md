@@ -17,9 +17,11 @@ Opening the view calls no LLM and creates nothing. Only **Start** does.
 
 ## Put it live {#go-live}
 
-A new Thread is **saved**: people can read and write, but no agent runs. Press
-**Go live…**, choose your connector, the agent (Claude Code or Codex) and a permission
-profile, then **Put live**. You are now the **host**: your connector runs the agent for
+A new Thread is **saved**: people can read and write, but no agent runs. Your own Thread
+goes live by itself on the connector and agent you used last, or on your only ready one.
+Otherwise press **Choose an agent**, choose your connector, the agent (Claude Code or
+Codex) and a permission profile, then **Put live**. You are now the **host**: your
+connector runs the agent for
 everyone in this Thread.
 
 When you go offline, the Thread is saved again. Others can still read it and fork it.

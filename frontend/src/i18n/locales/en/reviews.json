@@ -489,7 +489,6 @@
     "waiting_other": "{{count}} items still need their curators' approval."
   },
   "page": {
-    "back": "Back to Threads",
     "changes_one": "{{count}} changed item",
     "changes_other": "{{count}} changed items",
     "copyHead": "Copy the commit of this version",

@@ -15,6 +15,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import TalkRequest
+from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
@@ -134,6 +135,17 @@ async def test_a_talk_resumes_the_steps_own_session_and_the_review_asks_again(
         assert asked.request_entry > entry.number, "the review asks again, for the new output"
         shown = await _shown(world, thread_id, asked.request_entry)
         assert [mark.quote for mark in shown.annotations] == ["Fabelmann"]
+        # TR-B1b-04: the renewed review carries the question and the agent's answer, so
+        # they show with it; the first review, which no talk renewed, carries none.
+        requests = {
+            entry.number: entry.payload
+            for entry in (await world.threads.runner.load(thread_id)).path
+            if isinstance(entry.payload, HumanStepRequestedPayload)
+        }
+        assert requests[asked.request_entry].answered_talk == AnsweredTalk(
+            request=REQUEST, answer="Done with the fictional entry."
+        )
+        assert requests[waiting.request_entry].answered_talk is None
 
 
 async def test_a_resume_the_connector_cannot_make_comes_back_rebuilt(world: World) -> None:

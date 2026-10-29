@@ -184,6 +184,7 @@ from dmw.accounts.services.sessions import (
     PasswordCredentials,
     StartedSession,
 )
+from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 
 __all__ = [
     "AVATAR_LIMIT_TEXT",
@@ -323,6 +324,7 @@ __all__ = [
     "UserCode",
     "UserPreferences",
     "UserPreferencesChange",
+    "V1ImportCounts",
     "WorkflowGraphDensity",
     "WorkflowGraphLayout",
     "avatar_too_large",

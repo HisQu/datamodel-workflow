@@ -1,6 +1,4 @@
-import { ApiRouteReports } from "../../capabilities/apiRouteReports.js";
-import { keyAccepted } from "../../routes/apiKey/apiFailures.js";
-import type { ApiKeyResolver } from "../../secrets/apiKeyResolver.js";
+import { checkApiKey } from "../../capabilities/apiKeyCheck.js";
 import { createCommandContext, UsageError, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine, promptHidden } from "../terminal.js";
 import { keyHintOf } from "./statusCommand.js";
@@ -47,31 +45,18 @@ export async function keysCommand(action: string | undefined, name: string | und
 
 /** Whether every route that uses the key accepts it, as `status` reports routes; prints each. */
 async function checkKey(context: CommandContext, keyName: string, key: string): Promise<boolean> {
-  const routes = Object.fromEntries(Object.entries(context.configuration.api_routes).filter(([, route]) => route?.key === keyName));
-  if (Object.keys(routes).length === 0) {
+  if (!Object.values(context.configuration.api_routes).some((route) => route?.key === keyName)) {
     printLine(`No API route uses ${keyName}, so it was not checked.`);
     return true;
   }
   printLine("Checking the key with the provider (model listing only; nothing is billed)…");
-  const configuration = { ...context.configuration, api_routes: routes };
-  const candidate: ApiKeyResolver = {
-    resolveApiKey: (name) => Promise.resolve(name === keyName ? key : null),
-    isApiKeyPresent: (name) => Promise.resolve(name === keyName),
-  };
-  const reports = await withCommandGta(context, async (gta) => {
-    const apiRoutes = new ApiRouteReports({ configuration, apiKeys: candidate, gta });
-    await apiRoutes.discoverAll(true);
-    return apiRoutes.reports("");
-  }, { configuration, apiKeys: candidate });
-  let accepted = true;
-  for (const report of reports) {
-    const routeAccepted = report.problem === null || keyAccepted(report.problem.code);
-    accepted &&= routeAccepted;
-    const state = report.provider_status?.state ?? report.problem?.code ?? "ok";
-    printLine(`  ${report.route_id}: ${state}, ${report.models.length} model(s)${routeAccepted ? "" : `: ${report.problem?.detail ?? ""}`}`);
+  const check = await checkApiKey(context.configuration, keyName, key, (routes, use) => withCommandGta(context, use, routes));
+  for (const route of check.routes) {
+    printLine(`  ${route.routeId}: ${route.problem?.code ?? "ok"}, ${route.models} model(s)${route.accepted ? "" : `: ${route.problem?.detail ?? ""}`}`);
   }
-  if (!accepted) printLine(`Not stored. Check the key, then run ${keyHintOf(Object.values(routes)[0] ?? { key: keyName })} again.`);
-  return accepted;
+  const firstRoute = Object.values(context.configuration.api_routes).find((route) => route?.key === keyName);
+  if (!check.accepted) printLine(`Not stored. Check the key, then run ${keyHintOf(firstRoute ?? { key: keyName })} again.`);
+  return check.accepted;
 }
 
 function requireName(name: string | undefined): string {

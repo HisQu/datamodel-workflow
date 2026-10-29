@@ -254,7 +254,7 @@ own CA on `https://localhost:18443`, at commit `3e5172743`:
 | `deploy-up` | all five containers healthy after 41 s (images cached; a first build takes minutes) |
 | `deploy-check` | passes, the server's loader inside the image included |
 | First administrator, `/setup` | created over https |
-| `seed-rg-full` | the RG library, all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
+| `seed-rg-full` | the RG library (since F63, RG's own items), all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
 | First search after the load | 41 s while mongot builds its index; then 0.1 s per search |
 | Connector | paired over https, `ready` over wss, project workspaces fetched over `/git/` |
 | One Codex turn in a new Thread | answered in 6 s |
@@ -304,6 +304,23 @@ first two on to agents:
 
 Browsers trust it by flag or import. Rehearsed on 28 Oct: with these, a Codex turn called
 `mcp.dmw.search_memories` and finished in 15 s.
+
+## D-13 · Bringing DMW v1's accounts over
+
+Where DMW v1 ran before, its user accounts move into v2 once, after the first administrator
+exists (D-6). The v1 export (`users.v1.jsonl`, one canonical-EJSON user per line) comes from
+v1's database while v1 still runs; on datamodel.hisqu.de the server transition's S-2 writes
+it. Then, on the server:
+
+```sh
+python3 scripts/deploy_setup.py --directory <folder> compose exec -T server     dmw-import-v1-accounts < users.v1.jsonl
+```
+
+It prints counts only. Each v1 user becomes an active member with the same email and password
+(v2 rehashes it at the first sign-in) and no project memberships; add people to projects in
+the app. People sign in with their email: v2 takes no username. An email v2 holds already,
+the administrator's say, is left as it is, so a second run imports nothing twice
+(carry-over CO-15).
 
 ## Guide for historians
 

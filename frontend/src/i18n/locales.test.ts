@@ -15,7 +15,6 @@ import { RESTRICTION_AXIOMS, RESTRICTION_CONSTRAINTS, TERM_KINDS } from "../api/
 import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft";
 import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../shell/appSections";
-import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
 import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
 import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
@@ -70,7 +69,6 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
   serverUnreachable: { kind: "serverUnreachable" },
   unexpectedResponse: { kind: "unexpectedResponse", status: 502, reason: "notProblemDetails" },
   appOutdated: { kind: "appOutdated" },
-  featureUnavailable: { kind: "featureUnavailable", feature: "issueReports", schedule: "M2" },
   invalidAddress: { kind: "invalidAddress", address: "/nowhere" },
   unexpected: { kind: "unexpected", cause: new Error("fictional") },
 };
@@ -162,10 +160,6 @@ function keysBuiltAtRunTime(): string[] {
     ...Object.entries(KEY_GROUPS_BUILT_AT_RUN_TIME).flatMap(([prefix, members]) => members.map((member) => `${prefix}.${member}`)),
     ...THREAD_DISPLAY_STATUSES.flatMap((status) => [`threads.status.${status}.label`, `threads.status.${status}.explanation`]),
     ...(["hostRole", "fork"] as const).flatMap((kind) => [`threads.handOff.kinds.${kind}.title`, `threads.handOff.kinds.${kind}.description`]),
-    ...PLANNED_FEATURES.flatMap((feature) => [
-      `milestones.features.${feature}.summary`,
-      `milestones.features.${feature}.details`,
-    ]),
     ...DESCRIBED_PROBLEM_CODES.flatMap((code) => [`errors.problem.${code}.title`, `errors.problem.${code}.message`]),
     ...RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.map((kind) => `errors.problem.resource_not_found.resourceKinds.${kind}`),
     ...Object.values(SAMPLE_ERRORS).flatMap((error) => {

@@ -1,8 +1,7 @@
-import { XMarkIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
-import IconButton from "../../../ui/buttons/IconButton";
+import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { runOnOwnConnector } from "../hosting/automaticHosting";
 import { readPreparationAddress } from "./intentAddress";
@@ -57,9 +56,8 @@ export default function ThreadPreparationPage() {
           <p className="app-text-muted text-xs uppercase tracking-wide">{t("threads.prepare.label")}</p>
           <h2 className="app-title text-lg font-semibold">{t(`threads.prepare.titles.${intent.kind}`)}</h2>
         </div>
-        <IconButton label={t("threads.prepare.close")} onClick={close}>
-          <XMarkIcon className="h-5 w-5" aria-hidden="true" />
-        </IconButton>
+        {/* The one control that leaves a preparation cancels it (F87, W-11). */}
+        <AppButton variant="secondary" size="sm" onClick={close}>{t("common.cancel")}</AppButton>
       </header>
       {/* A second preparation in this pane starts fresh: its state belongs to its request. */}
       <PreparationOf key={requestKey} intent={intent} requestKey={requestKey} onStarted={opened} />

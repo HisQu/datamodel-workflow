@@ -192,18 +192,20 @@ vs:VS-16-ReleaseMetadata a sh:NodeShape ;
         [ sh:path dcterms:publisher ; sh:minCount 1 ; sh:hasValue <https://hisqu.de> ] ,
         [ sh:path dcterms:creator ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ,
         [ sh:path dcterms:bibliographicCitation ; sh:minCount 1 ; sh:maxCount 1 ] ,
-        [ sh:path owl:versionInfo ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+$" ] ,
-        [ sh:path owl:versionIRI ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path owl:versionInfo ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" ] ,
+        [ sh:path owl:versionIRI ; sh:maxCount 1 ] ,
         [ sh:path owl:priorVersion ; sh:maxCount 1 ] ,
         [ sh:path vann:preferredNamespacePrefix ; sh:minCount 1 ; sh:maxCount 1 ] ,
         [ sh:path skos:changeNote ; sh:minCount 2 ; sh:languageIn ( "en" "de" ) ] ;
     sh:sparql [
-        sh:message "VS-16: owl:versionIRI ends with owl:versionInfo, and vann:preferredNamespaceUri is the ontology's IRI with \"#\"." ;
+        sh:message "VS-16: a release has an owl:versionIRI that ends with its owl:versionInfo; a development version, a pre-release such as 1.2.0-dev, has none (W-12); vann:preferredNamespaceUri is the ontology's IRI with \"#\"." ;
         sh:prefixes vs:Prefixes ;
         sh:select """
             SELECT $this WHERE {
-                $this owl:versionIRI ?iri ; owl:versionInfo ?v .
-                FILTER (!STRENDS(STR(?iri), CONCAT("/", STR(?v)))
+                $this owl:versionInfo ?v .
+                OPTIONAL { $this owl:versionIRI ?iri }
+                FILTER ((CONTAINS(STR(?v), "-") && BOUND(?iri))
+                    || (!CONTAINS(STR(?v), "-") && (!BOUND(?iri) || !STRENDS(STR(?iri), CONCAT("/", STR(?v)))))
                     || NOT EXISTS { $this vann:preferredNamespaceUri ?uri . FILTER (STR(?uri) = CONCAT(STR($this), "#")) })
             }""" ] .
 

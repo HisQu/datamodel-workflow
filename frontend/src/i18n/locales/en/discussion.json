@@ -4,6 +4,8 @@
   "issueActions": {"reopen": "Reopen", "resolve": "Resolve"},
   "issueReasons": {"reopen": "Reopened.", "resolve": "Resolved."},
   "issueStates": {"open": "Open", "resolved": "Resolved"},
+  "issuesTitle": "Issues",
+  "noIssues": "No issues yet.",
   "openIssue": "Open issue",
   "openedBy": "Opened by {{name}}",
   "placeholder": "Write a comment (Markdown)",

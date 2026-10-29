@@ -199,7 +199,7 @@ rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
 rg_sample := "--per-volume " + rg_per_volume
 
-# Load the RG project: the RG library first, then RG's data and bindings pinning it and the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
+# Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
 # The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
@@ -207,7 +207,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 
 [private]
 _seed-rg email project prepare documents flags:
-    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg-library/items/tools/convert-rg-source.py {{prepare}}
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
@@ -290,7 +290,7 @@ check: check-leaves check-server-tests
 
 # The static checks: every check of `just check` but the server tests, the one list of them. `just gate` runs each on its snapshot (scripts/gate_runner, CHECK_RECIPE); everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -317,7 +317,7 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
 # The gate before a push: on a clean snapshot of HEAD, every static check (`_static-checks`, none reused) beside the whole server suite, then `just check-visible-ids` (P-I), run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
-# It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) `linux` (the database-free checks) or `docker-pytest` (a Linux host with Docker; only the server tests named by `--tests PATH ...`, as `just gate --on docker-pytest --tests tests/api/test_health.py`); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
@@ -362,6 +362,10 @@ check-agents-size:
 check-python-size:
     python scripts/check_python_size.py
 
+# Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
+check-fleet-scripts:
+    python scripts/check_fleet_scripts.py
+
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
     python scripts/check_one_owner.py
@@ -403,6 +407,10 @@ check-server-tests:
 # Type check, lint, tests, size checks and build of the web app.
 check-web:
     npm --prefix frontend run check
+
+# Check in a browser that two Threads in two tab groups both stay in view: nothing around a tab's page is scrolled by code (F90, F45, TR-B3-02; frontend/scripts/check-tab-frames.mjs); needs the app running, DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD of an account with fictional data, and DMW_CHECK_CA for an https origin with its own root.
+check-tab-frames thread beside project="" $DMW_CHECK_ORIGIN=origin:
+    node frontend/scripts/check-tab-frames.mjs {{quote(thread)}} {{quote(beside)}} {{project}}
 
 # The headless Chromium the web app's pinned playwright-core installs (`chromium-headless-shell`), once per PC; the browser checks use it, CHECK_CHROMIUM names another.
 check-browser:

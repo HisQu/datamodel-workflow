@@ -10,7 +10,8 @@ diff; checks on change sets through module D's check contract ([checks.md](check
 change-set routes. Built (M3, first half): prompts, label lists, steps and Workflows
 ([workflows.md](workflows.md), D-14); ontology term and slice reads (D-15); corpus search
 (D-16); edits based on a version, and triple patches (D-17). Built (M5): review decisions,
-the merge rule with acknowledgements, the conflict check, comments and issues, few-shot
+the merge rule with acknowledgements, the conflict check over project items and pinned
+processes (saved annotation results are not scanned yet, FR-VERSION-5), comments and issues, few-shot
 examples, and save as Workflow: specified in [reviews.md](reviews.md). Open: a triple-level
 merge (Q-41).
 
@@ -243,6 +244,8 @@ configuration of its latest version, so a replacement can start from it.
 v1 stored RG entries as ordered sections with a subentry index
 (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/corpus/revision_encoding.py`,
 `…/annotation/entity_normalization.py`), with the split in code; here the split is data.
+
+- **Key forms** (`key_forms`, optional): other ways people write a document's key, each two templates over the same named numbers, such as `{"short": "{volume}/{entry}", "key": "1{volume:2}{entry:5}"}`: RG writes entry 58 of volume 3 as `3/58` for the key `10300058`. In `short`, `{name}` is a number and whitespace may stand around other characters; in `key`, `{name:N}` is the number padded to N digits. The one search finds a document first when the whole query is its key, in full or short (`by_key`), and the Documents reference field takes one (CO-14). An empty list is not written, so a corpus without forms keeps its bytes.
 
 ### D-7 · Import input
 

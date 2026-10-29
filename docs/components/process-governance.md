@@ -405,10 +405,20 @@ acceptance).**
 - The server ships each released ontology unchanged: the kernel's `released-ontologies.toml`
   names its file, version and SHA-256, and `kernel/released_ontologies.py` is the one reader of
   those files: the server's process ontology and DMW terms, and the seeds, all take their bytes
-  from it, so a file whose digest differs is never read. Seeds load a release by name
-  (`released_modules`): the DMW library as its core, the project "DMW process ontology" as its
-  draft. The DMW terms (`dmwt:`) are released the same way, with labels, definitions and
+  from it, so a file whose digest differs is never read as the release. Seeds load a release by
+  name (`released_modules`): the DMW library as its core, the project "DMW process ontology" as
+  its draft. The DMW terms (`dmwt:`) are released the same way, with labels, definitions and
   examples in English and German.
+- Between releases a shipped ontology changes with DMW, so it is marked as ODK marks its edit
+  file (W-12, DR-B-01; built provisionally, awaiting acceptance): its `owl:versionInfo` names
+  the coming release as a SemVer pre-release, such as `1.2.0-dev`, and it has no
+  `owl:versionIRI`. The file owns its version; the record's entry keeps only the last
+  release's version and SHA-256. Other bytes are read only when the file names a pre-release of
+  a later version, as that pre-release. Records cite the exact bytes,
+  `dmw-process 1.2.0-dev+<first 12 digits of the SHA-256>`. Johannes's release commit sets the
+  version, the version IRI, the citation and the change notes in the file and its version and
+  digest in the record (F29, V14). VS-16 accepts either form; the release Workflow publishes
+  only a module with a version IRI.
 - The model's checks read the domain model only: a `graph: process` module is the process
   checks' model, never the domain model's. A version whose own modules hold a version of the
   DMW terms checks that draft, without the release the server otherwise adds to every model
@@ -1079,7 +1089,8 @@ setting `new_project_libraries`.
   request to the DMW repository's `server/seed/library`; projects extend their own
   methodology in their own namespace (ADR-0037 D7).
 - **Only the basics.** "Update the source" and "Render the regests", with their steps and
-  tools, moved to the RG library (`server/seed/rg-library`) with new item IDs. The DMW
+  tools, moved out with new item IDs: first to an RG library, since 29 Oct 2026 (F63) into
+  the RG project's own items (`server/seed/rg/items`). The DMW
   library seed's `retired` list removes the old ones in one merged change set; older
   versions keep them. `tests/seed/test_library_seed.py` keeps "Edit an item", "Keep a
   memory", "Review memories" and "Ingest text documents" in every shipped version.

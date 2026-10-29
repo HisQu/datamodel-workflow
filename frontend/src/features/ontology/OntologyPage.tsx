@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useLocation, useParams } from "react-router";
+import { Outlet, useLocation, useParams } from "react-router";
 import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/ontologyApi";
 import type { ContentVersion } from "../../api/content/workflowsApi";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
@@ -15,7 +15,7 @@ import VersionChecksChip from "./checks/VersionChecksChip";
 import VersionChecksPanel from "./checks/VersionChecksPanel";
 import { listModelVersions, resolveModelVersion } from "./modelVersions";
 import type { DataModelContext } from "./page/dataModelContext";
-import { dataModelPageOfPath, namesOneResource, pageShowsModelVersion, versionedPagePath } from "./page/dataModelPages";
+import { dataModelPageOfPath, namesOneResource, pageShowsModelVersion } from "./page/dataModelPages";
 import ModelVersionPicker from "./page/ModelVersionPicker";
 
 /**
@@ -88,21 +88,11 @@ function ProjectDataModel({ projectId, canRelease }: { projectId: string; canRel
     versionName,
     failingTerms: checks.status === "loaded" ? checks.value.failingFocuses : null,
   };
-  const termsPath = versionedPagePath("terms", pageShowsModelVersion(page) ? chosenVersion : null);
   return (
     <>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="app-title text-xl font-semibold">
-          {page === "terms" ? (
-            t("ontologyViewer.title")
-          ) : (
-            <>
-              <Link to={termsPath} className="app-link">{t("ontologyViewer.title")}</Link>
-              <span className="app-text-muted" aria-hidden="true"> › </span>
-              {t(`ontologyViewer.pages.${page}`)}
-            </>
-          )}
-        </h2>
+        {/* A result or release is a detour: the one Back leaves it (F87, W-11). */}
+        <h2 className="app-title text-xl font-semibold">{page === "terms" ? t("ontologyViewer.title") : t(`ontologyViewer.pages.${page}`)}</h2>
         {pageShowsModelVersion(page) && versions.status === "loaded" ? (
           <ModelVersionPicker page={page} versions={versions.value} labels={labels} chosenVersion={chosenVersion} />
         ) : null}

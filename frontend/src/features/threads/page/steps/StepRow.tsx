@@ -11,6 +11,8 @@ import RunsOnCard from "../../llmChoice/RunsOnCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import StepReadiness from "../../stepPlans/StepReadiness";
 import type { StepInWorkflow } from "../currentStep/stepUses";
+import { useThreadContext } from "../threadPageContext";
+import { useRunDraft } from "../currentStep/useRunDraft";
 import StepReads from "./StepReads";
 
 interface StepRowProps {
@@ -25,6 +27,12 @@ interface StepRowProps {
   readonly stepName: (stepKey: string) => string;
   /** Set when "Run to here" may run to this step: what it does. */
   readonly onRunTo: (() => void) | null;
+  /** The steps a run to this step skips, as the button's title (PC-4). */
+  readonly runToTitle?: string;
+  /** Set for a step a run skipped: running it now is a rerun (PC-4), with the values typed in its row. */
+  readonly onRun?: ((values: Readonly<Record<string, unknown>>) => void) | null;
+  /** A run may not be requested now: one is being sent, or a turn runs. */
+  readonly runBusy?: boolean;
   readonly busy: boolean;
 }
 
@@ -36,8 +44,12 @@ const NO_CHANGE = () => undefined;
  * here" where the Workflow can run to it. Opened, it shows what it reads and how its inputs
  * are filled, from module B's plan. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, busy }: StepRowProps) {
+export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy, runBusy = busy }: StepRowProps) {
   const { t } = useTranslation();
+  const { threadId, overview } = useThreadContext();
+  // A skipped step runs with what is typed in its row, as the current step does (PC-3, PC-4).
+  const draft = useRunDraft(threadId, onRun === null ? null : { stepKey, position: 0, state: "ready" }, overview.lastEntryNumber);
+  const shownPlan = draft.plan ?? plan;
   const definitionKind = step?.step?.kind ?? null;
   const kind = definitionKind === null ? null : stepKindOfDefinition(definitionKind);
   const optional = step?.start === "on_request";
@@ -50,11 +62,27 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
           {definitionKind === null ? null : <StepKindMark kind={definitionKind} />}
           {optional ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
           {state === undefined || state === "not_due" ? null : <StepStateChip state={state} />}
+          {onRun === null ? null : (
+            <AppButton
+              variant="secondary"
+              size="xs"
+              className="ml-auto"
+              disabled={runBusy || draft.pending}
+              onClick={(event) => {
+                // The button sits in the summary: run, without opening the row.
+                event.preventDefault();
+                onRun(draft.values);
+              }}
+            >
+              {t("threads.current.run")}
+            </AppButton>
+          )}
           {onRunTo === null ? null : (
             <AppButton
               variant="secondary"
               size="xs"
               className="ml-auto"
+              title={runToTitle}
               disabled={busy}
               onClick={(event) => {
                 // The button sits in the summary: run, without opening the row.
@@ -68,11 +96,11 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
         </summary>
         <div className="mt-1 space-y-1.5 pb-1 pl-1">
           {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
-          {plan === undefined ? null : (
+          {shownPlan === undefined ? null : (
             <>
-              <RunsOnCard plan={plan} />
-              <PlannedInputsList prompt={plan.prompt} inputs={plan.inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />
-              <StepReadiness plan={plan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} />
+              <RunsOnCard plan={shownPlan} />
+              <PlannedInputsList prompt={shownPlan.prompt} inputs={shownPlan.inputs} stepName={stepName} values={onRun === null ? null : draft.values} onChange={onRun === null ? NO_CHANGE : draft.change} />
+              <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} />
             </>
           )}
         </div>

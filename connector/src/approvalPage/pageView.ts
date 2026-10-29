@@ -1,9 +1,13 @@
 import type { LibraryOffer, ToolConsentAnswer, ToolConsentRecord, ToolConsentRequest, ToolConsentStore } from "../tools/consent/consentStore.js";
 import { requestRows, toolRows, vouchOf, type DetailRow } from "../tools/consent/describeTool.js";
 import type { ToolDetails } from "../tools/consent/toolDetails.js";
+import type { PageLanguage } from "./pageTexts.js";
 
 /** A tool as the page shows it: its details, plus the lines the terminal shows too. */
 type Shown<T extends ToolDetails> = T & { readonly rows: readonly DetailRow[]; readonly vouch: ReturnType<typeof vouchOf> };
+
+/** A waiting request, with the way back to the Thread and step that asked (TR-B1b-03). */
+type ShownRequest = Shown<ToolConsentRequest> & { readonly back_url: string };
 
 export interface LibraryOfferView extends Omit<LibraryOffer, "tools"> {
   readonly tools: readonly Shown<ToolDetails & { readonly answer: ToolConsentAnswer | null }>[];
@@ -12,19 +16,33 @@ export interface LibraryOfferView extends Omit<LibraryOffer, "tools"> {
 
 /** What the page shows: everything comes from the consent store on this PC. */
 export interface ApprovalPageView {
-  readonly waiting: readonly Shown<ToolConsentRequest>[];
+  readonly waiting: readonly ShownRequest[];
   readonly libraries: readonly LibraryOfferView[];
   /** Newest first. */
   readonly answers: readonly ToolConsentRecord[];
 }
 
-export function approvalPageView(store: ToolConsentStore): ApprovalPageView {
+/** The web app's address of the Thread, at the step that asked when there was one (`appPaths.threadStep`). */
+export function backUrlOf(webAppOrigin: string, request: Pick<ToolConsentRequest, "thread_id" | "step_key">): string {
+  const thread = `${webAppOrigin}/threads/${encodeURIComponent(request.thread_id)}`;
+  return request.step_key ? `${thread}?${new URLSearchParams({ step: request.step_key }).toString()}` : thread;
+}
+
+/** The view in the page's language: the tool rows and who vouches are worded for it. */
+export function approvalPageView(store: ToolConsentStore, webAppOrigin: string, language: PageLanguage = "en"): ApprovalPageView {
   const answers = store.answers();
   const answerOf = new Map(answers.map((record) => [record.tool_ref, record.answer]));
   return {
-    waiting: store.openRequests().map((request) => ({ ...request, rows: [...toolRows(request), ...requestRows(request)], vouch: vouchOf(request) })),
+    waiting: store.openRequests().map((request) => ({
+      ...request,
+      // Stored before the tool's own words were kept: none to show.
+      description: request.description ?? null,
+      rows: [...toolRows(request, language), ...requestRows(request, language)],
+      vouch: vouchOf(request, language),
+      back_url: backUrlOf(webAppOrigin, request),
+    })),
     libraries: store.openLibraryOffers().map((offer) => {
-      const tools = offer.tools.map((tool) => ({ ...tool, answer: answerOf.get(tool.tool_ref) ?? null, rows: toolRows(tool), vouch: vouchOf(tool) }));
+      const tools = offer.tools.map((tool) => ({ ...tool, description: tool.description ?? null, answer: answerOf.get(tool.tool_ref) ?? null, rows: toolRows(tool, language), vouch: vouchOf(tool, language) }));
       return { ...offer, tools, unanswered: tools.filter((tool) => tool.answer === null).length };
     }),
     answers: [...answers].reverse(),

@@ -8,13 +8,12 @@ import DocumentText from "./DocumentText";
 
 interface DocumentViewProps {
   document: SourceDocument;
-  focusedSegmentPath: string | null;
   /** The chosen project, whose data on the document shows; `null` shows none. */
   projectId: string | null;
 }
 
 /** One document version: its metadata, its text, what the project added to it, and its text by segment (UX-27). */
-export default function DocumentView({ document, focusedSegmentPath, projectId }: DocumentViewProps) {
+export default function DocumentView({ document, projectId }: DocumentViewProps) {
   return (
     <article className="flex-1 space-y-8 p-4">
       <DocumentMetadata metadata={document.metadata} />
@@ -27,7 +26,7 @@ export default function DocumentView({ document, focusedSegmentPath, projectId }
         </SelectionToChat>
       )}
       {projectId === null ? null : <AddedToDocumentSection key={projectId} projectId={projectId} document={document.ref} segments={document.segments} />}
-      <DocumentSegments document={document.ref} segments={document.segments} focusedSegmentPath={focusedSegmentPath} metadata={document.metadata} />
+      <DocumentSegments document={document.ref} segments={document.segments} metadata={document.metadata} />
     </article>
   );
 }

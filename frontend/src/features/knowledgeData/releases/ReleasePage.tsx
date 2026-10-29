@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import { getDataset } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Dataset } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { getResearchSpaceProject, listReleases } from "../../../api/knowledgeData/releasesApi";
 import type { ReleaseSummary, ResearchSpaceProject } from "../../../api/knowledgeData/releaseDecoders";
-import { appPaths } from "../../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -66,7 +65,6 @@ export default function ReleasePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <header className="space-y-1">
-        <Link to={appPaths.ontology()} className="app-link text-sm">← {t("ontologyViewer.title")}</Link>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="app-title text-xl font-bold">{dataset.metadata.title}</h2>
           <CopyReference value={dataset.iri} label={t("data.dataset.copyIri")} />

@@ -1,8 +1,9 @@
 # Process concepts with no ontology terms yet, and dmwp: terms with no meaning in code
 # (test_process_model_terms.py). Each entry has a reason. The list only shrinks: a concept
-# here may not gain a value, and a closed entry is removed. Recorded 28 Oct at bcd3a4551.
+# here may not gain a value, and a closed entry is removed. Recorded 28 Oct at bcd3a4551;
+# reviewed 29 Oct from 27113c96f (ontology-catch-up), which closed five entries.
 #
-# "Literal" means the graph writes the value as a plain literal of a dmwp: property, so it is
+# "Literal" means the graph writes the value as a plain literal of a property, so it is
 # projected, but its values are not terms. "Unprojected" means the graph doesn't state it.
 
 # ---------------------------------------------------------------- requirements and routes (F106)
@@ -17,98 +18,71 @@ reason = "Literal: schema:propertyID of a dmwp:CapabilityRequirement (F106). A r
 [[concept]]
 name = "dmw.content.process.selectors.Selector"
 values = ["accepted_instance_data", "competency_questions", "earlier_results", "few_shot_examples", "item", "label_list", "ontology_terms", "reference_vocabularies", "source_scope", "source_version", "subject_text"]
-reason = "Literal: dmwp:selectorKind. The selector kinds of a binding have no terms. `reference_vocabularies` added 29 Oct for TR-B1b-01 (the live round), approved provisionally by the orchestrator; closes when the selector kinds get terms in the next major vocabulary release (V14)."
+reason = "Literal: dmwp:selectorKind, a string since 1.0.0, which also carries two kinds of binding that are no selector (role_binding, bundled_artifact). Terms for the kinds would change the property's range, a redefinition (major by F29), which is Johannes's to release (V14). `reference_vocabularies` added 29 Oct for TR-B1b-01 (the live round), approved provisionally by the orchestrator; closes when the selector kinds get terms in the next major vocabulary release (V14)."
 
 [[concept]]
 name = "dmw.content.process.selectors.ExampleInclusion"
 values = ["all", "matching_subject", "none"]
-reason = "Unprojected selector option: which few-shot examples a selector includes."
+reason = "Unprojected rendering option of a selector: which few-shot examples it includes. The graph states a binding's selector by kind and version, which name the rendering code (W-4), and none of its options (tags, flags and these enums); projecting them is one change for all options (V22), not terms for this enum alone."
 
 [[concept]]
 name = "dmw.content.process.selectors.OntologyTermFilter"
 values = ["all", "labels_matching_subject"]
-reason = "Unprojected selector option. Documents-annotations (filters through the ontology) may change it."
+reason = "Unprojected rendering option of a selector: which terms it keeps. As ExampleInclusion."
 
 [[concept]]
 name = "dmw.content.process.selectors.OntologyTermKind"
 values = ["annotation_property", "class", "datatype_property", "individual", "object_property"]
-reason = "Unprojected selector option. Its values are OWL's own kinds (owl:Class and the others); a mapping would name those external terms, not new dmwp: terms."
+reason = "Unprojected rendering option of a selector, as ExampleInclusion. Its values are OWL's own kinds (owl:Class and the others): once options are projected, it maps to those external terms, not to new dmwp: terms."
 
 [[concept]]
 name = "dmw.content.process.selectors.OntologyTermRendering"
 values = ["term_cards", "turtle"]
-reason = "Unprojected selector option: how the selected terms reach the prompt."
+reason = "Unprojected rendering option of a selector: how the selected terms reach the prompt. As ExampleInclusion."
 
 [[concept]]
 name = "dmw.content.process.selectors.SubjectRendering"
 values = ["numbered_segments", "plain"]
-reason = "Unprojected selector option: how the subject text reaches the prompt."
+reason = "Unprojected rendering option of a selector: how the subject text reaches the prompt. As ExampleInclusion."
 
 # ---------------------------------------------------------------- step definitions
 
 [[concept]]
 name = "dmw.content.process.steps.OutputContract"
 values = ["annotations", "change_set", "instance_data", "text"]
-reason = "Projected through its effects: the output parts' value types and dmwp:proposes (item_triples._proposals). The output kind itself has no term."
-
-[[concept]]
-name = "dmw.content.process.steps.AnnotationDestination"
-values = ["content_change_set", "knowledge_data"]
-reason = "Projected through dmwp:proposes (an artifact or a dmwp:ExtractionResult); the destination itself has no term."
-
-[[concept]]
-name = "dmw.content.process.steps.SessionMode"
-values = ["isolated", "thread"]
-reason = "Unprojected: whether an agent step runs in the Thread's session or an isolated one."
+reason = "Projected through its effects: the type of the step's result output (dmwp:Annotation, dmwp:ExtractionResult, dmwp:ChangeSet, none for text) and dmwp:proposes. A term for the output kind would state the same fact a second time."
 
 [[concept]]
 name = "dmw.content.process.steps.SkillUseMode"
 values = ["offered", "requested"]
-reason = "Unprojected: how a step's pinned skill reaches the agent (dmwp:usesSkill states the pin only)."
-
-[[concept]]
-name = "dmw.content.process.step_responses.HumanResponse"
-values = ["choice", "decide_results", "keep_memory", "propose_change", "release_part", "review_change_set", "review_memory", "review_output", "text", "workspace_file"]
-reason = "Unprojected: what a human step asks of its person. dmwp:HumanStepDefinition has no response kinds; only a reviewed instance-data input is projected (dmwp:proposes)."
+reason = "Unprojected: how a pinned skill reaches the agent. The mode belongs to each skill use, but dmwp:usesSkill links step and skill directly, and PCQ-4 reads it without inference. Stating the mode needs a sub-property of dmwp:usesSkill for each mode, which a reader without OWL 2 RL no longer sees as dmwp:usesSkill, or a node for each skill use; a decision for the next change to skill use (P-9)."
 
 [[concept]]
 name = "dmw.content.process.step_responses.CommentRule"
 values = ["optional", "required"]
-reason = "Unprojected option of a human step's response."
+reason = "Unprojected option of the input review's response (dmwp:ReviewOutputResponse): whether a comment is required. A yes-or-no fact: projected, it is a boolean like schema:valueRequired, not terms."
 
 [[concept]]
 name = "dmw.content.process.step_responses.ReleasePart"
 values = ["metadata", "what", "where"]
-reason = "Unprojected option of a release step's response."
+reason = "Unprojected option of the release-part response (dmwp:ReleasePartResponse): which group of a release request's fields the step fills and which it keeps from the parts before it; `what` reads no input, `metadata` and `where` read the release request so far (steps.py, release_parts.py). Open: its terms would describe the structure of dmwp:ReleaseRequest, which the ontology describes only as a data type, so they come with that description, from the release request's owner (ADR-0026, built provisionally)."
 
 # ---------------------------------------------------------------- tools
 
 [[concept]]
 name = "dmw.content.process.tools.ToolRuntime"
 values = ["node", "python"]
-reason = "Literal: schema:runtimePlatform. Runtimes have no terms."
+reason = "Literal: schema:runtimePlatform, whose values schema.org defines as text. No standard names runtimes as terms."
 
 [[concept]]
 name = "dmw.content.process.tools.ModelUse"
 values = ["embedding", "none"]
-reason = "Literal: dmwp:modelUse."
+reason = "Literal: dmwp:modelUse, a string since 1.0.0, which PCQ-7 reads. Terms for its values would change the property's range, a redefinition (major by F29), as for dmwp:selectorKind."
 
 [[concept]]
 name = "dmw.content.process.tools.ModelLocation"
 values = ["api", "local"]
-reason = "Unprojected: where a tool's model runs."
-
-[[concept]]
-name = "dmw.content.corpus.import_input.ImportMode"
-values = ["replace_all", "upsert"]
-reason = "Unprojected: how a corpus import a tool proposes is applied (dmwp:CorpusImport has no mode)."
-
-# ---------------------------------------------------------------- Workflows and artifacts
-
-[[concept]]
-name = "dmw.content.process.artifacts.ArtifactMediaType"
-values = ["application/json", "text/markdown"]
-reason = "Unprojected. IANA media types: a mapping would state dcterms:format with the standard's IRI, not new dmwp: terms."
+reason = "Unprojected: where a tool's model runs. `api` is declared but refused at preparation and admission until API embeddings go through GTA (ADR-0020), and the ontology describes nothing that doesn't work (V22); the location gets its terms when `api` runs."
 
 # ---------------------------------------------------------------- runtime: statuses and review outcomes
 
@@ -120,9 +94,9 @@ reason = "A run is exported with standards only (V6: schema:actionStatus, PROV, 
 [[concept]]
 name = "dmw.content.reviews.model.ReviewDecisionKind"
 values = ["approve", "merge", "request_changes", "scrap"]
-reason = "Unprojected: review outcomes of a change set. The ontology describes neither change-set review nor its decisions."
+reason = "Unprojected: a curator's decision on a change set is a record of a run, not of a process item; an export records it with PROV and schema.org's action status (V6), not local terms. The process ontology describes change-set review only as what a step asks for (dmwp:ReviewChangeSetResponse)."
 
 [[concept]]
 name = "dmw.content.reviews.marks.MarkVerdict"
 values = ["needs_change", "ok"]
-reason = "Unprojected: a reviewer's mark on one reviewed unit."
+reason = "Unprojected: a reviewer's mark on one reviewed unit, a record of a run, as ReviewDecisionKind."

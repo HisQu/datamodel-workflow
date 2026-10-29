@@ -10,7 +10,6 @@ reference-vocabulary index and ranking, so a DMW term reads like any other term.
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
@@ -22,7 +21,8 @@ from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import concept_read, search_vocabularies
 from dmw.kernel.bounded_cache import BoundedCache
-from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMWT_NAMESPACE
+from dmw.kernel.dmw_terms import DMWT_NAMESPACE
+from dmw.kernel.released_ontologies import cite, released_ontology
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -43,12 +43,14 @@ _INDEXES: Final[BoundedCache[bytes, tuple[VocabularyIndex, ...]]] = BoundedCache
 class DmwVocabularyFile:
     name: str
     namespace: str
+    version: str
+    """Its `owl:versionInfo`."""
     turtle: bytes
 
     @property
     def reference(self) -> str:
-        """The exact version read: the name and the file's SHA-256 (NFR-16)."""
-        return f"{self.name}@sha256:{hashlib.sha256(self.turtle).hexdigest()[:16]}"
+        """The exact version read, as records cite it (`cite`, NFR-16)."""
+        return cite(self.name, self.version, self.turtle)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,22 +61,28 @@ class DmwVocabularySummary:
     terms: int
 
 
-def _files(process_turtle: bytes) -> tuple[DmwVocabularyFile, ...]:
+def _files(core: OntologyCore) -> tuple[DmwVocabularyFile, ...]:
     """Where DMW's own vocabularies are read from: the closure's core, the server's terms
     file."""
+    terms = released_ontology(TERMS_VOCABULARY_NAME)
     return (
-        DmwVocabularyFile(PROCESS_VOCABULARY_NAME, PROCESS_NAMESPACE, process_turtle),
-        DmwVocabularyFile(TERMS_VOCABULARY_NAME, DMWT_NAMESPACE, DMW_TERMS_TURTLE),
+        DmwVocabularyFile(
+            PROCESS_VOCABULARY_NAME,
+            PROCESS_NAMESPACE,
+            core.vocabulary.version,
+            core.vocabulary.turtle,
+        ),
+        DmwVocabularyFile(TERMS_VOCABULARY_NAME, DMWT_NAMESPACE, terms.version, terms.turtle),
     )
 
 
 def dmw_vocabulary_indexes(core: OntologyCore) -> tuple[VocabularyIndex, ...]:
-    """Each vocabulary as an index of its terms, parsed once per core."""
-    turtle = core.vocabulary.turtle
-    return _INDEXES.get_or_build(turtle, lambda: _indexes(turtle))
+    """Each vocabulary as an index of its terms, parsed once per core: the core's version
+    comes from its bytes, so the bytes are the key."""
+    return _INDEXES.get_or_build(core.vocabulary.turtle, lambda: _indexes(core))
 
 
-def _indexes(process_turtle: bytes) -> tuple[VocabularyIndex, ...]:
+def _indexes(core: OntologyCore) -> tuple[VocabularyIndex, ...]:
     syntax = OxigraphRdfSyntax()
     return tuple(
         vocabulary_index(
@@ -83,12 +91,12 @@ def _indexes(process_turtle: bytes) -> tuple[VocabularyIndex, ...]:
             syntax.parse_turtle(file.turtle, maximum_triples=_MAXIMUM_TRIPLES).triples,
             (),
         )
-        for file in _files(process_turtle)
+        for file in _files(core)
     )
 
 
 def dmw_vocabulary_summaries(core: OntologyCore) -> tuple[DmwVocabularySummary, ...]:
-    namespaces = {file.name: file.namespace for file in _files(core.vocabulary.turtle)}
+    namespaces = {file.name: file.namespace for file in _files(core)}
     return tuple(
         DmwVocabularySummary(
             name=index.name,
