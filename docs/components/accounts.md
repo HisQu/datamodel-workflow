@@ -718,8 +718,11 @@ GitLab's delayed deletion.
 - **Work nobody asked for:** module C asks A through its `RemovedProjects` port, so a deleted
   project's Threads decide, run and send nothing (the runner's `advance`, the dispatch of
   queued turns, the take-over of built-in turns), and its batch rounds and source-update
-  Threads start nothing; all of it waits for a restore. Mirrors and workspace pins keep
-  refreshing files nobody can open; they skip nothing yet.
+  Threads start nothing; all of it waits for a restore. On `ProjectLifecycleChanged` after a
+  restore, module C advances the project's live Threads, so a turn that finished meanwhile
+  goes on to its next step (a restart's recovery does the same if the event is missed); the
+  batch, source-update and dispatch sweeps resume by themselves. Mirrors and workspace pins
+  keep refreshing files nobody can open; they skip nothing yet.
 - **Durable record:** each move (`ProjectTransition`: event, actor, time) is pushed onto the
   project's record in the same conditional write as the state. A then publishes
   `ProjectLifecycleChanged` and writes the history line at the move's own time; a line that

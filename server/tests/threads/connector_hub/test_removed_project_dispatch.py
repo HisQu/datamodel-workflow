@@ -8,7 +8,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.threads.connector_hub.test_connector_hub import _workflow_thread
+from dmw.kernel.events import ProjectLifecycleChanged
+from tests.support import at
+from tests.threads.connector_hub.test_connector_hub import _kinds, _workflow_thread
+from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
@@ -43,3 +46,27 @@ async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None
     removed.clear()
     async with connected(world) as restored:
         await restored.wait_for("turn.start")
+
+
+async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(world: World) -> None:
+    """No hand on `advance`: module A's announcement of the restore is what moves it on."""
+    loaded = await _workflow_thread(world)
+    thread_id = loaded.thread.thread_id
+
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+        socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+        await asyncio.sleep(0.2)
+
+        world.removed_projects.removed.add(world.project_id)
+        socket.push("turn.finished", finished_payload(turn_id))
+        await socket.wait_for("turn.finished.ack")
+        await asyncio.sleep(0.3)
+        assert "workflow_event" not in await _kinds(world.threads, loaded), "held while deleted"
+
+        world.removed_projects.removed.clear()
+        await world.events.publish(ProjectLifecycleChanged(project_id=world.project_id))
+        await asyncio.sleep(0.3)
+        assert "workflow_event" in await _kinds(world.threads, loaded), "goes on after restore"

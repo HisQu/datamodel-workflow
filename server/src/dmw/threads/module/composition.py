@@ -12,7 +12,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.events import ChangeSetOutcomeRecorded, ConnectorRevoked
+from dmw.kernel.events import ChangeSetOutcomeRecorded, ConnectorRevoked, ProjectLifecycleChanged
 from dmw.threads.batches import build_batch_runs
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
@@ -69,6 +69,7 @@ from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
 from dmw.threads.services.turns.outlines import OutlineReader
 from dmw.threads.services.turns.presence import ConnectorPresence
+from dmw.threads.services.turns.project_restores import ProjectRestores
 from dmw.threads.services.turns.runner import Runner
 from dmw.threads.services.turns.runner_parts import RunnerParts
 from dmw.threads.services.turns.sessions import SessionPolicy
@@ -330,6 +331,10 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     events.subscribe(ThreadStateChanged, live.on_state_changed)
     events.subscribe(ThreadListingChanged, live.on_listing_changed)
     events.subscribe(TurnProgressed, live.on_turn_progressed)
+    if removed_projects is not None:
+        # A restored project's Threads go on from where its deletion held them (F121).
+        restores = ProjectRestores(runner, storage, removed_projects)
+        events.subscribe(ProjectLifecycleChanged, restores.on_lifecycle_changed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     recording = build_knowledge_recording(
         context=context,
