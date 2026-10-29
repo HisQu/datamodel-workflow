@@ -4,7 +4,7 @@ import { defaultConnectorPaths } from "../../config/paths.js";
 import type { ServerOrigin } from "../../config/serverOrigin.js";
 import { readPairingRecord, type PairingRecord } from "../../identity/pairingRecord.js";
 import type { HubStopReason } from "../../hubClient/connectionStates.js";
-import { runConnector } from "../../runtime/connectorRuntime.js";
+import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
 import { stoppedStatus, type StatusSummary } from "../../runtime/runtimeStatus.js";
 import { createCommandContext, selectServer, UsageError, type CommandContext, type CommonFlags } from "../commandContext.js";
@@ -98,7 +98,8 @@ function startProblemSummary(error: unknown, flags: CommonFlags): StatusSummary 
     label: "Not connected to DMW yet",
     detail: "Open DMW in your browser, go to Connectors and choose Connect this PC.",
   };
-  if (error instanceof NotPairedError) return notConnected;
+  // Paired once, but this PC lost its key (or never had it): pairing again is the way back.
+  if (error instanceof NotPairedError || error instanceof NoDeviceKeyError) return notConnected;
   if (error instanceof UsageError && flags.server === undefined && error.message.startsWith("No server")) return notConnected;
   if (error instanceof ConnectorAlreadyRunningError) return { level: "error", label: "Another DMW connector runs on this PC", detail: error.message };
   return { level: "needs_you", label: "The connector's settings need a change", detail: error instanceof Error ? error.message : null };

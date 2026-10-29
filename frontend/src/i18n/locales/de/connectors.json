@@ -50,7 +50,7 @@
     "revokeConfirmTitle": "„{{label}}“ widerrufen",
     "revoking": "Wird widerrufen …",
     "saveName": "Namen speichern",
-    "startOn": "Starten Sie den DMW Connector auf {{pc}}.",
+    "startOn": "Starten Sie ihn über das Symbol des DMW Connectors in der Taskleiste von {{pc}}; sein Menü sagt, warum er nicht verbunden ist.",
     "thisPc": "Dieser PC",
     "title": "Diesen PC verbinden",
     "useComputerName": "Den Computernamen verwenden ({{name}})",
@@ -198,13 +198,16 @@
     },
     "followCurrent": "Zum aktuellen Schritt",
     "later": "Später erledigen",
-    "orCommand": "Oder mit einem Befehl:",
-    "pair": {"waiting": "Warte auf Ihren Connector …"},
+    "pair": {
+      "waiting": "Warte auf Ihren Connector …"
+    },
     "serverAddress": {
       "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. Connectoren koppeln sich mit dieser Adresse.",
       "member": "Ihre Administration muss erst die Serveradresse festlegen."
     },
-    "start": {"body": "Starten Sie den DMW Connector auf {{pcs}}. Er verbindet sich von selbst."},
+    "start": {
+      "body": "Der DMW Connector auf {{pcs}} startet nach dem Koppeln von selbst und verbindet sich."
+    },
     "status": {
       "current": "aktueller Schritt",
       "done": "erledigt",

@@ -50,7 +50,7 @@
     "revokeConfirmTitle": "Revoke “{{label}}”",
     "revoking": "Revoking…",
     "saveName": "Save name",
-    "startOn": "Start the DMW Connector on {{pc}}.",
+    "startOn": "Start it from the DMW Connector icon in {{pc}}'s taskbar; its menu says why it isn't connected.",
     "thisPc": "This PC",
     "title": "Connect this PC",
     "useComputerName": "Use the computer's name ({{name}})",
@@ -180,7 +180,9 @@
     "title": "Agents and API routes"
   },
   "setup": {
-    "agents": {"needOne": "You need at least one agent or API key that is ready."},
+    "agents": {
+      "needOne": "You need at least one agent or API key that is ready."
+    },
     "button": {
       "cloudNeedsPermission": "Without a connector on your PC, cloud LLMs run only on the server's API keys, and only for the groups a project names in its settings. Ask a project administrator to add you, or connect your PC.",
       "label": "Connect this PC",
@@ -196,13 +198,16 @@
     },
     "followCurrent": "Go to the current step",
     "later": "Do this later",
-    "orCommand": "Or use a command:",
-    "pair": {"waiting": "Waiting for your connector…"},
+    "pair": {
+      "waiting": "Waiting for your connector…"
+    },
     "serverAddress": {
       "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. Connectors pair with that address.",
       "member": "Waiting for your administrator to set the server address."
     },
-    "start": {"body": "Start the DMW Connector on {{pcs}}. It connects by itself."},
+    "start": {
+      "body": "The DMW Connector on {{pcs}} starts by itself after pairing and connects."
+    },
     "status": {
       "current": "current step",
       "done": "done",
