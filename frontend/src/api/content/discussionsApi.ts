@@ -100,6 +100,16 @@ export function getDiscussion(projectId: string, subject: DiscussionSubject, sig
   });
 }
 
+/** The project's issues, oldest first (B's `GET /projects/{id}/issues`): on the DMW project, the problem reports. */
+export function listIssues(projectId: string, signal?: AbortSignal): Promise<readonly Issue[]> {
+  return requestJson({
+    method: "GET",
+    path: `${projectPath(projectId)}/issues`,
+    signal,
+    decodeResponse: (body) => readArray(body, "issues", readIssue),
+  });
+}
+
 /** A review's discussion: on the change set, its items and terms, and its origin. */
 export function getReviewDiscussion(changeSetId: string, signal?: AbortSignal): Promise<Discussion> {
   return requestJson({

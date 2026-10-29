@@ -47,6 +47,7 @@ import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage
 import { asDetour } from "../shell/detour/detourRoutes";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
+import ProjectIssuesPage from "../features/discussion/ProjectIssuesPage";
 import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
@@ -93,6 +94,7 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
       { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
       { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
+      { path: ROUTE_PATTERNS.projectIssues, element: <ProjectIssuesPage />, handle: asDetour(helpHandle("reviews")) },
       { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
       { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
       { path: ROUTE_PATTERNS.legacyData, element: <LegacySectionRedirect /> },
