@@ -1603,6 +1603,12 @@ His screenshots: the Projects page lists only "DMW · Geschützte Basis · gewä
 >
 > Ok help me set up the RG project from the seed, i thought that woudl have been deployed with the deployment?
 
+## Feedback to the orchestrator on the drift (29 Oct)
+
+On the companion's explanation ("Each piece was built to match its own ticket, not your intent as a whole. Nothing compared the finished screens with 'do what T3 Code does' (P-I). Having two Workflow lists is the same 'one component per job' problem as P-K."):
+
+> Ok that is a big yikes then the orchestrator is not doing a good job can you give it input and feedback here so that this does not happen, and the subagetns all have the ability to check against the overall intent and make good decisions on their own to the entirety of the plattform?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

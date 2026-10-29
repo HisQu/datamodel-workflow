@@ -2937,6 +2937,58 @@ the full version with just the RG project and the DMW project" (`sources/johanne
   companion didn't check.
 - **Gap in the deploy's acceptance:** nobody signed in as a user and looked at what the projects page holds (P-I, P-J).
 
+## Process feedback: building against the whole intent, not the ticket (29 Oct)
+
+**His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
+and "the subagetns all have the ability to check against the overall intent and make good decisions on their own to
+the entirety of the plattform".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#feedback-to-the-orchestrator-on-the-drift-29-oct)
+
+**The cause.**
+- `template.dmw-brief` (Lords) gives a brief one Contract: a single accepted decision. Builders and Sol reviewers
+  check the diff against it.
+- No brief or review names the screen's whole intent: the standing references (T3 Code for Threads), the F-items that
+  govern the screen, and P-A to P-K.
+- The intent is hard to find. The source files run past 1,500 lines and this file past 3,000. There is no index by
+  screen, so a helper building ADR-0031 D4 had no short place to find "Threads behave as in T3 Code".
+- **The cases (F107 to F115):**
+  - D4 became an inbox page;
+  - F97 went into one of two lists;
+  - an old link was never revisited;
+  - a permission hid the main entry silently;
+  - checks ran on the dev server, not the deployed build (F114);
+  - the deploy stopped before D-7 (F115).
+
+**Input given to the orchestrator** (its design; these are proposals, mechanical first):
+1. **An intent map by screen.** Each surface (Threads sidebar, Thread view and start, Workflow lists, Workflow graph
+   and editor, Documents, Data model, Account, Projects) gets one short section, with stable IDs. It lists:
+   - the standing reference;
+   - the governing F-items and ADRs;
+   - the principles that apply.
+
+   The companion can keep it as an index in this file.
+2. **Briefs carry the surface.** `template.dmw-brief` gets a "Surface intent: <map section>" line beside the Contract.
+3. **Reports and reviews give a surface verdict.** Does the whole screen still meet every item in its map section?
+   Which other components do the same job (two lists, two searches)? Is anything left pointing at a replaced entry?
+4. **A journey walk before each demo or deploy.** An Opus audit, on the deployed build as fictional users, walks the
+   journeys against the map:
+   - start a Thread from every entry point;
+   - choose a Workflow;
+   - edit a Workflow;
+   - set a picture;
+   - open each project.
+
+   Deploy acceptance includes D-7.
+5. **Mechanical checks, as ratchets:**
+   - one gated-action component that says why an action is unavailable, and a lint against a bare
+     `permitted ? <Button/> : null`;
+   - end-to-end checks against the nginx build, with its CSP;
+   - one entry function per user intent, such as starting a Thread.
+6. **Reading an accepted ADR into a screen.** The builder quotes the sentence and the map section. Where they can be
+   read two ways (list or page), the builder asks before building.
+
+**Passed on.** 29 Oct, on his word. F107 to F115 themselves stay collected.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
