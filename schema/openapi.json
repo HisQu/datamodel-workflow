@@ -1229,9 +1229,17 @@
             "items": {"$ref": "#/components/schemas/AttachedTermCountBody"},
             "title": "Terms",
             "type": "array"
+          },
+          "terms_named_at": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The model version (`<collection>@<commit>`) to name the terms by: the project's latest; null without project content.",
+            "title": "Terms Named At"
           }
         },
-        "required": ["kinds", "labels", "terms"],
+        "required": ["kinds", "labels", "terms", "terms_named_at"],
         "title": "AttachedChoicesBody",
         "type": "object"
       },
@@ -5314,6 +5322,11 @@
       "DocumentBody": {
         "additionalProperties": false,
         "properties": {
+          "corpus_id": {
+            "description": "The corpus that holds the document: a start on it binds a version of this corpus (BA16-07).",
+            "title": "Corpus Id",
+            "type": "string"
+          },
           "item_id": {"title": "Item Id", "type": "string"},
           "key": {"title": "Key", "type": "string"},
           "metadata": {
@@ -5325,7 +5338,7 @@
           "segments": {"$ref": "#/components/schemas/SegmentBody"},
           "text": {"title": "Text", "type": "string"}
         },
-        "required": ["reference", "item_id", "key", "metadata", "text", "segments"],
+        "required": ["reference", "item_id", "corpus_id", "key", "metadata", "text", "segments"],
         "title": "DocumentBody",
         "type": "object"
       },
