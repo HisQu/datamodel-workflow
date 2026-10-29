@@ -3216,6 +3216,37 @@ needs its own two:
 Three clicks confirm the same pairing (browser, tray, code page). His reference stays Tailscale, "even simpler than
 that" (F47). Which clicks can go is the orchestrator's design.
 
+## F123 · The "Arbeit starten" chooser: decided on 27 and 28 Oct, still not met (29 Oct)
+
+**Not passed on yet.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-arbeit-starten-chooser-no-real-grouping-inputs-unclear-no-filter-by-document-f123-29-oct)
+**His finding.** In the Thread start there is "still no proper grouping and organization for workflows", it is
+"unclear what inputs they take", and starting from a document should offer only "those workflows … that are consuming
+a document as an input on their first step".
+
+**All three are his earlier decisions, not new ones:**
+- **F28 (27 Oct):** starting from a document offers only Workflows whose first step takes a document; a Workflow is
+  viable only if its inputs fit the data types at hand; the start is initialised with its context.
+- **F97 and F111 (28 and 29 Oct):** "some better industry standard way for ordering and organizing", with favourites
+  and marks for parts, basis and project, the same in every Workflow list.
+- **F28 again:** each step states its inputs and outputs, what is required and each output's type.
+
+**What the code does** (HEAD `90216fc66`).
+- The chooser narrows the list only by `purpose`: Workflows shipped for one job (editing, memories) are hidden;
+  every other Workflow is listed whatever the context
+  (`frontend/src/features/threads/prepare/run/RunPreparation.tsx:128`).
+- Nothing compares a Workflow's first-step inputs with the document started from. A Workflow whose input doesn't
+  fit is listed, and only after picking it does Start report the missing input (`startBlockers.ts:30`,
+  `missing_context`).
+- The list is `WorkflowGroupList` (`WorkflowChoice.tsx:12`): two groups, "Dieses Projekt" and "DMW-Basis", and a star
+  on each card. The DMW basis is one long list, from modelling to ontology imports.
+- A card shows its name, step count and description. It doesn't show what the Workflow takes.
+
+**Companion's observation.** The Workflow names and descriptions are English on the German page.
+
+**What it shows.** F111's "the built ones match his groups" was read as "two groups exist"; his "proper grouping and
+organization" asks for more than that. How to group, and how a card shows its inputs, is the orchestrator's design.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
