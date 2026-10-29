@@ -35,6 +35,7 @@ from dmw.threads.domain.turn_entries import (
     InstanceDataSet,
     RecordedProblem,
     StepOutputPayload,
+    StepPlacement,
     StructuredOutput,
     ToolCallPayload,
     TurnFinishedPayload,
@@ -222,6 +223,8 @@ class HumanStepRequestedPayload(ThreadsModel):
     answered_talk: AnsweredTalk | None = Field(default=None, exclude_if=lambda value: value is None)
     """A renewed review after a talk: the person's request and the agent's answer, shown
     with the review. Absent otherwise, so earlier requests keep their bytes."""
+    placement: StepPlacement | None = Field(default=None, exclude_if=lambda value: value is None)
+    """Where the step is placed in the Workflow; `None` in requests recorded before W-13."""
 
     def reviewed_input(self) -> HumanStepInput | None:
         """The input a `review_output` response names for confirming or editing."""

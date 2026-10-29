@@ -28,7 +28,7 @@ export default function UseInWorkflow({ projectId, item, onClose }: { projectId:
               type="button"
               className="app-link text-sm underline"
               onClick={() => {
-                preparation.prepare(editIntent(projectId, { itemKind: "workflow", name: workflow.name, reference: workflow.reference }, here, { carry: item.reference }));
+                preparation.prepare(editIntent(projectId, { itemKind: "workflow", name: workflow.name, reference: workflow.reference }, here, { way: "by_hand", carry: item.reference }));
                 onClose();
               }}
             >

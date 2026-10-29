@@ -35,7 +35,8 @@ const WITH_THE_AGENT = "";
  * output is the server's `prepare` (ADR-0032 D7) once it lands. The prepared message names
  * the item at its exact version; it is sent in a free Thread, or answers the Workflow's first
  * person step. An edit by hand shows the "Edit an item" step's view right here: its save
- * starts the Thread (ADR-0031 D2, WA-11).
+ * starts the Thread (ADR-0031 D2, WA-11). Asked for by hand ("Bearbeiten …", F116), it is all
+ * the view shows.
  */
 export default function AuthorPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ItemIntent>) {
   const { t } = useTranslation();
@@ -44,7 +45,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: listing, reload } = useLoad(load);
   const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
-  const [way, setWay] = useState(intent.kind === "edit" && intent.byHand === true ? BY_HAND : WITH_THE_AGENT);
+  const [way, setWay] = useState(intent.kind === "edit" && intent.way === "by_hand" ? BY_HAND : WITH_THE_AGENT);
   // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
   const { requestClose } = useContext(DraftGuardContext);
   const choose = (next: string) => {
@@ -64,6 +65,10 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const byHandOffered = intent.kind === "edit" ? editWorkflow !== null : handPath !== null;
   const workflow = workflows.find((candidate) => candidate.reference === way) ?? null;
   const byHand = way === BY_HAND && byHandOffered;
+  // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
+  if (intent.kind === "edit" && intent.way === "by_hand" && editWorkflow !== null) {
+    return <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />;
+  }
 
   const start = () => {
     if (byHand && handPath !== null) {
@@ -91,6 +96,8 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           <Link to={appPaths.item(intent.item)} className="app-link" title={intent.item}>{intent.name}</Link>
         </p>
       ) : null}
+      {/* "Bearbeiten im Thread" (F116) asks for the agent: no choice of how, no list of Workflows. */}
+      {intent.kind === "edit" && intent.way === "with_the_agent" ? null : (
       <FieldGroup legend={t("threads.prepare.author.how")} className="space-y-2" disabled={starting}>
         <ChoiceCard
           name={`${requestKey}-way`}
@@ -119,6 +126,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           />
         ))}
       </FieldGroup>
+      )}
       {byHand && intent.kind === "edit" ? (
         <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />
       ) : null}

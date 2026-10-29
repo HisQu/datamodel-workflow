@@ -432,9 +432,15 @@ class ConnectorHub:
         )
 
     async def close_thread_sessions(
-        self, thread_id: ThreadId, reason: AgentSessionCloseReason
+        self,
+        thread_id: ThreadId,
+        reason: AgentSessionCloseReason,
+        *,
+        on: ConnectorId | None = None,
     ) -> None:
         for session in await self._storage.sessions.active_of_thread(thread_id):
+            if on is not None and session.connector_id != on.value:
+                continue
             await self._close_session(
                 AgentSessionKey(session.session_key), ConnectorId(session.connector_id), reason
             )

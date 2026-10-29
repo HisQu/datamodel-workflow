@@ -288,45 +288,45 @@
       "terms": "term"
     },
     "marks": {
-      "clearOk": "Marked OK · undo",
-      "needsChange": "Needs change",
-      "notYours": "You curate no item of this unit.",
-      "note": "What needs to change",
+      "clearOk": "Als OK markiert · rückgängig",
+      "needsChange": "Braucht eine Änderung",
+      "notYours": "Sie kuratieren kein Element dieser Einheit.",
+      "note": "Was sich ändern muss",
       "ok": "OK",
-      "sendNote": "Send",
-      "short": {"needs_change": "needs change", "ok": "OK"}
+      "sendNote": "Senden",
+      "short": {"needs_change": "braucht eine Änderung", "ok": "OK"}
     },
-    "nextUnresolved": "Next unresolved",
-    "openDecisions_one": "{{count}} open decision",
-    "openDecisions_other": "{{count}} open decisions",
-    "otherAdded_one": "{{count}} other statement added",
-    "otherAdded_other": "{{count}} other statements added",
-    "otherRemoved_one": "{{count}} other statement removed",
-    "otherRemoved_other": "{{count}} other statements removed",
+    "nextUnresolved": "Nächste offene",
+    "openDecisions_one": "{{count}} offene Entscheidung",
+    "openDecisions_other": "{{count}} offene Entscheidungen",
+    "otherAdded_one": "{{count}} weitere Aussage hinzugefügt",
+    "otherAdded_other": "{{count}} weitere Aussagen hinzugefügt",
+    "otherRemoved_one": "{{count}} weitere Aussage entfernt",
+    "otherRemoved_other": "{{count}} weitere Aussagen entfernt",
     "outline": {
-      "conversation": "Conversation",
-      "duplicate": "possible duplicate",
+      "conversation": "Gespräch",
+      "duplicate": "mögliche Dublette",
       "filter": {
-        "all": "All",
-        "duplicates": "Possible duplicates",
-        "needs_me": "Needs me",
-        "open": "Open"
+        "all": "Alle",
+        "duplicates": "Mögliche Dubletten",
+        "needs_me": "Braucht mich",
+        "open": "Offen"
       },
-      "filters": "Show",
+      "filters": "Zeigen",
       "groups": {
-        "affected": "Affected items",
-        "checks": "Checks",
-        "classes": "Classes",
-        "conversation": "Conversation",
-        "individuals": "Individuals",
-        "items": "Items",
-        "properties": "Properties",
-        "terms": "Other terms"
+        "affected": "Betroffene Elemente",
+        "checks": "Prüfungen",
+        "classes": "Klassen",
+        "conversation": "Gespräch",
+        "individuals": "Individuen",
+        "items": "Elemente",
+        "properties": "Eigenschaften",
+        "terms": "Weitere Begriffe"
       },
-      "label": "Review outline",
-      "needsMe": "needs you",
-      "search": "Filter units",
-      "units": "Review units"
+      "label": "Gliederung des Reviews",
+      "needsMe": "braucht Sie",
+      "search": "Einheiten filtern",
+      "units": "Einheiten des Reviews"
     },
     "rename": {
       "explain": "Writes the new IRI in every module and in this change set's own examples, questions and label lists, as one new head.",
@@ -525,7 +525,7 @@
   },
   "states": {
     "merged": "Übernommen",
-    "open": "Offen",
+    "open": "Wartet auf Prüfung",
     "scrapped": "Verworfen",
     "sent_back": "Zurückgeschickt"
   },

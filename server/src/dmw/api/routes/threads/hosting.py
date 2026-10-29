@@ -47,7 +47,11 @@ hosting_router = APIRouter(tags=["threads"])
 async def attach_connector(thread_id: str, body: AttachBody, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
     await caller.threads.hosting.attach(
-        thread.thread_id, ConnectorId.parse(body.connector_id), caller.principal.user_id
+        thread.thread_id,
+        ConnectorId.parse(body.connector_id),
+        caller.principal.user_id,
+        settings=body.settings,
+        expected_last_entry=body.expected_last_entry_number,
     )
     return ThreadBody.of(await caller.threads.reads.overview(thread.thread_id))
 

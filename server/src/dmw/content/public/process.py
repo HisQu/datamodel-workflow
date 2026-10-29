@@ -87,13 +87,14 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.discovery.index import ProcessUsage
 from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
-from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatWorkflow
+from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatStepKey, FlatWorkflow
 from dmw.content.process.graph.dmw_vocabularies import (
     DmwVocabularySummary,
     dmw_vocabulary_summaries,
     read_dmw_term,
     search_dmw_vocabularies,
 )
+from dmw.content.process.graph.item_classes import ROUTE_KIND_CLASSES
 from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
 from dmw.content.process.graph.term_words import CoreTermWords, packaged_term_words, term_words
 from dmw.content.process.graph.vocabulary import (
@@ -249,6 +250,7 @@ __all__ = [
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
     "PROPOSED_CHANGE_SET_PART",
+    "ROUTE_KIND_CLASSES",
     "ROUTE_TYPE",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",
@@ -300,6 +302,7 @@ __all__ = [
     "ExampleInclusion",
     "FewShotExamplesSelector",
     "FlatStep",
+    "FlatStepKey",
     "FlatWorkflow",
     "FloatingItemSelector",
     "GivenType",

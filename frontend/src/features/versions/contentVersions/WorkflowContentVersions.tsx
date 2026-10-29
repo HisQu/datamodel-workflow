@@ -10,6 +10,8 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { versionLabelText } from "../labels/versionText";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 interface WorkflowContentVersionsProps {
   projectId: string;
@@ -30,7 +32,7 @@ export default function WorkflowContentVersions({ projectId, workflow, chosen, o
   const load = useCallback((signal: AbortSignal) => listWorkflowContentVersions(projectId, workflow, signal), [projectId, workflow]);
   const { state, reload } = useLoad(load);
   return (
-    <FieldGroup legend={t("versions.contentVersions.title")} className="space-y-2">
+    <FieldGroup legend={classText(processTerm("ContentVersion"), t)} className="space-y-2">
       <LoadStatus state={state} loadingLabel={t("versions.contentVersions.loading")} onRetry={reload} compact={true} />
       {state.status === "loaded" && state.value.length === 0 ? <EmptyState size="small">{t("versions.contentVersions.none")}</EmptyState> : null}
       {state.status === "loaded"

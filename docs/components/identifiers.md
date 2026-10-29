@@ -47,7 +47,7 @@ on the hosted server, `http://127.0.0.1:8000/id` in development and
 | What | IRI | Prefix |
 |---|---|---|
 | DMW process ontology (ADR-0021, PG-1, V18): ontology · release · term | `https://w3id.org/hisqu/dmw/process` · `…/process/{release}` (`owl:versionIRI`, a semantic version from the first release on: `…/process/1.0.0`) · `…/process#{Name}` | `dmwp:` |
-| Provenance terms (roles, activity types, recorded values; K-3) | `https://w3id.org/hisqu/dmw/terms` · `…/terms/{n}` · `…/terms#{name}`. As built: `{base}/terms#{name}` until ID-6 | `dmwt:` |
+| Provenance terms (roles, activity types, recorded values; K-3) | `https://w3id.org/hisqu/dmw/terms` · `…/terms/{n}` · `…/terms#{name}`. Built with W-13 (ID-6); `{base}/terms#{name}` from before still resolves | `dmwt:` |
 
 **Instances** (under `{base}`):
 
@@ -128,7 +128,7 @@ IRIs built outside those places (review of 2026-10-20):
 | `dmw.api.application` | the resolver route taken from the base's path | fixed: `/id`, tested in `tests/api/test_health.py` |
 | `graphs/provenance.py` `associate`, `graphs/packages.py` curation decisions | association IRIs joined in place | fixed: `KnowledgeIris.association(activity, role, agent)`, with resolver cases in `test_identifiers.py`; the graphs keep their bytes |
 | `api/routes/data/identifiers.py` | the resolved IRI as `f"{base}/{path}"` | fixed: `KnowledgeIris.at(path)`; `base_path` removed |
-| `KnowledgeIris.term` | `{base}/terms#…` | held until after the sign-off (ID-6) |
+| `KnowledgeIris.term` | `{base}/terms#…` | fixed with W-13 (ID-6): the kernel's `dmwt:` constants; the resolver keeps the old path |
 
 ## ID-6 · Moving `dmwt:` to `…/dmw/terms#`
 
@@ -142,6 +142,16 @@ every `iris.term(...)` replaced by it, `KnowledgeIris.term`, `TermsIri` and the 
 resolver case removed, and `dmw-terms.ttl`, which declares the 18 terms (activity types,
 roles, recorded values). A test checks that the graphs write exactly the declared terms,
 the same under every base.
+
+As built (W-13, 29 Oct; built provisionally, awaiting acceptance): the kernel's `dmw_terms.py`
+holds a constant for each term and `ProvenanceRole` for the seven roles (the software agent's
+is `agent`, not `model`; D15, D21), and dmw-terms 1.1.0-dev declares them with the released
+documents' classes and properties, 24 terms in all. `KnowledgeIris.term` is gone; `TermsIri`
+and the `terms` resolver case stay, so IRIs issued before still resolve. A run's activities
+moved to the kernel's `InstanceIris` with it (a step's run, a turn, a person's answer), and
+the provenance names the workflow step and the LLM route (DR-B-03). A dataset version
+released before W-13 no longer matches its package digest; no installation holds one that
+must stay servable (V21), so no upgrade is built.
 
 ## ID-7 · Where the redirects point
 
@@ -169,4 +179,4 @@ Never use 301: caches keep it forever.
   ontology; there is no release from the app for now (V14). The host is
   chosen (ID-7); Johannes is the w3id maintainer (fork commit `b8411c1`).
   Next: the website PR; once it is live and serves `.ttl` as Turtle, the w3id PR.
-- Held: ID-6.
+- Built: ID-6, with W-13 (29 Oct).

@@ -4713,6 +4713,8 @@ export interface components {
              * @enum {string}
              */
             kind: "agent_turn";
+            /** @description `None` in results recorded before W-13. */
+            placement?: components["schemas"]["RecordedPlacement"] | null;
             /** Prompt */
             prompt: string | null;
             ran: components["schemas"]["RecordedAgent"] | null;
@@ -5215,6 +5217,13 @@ export interface components {
         AttachBody: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Expected Last Entry Number
+             * @description With `settings`: the last entry the host saw.
+             */
+            expected_last_entry_number?: number | null;
+            /** @description The settings the host chose for it, written before it goes live there. */
+            settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /** AttachedChoicesBody */
         AttachedChoicesBody: {
@@ -5896,7 +5905,7 @@ export interface components {
          * @description One way an item changed; the web app says each in words.
          * @enum {string}
          */
-        ChangeReason: "editorial" | "lifecycle_changed" | "retired" | "terms_added" | "terms_removed" | "terms_renamed" | "term_signatures_changed" | "term_hierarchy_changed" | "statements_changed" | "shapes_added" | "shapes_changed" | "placeholders_changed" | "prompt_text_changed" | "step_kind_changed" | "inputs_added" | "required_inputs_added" | "inputs_removed" | "inputs_became_required" | "inputs_accept_less" | "outputs_added" | "outputs_removed" | "outputs_changed_kind" | "step_prompt_changed" | "step_tool_changed" | "step_method_changed" | "steps_added" | "steps_removed" | "steps_reordered" | "steps_replaced" | "step_versions_changed" | "wiring_changed" | "labels_added" | "labels_removed" | "label_terms_changed" | "labels_changed" | "tool_interface_changed" | "tool_code_changed" | "content_changed" | "items_added" | "items_removed" | "documents_added" | "documents_removed" | "documents_changed";
+        ChangeReason: "editorial" | "lifecycle_changed" | "retired" | "terms_added" | "terms_removed" | "terms_renamed" | "term_signatures_changed" | "term_hierarchy_changed" | "statements_changed" | "graph_changed" | "shapes_added" | "shapes_changed" | "placeholders_changed" | "prompt_text_changed" | "step_kind_changed" | "inputs_added" | "required_inputs_added" | "inputs_removed" | "inputs_became_required" | "inputs_accept_less" | "outputs_added" | "outputs_removed" | "outputs_changed_kind" | "step_prompt_changed" | "step_tool_changed" | "step_method_changed" | "steps_added" | "steps_removed" | "steps_reordered" | "steps_replaced" | "step_versions_changed" | "wiring_changed" | "labels_added" | "labels_removed" | "label_terms_changed" | "labels_changed" | "tool_interface_changed" | "tool_code_changed" | "content_changed" | "items_added" | "items_removed" | "documents_added" | "documents_removed" | "documents_changed";
         /** ChangeSetAlignmentsBody */
         ChangeSetAlignmentsBody: {
             /**
@@ -9022,10 +9031,9 @@ export interface components {
              * @enum {string}
              */
             kind: "human_review";
-            /**
-             * Reviewed Output
-             * @description The exact result the step showed; older records name its original output entry.
-             */
+            /** @description `None` in results recorded before W-13. */
+            placement?: components["schemas"]["RecordedPlacement"] | null;
+            /** Reviewed Output */
             reviewed_output: string | null;
             /** Reviewer */
             reviewer: string;
@@ -9148,6 +9156,8 @@ export interface components {
              * @enum {string}
              */
             kind: "human_step_requested";
+            /** @description Where the step is placed in the Workflow; `None` in requests recorded before W-13. */
+            placement?: components["schemas"]["StepPlacement"] | null;
             /**
              * Response
              * @description The step's response definition: text, choice or review_output.
@@ -12475,6 +12485,17 @@ export interface components {
             user_ids: string[];
         };
         /**
+         * RecordedPlacement
+         * @description Where the step that made a result is placed: the Workflow version that places it itself
+         *     and its key there, as module C recorded it (W-13).
+         */
+        RecordedPlacement: {
+            /** Key */
+            key: string;
+            /** Workflow */
+            workflow: string;
+        };
+        /**
          * RecordedProblem
          * @description A problem as the log keeps it: the kernel's problem details without the request
          *     they first appeared in (NFR-5).
@@ -14498,6 +14519,17 @@ export interface components {
             /** Turn Id */
             turn_id: string;
         };
+        /**
+         * StepPlacement
+         * @description Where a step of the Thread's Workflow is placed: the Workflow version that places it
+         *     itself (a sub-workflow's, inside one) and its key there (module B's flattened plan).
+         */
+        StepPlacement: {
+            /** Key */
+            key: string;
+            /** Workflow */
+            workflow: string;
+        };
         /** StepPlanBody */
         StepPlanBody: {
             /**
@@ -14860,8 +14892,11 @@ export interface components {
             iri: string;
             /** Kinds */
             kinds: components["schemas"]["TermChangeKind"][];
-            /** Labels */
-            labels: string[];
+            /**
+             * Labels
+             * @description Each with its language, for the reader's.
+             */
+            labels: components["schemas"]["TermLabelBody"][];
             /** Renamed To */
             renamed_to: string | null;
         };
@@ -16753,6 +16788,11 @@ export interface components {
             input_entries: number[];
             /** Placeholders */
             placeholders: components["schemas"]["PlaceholderUse"][];
+            /**
+             * @description The step's placement, for a step's turn; `None` for a reply and in turns recorded
+             *     before it (W-13).
+             */
+            placement?: components["schemas"]["StepPlacement"] | null;
             /** Prompt */
             prompt: string | null;
             /**

@@ -1,10 +1,5 @@
 {
-  "account": {
-    "connectors": "Diesen PC verbinden",
-    "open": "Kontomenü von {{name}}",
-    "preferences": "Persönliche Einstellungen",
-    "profile": "Profil und Konto"
-  },
+  "account": {"open": "Kontomenü von {{name}}"},
   "back": "Zurück",
   "backKey": "Zurück (Esc)",
   "closeSidebar": "Seitenleiste schließen",

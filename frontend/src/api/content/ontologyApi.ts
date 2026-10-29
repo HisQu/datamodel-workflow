@@ -213,15 +213,18 @@ export function readOntologyTerm(
   });
 }
 
+/** A label with its language tag, `null` without one. */
+export function readTermLabel(value: unknown): TermLabel {
+  const label = readObject(value, "label");
+  return { text: readString(label, "text"), language: readNullableString(label, "language") };
+}
+
 export function readTermCard(value: unknown): TermCard {
   const card = readObject(value, "term card");
   return {
     iri: readString(card, "iri"),
     kind: readOneOf(card, "kind", TERM_KINDS),
-    labels: readArray(card["labels"], "labels", (item) => {
-      const label = readObject(item, "label");
-      return { text: readString(label, "text"), language: readNullableString(label, "language") };
-    }),
+    labels: readArray(card["labels"], "labels", readTermLabel),
     definition: readNullableString(card, "definition"),
     parents: readStringList(card, "parents"),
     domain: readStringList(card, "domain"),

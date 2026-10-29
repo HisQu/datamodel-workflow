@@ -410,8 +410,8 @@
     "title": "Decisions"
   },
   "graphDiff": {
-    "binding": "binding {{target}} ← {{source}}",
-    "bindings": "Bindings",
+    "binding": "link {{target}} ← {{source}}",
+    "bindings": "Links",
     "inputs": "Inputs",
     "pipeline": "Pipeline",
     "subWorkflow": "sub-workflow"
@@ -514,7 +514,12 @@
     "subPropertyOf": "is a narrower form of",
     "type": "is a"
   },
-  "states": {"merged": "Merged", "open": "Open", "scrapped": "Scrapped", "sent_back": "Sent back"},
+  "states": {
+    "merged": "Merged",
+    "open": "Waiting for review",
+    "scrapped": "Scrapped",
+    "sent_back": "Sent back"
+  },
   "summary": {
     "approvalsMissing_one": "{{count}} item still needs a curator's approval",
     "approvalsMissing_other": "{{count}} items still need a curator's approval",

@@ -734,6 +734,14 @@ export const serverToBrowserSchema: object = {
         },
         "instructions": {"title": "Instructions", "type": "string"},
         "kind": {"const": "human_step_requested", "title": "Kind", "type": "string"},
+        "placement": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepPlacement"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Where the step is placed in the Workflow; `None` in requests recorded before W-13."
+        },
         "response": {
           "additionalProperties": {"$ref": "#/$defs/JsonValue"},
           "description": "The step's response definition: text, choice or review_output.",
@@ -1632,6 +1640,17 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["kind", "turn_id", "part", "output"],
       "title": "StepOutputPayload",
+      "type": "object"
+    },
+    "StepPlacement": {
+      "additionalProperties": false,
+      "description": "Where a step of the Thread's Workflow is placed: the Workflow version that places it\nitself (a sub-workflow's, inside one) and its key there (module B's flattened plan).",
+      "properties": {
+        "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
+        "workflow": {"title": "Workflow", "type": "string"}
+      },
+      "required": ["workflow", "key"],
+      "title": "StepPlacement",
       "type": "object"
     },
     "StepProgressState": {
@@ -3493,6 +3512,14 @@ export const serverToBrowserSchema: object = {
           "items": {"$ref": "#/$defs/PlaceholderUse"},
           "title": "Placeholders",
           "type": "array"
+        },
+        "placement": {
+          "anyOf": [
+            {"$ref": "#/$defs/StepPlacement"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step's placement, for a step's turn; `None` for a reply and in turns recorded\nbefore it (W-13)."
         },
         "prompt": {
           "anyOf": [

@@ -31,7 +31,7 @@ describe("bulk decisions", () => {
       checks: { checkRunId: "run", status: "fail", results: [{ checkId: "shapes@b", kind: "shacl", status: "fail", title: null, summary: "", findingMessages: [], findingCount: 1, ruleSet: null }], processResults: null },
       summary: { coverage: [], uncovered: [], callerCovered: [{ kind: "ontology_module", itemId: "core" }, { kind: "shapes", itemId: "shapes" }], callerCanMerge: false },
     });
-    const rows = outlineRows({ review, units, marks: [], candidates: [candidate("Abbey", 0.3)], viewer: "ada", viewerCanEdit: true });
+    const rows = outlineRows({ review, units, marks: [], candidates: [candidate("Abbey", 0.3)], viewer: "ada", viewerCanEdit: true, language: "en" });
 
     expect(bulkMarkableRows(rows, review).map((row) => row.key)).toEqual([`term:${EX}Priory`]);
   });

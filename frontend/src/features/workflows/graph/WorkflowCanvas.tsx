@@ -8,9 +8,9 @@ import { classNames } from "../../../ui/styles/classNames";
 import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensity } from "../model/cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
 import { layoutWorkflowGraph, type GraphOrientation, type NodeBox } from "../model/graphLayout";
-import { portOfHandle } from "../model/graphPorts";
+import { bindingOfConnection, type DrawnConnection } from "../model/graphPorts";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
-import type { CanvasEditing } from "./canvasEditing";
+import { connectionAllowed, type CanvasEditing } from "./canvasEditing";
 import { cardInteraction } from "./cardInteraction";
 import { GraphActionsContext } from "./graphActions";
 import type { DetailContext } from "./detailLines";
@@ -233,6 +233,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           onNodeDragStart={gestures?.dragStart}
           onNodeDragStop={gestures?.dragStop}
           onConnect={gestures?.connect}
+          isValidConnection={gestures?.valid}
           minZoom={0.2}
           maxZoom={2}
           nodesDraggable={editing !== undefined}
@@ -268,12 +269,12 @@ function editGestures(
   const mainTop = Math.min(...graph.nodes.filter((node) => node.parentId === null && node.band === "main").map((node) => boxes.get(node.id)?.y ?? Number.POSITIVE_INFINITY));
   return {
     connect: (connection: Connection) => {
-      const part = portOfHandle(connection.sourceHandle, "out");
-      const slot = portOfHandle(connection.targetHandle, "in");
-      if (part !== null && slot !== null) {
-        editing.onBind(connection.target, slot, { from_step: connection.source, part });
+      const binding = bindingOfConnection(connection);
+      if (binding !== null) {
+        editing.onBind(binding.key, binding.slot, binding.from);
       }
     },
+    valid: (connection: DrawnConnection) => connectionAllowed(connection, editing),
     dragStart: () => {
       setDragging(true);
     },

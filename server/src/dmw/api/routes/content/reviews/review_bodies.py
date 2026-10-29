@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
+from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
 from dmw.content.public.project import CheckRunId, ProjectItemKind
 from dmw.content.public.reviews import (
     AcknowledgementRequest,
@@ -261,7 +262,7 @@ class ConflictFindingBody(_Body):
 class TermChangeBody(_Body):
     iri: str
     kinds: list[TermChangeKind]
-    labels: list[str]
+    labels: list[TermLabelBody] = Field(description="Each with its language, for the reader's.")
     renamed_to: str | None
 
 
@@ -291,7 +292,10 @@ class ConflictCheckBody(_Body):
                 TermChangeBody(
                     iri=change.iri,
                     kinds=list(change.kinds),
-                    labels=list(change.labels),
+                    labels=[
+                        TermLabelBody(text=label.text, language=label.language)
+                        for label in change.labels
+                    ],
                     renamed_to=change.renamed_to,
                 )
                 for change in outcome.term_changes
