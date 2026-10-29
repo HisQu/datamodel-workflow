@@ -16,8 +16,8 @@ reason = "Literal: schema:propertyID of a dmwp:CapabilityRequirement (F106). A r
 
 [[concept]]
 name = "dmw.content.process.selectors.Selector"
-values = ["accepted_instance_data", "competency_questions", "earlier_results", "few_shot_examples", "item", "label_list", "ontology_terms", "source_scope", "source_version", "subject_text"]
-reason = "Literal: dmwp:selectorKind. The selector kinds of a binding have no terms."
+values = ["accepted_instance_data", "competency_questions", "earlier_results", "few_shot_examples", "item", "label_list", "ontology_terms", "reference_vocabularies", "source_scope", "source_version", "subject_text"]
+reason = "Literal: dmwp:selectorKind. The selector kinds of a binding have no terms. reference_vocabularies added 29 Oct for TR-B1b-01 (the live round), approved by the orchestrator; closes when the selector kinds get terms in the next major vocabulary release (V14)."
 
 [[concept]]
 name = "dmw.content.process.selectors.ExampleInclusion"
