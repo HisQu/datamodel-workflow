@@ -194,7 +194,7 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
         engine,
         url,
         "SELECT ?text WHERE { GRAPH ?g { ?s ?p ?text } "
-        f"FILTER(STR(?p) = '{SCHEMA['text']}' && CONTAINS(?text, 'Elsewhy')) }}",
+        f"FILTER(STR(?p) = '{SCHEMA['text'].value}' && CONTAINS(?text, 'Elsewhy')) }}",
     )
     assert text_rows, "the source graph carries the document's text"
     # The guard's reference: what the target returns equals what DMW wrote, by value.
