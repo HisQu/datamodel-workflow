@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.installation_settings import InstallationSettingName
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
+from dmw.accounts.domain.project_lifecycle import ProjectState
 from dmw.accounts.domain.projects import CurationScope, Membership, Project, ProjectRole
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.shared_lookups import existing_project
@@ -149,13 +150,17 @@ class ProjectService:
             )
 
     async def list_visible(self, principal: Principal) -> list[Project]:
-        """Every project for administrators; for everyone else, the projects they are a
-        member of or one of their groups holds a role in (F18)."""
+        """Every active project for administrators; for everyone else, the active projects
+        they are a member of or one of their groups holds a role in (F18). A deleted project
+        is in no one's list (F121)."""
+        active = {ProjectState.ACTIVE}
         if principal.account_role is AccountRole.ADMINISTRATOR:
-            return await self._storage.projects.list_by_ids(None)
+            return await self._storage.projects.list_in_states(active)
         own = await self._storage.memberships.project_ids_of(principal.user_id)
         through_groups = await self._group_access.project_ids_of(principal.user_id)
-        return await self._storage.projects.list_by_ids(list(dict.fromkeys(own + through_groups)))
+        return await self._storage.projects.list_in_states(
+            active, list(dict.fromkeys(own + through_groups))
+        )
 
     async def names(self, project_ids: Iterable[ProjectId]) -> dict[ProjectId, str]:
         """Names of existing projects, for naming a library to a PC owner before its tools

@@ -20,9 +20,11 @@ from dmw.accounts import (
     ProjectAccess,
     ProjectResource,
     ProjectRole,
+    ProjectState,
     Resource,
     can,
 )
+from dmw.accounts.domain.permissions import permitted_actions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 
@@ -88,6 +90,13 @@ PROJECT_ADMINISTRATOR: Final = access(ProjectRole.PROJECT_ADMINISTRATOR)
         (ADMINISTRATOR, Action.PROPOSE_CHANGE, THE_PROJECT, NON_MEMBER, False),
         (ADMINISTRATOR, Action.COMMENT, THE_PROJECT, NON_MEMBER, False),
         (ADMINISTRATOR, Action.PROPOSE_CHANGE, THE_PROJECT, CONTRIBUTOR, True),
+        # Deleting: administrators and the project's own administrators (F121); restoring
+        # and purging: administrators.
+        (ADMINISTRATOR, Action.DELETE_PROJECT, THE_PROJECT, NON_MEMBER, True),
+        (MEMBER, Action.DELETE_PROJECT, THE_PROJECT, PROJECT_ADMINISTRATOR, True),
+        (MEMBER, Action.DELETE_PROJECT, THE_PROJECT, CONTRIBUTOR, False),
+        (ADMINISTRATOR, Action.MANAGE_DELETED_PROJECTS, INSTALLATION, None, True),
+        (MEMBER, Action.MANAGE_DELETED_PROJECTS, INSTALLATION, None, False),
         # Reviewing an item needs a covering curation scope, whatever the role.
         (MEMBER, Action.REVIEW_CHANGE, ANNOTATION_ITEM, PROJECT_ADMINISTRATOR, False),
         (ADMINISTRATOR, Action.REVIEW_CHANGE, ANNOTATION_ITEM, NON_MEMBER, False),
@@ -313,3 +322,36 @@ def test_the_core_is_for_account_administrators_only(
     principal: Principal, action: Action, *, expected: bool
 ) -> None:
     assert can(principal, action, THE_PROJECT, THE_CORE_AS_ITS_ADMINISTRATOR, None) is expected
+
+
+@pytest.mark.parametrize(
+    "project_state", [ProjectState.DELETED, ProjectState.PURGING, ProjectState.PURGED]
+)
+def test_a_deleted_project_grants_nobody_anything(project_state: ProjectState) -> None:
+    held = ProjectAccess(
+        project_id=PROJECT,
+        user_id=USER,
+        role=ProjectRole.PROJECT_ADMINISTRATOR,
+        curation_scopes=frozenset({CURATES_EVERY_WORKFLOW}),
+        project_state=project_state,
+    )
+    for principal in (ADMINISTRATOR, MEMBER):
+        assert permitted_actions(principal, THE_PROJECT, held, None) == frozenset()
+        assert not can(principal, Action.REVIEW_CHANGE, ANNOTATION_ITEM, held, None)
+
+
+def test_nobody_deletes_the_installations_own_project() -> None:
+    """Not even the installation, which may change it (F121, ADR-0037 D5)."""
+    the_core_as_the_installation = ProjectAccess(
+        project_id=PROJECT,
+        user_id=USER,
+        role=ProjectRole.PROJECT_ADMINISTRATOR,
+        curation_scopes=frozenset(),
+        deletable=False,
+    )
+    assert can(
+        ADMINISTRATOR, Action.MANAGE_MEMBERS, THE_PROJECT, the_core_as_the_installation, None
+    )
+    assert not can(
+        ADMINISTRATOR, Action.DELETE_PROJECT, THE_PROJECT, the_core_as_the_installation, None
+    )

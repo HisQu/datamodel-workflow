@@ -74,6 +74,16 @@
       "singleItems_one": "{{count}} single item",
       "singleItems_other": "{{count}} single items"
     },
+    "danger": {
+      "confirm": "Delete project",
+      "confirmMessage_one": "The project leaves every list, and nobody can open it any more, its own administrators included. For {{count}} day, an administrator can restore it as it was.",
+      "confirmMessage_other": "The project leaves every list, and nobody can open it any more, its own administrators included. For {{count}} days, an administrator can restore it as it was.",
+      "confirmTitle": "Delete {{project}}?",
+      "delete": "Delete this project",
+      "deleteHint_one": "It disappears for everyone. Administrators can restore it for {{count}} day; after that they can erase it for good.",
+      "deleteHint_other": "It disappears for everyone. Administrators can restore it for {{count}} days; after that they can erase it for good.",
+      "title": "Danger zone"
+    },
     "defaults": {
       "hint": "What the installation sets for every project. Administrators change it in Administration.",
       "no": "No",

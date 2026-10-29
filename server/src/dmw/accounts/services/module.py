@@ -40,6 +40,7 @@ from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_history import PermissionHistoryService
+from dmw.accounts.services.project_lifecycle import ProjectLifecycle
 from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
 from dmw.accounts.services.registration import RegistrationService
@@ -99,6 +100,8 @@ class AccountsModule:
     avatars: AvatarService
     """People's pictures (F14)."""
     projects: ProjectService
+    project_lifecycle: ProjectLifecycle
+    """Deleting, restoring and purging projects (F121, built provisionally)."""
     installation: InstallationService
     """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     members: MemberService
@@ -319,6 +322,9 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
         avatars=AvatarService(avatars=storage.avatars, clock=clock),
         projects=projects,
+        project_lifecycle=ProjectLifecycle(
+            storage=storage, access=access, clock=clock, history=history, installed=installed
+        ),
         installation=InstallationService(
             storage=storage, sessions=sessions, projects=projects, history=history, clock=clock
         ),

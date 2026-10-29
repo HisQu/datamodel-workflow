@@ -1,4 +1,4 @@
-import { useCallback, useId } from "react";
+import { useCallback, useId, useState } from "react";
 import { listInstallationGroups } from "../../api/groupsApi";
 import { useTranslation } from "react-i18next";
 import { changeInstallationSettings, readInstallationSettings, type InstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
@@ -9,7 +9,7 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-import Field from "../../ui/forms/Field";
+import Field, { type FieldControlProps } from "../../ui/forms/Field";
 import OptionLabel from "../../ui/forms/OptionLabel";
 import ReasonedChangeForm from "../../ui/forms/ReasonedChangeForm";
 import Section from "../../ui/forms/Section";
@@ -51,6 +51,7 @@ export default function InstallationSettingsPage() {
 function InstallationFields({ settings, onChange }: { settings: InstallationSettings; onChange?: (settings: InstallationSettings) => void }) {
   const { t } = useTranslation();
   const limitId = useId();
+  const restoreDaysId = useId();
   const readOnly = onChange === undefined;
   const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
   const { state: groups } = useLoad(loadGroups);
@@ -81,12 +82,38 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
         none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.serverKeyGroups}
         groups={installationGroups} offered={null}
         onChange={readOnly ? undefined : (serverKeyGroups) => { onChange({ ...settings, serverKeyGroups }); }} />
+      <Field id={restoreDaysId} label={t("administration.installation.deletedProjectRestoreDays")} hint={t("administration.installation.deletedProjectRestoreDaysHint")} layout="inline">
+        {(control) => (
+          <DaysInput control={control} days={settings.deletedProjectRestoreDays} disabled={readOnly}
+            onChange={(days) => { onChange?.({ ...settings, deletedProjectRestoreDays: days }); }} />
+        )}
+      </Field>
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
         <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
         <ProjectRulesFields rules={settings.newProjects} serverKeyGroups={{ groups: installationGroups, approved: new Set(settings.serverKeyGroups) }} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
       </div>
     </div>
+  );
+}
+
+/** A whole number of days. What is typed shows as typed until it is one, so the field can be
+ * cleared and typed afresh; leaving it shows the number in force again. */
+function DaysInput({ control, days, disabled, onChange }: { control: FieldControlProps; days: number; disabled: boolean; onChange: (days: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input {...control} type="number" min={1} max={365} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`} disabled={disabled}
+      value={typed ?? String(days)}
+      onBlur={() => { setTyped(null); }}
+      onChange={(event) => {
+        const text = event.target.value;
+        if (/^\d+$/.test(text)) {
+          setTyped(null);
+          onChange(Number.parseInt(text, 10));
+        } else {
+          setTyped(text);
+        }
+      }} />
   );
 }
 

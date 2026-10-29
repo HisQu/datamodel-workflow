@@ -11,6 +11,24 @@
     },
     "title": "Alle Konten"
   },
+  "deletedProjects": {
+    "deleted": "Gelöscht am {{time}} von {{name}}",
+    "hint": "Projekte, die jemand gelöscht hat. Wiederherstellen holt ein Projekt so zurück, wie es war. Nach seiner Wiederherstellungsfrist kann es endgültig gelöscht werden; seine Daten sind dann unwiderruflich entfernt.",
+    "none": "Es wurde noch kein Projekt gelöscht.",
+    "purge": "Endgültig löschen",
+    "purgeMessage": "Alles, was das Projekt enthält, wird gelöscht und lässt sich nicht zurückholen. Nur sein Name und wer es gelöscht hat, bleiben in dieser Liste.",
+    "purgeNotYet": "Es kann noch wiederhergestellt werden. Endgültig löschen lässt es sich ab {{time}}.",
+    "purgeTitle": "{{project}} endgültig löschen?",
+    "purgeableFrom": "Kann ab {{time}} endgültig gelöscht werden",
+    "purged": "Endgültig gelöscht am {{time}} von {{name}}",
+    "restore": "Wiederherstellen",
+    "states": {
+      "deleted": "Wiederherstellbar",
+      "purged": "Endgültig gelöscht",
+      "purging": "Endgültiges Löschen nicht abgeschlossen"
+    },
+    "title": "Gelöschte Projekte"
+  },
   "groups": {
     "atTop": "Ganz oben",
     "change": "Umbenennen oder verschieben",
@@ -32,6 +50,8 @@
   "installation": {
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
+    "deletedProjectRestoreDays": "Tage, die ein gelöschtes Projekt wiederherstellbar bleibt",
+    "deletedProjectRestoreDaysHint": "1 bis 365. Erst danach lässt sich ein gelöschtes Projekt endgültig löschen. Eine Änderung gilt für später gelöschte Projekte.",
     "firstStart": "Beim ersten Start aus der Konfigurationsdatei übernommen",
     "hint": "Was Mitglieder über ihre Projektrollen hinaus dürfen, und mit welchen Regeln neue Projekte beginnen. Jedes Projekt wählt dann innerhalb davon. Jede Änderung braucht eine Begründung.",
     "history": "Änderungen",
@@ -40,6 +60,7 @@
     "membersCreateProjects": "Mitglieder dürfen Projekte anlegen",
     "names": {
       "creator_curates": "Ersteller kuratiert",
+      "deleted_project_restore_days": "Wiederherstellungsfrist gelöschter Projekte",
       "member_project_limit": "Projektgrenze",
       "members_create_projects": "Mitglieder legen Projekte an",
       "new_projects": "Regeln für neue Projekte",
@@ -56,6 +77,7 @@
   "onlyAdministrators": "Nur Administratorinnen und Administratoren verwalten die Installation.",
   "pages": {
     "accounts": "Konten",
+    "deletedProjects": "Gelöschte Projekte",
     "groups": "Gruppen",
     "installation": "Installation",
     "researchSpace": "ResearchSpace",

@@ -8,6 +8,11 @@
   padding: var(--app-space-5);
 }
 
+/* A danger zone: what can't be undone easily, such as deleting a project (F121). */
+.app-card-danger {
+  border-color: var(--app-danger);
+}
+
 .app-card-muted {
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-radius-md);

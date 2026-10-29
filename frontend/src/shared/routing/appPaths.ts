@@ -47,6 +47,7 @@ export const ROUTE_PATTERNS = {
   administrationInstallation: "/administration/installation",
   administrationResearchSpace: "/administration/researchspace",
   administrationGroups: "/administration/groups",
+  administrationDeletedProjects: "/administration/deleted-projects",
   projects: "/projects",
   projectSettings: "/projects/:projectId/settings",
   /** The chosen project's issues (W-08b). */
@@ -165,6 +166,8 @@ export const appPaths = {
   administrationResearchSpace: () => ROUTE_PATTERNS.administrationResearchSpace,
   /** Administrators: the installation's groups (F18, built provisionally). */
   administrationGroups: () => ROUTE_PATTERNS.administrationGroups,
+  /** Administrators: deleted projects to restore or purge (F121). */
+  administrationDeletedProjects: () => ROUTE_PATTERNS.administrationDeletedProjects,
   /** The signed-in user's personal memories (memory.md MEM-7). */
   profileMemories: () => ROUTE_PATTERNS.profileMemories,
   connectorSetup: () => ROUTE_PATTERNS.connectorSetup,

@@ -201,6 +201,10 @@
       "message": "You have created as many projects as this installation allows. Ask an administrator to create another one for you.",
       "title": "Project limit reached"
     },
+    "project_restore_period_running": {
+      "message": "This project can still be restored. It can be purged once its restore period is over.",
+      "title": "Still restorable"
+    },
     "provider_authentication_failed": {
       "message": "Add a valid key where this one is kept: for a PC's key, on the Connect this PC page; for a server key, under Server keys in Administration. Then try again.",
       "title": "The provider refused the key"

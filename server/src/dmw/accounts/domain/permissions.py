@@ -19,6 +19,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts.domain.project_lifecycle import ProjectState
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.accounts.domain.users import AccountRole
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -80,6 +81,14 @@ class Action(StrEnum):
     2026-10-28): members of a group the project's rule `server_key_groups` names that
     account administrators approved (Q-SK-1). Built provisionally, awaiting acceptance of
     ADR-0023."""
+    DELETE_PROJECT = "delete_project"
+    """Delete the project, which an administrator can restore until it is purged (F121):
+    account administrators and the project's own administrators, as Johannes said on
+    29 Oct ("for admins", "(and owners of the project)"). Never the installation's own
+    project."""
+    MANAGE_DELETED_PROJECTS = "manage_deleted_projects"
+    """See the deleted projects, restore them, and purge them once their restore period is
+    over (F121, built provisionally). Account administrators only."""
 
 
 class ResourceKind(StrEnum):
@@ -154,6 +163,10 @@ class ProjectAccess:
     administrators may only read it, and nobody else may open it (ADR-0037 D5, decided by
     Johannes 2026-10-27; Amendment 2's D5, F62, built provisionally, awaiting acceptance).
     Its items stay readable through every project that pins it (JD-2)."""
+    project_state: ProjectState = ProjectState.ACTIVE
+    """Anything but active grants nobody anything in the project (F121)."""
+    deletable: bool = True
+    """False for the installation's own project, which nobody deletes (F121)."""
 
 
 ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
@@ -177,6 +190,8 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
         Action.MANAGE_INSTALLATION: ResourceKind.INSTALLATION,
         Action.REPORT_PROBLEM: ResourceKind.INSTALLATION,
+        Action.DELETE_PROJECT: ResourceKind.PROJECT,
+        Action.MANAGE_DELETED_PROJECTS: ResourceKind.INSTALLATION,
     }
 )
 
@@ -187,7 +202,12 @@ PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingPr
         ProjectRole.READER: _READER_ACTIONS,
         ProjectRole.CONTRIBUTOR: _CONTRIBUTOR_ACTIONS,
         ProjectRole.PROJECT_ADMINISTRATOR: _CONTRIBUTOR_ACTIONS
-        | {Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS, Action.MANAGE_PROJECT_SETTINGS},
+        | {
+            Action.MANAGE_MEMBERS,
+            Action.MANAGE_CURATORS,
+            Action.MANAGE_PROJECT_SETTINGS,
+            Action.DELETE_PROJECT,
+        },
     }
 )
 """Project actions by project role. Reviewing is not a role: it needs a curation scope.
@@ -214,6 +234,7 @@ ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
         Action.MANAGE_MEMBERS,
         Action.MANAGE_CURATORS,
         Action.MANAGE_PROJECT_SETTINGS,
+        Action.DELETE_PROJECT,
     }
 )
 """Project actions an account administrator may take in every project."""
@@ -255,10 +276,16 @@ def can(
     installation's (ST-1), given exactly when the resource is the installation.
     """
     _check_question(principal, action, resource, project_access, member_permissions)
-    if project_access is not None and project_access.release_only:
-        return (
-            principal.account_role is AccountRole.ADMINISTRATOR and action in RELEASE_ONLY_ACTIONS
-        )
+    if project_access is not None:
+        if project_access.project_state is not ProjectState.ACTIVE:
+            return False
+        if action is Action.DELETE_PROJECT and not project_access.deletable:
+            return False
+        if project_access.release_only:
+            return (
+                principal.account_role is AccountRole.ADMINISTRATOR
+                and action in RELEASE_ONLY_ACTIONS
+            )
     return _granted(principal, action, resource, project_access, member_permissions)
 
 

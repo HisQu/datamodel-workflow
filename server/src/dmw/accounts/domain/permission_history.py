@@ -37,6 +37,11 @@ class PermissionChange(StrEnum):
     """The project gave a group a role (F18, built provisionally)."""
     GROUP_ROLE_CHANGED = "group_role_changed"
     GROUP_ROLE_REVOKED = "group_role_revoked"
+    PROJECT_DELETED = "project_deleted"
+    """Someone deleted the project; an administrator can restore it (F121)."""
+    PROJECT_RESTORED = "project_restored"
+    PROJECT_PURGED = "project_purged"
+    """The project's data was erased for good."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

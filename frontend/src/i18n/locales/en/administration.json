@@ -11,6 +11,20 @@
     },
     "title": "All accounts"
   },
+  "deletedProjects": {
+    "deleted": "Deleted {{time}} by {{name}}",
+    "hint": "Projects someone deleted. Restoring brings one back as it was. Once its restore period is over, it can be purged: its data is erased for good.",
+    "none": "No project has been deleted.",
+    "purge": "Purge",
+    "purgeMessage": "Everything the project holds is erased and can't be brought back. Only its name and who deleted and purged it stay in this list.",
+    "purgeNotYet": "It can still be restored. It can be purged from {{time}}.",
+    "purgeTitle": "Purge {{project}} for good?",
+    "purgeableFrom": "Can be purged from {{time}}",
+    "purged": "Purged {{time}} by {{name}}",
+    "restore": "Restore",
+    "states": {"deleted": "Restorable", "purged": "Purged", "purging": "Purge not finished"},
+    "title": "Deleted projects"
+  },
   "groups": {
     "atTop": "At the top",
     "change": "Rename or move",
@@ -32,6 +46,8 @@
   "installation": {
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",
+    "deletedProjectRestoreDays": "Days a deleted project can be restored",
+    "deletedProjectRestoreDaysHint": "1 to 365. Only after them can a deleted project be purged. A change counts for projects deleted afterwards.",
     "firstStart": "Set from the configuration file at the first start",
     "hint": "What members may do beyond their project roles, and the rules new projects start with. Each project then chooses within them. Every change needs a reason.",
     "history": "Changes",
@@ -40,6 +56,7 @@
     "membersCreateProjects": "Members may create projects",
     "names": {
       "creator_curates": "creator curates",
+      "deleted_project_restore_days": "restore period for deleted projects",
       "member_project_limit": "project limit",
       "members_create_projects": "members create projects",
       "new_projects": "rules for new projects",
@@ -56,6 +73,7 @@
   "onlyAdministrators": "Only administrators administer the installation.",
   "pages": {
     "accounts": "Accounts",
+    "deletedProjects": "Deleted projects",
     "groups": "Groups",
     "installation": "Installation",
     "researchSpace": "ResearchSpace",

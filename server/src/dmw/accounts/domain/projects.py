@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from dmw.accounts.domain.project_lifecycle import ProjectState
+
 if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId
+    from dmw.accounts.domain.project_lifecycle import ProjectDeletion
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import ItemKindName, ProjectName
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -34,6 +37,15 @@ class Project:
     """Whether its creator asked for it to start pinning the DMW library (ADR-0037 D2); a
     seed asks for an empty project, for its own bindings. Kept, so a start that ends before
     the library has loaded still starts it at the next."""
+    state: ProjectState = ProjectState.ACTIVE
+    """Moved only by `PROJECT_STATE_MACHINE` (F121)."""
+    deletion: ProjectDeletion | None = None
+    """Set while the project is deleted, being purged or purged; a restore clears it."""
+
+    @property
+    def deletable(self) -> bool:
+        """The installation's own project "DMW" is never deleted (F121, F62)."""
+        return not self.installation_owned
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

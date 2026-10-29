@@ -18,6 +18,7 @@ import OntologyPage from "../features/ontology/OntologyPage";
 import TermsPage from "../features/ontology/page/TermsPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
+import DeletedProjectsPage from "../features/administration/DeletedProjectsPage";
 import GroupsPage from "../features/administration/GroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
@@ -159,6 +160,7 @@ export const TAB_ROUTES: RouteObject[] = [
           { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
           { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
           { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
+          { path: ROUTE_PATTERNS.administrationDeletedProjects, element: <DeletedProjectsPage />, handle: helpHandle("administration") },
           { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
         ],
       },

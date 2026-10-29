@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../buttons/AppButton";
+import Field from "../forms/Field";
+import { FORM_CONTROL_CLASS } from "../styles/formStyles";
 import ModalShell from "./ModalShell";
 
 interface ConfirmActionProps {
@@ -12,6 +14,9 @@ interface ConfirmActionProps {
   confirmLabel: string;
   /** `danger` for what removes or revokes something. */
   tone?: "primary" | "danger";
+  /** For what is hardest to undo, such as deleting a project (F121, GitHub's pattern): the
+   * button works only once this text, such as the project's name, is typed exactly. */
+  typedConfirmation?: string;
   /** The action itself; the dialog closes once it succeeds and stays open with the error if not. */
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
@@ -22,10 +27,12 @@ interface ConfirmActionProps {
  * dialog shows it pending, keeps a second press from running it twice, and shows a failure
  * where it happened.
  */
-export default function ConfirmAction({ title, children, confirmLabel, tone = "primary", onConfirm, onClose }: ConfirmActionProps) {
+export default function ConfirmAction({ title, children, confirmLabel, tone = "primary", typedConfirmation, onConfirm, onClose }: ConfirmActionProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
+  const [typed, setTyped] = useState("");
   const pending = state.status === "submitting";
+  const confirmed = typedConfirmation === undefined || typed === typedConfirmation;
   return (
     <ModalShell
       title={title}
@@ -39,7 +46,7 @@ export default function ConfirmAction({ title, children, confirmLabel, tone = "p
           <AppButton
             variant={tone}
             size="sm"
-            disabled={pending}
+            disabled={pending || !confirmed}
             onClick={() => {
               submit(async () => {
                 await onConfirm();
@@ -54,6 +61,14 @@ export default function ConfirmAction({ title, children, confirmLabel, tone = "p
     >
       <div className="space-y-3 text-sm">
         {children}
+        {typedConfirmation === undefined ? null : (
+          <Field label={t("common.typeToConfirm", { text: typedConfirmation })}>
+            {(control) => (
+              <input {...control} className={FORM_CONTROL_CLASS} value={typed} autoComplete="off" spellCheck={false} disabled={pending}
+                onChange={(event) => { setTyped(event.target.value); }} />
+            )}
+          </Field>
+        )}
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       </div>
     </ModalShell>

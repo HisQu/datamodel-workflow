@@ -140,6 +140,12 @@ class PermissionHistoryService:
         """A project gave a group a role, changed it or took it away (F18)."""
         await self._record(project_id, change, None, group=group, actor=actor)
 
+    async def project_lifecycle_recorded(
+        self, project_id: ProjectId, change: PermissionChange, *, actor: UserId
+    ) -> None:
+        """A project was deleted, restored or purged (F121); it concerns everyone."""
+        await self._record(project_id, change, None, actor=actor)
+
     async def settings_recorded(
         self, project_id: ProjectId, change: ProjectSettingsChange, *, actor: UserId | None
     ) -> None:

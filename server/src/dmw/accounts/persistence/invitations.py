@@ -133,6 +133,9 @@ class InvitationRepository:
         )
         return [_invitation_from(document) for document in documents]
 
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        return await self._collection.delete_many({"project_id": project_id.value})
+
     async def finish_pending(
         self,
         invitation_id: InvitationId,

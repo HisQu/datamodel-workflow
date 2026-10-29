@@ -35,6 +35,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "email_link_conflict",
   "project_creation_not_allowed",
   "project_limit_reached",
+  "project_restore_period_running",
   "rate_limited",
   "content_version_conflict",
   "corpus_import_invalid",
