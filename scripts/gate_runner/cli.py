@@ -221,11 +221,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
     if arguments.static_only:
         steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
         verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
-        scope = Scope.STATIC_ONLY
-        if arguments.packaged_install == "run":
-            scope = Scope.STATIC_AND_PACKAGED
-            verdict = "static checks and Linux packaged install; the full server suite did not run"
-        phases = PhaseLog(gate_run.run_id, commit, scope)
+        phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
         return run_in_snapshot(
             arguments,
             snapshot,
@@ -388,7 +384,11 @@ def run_in_snapshot(  # noqa: PLR0913
     print("Gate plan:")
     plan_steps = [f"snapshot of HEAD {phases.commit} in {where} (installed packages kept)"]
     plan_steps += steps
-    if not arguments.tests:
+    if arguments.static_only:
+        plan_steps.append(
+            f"SKIP {packaged_install.RECIPE}: --static-only excludes packaged runtime checks"
+        )
+    elif not arguments.tests:
         plan_steps.append(
             f"{packaged_install.RECIPE}: "
             + (
@@ -414,7 +414,7 @@ def run_in_snapshot(  # noqa: PLR0913
             with phases.phase("node-packages") as phase:
                 install_node_packages(snapshot, phase)
         body(snapshot, phases)
-        if not arguments.tests:
+        if not arguments.tests and not arguments.static_only:
             packaged_install.check(
                 snapshot, phases, gate_run, selected=arguments.packaged_install == "run"
             )

@@ -110,6 +110,45 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
     assert image_commands[-1] == ("image", "rm", "owned-image")
 
 
+def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    arguments = cli.parser().parse_args(["--static-only", "--packaged-install", "run"])
+
+    def unexpected(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("The builder's static gate must start no packaged runtime stack")
+
+    monkeypatch.setattr(cli, "prepare_snapshot", lambda *_args: None)
+    monkeypatch.setattr(cli, "run", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr(cli.packaged_install, "check", unexpected)
+    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.STATIC_ONLY)
+    assert (
+        cli.run_in_snapshot(
+            arguments,
+            tmp_path / "snapshot",
+            tmp_path / "results",
+            phases,
+            [],
+            "static checks",
+            lambda *_args: None,
+            node=False,
+            gate_run=sample_run,
+        )
+        == 0
+    )
+    assert "--static-only excludes packaged runtime checks" in capsys.readouterr().out
+
+
+def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fleet = importlib.import_module("gate_runner.fleet")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    spec = fleet.job("linux", "a" * 40, tmp_path, ["--packaged-install", "run"], None)
+    assert "docker" not in spec["requires"].get("has", [])
+
+
 def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

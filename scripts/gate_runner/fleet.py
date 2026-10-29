@@ -122,7 +122,7 @@ TARGETS: Final = {
     # ram_gb 4 to 5, the fleet owner's sizing of the same checks for its proofs on four hosts.
     "linux": Target(
         kind="dmw.gate",
-        where="a Linux test host, static checks and the scoped packaged install",
+        where="a Linux test host, database-free checks only",
         cores=4,
         ram_gb=5,
         est_min=6,
@@ -192,6 +192,7 @@ def job(
         and gate_options[gate_options.index("--packaged-install") + 1] == "run"
         and not target.focused
         and "--tests" not in gate_options
+        and "--static-only" not in target.gate_options
     ):
         # Serialized after the other checks. PK-0 proof on this PC (29 Oct): 216 s,
         # release build 3 GiB cgroup peak, then install-stack peaks totaling 1.39 GiB.
