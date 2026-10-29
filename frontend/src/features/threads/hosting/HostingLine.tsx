@@ -19,8 +19,9 @@ import TakeOver from "./TakeOver";
 
 /**
  * Where the Thread runs, in one line (F55): it replaces the "Saved" and "Live" chips and "On
- * your connector". Your own Thread: "Runs on: ‹PC› · ‹agent›" with Change; not running,
- * "Run on ‹PC› · ‹agent›" in one click, or the hosting form when there is a choice to make;
+ * your connector". It says only where (F55 (a), 29 Oct): your own Thread "Runs on: ‹PC›" with
+ * Change for the PC; not running, "Run on ‹PC›" in one click, or the hosting form when there is
+ * a choice to make. What it runs with is the "Runs with" row's (W-07);
  * with no connector of yours online, Set up my PC; a request for your role, to approve or
  * decline. Someone else's Thread: `TakeOver`.
  */
