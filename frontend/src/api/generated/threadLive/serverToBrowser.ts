@@ -897,6 +897,12 @@ export type CanSettleOrSnooze = boolean;
  * When the Thread was started or forked; the Thread list's order counts it (F44).
  */
 export type CreatedAt = string;
+/**
+ * What an "Edit an item" Thread edits, as its edit step's `item` input names it
+ * (`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files
+ * it under that item (ADR-0031 D2); `None` for any other Thread.
+ */
+export type EditedItem = string | null;
 export type Host2 = string;
 export type LastEntryAt = string;
 export type LastEntryNumber2 = number;
@@ -2058,6 +2064,7 @@ export interface ThreadListMessage {
 export interface ThreadListing {
   can_settle_or_snooze: CanSettleOrSnooze;
   created_at: CreatedAt;
+  edited_item?: EditedItem;
   host: Host2;
   last_entry_at: LastEntryAt;
   last_entry_number: LastEntryNumber2;

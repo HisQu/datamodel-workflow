@@ -144,6 +144,8 @@ export interface ImportedExample {
  */
 export interface ThreadSummary {
   readonly subject?: string | null;
+  /** What an "Edit an item" Thread edits, as its edit step names it (`editedItem.ts`); its line is filed under that item (ADR-0031 D2). */
+  readonly editedItem?: string | null;
   readonly threadId: string;
   readonly projectId: string;
   readonly title: string;
@@ -263,6 +265,7 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     projectId: listing.project_id,
     title: listing.title,
     subject: listing.subject ?? null,
+    editedItem: listing.edited_item ?? null,
     parent: listing.parent,
     state: listing.state,
     host: listing.host,
