@@ -20,8 +20,8 @@ Das Öffnen der Ansicht ruft kein LLM auf und legt nichts an. Das tut erst **Sta
 
 Ein neuer Thread ist **gespeichert**: Menschen können lesen und schreiben, aber kein Agent
 läuft. Ihr eigener Thread geht von selbst live, auf dem Connector und mit dem Agenten, die
-Sie zuletzt benutzt haben, oder auf Ihrem einzigen bereiten. Sonst wählen Sie unter **Läuft
-auf** den Connector und ein Berechtigungsprofil, dann **Live schalten**; **Läuft mit** nennt
+Sie zuletzt benutzt haben, oder auf Ihrem einzigen bereiten. Sonst wählen Sie unter **Wählen,
+wo er läuft …** den Connector und ein Berechtigungsprofil, dann **Live schalten**; **Läuft mit** nennt
 den Agenten (Claude Code oder Codex) und das LLM, und **Wählen** wählt eines, solange keines
 gewählt ist. Sie sind nun der **Host**: Ihr Connector führt den Agenten für alle
 in diesem Thread aus.

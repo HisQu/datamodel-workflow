@@ -7,10 +7,12 @@ import { listRouteOptions } from "../../api/threads/routeOptions";
 import { newClientKey } from "../../api/threads/threadsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { useLoad } from "../../shared/loading/useLoad";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 import { useSubmission } from "../../shared/state/useSubmission";
-import { routeLabel } from "../threads/entries/routeLabels";
-import { settingsWithChoice } from "../threads/hosting/routeChoices";
+import LlmPicker from "../threads/llmChoice/LlmPicker";
+import { withoutEffort } from "../threads/llmChoice/llmOptions";
+import { useLlmChoices } from "../threads/llmChoice/useLlmChoices";
+import { optionOf, settingsWithChoice, type TurnRoute } from "../threads/hosting/routeChoices";
 import { batchRouteChoices, suggestedBatchRoute } from "./batchRoutes";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
@@ -58,11 +60,14 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
   // plan again (after a lost answer) finds the batch planned before and starts it once.
   const [clientRequestId, setClientRequestId] = useState(newClientKey);
   const [plannedBatchId, setPlannedBatchId] = useState<string | null>(null);
-  const loadRoutes = useCallback((signal: AbortSignal) => listRouteOptions(source.threadId, source.connectorId, signal), [source.threadId, source.connectorId]);
-  const { state: routeOptions } = useLoad(loadRoutes);
-  const routeChoices = routeOptions.status === "loaded" ? batchRouteChoices(routeOptions.value.options) : [];
-  const [chosenRouteKey, setChosenRouteKey] = useState<string | null>(null);
-  const routeChoice = routeChoices.find((choice) => choice.key === (chosenRouteKey ?? suggestedBatchRoute(routeChoices, source.threadSettings.route)));
+  // The LLM is chosen in the one LLM picker (W-07, F106); the batch suggests an API-key route
+  // first (batchRoutes), which the picker shows chosen until the person picks another.
+  const optionsOf = useCallback((connectorId: string, signal: AbortSignal) => listRouteOptions(source.threadId, connectorId, signal), [source.threadId]);
+  const { state: llmChoices, refresh } = useLlmChoices([source.connectorId], optionsOf);
+  const listing = llmChoices.status === "loaded" ? llmChoices.value[0]?.listing : undefined;
+  const suggestions = listing === undefined ? [] : batchRouteChoices(listing.options);
+  const [chosenRoute, setChosenRoute] = useState<TurnRoute | null>(null);
+  const routeChoice = chosenRoute ?? suggestions.find((choice) => choice.key === suggestedBatchRoute(suggestions, source.threadSettings.route))?.route ?? null;
   const previewing = useSubmission();
   const starting = useSubmission();
 
@@ -119,7 +124,7 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
           human_steps: humanSteps,
           change_sets: grouping === "per_item" ? { mode: "per_item" } : { mode: "chunked", items_per_change_set: parsedChunk },
         },
-        threadSettings: routeChoice === undefined ? source.threadSettings : (settingsWithChoice(source.threadSettings, { connectorId: source.connectorId, route: routeChoice.route, permissionProfile: source.threadSettings.permission_profile, fallbackRoutes: source.threadSettings.fallback_routes ?? [], dropsDefaultReplyTools: routeChoice.dropsDefaultReplyTools }) ?? source.threadSettings),
+        threadSettings: routeChoice === null ? source.threadSettings : (settingsWithChoice(source.threadSettings, { connectorId: source.connectorId, route: routeChoice, permissionProfile: source.threadSettings.permission_profile, fallbackRoutes: source.threadSettings.fallback_routes ?? [], dropsDefaultReplyTools: optionOf(listing?.options ?? null, withoutEffort(routeChoice))?.dropsDefaultReplyTools ?? false }) ?? source.threadSettings),
         connectorId: source.connectorId,
         clientRequestId,
       });
@@ -195,18 +200,14 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
             ) : null}
           </div>
         </div>
-        <Field label={t("batches.start.route")} hint={t("batches.start.routeHint")}>
-          {(control) => (
-            <select {...control} className={FORM_SELECT_CLASS} value={routeChoice?.key ?? ""} disabled={routeChoices.length === 0} onChange={(event) => { setChosenRouteKey(event.target.value); replan(); }}>
-              {routeChoices.length === 0 ? <option value="">{t("batches.start.threadRoute")}</option> : null}
-              {routeChoices.map((choice) => (
-                <option key={choice.key} value={choice.key}>
-                  {routeLabel(choice.route, t)} · {choice.route.kind === "api_key" ? t("batches.start.apiKeyRoute") : t("batches.start.subscriptionRoute")}
-                </option>
-              ))}
-            </select>
+        <FieldGroup legend={t("batches.start.route")} className="space-y-1">
+          <p className={FORM_HELP_TEXT_CLASS}>{t("batches.start.routeHint")}</p>
+          {llmChoices.status === "loaded" ? (
+            <LlmPicker choices={llmChoices.value} onRefresh={refresh} value={routeChoice === null ? null : { connectorId: source.connectorId, route: routeChoice }} onChoose={(choice) => { setChosenRoute(choice.route); replan(); }} />
+          ) : (
+            <LoadStatus state={llmChoices} loadingLabel={t("threads.llm.loading")} compact />
           )}
-        </Field>
+        </FieldGroup>
         <p className={FORM_HELP_TEXT_CLASS}>{t("batches.start.connectorHint")}</p>
         {starting.state.status === "failed" ? <ErrorNotice error={starting.state.error} /> : null}
         <div className="flex justify-end gap-2 pt-2">

@@ -157,3 +157,12 @@ it("tells a viewer who isn't the host nothing about whether the PC offers a step
   expect(container.textContent).toContain("model-a");
   expect(container.textContent).not.toContain("no longer offers");
 });
+
+// Spec: Sol surface S13: a failed read of the LLMs is said with Retry, never turned into "nothing to choose".
+it("says a failed read of the LLMs with Retry", async () => {
+  vi.mocked(listRouteOptions).mockRejectedValue(new Error("fictional lost answer"));
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.querySelector("button")).not.toBeNull();
+  expect(container.textContent).not.toContain("No LLM chosen yet");
+});

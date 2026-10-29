@@ -98,8 +98,9 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
 
 function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorStatus): RouteRow {
   const state = route.providerState;
-  const label = !route.keyPresent
-    ? t("connectors.routes.missingKey")
+  // The server's verdict is said first (CP-11); the provider's own observation only while it runs.
+  const label = route.unavailableBecause !== null
+    ? t(`threads.hosting.unavailable.${route.unavailableBecause}`)
     : state !== null
       ? t(`connectors.routes.providerStates.${state}`)
       : t(`connectors.agentStatus.${route.status}`);

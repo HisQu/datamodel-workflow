@@ -122,7 +122,7 @@
       "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
-    "settingsChanged": "Einstellungen geändert: läuft über {{route}}, Profil {{profile}}.",
+    "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
     "withWorkflow": "Workflow {{workflow}}.",
@@ -232,7 +232,7 @@
   "hosting": {
     "attach": "Live schalten",
     "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Thread.",
-    "attachTitle": "Agent und Connector",
+    "attachTitle": "Wo er läuft",
     "capabilities": {
       "context_tokens": "Kontextgröße",
       "image_input": "Bildeingabe",
@@ -824,7 +824,7 @@
     "providerContacts": {"confirmed": "ja", "none": "nein", "possible": "vielleicht"},
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
-    "route": "Läuft auf",
+    "route": "Läuft mit",
     "session": "Sitzung",
     "sessionModes": {
       "continue": "fortgesetzt",

@@ -12,6 +12,7 @@ import { offeredOn, picksLlm, withoutEffort } from "./llmOptions";
 import RunsWithRow from "./RunsWithRow";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
 import { useLlmChoices } from "./useLlmChoices";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * "Runs with" for a Thread (W-07, F106 Design C): its default once, in the header and wherever
@@ -26,7 +27,7 @@ export function ThreadDefaultRunsWith() {
   // Live, its PC's options; else every online PC's, so a saved Thread's host may choose ahead.
   const connectorId = overview.state === "live" ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal), [threadId]);
-  const { state, refresh } = useLlmChoices(!viewerIsHost ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
+  const { state, refresh, reload } = useLlmChoices(!viewerIsHost ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
   // The server's answer for the default leaves out the steps with their own LLM: asked again
   // whenever they change (Sol R2 S7), as the hosting line reads again when hosting changes.
   const stepRoutes = JSON.stringify(settings.step_routes);
@@ -53,6 +54,7 @@ export function ThreadDefaultRunsWith() {
     });
   };
 
+  if (state.status === "failed") return <LoadStatus state={state} loadingLabel={t("threads.llm.loading")} onRetry={reload} compact />;
   return (
     <RunsWithRow
       route={route}
@@ -84,14 +86,15 @@ function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route
   // Only the host's own PC answers route options for them; a step runs where the Thread runs.
   const connectorId = viewerIsHost ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey), [threadId, stepKey]);
-  const { state, refresh } = useLlmChoices(connectorId === null ? [] : [connectorId], optionsOf);
+  const { state, refresh, reload } = useLlmChoices(connectorId === null ? [] : [connectorId], optionsOf);
   const { state: saving, submit } = useSubmission();
   const choose = (chosen: TurnRoute | null) => {
     submit(async () => {
       await changeThreadSettings(threadId, overview.lastEntryNumber, settingsWithStepRoute(overview.settings, stepKey, chosen), overview.bindings);
     });
   };
-  // The Thread's default is said once, in the header: a step says nothing more unless it differs.
+  // A failed read is said with Retry (Sol S13); the default is said once, in the header.
+  if (state.status === "failed") return <LoadStatus state={state} loadingLabel={t("threads.llm.loading")} onRetry={reload} compact />;
   return (
     <RunsWithRow
       route={route}

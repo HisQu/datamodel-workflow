@@ -19,8 +19,8 @@ Opening the view calls no LLM and creates nothing. Only **Start** does.
 
 A new Thread is **saved**: people can read and write, but no agent runs. Your own Thread
 goes live by itself on the connector and agent you used last, or on your only ready one.
-Otherwise **Runs on** lets you choose the connector and a permission profile, then **Put
-live**; **Runs with** names the agent (Claude Code or Codex) and LLM, and **Choose** picks
+Otherwise **Choose where it runs…** lets you choose the connector and a permission
+profile, then **Put live**; **Runs with** names the agent (Claude Code or Codex) and LLM, and **Choose** picks
 one while none is chosen. You are now the **host**: your connector runs the agent for
 everyone in this Thread.
 
