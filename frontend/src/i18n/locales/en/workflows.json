@@ -352,11 +352,14 @@
     "help": "What each mark means",
     "label": "What the marks mean",
     "meanings": {
+      "agent": "The agent carries out a task.",
+      "human": "Someone answers, checks or decides.",
       "inputNeed": "Solid outline: a value must be there before the step runs; a default can provide it. Dotted: the step can run without one.",
       "passesResult": "An earlier step's output fills this input. The line carries a value.",
       "portLabel": "What the port is for, then what it takes or gives in words, such as Text or Annotations. “Type not declared”: the step's definition names none.",
       "readsSaved": "A saved or prepared input from the band above fills this input. It is still data.",
       "then": "This step follows that step. The line passes no value.",
+      "tool": "A reviewed program runs.",
       "unused": "Nothing in this Workflow uses this output. The output is not missing, and the step is not optional.",
       "waitsForRun": "This step starts only when you choose Run. Its data lines keep their own style."
     },

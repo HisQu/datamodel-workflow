@@ -1,17 +1,12 @@
 // @vitest-environment happy-dom
 // Spec: F112 (Johannes, 29 Oct: "This legend is compeltely useless"), IM-WORKFLOW-EDITOR's
 // legend: short, each mark said once, each meaning shown with its mark, the step-kind icons
-// included. A step kind's meaning is its class's definition in the process ontology.
+// included. A step kind's meaning is said for historians, never the ontology's formal text.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
 import GraphLegend from "./GraphLegend";
-
-vi.mock("../inputCards/typeWords", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  stepKindMeaning: (kind: string) => `the ontology's definition of ${kind}`,
-}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -51,7 +46,8 @@ describe("the Workflow graph's legend (F112)", () => {
       expect(entry.querySelector(".app-flow-legend-mark")).not.toBeNull();
       expect(entry.querySelector(".app-flow-legend-meaning")).not.toBeNull();
     }
-    expect(entries()[1]?.textContent).toContain("the ontology's definition of agent");
+    expect(entries()[1]?.textContent).toContain(i18n.t("workflows.legend.meanings.agent"));
+    expect(container.textContent).not.toContain("dmwp:");
     expect(entries().find((entry) => entry.textContent.includes(i18n.t("workflows.legend.samples.then")))?.textContent)
       .toContain(i18n.t("workflows.legend.meanings.then"));
     expect(container.querySelectorAll("ul, dl")).toHaveLength(1);

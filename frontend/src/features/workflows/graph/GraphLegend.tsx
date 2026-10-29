@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { stepKindMeaning } from "../inputCards/typeWords";
 import { CARD } from "../model/cardGeometry";
 import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
@@ -16,19 +15,20 @@ import type { StepDefinitionKind } from "./stepKind";
  * one entry, a port's name and data type, and the hollow output no later step uses. Each
  * mark is drawn by the canvas's own components (`StepKindMark`, `EdgeLine`, `PortMark`,
  * `InputTab`, `PortType`), so the legend shows exactly what the canvas does; a step kind's
- * word and meaning come from the process ontology, as on its cards. One list: opening it
+ * word comes from the process ontology, as on its cards, and its meaning is said in the
+ * legend's words, as the help's glossary says it (IM-RULES P-F). One list: opening it
  * shows each meaning beside its own mark, and the rule for crossings beneath (F112). The
  * read view and the editor show the same legend.
  */
 
-/** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`. */
+/** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`; a step kind has a meaning only. */
 type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "portLabel" | "unused";
 
 /** One entry: its mark with its name, and what it means. */
 interface LegendEntry {
   readonly key: string;
   readonly mark: ReactNode;
-  readonly meaning: string | null;
+  readonly meaning: string;
 }
 
 /** The step kinds a card shows, in the order of `StepKindMark`'s icons. */
@@ -46,7 +46,7 @@ export default function GraphLegend() {
     meaning: t(`workflows.legend.meanings.${key}`),
   });
   const entries: readonly LegendEntry[] = [
-    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: stepKindMeaning(kind, t) })),
+    ...STEP_KINDS.map((kind) => ({ key: kind, mark: <StepKindMark kind={kind} />, meaning: t(`workflows.legend.meanings.${kind}`) })),
     ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
     sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
     sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
@@ -57,9 +57,9 @@ export default function GraphLegend() {
     <div className="app-flow-legend-block">
       <ul className={open ? "app-flow-legend app-flow-legend-open" : "app-flow-legend"} aria-label={t("workflows.legend.label")}>
         {entries.map(({ key, mark, meaning }) => (
-          <li key={key} title={open ? undefined : meaning ?? undefined}>
+          <li key={key} title={open ? undefined : meaning}>
             <span className="app-flow-legend-mark">{mark}</span>
-            {open ? <span className="app-flow-legend-meaning">{meaning ?? ""}</span> : null}
+            {open ? <span className="app-flow-legend-meaning">{meaning}</span> : null}
           </li>
         ))}
       </ul>
