@@ -105,7 +105,7 @@ def _wait_until_pinned(client: TestClient, headers: dict[str, str], project_id: 
 
 
 @pytest.mark.mongo_integration
-@pytest.mark.library_seed
+@pytest.mark.library_install
 def test_old_violations_never_block_a_clean_change_and_a_new_one_goes_back(
     tmp_path: Path,
 ) -> None:
