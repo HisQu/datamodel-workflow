@@ -48,8 +48,12 @@ async def test_a_deleted_projects_step_waits_for_a_restore(world: World) -> None
         await restored.wait_for("turn.start")
 
 
-async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(world: World) -> None:
-    """No hand on `advance`: module A's announcement of the restore is what moves it on."""
+@pytest.mark.parametrize("saved", [False, True], ids=["live", "saved"])
+async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(
+    world: World, *, saved: bool
+) -> None:
+    """No hand on `advance`: module A's announcement of the restore is what moves it on, a
+    saved Thread's too."""
     loaded = await _workflow_thread(world)
     thread_id = loaded.thread.thread_id
 
@@ -61,6 +65,8 @@ async def test_a_turn_that_finishes_while_deleted_goes_on_after_the_restore(worl
         await asyncio.sleep(0.2)
 
         world.removed_projects.removed.add(world.project_id)
+        if saved:
+            await world.threads.hosting.detach(thread_id, world.host)
         socket.push("turn.finished", finished_payload(turn_id))
         await socket.wait_for("turn.finished.ack")
         await asyncio.sleep(0.3)

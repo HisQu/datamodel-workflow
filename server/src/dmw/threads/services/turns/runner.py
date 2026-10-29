@@ -161,11 +161,10 @@ class Runner:
         decisions that met its round limit, such as a run's skips, is followed by another.
         Never raises for a decision that could not be made: a `problem` entry or a log line.
         A deleted project's Thread stays as it is until a restore (F121)."""
-        thread = await self._parts.storage.threads.find(thread_id)
-        if thread is not None and await self._parts.project_removed(thread.project_id):
-            return
         for _run in range(MAXIMUM_ROUNDS):
             more = False
+            if await self._parts.thread_held(thread_id):
+                return
             try:
                 async with self._locks.held(thread_id):
                     more = await self._advance_locked(thread_id)
@@ -174,6 +173,8 @@ class Runner:
                     "The runner could not advance a Thread",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
+            if await self._parts.thread_held(thread_id):
+                return
             ran = self._server_tools is not None and await self._server_tools.run_queued(thread_id)
             if not (more or ran):
                 break

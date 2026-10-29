@@ -80,3 +80,11 @@ class RunnerParts:
     async def project_removed(self, project_id: ProjectId) -> bool:
         removed = self.removed_projects
         return removed is not None and await removed.is_removed(project_id)
+
+    async def thread_held(self, thread_id: ThreadId) -> bool:
+        """Whether the Thread's project is deleted, so the runner decides and runs nothing
+        more for it; asked again before each decision and each built-in start (F121)."""
+        if self.removed_projects is None:
+            return False
+        thread = await self.storage.threads.find(thread_id)
+        return thread is not None and await self.project_removed(thread.project_id)
