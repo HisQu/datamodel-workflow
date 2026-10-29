@@ -465,12 +465,24 @@ asks to connect to the server; say yes and approve the pairing in the browser. T
 to Claude Code or Codex, or add an API key, on the same page. A local install (this README)
 offers no installer: it runs the connector from the clone.
 
-**The connector on another PC with a clone.** Only for a server that offers no installer.
-The member runs their own connector from their own clone: the tools of step A1 without
-MongoDB, step A2, `just install` and `just configure-local`. Then pair and run against the
-app's address, for example `just origin=https://dmw.example.org connector-pair` and
-`just origin=https://dmw.example.org connector-run`, and add that origin under
-`[[servers]]` in `.local/dmw/connector.toml` as `pair` prints.
+**The connector on another PC with a clone.** For a PC with no installer (Mac or Linux), or
+a server that offers none. The member runs their own connector from their own clone: the
+tools of step A1 without MongoDB (Node 24 or newer), step A2, `just install` and
+`just configure-local`. `just install` also downloads a headless Chromium for the web app's
+checks; the connector does not need it. Then sign in to an agent and pair and run against the app's address:
+
+```sh
+just connector-login codex
+just connector-status
+just origin=https://dmw.example.org connector-pair
+just origin=https://dmw.example.org connector-run
+```
+
+`pair` saves the origin in `.local/dmw/connector.toml` itself. Without a browser on the PC,
+add `--no-browser` to `connector-pair`: it prints the page to open elsewhere. The PC is
+named `dmw-local`; rename it on the **Connect this PC** page. A recipe that talks to the
+server needs the same `origin=`: `just origin=https://dmw.example.org connector-approve-tool`
+and `connector-forget`.
 
 #### Providers
 
