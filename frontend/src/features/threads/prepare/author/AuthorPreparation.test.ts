@@ -67,3 +67,27 @@ it("opens the edit's Thread after a save by hand, past the draft guard of the fo
     vi.unstubAllGlobals();
   }
 });
+
+it("asks the draft guard before another way closes the manual editor with unsaved changes (Sol R3-1)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional artifact", byHand: true } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-2", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const agentWay = () => [...container.querySelectorAll("label")].find((label) => label.textContent.includes("threads.prepare.author.agent"));
+  try {
+    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { button(container, "type").click(); await Promise.resolve(); });
+    await act(async () => { agentWay()?.click(); await Promise.resolve(); });
+    // The editor stays, its change kept, until the person drops it.
+    expect(document.body.textContent).toContain("authoring.unsaved.title");
+    expect(button(container, "type")).toBeTruthy();
+    await act(async () => { button(document.body, "authoring.unsaved.drop").click(); await Promise.resolve(); });
+    expect([...container.querySelectorAll("button")].some((candidate) => candidate.textContent === "type")).toBe(false);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});

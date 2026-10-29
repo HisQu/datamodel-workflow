@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listWorkflows } from "../../../../api/content/workflowsApi";
@@ -15,6 +15,7 @@ import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
+import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import EditedItemEditor from "../../page/currentStep/EditedItemEditor";
 import type { PreparationViewProps } from "../preparationView";
 import { shippedWorkflowOf } from "../shippedWorkflow";
@@ -44,6 +45,12 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const { state: listing, reload } = useLoad(load);
   const handPath = intent.kind === "author" ? newItemFormPath(intent) : null;
   const [way, setWay] = useState(intent.kind === "edit" && intent.byHand === true ? BY_HAND : WITH_THE_AGENT);
+  // Leaving the manual way closes its editor: the tab's draft guard asks first, as on leaving the page.
+  const { requestClose } = useContext(DraftGuardContext);
+  const choose = (next: string) => {
+    if (way === BY_HAND && next !== BY_HAND) requestClose(() => { setWay(next); });
+    else setWay(next);
+  };
   const [message, setMessage] = useState(() => preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
@@ -88,7 +95,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         <ChoiceCard
           name={`${requestKey}-way`}
           checked={way === WITH_THE_AGENT}
-          onChoose={() => { setWay(WITH_THE_AGENT); }}
+          onChoose={() => { choose(WITH_THE_AGENT); }}
           title={t("threads.prepare.author.agent")}
           description={t("threads.prepare.author.agentHint")}
         />
@@ -96,7 +103,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           <ChoiceCard
             name={`${requestKey}-way`}
             checked={way === BY_HAND}
-            onChoose={() => { setWay(BY_HAND); }}
+            onChoose={() => { choose(BY_HAND); }}
             title={t("threads.prepare.author.byHand")}
             description={t("threads.prepare.author.byHandHint")}
           />
@@ -106,7 +113,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
             key={candidate.reference}
             name={`${requestKey}-way`}
             checked={way === candidate.reference}
-            onChoose={() => { setWay(candidate.reference); }}
+            onChoose={() => { choose(candidate.reference); }}
             title={candidate.name}
             description={candidate.description}
           />
