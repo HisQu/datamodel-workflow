@@ -244,6 +244,8 @@ v1 stored RG entries as ordered sections with a subentry index
 (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/corpus/revision_encoding.py`,
 `…/annotation/entity_normalization.py`), with the split in code; here the split is data.
 
+- **Key forms** (`key_forms`, optional): other ways people write a document's key, each two templates over the same named numbers, such as `{"short": "{volume}/{entry}", "key": "1{volume:2}{entry:5}"}`: RG writes entry 58 of volume 3 as `3/58` for the key `10300058`. In `short`, `{name}` is a number and whitespace may stand around other characters; in `key`, `{name:N}` is the number padded to N digits. The one search finds a document first when the whole query is its key, in full or short (`by_key`), and the Documents reference field takes one (CO-14). An empty list is not written, so a corpus without forms keeps its bytes.
+
 ### D-7 · Import input
 
 JSON Lines, UTF-8, one document per line:

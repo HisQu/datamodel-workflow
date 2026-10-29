@@ -59,7 +59,7 @@ runs. It contains 361 keys.
 - Repository: `https://github.com/HisQu/RG_data.git`.
 - Wrapper: `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f`.
 - Payload: `sha256:7a89ef007b9e2cd33785e846fb1b120f587008f085505391d01b0ba6bfdc5835`.
-- Normalized segmentation: `sha256:4bc6e2d4f0ee49119ec5d741f27686a2efd6a1ea51a729c5b074bccf1a99539b`.
+- Normalized segmentation: `sha256:7d3be43bd420c063657f435102ce4f4830f657491695363c8db363596d339207` (with its key form `3/58`, 29 Oct; before: `sha256:4bc6e2d4…`).
 
 This proves a present reconstruction and the selected bytes. It does not prove
 which bytes, package build or environment a historical rehearsal used. The
