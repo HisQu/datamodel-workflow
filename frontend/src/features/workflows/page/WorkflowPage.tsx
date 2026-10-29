@@ -12,15 +12,16 @@ import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess, type ProcessScope } from "../data/useProcess";
 import EditAddressRedirect from "../../threads/prepare/author/EditAddressRedirect";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import {
   EDIT_MODE,
   PROCESS_DENSITY_PARAMETER,
   PROCESS_DISPLAY_PARAMETER,
+  PROCESS_LAYOUT_PARAMETER,
   PROCESS_MODE_PARAMETER,
   processDensityOf,
   processDisplayOf,
+  processLayoutOf,
   type ProcessDisplay,
 } from "../view/processDisplay";
 import ProcessView from "../view/ProcessView";
@@ -55,8 +56,9 @@ function WorkflowViewOf({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const display = processDisplayOf(searchParams.get(PROCESS_DISPLAY_PARAMETER));
-  const densityDefault = useUserPreferences().preferences.workflowGraphDensity;
-  const density = processDensityOf(searchParams.get(PROCESS_DENSITY_PARAMETER), densityDefault);
+  const defaults = useUserPreferences().preferences;
+  const density = processDensityOf(searchParams.get(PROCESS_DENSITY_PARAMETER), defaults.workflowGraphDensity);
+  const layout = processLayoutOf(searchParams.get(PROCESS_LAYOUT_PARAMETER), defaults.workflowGraphLayout);
   const projectId = useProjects().selectedProjectId;
   const run = useThreadRun(searchParams.get(WORKFLOW_THREAD_PARAMETER), reference);
   // A Thread's run reads its project items as the Thread does, at its bound content version (F103).
@@ -77,12 +79,12 @@ function WorkflowViewOf({ reference }: { reference: string }) {
     );
   };
 
-  // The density belongs to this view; the preference is only the default (F76).
-  const setDensity = (next: WorkflowGraphDensity) => {
+  // The density and the direction belong to this view; the preferences are only the defaults (F76, F59).
+  const setViewChoice = (parameter: string) => (next: string) => {
     setSearchParams(
       (current) => {
         const updated = new URLSearchParams(current);
-        updated.set(PROCESS_DENSITY_PARAMETER, next);
+        updated.set(parameter, next);
         return updated;
       },
       { replace: true },
@@ -115,7 +117,9 @@ function WorkflowViewOf({ reference }: { reference: string }) {
             display={display}
             onDisplayChange={setDisplay}
             density={density}
-            onDensityChange={setDensity}
+            onDensityChange={setViewChoice(PROCESS_DENSITY_PARAMETER)}
+            layout={layout}
+            onLayoutChange={setViewChoice(PROCESS_LAYOUT_PARAMETER)}
             progress={run?.progress ?? null}
             stepLinkInThread={run === null ? null : (progressKey) => appPaths.threadStep(run.threadId, progressKey)}
             canvas="page"

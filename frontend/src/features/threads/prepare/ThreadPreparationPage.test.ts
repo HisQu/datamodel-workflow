@@ -182,7 +182,7 @@ it("edits by hand in the \"Edit an item\" step's view: opening it starts nothing
 
 it("opens an old form address's preparation on the manual way, so the step's view shows at once (CP-06)", async () => {
   vi.mocked(listWorkflows).mockResolvedValueOnce(EDIT_LISTING);
-  await show({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", byHand: true });
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", way: "by_hand" });
   expect(button("save the form")).toBeTruthy();
   expect(startThread).not.toHaveBeenCalled();
 });

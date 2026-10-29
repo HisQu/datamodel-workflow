@@ -19,6 +19,7 @@ const EDITING: CanvasEditing = {
   problemsByKey: new Map(),
   changedKeys: new Set(),
   onBind: () => undefined,
+  canBind: () => true,
   onMove: () => undefined,
   onDrop: () => false,
 };
