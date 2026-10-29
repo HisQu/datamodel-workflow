@@ -44,7 +44,7 @@ from dmw.threads.domain.runner import (
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
-from dmw.threads.preparation.talk_turns import TalkPlan, retried_talk, reviewed_agent_turn
+from dmw.threads.preparation.talk_turns import TalkPlan, retried_talk, with_talk
 from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.preparation.turn_inputs import fitted_values, human_step_inputs
 from dmw.threads.protocol.turns import (
@@ -459,10 +459,8 @@ class Runner:
             inputs=human_step_inputs(definition, outline_step, loaded.view, values),
             response=definition.response.model_dump(mode="json"),
         )
-        if "talk" in payload.response and reviewed_agent_turn(loaded.path, payload) is None:
-            # A talk needs the agent whose output the review shows (F105).
-            response = {key: value for key, value in payload.response.items() if key != "talk"}
-            payload = payload.model_copy(update={"response": response})
+        if "talk" in payload.response:
+            payload = with_talk(loaded.path, payload)
         thread = loaded.thread
         await claim_review_subject(
             self._parts.content, thread.thread_id, thread.project_id, payload

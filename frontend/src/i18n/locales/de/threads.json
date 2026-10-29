@@ -658,9 +658,17 @@
     "title": "Von {{host}} übernehmen?"
   },
   "talk": {
+    "answered": "Der Agent antwortete:",
+    "asked": "Ihre Frage:",
     "cancel": "Abbrechen",
+    "noAnswer": "Der Agent gab keine Antwort.",
     "open": "Mit dem Agenten sprechen",
-    "request": "Was soll der Agent ändern?",
+    "renews": {
+      "annotations": "Der Agent antwortet und kann die Annotationen überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu.",
+      "instance_data": "Der Agent antwortet und kann die Instanzdaten überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu.",
+      "result": "Der Agent antwortet und kann das Ergebnis überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu."
+    },
+    "request": "Ihre Frage oder Bitte an den Agenten",
     "send": "An den Agenten senden"
   },
   "toolApproval": {

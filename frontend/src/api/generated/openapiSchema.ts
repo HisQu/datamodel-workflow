@@ -5029,6 +5029,22 @@ export interface components {
             /** Required */
             required: boolean;
         };
+        /**
+         * AnsweredTalk
+         * @description The talk whose run made the output a review shows again (F105, TR-B1b-04).
+         */
+        AnsweredTalk: {
+            /**
+             * Answer
+             * @description The agent's last message in that run; `None` when it gave none.
+             */
+            answer: string | null;
+            /**
+             * Request
+             * @description What the person asked the agent.
+             */
+            request: string;
+        };
         AnyProposalTarget: components["schemas"]["ProposalTarget"] | components["schemas"]["CorpusProposalTarget"];
         /**
          * ApiKeyRoute
@@ -9077,6 +9093,11 @@ export interface components {
         };
         /** HumanStepRequestedPayload */
         HumanStepRequestedPayload: {
+            /**
+             * @description A renewed review after a talk: the person's request and the agent's answer, shown
+             *     with the review. Absent otherwise, so earlier requests keep their bytes.
+             */
+            answered_talk?: components["schemas"]["AnsweredTalk"] | null;
             /** Inputs */
             inputs: components["schemas"]["HumanStepInput"][];
             /** Instructions */
