@@ -77,7 +77,7 @@ for path in (github.private_key_file, github.client_secret_file) if github.confi
 if not (settings.server.dmw_library_seed_directory / "seed.json").is_file():
     problems.append("the image carries no DMW library (server.dmw_library_seed_directory)")
 if shutil.which(gta_command(settings.threads.server_keys)[0]) is None:
-    problems.append("the image carries no GTA for server keys (just deploy-archive adds it)")
+    problems.append("the image carries no GTA at the server's pin (just deploy-archive adds it)")
 for problem in problems:
     print("Inside the server container:", problem)
 sys.exit(1 if problems else 0)

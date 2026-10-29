@@ -22,6 +22,7 @@ from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_keys.budgets import KeyState
 from dmw.threads.server_keys.device_keys import DeviceKey
 from dmw.threads.server_keys.gta_client import GtaGateway, GtaRoute
+from dmw.threads.server_keys.installed_gta import installed_command
 from dmw.threads.server_keys.model import (
     ServerHostRecord,
     ServerKey,
@@ -292,10 +293,13 @@ class ServerKeyHosts:
 
 
 def gta_command(settings: ServerKeysSettings) -> tuple[str, ...]:
-    """The configured command, or the pinned GTA through `uv tool run`, which installs it
-    once into uv's cache, as the connector installs its pin (ADR-0020)."""
+    """The configured command; else the pinned GTA, as the server image installs it, or through
+    `uv tool run`, which installs it once into uv's cache, as the connector installs its pin
+    (ADR-0020)."""
     if settings.gta_command:
         return settings.gta_command
+    if (installed := installed_command(settings.gta_requirement)) is not None:
+        return installed
     return (
         "uv",
         "tool",
