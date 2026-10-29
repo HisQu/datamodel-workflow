@@ -385,6 +385,19 @@
     "loading": "Loading Workflows…",
     "noMatch": "No Workflow matches the filter."
   },
+  "list": {
+    "groups": {
+      "basis": "DMW basis",
+      "favourites": "Favourites",
+      "kind": "{{origin}} · {{kind}}",
+      "parts_one": "{{count}} part of other Workflows",
+      "parts_other": "{{count}} parts of other Workflows",
+      "project": "This project"
+    },
+    "partOf": "Part of {{workflows}}",
+    "star": "Add {{workflow}} to favourites",
+    "unstar": "Remove {{workflow}} from favourites"
+  },
   "node": {
     "allQuestions": "All competency questions",
     "builtBy": "Built by “{{workflow}}”; this version was made by hand",
