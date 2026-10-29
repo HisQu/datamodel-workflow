@@ -6,6 +6,7 @@ import { lastTurnFailed, listedStatusFacts, openHumanStepEntry, supersededReques
 const IDLE_LIVE: ThreadStatusFacts = {
   state: "live",
   openTurnState: undefined,
+  openTurnAwaitsApproval: false,
   openHumanStepEntry: null,
   lastTurnFailed: false,
   stepFailed: false,
@@ -93,14 +94,16 @@ describe("thread display status", () => {
       host: "0192f0c6-0000-7000-8000-0000000000a1",
       lastEntryNumber: 7,
       lastEntryAt: "2026-10-19T12:00:00Z",
-      openTurn: { turnId: "turn-1", state: null },
+      openTurn: { turnId: "turn-1", state: null, awaitingApproval: false },
       openHumanStepEntry: null,
       lastTurnFailed: false,
       workflowStepFailed: true,
     canSettleOrSnooze: false, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
     };
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
-    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed" } }))).toBe("failed");
+    // A tool waiting for its approval on the host's PC is not at work (TR-B1-01).
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "queued", awaitingApproval: true } }))).toBe("approval");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed", awaitingApproval: false } }))).toBe("failed");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("input");
   });
 });

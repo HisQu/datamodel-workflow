@@ -4,12 +4,13 @@ import { inFrontOf, type ThreadSections } from "./threadSections";
 
 /**
  * What the Threads page shows (design review item 6, "What needs you"): the Threads that
- * wait for a person ("Input" first), failed, or are at work, in that order. Within each
+ * wait for a person ("Input" first, then a tool's "Pending approval"), failed, or are at work,
+ * in that order. Within each
  * group the order is the sidebar's (`threadSections`, as T3 Code's), and what the person
  * snoozed or settled stays out, as it does in the sidebar's active list. Pure, so the
  * grouping is tested in one place.
  */
-export const ATTENTION_STATUSES = ["input", "failed", "working"] as const satisfies readonly ThreadDisplayStatus[];
+export const ATTENTION_STATUSES = ["input", "approval", "failed", "working"] as const satisfies readonly ThreadDisplayStatus[];
 
 export type AttentionStatus = (typeof ATTENTION_STATUSES)[number];
 

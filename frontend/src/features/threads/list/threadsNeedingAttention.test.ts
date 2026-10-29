@@ -40,7 +40,7 @@ const groupsOf = (threads: readonly ThreadSummary[], placements: readonly Thread
 it("groups what needs someone, Input first, in the sidebar's order", () => {
   expect(
     groupsOf([
-      thread("working", { openTurn: { turnId: "t", state: "running" } }),
+      thread("working", { openTurn: { turnId: "t", state: "running", awaitingApproval: false } }),
       thread("idle"),
       thread("failed", { lastTurnFailed: true }),
       thread("waiting", { openHumanStepEntry: 4, latestTurnFinishedAt: "2026-10-21T12:00:00Z" }),
