@@ -27,6 +27,7 @@ export default function ContextPane({
   marks,
   discussion,
   canEdit,
+  canMark,
   requests,
   canAsk,
   onEdit,
@@ -39,6 +40,8 @@ export default function ContextPane({
   marks: readonly ReviewMark[];
   discussion: Discussion | null;
   canEdit: boolean;
+  /** Whether the caller may mark this unit, as the review page decides; an empty Marks section hides otherwise (P-B, W-09f). */
+  canMark: boolean;
   requests: readonly ReviewRequest[];
   canAsk: boolean;
   onEdit: (itemId: string) => void;
@@ -96,18 +99,20 @@ export default function ContextPane({
           })}
         </ul>
       </section>
-      <section className="space-y-1" aria-labelledby="context-marks">
-        <h4 id="context-marks" className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
-        {others.length === 0 ? <EmptyState>{t("reviews.curation.context.noMarks")}</EmptyState> : null}
-        <ul className="space-y-0.5 text-sm">
-          {others.map((mark) => (
-            <li key={mark.reviewer} className={mark.current ? "" : "app-text-muted line-through"}>
-              {name(mark.reviewer)}: {t(`reviews.curation.marks.short.${mark.verdict}`)}
-              {mark.current ? null : <span className="ml-1 text-xs no-underline">({t("reviews.curation.context.outdated")})</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {others.length === 0 && !canMark ? null : (
+        <section className="space-y-1" aria-labelledby="context-marks">
+          <h4 id="context-marks" className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
+          {others.length === 0 ? <EmptyState>{t("reviews.curation.context.noMarks")}</EmptyState> : null}
+          <ul className="space-y-0.5 text-sm">
+            {others.map((mark) => (
+              <li key={mark.reviewer} className={mark.current ? "" : "app-text-muted line-through"}>
+                {name(mark.reviewer)}: {t(`reviews.curation.marks.short.${mark.verdict}`)}
+                {mark.current ? null : <span className="ml-1 text-xs no-underline">({t("reviews.curation.context.outdated")})</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ReviewRequests
         changeSetId={review.changeSet.changeSetId}
         projectId={review.changeSet.projectId}
