@@ -191,9 +191,11 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
       <DetailSection title={t("ontologyViewer.termTurtle")}>
         <SourceView label={t("ontologyViewer.termTurtle")} language="turtle" value={details.turtle} />
       </DetailSection>
-      <DetailSection title={t("discussion.termTitle")}>
-        <DiscussionPanel projectId={projectId} subject={{ kind: "ontology_term", value: term.iri }} />
-      </DetailSection>
+      <DiscussionPanel
+        projectId={projectId}
+        subject={{ kind: "ontology_term", value: term.iri }}
+        frame={(panel) => <DetailSection title={t("discussion.termTitle")}>{panel}</DetailSection>}
+      />
 
       <EditSessionBar session={session} saveLabel={t("ontologyViewer.proposals.propose")} saveDisabled={choice.kind === "new" && choice.title.trim() === ""}>
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
