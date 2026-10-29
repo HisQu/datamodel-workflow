@@ -242,7 +242,7 @@ it("asks for no documents where the Workflow reads none", async () => {
 it("groups the Workflows: favourites first, then the project's, the DMW basis, and the parts folded away (F97)", () => {
   const chooser = container.querySelector("fieldset");
   const headings = [...(chooser?.querySelectorAll("h4, summary") ?? [])].map((heading) => heading.textContent);
-  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts"]);
+  expect(headings).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.project", "workflows.list.groups.parts · Fictional expansion"]);
   const parts = chooser?.querySelector("details");
   expect(parts?.open).toBe(false);
   expect(parts?.textContent).toContain("Fictional expansion");

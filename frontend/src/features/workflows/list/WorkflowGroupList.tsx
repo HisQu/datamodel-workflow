@@ -90,6 +90,8 @@ export default function WorkflowGroupList({ projectId, workflows, row, current }
  * the area's name (`classText`, P-20), the general Workflow's name or its class's words (P-19). */
 function groupTitle(group: WorkflowGroup, t: TFunction): string {
   const origin = t(`workflows.list.groups.${group.name}`, { count: group.workflows.length });
+  const onlyPart = group.name === "parts" && group.workflows.length === 1 ? group.workflows[0] : undefined;
+  if (onlyPart !== undefined) return `${origin} · ${onlyPart.name}`;
   if (group.kind === null) {
     return origin;
   }
