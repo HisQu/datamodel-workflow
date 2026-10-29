@@ -80,7 +80,7 @@ function WorkflowMarks({ workflow, marked, favourite, starsLocked }: WorkflowMar
   const partOf = workflow.partOf.map((parent) => parent.name);
   return (
     <>
-      {partOf.length === 0 ? null : <Chip size="compact">{t("workflows.list.partOf", { workflows: namesText(partOf, t) })}</Chip>}
+      {partOf.length === 0 ? null : <Chip size="compact" className="max-w-full">{t("workflows.list.partOf", { workflows: namesText(partOf, t) })}</Chip>}
       {marked ? <Chip size="compact">{t(workflow.fromBasis ? "workflows.list.groups.basis" : "workflows.list.groups.project")}</Chip> : null}
       <IconButton
         className="p-0.5"

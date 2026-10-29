@@ -64,12 +64,13 @@ export default function WorkflowLibrary({ projectId }: { projectId: string }) {
   );
 }
 
-/** One Workflow to open, with its marks beside the link, so the star is never inside it. */
+/** One Workflow to open, its marks on their own line below the link, so the star is never inside it
+ * and a long "Part of …" never squeezes the name in the narrow sidebar (Sol S4). */
 function WorkflowRow({ workflow, current, marks }: { workflow: WorkflowSummary; current: boolean; marks: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className={classNames("app-card flex items-start gap-2 p-2 hover:shadow", current ? "app-nav-item-active" : "")}>
-      <Link to={appPaths.workflow(workflow.reference)} aria-current={current ? "page" : undefined} className="block min-w-0 flex-1 space-y-1">
+    <div className={classNames("app-card space-y-1 p-2 hover:shadow", current ? "app-nav-item-active" : "")}>
+      <Link to={appPaths.workflow(workflow.reference)} aria-current={current ? "page" : undefined} className="block space-y-1">
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{workflow.name}</span>
           <Chip size="compact" className="shrink-0">{t("workflows.node.steps", { count: workflow.stepCount })}</Chip>
@@ -79,7 +80,7 @@ function WorkflowRow({ workflow, current, marks }: { workflow: WorkflowSummary; 
           <span className="app-text-muted line-clamp-2 block text-xs" title={workflow.description}>{workflow.description}</span>
         )}
       </Link>
-      <span className="flex shrink-0 items-center gap-1">{marks}</span>
+      <span className="flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
     </div>
   );
 }
