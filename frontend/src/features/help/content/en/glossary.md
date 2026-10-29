@@ -97,8 +97,8 @@ LLM, and who reviewed it. DMW records it; the agent never writes it.
 
 ## Release {#release}
 
-Accepted results frozen as a checked, licensed set that never changes, checked against one
-data model version.
+Accepted results frozen as a checked, licensed set that never changes, checked against the data model
+at one content version.
 
 ## Review, merge {#review}
 

@@ -86,7 +86,7 @@
       "title": "The request was not accepted"
     },
     "dataset_checks_failed": {
-      "message": "The selected results do not pass their checks as one release. The report below says which result failed, against which data model version, and why.",
+      "message": "The selected results do not pass their checks as one release. The report below says which result failed, against which content version, and why.",
       "title": "Release checks failed"
     },
     "dataset_member_invalid": {
@@ -174,7 +174,7 @@
       "title": "LLM not available"
     },
     "ontology_release_checks_failed": {
-      "message": "The data model version's checks did not pass, so its ontology module is not released. The check step's report says which check failed.",
+      "message": "The checks of the data model at this content version did not pass, so its ontology module is not released. The check step's report says which check failed.",
       "title": "Release checks failed"
     },
     "output_invalid": {

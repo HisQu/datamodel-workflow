@@ -175,7 +175,7 @@
     "now": "Datenmodell jetzt",
     "of_one": "{{count}} Begriff des Ausschnitts aus",
     "of_other": "{{count}} Begriffe des Ausschnitts aus",
-    "versions": "Version des Datenmodells",
+    "versions": "Inhaltsversion",
     "wholeBeside": "Ganzes Datenmodell daneben"
   },
   "structured": "Strukturiert",

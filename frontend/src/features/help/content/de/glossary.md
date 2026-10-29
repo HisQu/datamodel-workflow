@@ -133,7 +133,7 @@ er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Thread s
 ## Veröffentlichung {#release}
 
 Angenommene Ergebnisse, eingefroren als geprüfte, lizenzierte Menge, die sich nie ändert,
-geprüft gegen eine Version des Datenmodells.
+geprüft gegen das Datenmodell einer Inhaltsversion.
 
 ## Version {#version}
 

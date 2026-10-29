@@ -24,8 +24,8 @@ Agent schreibt es nie.
 **Veröffentlichen…** auf der Seite Datenmodell friert angenommene Ergebnisse in drei Schritten
 ein:
 
-1. **Was:** die angenommenen Ergebnisse und die Version des Datenmodells, gegen die geprüft
-   wird.
+1. **Was:** die angenommenen Ergebnisse und die Inhaltsversion, gegen deren Datenmodell
+   geprüft wird.
 2. **Wo:** ob sie auch in ResearchSpace veröffentlicht werden, wo das Projekt es erlaubt.
 3. **Metadaten:** ein Titel, eine Lizenz (eine SPDX-Kennung wie CC-BY-4.0) und eine
    Beschreibung. Die erste Veröffentlichung beginnt die Reihe; spätere übernehmen sie von der
