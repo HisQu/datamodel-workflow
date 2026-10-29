@@ -1,5 +1,5 @@
 import type { PendingToolApproval, ThreadEntry } from "../../../api/threads/liveMessages";
-import type { ToolApprovalOutcome } from "../../../api/threads/threadsApi";
+import type { ToolApprovalOutcome } from "../../../api/threads/toolApprovalsApi";
 
 /**
  * A tool version runs on a PC only after its owner approves it (security review H-1,

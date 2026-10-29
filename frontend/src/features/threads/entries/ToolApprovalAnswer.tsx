@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PendingToolApproval } from "../../../api/threads/liveMessages";
-import { answerToolApproval, type ToolApprovalChoice, type ToolApprovalOutcome } from "../../../api/threads/threadsApi";
+import { answerToolApproval, type ToolApprovalChoice, type ToolApprovalOutcome } from "../../../api/threads/toolApprovalsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
