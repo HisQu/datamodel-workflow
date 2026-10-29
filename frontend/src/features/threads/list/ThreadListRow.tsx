@@ -12,6 +12,7 @@ import type { InboxPlace } from "./inboxPlacement";
 import ThreadFiledUnder from "./ThreadFiledUnder";
 import ThreadRowActions from "./ThreadRowActions";
 import ThreadRowMeta from "./ThreadRowMeta";
+import ToolApprovalInboxHint from "./ToolApprovalInboxHint";
 
 interface ThreadListRowProps {
   summary: ThreadSummary;
@@ -118,6 +119,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           <ThreadFiledUnder summary={summary} className="min-w-0 flex-1 basis-10" />
           <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
         </span>
+        {hostName === null && summary.openTurn?.awaitingApproval === true ? <ToolApprovalInboxHint key={summary.lastEntryNumber} threadId={summary.threadId} /> : null}
       </Link>
       {/* On the second line's right, where the last activity is; above the rows below it. */}
       <span className="absolute bottom-1 right-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">

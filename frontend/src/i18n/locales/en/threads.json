@@ -338,6 +338,7 @@
     "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
   "inbox": {
+    "toolEffect": "Tool approval · Run {{tool}} on {{pc}}",
     "badge_one": "{{count}} host offer waiting",
     "badge_other": "{{count}} host offers waiting",
     "expires": "Expires {{expires}}",

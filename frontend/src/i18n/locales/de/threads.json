@@ -343,6 +343,7 @@
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
   "inbox": {
+    "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen",
     "badge_one": "{{count}} Host-Angebot wartet",
     "badge_other": "{{count}} Host-Angebote warten",
     "expires": "Läuft ab {{expires}}",
