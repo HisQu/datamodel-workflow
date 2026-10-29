@@ -149,6 +149,37 @@ def test_scoped_static_jobs_keep_their_database_free_fleet_requirements(
     assert "docker" not in spec["requires"].get("has", [])
 
 
+def test_a_full_gate_dispatches_the_required_installed_connector_phase(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    arguments = cli.parser().parse_args(["--packaged-install", "run"])
+    dispatched: list[tuple[object, bool]] = []
+
+    def stage(_snapshot: Path, _phases: object, run: object, *, selected: bool) -> None:
+        dispatched.append((run, selected))
+
+    monkeypatch.setattr(cli, "prepare_snapshot", lambda *_args: None)
+    monkeypatch.setattr(cli, "run", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr(cli.packaged_install, "check", stage)
+    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.FULL)
+    assert (
+        cli.run_in_snapshot(
+            arguments,
+            tmp_path / "snapshot",
+            tmp_path / "results",
+            phases,
+            [],
+            "full checks",
+            lambda *_args: None,
+            node=False,
+            gate_run=sample_run,
+        )
+        == 0
+    )
+    assert dispatched == [(sample_run, True)]
+
+
 def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
