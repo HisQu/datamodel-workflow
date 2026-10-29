@@ -1,7 +1,8 @@
 # ADR-0040: Switching Workflow within a Thread, fed by the outputs so far
 
 - Status: proposed; built provisionally, awaiting acceptance. The orchestrator chose the
-  options below on 29 Oct (D1 to D5) from his decision F126.
+  options below on 29 Oct (D1 to D5) from his decision F126. Johannes accepted Decision 8,
+  the withdrawal of a waiting request, on 29 Oct.
 - Date: 2026-10-29
 - Decider: Johannes
 - Requirements: F126 ([his words](../sources/johannes-intent-2026-10-27-frontend.md#switching-workflow-at-any-step-with-the-outputs-so-far-as-inputs-f126-29-oct)),
@@ -80,6 +81,13 @@ don't show).
    begins. "Outputs so far" folds at
    the card's foot. The log says "Switched from A to B after ‹step›". A free Thread gets the
    same switch as "Choose a Workflow…".
+8. **A waiting request is withdrawn** (Johannes, 29 Oct, about 13:00: "accept all the
+   recommendations yes", on the orchestrator's list that named this one;
+   [his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening)).
+   A switch while a person step waits withdraws its request (RF-03, `supersedes`), and the
+   switch warns of it before the person switches. Any approvals a multi-reviewer step had
+   collected so far (ADR-0026-D2) go with it: they stay in the history but settle nothing.
+   A switch doesn't wait for a review that is partly approved.
 
 ## Consequences
 
@@ -87,8 +95,5 @@ don't show).
   nothing moves aside, so old logs fold as before (a fold test proves it).
 - A Thread may follow several Workflows over its life. Lists and the run page show the current
   one; the earlier ones show as a line each in the steps card and in the log.
-- **Open for Johannes:** switching withdraws a waiting request, and with it any approvals a
-  multi-reviewer step had collected so far (ADR-0026-D2). They stay in the history but settle
-  nothing. Should a switch wait while a review is partly approved?
 - Follow-ups: switching inside a batch item's Thread; a fork onto another Workflow could take
   the same `carried` record; an agent tool that lists the compatible Workflows.
