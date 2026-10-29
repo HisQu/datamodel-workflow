@@ -1768,3 +1768,7 @@ To the orchestrator, 29 Oct, about 23:31, quoting its ratings (usefulness of the
 To the orchestrator, 29 Oct, about 23:33, quoting its ratings table again:
 
 > Bring that back tohether please we should focus here to get all properly dusted and made overall refactored code that is human comprehendible and well organized, tidy and modular and DRY and explicitly typed
+
+To the orchestrator, 29 Oct, about 23:35, quoting its ratings table again (process efficiency 5/10: "Careful and safe, but slow: serial gates fail late, and review rounds are too heavy for small fixes"):
+
+> True we need to make sure that we can elevate that to a level where 'Verhältnismäßigkeit' is ruled and we have different levels for that and it just makes sense, so improve that
