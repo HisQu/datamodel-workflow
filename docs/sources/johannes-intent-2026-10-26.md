@@ -1361,3 +1361,42 @@ Right after, on which models test and which models build, and on the orchestrato
 > testing can be done with terra and luna
 > If you use the tool yourself to develop more DMW stuff use Claude Opus 5.5 or Sonnet 5.5 depending on the difficulty
 > you own queue is filling up, you might want to take them all together so you can sort it yourself and see where the bottleneck is, maybe route another orchestrator, as long as you think you have smaller parallelizable tasks you can let the suborchestrator orchestrate
+
+On the deploy decisions (1 approve server changes S-1 to S-17; 2 a swap file; 3 `https://datamodel.hisqu.de/id` as the
+IRI base; 4 the v1 dump with v1's own login; 5 the Office-PC's 14 connections; 6 which build; 7 DMW checks on the idle
+fleet PCs; 8 upstream pull requests to pyLODE and dominate), and on the cluttered PC (29 Oct, night):
+
+> 1–3 yes
+>
+> 4. i would prefer you to just set up what is needed here, let me know what i need to do and then we do that together. Reminder: We might need to upgrade the database (newest mongo version), but please make sure we migrate the useraccounts and so on from the old one. There might be some apps runnign taht also use the mongoDB please flag what does and let me know, i think the tournament website for example)
+> 5. no problem, i know its all Patricks connections and they can be terminated no offense taken!
+> 6. deploy at the next moment after we finished all the current work packages that might finish in the next 1-2 hours
+> 7. yes pls man i asked so long ago that you use the fleet properly and this PC is sluggishly slow now because you dumped and leaked processes all over it without checking and introspection should have given you an alert that things are clogging and blockign on the compute side and there is some leakage of processes going on that needs to be cleaned up after. Please fix those things yourself in the future when possible. You don't need my permission for that! Take agency before things get bad! And understand why things turn bad and then elevate!
+> 8. yes do that, and use the new  versions then
+>
+> So much python, node ssh, bash stuff, it seems like SO MUCH CLUTTER IS NOT PROPERLY GETTING CLEANED UP AND CLOSED !
+>
+> Priority first clean up of the processes you randomly left behind!
+
+On what of v1 is carried into v2 at the server switch ("does 'user accounts and so on' include v1's Threads and
+annotations?"), and on restarting the PC (29 Oct, about 02:05):
+
+> Just the useraccounts, the threads and annotations and so on stay in the old datamodel workflow, we will not carry them over v2 is not compatible here, v2 is agnostic on another level and has a more first principle design philosophy
+> can i already restart the PC? Did you properly lay out how to pick up all the opus subagents and all the work again?
+
+On S-0, copying `s0-mongo-peers.sh` and `s2-v1-dump.sh` into a new folder `/root/dmw-switch/` on the v1 server, and on starting Docker Desktop for the deploy gate (29 Oct, about 02:25):
+
+> Ok and docker desktop is starting
+
+On who runs S-1 and S-2 (the v1 backup on the server), and on taking v1 offline (29 Oct, about 02:40):
+
+> As long as i don'ÄT have to look  the password or type it out, just get it done, you can take the v1 datamodel workflow offline now as well
+
+On where the v1 backup goes, and on how v1 goes offline and v2 comes up (29 Oct, about 02:45):
+
+> and backup would be nice to have on S: on khaleesi with S:/backup/DMW/ containing all the files, that would be my preferred location if thats possible to directly backup there, and ofc t on server stys there but we dont want to clutter its drive
+> -> it just becomes disconnected and the routing will connect the v2 afterwards and start a demo up once you got a new one ready with all the discussed features
+
+On when v2 goes live and how it is updated (29 Oct, about 02:45):
+
+> I would like a full build of what we have now, deployed now or asap kinda so i can critique it and give feedback on fromtend and ux ui to grilling dmw to collect to be fixed included in the morning deploy update. The deployed version should also be updated once in between around 6:00 because then a hiwi of mine is also gonling to test it
