@@ -3126,6 +3126,14 @@ RG project then it is fine".
   - there is no "RG library".
 - Passed on.
 
+**The orchestrator's plan (29 Oct).** At the 06:00 update, the server starts with a fresh database, from the re-gated
+commit that carries F63. That removes the partial "RG" and "RG library" without anyone touching the database by hand.
+- The deploy builder then sets up his administrator and loads RG itself. His credentials go only through T3's secret
+  card.
+- D-7 (the provenance mapping) and the accounts follow.
+- He only fills in the secret card, at about 05:35.
+- To check against his acceptance: the accounts migrated from v1 are back after the reload.
+
 ## F121 · Deleting a project: a danger zone for administrators (29 Oct)
 
 **Passed on 29 Oct.**
