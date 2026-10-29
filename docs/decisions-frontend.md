@@ -3087,6 +3087,23 @@ The orchestrator decides.
 - A condensed form would be one line per service, with its status and its one action, such as "Verbinden". That's
   the orchestrator's design.
 
+## F120 · "RG library" on the server: F63 isn't built (29 Oct)
+
+**Passed on 29 Oct**, with F119's "pass the remaining" and because the morning update reloads RG.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#rg-library-on-the-server-f63-isnt-built-f120-29-oct)
+**His finding.** The project menu shows "RG library" beside RG and DMW: "obvously its not. there is the RG Library so
+this is wrong".
+**Evidence.**
+- F63 was decided on 28 Oct and passed on the same day. RG's own items move into the RG project, and a library
+  project exists only for items several projects share. ADR-0037 D4 was changed accordingly.
+- At HEAD, the RG seed still creates the separate project: `server/seed/rg/seed.json:25`,
+  `{"project": "RG library", "seed": "../rg-library"}`. The rg-library items are still developed there, the last
+  change on 28 Oct, 18:01.
+- So a decision passed on 28 Oct isn't in the build that was deployed on 29 Oct, and nothing told him. This is the
+  drift of the process feedback again, and P-J (the demo shows DMW as decided, or says where it doesn't).
+- The orchestrator has proposed to him a fresh database at the morning update. F63 has to be built before that
+  reload, or RG library comes back.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

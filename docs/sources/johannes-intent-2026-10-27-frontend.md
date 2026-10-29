@@ -1669,6 +1669,12 @@ His screenshot, marked with red arrows: the Account page's "Verbindungen" (an ex
 
 > i would like the personal preferences to be higher up and the connection thing that seems kinda useless more condensed, so it is clearer and on the bottom of that page for the aaccount
 
+## "RG library" on the server: F63 isn't built (F120, 29 Oct)
+
+His screenshot: the project menu during the RG load lists "DMW" (locked), "RG library" and "RG". Said after the companion relayed the orchestrator's note that the loader also creates "RG library" because F63 isn't live yet:
+
+> obvously its not. there is the RG Library so this is wrong
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
