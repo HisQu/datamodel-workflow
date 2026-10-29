@@ -1784,3 +1784,7 @@ To the orchestrator, 29 Oct, about 23:37, quoting its note "You said 'no sub-orc
 To the orchestrator, 29 Oct, about 23:38, quoting its package table (PK-2: "Embedding steps fail on every installed connector, because it can't download its model. The fix: after the person consents to the tool, the connector fetches the pinned model once …"):
 
 > What does downloading a model mean here be more precise
+
+To the orchestrator, 29 Oct, about 23:42, quoting its "What I'd change: next, put weight on the enablers (S2, W-04 (a), W-22), then PK-6 and PK-4 for the loop, with PK-2 beside them. The ontology design patterns would fit into PK-6 later as library items. That moves the effort from plumbing back to the historians' loop.":
+
+> Agreed
