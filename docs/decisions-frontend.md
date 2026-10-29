@@ -2768,7 +2768,7 @@ state of the art app".
 
 ## F107 to F111 · The deployed demo (29 Oct): the Threads page, New Thread and the Workflow lists
 
-He reviewed datamodel.hisqu.de with the project "DMW" chosen. Collected first ("please collect notes for now, no need to propagate jsut yet"); **passed on 29 Oct, about 03:40
+He reviewed datamodel.hisqu.de with the project "DMW" chosen. Collected first ("please collect notes for now, no need to propagate jsut yet"); **passed on 29 Oct, about 04:40
 Berlin**, with F112 to F118.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-deployed-demo-29-oct-the-threads-page-new-thread-and-the-workflow-lists-f107-to-f111)
 The evidence is from the code at `a27297c8`. The companion did not check which commit the server runs, or his account's
@@ -2856,7 +2856,7 @@ No check compared the screens with "do what T3 Code does" (P-I).
 
 ## F112 and F113 · The Workflow graph: the legend and editing (29 Oct)
 
-**Passed on 29 Oct, about 03:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-workflow-graph-the-legend-and-editing-f112-f113-29-oct)
 
 ### F112 · The expandable legend is useless; the marks were never explained to him
@@ -2907,7 +2907,7 @@ through the marks themselves. I explained it in the chat on 29 Oct.
 
 ## F114 and F115 · The deployed server: the profile picture, and RG missing (29 Oct)
 
-**Passed on 29 Oct, about 03:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#administrator-the-profile-picture-and-the-missing-rg-project-f114-f115-29-oct)
 
 ### F114 · Setting a profile picture fails on the server, for any picture
@@ -2958,7 +2958,7 @@ further along. But ok for now just read only that will shift in the future!"
 
 ## F116 · Edit a Workflow: two buttons, not a choice in a Thread view (29 Oct)
 
-**Passed on 29 Oct, about 03:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#edit-a-workflow-two-buttons-the-dmw-core-rg-preinstalled-f116-29-oct)
 **His finding.** Edit on a Workflow opens a Thread tab, "Vorbereiten · An einem Element arbeiten". Its "Wie" offers
 "Mit dem Agenten", "Von Hand" and then every Workflow in the library. "This is not a choice for a thread view."
@@ -2999,7 +2999,7 @@ further along. But ok for now just read only that will shift in the future!"
 
 ## F117 · The connector offers to download Claude Code he already has (29 Oct)
 
-**Passed on 29 Oct, about 03:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connector-offers-to-download-claude-code-he-already-has-f117-29-oct)
 **His finding.** Connecting the PC asks "Download Claude Code with the connector?" although Claude Code is installed.
 It should detect it and offer to connect with it, not offer a download. "Same for codex ofc".
@@ -3022,7 +3022,7 @@ It should detect it and offer to connect with it, not offer a download. "Same fo
 
 ## F118 · After pairing, the connector doesn't start, and the console backup isn't found (29 Oct)
 
-**Passed on 29 Oct, about 03:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#after-pairing-starten-asks-for-a-console-command-that-isnt-found-f118-29-oct)
 **His finding.**
 - After "PC connected", the setup's "Starten" step waits for the connector and offers `dmw-connector run`.
@@ -3121,7 +3121,7 @@ the entirety of the plattform".
 6. **Reading an accepted ADR into a screen.** The builder quotes the sentence and the map section. Where they can be
    read two ways (list or page), the builder asks before building.
 
-**Passed on.** 29 Oct, on his word. F107 to F118 followed at about 03:40 Berlin, on his word.
+**Passed on.** 29 Oct, on his word. F107 to F118 followed at about 04:40 Berlin, on his word.
 **Adopted by the orchestrator (29 Oct).**
 - `template.dmw-brief` has a "Surface intent" line, and the role duties ask for a surface verdict.
 - A journey walk on the deployed build runs before every demo and deploy.
