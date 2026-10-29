@@ -38,7 +38,7 @@ Kompetenzfrage noch die erwarteten Antworten bekommt, ob sich das Datenmodell wi
 und ob eine Klasse keine Mitglieder haben kann.
 
 **Konflikte mit früheren Entscheidungen** listet, worauf andere Elemente sich verlassen und
-was diese Änderung berührt: *conflict* (Review nötig), *check* (ansehen) oder *info* (nichts
+was diese Änderung berührt: *Konflikt* (Review nötig), *Prüfen* (ansehen) oder *Info* (nichts
 zu tun). Eine fehlgeschlagene Prüfung hält Sie nicht auf. Sie sagt, was vor dem Übernehmen zu
 besprechen ist.
 
@@ -61,7 +61,7 @@ Markieren Sie jede Einheit mit **OK** oder **Braucht eine Änderung**, oder komm
 offene** springt zur nächsten offenen Einheit. Dann:
 
 - **Freigeben**, dann **Diese Version übernehmen**. Sind noch Befunde offen, sagen Sie, warum
-  Sie trotzdem übernehmen. Sie können eine Release-Notiz und eine Versionsangabe hinzufügen.
+  Sie trotzdem übernehmen. Sie können eine Änderungszeile und eine Versionsangabe hinzufügen.
   Der übernommene Änderungssatz wird eine feste Version.
 - **Änderungen erbitten**, mit einer Notiz: Wer vorgeschlagen hat, kann erneut einreichen.
 - **Verwerfen**, wenn er nicht gebraucht wird.
