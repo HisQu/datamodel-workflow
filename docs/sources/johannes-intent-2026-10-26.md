@@ -1361,3 +1361,19 @@ Right after, on which models test and which models build, and on the orchestrato
 > testing can be done with terra and luna
 > If you use the tool yourself to develop more DMW stuff use Claude Opus 5.5 or Sonnet 5.5 depending on the difficulty
 > you own queue is filling up, you might want to take them all together so you can sort it yourself and see where the bottleneck is, maybe route another orchestrator, as long as you think you have smaller parallelizable tasks you can let the suborchestrator orchestrate
+
+On the deploy decisions (1 approve server changes S-1 to S-17; 2 a swap file; 3 `https://datamodel.hisqu.de/id` as the
+IRI base; 4 the v1 dump with v1's own login; 5 the Office-PC's 14 connections; 6 which build; 7 DMW checks on the idle
+fleet PCs; 8 upstream pull requests to pyLODE and dominate), and on the cluttered PC (29 Oct, night):
+
+> 1–3 yes
+>
+> 4. i would prefer you to just set up what is needed here, let me know what i need to do and then we do that together. Reminder: We might need to upgrade the database (newest mongo version), but please make sure we migrate the useraccounts and so on from the old one. There might be some apps runnign taht also use the mongoDB please flag what does and let me know, i think the tournament website for example)
+> 5. no problem, i know its all Patricks connections and they can be terminated no offense taken!
+> 6. deploy at the next moment after we finished all the current work packages that might finish in the next 1-2 hours
+> 7. yes pls man i asked so long ago that you use the fleet properly and this PC is sluggishly slow now because you dumped and leaked processes all over it without checking and introspection should have given you an alert that things are clogging and blockign on the compute side and there is some leakage of processes going on that needs to be cleaned up after. Please fix those things yourself in the future when possible. You don't need my permission for that! Take agency before things get bad! And understand why things turn bad and then elevate!
+> 8. yes do that, and use the new  versions then
+>
+> So much python, node ssh, bash stuff, it seems like SO MUCH CLUTTER IS NOT PROPERLY GETTING CLEANED UP AND CLOSED !
+>
+> Priority first clean up of the processes you randomly left behind!
