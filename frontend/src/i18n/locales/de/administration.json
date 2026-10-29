@@ -1,4 +1,16 @@
 {
+  "accounts": {
+    "empty": "Keine Konten.",
+    "historyOnly": "Nur Historie",
+    "states": {
+      "active": "Aktiv",
+      "disabled": "Deaktiviert",
+      "pending_approval": "Ausstehende Freigabe",
+      "pending_verification": "E-Mail nicht bestätigt",
+      "rejected": "Abgelehnt"
+    },
+    "title": "Alle Konten"
+  },
   "groups": {
     "atTop": "Ganz oben",
     "change": "Umbenennen oder verschieben",

@@ -1,6 +1,6 @@
-import { ACCOUNT_STATES, type AccountState } from "./accountsApi";
+import { ACCOUNT_ROLES, ACCOUNT_STATES, type AccountRole, type AccountState } from "./accountsApi";
 import { requestJson } from "./http/httpClient";
-import { readArray, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
  * Account administration (administrators, `manage_accounts`): the registrations that wait for
@@ -12,6 +12,9 @@ export interface PendingAccount {
   readonly userId: string;
   readonly email: string;
   readonly displayName: string;
+  readonly accountRole: AccountRole;
+  /** A passwordless historical actor, rather than a sign-up. */
+  readonly invited: boolean;
   /** `pending_verification`: the email is not confirmed yet; `pending_approval`: it is. */
   readonly state: AccountState;
   /** ISO 8601. */
@@ -58,6 +61,8 @@ function decodeAccount(user: JsonObject): PendingAccount {
     userId: readString(user, "id"),
     email: readString(user, "email"),
     displayName: readString(user, "display_name"),
+    accountRole: readOneOf(user, "account_role", ACCOUNT_ROLES),
+    invited: readBoolean(user, "invited"),
     state: readOneOf(user, "state", ACCOUNT_STATES),
     registeredAt: readString(user, "created_at"),
   };

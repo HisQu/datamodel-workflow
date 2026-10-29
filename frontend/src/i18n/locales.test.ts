@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AccountRole } from "../api/accountsApi";
+import { ACCOUNT_STATES, type AccountRole } from "../api/accountsApi";
 import type { AgentStatus, ApiRouteStatus } from "../api/connectorStatus";
 import type { ImportMode } from "../api/content/corporaApi";
 import type { ServerConnectionStatus } from "../serverStatus/serverConnection";
@@ -97,6 +97,7 @@ const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
 
 /** Keys the Thread views build from server enums and their own states. */
 const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
+  "administration.accounts.states": ACCOUNT_STATES,
   "threads.composer.cannotWrite": ["closed", "savedNotHost"],
   // No agent chosen is a button or the host's name (`ChooseAgent`), not an outlook text.
   "threads.composer.outlook": Object.keys(AGENT_OUTLOOKS).filter((outlook) => outlook !== "needsRoute"),
