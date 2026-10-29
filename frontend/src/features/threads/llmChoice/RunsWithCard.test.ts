@@ -4,7 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions, listStartRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
-import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
+import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
+import { changeThreadSettings } from "../data/settingsChanges";
 import i18n from "../../../i18n";
 import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
 import { StartStepRoute } from "./StartRoutes";
@@ -32,7 +33,7 @@ vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadI
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
 vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn(), listStartRouteOptions: vi.fn() }));
 vi.mock("../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
-vi.mock("../../../api/threads/threadsApi", () => ({ changeSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock("../data/settingsChanges", () => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
 vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
 vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
 
@@ -72,7 +73,7 @@ it("says the Thread's default once, with Choose while none is chosen, and writes
   const modelA = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model A"));
   await act(async () => { modelA?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
 
-  expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } }) as unknown, {});
+  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } }) as unknown, {});
 });
 
 const plan = (own: boolean) => ({ stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] }, runsWith: { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" }, own } }) as unknown as ThreadStepPlan;
@@ -145,4 +146,14 @@ it("brings a step's button back when its host cancels the picker", async () => {
 
   expect(container.querySelector('[role="listbox"]')).toBeNull();
   expect(container.textContent).toBe("Own LLM for this step");
+});
+
+// Spec: Sol R3 S9: a step's own LLM, seen by someone who isn't the host, is named, never judged.
+it("tells a viewer who isn't the host nothing about whether the PC offers a step's own LLM", async () => {
+  thread.viewerIsHost = false;
+  await render(createElement(RunsWithCard, { plan: plan(true) }));
+  thread.viewerIsHost = true;
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("no longer offers");
 });

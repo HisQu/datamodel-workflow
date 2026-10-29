@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
-import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
+import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
+import { changeThreadSettings } from "../data/settingsChanges";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
@@ -47,7 +48,8 @@ export function ThreadDefaultRunsWith() {
     const changed = settingsWithChoice(settings, { connectorId: choice.connectorId, route: choice.route, permissionProfile: settings.permission_profile, fallbackRoutes: settings.fallback_routes ?? [], dropsDefaultReplyTools: drops });
     if (changed === null) return;
     submit(async () => {
-      await changeSettings(threadId, overview.lastEntryNumber, changed, overview.bindings);
+      // The owner of settings writes, which sends once more if the log moved on (Sol R3 S8).
+      await changeThreadSettings(threadId, overview.lastEntryNumber, changed, overview.bindings);
     });
   };
 
@@ -86,7 +88,7 @@ function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route
   const { state: saving, submit } = useSubmission();
   const choose = (chosen: TurnRoute | null) => {
     submit(async () => {
-      await changeSettings(threadId, overview.lastEntryNumber, settingsWithStepRoute(overview.settings, stepKey, chosen), overview.bindings);
+      await changeThreadSettings(threadId, overview.lastEntryNumber, settingsWithStepRoute(overview.settings, stepKey, chosen), overview.bindings);
     });
   };
   // The Thread's default is said once, in the header: a step says nothing more unless it differs.
@@ -96,7 +98,8 @@ function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route
       connectorId={connectorId}
       note={null}
       choices={state.status === "loaded" ? state.value : []}
-      read={state.status === "loaded"}
+      // Only the host's PC answers; for anyone else nothing is read, so nothing is judged (Sol R3 S9).
+      read={viewerIsHost && state.status === "loaded"}
       onRefresh={refresh}
       mayPick={picks && viewerIsHost}
       own={own}
