@@ -125,7 +125,7 @@ export const TAB_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
       { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
-      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: asDetour(helpHandle("batches")) },
+      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: asDetour(helpHandle("batches"), ({ batchId = "" }) => appPaths.batch(batchId)) },
       { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
       // Authoring is a detour from the library: it leaves by the one Back (F87, W-11).
       { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: asDetour(helpHandle("workflows")) },
