@@ -316,9 +316,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             let outcome: ToolApprovalOutcome;
             try {
               outcome = answerFromWebApp(consentStore, answer, { webAppAnswers: configuration.tool_consent.web_app_answers, pairedUserId: hub.pairedUserId, now: new Date() });
-            } catch (error) {
+            } catch {
               // The consent files stayed busy: no answer, so the server says none came and the person tries again.
-              logger.log("warn", "tool_approval_relay_failed", { tool_ref: answer.tool_ref, problem: error instanceof Error ? error.message : "unknown" });
+              // No error text in the log: a broken file's would quote it (CN-13).
+              logger.log("warn", "tool_approval_relay_failed", { tool_ref: answer.tool_ref });
               return;
             }
             logger.log("info", "tool_approval_relayed", { tool_ref: answer.tool_ref, turn_id: answer.turn_id, answer: answer.answer, outcome });
