@@ -207,7 +207,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
     ([F36](decisions-frontend.md#f36--the-library-steps-fewer-categories-and-one-way-to-open-a-step));
   - project items live in their project, and the DMW basis is inherited ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
 - **Making an item** opens a Thread, by agent or by hand ([F37](decisions-frontend.md#f37--making-a-prompt-or-another-item-is-a-thread-by-agent-or-by-hand)). Artifacts get a search and a type filter ([F38](decisions-frontend.md#f38--artifacts-search-and-filter-by-type)),
-  where they are listed: the sidebar's Artifacts list, with the type filter beside it (settled by the orchestrator (practice), 29 Oct, reversible).
+  in one place: the existing "Find an artifact" in the Workflow view's context panel gets the type filter, so there is
+  one artifact search (settled by the orchestrator (practice), 29 Oct, corrected; reversible).
 - **Offering steps for an item:** only the steps whose input fits it, the most specific first ([F116](decisions-frontend.md#f116--edit-a-workflow-two-buttons-not-a-choice-in-a-thread-view-29-oct), 29 Oct;
   ADR-0032 D7; [ADR-0038](adr/0038-items-are-kinds-of-items.md)).
 

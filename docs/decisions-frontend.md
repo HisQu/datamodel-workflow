@@ -3286,8 +3286,9 @@ reversible. They're in the map:
 2. **F103's guideline** is one of the Thread's inputs, prefilled from the project's binding with that source named
    (ADR-0032 D4), and changeable per Thread. *Superseded:* the guideline as a project binding only, hidden from the
    Thread.
-3. **The artifact search** sits where the artifacts are listed: the sidebar's Artifacts list, with the type filter
-   beside it. *Superseded:* F38's "Library › Artifacts".
+3. **The artifact search,** corrected by the orchestrator, 29 Oct (there is no sidebar artifact list): the existing
+   "Find an artifact" in the Workflow view's context panel gets the type filter, so there is one artifact search.
+   *Superseded:* F38's "Library › Artifacts", and the first settlement's "sidebar's Artifacts list".
 4. **F59's direction** follows F76's rule: the view owns it, and the default is in the preferences. *Superseded:* the
    direction as a preference only.
 5. **One owner of instance data** (module D), with two lenses that don't repeat each other:
