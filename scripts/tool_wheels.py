@@ -11,7 +11,9 @@ package. A wheel already built from the same commit is kept (`--rebuild` builds 
 
 A package of this repository (`path`) is built from the checkout, and its wheel must have the
 digest the manifest pins: the reviewed wheel, byte for byte (uv's builds are reproducible for
-one uv version, versions.toml's). A connector release carries these wheels
+one uv version, versions.toml's, and canonical source permissions). Checkout packages are
+built from a temporary copy with non-executable regular files, so WSL's NTFS permission
+view cannot change their wheel bytes. A connector release carries these wheels
 (`--release --out <folder>`, run by connector/scripts/package-sea.mjs), so an installed
 connector needs no wheel folder (plan CI-4.6).
 
@@ -171,9 +173,21 @@ def _build_checkout(
     existing = _wheels_of(package, wheels_directory)
     if not rebuild and len(existing) == 1 and sha256_of(existing[0]) == package.sha256:
         return existing[0], False
-    with tempfile.TemporaryDirectory(prefix="dmw-tool-wheel-") as scratch:
-        built = Path(scratch)
-        source = REPOSITORY_ROOT / package.path
+    # On Linux, TMPDIR can itself be an NTFS mount whose chmod cannot clear execute bits.
+    # Keep the canonical source on the system's native temporary filesystem instead.
+    temporary_root = "/tmp" if sys.platform == "linux" else None  # noqa: S108 - disposable build inputs
+    with tempfile.TemporaryDirectory(prefix="dmw-tool-wheel-", dir=temporary_root) as scratch:
+        built = Path(scratch) / "wheel"
+        source = Path(scratch) / "source"
+        # These Python packages contain code and data, not executable files. uv records
+        # executable bits in wheels; WSL reports every NTFS file as executable. Build a
+        # canonical copy instead of changing the checkout or accepting another digest.
+        shutil.copytree(
+            REPOSITORY_ROOT / package.path, source, ignore=shutil.ignore_patterns(".venv")
+        )
+        for file in source.rglob("*"):
+            if file.is_file():
+                file.chmod(0o644)
         _run([_uv(), "build", "--wheel", "--quiet", "--out-dir", str(built), str(source)])
         wheels = sorted(built.glob("*.whl"))
         if len(wheels) != 1:
