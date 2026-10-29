@@ -1,9 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import AppButton from "../../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
@@ -27,6 +26,15 @@ export function ThreadDefaultRunsWith() {
   const connectorId = overview.state === "live" ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal), [threadId]);
   const { state, refresh } = useLlmChoices(!viewerIsHost ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
+  // The server's answer for the default leaves out the steps with their own LLM: asked again
+  // whenever they change (Sol R2 S7), as the hosting line reads again when hosting changes.
+  const stepRoutes = JSON.stringify(settings.step_routes);
+  const readFor = useRef(stepRoutes);
+  useEffect(() => {
+    if (readFor.current === stepRoutes) return;
+    readFor.current = stepRoutes;
+    refresh();
+  }, [stepRoutes, refresh]);
   const choices = state.status === "loaded" ? state.value : [];
   // Saved, the route is judged on a PC that offers it, never on whichever PC came first (Sol R1 S3).
   const route = settings.route;
@@ -71,26 +79,17 @@ export default function RunsWithCard({ plan }: { plan: ThreadStepPlan }) {
 function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean }) {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost } = useThreadContext();
-  const [asking, setAsking] = useState(false);
   // Only the host's own PC answers route options for them; a step runs where the Thread runs.
   const connectorId = viewerIsHost ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey), [threadId, stepKey]);
-  const { state, refresh } = useLlmChoices(connectorId === null || !(own || asking) ? [] : [connectorId], optionsOf);
+  const { state, refresh } = useLlmChoices(connectorId === null ? [] : [connectorId], optionsOf);
   const { state: saving, submit } = useSubmission();
   const choose = (chosen: TurnRoute | null) => {
-    setAsking(false);
     submit(async () => {
       await changeSettings(threadId, overview.lastEntryNumber, settingsWithStepRoute(overview.settings, stepKey, chosen), overview.bindings);
     });
   };
-  const mayPick = picks && viewerIsHost;
-
   // The Thread's default is said once, in the header: a step says nothing more unless it differs.
-  if (!own && !asking) {
-    return mayPick && connectorId !== null ? (
-      <AppButton variant="ghost" size="xs" onClick={() => { setAsking(true); }}>{t("threads.llm.ownForStep")}</AppButton>
-    ) : null;
-  }
   return (
     <RunsWithRow
       route={route}
@@ -99,9 +98,9 @@ function ThreadRunsWith({ stepKey, route, own, picks }: { stepKey: string; route
       choices={state.status === "loaded" ? state.value : []}
       read={state.status === "loaded"}
       onRefresh={refresh}
-      mayPick={mayPick}
-      own={true}
-      startsPicking={asking}
+      mayPick={picks && viewerIsHost}
+      own={own}
+      askLabel={t("threads.llm.ownForStep")}
       onChoose={(choice) => { choose(choice?.route ?? null); }}
       busy={saving.status === "submitting"}
       error={saving.status === "failed" ? saving.error : null}

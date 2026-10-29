@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
-import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
+import { listRouteOptions, listStartRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
 import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
 import i18n from "../../../i18n";
 import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
@@ -47,7 +47,9 @@ beforeEach(async () => {
   root = createRoot(container);
   const pcB = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([pcB]);
-  vi.mocked(listRouteOptions).mockResolvedValue({ reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true } satisfies RouteOptionListing);
+  const listing = { reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true } satisfies RouteOptionListing;
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  vi.mocked(listStartRouteOptions).mockResolvedValue(listing);
 });
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
@@ -130,5 +132,17 @@ it("says nothing on a start step that runs with the start's default but its host
   const step = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
   await render(createElement(StartRoutesContext.Provider, { value }, createElement(StartStepRoute, { plan: step })));
 
+  expect(container.textContent).toBe("Own LLM for this step");
+});
+
+// Spec: Sol R2 S1: the row alone owns whether the picker is open; Cancel brings the step's button back.
+it("brings a step's button back when its host cancels the picker", async () => {
+  await render(createElement(RunsWithCard, { plan: plan(false) }));
+  await act(async () => { button("Own LLM for this step")?.click(); await Promise.resolve(); });
+  expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+
+  await act(async () => { button("Cancel")?.click(); await Promise.resolve(); });
+
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
   expect(container.textContent).toBe("Own LLM for this step");
 });

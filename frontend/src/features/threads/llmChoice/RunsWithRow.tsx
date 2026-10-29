@@ -28,8 +28,12 @@ interface RunsWithRowProps {
   /** A step's own route that can go back to the Thread's default. */
   own: boolean;
   onChoose: (choice: LlmChoice | null) => void;
-  /** Open the picker at once, as when the host asks for a step's own LLM. */
-  startsPicking?: boolean;
+  /**
+   * Shown instead of the row while it isn't `own` and the picker is closed, for a step that runs
+   * with the default: the button that opens the picker for its own LLM. The row owns whether the
+   * picker is open, so Cancel brings the button back (Sol R2 S1).
+   */
+  askLabel?: string | null;
   /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
   noChoices?: React.ReactNode;
   busy: boolean;
@@ -42,9 +46,9 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, startsPicking = false, noChoices = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
-  const [picking, setPicking] = useState(startsPicking);
+  const [picking, setPicking] = useState(false);
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
   const offered = route === null || !read || connector !== undefined && offeredOn(route, connector);
@@ -56,6 +60,10 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
     onChoose(choice);
     setPicking(false);
   };
+  // A step on the default says nothing more than the button that gives it its own (W-07).
+  if (askLabel !== null && !own && !picking) {
+    return canPick ? <AppButton variant="ghost" size="xs" onClick={() => { setPicking(true); }}>{askLabel}</AppButton> : null;
+  }
 
   return (
     <div className="space-y-1.5">
