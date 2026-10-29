@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import { isAbortError } from "../../api/http/httpClient";
 import { reportUiError, toUiError, type UiError } from "../../errors/uiError";
@@ -60,6 +61,15 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>): LoadHandl
   const refresh = useCallback(() => {
     setRequest((current) => ({ load: current.load, sequence: current.sequence + 1 }));
   }, []);
+
+  // Requests carry the person's language (`httpClient`): a new language reads the data again,
+  // showing the current value until the new one arrives.
+  useEffect(() => {
+    i18n.on("languageChanged", refresh);
+    return () => {
+      i18n.off("languageChanged", refresh);
+    };
+  }, [refresh]);
 
   return { state, reload, refresh };
 }

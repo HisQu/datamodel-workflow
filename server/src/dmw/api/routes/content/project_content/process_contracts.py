@@ -19,7 +19,11 @@ from pydantic import Field, JsonValue
 from dmw.accounts import Action
 from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.resources import resources_of
-from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.dependencies import (
+    CONTENT_READ_RESPONSES,
+    Caller,
+    RequestLanguage,
+)
 from dmw.api.routes.content.project_content.declaration_bodies import (
     AskedInputBody,
     Body,
@@ -39,6 +43,7 @@ from dmw.content.public.process import (
     ValueSource,
     WorkflowPurpose,
     translated,
+    translated_name,
 )
 from dmw.content.public.services import (
     Preparation,
@@ -55,14 +60,6 @@ process_contracts_router = APIRouter(tags=["project content"])
 
 VersionQuery = Annotated[str | None, Query(description="Commit ID of the model version.")]
 TextQuery = Annotated[str | None, Query(description="Text in the name or description.")]
-LanguageQuery = Annotated[
-    str | None,
-    Query(
-        pattern=r"^[a-z]{2,3}(?:-[A-Z]{2})?$",
-        description="The person's language, such as `de`: names and descriptions in it where "
-        "a Workflow has them (processes.md P-21).",
-    ),
-]
 
 
 class StepListingEntryBody(Body):
@@ -183,7 +180,10 @@ class WorkflowListingEntryBody(Body):
             library=None if entry.library is None else str(entry.library),
             from_basis=basis is not None and entry.library == basis,
             part_of=[
-                ParentWorkflowBody(reference=str(parent.reference), name=parent.name)
+                ParentWorkflowBody(
+                    reference=str(parent.reference),
+                    name=translated_name(parent.name, parent.translations, language),
+                )
                 for parent in entry.part_of
             ],
             reads_source_version=entry.reads_source_version,
@@ -198,7 +198,14 @@ class WorkflowListingEntryBody(Body):
                 None
                 if entry.kind_of is None
                 else GeneralItemBody(
-                    reference=str(entry.kind_of.reference), name=entry.kind_of.name
+                    reference=str(entry.kind_of.reference),
+                    name=(
+                        None
+                        if entry.kind_of.name is None
+                        else translated_name(
+                            entry.kind_of.name, entry.kind_of.translations, language
+                        )
+                    ),
                 )
             ),
             theme=entry.theme,
@@ -328,9 +335,9 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query fi
     project_id: str,
     caller: Caller,
     request: Request,
+    language: RequestLanguage,
     version: VersionQuery = None,
     query: TextQuery = None,
-    language: LanguageQuery = None,
 ) -> WorkflowListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)

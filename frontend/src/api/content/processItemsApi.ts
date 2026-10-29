@@ -164,7 +164,9 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   const kind = readString(item, "kind");
   const definition = isJsonObject(item["definition"]) ? item["definition"] : null;
   if (kind === "workflow" && definition !== null) {
-    return { kind: "workflow", workflow: decodeWorkflow(reference, definition) };
+    // Its name and description in the person's language, as the server gives them beside its own words (P-21).
+    const shown = { name, description: typeof item["description"] === "string" ? item["description"] : readString(definition, "description") };
+    return { kind: "workflow", workflow: decodeWorkflow(reference, definition, shown) };
   }
   if (kind === "step" && definition !== null) {
     return { kind: "step", step: decodeStep(reference, definition["definition"]) };
@@ -179,11 +181,11 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   return { kind: "other", item: { reference, name, kind, labelCount: Array.isArray(labels) ? labels.length : null } };
 }
 
-function decodeWorkflow(reference: string, content: JsonObject): WorkflowDefinition {
+function decodeWorkflow(reference: string, content: JsonObject, shown: { readonly name: string; readonly description: string }): WorkflowDefinition {
   return {
     reference,
-    name: readString(content, "name"),
-    description: readString(content, "description"),
+    name: shown.name,
+    description: shown.description,
     steps: readArray(content["steps"], "Workflow steps", (value) => decodeWorkflowStep(readObject(value, "Workflow step"))),
     exports: decodeBindings(content["exports"], "exports"),
   };

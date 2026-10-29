@@ -22,6 +22,7 @@ from dmw.content.process.definition_rules import (
     definition_problems,
 )
 from dmw.content.process.graph.content_digests import content_digest
+from dmw.content.process.translations import Translation, every_text, translated
 from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -187,6 +188,17 @@ def test_a_workflow_carries_its_name_and_description_in_more_languages() -> None
         _workflow(translations={"German": {"name": "Personen gewinnen", "description": ""}})
     with pytest.raises(ValidationError):
         _workflow(translations={"de": {"name": "Personen gewinnen"}})
+
+
+def test_a_translation_is_found_by_language_or_its_primary_language() -> None:
+    """P-21: `de-AT` finds the German name; a language the item lacks keeps its own; a search
+    matches the words in every language it has."""
+    german = {"de": Translation(name="Personen gewinnen", description="Gewinnt Personen.")}
+    own = ("Extract persons", "Extracts persons.")
+    assert translated(*own, german, "de-AT") == ("Personen gewinnen", "Gewinnt Personen.")
+    assert translated(*own, german, "fr") == own
+    assert translated(*own, german, None) == own
+    assert "Personen gewinnen" in every_text(*own, german)
 
 
 def test_a_step_type_must_extend_dmwp_step_or_its_own_kind() -> None:

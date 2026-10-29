@@ -6,7 +6,7 @@ person's language asks for. Pure."""
 
 from __future__ import annotations
 
-from typing import Annotated, Final
+from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import Field, StringConstraints
 
@@ -16,6 +16,9 @@ from dmw.content.process.definition_values import (
     ItemName,
     is_unset,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 MAXIMUM_TRANSLATIONS: Final = 20
 
@@ -39,9 +42,35 @@ before it keep their bytes."""
 def translated(
     name: str,
     description: str,
-    translations: dict[str, Translation] | None,
+    translations: Mapping[str, Translation] | None,
     language: str | None,
 ) -> tuple[str, str]:
-    """The name and description in `language` where the item has it, else its own."""
-    found = None if translations is None or language is None else translations.get(language)
+    """The name and description in `language` where the item has them, else in its primary
+    language (`de` for `de-AT`), else its own."""
+    found = _translation(translations, language)
     return (name, description) if found is None else (found.name, found.description)
+
+
+def translated_name(
+    name: str, translations: Mapping[str, Translation] | None, language: str | None
+) -> str:
+    """The name in `language`, as `translated` picks it."""
+    found = _translation(translations, language)
+    return name if found is None else found.name
+
+
+def every_text(
+    name: str, description: str, translations: Mapping[str, Translation] | None
+) -> tuple[str, ...]:
+    """The name and description in every language the item has: what a search matches, so
+    a person finds an item by the words shown to them."""
+    shown = [(item.name, item.description) for item in (translations or {}).values()]
+    return tuple(text for pair in [(name, description), *shown] for text in pair)
+
+
+def _translation(
+    translations: Mapping[str, Translation] | None, language: str | None
+) -> Translation | None:
+    if not translations or language is None:
+        return None
+    return translations.get(language) or translations.get(language.split("-", 1)[0])

@@ -211,7 +211,7 @@ from dmw.content.process.tools import (
     ToolRuntime,
     parameter_value_problem,
 )
-from dmw.content.process.translations import translated
+from dmw.content.process.translations import translated, translated_name
 from dmw.content.process.value_kinds import (
     OUTPUT_DESTINATIONS,
     UPLOADED_VALUE_KINDS,
@@ -443,6 +443,7 @@ __all__ = [
     "step_values",
     "term_words",
     "translated",
+    "translated_name",
     "value_fits",
     "value_problems",
     "workflow_defaults_at",

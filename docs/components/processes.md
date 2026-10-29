@@ -750,9 +750,14 @@ provisionally, awaiting acceptance.
 - **Process graph:** a translation is a `schema:name` and a `schema:description` with its
   language tag (`"Textdokumente einlesen"@de`); the item's own stay untagged. PS-1 and PS-5
   check them as they check the item's own.
-- **Lists:** the Workflow listing takes the person's language (`language=de`) and gives each
-  Workflow's name and description in it where the Workflow has them, else its own; every list
-  of Workflows shows those. The editor keeps translations as they are.
+- **One name everywhere (P-E):** the web app sends the person's language with every request
+  (`Accept-Language`) and reads a pane again when it changes. The Workflow listing gives each
+  Workflow's name and description in it where the Workflow has them (else in its primary
+  language, else its own), and so the names of the Workflows it is part of and of its more
+  general Workflow; an item read gives a Workflow's `name` and `description` the same way,
+  beside its `definition`, which keeps its own words. One rule picks
+  (`process/translations.py`). A search of the listing matches the words in every language
+  the Workflow has. The editor keeps translations as they are.
 - **Format:** an optional field, left out when unset, so older files keep their bytes. The
   DMW library's Workflows each carry German; a project gets them with the DMW library update
   it is offered (ADR-0037 D3).
