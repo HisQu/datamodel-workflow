@@ -30,6 +30,7 @@ const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
  * focus, answering them (decline with a reason, withdraw), and asking a project member to
  * look at the unit or the whole change set. The form says who curates which of the unit's
  * items, since a curator can hand their part to a co-curator; a request grants nothing.
+ * Hidden from someone who can't ask while there is none (P-B, W-09e).
  */
 export default function ReviewRequests({
   changeSetId,
@@ -53,6 +54,7 @@ export default function ReviewRequests({
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const shown = orderedRequests(requestsForUnit(requests, unit));
+  if (shown.length === 0 && !canAsk) return null;
   return (
     <section className="space-y-2" aria-labelledby="context-requests">
       <div className="flex items-center gap-2">
