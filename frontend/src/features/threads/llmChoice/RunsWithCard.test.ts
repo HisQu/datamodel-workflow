@@ -7,6 +7,7 @@ import { listRouteOptions, listStartRouteOptions, type RouteOptionListing } from
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings } from "../data/settingsChanges";
 import i18n from "../../../i18n";
+import ChooseAgent from "../hosting/ChooseAgent";
 import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
 import { StartStepRoute } from "./StartRoutes";
 import { StartRoutesContext } from "./startRoutesContext";
@@ -165,4 +166,15 @@ it("says a failed read of the LLMs with Retry", async () => {
 
   expect(container.querySelector("button")).not.toBeNull();
   expect(container.textContent).not.toContain("No LLM chosen yet");
+});
+
+// Spec: S12, decided (a) by the lead: the Thread's default row lives once; the composer's action opens that row's own picker.
+it("shows the default row once and opens its own picker from the composer's action", async () => {
+  await render(createElement("div", null, createElement(ThreadDefaultRunsWith), createElement(ChooseAgent)));
+
+  expect(container.textContent.split("No LLM chosen yet").length - 1).toBe(1);
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+  await act(async () => { button("Choose under Runs with")?.click(); await Promise.resolve(); });
+
+  expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
 });

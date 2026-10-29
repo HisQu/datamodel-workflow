@@ -20,6 +20,10 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
  * The host changes it in the one LLM picker, which writes the Thread's settings: `route`, or a
  * step's `step_routes`. "Runs on" (the hosting line) says only where.
  */
+/** The id of the Thread default's Choose/Change button, which the composer and problem entries open (S12). */
+export const THREAD_RUNS_WITH_CHOOSE = "thread-runs-with-choose";
+
+/** The Thread's default row, once, under the header: the one place it is chosen (S12, DR-C-02). */
 export function ThreadDefaultRunsWith() {
   const { t } = useTranslation();
   const { threadId, overview, viewerIsHost } = useThreadContext();
@@ -68,6 +72,7 @@ export function ThreadDefaultRunsWith() {
       own={false}
       onChoose={(choice) => { if (choice !== null) choose(choice); }}
       noChoices={<ConnectorSetupButton inline={true} />}
+      chooseId={THREAD_RUNS_WITH_CHOOSE}
       busy={saving.status === "submitting"}
       error={saving.status === "failed" ? saving.error : null}
     />

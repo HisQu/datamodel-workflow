@@ -393,6 +393,7 @@
   },
   "llm": {
     "choose": "Choose",
+    "chooseUnderRunsWith": "Choose under Runs with",
     "chosen": "Chosen",
     "default": "Default",
     "defaultNamed": "Default ({{model}})",

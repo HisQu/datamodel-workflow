@@ -398,6 +398,7 @@
   },
   "llm": {
     "choose": "Wählen",
+    "chooseUnderRunsWith": "Unter „Läuft mit“ wählen",
     "chosen": "Gewählt",
     "default": "Standard",
     "defaultNamed": "Standard ({{model}})",
