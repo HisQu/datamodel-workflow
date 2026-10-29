@@ -27,6 +27,9 @@ class ChangeReason(StrEnum):
     TERM_SIGNATURES_CHANGED = "term_signatures_changed"
     TERM_HIERARCHY_CHANGED = "term_hierarchy_changed"
     STATEMENTS_CHANGED = "statements_changed"
+    GRAPH_CHANGED = "graph_changed"
+    """An ontology module now extends the other model: the domain model or the process
+    ontology (its `graph` header, ADR-0029 V-c)."""
     SHAPES_ADDED = "shapes_added"
     SHAPES_CHANGED = "shapes_changed"
     PLACEHOLDERS_CHANGED = "placeholders_changed"
@@ -79,6 +82,7 @@ _BUMPS: Final[Mapping[ChangeReason, VersionBump]] = {
     ChangeReason.TERMS_RENAMED: VersionBump.MAJOR,
     ChangeReason.TERM_SIGNATURES_CHANGED: VersionBump.MAJOR,
     ChangeReason.TERM_HIERARCHY_CHANGED: VersionBump.MAJOR,
+    ChangeReason.GRAPH_CHANGED: VersionBump.MAJOR,
     ChangeReason.SHAPES_CHANGED: VersionBump.MAJOR,
     ChangeReason.PLACEHOLDERS_CHANGED: VersionBump.MAJOR,
     ChangeReason.STEP_KIND_CHANGED: VersionBump.MAJOR,
