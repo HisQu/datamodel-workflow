@@ -1,4 +1,4 @@
-import { pageTexts } from "./pageTexts.js";
+import { pageLanguageOf, pageTexts } from "./pageTexts.js";
 
 /**
  * The approval page's script (connector.md TA-1), served as a file. Its words come from
@@ -9,7 +9,7 @@ import { pageTexts } from "./pageTexts.js";
  */
 export const pageScript = `"use strict";
 const texts = ${JSON.stringify(pageTexts)};
-const lang = /^de\\b/i.test(navigator.language || "") ? "de" : "en";
+const lang = (${pageLanguageOf.toString()})(navigator.language);
 document.documentElement.lang = lang;
 document.title = texts[lang].title;
 /** One text of the page, its {placeholders} filled in as text. */

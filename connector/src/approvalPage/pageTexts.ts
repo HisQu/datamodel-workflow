@@ -1,10 +1,13 @@
+import type { DescriptionLanguage } from "../tools/consent/describeTool.js";
+
 /**
  * The words of the PC's own page, in English and German (DMW is bilingual). The page picks German
  * when the browser prefers it, else English. Both languages have the same keys and the same
  * `{placeholders}` (checked by test/approvalPage/pageTexts.test.ts). Text from the connector or
  * the server, such as a tool's name, is filled in as text, never as HTML.
  */
-export type PageLanguage = "en" | "de";
+/** The page's languages are the ones a tool can be described in: one list, kept by describeTool. */
+export type PageLanguage = DescriptionLanguage;
 
 const en = {
   linkUsed: "That sign-in link no longer works.",
@@ -230,7 +233,11 @@ const de: PageTexts = {
 
 export const pageTexts: Readonly<Record<PageLanguage, PageTexts>> = { en, de };
 
-/** The page's language from the browser's: German when it prefers German, else English. */
+/**
+ * The page's language from a language tag: German for a German tag, else English. One rule for the
+ * browser (pageScript runs this function on `navigator.language`) and the server (`?lang=`), so it
+ * must stay free of closures and imports.
+ */
 export function pageLanguageOf(value: string | null | undefined): PageLanguage {
   return typeof value === "string" && /^de\b/i.test(value) ? "de" : "en";
 }
