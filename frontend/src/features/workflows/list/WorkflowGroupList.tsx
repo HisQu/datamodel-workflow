@@ -68,7 +68,7 @@ export default function WorkflowGroupList({ projectId, workflows, row, current }
         </Field>
       )}
       {workflows.length > 0 && shown.length === 0 ? <EmptyState size="small">{t("workflows.list.noMatch")}</EmptyState> : null}
-      {workflowGroups(shown, preferences.favouriteWorkflows, recent).map((group) => {
+      {workflowGroups(shown, preferences.favouriteWorkflows, recent, (theme) => classText(theme, t)).map((group) => {
         const title = groupTitle(group, t);
         const key = `${group.name}:${group.kind?.key ?? ""}`;
         // A search opens the folded parts, so a match is never hidden.
@@ -88,16 +88,18 @@ export default function WorkflowGroupList({ projectId, workflows, row, current }
   );
 }
 
-/** A group's heading: its origin's, and for a kind group the kind in the server's words, the
- * general Workflow's name or its class's words (`classText`, processes.md P-19). */
+/** A group's heading: its origin's, and for a work area or a kind its words from the server:
+ * the area's name (`classText`, P-20), the general Workflow's name or its class's words (P-19). */
 function groupTitle(group: WorkflowGroup, t: TFunction): string {
   const origin = t(`workflows.list.groups.${group.name}`, { count: group.workflows.length });
   if (group.kind === null) {
     return origin;
   }
-  const kind = "general" in group.kind
-    ? group.kind.general.name ?? group.kind.general.reference
-    : classText(group.kind.classIri, t);
+  const kind = "theme" in group.kind
+    ? classText(group.kind.theme, t)
+    : "general" in group.kind
+      ? group.kind.general.name ?? group.kind.general.reference
+      : classText(group.kind.classIri, t);
   return t("workflows.list.groups.kind", { origin, kind });
 }
 

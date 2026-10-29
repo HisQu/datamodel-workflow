@@ -4,9 +4,11 @@ import { processTerm } from "../../../api/content/processTerms";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { matchesSearch, recentWorkflowItems, searchWords, workflowGroups } from "./workflowGroups";
 
+/** Lists without themes title none. */
+const NO_THEMES = (theme: string) => theme;
 const workflow = (id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary => ({
   reference: `${id}@1`, name: id, description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null,
-  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, ...facts,
+  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, ...facts,
 });
 
 it("groups by what the listing says a Workflow is, a starred one only under favourites (F97)", () => {
@@ -18,7 +20,7 @@ it("groups by what the listing says a Workflow is, a starred one only under favo
     workflow("guideline", { fromBasis: true }),
     workflow("unnamed-basis", { fromBasis: true, runsInProject: false }),
   ];
-  const groups = workflowGroups(listed, new Set(["guideline"])).map((group) => [group.name, group.workflows.map((item) => item.name), group.folded, group.marksOrigin]);
+  const groups = workflowGroups(listed, new Set(["guideline"]), [], NO_THEMES).map((group) => [group.name, group.workflows.map((item) => item.name), group.folded, group.marksOrigin]);
   expect(groups).toEqual([
     ["favourites", ["guideline"], false, true],
     ["project", ["render", "own"], false, false],
@@ -27,7 +29,7 @@ it("groups by what the listing says a Workflow is, a starred one only under favo
     // Favourites and parts mark where each comes from, as their heading doesn't.
     ["parts", ["prepare"], true, true],
   ]);
-  expect(workflowGroups([workflow("own")], new Set()).map((group) => group.name)).toEqual(["project"]);
+  expect(workflowGroups([workflow("own")], new Set(), [], NO_THEMES).map((group) => group.name)).toEqual(["project"]);
 });
 
 it("splits the project's Workflows and the DMW basis by kind, each after its own group (P-19)", () => {
@@ -41,7 +43,7 @@ it("splits the project's Workflows and the DMW basis by kind, each after its own
     workflow("modelling", { fromBasis: true }),
     workflow("edit", { fromBasis: true, kindClass: processTerm("EditItemWorkflow"), kindOf: general }),
   ];
-  const groups = workflowGroups(listed, new Set()).map((group) => [group.name, group.kind?.key ?? null, group.workflows.map((item) => item.name)]);
+  const groups = workflowGroups(listed, new Set(), [], NO_THEMES).map((group) => [group.name, group.kind?.key ?? null, group.workflows.map((item) => item.name)]);
   expect(groups).toEqual([
     ["project", null, ["annotate"]],
     // One general Workflow is one kind, whichever of its versions a kind pins.
@@ -53,12 +55,12 @@ it("splits the project's Workflows and the DMW basis by kind, each after its own
   ]);
   // A kind the project runs comes before one it doesn't, as its Workflows do.
   const offered = [workflow("rare", { kindClass: memories, runsInProject: false }), workflow("places", { kindOf: general })];
-  expect(workflowGroups(offered, new Set()).map((group) => group.kind?.key)).toEqual(["item:annotate", `class:${memories}`]);
+  expect(workflowGroups(offered, new Set(), [], NO_THEMES).map((group) => group.kind?.key)).toEqual(["item:annotate", `class:${memories}`]);
 });
 
 it("offers the three Workflows started most recently, by item, a starred one among the favourites only (F123)", () => {
   const listed = ["a", "b", "c", "d", "e"].map((id) => workflow(id));
-  const groups = workflowGroups(listed, new Set(["b"]), ["e", "b", "d", "a", "c"]).map((group) => [group.name, group.workflows.map((item) => item.name)]);
+  const groups = workflowGroups(listed, new Set(["b"]), ["e", "b", "d", "a", "c"], NO_THEMES).map((group) => [group.name, group.workflows.map((item) => item.name)]);
   expect(groups).toEqual([
     ["favourites", ["b"]],
     ["recent", ["e", "d", "a"]],
@@ -82,4 +84,26 @@ it("finds a Workflow by every word, in its name, description or inputs", () => {
   expect(matchesSearch(annotate, searchWords("SUBJECT persons"))).toBe(true);
   expect(matchesSearch(annotate, searchWords("subject places"))).toBe(false);
   expect(matchesSearch(annotate, searchWords("  "))).toBe(true);
+});
+
+it("splits each origin by the work area its Workflows serve, the areas by name, before the kinds (P-20, F123)", () => {
+  const area = (name: string) => `https://w3id.org/hisqu/dmw/process#${name}`;
+  const words: Record<string, string> = { [area("CorpusWork")]: "Korpus", [area("OntologyWork")]: "Ontologie", [area("MemoryWork")]: "Erinnerungen" };
+  const listed = [
+    workflow("modelling", { fromBasis: true, theme: area("OntologyWork") }),
+    workflow("ingest", { fromBasis: true, theme: area("CorpusWork") }),
+    workflow("keep", { fromBasis: true, theme: area("MemoryWork"), kindClass: processTerm("KeepMemoryWorkflow") }),
+    workflow("shapes", { fromBasis: true, theme: area("OntologyWork") }),
+    workflow("own"),
+    workflow("places", { kindOf: { reference: "annotate@1", name: "Annotate entities" } }),
+  ];
+  const groups = workflowGroups(listed, new Set(), [], (theme) => words[theme] ?? theme).map((group) => [group.name, group.kind?.key ?? null, group.workflows.map((item) => item.name)]);
+  expect(groups).toEqual([
+    ["project", null, ["own"]],
+    ["project", "item:annotate", ["places"]],
+    // A theme says what a Workflow is for, ahead of the class its purpose gives it.
+    ["basis", `theme:${area("MemoryWork")}`, ["keep"]],
+    ["basis", `theme:${area("CorpusWork")}`, ["ingest"]],
+    ["basis", `theme:${area("OntologyWork")}`, ["modelling", "shapes"]],
+  ]);
 });

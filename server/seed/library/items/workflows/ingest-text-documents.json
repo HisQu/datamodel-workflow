@@ -26,5 +26,6 @@
       "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@471cb8ddbf9f6c83210dc3ea3c122fcabf7cd4df"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "corpus"
 }

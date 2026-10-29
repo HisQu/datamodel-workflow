@@ -33,9 +33,9 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
     workflows: [
-      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
-      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
-      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null },
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null },
+      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null },
     ],
   }),
   openProjectContent: vi.fn(),

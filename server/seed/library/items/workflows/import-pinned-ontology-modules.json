@@ -37,5 +37,6 @@
       "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@6a2ab5c2e7e2fd4f608c71c7cfb227a21f116dc6"
     }
   ],
-  "structure": {"kind": "sequence"}
+  "structure": {"kind": "sequence"},
+  "theme": "ontology"
 }

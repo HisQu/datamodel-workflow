@@ -9,7 +9,7 @@ import WorkflowLibrary from "./WorkflowLibrary";
 
 const workflow = (id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary => ({
   reference: `${id}@1`, name: `Fictional ${id}`, description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null,
-  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, ...facts,
+  library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null, theme: null, ...facts,
 });
 const LISTED = [
   workflow("modelling", { fromBasis: true }),

@@ -16879,6 +16879,12 @@ export interface components {
              */
             step_key: string;
         };
+        /**
+         * WorkArea
+         * @description The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).
+         * @enum {string}
+         */
+        WorkArea: "corpus" | "ontology" | "knowledge_data" | "memories" | "process";
         /** WorkflowActionBody */
         WorkflowActionBody: {
             /**
@@ -16922,6 +16928,7 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
             structure: components["schemas"]["SequenceStructure"];
+            theme?: components["schemas"]["WorkArea"] | null;
             /** Types */
             types?: string[] | null;
         };
@@ -17065,6 +17072,11 @@ export interface components {
              * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
              */
             step_count: number;
+            /**
+             * Theme
+             * @description What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), by which Workflow lists group it (processes.md P-20); none for none.
+             */
+            theme?: string | null;
         };
         /** WorkflowPickBody */
         WorkflowPickBody: {

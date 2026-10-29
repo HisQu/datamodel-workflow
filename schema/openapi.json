@@ -20509,6 +20509,12 @@
         "title": "WireBody",
         "type": "object"
       },
+      "WorkArea": {
+        "description": "The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).",
+        "enum": ["corpus", "ontology", "knowledge_data", "memories", "process"],
+        "title": "WorkArea",
+        "type": "string"
+      },
       "WorkflowActionBody": {
         "additionalProperties": false,
         "properties": {
@@ -20612,6 +20618,12 @@
             "type": "array"
           },
           "structure": {"$ref": "#/components/schemas/SequenceStructure"},
+          "theme": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkArea"},
+              {"type": "null"}
+            ]
+          },
           "types": {
             "anyOf": [
               {
@@ -20855,6 +20867,14 @@
             "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
             "title": "Step Count",
             "type": "integer"
+          },
+          "theme": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), by which Workflow lists group it (processes.md P-20); none for none.",
+            "title": "Theme"
           }
         },
         "required": [

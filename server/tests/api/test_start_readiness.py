@@ -85,6 +85,8 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     steps = with_entry["steps"]
     assert isinstance(steps, list)
     assert modelling["step_count"] == len(steps)
+    # The listing says what it is for, by which Workflow lists group it (P-20, F123).
+    assert modelling["theme"] == "https://w3id.org/hisqu/dmw/process#OntologyWork"
 
 
 def _reasons(prepared: dict[str, JsonValue]) -> list[tuple[JsonValue, JsonValue]]:

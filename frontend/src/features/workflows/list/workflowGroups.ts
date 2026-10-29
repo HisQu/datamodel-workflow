@@ -9,9 +9,11 @@ export type WorkflowGroupName = "favourites" | "recent" | "project" | "basis" | 
 /** How many recently used Workflows lead the list. */
 const RECENT_LIMIT = 3;
 
-/** What a kind group's Workflows are more specific kinds of (processes.md P-19): a general
- * Workflow, or a Workflow class narrower than `dmwp:Workflow` (a purpose's). */
+/** What a group's Workflows share within their origin: the work area they serve (`theme`,
+ * processes.md P-20), or what they are more specific kinds of (P-19): a general Workflow, or
+ * a Workflow class narrower than `dmwp:Workflow` (a purpose's). */
 export type WorkflowKind =
+  | { readonly key: string; readonly theme: string }
   | { readonly key: string; readonly general: GeneralWorkflow }
   | { readonly key: string; readonly classIri: string };
 
@@ -35,13 +37,16 @@ export interface WorkflowGroup {
  * (`fromBasis`, `partOf`); within a group, those the project runs come first, in the server's
  * order. `recent`: the item IDs of the project's Workflows by their latest start, newest first.
  *
- * Kinds (processes.md P-19): `project` and `basis` each split into the Workflows of no kind
- * and, after them, one group per kind, in the order of their first Workflow: a kind the project
- * runs before one it doesn't, as for the Workflows themselves. A Workflow's kind is the general
- * Workflow it is a kind of, else its class where that is narrower than `dmwp:Workflow`. The
- * list titles a kind group with the server's words and holds no list of kinds.
+ * What a Workflow is for (processes.md P-20, F123): `project` and `basis` each split into the
+ * Workflows of no work area and no kind, then one group per work area its Workflows serve
+ * (`theme`), by `themeTitle`, the area's name in the person's language, and last, for
+ * Workflows with no theme, one group per kind (P-19), in the order of their first Workflow:
+ * a kind the project runs before one it doesn't, as for the Workflows themselves. A
+ * Workflow's kind is the general Workflow it is a kind of, else its class where that is
+ * narrower than `dmwp:Workflow`. The list titles these groups with the server's words and
+ * holds no list of areas or kinds.
  */
-export function workflowGroups(workflows: readonly WorkflowSummary[], favourites: ReadonlySet<string>, recent: readonly string[] = []): readonly WorkflowGroup[] {
+export function workflowGroups(workflows: readonly WorkflowSummary[], favourites: ReadonlySet<string>, recent: readonly string[], themeTitle: (theme: string) => string): readonly WorkflowGroup[] {
   const ordered = [...workflows.filter((workflow) => workflow.runsInProject), ...workflows.filter((workflow) => !workflow.runsInProject)];
   const starred = (workflow: WorkflowSummary) => favourites.has(itemIdOf(workflow.reference));
   const unstarred = ordered.filter((workflow) => !starred(workflow));
@@ -53,8 +58,8 @@ export function workflowGroups(workflows: readonly WorkflowSummary[], favourites
   const groups: WorkflowGroup[] = [
     { name: "favourites", kind: null, workflows: ordered.filter(starred), folded: false, marksOrigin: true },
     { name: "recent", kind: null, workflows: used, folded: false, marksOrigin: true },
-    ...byKind("project", whole.filter((workflow) => !workflow.fromBasis)),
-    ...byKind("basis", whole.filter((workflow) => workflow.fromBasis)),
+    ...byKind("project", whole.filter((workflow) => !workflow.fromBasis), themeTitle),
+    ...byKind("basis", whole.filter((workflow) => workflow.fromBasis), themeTitle),
     { name: "parts", kind: null, workflows: rest.filter((workflow) => workflow.partOf.length > 0), folded: true, marksOrigin: true },
   ];
   return groups.filter((group) => group.workflows.length > 0);
@@ -82,7 +87,7 @@ export function searchWords(query: string): readonly string[] {
   return query.toLocaleLowerCase().split(/\s+/).filter((word) => word !== "");
 }
 
-function byKind(name: WorkflowGroupName, workflows: readonly WorkflowSummary[]): WorkflowGroup[] {
+function byKind(name: WorkflowGroupName, workflows: readonly WorkflowSummary[], themeTitle: (theme: string) => string): WorkflowGroup[] {
   const kinds = new Map<string, { kind: WorkflowKind; workflows: WorkflowSummary[] }>();
   const plain: WorkflowSummary[] = [];
   for (const workflow of workflows) {
@@ -95,13 +100,20 @@ function byKind(name: WorkflowGroupName, workflows: readonly WorkflowSummary[]):
       kinds.set(kind.key, group);
     }
   }
+  const found = [...kinds.values()];
+  const themes = found
+    .flatMap((group) => ("theme" in group.kind ? [{ ...group, title: themeTitle(group.kind.theme) }] : []))
+    .toSorted((first, second) => first.title.localeCompare(second.title));
   return [
     { name, kind: null, workflows: plain, folded: false, marksOrigin: false },
-    ...[...kinds.values()].map((group) => ({ name, kind: group.kind, workflows: group.workflows, folded: false, marksOrigin: false })),
+    ...[...themes, ...found.filter((group) => !("theme" in group.kind))].map((group) => ({ name, kind: group.kind, workflows: group.workflows, folded: false, marksOrigin: false })),
   ];
 }
 
 function kindOf(workflow: WorkflowSummary): WorkflowKind | null {
+  if (workflow.theme !== null) {
+    return { key: `theme:${workflow.theme}`, theme: workflow.theme };
+  }
   if (workflow.kindOf !== null) {
     return { key: `item:${itemIdOf(workflow.kindOf.reference)}`, general: workflow.kindOf };
   }
