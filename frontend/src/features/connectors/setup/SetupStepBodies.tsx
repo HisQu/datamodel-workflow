@@ -5,7 +5,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import CommandFold from "../CommandFold";
 import { PcPresence } from "../management/ConnectorPcLine";
-import CommandLine from "../CommandLine";
+import ConnectorCommandLine from "../ConnectorCommandLine";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "./ConnectSteps";
 import { pcConnectorsOf } from "./setupProgress";
@@ -72,7 +72,7 @@ export function StartStep({ connectors }: { connectors: readonly ListedConnector
         ))}
       </ul>
       <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
-      <CommandFold><CommandLine command="dmw-connector run" /></CommandFold>
+      <CommandFold><ConnectorCommandLine command={{ args: "run", aboutServer: true }} /></CommandFold>
     </div>
   );
 }

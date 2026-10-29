@@ -39,7 +39,8 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
                                                       approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources
   dmw-connector capabilities probe <route> [model]    test one route; an API model costs one small request
-  dmw-connector forget [--server <url>]               delete this PC's key for a server
+  dmw-connector forget [--server <url>]               delete this PC's key, pairing and [[servers]] entry
+                                                      for a server
 
   --config <file>   another connector.toml`;
 

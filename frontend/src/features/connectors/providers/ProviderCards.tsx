@@ -4,7 +4,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import Chip from "../../../ui/feedback/Chip";
 import type { TFunction } from "i18next";
 import CommandFold from "../CommandFold";
-import CommandLine from "../CommandLine";
+import ConnectorCommandLine, { type ConnectorCommand } from "../ConnectorCommandLine";
 import OpenOnPc from "../pcPage/OpenOnPc";
 import { providerCardsOf, type ProviderCard, type ProviderOnPc, type ProviderState } from "./providersOfConnectors";
 
@@ -111,7 +111,7 @@ function ConnectAction({ card }: { card: ProviderCard }) {
       {withoutPage.length === 0 ? null : (
         <CommandFold>
           <p>{t("connectors.providers.inTerminal", { pcs: listOf(withoutPage) })}</p>
-          <CommandLine command={repairCommand(card, withoutPage[0])} />
+          <ConnectorCommandLine command={repairCommand(card, withoutPage[0])} />
         </CommandFold>
       )}
     </div>
@@ -123,7 +123,7 @@ function ConnectAction({ card }: { card: ProviderCard }) {
  * agents up. For a key, `status` names the exact `keys set` command, since the key's name is
  * the PC's own; it works also where the page is off or too old for keys.
  */
-function repairCommand(card: ProviderCard, onPc: ProviderOnPc | undefined): string {
-  if (card.kind === "api_key") return "dmw-connector status";
-  return onPc?.state === "needs_sign_in" ? `dmw-connector agents login ${card.routeId}` : "dmw-connector tools page";
+function repairCommand(card: ProviderCard, onPc: ProviderOnPc | undefined): ConnectorCommand {
+  if (card.kind === "api_key") return { args: "status", aboutServer: false };
+  return onPc?.state === "needs_sign_in" ? { args: `agents login ${card.routeId}`, aboutServer: false } : { args: "tools page", aboutServer: true };
 }

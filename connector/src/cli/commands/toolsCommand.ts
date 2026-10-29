@@ -19,11 +19,11 @@ export async function toolsCommand(action: string | undefined, toolRef: string |
   const store = new ToolConsentStore(server.directory);
   switch (action) {
     case "list":
-      return list(store);
+      return list(store, server.origin);
     case "approve":
       return await approve(store);
     case "page":
-      return await openPage(server.directory);
+      return await openPage(server.directory, server.origin);
     case "forget":
       if (toolRef === undefined) throw new UsageError(usage);
       printLine(store.forget(toolRef) ? "Forgotten: the next step that uses it asks again." : "No answer for that tool version.");
@@ -33,9 +33,10 @@ export async function toolsCommand(action: string | undefined, toolRef: string |
   }
 }
 
-function list(store: ToolConsentStore): number {
+/** The commands these lines name carry the server they are about (F118): another may be paired since. */
+function list(store: ToolConsentStore, origin: string): number {
   const open = store.openRequests();
-  printLine(open.length === 0 ? "No tool waits for your approval." : `${String(open.length)} waiting; answer on the approval page or with \`dmw-connector tools approve\`:`);
+  printLine(open.length === 0 ? "No tool waits for your approval." : `${String(open.length)} waiting; answer on the approval page or with \`dmw-connector tools approve --server ${origin}\`:`);
   for (const request of open) printLine(`  ${request.tool_name}  ${request.tool_ref}  (project ${request.project_id})`);
   for (const offer of store.openLibraryOffers()) printLine(`  library ${offer.name} ${offer.version}: ${String(offer.tools.length)} tool versions, approvable together on the page`);
   for (const record of store.answers()) {
@@ -64,15 +65,16 @@ async function approve(store: ToolConsentStore): Promise<number> {
 }
 
 /** Asks the running connector to open its page, signed in; the link never passes through here. */
-export async function openPage(serverDirectory: string): Promise<number> {
+export async function openPage(serverDirectory: string, origin: string): Promise<number> {
   const address = readPageAddress(serverDirectory);
+  const commands = `\`dmw-connector run --server ${origin}\`, or use \`dmw-connector tools approve --server ${origin}\``;
   if (address === null) {
-    printLine("No connector runs an approval page for this server. Start `dmw-connector run`, or use `dmw-connector tools approve`.");
+    printLine(`No connector runs an approval page for this server. Start ${commands}.`);
     return 1;
   }
   const response = await fetch(new URL("api/sign-in-link", address.url), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
   if (response === null) {
-    printLine(`The connector's page at ${address.url} does not answer. Start \`dmw-connector run\` again, or use \`dmw-connector tools approve\`.`);
+    printLine(`The connector's page at ${address.url} does not answer. Start ${commands}.`);
     return 1;
   }
   if (response.status !== 202) {

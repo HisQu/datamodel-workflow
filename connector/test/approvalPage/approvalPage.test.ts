@@ -373,7 +373,7 @@ describe("what the owner is told about a requested sign-in link", () => {
     const printed: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
     try {
-      expect(await openPage(folder)).toBe(0);
+      expect(await openPage(folder, "http://127.0.0.1:5173")).toBe(0);
       expect(printed.join("\n")).toMatch(/printed a one-time sign-in link in its window, and may have opened it/);
       expect(printed.join("\n")).not.toMatch(/The connector opened/);
     } finally {
@@ -391,7 +391,7 @@ describe("what the owner is told about a requested sign-in link", () => {
     const printed: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
     try {
-      expect(await openPage(folder)).toBe(0);
+      expect(await openPage(folder, "http://127.0.0.1:5173")).toBe(0);
       expect(printed.join("\n")).toMatch(toolsPageLine);
       const refused = await fetch(new URL("/nowhere", running.url ?? ""), { headers: { "sec-fetch-dest": "document", "sec-fetch-site": "none" } });
       expect(await refused.text()).toMatch(refusalLine);
