@@ -119,3 +119,22 @@ it("updates the account status after approving a pending registration", async ()
   expect(dan?.textContent).toContain("Active");
   expect(container.textContent).toContain("No registration is waiting.");
 });
+
+// Spec: S1, round 1: both sections share account identity and status; registration
+// details and Approve/Reject belong only to the pending-registration caller.
+it("shows consistent identity in both lists and keeps registration decisions with pending accounts", async () => {
+  pending = [registration];
+  await render();
+  const pendingRow = container.querySelector("ul > li");
+  const directoryRow = [...accountSection().querySelectorAll("li")].find((row) => row.textContent.includes("dan@example.org"));
+  for (const row of [pendingRow, directoryRow]) {
+    expect(row?.textContent).toContain("Dan");
+    expect(row?.textContent).toContain("dan@example.org");
+    expect(row?.textContent).toContain("Pending approval");
+    expect(row?.textContent).toContain("Member");
+  }
+  expect(pendingRow?.textContent).toContain("registered");
+  expect([...pendingRow?.querySelectorAll("button") ?? []].map((button) => button.textContent)).toEqual(["Approve", "Reject"]);
+  expect(directoryRow?.textContent).not.toContain("registered");
+  expect(directoryRow?.querySelectorAll("button")).toHaveLength(0);
+});

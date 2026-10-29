@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { readRegistrationStatus } from "../../api/accountsApi";
 import {
@@ -65,21 +65,38 @@ export default function AccountsPage() {
       ) : (
         <ul className="app-divide-y text-sm">
           {[...accounts.value].sort((left, right) => left.displayName.localeCompare(right.displayName, i18n.language)).map((account) => (
-            <li key={account.userId} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{account.displayName}</p>
-                <p className="app-text-muted truncate text-xs">{account.email}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Chip>{account.invited ? t("administration.accounts.historyOnly") : t(`administration.accounts.states.${account.state}`)}</Chip>
-                <Chip>{t(`profile.accountRoles.${account.accountRole}`)}</Chip>
-              </div>
-            </li>
+            <AccountRow key={account.userId} account={account} />
           ))}
         </ul>
       ))}
     </Section>
     </div>
+  );
+}
+
+function AccountRow({ account, details, actions, children }: {
+  account: PendingAccount;
+  details?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <li className="space-y-2 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{account.displayName}</p>
+          <p className="app-text-muted truncate text-xs">{account.email}</p>
+          {details}
+          <div className="mt-1 flex flex-wrap gap-2">
+            <Chip>{account.invited ? t("administration.accounts.historyOnly") : t(`administration.accounts.states.${account.state}`)}</Chip>
+            <Chip>{t(`profile.accountRoles.${account.accountRole}`)}</Chip>
+          </div>
+        </div>
+        {actions}
+      </div>
+      {children}
+    </li>
   );
 }
 
@@ -102,17 +119,14 @@ function PendingAccountRow({
   };
 
   return (
-    <li className="space-y-2 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{account.displayName}</p>
-          <p className="app-text-muted truncate text-xs">
-            {account.email}, {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
-          </p>
-          <Chip className="mt-1">
-            {account.state === "pending_approval" ? t("accountApprovals.emailConfirmed") : t("accountApprovals.emailNotConfirmed")}
-          </Chip>
-        </div>
+    <AccountRow
+      account={account}
+      details={
+        <p className="app-text-muted text-xs">
+          {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
+        </p>
+      }
+      actions={
         <div className="flex shrink-0 gap-2">
           <AppButton
             size="sm"
@@ -135,8 +149,9 @@ function PendingAccountRow({
             {t("accountApprovals.reject")}
           </AppButton>
         </div>
-      </div>
+      }
+    >
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-    </li>
+    </AccountRow>
   );
 }
