@@ -352,14 +352,14 @@
     "help": "Was jedes Zeichen bedeutet",
     "label": "Was die Zeichen bedeuten",
     "meanings": {
-      "agent": "Der Agent erledigt eine Aufgabe.",
-      "human": "Jemand antwortet, prüft oder entscheidet.",
+      "agent": "Gibt dem Agenten eine Aufgabe.",
+      "human": "Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden.",
       "inputNeed": "Durchgezogener Rand: Ein Wert muss vorliegen, bevor der Schritt läuft; ein Standardwert kann ihn liefern. Gepunktet: Der Schritt läuft auch ohne.",
       "passesResult": "Die Ausgabe eines früheren Schritts füllt diese Eingabe. Die Linie trägt einen Wert.",
       "portLabel": "Wofür der Anschluss da ist, dann in Worten, was er nimmt oder gibt, etwa Text oder Annotationen. „Typ nicht deklariert“: Die Definition des Schritts nennt keinen.",
       "readsSaved": "Eine gespeicherte oder vorbereitete Eingabe aus der Reihe darüber füllt diese Eingabe. Auch das sind Daten.",
       "then": "Dieser Schritt folgt auf jenen. Die Linie übergibt keinen Wert.",
-      "tool": "Ein geprüftes Programm läuft.",
+      "tool": "Führt ein geprüftes Programm aus.",
       "unused": "Nichts in diesem Workflow nutzt diese Ausgabe. Die Ausgabe fehlt nicht, und der Schritt ist nicht optional.",
       "waitsForRun": "Dieser Schritt startet erst, wenn Sie Ausführen wählen. Seine Datenlinien behalten ihren eigenen Stil."
     },
