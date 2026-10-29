@@ -291,7 +291,7 @@ check: check-leaves check-server-tests
 
 # The static checks: every check of `just check` but the server tests, the one list of them. `just gate` runs each on its snapshot (scripts/gate_runner, CHECK_RECIPE); everything else runs them through `just check-leaves`.
 [private]
-_static-checks: check-core-boundary check-agents-size check-python-size check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+_static-checks: check-core-boundary check-agents-size check-python-size check-fleet-scripts check-one-owner check-process-model check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -318,7 +318,7 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
 # The gate before a push: on a clean snapshot of HEAD, every static check (`_static-checks`, none reused) beside the whole server suite, then `just check-visible-ids` (P-I), run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
-# It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) `linux` (the database-free checks) or `docker-pytest` (a Linux host with Docker; only the server tests named by `--tests PATH ...`, as `just gate --on docker-pytest --tests tests/api/test_health.py`); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
@@ -362,6 +362,10 @@ check-agents-size:
 # Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
 check-python-size:
     python scripts/check_python_size.py
+
+# Fail if a script the fleet runs on a Linux host doesn't parse (`sh -n` on scripts/fleet/*.sh), so a quote slip fails here and not in every Linux fleet job.
+check-fleet-scripts:
+    python scripts/check_fleet_scripts.py
 
 # Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
