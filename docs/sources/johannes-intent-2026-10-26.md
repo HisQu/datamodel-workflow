@@ -1730,3 +1730,8 @@ On testing the connector on macOS without a Mac in the fleet (29 Oct, about 15:5
 To the orchestrator, 29 Oct, about 21:00:
 
 > Please take a breather assess the overall progress, where you stand, hoe lords command rules were honored and helpful, how the code quality turned out, how things were over today, let me know also whats still left in the pipeline
+
+To the orchestrator, 29 Oct, about 22:10:
+
+> Give me an update, be critical about the process and really analyze if anything is stalling, or blocked or doesn't move very fast. Let me know of any good ideas for including Ontology Design Patterns in the DMW
+> And overall let me know what you think of the project so far, give it some rating for usefulness
