@@ -141,7 +141,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-MODEL-1 | Keep the data model as OWL modules with SHACL shapes. | must | Modules and shapes load, are versioned and can be checked. | [S1 ¶4] |
 | FR-MODEL-2 | Check TBox changes with SHACL. | must | A proposed change that violates a shape shows the violation before review. | [S1 ¶4] |
 | FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
-| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question reports pass, fail, cannot-run or not-checked per model version: not-checked when it has no query, or when its query ran and it has no expected answer to compare; cannot-run when its query does not parse or exceeds a limit. | [S10; S31] |
+| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question reports its outcome per model version, as [checks.md H-01](components/checks.md) defines it: pass, fail, cannot-run or not-checked. | [S10; S31] |
 | FR-MODEL-5 | Logical checks of the ontology: consistency and unsatisfiable classes at least, through a connected tool or reasoner; full reasoning (for example with NRESE) may follow the MVP. | must | Inconsistency is reported with the axioms involved. | [S11; S26] |
 | FR-MODEL-6 | People edit the model with DMW's simple forms and with agents in Threads. Protégé is for viewing only: a "Download the ontology file (with its imports)" action hands it the model, and DMW builds no round trip back from Protégé. Amended 2026-10-27 ([S29]); the download action is not built yet ([roadmap inputs §7](roadmap-inputs.md#7-knowledge-data-and-rdf)). | should | Classes, properties and axioms can be created and edited in DMW's forms or by an agent in a Thread, and browsed in DMW; the downloaded file, with its imports, opens in Protégé. | [S24; S26; S29] |
 | FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
@@ -290,7 +290,8 @@ also shows which patterns really matter.
 The targets below are measured and reported, never a gate for a deployment, and the first
 deployment may meet looser values where a row says so (Johannes, 29 Oct, J-03: "don't want to
 artificially block the deployment by these though and for the first deployment looser targets
-are fine too", [S31]).
+are fine too", [S31]). Those looser values are the agents' reading of that allowance, not
+numbers he gave.
 
 | ID | Quality | Requirement | Measure | Source |
 |---|---|---|---|---|
