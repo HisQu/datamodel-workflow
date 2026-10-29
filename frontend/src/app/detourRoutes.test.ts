@@ -17,6 +17,8 @@ it("marks the Data model's result and authoring as detours, and not the work the
   // An import proposal and a batch's assembled vita too (W-11c).
   expect(isDetour(appPaths.importProposal("fictional-change-set"))).toBe(true);
   expect(isDetour(appPaths.batchVita("fictional-batch", "fictional-vita"))).toBe(true);
+  // "Report a problem", opened beside the page (W-11d).
+  expect(isDetour("/report-a-problem")).toBe(true);
   // A vita opened first returns to its batch, which its own link used to name (Sol W-11c S1).
   expect(returnOf(appPaths.batchVita("fictional-batch", "fictional-vita"))).toBe(appPaths.batch("fictional-batch"));
   expect(isDetour(appPaths.ontology())).toBe(false);
