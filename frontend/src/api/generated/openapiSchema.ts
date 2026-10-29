@@ -7672,6 +7672,11 @@ export interface components {
         };
         /** DocumentBody */
         DocumentBody: {
+            /**
+             * Corpus Id
+             * @description The corpus that holds the document: a start on it binds a version of this corpus (BA16-07).
+             */
+            corpus_id: string;
             /** Item Id */
             item_id: string;
             /** Key */

@@ -1,5 +1,6 @@
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import {
+  JsonContractError,
   readArray,
   readInteger,
   readNullableString,
@@ -9,10 +10,11 @@ import {
   readString,
   type JsonObject,
 } from "../../../api/http/jsonDecoding";
+import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import { appPaths, PREPARATION_INTENT_PARAMETER, PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
 import type { AppPath } from "../../../shell/workspace";
-import type { EntryPassageRef, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
+import type { EntryPassageRef, RunEntries, ThreadIntent, ThreadIntentKind, ThreadSubject } from "./threadIntent";
 
 /**
  * The preparation view's address (WA-11): `/threads/new?intent=<JSON>&request=<key>`. The
@@ -57,7 +59,7 @@ function readIntent(value: unknown): ThreadIntent {
         ...base,
         kind,
         workflow: readNullableString(intent, "workflow"),
-        entries: readArray(intent["entries"], "entries", readSubject),
+        ...readRunEntries(intent),
         ...(contentVersion === undefined ? {} : { contentVersion }),
       };
     }
@@ -84,6 +86,15 @@ function readIntent(value: unknown): ThreadIntent {
 function readReturnTo(intent: JsonObject): AppPath | null {
   const returnTo = readNullableString(intent, "returnTo");
   return returnTo !== null && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
+}
+
+/** Entries come with the corpus version that holds them, or there are none (BA16-07). */
+function readRunEntries(intent: JsonObject): RunEntries {
+  const [first, ...rest] = readArray(intent["entries"], "entries", readSubject);
+  if (first === undefined) return { entries: [], corpusVersion: null };
+  const corpusVersion = readString(intent, "corpusVersion");
+  if (parseCollectionVersionRef(corpusVersion) === null) throw new JsonContractError("Expected the entries' corpus version as `<collection id>@<commit>`.");
+  return { entries: [first, ...rest], corpusVersion };
 }
 
 function readSubject(value: unknown): ThreadSubject {

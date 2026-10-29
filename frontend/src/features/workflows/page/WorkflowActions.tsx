@@ -22,7 +22,7 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   const returnTo = appPaths.workflow(reference);
   return (
     <div className="flex flex-wrap gap-2 pt-1">
-      <AppButton variant="primary" size="sm" onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [] }); }}>{t("workflows.view.run")}</AppButton>
+      <AppButton variant="primary" size="sm" onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton>
       <AppButton variant="secondary" size="sm" onClick={() => { preparation.prepare(editIntent(projectId, { itemKind: "workflow", name, reference }, returnTo)); }}>{t("workflows.edit.open")}</AppButton>
     </div>
   );
