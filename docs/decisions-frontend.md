@@ -3064,6 +3064,12 @@ the entirety of the plattform".
    read two ways (list or page), the builder asks before building.
 
 **Passed on.** 29 Oct, on his word. F107 to F115 themselves stay collected.
+**Adopted by the orchestrator (29 Oct).**
+- `template.dmw-brief` has a "Surface intent" line, and the role duties ask for a surface verdict.
+- A journey walk on the deployed build runs before every demo and deploy.
+- The ratchet checks follow after the morning update.
+- The map is [intent-map.md](intent-map.md) (`0764fed4`). The companion keeps it: every new F-item goes into its
+  section there as it is recorded.
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
