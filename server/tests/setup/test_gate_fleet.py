@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 if TYPE_CHECKING:
+    import argparse
     from types import ModuleType
 
 SCRIPTS: Final = Path(__file__).resolve().parents[3] / "scripts"
@@ -110,9 +111,14 @@ def test_a_gate_that_runs_here_instead_keeps_its_targets_options(
     monkeypatch: pytest.MonkeyPatch, target: str, option: str
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
-    ran = []
+    ran: list[argparse.Namespace] = []
+
+    def local_gate(arguments: argparse.Namespace) -> int:
+        ran.append(arguments)
+        return 0
+
     monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: None)
-    monkeypatch.setattr(cli, "local_gate", lambda arguments: ran.append(arguments) or 0)
+    monkeypatch.setattr(cli, "local_gate", local_gate)
 
     assert cli.main(["--on", target, "--tests", "tests/api"]) == 0
     assert getattr(ran[0], option)
