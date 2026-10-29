@@ -215,3 +215,109 @@ async def test_a_move_with_a_choice_during_an_open_turn_writes_and_closes_nothin
     assert [stored.session_key for stored in still_open] == [
         stored.session_key for stored in sessions
     ]
+
+
+def _session(world: World, thread_id: ThreadId, connector_id: ConnectorId) -> StoredAgentSession:
+    now = world.clock.now()
+    return StoredAgentSession(
+        session_key=AgentSessionKey.generate().value,
+        thread_id=thread_id.value,
+        project_id=world.project_id.value,
+        connector_id=connector_id.value,
+        route={"kind": "agent", "agent_id": "fake", "model_id": None},
+        permission_profile="dmw_tools_only",
+        skill_servers=(),
+        isolated=False,
+        state=AgentSessionState.ACTIVE,
+        opened_at=now,
+        token_expires_at=now + timedelta(hours=1),
+        closed_at=None,
+        close_reason=None,
+        close_delivered=False,
+    )
+
+
+async def test_a_move_that_conflicts_after_its_settings_still_retires_the_old_sessions(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol R3 S4: the host's settings are written, a rename lands, the move refuses; the
+    sessions opened under the old settings close all the same."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+    hosting_class = type(world.threads.hosting)
+    append_settings = hosting_class._append_settings  # noqa: SLF001 - the step the race follows
+
+    async def append_and_meanwhile_rename(
+        hosting: Hosting,
+        loaded: LoadedThread,
+        *,
+        expected_last_entry: int,
+        settings: ThreadSettings,
+        bindings: ThreadBindings,
+        actor: UserId,
+    ) -> ThreadEntry:
+        written = await append_settings(
+            hosting,
+            loaded,
+            expected_last_entry=expected_last_entry,
+            settings=settings,
+            bindings=bindings,
+            actor=actor,
+        )
+        await hosting.rename(
+            thread_id, title="Renamed meanwhile", expected_last_entry=written.number, actor=actor
+        )
+        return written
+
+    async with connected(world), connected(world, connector_id=laptop):
+        live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        on_office = _session(world, thread_id, world.connector_id)
+        await world.threads.storage.sessions.insert(on_office)
+        monkeypatch.setattr(hosting_class, "_append_settings", append_and_meanwhile_rename)
+        with pytest.raises(DmwError) as moved:
+            await world.threads.hosting.attach(
+                thread_id,
+                laptop,
+                world.host,
+                settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
+                expected_last_entry=live.view.last_number,
+            )
+
+    assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    assert await world.threads.storage.sessions.active_of_thread(thread_id) == []
+
+
+async def test_the_offline_sweep_leaves_the_sessions_of_the_pc_the_thread_moved_to(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol R3 S5: the sweep picks a Thread live on an offline PC; the host moves it before the
+    sweep saves it. The sweep saves nothing and closes only the offline PC's sessions."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+    hosting_class = type(world.threads.hosting)
+    save_after_offline = hosting_class.save_after_offline
+
+    async with connected(world, connector_id=laptop):
+        async with connected(world):
+            await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        on_laptop = _session(world, thread_id, laptop)
+
+        async def move_meanwhile_then_save(
+            hosting: Hosting,
+            thread: ThreadId,
+            reason: HostingReason,
+            *,
+            connector_id: ConnectorId,
+        ) -> None:
+            await hosting.attach(thread, laptop, world.host)
+            await world.threads.storage.sessions.insert(on_laptop)
+            await save_after_offline(hosting, thread, reason, connector_id=connector_id)
+
+        monkeypatch.setattr(hosting_class, "save_after_offline", move_meanwhile_then_save)
+        world.clock.advance(timedelta(seconds=61))
+        await world.threads.maintenance.sweep()
+        view = (await world.threads.runner.load(thread_id)).view
+
+    assert (view.state, view.attached_connector) == (ThreadState.LIVE, str(laptop))
+    still_active = await world.threads.storage.sessions.active_of_thread(thread_id)
+    assert [stored.session_key for stored in still_active] == [on_laptop.session_key]

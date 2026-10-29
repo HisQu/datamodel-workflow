@@ -23,8 +23,9 @@ it("runs your saved Thread where the server says, with the settings it chose", a
 
   await expect(runOnOwnConnector("thread-1")).resolves.toBe(true);
 
-  expect(changeThreadSettings).toHaveBeenCalledWith("thread-1", 4, settings, saved.bindings);
-  expect(attachConnector).toHaveBeenCalledWith("thread-1", "office-pc");
+  // One step (Sol R3 S6): the settings go with the attach, never written before it.
+  expect(changeThreadSettings).not.toHaveBeenCalled();
+  expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "office-pc", { settings, lastEntryNumber: 4 });
   expect(window.localStorage.length).toBe(0);
 });
 

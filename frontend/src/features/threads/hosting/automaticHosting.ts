@@ -37,10 +37,8 @@ export async function applyHostingChoice(thread: ThreadOverview, choice: Hosting
 export async function runOnOwnConnector(threadId: string, connectorId: string | null = null): Promise<boolean> {
   const [thread, host] = await Promise.all([readThread(threadId), readAutomaticHost(threadId, undefined, connectorId)]);
   if (thread.state !== "saved" || host === null) return false;
-  if (host.settings !== null) {
-    await changeThreadSettings(thread.threadId, thread.lastEntryNumber, host.settings, thread.bindings);
-  }
-  await attachConnector(thread.threadId, host.connectorId);
+  // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live.
+  await attachConnector(thread.threadId, host.connectorId, host.settings === null ? null : { settings: host.settings, lastEntryNumber: thread.lastEntryNumber });
   return true;
 }
 

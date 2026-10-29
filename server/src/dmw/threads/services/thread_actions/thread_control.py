@@ -84,8 +84,9 @@ class Hosting:
         conditional on `expected_last_entry`. A Thread without a route takes the automatic
         choice on that connector instead (`AutomaticHosting`), as the host's own settings
         change (F55). Hosting orders it all: a move first checks no turn is open on the PC it
-        leaves, before anything is written; then the settings, the go-live conditional on them,
-        and the closing of that PC's sessions; nothing runs in between."""
+        leaves, before anything is written; then the settings, which retire the Thread's
+        sessions, the go-live conditional on them, and the closing of the sessions the PC it
+        leaves opened meanwhile; nothing runs in between."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         leaves = (
@@ -126,12 +127,12 @@ class Hosting:
                 bindings=loaded.view.bindings,
                 actor=actor,
             )
-            if not moves:
-                # A move closes the sessions on the PC it leaves once it went live, the only
-                # ones there are; otherwise the settings change closes them here (T-5).
-                await self._context.require_hub().close_thread_sessions(
-                    thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
-                )
+            # Written settings retire the sessions opened under the old ones (T-5), whether or
+            # not the move that follows goes through (Sol R3 S4). Nothing runs yet: the runner
+            # advances once, after the go-live.
+            await self._context.require_hub().close_thread_sessions(
+                thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
+            )
             loaded = await self._context.runner.load(thread_id)
             # One decision (Sol S3): anything another request appended after the settings,
             # such as a close, voids the go-live decided before it.
