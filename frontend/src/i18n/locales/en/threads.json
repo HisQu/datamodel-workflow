@@ -340,21 +340,9 @@
     "hostRequest": "{{from}} asks to take over “{{title}}”",
     "title": "Offers for you"
   },
-  "index": {
-    "empty": "No Threads yet. Start one on a document, or run a Workflow.",
-    "nothingNeedsYou": "Nothing needs you right now. Pick a Thread on the left to read on.",
-    "pickDocument": "Pick a document",
-    "pickWorkflow": "Choose a Workflow"
-  },
   "list": {
     "chooseProject": "Choose a project to see its Threads.",
-    "empty": {
-      "all": "No Threads yet.",
-      "mine": "You host no Threads in this project.",
-      "shared": "Nobody else hosts a Thread in this project."
-    },
-    "filterLabel": "Show Threads",
-    "filters": {"all": "All", "mine": "Mine", "shared": "Shared"},
+    "empty": "No Threads yet.",
     "fork": "Fork",
     "placement": {
       "custom": "Another time",
@@ -371,6 +359,7 @@
       "settle": "Settle",
       "settleTitle": "Settle: out of the list until you un-settle it",
       "settled": "Settled ({{count}})",
+      "shared": "Shared ({{count}})",
       "snooze": "Snooze",
       "snoozeMenu": "Snooze “{{title}}”",
       "snoozed": "Snoozed ({{count}})",
@@ -516,7 +505,6 @@
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
-    "label": "Prepare",
     "memory": {
       "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and the project's memory policy decides whether someone confirms it.",
       "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
@@ -600,6 +588,10 @@
     "results": "Search results",
     "searching": "Searching…",
     "titleMatch": "Title"
+  },
+  "start": {
+    "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>.",
+    "notPermitted": "New Thread needs a role that may propose changes in this project. A project administrator can change your role."
   },
   "status": {
     "approval": {

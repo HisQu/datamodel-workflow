@@ -128,6 +128,11 @@ export type ThreadIntentKind = ThreadIntent["kind"];
  * through the workspace (WA-10). It calls no model and creates nothing on the server; only
  * the view's Start does.
  */
+export interface PrepareOptions {
+  /** Become the tab's current place instead of a step after it, as `/threads` does (F108). */
+  readonly inPlace?: boolean;
+}
+
 export interface ThreadPreparation {
-  readonly prepare: (intent: ThreadIntent) => void;
+  readonly prepare: (intent: ThreadIntent, options?: PrepareOptions) => void;
 }

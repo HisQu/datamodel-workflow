@@ -10,11 +10,11 @@ import { preparationPath } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
 import ThreadPreparationPage from "./ThreadPreparationPage";
 
-const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn() }));
+const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn(), back: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({
   usePaneQuery: () => [workspace.query, vi.fn()],
-  useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, setTitle: vi.fn() }),
+  useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, back: workspace.back, setTitle: vi.fn() }),
 }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
@@ -139,6 +139,14 @@ it("closing beside the context closes its tab and starts nothing", async () => {
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [], corpusVersion: null });
   await act(async () => { button("common.cancel").click(); await Promise.resolve(); });
   expect(workspace.close).toHaveBeenCalledOnce();
+  expect(startThread).not.toHaveBeenCalled();
+});
+
+it("cancelling a new Thread steps back, as /threads itself is the draft and would open another (F108, Sol r1 S1)", async () => {
+  await show({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null });
+  await act(async () => { button("common.cancel").click(); await Promise.resolve(); });
+  expect(workspace.back).toHaveBeenCalledWith("/documents");
+  expect(workspace.open).not.toHaveBeenCalledWith("/threads");
   expect(startThread).not.toHaveBeenCalled();
 });
 

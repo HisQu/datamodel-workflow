@@ -76,7 +76,9 @@ Anbieter sie meldet.
 
 **Threads** listet die Threads des Projekts mit ihrem Zustand: *Live*, *Gespeichert*,
 *Wartet auf Sie*. **Wartet auf Sie** enthält die Schritte, die Sie beantworten können,
-Reviews eingeschlossen. Die Suche findet Titel und Einträge.
+Reviews eingeschlossen. Threads, die jemand anderes hostet, stehen unter **Geteilt**, Ihre
+Vorschläge, die noch auf andere warten, unter **Meine offenen Vorschläge**. Die Suche findet
+Titel und Einträge.
 
 Jeder Eintrag hat eine Nummer wie `#8`. **Referenz kopieren** gibt einen Link darauf, den Sie
 in einen anderen Thread einfügen können.

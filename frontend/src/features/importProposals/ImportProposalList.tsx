@@ -9,7 +9,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
-/** The project's corpus imports in one state, under Reviews (Q-30). Nothing when none. */
+/** The project's corpus imports in one state, on Documents, where import lives (Q-30, F108). Nothing when none. */
 export default function ImportProposalList({ projectId, state }: { projectId: string; state: ChangeSetState | null }) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listImportProposals(projectId, state, signal), [projectId, state]);

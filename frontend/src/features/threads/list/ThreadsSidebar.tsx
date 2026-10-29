@@ -1,45 +1,43 @@
-import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "react-router";
-import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
+import { useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
-import { useThreadPreparation } from "../prepare";
-import { SidebarWaitingForYou } from "./ProjectInbox";
+import { useNewThread } from "../prepare";
+import NewThreadBlocked, { NewThreadReason } from "./NewThreadBlocked";
+import ProjectInbox from "./ProjectInbox";
+import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
-import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
 import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
-import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
-
-type ThreadFilter = "all" | "mine" | "shared";
-const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
 
 const SEARCH_DELAY_MILLISECONDS = 300;
 const MINIMUM_QUERY_LENGTH = 2;
 
-/** The Threads section's sidebar: start, search, filter, and the project's Threads. */
+/**
+ * The Threads section's sidebar, as T3 Code's: start, search, the inbox (what waits for you;
+ * F108, "The sidebar IS the Inbox") and the project's Threads by section, Shared among them
+ * (F109).
+ */
 export default function ThreadsSidebar() {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
   const people = useMemberNames(projectId);
-  const [filter, setFilter] = useState<ThreadFilter>("all");
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
-  const preparation = useThreadPreparation();
-  const mayStart = chosenProjectPermits(projects, "propose_change");
+  const newThread = useNewThread(projectId);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -56,12 +54,21 @@ export default function ThreadsSidebar() {
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
     <div className="space-y-3 px-3 py-4">
-      {mayStart ? (
-        <AppButton variant="primary" size="sm" fullWidth={true} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: null, workflow: null, entries: [], corpusVersion: null }); }}>
+      {newThread.status === "checking" ? null : newThread.status === "failed" ? (
+        <NewThreadBlocked status="failed" />
+      ) : (
+        // Never hidden without saying why (F107, P-B): where it can't start, it stays and says so.
+        <AppButton
+          variant="primary"
+          size="sm"
+          fullWidth={true}
+          onClick={newThread.start}
+          unavailable={newThread.status === "may" ? undefined : <NewThreadReason status={newThread.status} />}
+        >
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
           {t("threads.prepare.run.newThread")}
         </AppButton>
-      ) : null}
+      )}
       <Field labelHidden label={t("threads.search.label")}>
         {(control) => (
           <div className="relative">
@@ -78,20 +85,11 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
-      <SidebarWaitingForYou projectId={projectId} />
+      <ProjectInbox projectId={projectId} />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
-        <>
-          <SegmentedControl
-            label={t("threads.list.filterLabel")}
-            options={THREAD_FILTERS.map((option) => ({ key: option, label: t(`threads.list.filters.${option}`) }))}
-            selected={filter}
-            onSelect={setFilter}
-            fill
-          />
-          <ProjectThreads projectId={projectId} filter={filter} currentUserId={people.currentUserId} nameOf={people.nameOf} />
-        </>
+        <ProjectThreads projectId={projectId} currentUserId={people.currentUserId} nameOf={people.nameOf} />
       )}
     </div>
   );
@@ -99,12 +97,11 @@ export default function ThreadsSidebar() {
 
 interface ProjectThreadsProps {
   projectId: string;
-  filter: ThreadFilter;
   currentUserId: string | null;
   nameOf: (userId: string) => string;
 }
 
-function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThreadsProps) {
+function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProps) {
   const { t } = useTranslation();
   const threadMatch = useMatch(ROUTE_PATTERNS.thread);
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
@@ -114,16 +111,13 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const [dragged, setDragged] = useState<string | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
-  const shown = state.value.filter((summary) => matchesFilter(summary, filter, currentUserId));
-  if (shown.length === 0) {
-    return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;
+  if (state.value.length === 0) {
+    return <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>;
   }
-  const sections = threadSections(shown, placements.byThread, placements.now);
-  // Drops are planned on all the person's Threads, so the pins the filter hides keep their places.
-  const allSections = threadSections(state.value, placements.byThread, placements.now);
-  const shownPins = sections.pinned.map((pin) => pin.summary.threadId);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId);
+  const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
-    if (dragged !== null) placements.drop(planThreadDrop(allSections, dragged, target));
+    if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
     setDragged(null);
   };
   const dropZone = (section: DropSection) => ({
@@ -150,8 +144,8 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
                   onEnd: () => { setDragged(null); },
                   ...(section === "pinned"
                     ? {
-                        onDropOnRow: (upperHalf: boolean) => { dropOn(pinRowTarget(allSections, summary.threadId, upperHalf)); },
-                        onMove: (direction: "up" | "down") => { placements.drop(planPinMove(allSections, shownPins, summary.threadId, direction)); },
+                        onDropOnRow: (upperHalf: boolean) => { dropOn(pinRowTarget(sections, summary.threadId, upperHalf)); },
+                        onMove: (direction: "up" | "down") => { placements.drop(planPinMove(sections, pins, summary.threadId, direction)); },
                       }
                     : {}),
                 }
@@ -192,8 +186,8 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   );
 }
 
-/** T3 Code's shelves under the active list, each collapsed until opened. */
-const SHELVES = ["working", "snoozed", "settled"] as const satisfies readonly ThreadSection[];
+/** T3 Code's shelves under the active list, each collapsed until opened; Shared is one (F109). */
+const SHELVES = ["working", "shared", "snoozed", "settled"] as const satisfies readonly ThreadSection[];
 
 interface ShelfProps {
   shelf: (typeof SHELVES)[number];
@@ -210,32 +204,13 @@ interface ShelfProps {
  */
 function Shelf({ shelf, threads, selectedThreadId, dropZone, children }: ShelfProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useStoredOpen(`dmw.threads.shelf.${shelf}`, false);
   if (threads.length === 0 && dropZone === undefined) return null;
-  const shown = open ? threads : threads.filter((thread) => thread.summary.threadId === selectedThreadId);
   return (
-    <section {...dropZone} className={dropZone === undefined ? undefined : "rounded outline-dashed outline-1"}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => { setOpen(!open); }}
-        className="app-text-muted flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs font-semibold hover:underline"
-      >
-        {open ? <ChevronDownIcon className="h-3 w-3" aria-hidden="true" /> : <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />}
-        {t(`threads.list.placement.${shelf}`, { count: threads.length })}
-      </button>
-      {shown.length === 0 ? null : children(shown)}
-    </section>
+    <SidebarShelf storageKey={`dmw.threads.shelf.${shelf}`} title={t(`threads.list.placement.${shelf}`, { count: threads.length })} dropZone={dropZone}>
+      {(open) => {
+        const shown = open ? threads : threads.filter((thread) => thread.summary.threadId === selectedThreadId);
+        return shown.length === 0 ? null : children(shown);
+      }}
+    </SidebarShelf>
   );
-}
-
-function matchesFilter(summary: ThreadSummary, filter: ThreadFilter, currentUserId: string | null): boolean {
-  switch (filter) {
-    case "all":
-      return true;
-    case "mine":
-      return summary.host === currentUserId;
-    case "shared":
-      return summary.host !== currentUserId;
-  }
 }

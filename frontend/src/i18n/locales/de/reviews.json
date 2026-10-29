@@ -58,40 +58,19 @@
     "inbox": {
       "approved": "Jedes Element freigegeben",
       "askedBy": "Gebeten von {{names}}",
-      "askedYou": "{{name}} bat Sie:",
-      "badge_one": "{{count}} Änderungssatz wartet auf Ihre Entscheidung",
-      "badge_other": "{{count}} Änderungssätze warten auf Ihre Entscheidung",
+      "badge_one": "{{count}} Sache wartet auf Sie",
+      "badge_other": "{{count}} Sachen warten auf Sie",
       "checks": {"cannot_run": "Prüfungen konnten nicht laufen", "fail": "Prüfungen schlagen fehl"},
       "duplicates_one": "{{count}} mögliche Dublette zu klären",
       "duplicates_other": "{{count}} mögliche Dubletten zu klären",
-      "mergedAgo": "übernommen {{ago}}",
       "sections": {
-        "myOpenProposals": {
-          "empty": "Sie haben keine offenen Vorschläge. Schlagen Sie eine Änderung aus einem Thread oder der Ontologie vor.",
-          "title": "Meine offenen Vorschläge",
-          "why": "Worauf jeder noch wartet."
-        },
-        "recentlyMerged": {
-          "empty": "Noch nichts wurde übernommen.",
-          "title": "Zuletzt übernommen",
-          "why": "Die letzten zehn übernommenen Änderungssätze."
-        },
-        "sentBackToMe": {
-          "empty": "Nichts wurde an Sie zurückgegeben.",
-          "title": "An mich zurückgegeben",
-          "why": "Ihre Vorschläge, die eine Kuratorin oder ein Kurator mit Kommentaren zurückgegeben hat."
-        },
-        "waitingForMe": {
-          "empty": "Nichts wartet auf Ihre Entscheidung.",
-          "title": "Eingabe",
-          "why": "Sie kuratieren ein geändertes Element, oder jemand hat Sie um Durchsicht gebeten."
-        }
+        "myOpenProposals": {"shelf": "Meine offenen Vorschläge ({{count}})"},
+        "waitingForMe": {"title": "Eingabe"}
       },
       "sentBackBy": "Zurückgegeben von {{name}}:",
       "toApprove": "Ihre Freigabe",
       "waitingApprovals_one": "Wartet auf {{count}} Freigabe",
-      "waitingApprovals_other": "Wartet auf {{count}} Freigaben",
-      "youAsked": "Sie baten {{name}}:"
+      "waitingApprovals_other": "Wartet auf {{count}} Freigaben"
     },
     "labels": {
       "added": "Hinzugefügt: {{name}}",

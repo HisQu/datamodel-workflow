@@ -51,6 +51,7 @@ const sections = threadSections(
     ].map((one) => [one.threadId, one]),
   ),
   NOW,
+  "ada",
 );
 
 // Spec: F44, T3 Code's drop planner: onto Pinned pin it at that place, onto Settled settle it, onto Active bring it back; Working stays put.

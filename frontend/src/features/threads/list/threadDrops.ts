@@ -42,8 +42,7 @@ function sectionOf(sections: ThreadSections, threadId: string): { section: Threa
 }
 
 /**
- * `sections` holds all the person's Threads, not only those the list's filter shows, so the
- * new pin order keeps the hidden pins in their places.
+ * `sections` holds all the person's Threads, so the new pin order keeps every pin in its place.
  */
 export function planThreadDrop(sections: ThreadSections, threadId: string, target: DropTarget): DropPlan {
   const found = sectionOf(sections, threadId);
@@ -77,6 +76,8 @@ function backToActive(section: Exclude<ThreadSection, "working">, threadId: stri
     case "snoozed":
       return [{ threadId, event: "wake" }, ...(pinned ? [{ threadId, event: "unpin" as const }] : [])];
     case "active":
+    case "shared":
+      // Shared follows who hosts it, not a placement.
       return [];
   }
 }
