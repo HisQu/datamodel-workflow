@@ -652,8 +652,8 @@ live progress, human-step answers, run and cancel), the connector pairing page a
 connector list, on the generated API types and `schema/thread-live/`.
 
 **M4 then adds:** several users in one live Thread (permissions per Q-42), host offers and
-fork offers (T-9), forks (T-10), search in the web app (T-13), the account keychain
-([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
+fork offers (T-9), forks (T-10), search in the web app (T-13). The account keychain is after
+the MVP ([connector.md CN-10](connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted)).
 "Save as Workflow" is M5 ([workflows.md W-12](workflows.md#w-12--validation-the-step-catalogue-port-and-the-library)).
 
 ## As built in M3 (server)

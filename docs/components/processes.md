@@ -79,8 +79,9 @@ flowchart LR
 
 ### P-1 · Four step kinds, one runner
 
-A step definition's `kind` is one of four. This table is the one list; W-3, W-11 and the
-process ontology's classes follow it.
+A step definition's `kind` is one of four. The process ontology defines each as a class and
+names it (`dmw-process.ttl`, PG-1); this table says how each runs and where it is placed. W-3
+and W-11 link here.
 
 | `kind` | Class (label) | How it runs | Where it is placed |
 |---|---|---|---|
@@ -593,8 +594,9 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
 exact document/segment references, context heads, scope digest, parameters, versions
 and digest. Assembly manifests retain final checked Thread output references and
 statement membership; incomplete vitae stay partial. Neither tool calls an LLM.
-See W-14's instance-data extraction notes for defaults and adapter limits. Plan
-review/freezing, the unit executor and dependency-aware resume remain engine work.
+See W-14's instance-data extraction notes for defaults and adapter limits. The unit executor
+and dependency-aware resume are built ([workflows.md W-15](workflows.md#w-15--selected-entries-and-the-plan-executor-lane-x-design-2026-10-21),
+As built: E-1 to E-6); a dedicated plan review and freezing step remains engine work.
 
 **Corrected 2026-10-21; proposed representation.** W-13/W-14 define the behaviour.
 Extend the step format for batch-capable agent steps with `parameters.batch_size`
@@ -620,9 +622,10 @@ freezing its bytes/digest and recording the reviewer/output entry. A published p
 the existing artifact change-set path. Runtime identity is plan digest plus unit/step/
 attempt (W-14). Pending predecessor slots are fixed in the plan; exact result refs and
 their rendered context digest are frozen when each dependent unit is prepared. This is
-an explicit dependency contract, not a floating read of the latest output. The planned
-unit executor, dedicated plan review/freezing and dependency-aware resume are engine
-follow-ups; P-13's current static sub-Workflow flattening alone does not implement them.
+an explicit dependency contract, not a floating read of the latest output. The unit
+executor and dependency-aware resume are built (W-15, E-1 to E-6); a dedicated plan review
+and freezing step is a follow-up, which P-13's static sub-Workflow flattening alone does not
+provide.
 
 Reuse the `artifact` item kind with schema **`dmw-abox-batch/1`**, provisionally: a
 manifest of run/plan/unit identity, exact source refs, data model/Workflow versions and M3-4

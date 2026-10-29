@@ -95,7 +95,9 @@ v1 kept prompt sets as YAML in Git with defaults never overridden (V1-D14/D15,
 [v1 digest](../carry-over/v1-requirements-digest.md)); this keeps the "prompts are
 versioned data" part and drops the format.
 
-### W-3 · One generic step; agent and human are its two kinds
+<a id="w-3--one-generic-step-agent-and-human-are-its-two-kinds"></a>
+
+### W-3 · One generic step; the agent step
 
 A step has four kinds today, `agent`, `human`, `tool` and `talk`; the one list, with how each
 runs and where it is placed, is [processes.md P-1](processes.md#p-1--four-step-kinds-one-runner).
@@ -453,31 +455,29 @@ module C's ([connector.md CN-4](connector.md#cn-4--capability-discovery-and-repo
 
 `kind: "human"` (one of the four kinds in [processes.md P-1](processes.md#p-1--four-step-kinds-one-runner))
 with `instructions` (Markdown shown to participants), `inputs` (as for agent steps, to show
-what is reviewed) and `response`, one of ten kinds (`server/src/dmw/content/process/step_responses.py`):
+what is reviewed) and `response`, one of ten kinds. Their fields and validation are defined
+once, in `server/src/dmw/content/process/step_responses.py` and `steps.py`; here is what each
+asks for:
 
-- `{"kind": "text"}`: a free-text answer (part `comment`).
-- `{"kind": "choice", "options": [{"key", "label"}]}`: one option (part `choice`), with an
-  optional comment.
-- `{"kind": "review_output", "input": "<slot>", "comment": "optional"}` (or `"required"`): the
-  participant confirms or edits the structured input; the edited result is validated
-  like an agent's submission and becomes part `result`. Where that input is an agent step's
-  content annotations, the Thread proposes this result, not the agent's
+- `text`: a free-text answer (part `comment`).
+- `choice`: one option (part `choice`), with an optional comment.
+- `review_output`: the participant confirms or edits a structured input; the edited result is
+  validated like an agent's submission and becomes part `result`. Where that input is an agent
+  step's content annotations, the Thread proposes this result, not the agent's
   ([threads.md, As built](threads.md#as-built-content-annotations-after-review-2026-10-26)).
-  An optional `talk` pins a talk step the person may use while the review waits (F105).
-- `{"kind": "workspace_file", "suffixes": [...]}`: one file in the host's workspace, by its
-  relative path (Q-81); the file stays on the host's PC.
-- `{"kind": "review_change_set", "input": "<slot>"}`: curators approve, request changes,
-  scrap or merge the named change set through module B's review rules (ADR-0026 D2).
-- `{"kind": "decide_results", "input": "<slot>"}`: a curator accepts or rejects the named
-  knowledge-data result through module D's curation rules (ADR-0026 slice 3a).
-- `{"kind": "propose_change"}`: the participant edits in the step's view and answers with the
-  change set they saved (ADR-0031 D2).
-- `{"kind": "release_part", "part": "what" | "metadata" | "where"}`: one part of a release,
-  filled in its form (ADR-0026 slice 3b).
-- `{"kind": "keep_memory"}`: the participant keeps the named passages as a memory (ADR-0031
-  D5).
-- `{"kind": "review_memory", "input": "<slot>"}`: a participant who may approve confirms or
-  discards the proposed memory (ADR-0031 D5).
+  It may offer a talk step for while the review waits (F105).
+- `workspace_file`: one file in the host's workspace, by its relative path (Q-81); the file
+  stays on the host's PC.
+- `review_change_set`: curators approve, request changes, scrap or merge a change set through
+  module B's review rules (ADR-0026 D2).
+- `decide_results`: a curator accepts or rejects a knowledge-data result through module D's
+  curation rules (ADR-0026 slice 3a).
+- `propose_change`: the participant edits in the step's view and answers with the change set
+  they saved (ADR-0031 D2).
+- `release_part`: one part of a release, filled in its form (ADR-0026 slice 3b).
+- `keep_memory`: the participant keeps passages as a memory (ADR-0031 D5).
+- `review_memory`: a participant who may approve confirms or discards a proposed memory
+  (ADR-0031 D5).
 
 Human steps cost nothing, so `automatic` makes them due at once. Who may answer: any
 participant who may write in the Thread (Q-42); the answer records its author.
