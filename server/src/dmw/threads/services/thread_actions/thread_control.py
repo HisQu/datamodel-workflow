@@ -1,8 +1,9 @@
 """Host, live and saved; settings; Workflow actions (threads.md T-3, T-7, T-8).
 
-Every change here is a conditional append on the log the actor saw, because its meaning
-depends on what came before (ADR-0004): a host change, a settings change, a Workflow
-action. Leaving `live` closes the Thread's agent sessions and revokes their tokens.
+Every change here is a conditional append, because its meaning depends on what came before
+(ADR-0004): a settings change or a Workflow action on the log the actor saw; a host change, for
+which the host names no revision, on the log as written, decided again if it moved on (T-1).
+Leaving `live` closes the Thread's agent sessions and revokes their tokens.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
-from dmw.threads.services.thread_log.log import EntryDraft, log_conflict
+from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -89,11 +90,7 @@ class Hosting:
         leaves opened meanwhile; nothing runs in between."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
-        leaves = (
-            ConnectorId.parse(loaded.view.attached_connector)
-            if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector is not None
-            else None
-        )
+        leaves = _live_on(loaded.view)
         if leaves == connector_id and settings is None:
             return loaded
         online = self._context.presence.online(connector_id)
@@ -103,13 +100,9 @@ class Hosting:
                 "Attach one of your connectors while it is online.",
                 details={"connector_id": str(connector_id)},
             )
-        moves = leaves is not None and leaves != connector_id
         if leaves != connector_id:
-            THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
-        if moves:
-            # A turn running on the PC it leaves would answer for a Thread no longer there;
-            # checked before anything is written (W's finding on 6b1e86b78).
-            require_no_open_turn(loaded.view)
+            # Checked before anything is written (W's finding on 6b1e86b78).
+            _require_attachable(loaded.view, leaves)
         chosen = (
             settings
             if settings is not None
@@ -117,6 +110,7 @@ class Hosting:
             if loaded.view.settings.route is None
             else None
         )
+        written: ThreadEntry | None = None
         if chosen is not None:
             written = await self._append_settings(
                 loaded,
@@ -133,28 +127,34 @@ class Hosting:
             await self._context.require_hub().close_thread_sessions(
                 thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
             )
-            loaded = await self._context.runner.load(thread_id)
+
+        def goes_live(view: PathView) -> HostingChangedPayload | None:
             # One decision (Sol S3): anything another request appended after the settings,
             # such as a close, voids the go-live decided before it.
-            if loaded.view.last_number != written.number:
-                raise log_conflict(loaded.view.last_number)
-        if leaves == connector_id:
-            return await self._after(thread_id)
-        await self._hosting_entry(
-            loaded, actor, HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id
-        )
-        if moves:
+            if written is not None and view.last_number != written.number:
+                raise log_conflict(view.last_number)
+            require_host(view, actor)
+            if _live_on(view) == connector_id:
+                return None
+            _require_attachable(view, _live_on(view))
+            return _hosting_change(HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id)
+
+        decided_on = await self._hosting_entry(thread_id, actor, goes_live)
+        left = _live_on(decided_on) if decided_on is not None else None
+        if left is not None:
             # For the PC it leaves, the Thread is saved; sessions on its new PC stay.
             await self._context.require_hub().close_thread_sessions(
-                thread_id, AgentSessionCloseReason.THREAD_SAVED, on=leaves
+                thread_id, AgentSessionCloseReason.THREAD_SAVED, on=left
             )
         return await self._after(thread_id)
 
     async def detach(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
-        loaded = await self._context.runner.load(thread_id)
-        require_host(loaded.view, actor)
-        THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.DETACH)
-        await self._hosting_entry(loaded, actor, HostingChange.SAVED, HostingReason.DETACHED, None)
+        def saves(view: PathView) -> HostingChangedPayload:
+            require_host(view, actor)
+            THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.DETACH)
+            return _hosting_change(HostingChange.SAVED, HostingReason.DETACHED)
+
+        await self._hosting_entry(thread_id, actor, saves)
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.THREAD_SAVED
         )
@@ -164,26 +164,27 @@ class Hosting:
         self, thread_id: ThreadId, actor: UserId, *, actor_administers_project: bool
     ) -> LoadedThread:
         """The host or a project administrator closes; no turn may be open."""
-        loaded = await self._context.runner.load(thread_id)
-        if not actor_administers_project:
-            require_host(loaded.view, actor)
-        require_no_open_turn(loaded.view)
-        THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.CLOSE)
-        await self._hosting_entry(
-            loaded, actor, HostingChange.CLOSED, HostingReason.CLOSED_BY_PARTICIPANT, None
-        )
+
+        def closes(view: PathView) -> HostingChangedPayload:
+            if not actor_administers_project:
+                require_host(view, actor)
+            require_no_open_turn(view)
+            THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.CLOSE)
+            return _hosting_change(HostingChange.CLOSED, HostingReason.CLOSED_BY_PARTICIPANT)
+
+        await self._hosting_entry(thread_id, actor, closes)
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.THREAD_CLOSED
         )
         return await self._after(thread_id)
 
     async def reopen(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
-        loaded = await self._context.runner.load(thread_id)
-        require_host(loaded.view, actor)
-        THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.REOPEN)
-        await self._hosting_entry(
-            loaded, actor, HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST, None
-        )
+        def reopens(view: PathView) -> HostingChangedPayload:
+            require_host(view, actor)
+            THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.REOPEN)
+            return _hosting_change(HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST)
+
+        await self._hosting_entry(thread_id, actor, reopens)
         return await self._after(thread_id)
 
     async def change_settings(
@@ -386,9 +387,7 @@ class Hosting:
         """The host's connector stayed away past the grace, or was revoked: the Thread is
         saved (T-8). A Thread already saved or closed is left alone."""
         loaded = await self._context.runner.load(thread_id)
-        if loaded.view.state is not ThreadState.LIVE or loaded.view.attached_connector != str(
-            connector_id
-        ):
+        if _live_on(loaded.view) != connector_id:
             return
         await self._system_hosting_entry(loaded, HostingChange.SAVED, reason, connector_id)
 
@@ -406,25 +405,25 @@ class Hosting:
 
     async def _hosting_entry(
         self,
-        loaded: LoadedThread,
+        thread_id: ThreadId,
         actor: UserId,
-        change: HostingChange,
-        reason: HostingReason,
-        connector_id: ConnectorId | None,
-    ) -> None:
-        await self._context.log.append(
-            loaded.thread,
-            EntryDraft(
-                author=user_author(actor),
-                payload=HostingChangedPayload(
-                    kind="hosting_changed",
-                    change=change,
-                    connector_id=str(connector_id) if connector_id is not None else None,
-                    reason=reason,
-                ),
-            ),
-            expected_last=loaded.view.last_number,
-        )
+        decide: Callable[[PathView], HostingChangedPayload | None],
+    ) -> PathView | None:
+        """Write the host's change `decide` makes on the Thread as it is now, decided again if
+        another writer appends meanwhile; the view it was decided on (`None`: nothing written)."""
+        decided_on: PathView | None = None
+
+        async def decided() -> DecidedEntry | None:
+            nonlocal decided_on
+            loaded = await self._context.runner.load(thread_id)
+            payload = decide(loaded.view)
+            if payload is None:
+                return None
+            decided_on = loaded.view
+            draft = EntryDraft(author=user_author(actor), payload=payload)
+            return DecidedEntry(thread=loaded.thread, draft=draft, based_on=loaded.view.last_number)
+
+        return decided_on if await self._context.log.append_decided(decided) is not None else None
 
     async def _system_hosting_entry(
         self,
@@ -437,13 +436,7 @@ class Hosting:
             await self._context.log.append(
                 loaded.thread,
                 EntryDraft(
-                    author=SYSTEM_AUTHOR,
-                    payload=HostingChangedPayload(
-                        kind="hosting_changed",
-                        change=change,
-                        connector_id=str(connector_id),
-                        reason=reason,
-                    ),
+                    author=SYSTEM_AUTHOR, payload=_hosting_change(change, reason, connector_id)
                 ),
                 expected_last=loaded.view.last_number,
             )
@@ -455,6 +448,29 @@ class Hosting:
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
         await self._context.runner.advance(thread_id)
         return await self._context.runner.load(thread_id)
+
+
+def _hosting_change(
+    change: HostingChange, reason: HostingReason, connector_id: ConnectorId | None = None
+) -> HostingChangedPayload:
+    connector = str(connector_id) if connector_id is not None else None
+    return HostingChangedPayload(
+        kind="hosting_changed", change=change, connector_id=connector, reason=reason
+    )
+
+
+def _live_on(view: PathView) -> ConnectorId | None:
+    """The PC the Thread is live on, if it is live."""
+    connector = view.attached_connector if view.state is ThreadState.LIVE else None
+    return ConnectorId.parse(connector) if connector is not None else None
+
+
+def _require_attachable(view: PathView, leaves: ConnectorId | None) -> None:
+    """The Thread may go live on another PC than `leaves`, the one it is live on: a move only
+    while no turn is open, which would answer for a Thread no longer there."""
+    THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.ATTACH)
+    if leaves is not None:
+        require_no_open_turn(view)
 
 
 _RUN_TARGET_STATES = frozenset({StepProgressState.NOT_DUE, StepProgressState.DUE})
