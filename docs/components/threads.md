@@ -469,6 +469,7 @@ types in its signatures. Errors are `DmwError`; "not found" is `resource_not_fou
 | `threads.cancel_turn` | turn, actor → turn | `illegal_state_transition` | yes |
 | `threads.change_settings` | thread, expected revision, new settings or bindings, actor → entry | `thread_log_conflict` | no |
 | `threads.workflow_action` | thread, action, step key, expected last entry → entry | `thread_log_conflict`, `illegal_state_transition` | no |
+| `threads.switches.options` · `switch` | thread, Workflow or none, carried choices, values (, expected last entry, actor) → options · entry (F126, ADR-0040) | `thread_busy`, `invalid_value` (`batch_item`, a carried output that doesn't fit), `thread_log_conflict` | no |
 | `threads.attach` · `detach` · `close` · `reopen` | thread, connector, actor → `ThreadView` | `connector_offline`, `thread_busy`, `illegal_state_transition` | yes |
 | `threads.fork` | thread, entry, title, overrides, actor → `ThreadView` | `invalid_fork_point` | by client key |
 | `hosting.offer_host` · `accept_offer` · `request_host` · `approve_request` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition`, `connector_offline` | no; `request_host` returns the open request |
@@ -1463,3 +1464,32 @@ start reads today's model and Workflow. A record from
 before starts kept their intent, or a fork's, is completed by a start with the key, as
 before. The other form, making the record and entry 1 durable together, needs a multi-document
 transaction, which DMW's persistence does not use.
+
+## As built: switching Workflow at any step (F126, 2026-10-29)
+
+Built provisionally, awaiting acceptance ([ADR-0040](../adr/0040-switching-workflow-within-a-thread.md),
+proposed). It extends T-7's "attach a Workflow to a free Thread" to a Thread that follows one,
+in the same Thread, as F105's "the same agent thread" asks.
+
+- **One entry.** `workflow_event: started` with `from_workflow`, `after_step`, `carried`,
+  `input_values` and `supersedes`, each left out when empty. The host appends it through
+  `WorkflowSwitches.switch` (`threads/services/thread_actions/workflow_switches.py`), which
+  owns starting a Workflow on a Thread that exists; `Hosting.workflow_action` no longer does.
+  Refused while a turn is open (`thread_busy`) and in a batch item's Thread
+  (`invalid_value`, rule `batch_item`). It withdraws a waiting human request (RF-03).
+- **The fold** (`domain/path_outputs.py`, split out of the fold as `path_progress.py` was; the
+  rule in `domain/workflow_switch.py`). The left Workflow's latest outputs move to
+  `PathView.earlier_outputs`, `carried` holds the outputs the switch named by destination, and
+  `left_workflows` the Workflows left. Each output records the step version that made it
+  (`PartOutput.step`). The new first step is due and starts nothing by itself.
+- **Plans and runs** read a carried output where the slot has no wired one
+  (`turn_inputs.wired_or_carried`), as `carried_output` (`ValueSource.CARRIED_OUTPUT`).
+- **Options** (`POST /threads/{t}/workflow-switch`, writes nothing): the outputs made so far,
+  each with its step's name, and the compatible Workflows without the one followed, each
+  prepared by module B with what it carries; or the one named, with the person's choices.
+  The switch itself is `POST /threads/{t}/workflow-actions` with `event: started`.
+- **Module B** decides what fits (`fitting.begins_with`, `takes`) and what is carried
+  (`input_sources.carry_candidates`); `prepare` serves the start and the switch
+  (`services/process/workflow_preparation.py`).
+- **The web app**: `features/threads/page/switch/` (the inline switch, outputs so far, a free
+  Thread's "Choose a Workflow…"), the chooser's card slot in `WorkflowChoice`, and the log line.
