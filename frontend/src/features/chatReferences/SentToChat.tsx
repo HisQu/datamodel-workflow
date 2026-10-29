@@ -1,0 +1,43 @@
+import { CheckIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
+import AppButton from "../../ui/buttons/AppButton";
+import { useHerePath, useThreadPreparation } from "../threads/prepare";
+import { useChatDestinations } from "./referenceTray";
+
+/**
+ * Where a reference just sent to the chat went (F96, TR-B3-03): the Threads whose composer now
+ * shows it, by title. When no open Thread takes messages, it waits, and "New Thread beside"
+ * starts one through the Thread view's preparation; the reference goes with its first message.
+ * A saved Thread's composer shows it too, beside its own Fork (TR-B3-01).
+ */
+export default function SentToChat({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
+  const takingMessages = useChatDestinations(projectId).filter((destination) => destination.takesMessages);
+  if (takingMessages.length > 0) {
+    return (
+      <span className="app-text-muted inline-flex items-center gap-1 px-2 text-xs" role="status">
+        <CheckIcon className="h-4 w-4" aria-hidden="true" />
+        {t("chatReferences.sentTo", { threads: takingMessages.map((destination) => `“${destination.title}”`).join(", ") })}
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="app-text-muted px-2 text-xs" role="status">
+        {t("chatReferences.waiting")}
+      </span>
+      <AppButton
+        variant="ghost"
+        size="xs"
+        onClick={() => {
+          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow: null, entries: [] });
+        }}
+      >
+        <PlusIcon className="h-4 w-4" aria-hidden="true" />
+        {t("chatReferences.newThread")}
+      </AppButton>
+    </>
+  );
+}

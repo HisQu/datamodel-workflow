@@ -5,5 +5,5 @@
  */
 export { messageWithReferences, type ChatReference } from "./chatReference";
 export { default as ReferenceChips } from "./ReferenceChips";
-export { removeFromChat, takeFromChat, useChatReferences } from "./referenceTray";
+export { removeFromChat, takeFromChat, useChatDestination, useChatReferences } from "./referenceTray";
 export { AskInChatButton, default as SelectionToChat } from "./SelectionToChat";

@@ -3,10 +3,17 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
+import { useChatDestination, type ChatDestination } from "./referenceTray";
 import SelectionToChat from "./SelectionToChat";
 
-const SPLIT = vi.hoisted(() => ({ isOpen: true }));
-vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: SPLIT.isOpen, open: vi.fn() } }) }));
+const prepare = vi.hoisted(() => vi.fn());
+vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
+
+/** A Thread's composer open in this window, as the Thread view mounts it. */
+function Composer(destination: ChatDestination) {
+  useChatDestination(destination);
+  return null;
+}
 
 const SET = { reference: "0192f0c6-8888-7000-8000-000000000001@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", name: "Annotations" };
 const SEGMENT = { reference: "0192f0c6-2222-7000-8000-000000000001@3b18e512dba79e4c8300dd08aeb37f8e728b8dad#subentry.2", name: "Subentry 2" };
@@ -61,12 +68,19 @@ beforeEach(async () => {
   await act(async () => { root.render(createElement(View)); await Promise.resolve(); });
 });
 afterEach(async () => {
-  SPLIT.isOpen = true;
+  prepare.mockReset();
   window.getSelection()?.removeAllRanges();
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
   sessionStorage.clear();
 });
+
+/** The view, with `beside` mounted next to it as another work tab shows it. */
+async function show(beside: ReturnType<typeof createElement>) {
+  await act(async () => { root.render([createElement(View, { key: "view" }), createElement("div", { key: "beside" }, beside)]); await Promise.resolve(); });
+}
+
+const button = (text: string) => [...document.querySelectorAll("button")].find((found) => found.textContent === text);
 
 describe("selected text sent to the chat (F96)", () => {
   it("goes as the innermost thing it lies in, quoted, with the thing that holds it: a span in a segment goes with its annotation set (PC-6)", async () => {
@@ -84,16 +98,24 @@ describe("selected text sent to the chat (F96)", () => {
     expect(tray()).toEqual([{ ...term, quote: "Urkunde" }]);
   });
 
-  it("offers to open a Thread beside when no chat is in view, and not below a Thread's own entries", async () => {
-    SPLIT.isOpen = false;
+  it("names the Thread whose composer shows it, when one open beside takes messages (TR-B3-03)", async () => {
+    await show(createElement(Composer, { projectId: "fictional", threadId: "thread-1", title: "Witnesses of 1187", takesMessages: true }));
     await select("Abbot Wido");
     await ask();
-    const openBeside = () => [...document.querySelectorAll("button")].some((found) => found.textContent === i18n.t("chatReferences.openChat"));
-    expect(openBeside()).toBe(true);
-    await act(async () => { root.render(createElement(SelectionToChat, { projectId: "fictional", subject: SEGMENT, chatOnPage: true, children: createElement("p", null, "Prior Hartmut") })); await Promise.resolve(); });
-    await select("Prior Hartmut");
+    expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.sentTo", { threads: "“Witnesses of 1187”" }));
+    expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
+  });
+
+  it("waits, and starts a new Thread beside through the preparation, when no open Thread takes messages (TR-B3-01, TR-B3-03)", async () => {
+    // A saved Thread's composer is open, but takes no messages.
+    await show(createElement(Composer, { projectId: "fictional", threadId: "thread-1", title: "Saved example", takesMessages: false }));
+    await select("Abbot Wido");
     await ask();
-    expect(openBeside()).toBe(false);
+    expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
+    await act(async () => { button(i18n.t("chatReferences.newThread"))?.click(); await Promise.resolve(); });
+    expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [] });
+    // The reference waits in the chat for the new Thread's composer.
+    expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {

@@ -1,5 +1,4 @@
 {
-  "added": "Im Chat",
   "annotations": "Annotationen",
   "ask": "Im Chat fragen",
   "askAbout": "Im Chat nach {{name}} fragen",
@@ -7,7 +6,10 @@
   "documentText": "Dokumenttext",
   "edit": "Bearbeiten",
   "entry": "Eintrag #{{number}}",
-  "openChat": "Thread daneben öffnen",
+  "newThread": "Neuer Thread daneben",
   "remove": "{{name}} entfernen",
-  "selection": "Ausgewählter Text"
+  "selection": "Ausgewählter Text",
+  "sentTo": "Im Chat von {{threads}}",
+  "waiting": "Wartet: kein offener Thread nimmt Nachrichten an",
+  "withFork": "Forken Sie diesen Thread, um sie mit Ihrer ersten Nachricht zu senden."
 }

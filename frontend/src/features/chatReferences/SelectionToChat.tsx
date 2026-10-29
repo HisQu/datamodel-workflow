@@ -1,13 +1,12 @@
-import { ChatBubbleLeftEllipsisIcon, CheckIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftEllipsisIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useWorkspace } from "../../shell/workspace";
-import { appPaths } from "../../shared/routing/appPaths";
 import AppButton from "../../ui/buttons/AppButton";
 import SelectionToolbar from "../../ui/overlays/SelectionToolbar";
 import { clearSelection, selectedRangeIn } from "../../shared/selection/selectedRange";
 import { referenceWithQuote, type ChatReference } from "./chatReference";
 import { sendToChat } from "./referenceTray";
+import SentToChat from "./SentToChat";
 
 /** The attribute that marks a selection's subject; the innermost one holding a selection takes it. */
 const SUBJECT_ATTRIBUTE = "data-chat-subject";
@@ -21,8 +20,6 @@ interface SelectionToChatProps {
   subject: Omit<ChatReference, "quote">;
   /** Offered beside "Ask in chat" when the selected thing can be edited in place. */
   onEdit?: (() => void) | undefined;
-  /** The chat is on this page, as below a Thread's entries: no offer to open one beside. */
-  chatOnPage?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -41,9 +38,8 @@ interface Selected {
  * the person saw (PC-6); a subject with its enclosing one's reference sends it once. Keyboard
  * selections count as mouse ones do.
  */
-export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage = false, className, children }: SelectionToChatProps) {
+export default function SelectionToChat({ projectId, subject, onEdit, className, children }: SelectionToChatProps) {
   const { t } = useTranslation();
-  const workspace = useWorkspace();
   const id = useId();
   const enclosing = useContext(EnclosingSubject);
   const container = useRef<HTMLDivElement>(null);
@@ -81,10 +77,7 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
       {selected !== null ? (
         <SelectionToolbar selection={selected.rect} label={t("chatReferences.selection")} onClose={() => { setSelected(null); }}>
           {sent ? (
-            <span className="app-text-muted inline-flex items-center gap-1 px-2 text-xs" role="status">
-              <CheckIcon className="h-4 w-4" aria-hidden="true" />
-              {t("chatReferences.added")}
-            </span>
+            <SentToChat projectId={projectId} />
           ) : (
             <AppButton
               variant="ghost"
@@ -100,12 +93,6 @@ export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage
               {t("chatReferences.ask")}
             </AppButton>
           )}
-          {/* The Threads beside this page: a tab there already on them is focused (F90). */}
-          {sent && !chatOnPage ? (
-            <AppButton variant="ghost" size="xs" onClick={() => { workspace.open(appPaths.threads(), { placement: "beside" }); }}>
-              {t("chatReferences.openChat")}
-            </AppButton>
-          ) : null}
           {onEdit !== undefined ? (
             <AppButton
               variant="ghost"
@@ -141,6 +128,7 @@ function selectionIn(container: HTMLElement | null, id: string): Selected | null
 export function AskInChatButton({ projectId, subject }: { projectId: string; subject: Omit<ChatReference, "quote"> }) {
   const { t } = useTranslation();
   const [sent, setSent] = useState(false);
+  if (sent) return <SentToChat projectId={projectId} />;
   return (
     <AppButton
       variant="ghost"
@@ -151,8 +139,8 @@ export function AskInChatButton({ projectId, subject }: { projectId: string; sub
         setSent(true);
       }}
     >
-      {sent ? <CheckIcon className="h-4 w-4" aria-hidden="true" /> : <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />}
-      {sent ? t("chatReferences.added") : t("chatReferences.ask")}
+      <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
+      {t("chatReferences.ask")}
     </AppButton>
   );
 }

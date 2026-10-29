@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from "react";
 import { sameChatReference, type ChatReference } from "./chatReference";
 
 /**
@@ -83,4 +83,50 @@ function subscribe(listener: () => void): () => void {
 export function useChatReferences(projectId: string | null): readonly ChatReference[] {
   const snapshot = useCallback(() => (projectId === null ? NONE : readTray(projectId)), [projectId]);
   return useSyncExternalStore(subscribe, snapshot);
+}
+
+/**
+ * A Thread composer open in this window: where the project's references show (TR-B3-01,
+ * TR-B3-03). One that takes no messages (saved, closed) still shows them, beside its Fork.
+ */
+export interface ChatDestination {
+  readonly projectId: string;
+  readonly threadId: string;
+  readonly title: string;
+  readonly takesMessages: boolean;
+}
+
+/** The composers open now, by the key each mounted one holds. */
+const destinations = new Map<string, ChatDestination>();
+const destinationListeners = new Set<() => void>();
+let destinationSnapshot: readonly ChatDestination[] = [];
+
+function destinationsChanged(): void {
+  destinationSnapshot = [...destinations.values()];
+  for (const listener of destinationListeners) listener();
+}
+
+function subscribeDestinations(listener: () => void): () => void {
+  destinationListeners.add(listener);
+  return () => { destinationListeners.delete(listener); };
+}
+
+/** A composer says it is open, while it is mounted. */
+export function useChatDestination(destination: ChatDestination): void {
+  const key = useId();
+  const { projectId, threadId, title, takesMessages } = destination;
+  useEffect(() => {
+    destinations.set(key, { projectId, threadId, title, takesMessages });
+    destinationsChanged();
+    return () => {
+      destinations.delete(key);
+      destinationsChanged();
+    };
+  }, [key, projectId, threadId, title, takesMessages]);
+}
+
+/** The project's composers open in this window: where a reference sent now shows. */
+export function useChatDestinations(projectId: string): readonly ChatDestination[] {
+  const all = useSyncExternalStore(subscribeDestinations, () => destinationSnapshot);
+  return useMemo(() => all.filter((destination) => destination.projectId === projectId), [all, projectId]);
 }
