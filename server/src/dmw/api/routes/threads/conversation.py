@@ -15,15 +15,11 @@ from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     HumanInputBody,
     PostMessageBody,
-    RecentWorkflowsBody,
-    RecentWorkflowsQuestionBody,
     RequestTurnBody,
     SearchHitBody,
     StartPreparationBody,
     StartPresentationBody,
     StartThreadBody,
-    StartWorkflowsBody,
-    StartWorkflowsQuestionBody,
     StepPlansBody,
     TalkBody,
     ThreadBody,
@@ -40,6 +36,12 @@ from dmw.api.routes.threads.fork_bodies import (
     ForkPointBody,
     ForkPreviewBody,
     ForkRequestBody,
+)
+from dmw.api.routes.threads.workflow_choice_bodies import (
+    RecentWorkflowsBody,
+    RecentWorkflowsQuestionBody,
+    StartWorkflowsBody,
+    StartWorkflowsQuestionBody,
 )
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId

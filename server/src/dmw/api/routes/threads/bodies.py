@@ -7,7 +7,7 @@ the stored shape and the live-socket shape (threads.md T-17); nothing is defined
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Annotated, Final, Self
+from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
@@ -55,10 +55,6 @@ VersionRefText = Annotated[str, StringConstraints(min_length=3, max_length=200)]
 Title = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]
 
 
-MAXIMUM_RECENT_CANDIDATES: Final = 500
-"""The Workflow items one question about recent starts may name."""
-
-
 class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -103,34 +99,6 @@ class StartPreparationBody(_Body):
         default_factory=dict,
         description="Values as a start would give them: by exposed input name, or by "
         "destination for a step input the start asks for.",
-    )
-
-
-class StartWorkflowsQuestionBody(_Body):
-    bindings: ThreadBindings
-
-
-class StartWorkflowsBody(_Body):
-    workflows: list[str] = Field(
-        description="The Workflow versions a start on these bindings can follow, in the "
-        "listing's order: what the bindings put at hand fills their required context inputs, "
-        "and started from entries, they take one of them (F28, F123)."
-    )
-
-
-class RecentWorkflowsQuestionBody(_Body):
-    among: list[reference_texts.ItemIdText] = Field(
-        max_length=MAXIMUM_RECENT_CANDIDATES,
-        description="The Workflow items a list could show as recently used: only these are "
-        "answered, so its own filters never hide an older start (F123).",
-    )
-    limit: int = Field(default=3, ge=1)
-
-
-class RecentWorkflowsBody(_Body):
-    workflows: list[str] = Field(
-        description="Workflow item IDs of `among`, newest start first, each once; forks and "
-        "free Threads start none (F123)."
     )
 
 
