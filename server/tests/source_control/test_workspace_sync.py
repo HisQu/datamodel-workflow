@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.api import workspace_notifier
 from dmw.api.workspace_notifier import WorkspaceNotifier
 from dmw.content.public.git_host import device_branch
 from dmw.kernel.ids import ConnectorId, UserId
@@ -68,8 +69,12 @@ def _push_source(live_remote: str, work: Path, name: str, content: bytes) -> str
 
 
 def test_a_connector_gets_the_workspace_saves_to_its_branch_and_hears_of_source_moves(  # noqa: PLR0915
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # The server's own notifier sweeps too, and a sweep tells of a move once: had it swept
+    # between the push and this test's sweep, the fake channel would never hear of the move.
+    # It sweeps once at startup, before any mount, and then not while this test runs.
+    monkeypatch.setattr(workspace_notifier, "SWEEP_INTERVAL_SECONDS", 3600.0)
     with live_server(tmp_path / "server") as live:
         # A hosted source with one entry, and the project's workspace with it mounted.
         source = live.create_source()
