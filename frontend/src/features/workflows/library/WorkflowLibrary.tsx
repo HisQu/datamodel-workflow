@@ -1,13 +1,11 @@
-import { useCallback, useId, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { classNames } from "../../../ui/styles/classNames";
-import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import Chip from "../../../ui/feedback/Chip";
-import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import WorkflowGroupList from "../list/WorkflowGroupList";
@@ -15,47 +13,24 @@ import WorkflowGroupList from "../list/WorkflowGroupList";
 /**
  * The project's Workflows at its latest model version (FR-WF-1), in the Workflows
  * section's sidebar, the one place to browse them (F36, SB-19), grouped as every Workflow
- * list is (`WorkflowGroupList`, F97, F111): name, what it does and how many steps it has,
- * with its star. Each opens in the Workflow view.
+ * list is (`WorkflowGroupList`, F97, F111): searched there, each with its name, what it does
+ * and how many steps it has, and its star. Each opens in the Workflow view.
  */
 export default function WorkflowLibrary({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const filterId = useId();
-  const [filter, setFilter] = useState("");
   // The sidebar sits outside the page's routes, so it reads the open Workflow from the address (Sol S1).
   const workflowAddress = useMatch(ROUTE_PATTERNS.workflow)?.params.workflowAddress ?? null;
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} loadingClassName="px-4 py-3" onRetry={reload} compact={true} />;
-  const words = filter.trim().toLowerCase();
-  const shown = state.value.workflows.filter((workflow) => words === "" || `${workflow.name} ${workflow.description}`.toLowerCase().includes(words));
   return (
     <div className="space-y-2 px-2 py-2">
-      {state.value.workflows.length > 0 ? (
-        <>
-          <Field id={filterId} labelHidden label={t("workflows.library.filter")}>
-            {(control) => (
-              <input
-                {...control}
-                type="search"
-                value={filter}
-                placeholder={t("workflows.library.filter")}
-                className={classNames(FORM_CONTROL_CLASS, "text-sm")}
-                onChange={(event) => {
-                  setFilter(event.target.value);
-                }}
-              />
-            )}
-          </Field>
-        </>
-      ) : null}
-      {shown.length === 0 ? (
-        <EmptyState className="px-2">
-          {state.value.workflows.length === 0 ? t("workflows.library.empty") : t("workflows.library.noMatch")}
-        </EmptyState>
+      {state.value.workflows.length === 0 ? (
+        <EmptyState className="px-2">{t("workflows.library.empty")}</EmptyState>
       ) : (
         <WorkflowGroupList
-          workflows={shown}
+          projectId={projectId}
+          workflows={state.value.workflows}
           current={workflowAddress}
           row={(workflow, marks) => <WorkflowRow key={workflow.reference} workflow={workflow} current={workflowAddress === workflow.reference} marks={marks} />}
         />

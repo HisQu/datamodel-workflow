@@ -381,9 +381,7 @@
   },
   "library": {
     "empty": "Dieses Projekt hat noch keine Workflows. Speichern Sie einen aus einem Thread oder schlagen Sie einen in einem Änderungsvorschlag vor.",
-    "filter": "Workflows filtern",
-    "loading": "Workflows werden geladen …",
-    "noMatch": "Kein Workflow passt zum Filter."
+    "loading": "Workflows werden geladen …"
   },
   "list": {
     "groups": {
@@ -392,9 +390,12 @@
       "kind": "{{origin}} · {{kind}}",
       "parts_one": "{{count}} Teil anderer Workflows",
       "parts_other": "{{count}} Teile anderer Workflows",
-      "project": "Dieses Projekt"
+      "project": "Dieses Projekt",
+      "recent": "Zuletzt verwendet"
     },
+    "noMatch": "Kein Workflow passt zur Suche.",
     "partOf": "Teil von {{workflows}}",
+    "search": "Workflows durchsuchen",
     "star": "{{workflow}} zu den Favoriten hinzufügen",
     "unstar": "{{workflow}} aus den Favoriten entfernen"
   },

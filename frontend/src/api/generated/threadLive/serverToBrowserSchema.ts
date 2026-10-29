@@ -1914,6 +1914,15 @@ export const serverToBrowserSchema: object = {
         },
         "thread_id": {"title": "Thread Id", "type": "string"},
         "title": {"title": "Title", "type": "string"},
+        "workflow": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The Workflow version it follows (`<item id>@<version>`), or `None` for a free Thread:\nwhat a Workflow list offers as recently used (F123).",
+          "title": "Workflow"
+        },
         "workflow_step_failed": {"title": "Workflow Step Failed", "type": "boolean"}
       },
       "required": [

@@ -15416,6 +15416,12 @@ export interface components {
             thread_id: string;
             /** Title */
             title: string;
+            /**
+             * Workflow
+             * @description The Workflow version it follows (`<item id>@<version>`), or `None` for a free Thread:
+             *     what a Workflow list offers as recently used (F123).
+             */
+            workflow?: string | null;
             /** Workflow Step Failed */
             workflow_step_failed: boolean;
         };

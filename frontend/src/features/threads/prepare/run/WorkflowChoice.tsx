@@ -13,6 +13,7 @@ import WorkflowGroupList from "../../../workflows/list/WorkflowGroupList";
 import { workflowInputsText } from "./workflowInputsText";
 
 interface WorkflowChoiceProps {
+  projectId: string;
   /** The content version's Workflows that fit the start; `null` before the project's first content version. */
   listing: WorkflowListing | null;
   /** Shown in place of the list while the fitting Workflows load or when that fails; `null` once they are known. */
@@ -36,7 +37,7 @@ interface WorkflowChoiceProps {
  * (`WorkflowGroupList`, F97, F111), then a free Thread (`""`). Each card says what the
  * Workflow takes to start (F28, F123).
  */
-export default function WorkflowChoice({ listing, pending, fitted, workflow, cameWithWorkflow, requestKey, disabled, onPick }: WorkflowChoiceProps) {
+export default function WorkflowChoice({ projectId, listing, pending, fitted, workflow, cameWithWorkflow, requestKey, disabled, onPick }: WorkflowChoiceProps) {
   const { t } = useTranslation();
   const [listOpen, setListOpen] = useState(false);
 
@@ -76,7 +77,7 @@ export default function WorkflowChoice({ listing, pending, fitted, workflow, cam
           <p>{t("threads.prepare.run.chosenMissingBody")}</p>
         </StatusMessage>
       ) : null}
-      {pending ?? <WorkflowGroupList workflows={listing?.workflows ?? []} row={card} current={workflow?.reference ?? null} />}
+      {pending ?? <WorkflowGroupList projectId={projectId} workflows={listing?.workflows ?? []} row={card} current={workflow?.reference ?? null} />}
       <ChoiceCard
         name={`${requestKey}-workflow`}
         checked={workflow === null && !missing}

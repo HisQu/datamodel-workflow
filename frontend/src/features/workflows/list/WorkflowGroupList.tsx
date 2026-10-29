@@ -1,18 +1,25 @@
 import { StarIcon as StarredIcon } from "@heroicons/react/20/solid";
 import { StarIcon } from "@heroicons/react/24/outline";
-import type { ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { WorkflowSummary } from "../../../api/content/workflowsApi";
+import { listThreads } from "../../../api/threads/threadsApi";
+import { useLoad } from "../../../shared/loading/useLoad";
 import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import Field from "../../../ui/forms/Field";
+import { classNames } from "../../../ui/styles/classNames";
+import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { changePreferences, useUserPreferences } from "../../profile/preferences/userPreferences";
 import { namesText } from "../../threads/stepPlans/planText";
 import { classText } from "../inputCards/typeWords";
-import { workflowGroups, type WorkflowGroup } from "./workflowGroups";
+import { matchesSearch, recentWorkflowItems, searchWords, workflowGroups, type WorkflowGroup } from "./workflowGroups";
 
 interface WorkflowGroupListProps {
+  projectId: string;
   workflows: readonly WorkflowSummary[];
   /** One Workflow's row, as this list uses it; `marks` are its origin mark and star, to place in it. */
   row: (workflow: WorkflowSummary, marks: ReactNode) => ReactNode;
@@ -21,34 +28,64 @@ interface WorkflowGroupListProps {
 }
 
 /**
- * Every list of Workflows, grouped one way (F97, F111): the person's favourites, the project's
- * Workflows, the DMW basis, and the parts of other Workflows, folded away (`workflowGroups`).
- * A star keeps a Workflow among the favourites, in the person's own settings. The Thread view's
- * chooser and the Workflows sidebar each bring only their row: a choice, or a link.
+ * Every list of Workflows, searched and grouped one way (F97, F111, F123): a search over names,
+ * descriptions and inputs, then the person's favourites, the few used most recently in the
+ * project, the project's Workflows, the DMW basis, and the parts of other Workflows, folded away
+ * (`workflowGroups`). A star keeps a Workflow among the favourites, in the person's own
+ * settings. The Thread view's chooser and the Workflows sidebar each bring only their row: a
+ * choice, or a link.
  */
-export default function WorkflowGroupList({ workflows, row, current }: WorkflowGroupListProps) {
+export default function WorkflowGroupList({ projectId, workflows, row, current }: WorkflowGroupListProps) {
   const { t } = useTranslation();
+  const searchId = useId();
+  const [query, setQuery] = useState("");
   const { preferences, status, saving } = useUserPreferences();
+  const loadThreads = useCallback((signal: AbortSignal) => listThreads(projectId, signal), [projectId]);
+  const { state: threads } = useLoad(loadThreads);
+  // Without the project's Threads, nothing is offered as recent: the list itself never waits for them.
+  const recent = useMemo(() => (threads.status === "loaded" ? recentWorkflowItems(threads.value) : []), [threads]);
   // One star at a time, once the stars are read: each answer replaces the settings shown.
   const starsLocked = status !== "loaded" || saving;
+  const words = searchWords(query);
+  const shown = workflows.filter((workflow) => matchesSearch(workflow, words));
   const rows = (group: WorkflowGroup) => group.workflows.map((workflow) => row(workflow, (
     <WorkflowMarks workflow={workflow} marked={group.marksOrigin} favourite={preferences.favouriteWorkflows.has(itemIdOf(workflow.reference))} starsLocked={starsLocked} />
   )));
-  return workflowGroups(workflows, preferences.favouriteWorkflows).map((group) => {
-    const title = groupTitle(group, t);
-    const key = `${group.name}:${group.kind?.key ?? ""}`;
-    return group.folded ? (
-      <details key={key} open={group.workflows.some((workflow) => workflow.reference === current)}>
-        <summary className="app-title cursor-pointer text-xs font-semibold">{title}</summary>
-        <div className="mt-2 space-y-2">{rows(group)}</div>
-      </details>
-    ) : (
-      <section key={key} className="space-y-2" aria-label={title}>
-        <h4 className="app-title text-xs font-semibold">{title}</h4>
-        {rows(group)}
-      </section>
-    );
-  });
+  return (
+    <>
+      {workflows.length === 0 ? null : (
+        <Field id={searchId} labelHidden label={t("workflows.list.search")}>
+          {(control) => (
+            <input
+              {...control}
+              type="search"
+              value={query}
+              placeholder={t("workflows.list.search")}
+              className={classNames(FORM_CONTROL_CLASS, "text-sm")}
+              onChange={(event) => { setQuery(event.target.value); }}
+            />
+          )}
+        </Field>
+      )}
+      {workflows.length > 0 && shown.length === 0 ? <EmptyState size="small">{t("workflows.list.noMatch")}</EmptyState> : null}
+      {workflowGroups(shown, preferences.favouriteWorkflows, recent).map((group) => {
+        const title = groupTitle(group, t);
+        const key = `${group.name}:${group.kind?.key ?? ""}`;
+        // A search opens the folded parts, so a match is never hidden.
+        return group.folded ? (
+          <details key={key} open={words.length > 0 || group.workflows.some((workflow) => workflow.reference === current)}>
+            <summary className="app-title cursor-pointer text-xs font-semibold">{title}</summary>
+            <div className="mt-2 space-y-2">{rows(group)}</div>
+          </details>
+        ) : (
+          <section key={key} className="space-y-2" aria-label={title}>
+            <h4 className="app-title text-xs font-semibold">{title}</h4>
+            {rows(group)}
+          </section>
+        );
+      })}
+    </>
+  );
 }
 
 /** A group's heading: its origin's, and for a kind group the kind in the server's words, the

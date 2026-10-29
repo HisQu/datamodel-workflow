@@ -102,6 +102,8 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     assert started.step_key == "edit"
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
     assert [line.edited_item for line in listed if line.thread_id == str(thread_id)] == [edited]
+    # The line names the Workflow it follows: Workflow lists offer it as recently used (F123).
+    assert [line.workflow for line in listed if line.thread_id == str(thread_id)] == [pipeline]
 
     request = next(entry for entry in after_start.path if entry.number == started.request_entry)
     assert isinstance(request.payload, HumanStepRequestedPayload)

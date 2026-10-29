@@ -948,6 +948,11 @@ export type ProjectId3 = string;
 export type Subject3 = string | null;
 export type ThreadId7 = string;
 export type Title7 = string;
+/**
+ * The Workflow version it follows (`<item id>@<version>`), or `None` for a free Thread:
+ * what a Workflow list offers as recently used (F123).
+ */
+export type Workflow6 = string | null;
 export type WorkflowStepFailed = boolean;
 export type Threads = ThreadListing[];
 export type Type5 = "thread_list";
@@ -2147,6 +2152,7 @@ export interface ThreadListing {
   subject?: Subject3;
   thread_id: ThreadId7;
   title: Title7;
+  workflow?: Workflow6;
   workflow_step_failed: WorkflowStepFailed;
 }
 export interface ListedOpenTurn {

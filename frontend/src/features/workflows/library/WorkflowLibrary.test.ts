@@ -21,6 +21,9 @@ const LISTED = [
 let starred = new Set(["guideline"]);
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.resolve({ version: "fictional", workflows: LISTED }) }));
+/** The project's Threads: one started from "own", a free one, and a fork of a modelling Thread. */
+const threads = vi.hoisted(() => ({ listed: [] as unknown[] }));
+vi.mock("../../../api/threads/threadsApi", () => ({ listThreads: () => Promise.resolve(threads.listed) }));
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
   return {
@@ -37,6 +40,7 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   starred = new Set(["guideline"]);
+  threads.listed = [];
 });
 
 /** The sidebar as the shell mounts it: under a router with no routes of its own, at `address`. */
@@ -75,4 +79,35 @@ it("says a starred part is one", async () => {
   const favourites = container.querySelector('section[aria-label="workflows.list.groups.favourites"]');
   expect(favourites?.textContent).toContain("Fictional prepare");
   expect(favourites?.textContent).toContain("workflows.list.partOf");
+});
+
+async function search(words: string) {
+  const field = container.querySelector<HTMLInputElement>('input[type="search"]');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, words);
+    field?.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+// Spec: F123 (F97, F111): every Workflow list leads with the Workflows used most recently in the project, after the favourites.
+it("leads with the recently used Workflows, after the favourites", async () => {
+  const thread = (id: string, workflow: string | null, parent: string | null, createdAt: string) => ({ threadId: id, workflow, parent, createdAt });
+  threads.listed = [thread("t1", "own@1", null, "2026-10-29T08:00:00Z"), thread("t2", null, null, "2026-10-29T09:00:00Z"), thread("t3", "modelling@1", "t9#4", "2026-10-29T10:00:00Z")];
+  await renderAt("/workflows");
+  const headings = [...container.querySelectorAll("h4, summary")].map((heading) => heading.textContent);
+  expect(headings.slice(0, 2)).toEqual(["workflows.list.groups.favourites", "workflows.list.groups.recent"]);
+  // A free Thread and a fork name no Workflow started.
+  expect(container.querySelector('section[aria-label="workflows.list.groups.recent"]')?.textContent).toContain("Fictional own");
+  expect(container.querySelector('section[aria-label="workflows.list.groups.recent"]')?.textContent).not.toContain("Fictional modelling");
+});
+
+// Spec: F111 with F123: one search for every Workflow list; a match among the folded parts is shown, and no match says so.
+it("searches the Workflows and opens the parts for a match", async () => {
+  await renderAt("/workflows");
+  await search("prepare");
+  expect(container.querySelector("details")?.open).toBe(true);
+  expect(container.textContent).not.toContain("Fictional own");
+  await search("nothing like this");
+  expect(container.textContent).toContain("workflows.list.noMatch");
 });

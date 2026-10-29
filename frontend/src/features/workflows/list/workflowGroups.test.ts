@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import type { WorkflowSummary } from "../../../api/content/workflowsApi";
 import { processTerm } from "../../../api/content/processTerms";
-import { workflowGroups } from "./workflowGroups";
+import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+import { matchesSearch, recentWorkflowItems, searchWords, workflowGroups } from "./workflowGroups";
 
 const workflow = (id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary => ({
   reference: `${id}@1`, name: id, description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], outputTypes: [], purpose: null,
@@ -53,4 +54,32 @@ it("splits the project's Workflows and the DMW basis by kind, each after its own
   // A kind the project runs comes before one it doesn't, as its Workflows do.
   const offered = [workflow("rare", { kindClass: memories, runsInProject: false }), workflow("places", { kindOf: general })];
   expect(workflowGroups(offered, new Set()).map((group) => group.kind?.key)).toEqual(["item:annotate", `class:${memories}`]);
+});
+
+it("offers the three Workflows started most recently, by item, a starred one among the favourites only (F123)", () => {
+  const listed = ["a", "b", "c", "d", "e"].map((id) => workflow(id));
+  const groups = workflowGroups(listed, new Set(["b"]), ["e", "b", "d", "a", "c"]).map((group) => [group.name, group.workflows.map((item) => item.name)]);
+  expect(groups).toEqual([
+    ["favourites", ["b"]],
+    ["recent", ["e", "d", "a"]],
+    ["project", ["c"]],
+  ]);
+});
+
+it("reads the recent Workflows from the Threads started from them, newest first, each item once", () => {
+  const thread = (workflowRef: string | null, parent: string | null, createdAt: string) => ({ workflow: workflowRef, parent, createdAt }) as unknown as ThreadSummary;
+  expect(recentWorkflowItems([
+    thread("a@1", null, "2026-10-29T08:00:00Z"),
+    thread("b@1", null, "2026-10-29T09:00:00Z"),
+    thread("a@2", null, "2026-10-29T10:00:00Z"),
+    thread(null, null, "2026-10-29T11:00:00Z"),
+    thread("c@1", "t#3", "2026-10-29T12:00:00Z"),
+  ])).toEqual(["a", "b"]);
+});
+
+it("finds a Workflow by every word, in its name, description or inputs", () => {
+  const annotate = workflow("annotate", { description: "Mark the persons", inputs: [{ label: "Subject", accepts: [], required: true }] });
+  expect(matchesSearch(annotate, searchWords("SUBJECT persons"))).toBe(true);
+  expect(matchesSearch(annotate, searchWords("subject places"))).toBe(false);
+  expect(matchesSearch(annotate, searchWords("  "))).toBe(true);
 });
