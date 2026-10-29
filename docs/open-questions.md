@@ -639,6 +639,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
   [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-26-hand-off-and-the-host-role-same-day-verbatim)):**
   both possible, so option (c).
 - **Status:** answered.
+- **Revised 2026-10-29** (J-04, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`): the host role is also passed
+  or asked for on a saved Thread, which then continues in place ([FR-THREAD-4 and
+  6](requirements.md#65-threads-thread)). The answer above is kept as history.
 
 ### Q-27 · Measurable quality targets and sign-off
 
@@ -655,7 +658,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   - Which end-to-end scenarios must pass for v2, and who signs them off?
 - **Status:** partly answered 2026-10-20: at most 50 users, 10 working at once for now; corpora up to a million entries (RG: about 160,000 regests in about 80,000 petitioner entries). The MVP is signed off by Johannes and Patrick together on 2026-10-21. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
-- **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). Its remainders went to their own owners: v2's acceptance scenarios to Q-141, public resolution of IRIs (the FAIR details) to Q-34, and the provenance ontology's version to A-5, which points to the RG seed's pin; NFR-2's FAIR details stay open in its row. **Closed.**
+- **Decided 2026-10-29** (J-03, [his words](sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1422`–`:1423`): "are these realistic? If so sure -> don't want to artificially block the deployment by these though and for the first deployment looser targets are fine too". NFR-1, NFR-8, NFR-9, NFR-10 and C-2 carry measured, reported targets that never gate a deployment, with looser first-deployment values where a row says so ([requirements §7](requirements.md#7-quality-requirements)). Its remainders went to their own owners: v2's acceptance scenarios to Q-141, public resolution of IRIs (the FAIR details) to Q-34, and the provenance ontology's version to A-5, which points to the RG seed's pin; NFR-2's FAIR details to Q-142. **Closed.**
 
 ### Q-28 · How much of the existing frontend may change in the MVP
 
@@ -1651,4 +1654,14 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** the consolidation's W-42 ("live acceptance at one commit") runs one scripted round per
   wave; NFR-1's live rounds already script connect a PC, start a Workflow on an entry, review and
   accept.
+- **Status:** open
+
+### Q-142 · The FAIR details of NFR-2
+
+- **Context:** NFR-2 asks that the whole process follow FAIR: every version, Workflow, Thread
+  and dataset has a persistent identifier, metadata and a licence, and is retrievable. Its
+  details sat in Q-27, which closed on 2026-10-29 with the quality targets only (J-03); the
+  FAIR details were not part of them. Public resolution of IRIs is Q-34's own question.
+- **Open:** which metadata each kind carries, under which licence by default, and how a
+  version stays retrievable once its project is archived.
 - **Status:** open

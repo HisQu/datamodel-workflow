@@ -222,8 +222,8 @@ cancel_grace_seconds = 10
   Code): an old list is marked by its `observed_at`.
 - **Matching happens on the server** (module C), so there is one place for it (NFR-14).
   The shipped manifest this point first named is replaced by discovered facts with sources
-  and reviewed overrides ([capabilities.md](capabilities.md#as-built); ADR-0017); unknown
-  still counts as missing.
+  and reviewed overrides ([capabilities.md](capabilities.md#as-built); ADR-0017). How an
+  unknown capability counts is [capabilities.md CAP-3](capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server)'s rule: it warns.
 
 ### CN-5 · Running a turn through ACP (the subscription route)
 

@@ -1,6 +1,10 @@
 # ADR-0017: Model capabilities are discovered facts with sources; overrides are versioned data
 
 - Status: accepted 2026-10-20, with a condition (see [Acceptance](#acceptance-2026-10-20))
+- Superseded in part 2026-10-29 by FR-CONN-6 as amended (J-04, [his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`;
+  D17): an unknown capability warns and runs; only a known shortfall blocks. The Decision's
+  "unknown counts as missing until someone asserts it" stays as history; the rule now lives in
+  [capabilities.md CAP-3](../components/capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server).
 - Date: 2026-10-20
 - Deciders: Johannes
 - Requirements: FR-CONN-6, NFR-12, NFR-13, NFR-14; Q-25, Q-45 (superseded 2026-10-20).

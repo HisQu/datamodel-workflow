@@ -145,8 +145,8 @@ it reads the closure (`inference: owl_2_rl`) or the graph as written (`none`).
    Oxigraph store (read-only use) and the query runs there. `ASK` gives a boolean;
    `SELECT` gives solutions, read one by one up to `maximum_query_solutions` (more:
    `result_too_large`); `CONSTRUCT` and `DESCRIBE` count triples. Compared with the
-   expected result if given (`pass` or `fail` with what differs); otherwise `pass` with
-   "ran, N results". Syntax errors and federated queries (`SERVICE`): `invalid_query`.
+   expected result if given (`pass` or `fail` with what differs); otherwise `not_checked`
+   with "ran, N results" (H-01, the outcomes above). Syntax errors and federated queries (`SERVICE`): `invalid_query`.
 
 The definition checks in code come before the pipeline: a commit that fails them is refused
 (process-governance.md PG-3), so no check run sees it.

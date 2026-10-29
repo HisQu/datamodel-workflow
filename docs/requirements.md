@@ -296,7 +296,7 @@ numbers he gave.
 | ID | Quality | Requirement | Measure | Source |
 |---|---|---|---|---|
 | NFR-1 | Usability, first and foremost | DMW must not be hard to use; ontology design must be easier, and better, than the standard way. | An interaction shows its result or its progress within 200 ms (Core Web Vitals' "good" INP); for the first deployment, 500 ms (the bound of "needs improvement"). Each live round runs scripted tasks (connect a PC, start a Workflow on an entry, review, accept) and records unaided task success and the System Usability Scale. | [S21; S22; S31] |
-| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open: not part of the targets accepted on 29 Oct. | [S1 §5; S21] |
+| NFR-2 | FAIR | The whole process follows FAIR, not only the data. | Every version, Workflow, Thread and dataset has a persistent identifier, metadata and a licence, and is retrievable. Details open ([Q-142](open-questions.md#q-142--the-fair-details-of-nfr-2)). | [S1 §5; S21] |
 | NFR-3 | Provenance | Every result traces back to its evidence. | No extracted statement lacks a provenance link. | [S21] |
 | NFR-4 | Reproducibility | A version is fixed and on its own enough to satisfy FAIR. | Re-reading any version later gives byte-identical content. | [S21] |
 | NFR-5 | Error model | One consistent error model; nothing swallowed, nothing misbehaving silently. | Every failure reaches the user or log in one documented form. | [S21] |

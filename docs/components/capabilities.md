@@ -95,12 +95,12 @@ Module C resolves each key for a subject in this order and keeps the source:
 - Facts for an LLM ID apply to every route that serves the same LLM ID only if the
   route kind and base URL host match; DMW never assumes two providers serve the same
   LLM the same way.
-- `unknown` counts as missing. The host can make it known with a host override, which is
-  recorded in the turn as `capability_assertions` (Q-45's option (b), as data rather than
-  a click).
-  > **Changed by D17 (Johannes, 2026-10-26):** an unknown capability warns instead of
-  > blocking; only a known value that falls short blocks. See
-  > [As built, context windows and unknown facts](#context-windows-and-unknown-facts-d17-2026-10-26).
+- An `unknown` capability warns and the turn runs; only a known value that falls short
+  blocks ([FR-CONN-6](../requirements.md#66-model-access-and-connector-conn) as amended 29 Oct;
+  D17). This is the one statement of the matching rule; the connector and Threads specs link
+  here. As built: [context windows and unknown facts](#context-windows-and-unknown-facts-d17-2026-10-26).
+  The host can still make a fact known with a host override, recorded in the turn as
+  `capability_assertions` (Q-45's option (b), as data rather than a click).
 - One function, `route_capabilities(facts, overrides) → resolved`, used by T-4's check and
   the route options of Q-63, so the picker and the runner can never disagree.
 
@@ -149,7 +149,7 @@ capability_overrides`, `[agents.<name>] capability_overrides`.
 
 Each discovery adapter against recorded fixture responses (no network); resolution order
 and source reporting; an empty authoritative listing clears LLMs; `dmw-step/1`
-requirements mapping; unknown blocks unless a host override names it; picker and runner
+requirements mapping; an unknown requirement warns and runs, a known shortfall blocks; picker and runner
 agree on every fixture.
 
 ## Open points
