@@ -31,6 +31,11 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
 
 
+def _awaiting_approval(user: User) -> bool:
+    """Only claimed registrations in a pending state await an administrator decision."""
+    return user.state in PENDING_ACCOUNT_STATES and not user.invited
+
+
 @final
 class UserAdministrationService:
     __slots__ = (
@@ -80,10 +85,15 @@ class UserAdministrationService:
         return await self._users.list_all()
 
     async def list_pending(self, principal: Principal) -> list[User]:
-        """Pending registrations, oldest first. Approval needs a verified email, unless the
-        server sends no mail."""
+        """Pending registrations, oldest first, excluding unclaimed seed actors.
+        Approval needs a verified email, unless the server sends no mail.
+        """
         await self._require_administrator(principal)
-        return await self._users.list_in_states(PENDING_ACCOUNT_STATES)
+        return [
+            user
+            for user in await self._users.list_in_states(PENDING_ACCOUNT_STATES)
+            if _awaiting_approval(user)
+        ]
 
     async def approve(self, principal: Principal, user_id: UserId) -> User:
         """Approve a verified registration. Where the server sends no mail, an account
@@ -148,6 +158,16 @@ class UserAdministrationService:
                 ErrorCode.PERMISSION_DENIED,
                 "The installation's own account is not managed here.",
                 details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "installation"},
+            )
+        if event in (
+            AccountEvent.APPROVE,
+            AccountEvent.APPROVE_UNVERIFIED,
+            AccountEvent.REJECT,
+        ) and not _awaiting_approval(user):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This account is not awaiting an administrator decision.",
+                details={"state": user.state.value, "event": event.value},
             )
         changed = await apply_account_event(self._users, user, event)
         await self._history.account_changed(changed, user.state, actor=principal.user_id)
