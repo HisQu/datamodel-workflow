@@ -238,6 +238,21 @@ class PairingTicketState(StrEnum):
     """Never stored: observed when a pending ticket reaches its expiry."""
 
 
+class TicketRefusal(StrEnum):
+    """Why a pairing ticket counted for nothing, for the server's log only: the connector
+    gets one answer for every case, so a guess learns nothing (F122)."""
+
+    NOT_A_TICKET = "not_a_ticket"
+    UNKNOWN = "unknown"
+    """No ticket has this digest: not one this server made, or changed on its way."""
+    SUPERSEDED = "superseded"
+    USED = "used"
+    EXPIRED = "expired"
+    SESSION_ENDED = "session_ended"
+    """The browser session that made it was signed out, revoked or expired."""
+    ACCOUNT_INACTIVE = "account_inactive"
+
+
 class PairingTicketEvent(StrEnum):
     USE = "use"
     SUPERSEDE = "supersede"
