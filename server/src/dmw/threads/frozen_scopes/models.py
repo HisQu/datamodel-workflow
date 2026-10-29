@@ -15,6 +15,8 @@ from dmw.threads.protocol.values import Sha256Digest
 PAGE_UNITS = 128
 PAGE_BYTES = 4 * 1024 * 1024
 UNIT_BYTES = 1024 * 1024
+# The units' JSON a text page holds, beside the page's own.
+TEXT_PAGE_ROOM = PAGE_BYTES - 32
 
 
 class SourceInputModel(BaseModel):
@@ -89,6 +91,14 @@ class UnitText(SourceInputModel):
     text: str
     text_sha256: Sha256Digest
     source_map: None = None
+
+    def page_bytes(self) -> int:
+        """Its bytes in a text page; JSON can expand a control character to six bytes."""
+        return len(self.model_dump_json().encode())
+
+    def fits_a_page(self) -> bool:
+        """Whether a text page can hold it."""
+        return self.page_bytes() <= TEXT_PAGE_ROOM
 
 
 class TextPage(SourceInputModel):

@@ -14,8 +14,8 @@ from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 from dmw.threads.frozen_scopes.models import (
-    PAGE_BYTES,
     PAGE_UNITS,
+    TEXT_PAGE_ROOM,
     AcceptedDataScope,
     FrozenScope,
     FrozenUnit,
@@ -34,7 +34,7 @@ from dmw.threads.frozen_scopes.versions import (
     selected_blob,
     tree_page,
 )
-from dmw.threads.frozen_scopes.vocabulary_parts import part_of, part_unit, turtle_parts
+from dmw.threads.frozen_scopes.vocabulary_parts import part_of, vocabulary_parts
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -112,8 +112,8 @@ class SourceInputs:
         try:
             table = manifest.table()
             for vocabulary in vocabularies:
-                for index, part in enumerate(turtle_parts(vocabulary.turtle)):
-                    manifest.add(table, part_unit(str(vocabulary.reference), index), "item", part)
+                for part in vocabulary_parts(str(vocabulary.reference), vocabulary.turtle):
+                    manifest.add(table, part.unit, "item", part.text)
             scope = ReferenceVocabulariesScope().model_dump(mode="json")
             frozen = await _published(manifest, table, scope, bindings)
         finally:
@@ -241,20 +241,16 @@ class SourceInputs:
                     ErrorCode.STORED_CONTENT_INVALID,
                     "Source text no longer matches the frozen manifest.",
                 )
-            # JSON can expand ASCII control characters to six bytes.
-            estimate = len(
-                UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256)
-                .model_dump_json()
-                .encode()
-            )
-            if size + estimate > PAGE_BYTES - 32 and result:
+            entry = UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256)
+            estimate = entry.page_bytes()
+            if size + estimate > TEXT_PAGE_ROOM and result:
                 break
-            if estimate > PAGE_BYTES - 32:
+            if not entry.fits_a_page():
                 raise DmwError(
                     ErrorCode.CONTENT_LIMIT_EXCEEDED,
                     "A source unit exceeds the text page byte bound.",
                 )
-            result.append(UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256))
+            result.append(entry)
             size += estimate + 1
         return TextPage(units=tuple(result))
 
@@ -286,13 +282,13 @@ class SourceInputs:
                 turtle = await self._content.reference_vocabularies.text_of(
                     CollectionVersionRef.parse(scope.content_version), VersionRef.parse(reference)
                 )
-                parts = turtle_parts(turtle)
+                parts = vocabulary_parts(reference, turtle)
                 if index >= len(parts):
                     raise DmwError(
                         ErrorCode.STORED_CONTENT_INVALID,
                         "Source text no longer matches the frozen manifest.",
                     )
-                return parts[index]
+                return parts[index].text
             case "item":
                 return await item_text(self._content, VersionRef.parse(unit.unit))
             case "term":
