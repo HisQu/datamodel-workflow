@@ -1449,3 +1449,74 @@ On the smoke-test account, frontend feedback on the live deployment, and F55 (29
 > also can i use that deployment to collect feedback on the frontend already with the DMW Grilling agent?
 >
 > (F55, splitting "Runs on: <PC> · <agent>" into "Runs on: <PC>" and a separate "Runs with" row, option a:) Yes its bascially same as in T3 code no?
+
+His messages of 29 Oct, about 01:40 to 03:00, not recorded until now (recorded at about 04:45, verbatim, in order):
+
+On the leftover processes (about 01:40):
+
+> Untrue not all is killed. There are countless cmd processes and node and python and bash and just and bash and powershell and even uv etc running extra that must be too many for just the few Agents running, there must be stale ones i woudl assume that have clogged the CPU and take its time no? Why is CPU still at about 80%?
+
+> the main finding is the immense amount of noe and python processes i cannot believe that these are all runnign at the same time there is somethign wrong
+
+On the restart (about 01:55):
+
+> Lets do it
+> Ok i think it might even be good we just restart this PC after you got there before starting up all the processes to finish the DMW again ;)
+
+After the restart (about 02:10):
+
+> please pick back up the fleet job might need to be restarted after fleet is coming back online so the gate runs, pick up all the opus subagents and work that we want to get done for the finishign of the DMW
+
+On the Codex leftovers (about 02:15):
+
+> you see the Taskmanager is still full of node and python and bash processes so even after you said you closed all there is still a lot seems like you did not manage to actually find what is stale/left over and leaked from earlier codex runs, we need to make sure that there is a proper fix for the codex computer use adapter so that we can clean up after its ended and we need to make sure that the agents we gave the computeruse to, also close it down properly and close it afterwards so it does not keep running after the agents stopped and retired
+
+> Just fix the bug in codex goddamit, that they start a computeruse helper is that really something that bloats the PC? I think if we had 10 codex agents running at best we woudn'T get 50 stale processes. The problem is not hem starting the thigns, the problem is the way you handle subagents does not close them when their turn is over
+
+On models (about 02:15):
+
+> Don'T ffs use luna or Terra for anything important diagnostic wise it jsut takes longer and is unreliable
+
+> If you have Lords Command you know which agents to use for what, why aren'T we listening to the set up rules and skills right now?
+
+On Kraris and the computer-use runs (about 02:20):
+
+> But be mindful of the resources and actually use the office and phuoc Yu PC for the codex computer use try out stuff not this PC that was what we agreed on right?
+> (or use Khaleesi!)
+
+On the exclusions and the gate's speed (about 02:45):
+
+> The exclusion was already agreed by me ages ago
+>
+> Also 17 minutes is an opus agent see what it could optimize to make that faster, one turn, and digest its feedback
+
+On the gate-speed proposals, the Codex subagents and the queue (about 03:00):
+
+> Why not just do it first, that will save time for every other worker man!
+> ok Admin created
+> i want to know why the codex subagents aren't used anywhere can you give me shortly your understanding of how the subagents are supposed to be used and for what types of jobs?
+> clicked yes on the nodejs prompt was that the right one?
+> you are bottlenecking yourself, there are a lot of messages queued, i asked you earlier to route through sub-orchestrators is that still getting done?
+
+On running the v1 backup (about 02:40):
+
+> wha?
+
+On the issue for the student assistant (about 02:55):
+
+> And my hiwis feedback will be written in a git issue, prepare that for her very brief plain german for LoFr711 on the hisqu project, it should contain
+> - how to access the DMW through the url or alternatively set it up herself via the readme instructions or just recipee (which need to be up to date by then)
+> - how to setup the connector
+> - a few scenarios to test and what feedback to give
+>
+> The issue should be on the dmw repo and make sure the writing is human and like i would have wrote it in german and not more than a fews sentences and notes (stichpunkte)
+
+> Trimmed down the issue text a little bit to be less cringe but its really fail. Lotta will be on the Office PC trying this out, she will if setting up the DMW not be on windows so what is this doing there assumign she would be
+
+> Codex is already on the PC installed why is it not described in a way that it will work with that
+
+> if editing issu edit only very little from what it has now
+
+On the khaleesi Windows side (about 04:35):
+
+> Ok but you can use Khaleesi normal windows no?
