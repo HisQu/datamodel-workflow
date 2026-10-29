@@ -562,6 +562,7 @@ with a reason. A listed file may not gain sites, and the list only shrinks
 | `split-address` | the string `split` used as a query key | `shell/workspace/` | "Use `usePaneQuery()`; only the workspace owner writes `split`." |
 | `work-start-modal` | an import of `ModalShell` | `ui/overlays/`, `shell/workspace/`; short decisions and readers: `UnsavedDraftGuard`, `AttachConnectorDialog`, `HandOffDialog`, `NewProjectDialog`, `ui/content/source/SourceView`, `SourceDiff` | "Work starts in the Thread view: `threads.prepare(intent)` (WA-11). A short decision needs an owner entry with its reason." |
 | `thread-start` | a call of `startThread(`, `forkThread(` or the batch start | `features/threads/prepare/` | "Start work through `threads.prepare(intent)` (WA-11)." |
+| `view-lookup` | in `frontend/src/features/`: `document.getElementById(`, `document.querySelector(` or `querySelectorAll(`, or a `getSelection(` call. Work tabs show several views in one document (ADR-0039), so a lookup across it can find another view's element or selection | none in `features/`; the selection's owner is `shared/selection/` (`selectedRangeIn`, `clearSelection`) | "Find it in the view's own element (a ref, then `element.querySelector`), and read the selection with `selectedRangeIn` from `shared/selection` (WA-10, ADR-0039): another tab may show the same view." |
 
 **Baseline.** Today's sites are in `scripts/one_owner_baseline.toml`, one row per file and rule, each
 with its count, its reason and the package that removes it. That file is the only list: this
