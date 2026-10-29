@@ -110,6 +110,17 @@ describe("the approval page server", () => {
     expect((await request(target, "OPTIONS", "/api/answer", { origin: "http://127.0.0.1:5173" })).headers["access-control-allow-origin"]).toBeUndefined();
   });
 
+  it("serves the shell in the browser's language, which the script reads from <html lang>", async () => {
+    const { page: target } = await started();
+    const english = await request(target, "GET", "/", { "accept-language": "en-GB,de;q=0.9" });
+    expect(english.body).toContain('<html lang="en">');
+    expect(english.body).toContain("<title>DMW on this PC</title>");
+    const german = await request(target, "GET", "/", { "accept-language": "de-DE,de;q=0.9" });
+    expect(german.body).toContain('<html lang="de">');
+    expect(german.body).toContain("<title>DMW auf diesem PC</title>");
+    expect(german.body).toContain("Diese Seite braucht JavaScript.");
+  });
+
   it("opens from the web app's Approve on this PC, and shows a readable page to any other site", async () => {
     const { page: target } = await started();
     const navigation = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
@@ -184,7 +195,9 @@ describe("the approval page server", () => {
     const bearer = { ...json, authorization: `Bearer ${session}` };
 
     const view = await request(target, "GET", "/api/view", { authorization: `Bearer ${session}` });
-    expect(JSON.parse(view.body)).toMatchObject({ waiting: [{ tool_name: "fake_tool", author: "Fictional author" }] });
+    expect(JSON.parse(view.body)).toMatchObject({ waiting: [{ tool_name: "fake_tool", author: "Fictional author", vouch: { text: expect.stringMatching(/^Written by/) as unknown } }] });
+    const german = await request(target, "GET", "/api/view", { authorization: `Bearer ${session}`, "accept-language": "de-DE,de;q=0.9,en;q=0.8" });
+    expect(JSON.parse(german.body)).toMatchObject({ waiting: [{ vouch: { text: expect.stringMatching(/^Geschrieben von/) as unknown }, rows: expect.arrayContaining([["Laufzeit", expect.any(String)]]) as unknown }] });
     expect((await request(target, "POST", "/api/answer", { ...bearer, origin: "http://127.0.0.1:5173" }, answer)).status).toBe(403);
     expect((await request(target, "POST", "/api/answer", { ...bearer, "content-type": "text/plain" }, answer)).status).toBe(403);
     expect(store.answerFor(start.tool.tool.ref)).toBeNull();
