@@ -8,7 +8,7 @@ import ContentVersionName from "./ContentVersionName";
 
 const RELEASED = `collection@${"a".repeat(40)}`;
 const DRAFT = `collection@${"b".repeat(40)}`;
-vi.mock("../../../api/content/workflowsApi", () => ({ listContentVersions: () => Promise.resolve([RELEASED, DRAFT].map((reference) => ({ reference, commit: reference.split("@")[1], committedAt: "2026-10-19T12:00:00Z", message: "Internal commit subject" }))) }));
+vi.mock("../../../api/content/workflowsApi", () => ({ listContentVersions: (_project: string, _signal: AbortSignal, commit?: string) => Promise.resolve((commit === undefined ? [] : [RELEASED, DRAFT].filter((reference) => reference.endsWith(`@${commit}`))).map((reference) => ({ reference, commit: reference.split("@")[1], committedAt: "2026-10-19T12:00:00Z", message: "Internal commit subject" }))) }));
 vi.mock("../../../api/content/versionsApi", () => ({ getVersionLabels: () => Promise.resolve([
   { reference: RELEASED, label: { itemId: null, reference: RELEASED, version: "1.3.0", changeLine: "Fictional change", bump: "minor", reasons: [], confirmed: true, labelledAt: "2026-10-20T12:00:00Z" } },
   { reference: DRAFT, label: null },
@@ -26,6 +26,7 @@ it.each([[RELEASED, "1.3.0"], [DRAFT, "Oct 19, 2026"], ["a".repeat(40), "1.3.0"]
       await Promise.resolve();
     });
     expect(host.textContent).toContain(expected);
+    expect(host.querySelector("a")?.getAttribute("href")).toContain(reference.split("@").at(-1));
     expect(host.textContent).not.toContain("Internal commit subject");
     expect(host.textContent).not.toContain("@aaaa");
     expect(host.textContent).not.toContain("@bbbb");

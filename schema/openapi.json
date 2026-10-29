@@ -36880,6 +36880,20 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "One exact model commit, outside pagination.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "One exact model commit, outside pagination.",
+              "title": "Version"
+            }
           }
         ],
         "responses": {

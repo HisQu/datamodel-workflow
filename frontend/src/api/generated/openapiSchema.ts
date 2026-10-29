@@ -32651,6 +32651,8 @@ export interface operations {
             query?: {
                 /** @description At most content.maximum_listed_items. */
                 limit?: number;
+                /** @description One exact model commit, outside pagination. */
+                version?: string | null;
             };
             header?: never;
             path: {
