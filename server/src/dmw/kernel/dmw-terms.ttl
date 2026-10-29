@@ -276,8 +276,8 @@ dmwt:provenanceMapping a owl:DatatypeProperty ;
     rdfs:label "provenance mapping version"@en , "Version der Provenienz-Abbildung"@de ;
     obo:IAO_0000115 "The version of the project's provenance mapping a dataset version was released with."@en ,
         "Die Version der Provenienz-Abbildung des Projekts, mit der eine Datensatzversion veröffentlicht wurde."@de ;
-    obo:IAO_0000112 "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"fco-provenance-1\" ."@en ,
-        "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"fco-provenance-1\" ."@de ;
+    obo:IAO_0000112 "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"dmw-standard-provenance@1\" ."@en ,
+        "ex:datasets/d1/versions/2 dmwt:provenanceMapping \"dmw-standard-provenance@1\" ."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
 
 # ---------------------------------------------------------------- the documents a release carries (K-5)
