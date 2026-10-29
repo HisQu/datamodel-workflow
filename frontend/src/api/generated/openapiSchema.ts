@@ -1017,6 +1017,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/pairing-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a pairing ticket for this browser's "Connect this PC" link
+         * @description The connector app on the PC that opens the link shows the server and this account; once the person connects there, the connector's authorization starts approved (F122). One use, as long as a device authorization lives and this session counts; a newer one ends it.
+         */
+        post: operations["issue_pairing_ticket_api_connectors_pairing_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectors/pairing-tickets/look-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The account a pairing ticket pairs with, to show on the PC before connecting */
+        post: operations["look_up_pairing_ticket_api_connectors_pairing_tickets_look_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectors/pairing-tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your pairing ticket: whether a PC paired with it, and which */
+        get: operations["read_pairing_ticket_api_connectors_pairing_tickets__ticket_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectors/releases/downloads": {
         parameters: {
             query?: never;
@@ -1118,6 +1172,26 @@ export interface paths {
         head?: never;
         /** Rename one of your PCs (F78); a null name goes back to the computer's own */
         patch: operations["rename_connector_api_connectors__connector_id__patch"];
+        trace?: never;
+    };
+    "/api/connectors/{connector_id}/agents/{agent_id}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to start an agent's own sign-in on its PC
+         * @description The connector starts the agent's own login, which opens in its PC's browser, and answers whether it started (F122). Only the person there completes it; no credential reaches the server.
+         */
+        post: operations["start_connector_agent_sign_in_api_connectors__connector_id__agents__agent_id__sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/connectors/{connector_id}/capabilities/refresh": {
@@ -4966,6 +5040,12 @@ export interface components {
             setup_digest: string;
         };
         /**
+         * AgentSignInStart
+         * @description What came of an `agent_sign_in.start`, as the connector reports it.
+         * @enum {string}
+         */
+        AgentSignInStart: "started" | "already_open" | "not_available";
+        /**
          * AgentStatus
          * @enum {string}
          */
@@ -6771,6 +6851,17 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        /**
+         * ConnectorAgentSignInBody
+         * @description What came of asking a connector to start an agent's sign-in on its PC (F122).
+         */
+        ConnectorAgentSignInBody: {
+            /**
+             * Outcome
+             * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked, so its page is the way.
+             */
+            outcome: components["schemas"]["AgentSignInStart"] | components["schemas"]["PcRequestUnanswered"];
+        };
         /** ConnectorBody */
         ConnectorBody: {
             /** Connector Id */
@@ -6843,7 +6934,7 @@ export interface components {
              * Outcome
              * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.
              */
-            outcome: components["schemas"]["PageOpening"] | components["schemas"]["PageOpenUnanswered"];
+            outcome: components["schemas"]["PageOpening"] | components["schemas"]["PcRequestUnanswered"];
         };
         /** ConnectorPageOpenRequestBody */
         ConnectorPageOpenRequestBody: {
@@ -7653,6 +7744,11 @@ export interface components {
              * @description What the user calls this PC; 1 to 80 characters.
              */
             label: string;
+            /**
+             * Pairing Ticket
+             * @description dmwp_…, from the account's "Connect this PC" link, after the person confirmed the server and this account on the PC: the authorization starts approved (F122).
+             */
+            pairing_ticket?: string | null;
             platform: components["schemas"]["PlatformBody"];
             /**
              * Public Key
@@ -11276,12 +11372,6 @@ export interface components {
          */
         PackageFormat: "nquads" | "trig";
         /**
-         * PageOpenUnanswered
-         * @description Why a connected connector gave no `page.opened` (F85).
-         * @enum {string}
-         */
-        PageOpenUnanswered: "no_answer" | "update_needed";
-        /**
          * PageOpening
          * @description What came of a `page.open`, as the connector reports it.
          * @enum {string}
@@ -11292,6 +11382,57 @@ export interface components {
          * @enum {string}
          */
         PageSection: "agents" | "approvals" | "keys";
+        /** PairingTicketBody */
+        PairingTicketBody: {
+            /**
+             * Connector Id
+             * @description Set once a connector paired with it.
+             */
+            connector_id: string | null;
+            state: components["schemas"]["PairingTicketState"];
+        };
+        /**
+         * PairingTicketHolderBody
+         * @description The account the ticket pairs with, for the connector app to show before connecting:
+         *     its email, which no other account can have, unlike a name.
+         */
+        PairingTicketHolderBody: {
+            /** Email */
+            email: string;
+            /**
+             * Expires In
+             * @description Seconds until the ticket expires.
+             */
+            expires_in: number;
+        };
+        /** PairingTicketIssuedBody */
+        PairingTicketIssuedBody: {
+            /**
+             * Expires In
+             * @description Seconds until it expires.
+             */
+            expires_in: number;
+            /**
+             * Ticket
+             * @description dmwp_…, once: for the connector app's link only.
+             */
+            ticket: string;
+            /**
+             * Ticket Id
+             * @description Asks later which PC it paired.
+             */
+            ticket_id: string;
+        };
+        /** PairingTicketLookUpRequestBody */
+        PairingTicketLookUpRequestBody: {
+            /** Ticket */
+            ticket: string;
+        };
+        /**
+         * PairingTicketState
+         * @enum {string}
+         */
+        PairingTicketState: "pending" | "used" | "superseded" | "expired";
         /** ParentWorkflowBody */
         ParentWorkflowBody: {
             /** Name */
@@ -11342,6 +11483,12 @@ export interface components {
          * @enum {string}
          */
         PauseReason: "requested" | "connector_offline" | "route_blocked" | "repeated_failures" | "item_withdrawn";
+        /**
+         * PcRequestUnanswered
+         * @description Why a connected connector gave no answer.
+         * @enum {string}
+         */
+        PcRequestUnanswered: "no_answer" | "update_needed";
         /** PendingProposalBody */
         PendingProposalBody: {
             /** By */
@@ -21647,6 +21794,26 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceAuthorizationStartedBody"];
                 };
             };
+            /** @description `resource_not_found`: the pairing ticket is used, superseded or expired; nothing was started. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_limit_reached`: the ticket's account has its most connectors. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
             /** @description `invalid_value`: key, label or platform. */
             422: {
                 headers: {
@@ -21937,6 +22104,180 @@ export interface operations {
             };
             /** @description `illegal_state_transition`: decided or expired already; `connector_limit_reached`. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    issue_pairing_ticket_api_connectors_pairing_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingTicketIssuedBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `configuration_invalid`: threads.connector_hub.public_origin is not set. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    look_up_pairing_ticket_api_connectors_pairing_tickets_look_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingTicketLookUpRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingTicketHolderBody"];
+                };
+            };
+            /** @description `resource_not_found`: used, superseded, expired, or never made. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_pairing_ticket_api_connectors_pairing_tickets__ticket_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingTicketBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no ticket of yours. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22319,6 +22660,90 @@ export interface operations {
                 };
             };
             /** @description `invalid_value`: not one line of printable text. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_connector_agent_sign_in_api_connectors__connector_id__agents__agent_id__sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+                /** @description The agent, as the connector names it. */
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorAgentSignInBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: not an agent ID. */
             422: {
                 headers: {
                     [name: string]: unknown;

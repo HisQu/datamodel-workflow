@@ -22,6 +22,8 @@ pub const PRODUCT_IDENTIFIER: &str = "de.hisqu.dmw.connector";
 const GRACEFUL_STOP: Duration = Duration::from_secs(10);
 /// The offer asks the registry for each download's size, itself within 15 s.
 const OFFER_DEADLINE: Duration = Duration::from_secs(30);
+/// One request to the server, within the connector's own HTTP timeout.
+const LOOK_UP_DEADLINE: Duration = Duration::from_secs(30);
 
 pub struct Connector {
     child: Mutex<Option<CommandChild>>,
@@ -227,27 +229,46 @@ fn reply_message(outcome: &str) -> Option<&'static str> {
 
 /// After the person confirmed: asks about each bundled agent program the connector offers to
 /// download with it (`agent_offer`), stops the connector, runs its `pair <origin>` with the
-/// answers (which opens the approval page in the browser and records the server and the
-/// answers itself), then starts it again, which downloads the programs chosen.
-pub fn pair(app: &AppHandle, server_origin: String) {
+/// answers and the link's ticket, if the person saw its account (which pairs at once, or else
+/// opens the approval page in the browser, and records the server and the answers itself),
+/// then starts it again, which downloads the programs chosen.
+pub fn pair(app: &AppHandle, server_origin: String, ticket: Option<String>) {
     apply(app, TrayEvent::PairingStarted { server: server_origin.clone() });
     let app = app.clone();
     // The questions wait for the person: off the main thread.
     std::thread::spawn(move || {
         let programs = agent_offer::pair_arguments(&read_offer(&app), |question| ask_download(&app, question));
-        pair_with(&app, server_origin, programs);
+        pair_with(&app, server_origin, programs, ticket);
     });
 }
 
 /// The connector's offer, or none when it gives none in time.
 fn read_offer(app: &AppHandle) -> Vec<agent_offer::OfferedAgent> {
-    let Ok((mut events, child)) = spawn(app, vec!["agents".into(), "offer".into()]) else {
-        return vec![];
-    };
+    output_of(app, vec!["agents".into(), "offer".into()], None, OFFER_DEADLINE).map_or_else(Vec::new, |output| agent_offer::parse_offer(&output))
+}
+
+/// The email of the account a pairing link's ticket pairs with, as the server names it to the
+/// connector (F122); `None` when the ticket no longer counts or no answer came in time. The
+/// ticket goes on the connector's input, never in its arguments.
+pub fn ticket_account(app: &AppHandle, server_origin: &str, ticket: &str) -> Option<String> {
+    let arguments = vec!["pair".into(), server_origin.into(), "--ticket-stdin".into(), "--look-up".into()];
+    output_of(app, arguments, Some(ticket), LOOK_UP_DEADLINE).and_then(|output| crate::links::ticket_account(&output))
+}
+
+/// What a short connector command prints, given one line of input; `None` when it could not
+/// start, or did not end before `deadline` and was stopped.
+fn output_of(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadline: Duration) -> Option<String> {
+    let (mut events, mut child) = spawn(app, arguments).ok()?;
+    if let Some(line) = input {
+        if child.write(format!("{line}\n").as_bytes()).is_err() {
+            let _ = child.kill();
+            return None;
+        }
+    }
     let child = Arc::new(Mutex::new(Some(child)));
     let at_deadline = Arc::clone(&child);
     std::thread::spawn(move || {
-        std::thread::sleep(OFFER_DEADLINE);
+        std::thread::sleep(deadline);
         if let Some(child) = at_deadline.lock().unwrap().take() {
             let _ = child.kill();
         }
@@ -263,8 +284,9 @@ fn read_offer(app: &AppHandle) -> Vec<agent_offer::OfferedAgent> {
             _ => {}
         }
     }
-    child.lock().unwrap().take();
-    agent_offer::parse_offer(&output)
+    // Taken already: the deadline stopped it.
+    let ended_in_time = child.lock().unwrap().take().is_some();
+    ended_in_time.then_some(output)
 }
 
 /// One question of the offer; whether the person chose Download, which is the first button.
@@ -276,11 +298,24 @@ fn ask_download(app: &AppHandle, question: &str) -> bool {
         .blocking_show()
 }
 
-fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>) {
+fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, ticket: Option<String>) {
     stop_then(app, move |app| {
         let mut arguments = vec!["pair".to_string(), server_origin.clone()];
         arguments.extend(programs);
-        let (mut events, child) = match spawn(app, arguments) {
+        if ticket.is_some() {
+            arguments.push("--ticket-stdin".into());
+        }
+        let spawned = spawn(app, arguments).and_then(|(events, mut child)| match &ticket {
+            Some(ticket) => match child.write(format!("{ticket}\n").as_bytes()) {
+                Ok(()) => Ok((events, child)),
+                Err(error) => {
+                    let _ = child.kill();
+                    Err(error.to_string())
+                }
+            },
+            None => Ok((events, child)),
+        });
+        let (mut events, child) = match spawned {
             Ok(spawned) => spawned,
             Err(reason) => {
                 crate::tray::notify(app, "This PC was not connected", &reason);

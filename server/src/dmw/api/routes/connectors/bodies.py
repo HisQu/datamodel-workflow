@@ -11,14 +11,16 @@ from dmw.accounts import (
     ConnectorDeviceState,
     DeviceAuthorizationState,
     DevicePollStatus,
+    PairingTicketState,
 )
 from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
 from dmw.threads import (
+    AgentSignInStart,
     CapabilityReport,
     ConnectorStatus,
     PageOpening,
-    PageOpenUnanswered,
     PageSection,
+    PcRequestUnanswered,
     RouteUnavailability,
     agent_unavailability,
     api_route_unavailability,
@@ -30,6 +32,7 @@ if TYPE_CHECKING:
         DeviceAuthorization,
         DeviceDescription,
         DevicePollResult,
+        PairingTicket,
         UserCode,
     )
 
@@ -48,6 +51,43 @@ class DeviceAuthorizationRequestBody(_Body):
     label: str = Field(description="What the user calls this PC; 1 to 80 characters.")
     platform: PlatformBody
     connector_version: str
+    pairing_ticket: str | None = Field(
+        default=None,
+        description=(
+            'dmwp_…, from the account\'s "Connect this PC" link, after the person confirmed '
+            "the server and this account on the PC: the authorization starts approved (F122)."
+        ),
+    )
+
+
+class PairingTicketIssuedBody(_Body):
+    ticket: str = Field(description="dmwp_…, once: for the connector app's link only.")
+    ticket_id: str = Field(description="Asks later which PC it paired.")
+    expires_in: int = Field(description="Seconds until it expires.")
+
+
+class PairingTicketLookUpRequestBody(_Body):
+    ticket: str
+
+
+class PairingTicketHolderBody(_Body):
+    """The account the ticket pairs with, for the connector app to show before connecting:
+    its email, which no other account can have, unlike a name."""
+
+    email: str
+    expires_in: int = Field(description="Seconds until the ticket expires.")
+
+
+class PairingTicketBody(_Body):
+    state: PairingTicketState
+    connector_id: str | None = Field(description="Set once a connector paired with it.")
+
+    @classmethod
+    def of(cls, ticket: PairingTicket, now: datetime) -> Self:
+        return cls(
+            state=ticket.observed_state(now),
+            connector_id=str(ticket.connector_id) if ticket.connector_id is not None else None,
+        )
 
 
 class DeviceAuthorizationStartedBody(_Body):
@@ -244,10 +284,21 @@ class ConnectorPageOpenRequestBody(_Body):
 class ConnectorPageOpenBody(_Body):
     """What came of asking a connector to open its page on its PC (F85)."""
 
-    outcome: PageOpening | PageOpenUnanswered = Field(
+    outcome: PageOpening | PcRequestUnanswered = Field(
         description=(
             "The connector's answer; `no_answer` when it gave none in time, "
             "`update_needed` when its version cannot be asked."
+        )
+    )
+
+
+class ConnectorAgentSignInBody(_Body):
+    """What came of asking a connector to start an agent's sign-in on its PC (F122)."""
+
+    outcome: AgentSignInStart | PcRequestUnanswered = Field(
+        description=(
+            "The connector's answer; `no_answer` when it gave none in time, "
+            "`update_needed` when its version cannot be asked, so its page is the way."
         )
     )
 

@@ -161,7 +161,65 @@ export function refreshConnectorCapabilities(connectorId: string, agentId: strin
 /** A part of a connector's own page (F85). */
 export type ConnectorPageSection = ApiSchema<"PageSection">;
 /** What came of asking a connector to open its page: its own answer, or why it gave none. */
-export type ConnectorPageOutcome = ApiSchema<"PageOpening"> | ApiSchema<"PageOpenUnanswered">;
+export type ConnectorPageOutcome = ApiSchema<"PageOpening"> | ApiSchema<"PcRequestUnanswered">;
+/** What came of asking a connector to start an agent's sign-in: its own answer, or why it gave none. */
+export type AgentSignInOutcome = ApiSchema<"AgentSignInStart"> | ApiSchema<"PcRequestUnanswered">;
+
+const SIGN_IN_OUTCOMES = enumMembers<AgentSignInOutcome>({
+  started: true,
+  already_open: true,
+  not_available: true,
+  no_answer: true,
+  update_needed: true,
+});
+
+/**
+ * Ask a connected connector of yours to start one agent's own sign-in on its PC (F122): the
+ * agent's login opens in that PC's browser, and only the person there completes it. Fails
+ * with `connector_offline` when it is not connected.
+ */
+export function startAgentSignIn(connectorId: string, agentId: string): Promise<AgentSignInOutcome> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/agents/${encodeURIComponent(agentId)}/sign-in`,
+    decodeResponse: (body) => readOneOf(readObject(body, "agent sign-in"), "outcome", SIGN_IN_OUTCOMES),
+  });
+}
+
+/** A "Connect this PC" link's ticket (F122): the secret goes into the link only. */
+export interface PairingTicket {
+  readonly ticket: string;
+  readonly ticketId: string;
+}
+
+/** A new ticket for this browser's "Connect this PC" link; it ends the account's older ones. */
+export function issuePairingTicket(): Promise<PairingTicket> {
+  return requestJson({
+    method: "POST",
+    path: "/connectors/pairing-tickets",
+    decodeResponse: (body) => {
+      const issued = readObject(body, "pairing ticket");
+      return { ticket: readString(issued, "ticket"), ticketId: readString(issued, "ticket_id") };
+    },
+  });
+}
+
+export type PairingTicketState = ApiSchema<"PairingTicketState">;
+
+const PAIRING_TICKET_STATES = enumMembers<PairingTicketState>({ pending: true, used: true, superseded: true, expired: true });
+
+/** Your ticket's state, and the connector it paired once one did. */
+export function readPairingTicket(ticketId: string, signal?: AbortSignal): Promise<{ readonly state: PairingTicketState; readonly connectorId: string | null }> {
+  return requestJson({
+    method: "GET",
+    path: `/connectors/pairing-tickets/${encodeURIComponent(ticketId)}`,
+    signal,
+    decodeResponse: (body) => {
+      const ticket = readObject(body, "pairing ticket");
+      return { state: readOneOf(ticket, "state", PAIRING_TICKET_STATES), connectorId: readNullableString(ticket, "connector_id") };
+    },
+  });
+}
 
 const PAGE_OUTCOMES = enumMembers<ConnectorPageOutcome>({
   opened: true,

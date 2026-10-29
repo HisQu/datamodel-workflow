@@ -737,6 +737,12 @@
         "title": "AgentSetupRecord",
         "type": "object"
       },
+      "AgentSignInStart": {
+        "description": "What came of an `agent_sign_in.start`, as the connector reports it.",
+        "enum": ["started", "already_open", "not_available"],
+        "title": "AgentSignInStart",
+        "type": "string"
+      },
       "AgentStatus": {
         "enum": ["ready", "not_installed", "not_logged_in", "failed"],
         "title": "AgentStatus",
@@ -3829,6 +3835,23 @@
         "title": "ConnectionStatusBody",
         "type": "object"
       },
+      "ConnectorAgentSignInBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector to start an agent's sign-in on its PC (F122).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AgentSignInStart"},
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
+            ],
+            "description": "The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked, so its page is the way.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorAgentSignInBody",
+        "type": "object"
+      },
       "ConnectorBody": {
         "additionalProperties": false,
         "properties": {
@@ -3933,7 +3956,7 @@
           "outcome": {
             "anyOf": [
               {"$ref": "#/components/schemas/PageOpening"},
-              {"$ref": "#/components/schemas/PageOpenUnanswered"}
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
             ],
             "description": "The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.",
             "title": "Outcome"
@@ -5176,6 +5199,14 @@
             "description": "What the user calls this PC; 1 to 80 characters.",
             "title": "Label",
             "type": "string"
+          },
+          "pairing_ticket": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "dmwp_…, from the account's \"Connect this PC\" link, after the person confirmed the server and this account on the PC: the authorization starts approved (F122).",
+            "title": "Pairing Ticket"
           },
           "platform": {"$ref": "#/components/schemas/PlatformBody"},
           "public_key": {
@@ -10935,12 +10966,6 @@
         "title": "PackageFormat",
         "type": "string"
       },
-      "PageOpenUnanswered": {
-        "description": "Why a connected connector gave no `page.opened` (F85).",
-        "enum": ["no_answer", "update_needed"],
-        "title": "PageOpenUnanswered",
-        "type": "string"
-      },
       "PageOpening": {
         "description": "What came of a `page.open`, as the connector reports it.",
         "enum": ["opened", "too_soon", "browser_never", "no_browser", "no_page"],
@@ -10950,6 +10975,75 @@
       "PageSection": {
         "enum": ["agents", "approvals", "keys"],
         "title": "PageSection",
+        "type": "string"
+      },
+      "PairingTicketBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connector_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Set once a connector paired with it.",
+            "title": "Connector Id"
+          },
+          "state": {"$ref": "#/components/schemas/PairingTicketState"}
+        },
+        "required": ["state", "connector_id"],
+        "title": "PairingTicketBody",
+        "type": "object"
+      },
+      "PairingTicketHolderBody": {
+        "additionalProperties": false,
+        "description": "The account the ticket pairs with, for the connector app to show before connecting:\nits email, which no other account can have, unlike a name.",
+        "properties": {
+          "email": {"title": "Email", "type": "string"},
+          "expires_in": {
+            "description": "Seconds until the ticket expires.",
+            "title": "Expires In",
+            "type": "integer"
+          }
+        },
+        "required": ["email", "expires_in"],
+        "title": "PairingTicketHolderBody",
+        "type": "object"
+      },
+      "PairingTicketIssuedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_in": {
+            "description": "Seconds until it expires.",
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "ticket": {
+            "description": "dmwp_…, once: for the connector app's link only.",
+            "title": "Ticket",
+            "type": "string"
+          },
+          "ticket_id": {
+            "description": "Asks later which PC it paired.",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": ["ticket", "ticket_id", "expires_in"],
+        "title": "PairingTicketIssuedBody",
+        "type": "object"
+      },
+      "PairingTicketLookUpRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "ticket": {"title": "Ticket", "type": "string"}
+        },
+        "required": ["ticket"],
+        "title": "PairingTicketLookUpRequestBody",
+        "type": "object"
+      },
+      "PairingTicketState": {
+        "enum": ["pending", "used", "superseded", "expired"],
+        "title": "PairingTicketState",
         "type": "string"
       },
       "ParentWorkflowBody": {
@@ -11006,6 +11100,12 @@
           "item_withdrawn"
         ],
         "title": "PauseReason",
+        "type": "string"
+      },
+      "PcRequestUnanswered": {
+        "description": "Why a connected connector gave no answer.",
+        "enum": ["no_answer", "update_needed"],
+        "title": "PcRequestUnanswered",
         "type": "string"
       },
       "PendingProposalBody": {
@@ -25487,6 +25587,24 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: the pairing ticket is used, superseded or expired; nothing was started."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_limit_reached`: the ticket's account has its most connectors."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -25797,6 +25915,171 @@
           }
         },
         "summary": "Deny a pairing",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/pairing-tickets": {
+      "post": {
+        "description": "The connector app on the PC that opens the link shows the server and this account; once the person connects there, the connector's authorization starts approved (F122). One use, as long as a device authorization lives and this session counts; a newer one ends it.",
+        "operationId": "issue_pairing_ticket_api_connectors_pairing_tickets_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PairingTicketIssuedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`configuration_invalid`: threads.connector_hub.public_origin is not set."
+          }
+        },
+        "summary": "Make a pairing ticket for this browser's \"Connect this PC\" link",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/pairing-tickets/look-up": {
+      "post": {
+        "operationId": "look_up_pairing_ticket_api_connectors_pairing_tickets_look_up_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PairingTicketLookUpRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PairingTicketHolderBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: used, superseded, expired, or never made."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The account a pairing ticket pairs with, to show on the PC before connecting",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/pairing-tickets/{ticket_id}": {
+      "get": {
+        "operationId": "read_pairing_ticket_api_connectors_pairing_tickets__ticket_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {"title": "Ticket Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PairingTicketBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no ticket of yours."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your pairing ticket: whether a PC paired with it, and which",
         "tags": ["connectors"]
       }
     },
@@ -26184,6 +26467,98 @@
           }
         },
         "summary": "Rename one of your PCs (F78); a null name goes back to the computer's own",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/agents/{agent_id}/sign-in": {
+      "post": {
+        "description": "The connector starts the agent's own login, which opens in its PC's browser, and answers whether it started (F122). Only the person there completes it; no credential reaches the server.",
+        "operationId": "start_connector_agent_sign_in_api_connectors__connector_id__agents__agent_id__sign_in_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          },
+          {
+            "description": "The agent, as the connector names it.",
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "description": "The agent, as the connector names it.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorAgentSignInBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not an agent ID."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector to start an agent's own sign-in on its PC",
         "tags": ["connectors"]
       }
     },

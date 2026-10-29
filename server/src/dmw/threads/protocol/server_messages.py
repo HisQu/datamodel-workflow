@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpen
 from dmw.threads.protocol.tool_turns import TurnStartPayload
@@ -191,6 +192,14 @@ class PageOpenMessage(ProtocolMessage):
     payload: PageOpen
 
 
+class AgentSignInStartMessage(ProtocolMessage):
+    """Feature `agent_sign_in/1`. Lossy: answered once with `agent_sign_in.started`, never
+    repeated."""
+
+    type: Literal["agent_sign_in.start"]
+    payload: AgentSignInRequest
+
+
 class HeartbeatAckMessage(ProtocolMessage):
     type: Literal["heartbeat.ack"]
     payload: HeartbeatAck
@@ -218,6 +227,7 @@ ServerToConnectorMessage = Annotated[
     | WorkspaceChangedMessage
     | WorkspaceSourceMovedMessage
     | PageOpenMessage
+    | AgentSignInStartMessage
     | HeartbeatAckMessage
     | ConnectorRevokedMessage
     | ErrorMessage,

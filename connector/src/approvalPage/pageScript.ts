@@ -211,7 +211,7 @@ function programChoice(agent) {
           t("downloadAgent", { agent: name, version: bundled.version }) + (bundled.size_bytes ? " (" + megabytes(bundled.size_bytes) + ")" : ""))))
     : null;
   return [
-    option("bundled", t("bundled"), bundled ? (program.choice !== "bundled" && bundled.downloadable && !bundled.present && bundled.size_bytes ? t("downloadSize", { version: bundled.version, size: megabytes(bundled.size_bytes) }) : bundled.version) : t("noneForSystem"), bundled !== null),
+    option("bundled", t("bundled"), bundled ? (program.choice !== "bundled" && bundled.downloadable && !bundled.present && bundled.size_bytes ? t("downloadSize", { version: bundled.version, size: megabytes(bundled.size_bytes) }) : [bundled.version, program.choice === "bundled" ? agent.program_path : null].filter(Boolean).join(", ")) : t("noneForSystem"), bundled !== null),
     option("own", t("ownInstall"), program.own ? [program.own.version, program.own.path].filter(Boolean).join(", ") : t("notFound"), program.own !== null),
     download,
   ];
@@ -234,6 +234,15 @@ function permissionChoice(agent) {
       permission.chosen !== mode.value ? el("button", { class: "later", type: "button", onclick: () => act("/api/agents/permission-mode", { agent_id: agent.agent_id, mode: mode.value }, t("modeFromNextTurn", { agent: name, mode: mode.name })) }, t("use")) : null)));
 }
 
+/** Why the agent's program is missing (O-3); the download button says it already for a bundled one not downloaded yet. */
+function programMissingNote(agent) {
+  const missing = agent.program_missing;
+  if (!missing || missing.kind === "bundled_not_downloaded") return null;
+  const key = { own_not_installed: "programNotInstalled", no_bundled: "programNoBundled", bundled_missing: "programBundledMissing" }[missing.kind];
+  return el("div", { class: "note" }, t(key, { program: missing.program, version: missing.version || "" }), " ",
+    agent.install_url ? el("a", { href: agent.install_url, target: "_blank", rel: "noopener noreferrer" }, t("installPage")) : null);
+}
+
 /** One agent: its state, and connecting it here, never in connector.toml (F49). */
 function agentRow(agent) {
   const name = agent.title || agent.agent_id;
@@ -241,12 +250,13 @@ function agentRow(agent) {
   const turn = (enabled) => el("button", { class: enabled ? "approve" : "later", type: "button", onclick: () => act("/api/agents/enabled", { agent_id: id, enabled }, t(enabled ? "agentOn" : "agentOffNow", { agent: name })) }, enabled ? t("turnOn") : t("turnOff"));
   const canSignIn = agent.state === "not_logged_in" || agent.state === "failed";
   return el("tr", {},
-    el("td", {}, el("strong", {}, name), agent.version ? el("div", { class: "ref" }, t("version", { version: agent.version })) : null, agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null,
-      agent.program_path ? el("div", { class: "ref" }, t(agent.ownership === "managed" ? "managed" : "yourInstall", { path: agent.program_path })) : null,
+    // An agent with a program choice shows its version and path there, once (F122).
+    el("td", {}, el("strong", {}, name), agent.version && !agent.program ? el("div", { class: "ref" }, t("version", { version: agent.version })) : null, agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null,
+      agent.program_path && !agent.program ? el("div", { class: "ref" }, t(agent.ownership === "managed" ? "managed" : "yourInstall", { path: agent.program_path })) : null,
       agent.adapter ? el("div", { class: "ref" }, t("adapter", { adapter: agent.adapter })) : null),
     el("td", {}, el("span", { class: "agent-" + agent.state }, agent.signing_in ? t("signingIn") : agentStateText[agent.state] || agent.state),
       agent.compatibility === "incompatible" || agent.compatibility === "unknown" ? el("div", { class: "note" }, t(agent.compatibility === "incompatible" ? "incompatible" : "unconfirmed", { detail: agent.compatibility_detail })) : null,
-      agent.program_line ? el("div", { class: "note" }, agent.program_line, " ", agent.install_url ? el("a", { href: agent.install_url, target: "_blank", rel: "noopener noreferrer" }, t("installPage")) : null) : null,
+      programMissingNote(agent),
       programChoice(agent),
       permissionChoice(agent),
       agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,

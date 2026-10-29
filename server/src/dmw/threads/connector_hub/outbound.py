@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.ids import generate_uuid7
+from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
 from dmw.threads.protocol.codec import (
     encode_server_message,
     problem_about_message,
@@ -15,6 +16,7 @@ from dmw.threads.protocol.server_messages import (
     AgentSessionClose,
     AgentSessionCloseMessage,
     AgentSessionCloseReason,
+    AgentSignInStartMessage,
     AuthChallenge,
     AuthChallengeMessage,
     CapabilitiesChangedAckMessage,
@@ -238,6 +240,21 @@ def page_open(now: datetime, section: PageSection) -> tuple[str, str]:
     frame = encode_server_message(
         PageOpenMessage.model_validate(
             {**envelope, "type": "page.open", "payload": PageOpen(section=section)}
+        )
+    )
+    return frame, str(envelope["message_id"])
+
+
+def agent_sign_in_start(now: datetime, agent_id: str) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `agent_sign_in.started` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        AgentSignInStartMessage.model_validate(
+            {
+                **envelope,
+                "type": "agent_sign_in.start",
+                "payload": AgentSignInRequest(agent_id=agent_id),
+            }
         )
     )
     return frame, str(envelope["message_id"])

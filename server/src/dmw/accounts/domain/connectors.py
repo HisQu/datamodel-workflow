@@ -23,7 +23,7 @@ from dmw.kernel.state_machine import StateMachine, Transition
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import DeviceAuthorizationId
+    from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId, SessionId
     from dmw.kernel.ids import ConnectorId, UserId
 
 ED25519_PUBLIC_KEY_BYTES: Final = 32
@@ -226,6 +226,68 @@ class DevicePollStatus(StrEnum):
     APPROVED = "approved"
     DENIED = "denied"
     EXPIRED = "expired"
+
+
+class PairingTicketState(StrEnum):
+    PENDING = "pending"
+    USED = "used"
+    """A connector paired with it."""
+    SUPERSEDED = "superseded"
+    """The account made a newer one: only the newest counts."""
+    EXPIRED = "expired"
+    """Never stored: observed when a pending ticket reaches its expiry."""
+
+
+class PairingTicketEvent(StrEnum):
+    USE = "use"
+    SUPERSEDE = "supersede"
+    EXPIRE = "expire"
+
+
+PAIRING_TICKET_STATE_MACHINE: Final = StateMachine[PairingTicketState, PairingTicketEvent](
+    name="pairing_ticket",
+    transitions=[
+        Transition(PairingTicketState.PENDING, PairingTicketEvent.USE, PairingTicketState.USED),
+        Transition(
+            PairingTicketState.PENDING,
+            PairingTicketEvent.SUPERSEDE,
+            PairingTicketState.SUPERSEDED,
+        ),
+        Transition(
+            PairingTicketState.PENDING, PairingTicketEvent.EXPIRE, PairingTicketState.EXPIRED
+        ),
+    ],
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PairingTicket:
+    """The account's approval, made ahead in its own signed-in page, of pairing the PC that
+    its "Connect this PC" link opens on (F122). The link hands it to the connector app, whose
+    dialog shows the server and this account before the person connects; the connector then
+    starts its device authorization with it, approved at once. One use, short-lived, and only
+    the account's newest counts. It holds no more than any approval in that browser could, so
+    it is the account's to make, never a project's or an administrator's."""
+
+    id: PairingTicketId
+    user_id: UserId
+    stored_state: PairingTicketState
+    issued_at: datetime
+    expires_at: datetime
+    finished_at: datetime | None
+    session_id: SessionId
+    """The browser session that made it: it counts only while that session does, so a sign-out,
+    a password reset or a disable ends it for good."""
+    connector_id: ConnectorId | None
+    """Set on use: the connector it paired, so the browser that made it can mark that PC as
+    the one it is on (W-06)."""
+
+    def observed_state(self, now: datetime) -> PairingTicketState:
+        if self.stored_state is PairingTicketState.PENDING and now >= self.expires_at:
+            return PAIRING_TICKET_STATE_MACHINE.apply(
+                PairingTicketState.PENDING, PairingTicketEvent.EXPIRE
+            )
+        return self.stored_state
 
 
 class ConnectorDeviceState(StrEnum):

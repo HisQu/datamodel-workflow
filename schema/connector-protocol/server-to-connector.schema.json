@@ -127,6 +127,53 @@
       "title": "AgentSetupKind",
       "type": "string"
     },
+    "AgentSignInRequest": {
+      "properties": {
+        "agent_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Agent Id",
+          "type": "string"
+        }
+      },
+      "required": ["agent_id"],
+      "title": "AgentSignInRequest",
+      "type": "object"
+    },
+    "AgentSignInStartMessage": {
+      "description": "Feature `agent_sign_in/1`. Lossy: answered once with `agent_sign_in.started`, never\nrepeated.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentSignInRequest"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_sign_in.start", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentSignInStartMessage",
+      "type": "object"
+    },
     "ApiKeyRoute": {
       "description": "Run through an OpenAI-compatible API with a key kept on the PC.",
       "properties": {
@@ -1794,6 +1841,7 @@
     {"$ref": "#/$defs/WorkspaceChangedMessage"},
     {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
     {"$ref": "#/$defs/PageOpenMessage"},
+    {"$ref": "#/$defs/AgentSignInStartMessage"},
     {"$ref": "#/$defs/HeartbeatAckMessage"},
     {"$ref": "#/$defs/ConnectorRevokedMessage"},
     {"$ref": "#/$defs/ErrorMessage"}

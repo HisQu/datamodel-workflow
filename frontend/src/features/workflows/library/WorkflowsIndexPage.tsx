@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { NEW_ITEMS } from "./newItems";
@@ -14,6 +15,7 @@ import { useHerePath, useThreadPreparation } from "../../threads/prepare";
  */
 export default function WorkflowsIndexPage() {
   const { t } = useTranslation();
+  const headingId = useId();
   const projectId = useProjects().selectedProjectId;
   const preparation = useThreadPreparation();
   const here = useHerePath();
@@ -25,8 +27,8 @@ export default function WorkflowsIndexPage() {
       ) : (
         <>
           <p className="app-text-muted text-sm">{t("workflows.index.intro")}</p>
-          <section className="app-card space-y-2 p-4" aria-labelledby="workflows-new">
-            <h3 id="workflows-new" className="app-title text-sm font-semibold">{t("workflows.index.new")}</h3>
+          <section className="app-card space-y-2 p-4" aria-labelledby={headingId}>
+            <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.index.new")}</h3>
             <div className="flex flex-wrap gap-2">
               {NEW_ITEMS.map((item) => (
                 <AppButton key={item.key} variant="secondary" size="sm" onClick={() => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: item.kind, draft: null, name: "" }); }}>

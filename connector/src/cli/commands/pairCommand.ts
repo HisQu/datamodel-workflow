@@ -12,30 +12,50 @@ import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClie
 import { pairDevice } from "../../pairing/pairDevice.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
-import { printLine } from "../terminal.js";
+import { printLine, readPipedLine } from "../terminal.js";
+
+const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--ticket-stdin [--look-up]]";
 
 /**
  * `dmw-connector pair <server-url>` (connector.md CN-2). With `--program <agent>=bundled|own`,
  * the setup's answers (the tray asks them): written once the PC is paired, so a chosen
- * bundled program downloads when the connector runs.
+ * bundled program downloads when the connector runs. With `--ticket-stdin`, the "Connect
+ * this PC" link's ticket comes on the first line of input (F122): `--look-up` prints the
+ * account it pairs with as JSON, for the tray to show before the person connects; without
+ * it, the ticket approves the pairing.
  */
 export async function pairCommand(
   serverUrl: string | undefined,
-  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined; programs?: readonly string[] | undefined },
+  flags: CommonFlags & {
+    label?: string | undefined;
+    noBrowser?: boolean | undefined;
+    programs?: readonly string[] | undefined;
+    ticketStdin?: boolean | undefined;
+    lookUp?: boolean | undefined;
+  },
 ): Promise<number> {
-  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]...");
+  if (serverUrl === undefined || (flags.lookUp === true && flags.ticketStdin !== true)) throw new UsageError(usage);
   const context = createCommandContext(flags);
   const origin = parseServerOrigin(serverUrl);
+  const client = new DeviceAuthorizationClient(origin, context.configuration.limits.http_request_timeout_seconds * 1000);
+  const pairingTicket = flags.ticketStdin === true ? await readPipedLine() : undefined;
+  if (pairingTicket === "") throw new UsageError("--ticket-stdin reads the pairing ticket from the first line of input; it was empty.");
+  if (flags.lookUp === true && pairingTicket !== undefined) {
+    printLine(JSON.stringify({ account: await client.lookUpTicket(pairingTicket) }));
+    return 0;
+  }
   const programs = setupChoicesOf(context.configuration, flags.programs ?? []);
   const outcome = await pairDevice({
     origin,
-    client: new DeviceAuthorizationClient(origin, context.configuration.limits.http_request_timeout_seconds * 1000),
+    client,
     deviceKeys: context.deviceKeys,
     serverDirectory: serverDataDirectory(context.paths.dataDirectory, origin),
     connectorVersion,
     // A PC is named after its computer (F78); the person may rename it with --label.
     label: flags.label ?? os.hostname().slice(0, 80),
+    pairingTicket,
     interaction: {
+      ticketRefused: () => { printLine("The link to connect this PC is no longer valid. Approve this PC in the browser instead."); },
       showUserCode: (authorization, keyFingerprint) => {
         printLine(`Approve this PC in the browser where you are logged in to ${origin}.`);
         printLine(`Code: ${authorization.user_code}`);

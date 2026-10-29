@@ -15,6 +15,7 @@ export type ConnectorToServerMessage =
   | TurnCancelAckMessage
   | AgentSessionClosedMessage
   | PageOpenedMessage
+  | AgentSignInStartedMessage
   | HeartbeatMessage
   | ErrorMessage;
 /**
@@ -674,14 +675,16 @@ export type InReplyTo11 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId11 = string;
-export type FreeTurnSlots = number;
-export type RunningTurnIds = string[];
+/**
+ * What came of an `agent_sign_in.start`, as the connector reports it.
+ */
+export type AgentSignInStart = "started" | "already_open" | "not_available";
 export type Protocol11 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt11 = string;
-export type Type12 = "heartbeat";
+export type Type12 = "agent_sign_in.started";
 /**
  * The message this one answers.
  */
@@ -690,12 +693,28 @@ export type InReplyTo12 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId12 = string;
+export type FreeTurnSlots = number;
+export type RunningTurnIds = string[];
 export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt12 = string;
-export type Type13 = "error";
+export type Type13 = "heartbeat";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo13 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId13 = string;
+export type Protocol13 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt13 = string;
+export type Type14 = "error";
 
 export interface AuthResponseMessage {
   in_reply_to: InReplyTo;
@@ -1307,15 +1326,30 @@ export interface PageOpened {
   outcome: PageOpening;
 }
 /**
- * Lossy: never repeated.
+ * Feature `agent_sign_in/1`: the answer to `agent_sign_in.start`, `in_reply_to` its
+ * message ID.
  */
-export interface HeartbeatMessage {
+export interface AgentSignInStartedMessage {
   in_reply_to: InReplyTo11;
   message_id: MessageId11;
-  payload: Heartbeat;
+  payload: AgentSignInAnswer;
   protocol: Protocol11;
   sent_at: SentAt11;
   type: Type12;
+}
+export interface AgentSignInAnswer {
+  outcome: AgentSignInStart;
+}
+/**
+ * Lossy: never repeated.
+ */
+export interface HeartbeatMessage {
+  in_reply_to: InReplyTo12;
+  message_id: MessageId12;
+  payload: Heartbeat;
+  protocol: Protocol12;
+  sent_at: SentAt12;
+  type: Type13;
 }
 export interface Heartbeat {
   free_turn_slots: FreeTurnSlots;
@@ -1326,12 +1360,12 @@ export interface Heartbeat {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo12;
-  message_id: MessageId12;
+  in_reply_to: InReplyTo13;
+  message_id: MessageId13;
   payload: ProblemPayload;
-  protocol: Protocol12;
-  sent_at: SentAt12;
-  type: Type13;
+  protocol: Protocol13;
+  sent_at: SentAt13;
+  type: Type14;
 }
 export interface ProblemPayload {
   problem: Problem;

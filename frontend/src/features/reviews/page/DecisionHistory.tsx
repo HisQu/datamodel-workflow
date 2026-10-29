@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
@@ -10,10 +11,11 @@ import HistoricalDecisions from "./HistoricalDecisions";
 /** The decisions taken on the change set, newest first; those on an earlier head are greyed. */
 export default function DecisionHistory({ review }: { review: Review }) {
   const { t, i18n } = useTranslation();
+  const headingId = useId();
   const people = useMemberNames(review.changeSet.projectId);
   return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="review-decisions">
-      <h3 id="review-decisions" className="app-title text-base font-semibold">{t("reviews.decisions.title")}</h3>
+    <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-base font-semibold">{t("reviews.decisions.title")}</h3>
       {review.decisions.length === 0 ? <EmptyState>{t("reviews.decisions.none")}</EmptyState> : null}
       <ul className="space-y-1 text-sm">
         {review.decisions.map((decision) => (

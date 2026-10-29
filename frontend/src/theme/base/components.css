@@ -205,15 +205,21 @@
   box-shadow: var(--app-shadow);
 }
 
-/* Placed by AnchoredTooltip in a portal, so no sidebar or scrolling pane clips it. */
+/* The hook tracks travel through the gap; only the visible surface receives pointers. */
 .app-anchored-tooltip {
   position: fixed;
   z-index: 70;
   width: max-content;
   max-width: min(26rem, 80vw);
-  padding: var(--app-space-2) var(--app-space-3);
+  padding-top: 4px;
   font-size: var(--app-font-size-xs);
   pointer-events: none;
+}
+
+.app-anchored-tooltip > .app-tooltip {
+  display: block;
+  padding: var(--app-space-2) var(--app-space-3);
+  pointer-events: auto;
 }
 
 /* A reference to copy: long and unbroken, so it wraps anywhere. */

@@ -16,7 +16,6 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -30,12 +29,17 @@ from dmw.threads.connector_hub.transport import (
     SocketClosed,
     TextFrame,
 )
+from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
 from dmw.threads.protocol.codec import (
     DecodedConnectorMessage,
     RejectedMessage,
     decode_connector_frame,
 )
-from dmw.threads.protocol.connector_messages import AuthResponseMessage, PageOpenedMessage
+from dmw.threads.protocol.connector_messages import (
+    AgentSignInStartedMessage,
+    AuthResponseMessage,
+    PageOpenedMessage,
+)
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.server_messages import (
     AgentSessionCloseReason,
@@ -62,10 +66,12 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.handlers import MessageHandlers
+    from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
+    from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
     from dmw.threads.protocol.workspace_messages import (
         WorkspaceChanged,
@@ -84,20 +90,10 @@ SERVER_FEATURES: Final = frozenset(
         STATEMENT_UNITS_FEATURE,
         WORKSPACES_FEATURE,
         PAGES_FEATURE,
+        AGENT_SIGN_IN_FEATURE,
     }
 )
 """Features this server speaks; a connection agrees to those both sides list."""
-PAGE_OPEN_ANSWER_SECONDS: Final = 10
-"""How long a web request waits for the connector's `page.opened`."""
-
-
-class PageOpenUnanswered(StrEnum):
-    """Why a connected connector gave no `page.opened` (F85)."""
-
-    NO_ANSWER = "no_answer"
-    """It did not answer in time, or its connection closed meanwhile."""
-    UPDATE_NEEDED = "update_needed"
-    """Its version does not speak `pages/1`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -197,33 +193,33 @@ class ConnectorHub:
 
     async def open_page(
         self, connector_id: ConnectorId, section: PageSection
-    ) -> PageOpening | PageOpenUnanswered:
+    ) -> PageOpening | PcRequestUnanswered:
         """Ask a connected connector to open its own page on its PC at `section`, signed in
         with a link only it makes (F85), and wait for its answer. Raises `connector_offline`
         when it is not connected."""
+        connection = self._connected(connector_id)
+        frame, message_id = outbound.page_open(self._now(), section)
+        return await connection.page_openings.ask(
+            connection, feature=PAGES_FEATURE, frame=frame, message_id=message_id
+        )
+
+    async def start_agent_sign_in(
+        self, connector_id: ConnectorId, agent_id: str
+    ) -> AgentSignInStart | PcRequestUnanswered:
+        """Ask a connected connector to start one agent's own login on its PC (F122), and
+        wait for its answer. Only the person there completes it. Raises `connector_offline`
+        when it is not connected."""
+        connection = self._connected(connector_id)
+        frame, message_id = outbound.agent_sign_in_start(self._now(), agent_id)
+        return await connection.sign_in_starts.ask(
+            connection, feature=AGENT_SIGN_IN_FEATURE, frame=frame, message_id=message_id
+        )
+
+    def _connected(self, connector_id: ConnectorId) -> ConnectorConnection:
         connection = self.connection(connector_id)
         if connection is None:
             raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
-        if PAGES_FEATURE not in connection.features:
-            return PageOpenUnanswered.UPDATE_NEEDED
-        frame, message_id = outbound.page_open(self._now(), section)
-        answer: asyncio.Future[PageOpening] = asyncio.get_running_loop().create_future()
-        connection.page_openings[message_id] = answer
-        try:
-            if not await connection.send(frame):
-                return PageOpenUnanswered.NO_ANSWER
-            return await asyncio.wait_for(answer, timeout=PAGE_OPEN_ANSWER_SECONDS)
-        except TimeoutError:
-            return PageOpenUnanswered.NO_ANSWER
-        finally:
-            del connection.page_openings[message_id]
-
-    @staticmethod
-    def _page_opened(connection: ConnectorConnection, message: PageOpenedMessage) -> None:
-        # An answer nobody waits for any more (too late, or never asked) is dropped.
-        answer = connection.page_openings.get(message.in_reply_to or "")
-        if answer is not None and not answer.done():
-            answer.set_result(message.payload.outcome)
+        return connection
 
     def connections(self) -> list[ConnectorConnection]:
         return [connection for connection in self._connections.values() if not connection.closed]
@@ -365,7 +361,10 @@ class ConnectorHub:
             self._presence.seen(connection.connector_id, connection.last_received_at)
             message = decoded.message
             if isinstance(message, PageOpenedMessage):
-                self._page_opened(connection, message)
+                connection.page_openings.answered(message.in_reply_to, message.payload.outcome)
+                continue
+            if isinstance(message, AgentSignInStartedMessage):
+                connection.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
                 continue
             try:
                 await handlers.handle(connection, message)

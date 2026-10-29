@@ -38,7 +38,7 @@ from dmw.threads.capabilities.resolution import (
     api_route_unavailability,
 )
 from dmw.threads.connector_hub.connection import ConnectorConnection
-from dmw.threads.connector_hub.hub import PageOpenUnanswered
+from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
 from dmw.threads.connector_hub.release_channel import (
     ReleaseChannel,
     is_release_version,
@@ -151,6 +151,7 @@ from dmw.threads.ports import (
 )
 from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
@@ -164,7 +165,7 @@ from dmw.threads.protocol.turns import (
     TurnRoute,
     TurnTools,
 )
-from dmw.threads.protocol.values import WEBSOCKET_SUBPROTOCOL
+from dmw.threads.protocol.values import WEBSOCKET_SUBPROTOCOL, LocalName
 from dmw.threads.protocol.workspace_messages import (
     MountPolicy,
     WorkspaceChanged,
@@ -234,6 +235,7 @@ __all__ = [
     "AgentMemoryPolicy",
     "AgentRoute",
     "AgentSetupKind",
+    "AgentSignInStart",
     "AnnotationDraft",
     "AnnotationSet",
     "ApiKeyRoute",
@@ -296,6 +298,7 @@ __all__ = [
     "LiveConnection",
     "LiveErrorMessage",
     "LoadedThread",
+    "LocalName",
     "Memory",
     "MemoryAttachment",
     "MemoryDraft",
@@ -313,12 +316,12 @@ __all__ = [
     "OriginKind",
     "OutcomeNoticePayload",
     "OutputChoice",
-    "PageOpenUnanswered",
     "PageOpening",
     "PageSection",
     "ParticipantDirectory",
     "PassageAnswer",
     "PauseReason",
+    "PcRequestUnanswered",
     "PersonalMemoryPolicyName",
     "PlacementEvent",
     "PlacementState",

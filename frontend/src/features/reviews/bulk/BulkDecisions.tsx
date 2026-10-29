@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CandidateListing } from "../../../api/content/curationApi";
 import { keepNewTerms, markUnitsOk } from "../../../api/content/reviewCollaborationApi";
@@ -34,14 +34,15 @@ export default function BulkDecisions({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const markable = canMark ? bulkMarkableRows(rows, review) : [];
   const keepable = canEdit && candidates !== null ? bulkKeepableCandidates(candidates.candidates, candidates.bulkKeepThreshold) : [];
   if (!canMark && !canEdit) {
     return null;
   }
   return (
-    <section className="space-y-2" aria-labelledby="bulk-title">
-      <h4 id="bulk-title" className="app-subsection-title text-sm">
+    <section className="space-y-2" aria-labelledby={headingId}>
+      <h4 id={headingId} className="app-subsection-title text-sm">
         {t("reviews.collaboration.bulk.title")}
       </h4>
       {markable.length === 0 && keepable.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.collaboration.bulk.nothing")}</p> : null}

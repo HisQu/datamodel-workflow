@@ -1,4 +1,4 @@
-import { useContext, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
+import { useId, useContext, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -37,6 +37,7 @@ interface AddToChangeSetProps {
  */
 export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onSaved, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   const step = useContext(ChangeSetStepContext);
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
   const [saved, setSaved] = useState<StepSave | null>(null);
@@ -69,8 +70,8 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
   useImperativeHandle(ref, () => ({ save: add }));
 
   return (
-    <section className="app-card space-y-3 p-3" aria-labelledby="add-to-change-set">
-      <h3 id="add-to-change-set" className="app-title text-sm font-semibold">{t("authoring.changeSet.title")}</h3>
+    <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-sm font-semibold">{t("authoring.changeSet.title")}</h3>
       <ChangeSetPicker
         projectId={projectId}
         choice={shownChoice}

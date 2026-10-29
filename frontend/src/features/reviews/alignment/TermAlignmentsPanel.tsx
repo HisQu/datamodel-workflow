@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useId, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { TermCard } from "../../../api/content/ontologyApi";
 import { getTermAlignments, type TermAlignment, type TermMapping } from "../../../api/content/termAlignmentsApi";
@@ -15,6 +15,7 @@ import Chip from "../../../ui/feedback/Chip";
  */
 export default function TermAlignmentsPanel({ changeSetId }: { changeSetId: string }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const load = useCallback((signal: AbortSignal) => getTermAlignments(changeSetId, signal), [changeSetId]);
   const alignments = useLoad(load);
   if (alignments.state.status === "loading") {
@@ -29,8 +30,8 @@ export default function TermAlignmentsPanel({ changeSetId }: { changeSetId: stri
     return null;
   }
   return (
-    <section className="app-card space-y-3 p-3" aria-labelledby="review-term-alignments">
-      <h3 id="review-term-alignments" className="app-title text-base font-semibold">
+    <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-base font-semibold">
         {t("reviews.alignment.title")}
       </h3>
       <p className="app-text-muted text-xs">{t("reviews.alignment.note", { vocabularies: value.vocabularies.join(", ") })}</p>

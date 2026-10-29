@@ -13,6 +13,7 @@ if TYPE_CHECKING:
         CompanionRevocationRecords,
         ConnectorDeviceRecords,
         DeviceAuthorizationRecords,
+        PairingTicketRecords,
     )
     from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.persistence.ports.history import PermissionEventRecords
@@ -75,6 +76,9 @@ class AccountRecords(Protocol):
 
     @property
     def device_authorizations(self) -> DeviceAuthorizationRecords: ...
+
+    @property
+    def pairing_tickets(self) -> PairingTicketRecords: ...
 
     @property
     def connector_devices(self) -> ConnectorDeviceRecords: ...

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { kindsText } from "../inputCards/typeWords";
 import { Link } from "react-router";
@@ -33,6 +34,7 @@ const SOURCE_SEPARATOR = ".";
  */
 export default function NodeInspector({ draft, stepKey, catalogue, ports, problems, dispatch, onEditStep, onAskAgent }: NodeInspectorProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   const index = draft.steps.findIndex((step) => step.key === stepKey);
   const step = draft.steps[index];
   if (step === undefined) {
@@ -48,9 +50,9 @@ export default function NodeInspector({ draft, stepKey, catalogue, ports, proble
   const afterNext = sameRole[position + 2];
 
   return (
-    <section className="app-card space-y-3 p-3" aria-labelledby="inspector-title">
+    <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
       <header className="space-y-0.5">
-        <h3 id="inspector-title" className="app-title text-sm font-semibold">{name}</h3>
+        <h3 id={headingId} className="app-title text-sm font-semibold">{name}</h3>
         <p className="text-xs">
           {t(isStepUse(step) ? "workflows.edit.stepVersion" : "workflows.edit.workflowVersion")} <ItemReferenceName reference={reference} />
         </p>

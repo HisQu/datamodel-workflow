@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Discussion } from "../../../api/content/discussionsApi";
@@ -20,6 +21,7 @@ interface TermDiscussionsPanelProps {
  */
 export default function TermDiscussionsPanel({ review, discussion, onChanged }: TermDiscussionsPanelProps) {
   const { t } = useTranslation();
+  const headingId = useId();
   if (discussion === null) {
     return null;
   }
@@ -28,8 +30,8 @@ export default function TermDiscussionsPanel({ review, discussion, onChanged }: 
     return null;
   }
   return (
-    <section className="app-card space-y-3 p-3" aria-labelledby="review-term-discussions">
-      <h3 id="review-term-discussions" className="app-title text-base font-semibold">
+    <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>
+      <h3 id={headingId} className="app-title text-base font-semibold">
         {t("reviews.page.termDiscussions")}
       </h3>
       {terms.map((iri) => (

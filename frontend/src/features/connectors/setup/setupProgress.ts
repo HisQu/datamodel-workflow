@@ -49,13 +49,18 @@ export function pcConnectorsOf(connectors: readonly ListedConnector[]): ListedCo
   return connectors.filter((connector) => connector.state === "active" && !connector.hostedByServer);
 }
 
+/** The person's PCs that have reported their agents and routes: until one has, the setup waits for the PC. */
+export function reportedPcsOf(connectors: readonly ListedConnector[]): ListedConnector[] {
+  return pcConnectorsOf(connectors).filter((connector) => connector.status.reportReceivedAt !== null);
+}
+
 function hasUsableRoute(connector: ListedConnector): boolean {
   return routeChoicesOf(connector).some((choice) => choice.unavailableBecause === null);
 }
 
 export function setupProgressOf(facts: SetupFacts): SetupProgress {
   const pcs = pcConnectorsOf(facts.connectors);
-  const reported = pcs.filter((connector) => connector.status.reportReceivedAt !== null);
+  const reported = reportedPcsOf(facts.connectors);
   const phase: SetupPhase = !facts.serverAddressConfigured
     ? facts.isAdministrator
       ? "needs_server_address"
