@@ -650,9 +650,17 @@
     "title": "Take over from {{host}}?"
   },
   "talk": {
+    "answered": "The agent answered:",
+    "asked": "You asked:",
     "cancel": "Cancel",
+    "noAnswer": "The agent gave no answer.",
     "open": "Talk with the agent",
-    "request": "What should the agent change?",
+    "renews": {
+      "annotations": "The agent answers and may revise the annotations; the review then starts again with its result.",
+      "instance_data": "The agent answers and may revise the instance data; the review then starts again with its result.",
+      "result": "The agent answers and may revise the result; the review then starts again with its result."
+    },
+    "request": "Your question or request to the agent",
     "send": "Send to the agent"
   },
   "toolApproval": {

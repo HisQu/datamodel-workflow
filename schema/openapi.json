@@ -920,6 +920,28 @@
         "title": "AnnotationsOutput",
         "type": "object"
       },
+      "AnsweredTalk": {
+        "additionalProperties": false,
+        "description": "The talk whose run made the output a review shows again (F105, TR-B1b-04).",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The agent's last message in that run; `None` when it gave none.",
+            "title": "Answer"
+          },
+          "request": {
+            "description": "What the person asked the agent.",
+            "title": "Request",
+            "type": "string"
+          }
+        },
+        "required": ["request", "answer"],
+        "title": "AnsweredTalk",
+        "type": "object"
+      },
       "AnyProposalTarget": {
         "oneOf": [
           {"$ref": "#/components/schemas/ProposalTarget"},
@@ -7590,6 +7612,13 @@
       "HumanStepRequestedPayload": {
         "additionalProperties": false,
         "properties": {
+          "answered_talk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AnsweredTalk"},
+              {"type": "null"}
+            ],
+            "description": "A renewed review after a talk: the person's request and the agent's answer, shown\nwith the review. Absent otherwise, so earlier requests keep their bytes."
+          },
           "inputs": {
             "items": {"$ref": "#/components/schemas/HumanStepInput"},
             "title": "Inputs",
