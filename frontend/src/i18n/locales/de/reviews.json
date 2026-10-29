@@ -269,7 +269,7 @@
       "decide": "Freigeben, Änderungen erbitten, übernehmen",
       "filter": "Gliederung filtern",
       "help": "Tasten zeigen",
-      "needsChange": "Braucht Änderung, mit Notiz",
+      "needsChange": "Braucht eine Änderung, mit Notiz",
       "ok": "Als OK markieren",
       "resolve": "Neuen behalten, zusammenführen, neuen verwerfen",
       "technical": "Technische Details ein oder aus",
@@ -374,7 +374,7 @@
     "technical": "Technische Details",
     "technicalMore_one": "{{count}} weitere Aussage ist nicht aufgeführt.",
     "technicalMore_other": "{{count}} weitere Aussagen sind nicht aufgeführt.",
-    "usedByNone": "Kein verbundenes Element verwendet es.",
+    "usedByNone": "Kein verbundenes Element verwendet diesen Begriff.",
     "usedBy_one": "Von {{count}} Element verwendet",
     "usedBy_other": "Von {{count}} Elementen verwendet"
   },
