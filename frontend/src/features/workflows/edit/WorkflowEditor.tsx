@@ -105,6 +105,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
     [draft, ports, dispatch, t],
   );
 
+  const canBind = useCallback((key: string, slot: string, from: Binding) => bindRefusal(draft, ports, key, slot, from) === null, [draft, ports]);
+
   const move = useCallback(
     (key: string, before: string | null) => {
       dispatch({ type: "move", key, before });
@@ -190,6 +192,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           changedKeys={changedKeys}
           onSelect={setSelectedKey}
           onBind={bind}
+          canBind={canBind}
           onMove={move}
           onDropItem={add}
         />

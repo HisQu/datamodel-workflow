@@ -26,6 +26,7 @@ interface EditGraphProps {
   changedKeys: ReadonlySet<string>;
   onSelect: (key: string) => void;
   onBind: (key: string, slot: string, from: Binding) => void;
+  canBind: (key: string, slot: string, from: Binding) => boolean;
   onMove: (key: string, before: string | null) => void;
   onDropItem: (item: PaletteItem, role: WorkflowRole) => void;
 }
@@ -35,7 +36,7 @@ interface EditGraphProps {
  * (`WorkflowCanvas`), with the editor's gestures and marks. The draft's own level is drawn,
  * every input closed; each card shows every part a later step could bind, `answer` too.
  */
-export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, onSelect, onBind, onMove, onDropItem }: EditGraphProps) {
+export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, onSelect, onBind, canBind, onMove, onDropItem }: EditGraphProps) {
   const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true }), [draft, reference, catalogue]);
   const editing = useMemo<CanvasEditing>(
     () => ({
@@ -44,6 +45,7 @@ export default function EditGraph({ draft, reference, catalogue, density, select
       problemsByKey,
       changedKeys,
       onBind,
+      canBind,
       onMove,
       onDrop: (transfer, place) => {
         const dropped = paletteDrop(transfer, place);
@@ -53,7 +55,7 @@ export default function EditGraph({ draft, reference, catalogue, density, select
         return dropped !== null;
       },
     }),
-    [selectedKey, onSelect, problemsByKey, changedKeys, onBind, onMove, onDropItem],
+    [selectedKey, onSelect, problemsByKey, changedKeys, onBind, canBind, onMove, onDropItem],
   );
   return (
     <div className="space-y-2">
