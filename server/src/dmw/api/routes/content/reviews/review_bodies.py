@@ -415,6 +415,10 @@ class ReviewSubjectBody(_Body):
 
 
 class ReviewViewBody(_Body):
+    proposer_name: str | None = Field(
+        default=None,
+        description="The proposer's account display name, even outside project membership.",
+    )
     review: ChangeSetViewBody
     conflict_check: ConflictCheckBody | None
     decisions: list[DecisionBody] = Field(description="Newest first.")
@@ -431,10 +435,17 @@ class ReviewViewBody(_Body):
     )
 
     @classmethod
-    def of(cls, view: ReviewView, *, historical_review: ImportedReviewBody | None = None) -> Self:
+    def of(
+        cls,
+        view: ReviewView,
+        *,
+        historical_review: ImportedReviewBody | None = None,
+        proposer_name: str | None = None,
+    ) -> Self:
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
+            proposer_name=proposer_name,
             historical_review=historical_review,
             review=ChangeSetViewBody.of(view.change_set),
             conflict_check=(

@@ -76,7 +76,9 @@ async def read_review(
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     await caller.require(Action.READ_PROJECT, project_id)
     view = await _review_view(caller, change_set, project_id, touched, merge_blocks=merge_blocks)
-    return ReviewViewBody.of(view, historical_review=await _imported_review(change_set, caller))
+    return await _review_body(
+        caller, view, historical_review=await _imported_review(change_set, caller)
+    )
 
 
 @reviews_router.post(
@@ -93,7 +95,9 @@ async def decide(
         decision=kind, reviewed_head=GitObjectId.parse(body.reviewed_head), comment=body.comment
     )
     if await _answered_in_review_step(request, caller, change_set, answer):
-        return ReviewViewBody.of(await _review_view(caller, change_set, project_id, touched))
+        return await _review_body(
+            caller, await _review_view(caller, change_set, project_id, touched)
+        )
     # No Thread step decides this change set yet (made outside a Workflow): module B
     # decides directly until ensured review Threads exist (one_owner_baseline.toml).
     covered = await caller.covered_for_decision(project_id, touched, kind)
@@ -107,7 +111,7 @@ async def decide(
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
         second_reviewer_required=await caller.second_reviewer_required(project_id),
     )
-    return ReviewViewBody.of(view)
+    return await _review_body(caller, view)
 
 
 @reviews_router.post(
@@ -149,7 +153,9 @@ async def merge(
     )
     if await _answered_in_review_step(request, caller, change_set, answer):
         # The Workflow's merge step has merged by now, as the curator who asked.
-        return ReviewViewBody.of(await _review_view(caller, change_set, project_id, touched))
+        return await _review_body(
+            caller, await _review_view(caller, change_set, project_id, touched)
+        )
     # No Thread step decides this change set yet: as in `decide`.
     covered = await caller.covered_for_decision(project_id, touched, ReviewDecisionKind.MERGE)
     view = await caller.content.reviews.merge(
@@ -165,7 +171,7 @@ async def merge(
         second_reviewer_required=await caller.second_reviewer_required(project_id),
         release=body.release(),
     )
-    return ReviewViewBody.of(view)
+    return await _review_body(caller, view)
 
 
 @reviews_router.post(
@@ -243,6 +249,17 @@ async def _review_context(
     _, collection = await service.project_change_set(change_set)
     await caller.require(Action.READ_PROJECT, collection.project_id)
     return change_set, collection.project_id, await service.touched_items(change_set)
+
+
+async def _review_body(
+    caller: ContentCaller, view: ReviewView, *, historical_review: ImportedReviewBody | None = None
+) -> ReviewViewBody:
+    """Accounts owns names; membership cannot name an installation or a former member."""
+    proposer = view.change_set.record.opened_by
+    names = await caller.accounts.users.display_names([proposer])
+    return ReviewViewBody.of(
+        view, proposer_name=names.get(proposer), historical_review=historical_review
+    )
 
 
 async def _imported_review(

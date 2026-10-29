@@ -14818,6 +14818,14 @@
             "description": "What blocks a merge of the head; null when the reader asked without."
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
+          "proposer_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The proposer's account display name, even outside project membership.",
+            "title": "Proposer Name"
+          },
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
           "review_subject": {
             "anyOf": [
