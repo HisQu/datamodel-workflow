@@ -22,7 +22,7 @@ into a project. It belongs to you alone, and it is not a way to sign in to DMW.
 3. Press **Install DMW's App on repositories** and choose only the repositories DMW should
    read. DMW sees nothing else.
 
-If the row says "GitHub connection not configured", your installation has not set up the App
+If the row says "Not set up on this server", your installation has not set up the App
 yet. Ask your administrator.
 
 ## Import a private repository {#private-repository}

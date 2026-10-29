@@ -41,7 +41,7 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
 | **Bindings** | The exact data versions a Thread works on: a project content version, optionally a corpus version and a subject (one document or segment, Q-49). |
 | **Turn** | One unit of agent work: a `reply` to messages or a `step`. One turn is open at a time per Thread. |
 | **Agent session** | A conversation inside an agent on the host's PC. A cache that saves context and cost; never the source of truth (T-5). |
-| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101): on the host's PC a participant's message waits until they hold the Thread; a server host runs anyone's, charged to them (T-6). **Built provisionally, awaiting acceptance** of the proposed FR-THREAD-4 amendment (R2). |
+| **Host** | The user who controls execution of a live Thread: its attached connector runs the host's own turns and the Thread's steps. Participants' own turns run on their own connectors (Q-101): on the host's PC a participant's message waits until they hold the Thread; a server host runs anyone's, charged to them (T-6, which follows FR-THREAD-4 as accepted on 29 Oct). |
 | **Attached connector** | The one paired connector of the host that runs this Thread. |
 
 ## Decisions
@@ -181,8 +181,8 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 
 ### T-6 · Whose messages the agent answers
 
-**Built provisionally, awaiting acceptance** of FR-THREAD-3, 4 and 7 as amended (R2, K-01;
-F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-agent-f70-r2-k-01-2026-10-28).
+Follows FR-THREAD-3, 4 and 7 as accepted on 29 Oct ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening), `:1424`;
+R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-agent-f70-r2-k-01-2026-10-28).
 
 - **Every message is a request to the agent** (F70). People are not mentioned in chat; they
   take part through the Workflow's person steps. A message's mentions are entry references
@@ -232,7 +232,9 @@ F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-ag
 ### T-8 · Host, live and saved
 
 - The host attaches one of their paired connectors to the Thread. The Thread is `live`
-  while that connector is online and `saved` otherwise (FR-THREAD-4).
+  while that connector is online and `saved` otherwise (FR-THREAD-4). Attaching another of
+  their online connectors moves a live Thread there in one `went_live` entry, when no turn
+  is open; the agent sessions on the PC it leaves close (TR-B1b-02).
 - A connector is offline when its socket closes or it stays silent for
   `missed_heartbeats_before_offline` heartbeat intervals
   ([connector-protocol.md](connector-protocol.md#heartbeat)). After
@@ -241,8 +243,9 @@ F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-ag
   connector back within the grace changes nothing, and its running turns go on.
 - A connector that returns after the grace re-attaches to Threads still saved with the
   same host and connector, unless the host detached them (`reattach_on_reconnect`).
-- In `saved`, only the host may append; others read and fork (Johannes, Q-19: pick-up
-  from the server copy "is a fork"). Requested turns wait until the Thread is live again.
+- In `saved`, only the host may append; others read, fork, or ask for the host role and,
+  once it is handed over, continue the same Thread (T-9; [FR-THREAD-4 and 6](../requirements.md#65-threads-thread)).
+  Requested turns wait until the Thread is live again.
 - `closed`: read-only; forking still works. The host or a project administrator closes;
   the host reopens to `saved`. Closing and hand-off need no open turn (`thread_busy`).
 
@@ -262,8 +265,8 @@ F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-ag
   the old host's route. The asker sees the confirmation before asking.
   The host may decline and the asker withdraw. Unanswered, it expires after
   `host_request_lifetime_minutes`, and the asker is offered a fork instead; on a saved
-  Thread, whose host may be away, the fork is offered at once beside asking (Q-19: picking up
-  "is a fork"). Asking again while a request is open returns that request. A hand-off whose
+  Thread, whose host may be away, the fork is offered at once beside asking: a saved Thread
+  continues after an accepted hand-off, or as a fork ([FR-THREAD-4](../requirements.md#65-threads-thread)). Asking again while a request is open returns that request. A hand-off whose
   `host_changed` cannot be appended (the log moved on) undoes its decision, so the offer or
   request can be decided again; any other failure leaves it decided.
 - **Offer a fork:** the host appends `fork_offered`. The recipient forks at that entry in
@@ -381,6 +384,7 @@ stateDiagram-v2
   state "Thread" as T {
     [*] --> saved: start, fork
     saved --> live: attach, connector returned
+    live --> live: attach another of the host's PCs
     live --> saved: detach, connector offline after grace
     live --> live: hand_off_accepted
     saved --> live: hand_off_accepted
@@ -741,7 +745,7 @@ open, or differs, it is listed here.
   its source), and names
   per turn of the default route (replies, and each agent step without its own route) the
   capabilities it lacks (`no`) or may lack (`unknown`). It is the same rule as T-4's
-  check; unknown counts as missing (Q-45 option (a)).
+  check, [capabilities.md CAP-3](capabilities.md#cap-3--resolution-and-matching-happen-in-one-place-on-the-server)'s: a lack blocks, an unknown warns.
 - **Agent mention (Q-64).** `GET /threads/{t}` names `agent_mention`.
 - **Connectors (Q-57, Q-65).** See [connector-protocol.md](connector-protocol.md#as-built-in-m3-server).
 
@@ -1393,8 +1397,8 @@ Built provisionally, awaiting acceptance ([processes.md, As built: `run_tool`](p
 
 ## As built: the chat is for the agent (F70, R2, K-01, 2026-10-28)
 
-Built provisionally, awaiting acceptance of FR-THREAD-3, 4, 6 and 7 as amended (R2; K-01's
-wording adjusted by R2 to Q-101). It supersedes OW-01's "the composer sends each with the
+Follows FR-THREAD-3, 4, 6 and 7 as accepted on 29 Oct ([his words](../sources/johannes-intent-2026-10-26.md#tonights-build-terra-reviews-f106-the-dmw-ontology-28-oct-evening),
+`:1424`; R2; K-01's wording adjusted by R2 to Q-101). It supersedes OW-01's "the composer sends each with the
 agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
 
 - **The answering policy and the agent mention are gone.** `ThreadSettings.answering_policy`,

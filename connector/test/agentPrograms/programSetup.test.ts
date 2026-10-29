@@ -57,6 +57,19 @@ describe("the connector's setup offers the bundled agents, as an opt-out (Johann
     expect(codex).toMatchObject({ own_path: ownCodex, question: null });
   });
 
+  it("finds the person's own Claude Code in its native installer's folder, which the PATH lacks outside a shell (F117)", async () => {
+    const dataDirectory = temporaryDirectory("setup-offer-native");
+    const home = temporaryDirectory("fictional-home");
+    const ownClaude = executableIn(path.join(home, ".local", "bin"), "claude");
+    const offer = await programSetupOffer(loadConfiguration(connectorFile("")), dataDirectory, {
+      fetch: registry,
+      environment: { PATH: temporaryDirectory("empty-path"), PATHEXT: ".exe", [process.platform === "win32" ? "USERPROFILE" : "HOME"]: home },
+      bundledProgram: packagedIn(dataDirectory),
+    });
+    expect(offer.agents.map((agent) => [agent.agent_id, agent.proposed])).toEqual([["claude-code", "own"], ["codex", "bundled"]]);
+    expect(offer.agents[0]).toMatchObject({ own_path: ownClaude, question: null });
+  });
+
   it("offers nothing for a program already chosen or already here, nor from a run from source", async () => {
     const dataDirectory = temporaryDirectory("setup-offer-none");
     const bundledProgram = packagedIn(dataDirectory);

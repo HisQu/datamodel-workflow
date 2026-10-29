@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { WorkflowSummary } from "../../../../api/content/workflowsApi";
-import { processTerm } from "../../../../api/content/processTerms";
+import type { WorkflowSummary } from "../../../api/content/workflowsApi";
+import { processTerm } from "../../../api/content/processTerms";
 import { workflowGroups } from "./workflowGroups";
 
 const workflow = (id: string, facts: Partial<WorkflowSummary> = {}): WorkflowSummary => ({

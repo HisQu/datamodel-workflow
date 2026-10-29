@@ -26,7 +26,7 @@ DMW.
 3. Wählen Sie **DMWs App in Repositorys installieren** und dort nur die Repositorys, die DMW
    lesen soll. Alles andere sieht DMW nicht.
 
-Steht in der Zeile „GitHub-Verbindung nicht eingerichtet.“, hat Ihre Installation die App noch
+Steht in der Zeile „Auf diesem Server nicht eingerichtet.“, hat Ihre Installation die App noch
 nicht eingerichtet. Fragen Sie Ihre Administration.
 
 ## Ein privates Repository importieren {#private-repository}

@@ -28,6 +28,7 @@ from dmw.data import (
     open_data_module,
 )
 from dmw.kernel.digests import sha256_digest
+from dmw.kernel.dmw_terms import ProvenanceRole
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, TurnId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -277,7 +278,7 @@ async def test_an_export_pushes_every_graph_and_a_failure_is_recorded(
           ?annotation oa:hasTarget/oa:hasSource ?segment .
           ?data prov:wasGeneratedBy ?turn .
           ?turn prov:qualifiedAssociation ?association .
-          ?association prov:hadRole <{knowledge.iris.term("model").value}> ; prov:agent ?model .
+          ?association prov:hadRole <{ProvenanceRole.AGENT.iri.value}> ; prov:agent ?model .
           FILTER(STRSTARTS(STR(?annotation), STR(?data)))
         }}""",
     )

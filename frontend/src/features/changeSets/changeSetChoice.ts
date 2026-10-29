@@ -1,4 +1,5 @@
 import { commitItemEdits, proposeItemEdits, readChangeSetHead, type ItemEdit, type ProposalOutcome } from "../../api/content/changeSetsApi";
+import { notifyChangeSetsChanged } from "./changeSetEvents";
 
 /** Where a proposal goes: a new change set, or one the user already has open. */
 export type ChangeSetChoice =
@@ -17,7 +18,7 @@ export type CommitBuilder = (head: string | null) => Promise<readonly ItemEdit[]
  * Commit each builder's edits in order into the chosen change set. A builder that returns no
  * edits makes no commit. A new change set opens with the first builder's edits that change
  * something; until then each builder builds on `main`. If none does, none opens: nothing to
- * change.
+ * change. A commit tells the lists of change sets, here and in the other pane.
  */
 export async function commitToChangeSet(projectId: string, choice: ChangeSetChoice, builders: readonly CommitBuilder[]): Promise<ProposalOutcome> {
   let changeSetId: string | null = choice.kind === "existing" ? choice.changeSetId : null;
@@ -37,5 +38,7 @@ export async function commitToChangeSet(projectId: string, choice: ChangeSetChoi
       await commitItemEdits(changeSetId, head, edits);
     }
   }
-  return changeSetId === null ? { kind: "nothingToChange" } : { kind: "proposed", changeSetId };
+  if (changeSetId === null) return { kind: "nothingToChange" };
+  notifyChangeSetsChanged();
+  return { kind: "proposed", changeSetId };
 }

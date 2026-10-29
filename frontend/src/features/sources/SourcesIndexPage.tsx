@@ -9,10 +9,13 @@ import SourceConnections from "./connections/SourceConnections";
 import { useImportPreparation } from "./import/useImportPreparation";
 import AppButton from "../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../connectors/setup/ConnectorSetupButton";
+import ImportProposalList from "../importProposals/ImportProposalList";
+import ProjectBatches from "../batches/ProjectBatches";
 
 /**
  * `/documents` with no document open: says what to do next (UX-3) and lists the connected
- * sources. `/documents/import` is the same page with the import's preparation opened beside
+ * sources, the open imports and the project's batch runs, which live with the documents
+ * (F108). `/documents/import` is the same page with the import's preparation opened beside
  * it (web-app.md WA-12).
  */
 export default function SourcesIndexPage({ importing = false }: { importing?: boolean }) {
@@ -67,6 +70,12 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       {projects.selectedProjectId === null ? null : (
         <SourceConnections key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayUpdate={mayImport}
           corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />
+      )}
+      {projects.selectedProjectId === null ? null : (
+        <>
+          <ImportProposalList projectId={projects.selectedProjectId} state="open" />
+          <ProjectBatches projectId={projects.selectedProjectId} />
+        </>
       )}
     </div>
   );

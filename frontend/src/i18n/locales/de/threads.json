@@ -70,12 +70,6 @@
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "skip": "Überspringen",
-    "states": {
-      "failed": "Fehlgeschlagen",
-      "running": "Läuft",
-      "waitingForApproval": "Wartet auf Freigabe",
-      "waitingForYou": "Eingabe"
-    },
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
   },
@@ -331,7 +325,7 @@
     "editedResult": "hat das geprüfte Ergebnis bearbeitet",
     "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
     "input": "Eingabe {{slot}}",
-    "requested": "Schritt {{step}} fragt eine beteiligte Person:",
+    "requested": "Fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
     "reviewHint": "Bestätigen Sie das Ergebnis von {{input}} so, wie es ist, bei Bedarf mit Kommentar.",
     "send": "Antworten",
@@ -339,7 +333,7 @@
     "sentSet": "Annotationen, wie gesendet",
     "submitEdited": "Änderungen senden",
     "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
-    "title": "Menschlicher Schritt {{step}}",
+    "title": "{{kind}} {{step}}",
     "workspaceFile": "Pfad der Datei in Ihrem Arbeitsordner ({{suffixes}})",
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
@@ -351,21 +345,9 @@
     "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
     "title": "Angebote für Sie"
   },
-  "index": {
-    "empty": "Noch keine Threads. Starten Sie einen an einem Dokument oder führen Sie einen Workflow aus.",
-    "nothingNeedsYou": "Gerade braucht nichts Sie. Wählen Sie links einen Thread, um weiterzulesen.",
-    "pickDocument": "Ein Dokument wählen",
-    "pickWorkflow": "Einen Workflow wählen"
-  },
   "list": {
     "chooseProject": "Wählen Sie ein Projekt, um seine Threads zu sehen.",
-    "empty": {
-      "all": "Noch keine Threads. Starten Sie einen aus einem Workflow oder einem Dokument.",
-      "mine": "Sie hosten in diesem Projekt keine Threads.",
-      "shared": "Niemand sonst hostet in diesem Projekt einen Thread."
-    },
-    "filterLabel": "Threads zeigen",
-    "filters": {"all": "Alle", "mine": "Meine", "shared": "Geteilte"},
+    "empty": "Noch keine Threads.",
     "fork": "Fork",
     "placement": {
       "custom": "Andere Zeit",
@@ -382,6 +364,7 @@
       "settle": "Archivieren",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",
       "settled": "Archiviert ({{count}})",
+      "shared": "Geteilt ({{count}})",
       "snooze": "Zurückstellen",
       "snoozeMenu": "„{{title}}“ zurückstellen",
       "snoozed": "Zurückgestellt ({{count}})",
@@ -440,8 +423,8 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
-    "instanceData_one": "{{count}} Aussage der Instanzdaten zu <document/> nach dem Datenmodell <model/>",
-    "instanceData_other": "{{count}} Aussagen der Instanzdaten zu <document/> nach dem Datenmodell <model/>",
+    "instanceData_one": "{{count}} Aussage zu <document/> nach dem Datenmodell <model/>",
+    "instanceData_other": "{{count}} Aussagen zu <document/> nach dem Datenmodell <model/>",
     "openReview": "Review öffnen",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
@@ -527,7 +510,6 @@
     },
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
-    "label": "Vorbereiten",
     "memory": {
       "how": "Start öffnet den eigenen kleinen Thread der Erinnerung, einen Lauf von „{{workflow}}“: Dort geben Sie ihr einen Titel, und die Erinnerungsregel des Projekts entscheidet, ob jemand sie bestätigt.",
       "noWorkflowBody": "Es führt keinen Workflow „Erinnerung behalten“ aus. Binden Sie in den Projekteinstellungen die DMW-Bibliothek ein, die ihn mitbringt.",
@@ -549,20 +531,11 @@
       "chooseEntry": "Wählen Sie den Eintrag, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
-      "contentVersion": "Inhaltsversion",
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
       "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
       "freeTitle": "Neuer Thread",
-      "groups": {
-        "basis": "DMW-Basis",
-        "favourites": "Favoriten",
-        "kind": "{{origin}} · {{kind}}",
-        "parts_one": "{{count}} Teil anderer Workflows",
-        "parts_other": "{{count}} Teile anderer Workflows",
-        "project": "Dieses Projekt"
-      },
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
       "missing": "Zum Starten fehlt {{items}}.",
@@ -575,17 +548,14 @@
       "noCorpus": "In Dokumente ist kein Korpus gewählt.",
       "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
       "openWorkflow": "Öffnen",
-      "partOf": "Teil von {{workflows}}",
       "preparing": "Was die Schritte des Workflows brauchen, wird geprüft…",
       "quoted": "„{{input}}“",
-      "star": "{{workflow}} zu den Favoriten hinzufügen",
       "start": "Starten",
       "steps_one": "{{count}} Schritt",
       "steps_other": "{{count}} Schritte",
       "title": "Titel: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",
       "titleOnEntries": "{{name}} auf {{count}} Dokumenten",
-      "unstar": "{{workflow}} aus den Favoriten entfernen",
       "versions": "Versionen",
       "workflow": "Workflow",
       "worksOn": "Arbeitet mit"
@@ -625,6 +595,10 @@
     "searching": "Suche läuft …",
     "titleMatch": "Titel"
   },
+  "start": {
+    "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>.",
+    "notPermitted": "Für einen neuen Thread braucht Ihre Rolle in diesem Projekt das Recht, Änderungen vorzuschlagen. Eine Projektadministration kann Ihre Rolle ändern."
+  },
   "status": {
     "approval": {
       "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC des Hosts gehört. Sein Schritt läuft, sobald es freigegeben ist.",
@@ -648,6 +622,16 @@
       "label": "Gespeichert"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
+  },
+  "stepStates": {
+    "done": "Erledigt",
+    "failed": "Fehlgeschlagen",
+    "input": "Eingabe",
+    "ready": "Bereit",
+    "running": "Läuft",
+    "skipped": "Übersprungen",
+    "upcoming": "Anstehend",
+    "waitingForApproval": "Wartet auf Freigabe"
   },
   "steps": {
     "before_one": "{{count}} Schritt davor",
@@ -862,7 +846,6 @@
   },
   "versions": {
     "compaction": "Gekürzt",
-    "contentVersion": "Inhaltsversion",
     "corpusVersion": "Korpusversion",
     "historyPreamble": "Verlaufsmethode",
     "inputEntries": "Eingabe-Einträge",
@@ -876,14 +859,6 @@
     "completed": "Abgeschlossen",
     "leave": "Workflow verlassen",
     "left": "Verlassen",
-    "resume": "Workflow fortsetzen",
-    "states": {
-      "done": "Erledigt",
-      "due": "Fällig",
-      "failed": "Fehlgeschlagen",
-      "in_progress": "Läuft",
-      "not_due": "Nicht fällig",
-      "skipped": "Übersprungen"
-    }
+    "resume": "Workflow fortsetzen"
   }
 }

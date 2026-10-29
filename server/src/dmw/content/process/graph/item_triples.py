@@ -85,6 +85,7 @@ from dmw.content.process.workflows import (
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
+from dmw.kernel.instance_iris import workflow_step_of
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import (
     DCTERMS,
@@ -297,7 +298,7 @@ def _workflow(
 ) -> None:
     previous: Iri | None = None
     for use in workflow.steps:
-        step_use = _step_use(subject, use.key)
+        step_use = workflow_step_of(subject, use.key)
         triples.types(step_use, DMWP.term("WorkflowStep"))
         triples.add(step_use, P_PLAN["isStepOfPlan"], subject)
         triples.add(step_use, DMWP.term("key"), Literal(use.key))
@@ -313,7 +314,7 @@ def _workflow(
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
                 if binding.from_step == FORK_POINT_STEP:
                     continue  # bound to the fork point: no step of this Workflow produces it
-                producer = _step_use(subject, binding.from_step)
+                producer = workflow_step_of(subject, binding.from_step)
                 source = producer.child("outputs", binding.part)
                 _data_link(triples, sink.child("link"), source, sink, binding.part)
                 triples.add(source, P_PLAN["isOutputVarOf"], producer)
@@ -324,7 +325,7 @@ def _workflow(
     for name, export in sorted(workflow.exports.items()):
         exported = _parameter(triples, subject.child("exports", name), name)
         triples.add(subject, DMWP.term("exports"), exported)
-        producer = _step_use(subject, export.from_step)
+        producer = workflow_step_of(subject, export.from_step)
         source = producer.child("outputs", export.part)
         _data_link(triples, exported.child("link"), source, exported, export.part)
         triples.add(source, P_PLAN["isOutputVarOf"], producer)
@@ -334,10 +335,6 @@ def _workflow(
         target = iris.item_version(reference)
         triples.add(subject, PROV["wasDerivedFrom"], target)
         triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
-
-
-def _step_use(workflow: Iri, key: str) -> Iri:
-    return workflow.child("steps", key)
 
 
 def _data_link(triples: VersionTriples, link: Iri, source: Iri, sink: Iri, part: str) -> None:

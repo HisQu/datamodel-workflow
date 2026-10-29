@@ -3,11 +3,11 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
+import type { WorkflowGraphDensity, WorkflowGraphLayout } from "../../../api/userPreferencesApi";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import WorkflowPage from "./WorkflowPage";
 
-interface ShownView { readonly view: "read"; readonly density: WorkflowGraphDensity }
+interface ShownView { readonly view: "read"; readonly density: WorkflowGraphDensity; readonly layout: WorkflowGraphLayout }
 
 const shown = vi.hoisted(() => ({ views: [] as ShownView[], redirects: [] as { reference: string; carry: string | null }[] }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -15,7 +15,7 @@ vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selec
 // The account's default differs from the density the address chooses.
 vi.mock("../../profile/preferences/userPreferences", async () => {
   const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
-  return { useUserPreferences: () => ({ preferences: { ...DEFAULT_USER_PREFERENCES, workflowGraphDensity: "standard" } }) };
+  return { useUserPreferences: () => ({ preferences: { ...DEFAULT_USER_PREFERENCES, workflowGraphDensity: "standard", workflowGraphLayout: "horizontal" } }) };
 });
 vi.mock("../data/useProcess", () => ({
   useProcess: () => ({ state: { status: "loaded", value: { workflow: { name: "Fictional Workflow", description: "" }, catalogue: {} } }, reload: () => undefined }),
@@ -25,7 +25,7 @@ vi.mock("./WorkflowActions", () => ({ default: () => null }));
 vi.mock("../../threads/live/threadLiveContext", () => ({ useLiveThread: () => undefined }));
 vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined }));
 vi.mock("../view/ProcessView", () => ({
-  default: ({ density }: { density: WorkflowGraphDensity }) => { shown.views.push({ view: "read", density }); return null; },
+  default: ({ density, layout }: { density: WorkflowGraphDensity; layout: WorkflowGraphLayout }) => { shown.views.push({ view: "read", density, layout }); return null; },
 }));
 vi.mock("../../threads/prepare/author/EditAddressRedirect", () => ({
   default: ({ reference, carry = null }: { reference: string; carry?: string | null }) => { shown.redirects.push({ reference, carry }); return null; },
@@ -61,6 +61,20 @@ describe("the Workflow page's density", () => {
     });
     await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
     expect(lastShown()).toMatchObject({ view: "read", density: "detailed" });
+  });
+});
+
+// Spec: F59, as F76 (settled 29 Oct): the graph's direction belongs to the view; the preference is only the default.
+describe("the Workflow page's direction", () => {
+  it("is the page's own, over the account's default, which it shows until the page chooses", async () => {
+    const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
+      initialEntries: [`/workflows/${REFERENCE}?layout=vertical`, `/workflows/${REFERENCE}`],
+      initialIndex: 0,
+    });
+    await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+    expect(lastShown()).toMatchObject({ view: "read", layout: "vertical" });
+    await act(async () => { await router.navigate(`/workflows/${REFERENCE}`); await Promise.resolve(); });
+    expect(lastShown()).toMatchObject({ view: "read", layout: "horizontal" });
   });
 });
 

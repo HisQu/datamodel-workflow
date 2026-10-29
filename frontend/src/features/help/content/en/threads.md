@@ -68,8 +68,9 @@ reports them.
 ## Find Threads again {#find}
 
 **Threads** lists the project's Threads with their state: *Live*, *Saved*, *Waiting for
-you*. **Waiting for you** holds the steps you can answer, reviews included. Search finds
-titles and entries.
+you*. **Waiting for you** holds the steps you can answer, reviews included. Threads someone
+else hosts are under **Shared**, your proposals still waiting on others under **My open
+proposals**. Search finds titles and entries.
 
 Every entry has a number such as `#8`. **Copy reference** gives a link to it, to paste into
 another Thread.

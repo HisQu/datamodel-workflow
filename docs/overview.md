@@ -181,15 +181,14 @@ humans (answer to Q-13):
 
 **Every shared Thread has a host** (answer to Q-19):
 
-- The host's connector runs the agent for everyone in the Thread, on the host's PC,
-  subscription and local workspace.
+- The host controls execution; each participant's agent turns run on that participant's
+  own connector and subscription ([FR-THREAD-4](requirements.md#65-threads-thread)).
 - While the host is online, the Thread is **live**: others write in it and see the
   agent's answers as they come.
-- By default the agent answers only when addressed (for example `@agent`) or when a
-  Workflow step is due. The host can change this per Thread (Q-19).
-- When the host goes offline, the Thread is saved on the server and stops. Others can
-  pick it up only from that saved copy, and doing so is a **fork**: a new Thread with
-  themselves as host, not a continuation of the shared one.
+- Every chat message is a request to the agent; people are reached through person steps
+  ([FR-THREAD-7](requirements.md#65-threads-thread)).
+- When the host goes offline, the Thread is saved on the server. It continues in the same
+  Thread after an accepted hand-off, or as a **fork** ([FR-THREAD-4 and 6](requirements.md#65-threads-thread)).
 
 **Proposal: how to avoid desyncs.**
 
@@ -376,7 +375,7 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 - **Q-16** Which parts belong in the first build?
 - **Q-17** API keys: answered, on the PC, optionally in an encrypted account keychain.
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
-- **Q-19** Shared Threads: answered, host runs it; agent answers when addressed by default.
+- **Q-19** Shared Threads: answered, then revised 29 Oct (J-04): [FR-THREAD-4, 6 and 7](requirements.md#65-threads-thread).
 - **Q-20** Memories: revised 21 October; kept memories complement searchable history.
   Workflow creation and editing follow ADR-0031.
 - **Q-21** What a review covers: answered, see §2 (Versioned item).

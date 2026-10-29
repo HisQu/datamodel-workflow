@@ -24,6 +24,8 @@ export interface EditSession<Edit> {
   readonly blocked: boolean;
   /** Save every edit through the owner's write; they leave the session once it succeeded. */
   readonly save: () => void;
+  /** Close this editor: with unsaved edits here, the draft guard asks first, about these edits only. */
+  readonly requestClose: (close: () => void) => void;
   readonly saving: SubmissionState;
 }
 
@@ -43,8 +45,8 @@ interface Opened<Edit> {
 export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<void>): EditSession<Edit> {
   const [edits, setEdits] = useState<StagedEdits<Edit>>([]);
   const [opened, setOpened] = useState<Opened<Edit> | null>(null);
-  const { state: saving, submit, reset } = useSubmission();
-  const { connectSaver } = useUnsavedDraft(edits);
+  const { state: saving, submit, run, reset } = useSubmission();
+  const { connectSaver, requestClose } = useUnsavedDraft(edits);
   const blocked = edits.some((staged) => staged.problem !== null);
   // The draft guard's Save and a save's write read the edits and write of the last render.
   const latest = useRef({ edits, write });
@@ -64,11 +66,12 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
     connectSaver({
       save: () => {
         const current = latest.current.edits;
-        return current.some((staged) => staged.problem !== null) ? Promise.resolve(false) : writeEdits(current).then(() => true, () => false);
+        // Through the one submission, so it never writes beside a Save that is still running (Sol S5).
+        return current.some((staged) => staged.problem !== null) ? Promise.resolve(false) : run(() => writeEdits(current));
       },
     });
     return () => { connectSaver(null); };
-  }, [connectSaver, writeEdits]);
+  }, [connectSaver, writeEdits, run]);
 
   const changed = (next: (current: StagedEdits<Edit>) => StagedEdits<Edit>) => {
     if (saving.status === "failed") reset();
@@ -95,6 +98,7 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
     },
     blocked,
     save: () => { if (edits.length > 0 && !blocked) submit(() => writeEdits(edits)); },
+    requestClose: (close) => { requestClose(close); },
     saving,
   };
 }

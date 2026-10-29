@@ -3,8 +3,7 @@
   "confirmed": {"bump": "{{subject}}: {{bump}}", "changeLine": "Änderungszeile: {{line}}"},
   "contentVersions": {
     "loading": "Inhaltsversionen werden gelesen …",
-    "none": "Keine Inhaltsversion hat geändert, was dieser Workflow liest.",
-    "title": "Inhaltsversion"
+    "none": "Keine Inhaltsversion hat geändert, was dieser Workflow liest."
   },
   "corpus": "Korpus",
   "edit": {
@@ -39,6 +38,7 @@
     "documents_changed": "Dokumente geändert",
     "documents_removed": "Dokumente entfernt",
     "editorial": "nur Formulierungen",
+    "graph_changed": "zwischen Datenmodell und Prozessontologie verschoben",
     "inputs_accept_less": "Eingaben nehmen weniger an",
     "inputs_added": "optionale Eingaben hinzugefügt",
     "inputs_became_required": "Eingaben sind jetzt Pflicht",

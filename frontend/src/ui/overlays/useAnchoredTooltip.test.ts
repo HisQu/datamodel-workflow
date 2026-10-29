@@ -7,10 +7,10 @@ import { useAnchoredTooltip } from "./useAnchoredTooltip";
 let host: HTMLDivElement;
 let root: Root;
 
-function Probe() {
+function Probe({ buttonShown = true }: { buttonShown?: boolean }) {
   const tooltip = useAnchoredTooltip<string>();
   return createElement("div", null,
-    createElement("button", { id: "focused", ...tooltip.focusProps("focused note") }),
+    buttonShown ? createElement("button", { id: "focused", ...tooltip.focusProps("focused note") }) : null,
     createElement("span", { id: "hovered", ...tooltip.hoverProps("hovered note") }),
     createElement("output", null, tooltip.shown?.content ?? "none"));
 }
@@ -53,5 +53,11 @@ it("stays with its element when a pane scrolls, as focusing scrolls it into view
 it("closes on Escape", async () => {
   await step(() => { element("focused").focus(); });
   await step(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+  expect(shown()).toBe("none");
+});
+
+it("goes with its element when a render removes it", async () => {
+  await step(() => { element("focused").focus(); });
+  await step(() => { root.render(createElement(Probe, { buttonShown: false })); });
   expect(shown()).toBe("none");
 });

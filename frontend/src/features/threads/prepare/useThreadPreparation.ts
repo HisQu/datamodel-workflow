@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { newClientKey } from "../../../api/threads/threadsApi";
 import { useWorkspace } from "../../../shell/workspace";
 import { preparationPath } from "./intentAddress";
-import type { ThreadIntent, ThreadPreparation } from "./threadIntent";
+import type { PrepareOptions, ThreadIntent, ThreadPreparation } from "./threadIntent";
 
 /**
  * `threads.prepare(intent)` (WA-11): the one way a feature starts work. It opens the Thread
@@ -15,8 +15,8 @@ export function useThreadPreparation(): ThreadPreparation {
   const workspace = useWorkspace();
   return useMemo(
     () => ({
-      prepare: (intent: ThreadIntent) => {
-        workspace.open(preparationPath({ intent, requestKey: newClientKey() }), { placement: intent.returnTo === null ? "active" : "beside" });
+      prepare: (intent: ThreadIntent, options?: PrepareOptions) => {
+        workspace.open(preparationPath({ intent, requestKey: newClientKey() }), { placement: intent.returnTo === null ? "active" : "beside", replace: options?.inPlace === true });
       },
     }),
     [workspace],

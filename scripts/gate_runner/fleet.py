@@ -83,10 +83,13 @@ class Target:
 TARGETS: Final = {
     # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
     # est_min: 7.3 min measured (dmw-gate-this-pc-db301be9-e680, 26 Oct 2026, a fresh host-cache
-    # snapshot), plus a third for a host shared with other work. ram_gb: 8.4 and 8.0 GB peak rise
-    # in two full gates with mongot and mongod in the stack (dmw-gate-this-pc-36698b18-acad,
-    # dmw-gate-this-pc-44f404b7-f0c2, 27 Oct 2026), plus this PC's 4 GB eviction floor, plus about
-    # a fifth of the peak for spikes between samples: 14.
+    # snapshot), plus a third for a host shared with other work. ram_gb, provisional: 8.1 GB peak
+    # rise in the full gate at 6209f1491 (dmw-gate-4b385287, 29 Oct 2026 05:03-05:25: 25.3 GB
+    # available at the start, 17.2 GB at the lowest) and 8.0 GB at 067f607e5, as 8.4 and 8.0 GB on
+    # 27 Oct (dmw-gate-this-pc-36698b18-acad, dmw-gate-this-pc-44f404b7-f0c2); plus this PC's 4 GB
+    # eviction floor, plus about a fifth of the peak for spikes between samples: 14. The 17.4 GB
+    # of dmw-gate-this-pc-060bfd15-d3d5-re1 is the outlier, to be measured again; at 25 the job
+    # can't be admitted while about 26 GB are available.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
@@ -226,9 +229,16 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
             f"the fleet refused the gate job: {answer.stderr.strip() or answer.stdout.strip()}"
         )
         raise GateError(message)
-    submitted = json.loads(answer.stdout).get("submitted") or []
+    try:
+        submitted = json.loads(answer.stdout).get("submitted") or []
+    except (json.JSONDecodeError, AttributeError):
+        # Not resubmitted: the job may be queued already (`fleet list --mine` says).
+        submitted = []
     if len(submitted) != 1:
-        message = f"the fleet answered the gate job with {answer.stdout.strip()}"
+        message = (
+            f"the fleet answered the gate job with {answer.stdout.strip()!r}; "
+            "`fleet list --mine` says whether it was queued"
+        )
         raise GateError(message)
     return str(submitted[0])
 
@@ -237,8 +247,10 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
     """One `fleet wait` until the job ends: its answer (state, note, results path).
 
     Every few minutes, say why the job still waits. A coordinator restart ends a wait with
-    exit 4: wait again. Past the deadline the job keeps its place, and the gate fails here."""
-    last_reason = ""
+    exit 4, or with an answer that isn't one (empty or not JSON, as after the restart of
+    29 Oct 2026, 02:07): wait again. Past the deadline the job keeps its place, and the gate
+    fails here, naming the last answer it couldn't read."""
+    last_reason, unread = "", ""
     while time.monotonic() < deadline:
         with subprocess.Popen(  # noqa: S603 - argv built here, no shell
             [cli, "wait", job_id, "--json"],
@@ -258,17 +270,30 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
             if stdout is None:
                 waiter.kill()
                 break
+        if (answer := ended_answer(stdout)) is not None:
+            return answer
+        unread = f"exit {waiter.returncode}, output {stdout.strip()[:200]!r}"
         if waiter.returncode == COORDINATOR_UNREACHABLE:
             print(f"  {job_id}: the coordinator is not answering; waiting again.", flush=True)
-            time.sleep(RETRY_SECONDS)
-            continue
-        answer: dict[str, str] = json.loads(stdout)
-        return answer
+        else:
+            print(f"  {job_id}: `fleet wait` gave no answer ({unread}); waiting again.", flush=True)
+        time.sleep(max(0.0, min(RETRY_SECONDS, deadline - time.monotonic())))
     message = (
         f"fleet job {job_id} did not end before the deadline. It keeps its place: "
         f"`fleet wait {job_id}`, then `fleet results {job_id}`; or `fleet cancel {job_id}`."
     )
+    if unread:
+        message += f" The last `fleet wait` answer could not be read ({unread})."
     raise GateError(message)
+
+
+def ended_answer(stdout: str) -> dict[str, str] | None:
+    """`fleet wait --json`'s answer for an ended job, or None when there is none to read."""
+    try:
+        answer = json.loads(stdout)
+    except json.JSONDecodeError:
+        return None
+    return answer if isinstance(answer, dict) and isinstance(answer.get("state"), str) else None
 
 
 def why(cli: str, job_id: str) -> str:

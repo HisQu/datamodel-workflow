@@ -43,7 +43,7 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
     <li className="app-card-muted space-y-2 px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
-        <Presence connector={connector} />
+        <PcPresence connector={connector} />
         {rowAction === undefined ? null : (
           <AppButton type="button" variant="primary" size="xs" className="ml-auto" onClick={rowAction.onClick}>{rowAction.label}</AppButton>
         )}
@@ -78,8 +78,11 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
   );
 }
 
-/** Connected, or, for a PC that is not, that its connector needs starting there (P-B: no button can do it). */
-function Presence({ connector }: { connector: ListedConnector }) {
+/**
+ * Connected, or, for a PC that is not, when it was last seen and where it is started: its tray's menu,
+ * which also says why it isn't connected (P-B, F118). No button here can start it.
+ */
+export function PcPresence({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();
   const { status } = connector;
   if (status.online) return <span className="app-text-muted">{t("connectors.list.online")}</span>;

@@ -116,7 +116,8 @@
   font-weight: 700;
 }
 
-[data-theme="neon"] .app-button:disabled {
+[data-theme="neon"] .app-button:disabled,
+[data-theme="neon"] .app-button[aria-disabled="true"] {
   border-color: color-mix(in srgb, var(--app-border) 85%, #000) !important;
   background: color-mix(in srgb, var(--app-surface-muted) 92%, #000) !important;
   color: color-mix(in srgb, var(--app-text-faint) 80%, #000) !important;
@@ -131,7 +132,7 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--app-accent) 62%, transparent);
 }
 
-[data-theme="neon"] .app-button-primary:hover:not(:disabled) {
+[data-theme="neon"] .app-button-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: linear-gradient(135deg, #3ff0ff 0%, #89c7ff 100%);
   transform: translateY(-1px);
 }
@@ -147,7 +148,7 @@
   box-shadow: 0 0 10px color-mix(in srgb, var(--app-info) 45%, transparent);
 }
 
-[data-theme="neon"] .app-button-secondary:hover:not(:disabled) {
+[data-theme="neon"] .app-button-secondary:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--app-info) 90%, #ffffff);
   color: color-mix(in srgb, var(--app-info) 90%, #ffffff);
 }
@@ -159,7 +160,7 @@
   box-shadow: 0 0 12px color-mix(in srgb, var(--app-danger) 40%, transparent);
 }
 
-[data-theme="neon"] .app-button-danger:hover:not(:disabled) {
+[data-theme="neon"] .app-button-danger:hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--app-danger-soft) 92%, transparent);
 }
 
@@ -170,7 +171,7 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--app-danger) 50%, transparent);
 }
 
-[data-theme="neon"] .app-button-danger-solid:hover:not(:disabled) {
+[data-theme="neon"] .app-button-danger-solid:hover:not(:disabled, [aria-disabled="true"]) {
   background: linear-gradient(135deg, #ff69ae 0%, #ff9fc5 100%);
   border-color: color-mix(in srgb, var(--app-danger-hover) 95%, #fff);
 }
@@ -180,7 +181,7 @@
   color: color-mix(in srgb, var(--app-accent) 75%, #ffffff);
 }
 
-[data-theme="neon"] .app-button-ghost:hover:not(:disabled) {
+[data-theme="neon"] .app-button-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--app-accent-soft) 75%, transparent);
 }
 

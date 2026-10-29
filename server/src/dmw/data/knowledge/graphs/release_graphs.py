@@ -16,8 +16,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.dmw_terms import (
+    DOCUMENT_VERSION,
+    END,
+    ORDINAL,
+    SEGMENT_TYPE,
+    SEGMENT_VERSION,
+    START,
+)
 from dmw.kernel.rdf import Iri, Literal, Quad
-from dmw.kernel.rdf_vocabularies import DCTERMS, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
+from dmw.kernel.rdf_vocabularies import DCTERMS, RDF_TYPE, SCHEMA, XSD_NON_NEGATIVE_INTEGER
 from dmw.kernel.refs import SegmentPath, SegmentRef
 
 if TYPE_CHECKING:
@@ -69,11 +77,11 @@ def source_graph_quads(document: SourceDocument, iris: KnowledgeIris) -> list[Qu
         quads.append(Quad(subject, predicate, value, graph))
 
     def positions(subject: Iri, segment: SourceSegment) -> None:
-        add(subject, iris.term("start"), Literal(str(segment.start), XSD_NON_NEGATIVE_INTEGER))
-        add(subject, iris.term("end"), Literal(str(segment.end), XSD_NON_NEGATIVE_INTEGER))
-        add(subject, iris.term("text"), Literal(document.text[segment.start : segment.end]))
+        add(subject, START, Literal(str(segment.start), XSD_NON_NEGATIVE_INTEGER))
+        add(subject, END, Literal(str(segment.end), XSD_NON_NEGATIVE_INTEGER))
+        add(subject, SCHEMA["text"], Literal(document.text[segment.start : segment.end]))
 
-    add(graph, RDF_TYPE, iris.term("DocumentVersion"))
+    add(graph, RDF_TYPE, DOCUMENT_VERSION)
     add(graph, DCTERMS["identifier"], Literal(document.key))
     for segment in document.segments:
         if not segment.path:
@@ -91,10 +99,10 @@ def source_graph_quads(document: SourceDocument, iris: KnowledgeIris) -> list[Qu
             if len(path.steps) > 1
             else graph
         )
-        add(node, RDF_TYPE, iris.term("SegmentVersion"))
-        add(node, iris.term("segmentType"), Literal(segment.segment_type))
+        add(node, RDF_TYPE, SEGMENT_VERSION)
+        add(node, SEGMENT_TYPE, Literal(segment.segment_type))
         if segment.ordinal is not None:
-            add(node, iris.term("ordinal"), Literal(str(segment.ordinal), XSD_NON_NEGATIVE_INTEGER))
+            add(node, ORDINAL, Literal(str(segment.ordinal), XSD_NON_NEGATIVE_INTEGER))
         add(node, DCTERMS["isPartOf"], parent)
         add(parent, DCTERMS["hasPart"], node)
         positions(node, segment)

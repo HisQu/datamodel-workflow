@@ -2185,6 +2185,13 @@ their project, and no library. He can say in the morning whether project memorie
 [His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
 [His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
 
+**Answered (29 Oct, about 03:45, J-01 (a)):** memories are personal only. Project knowledge goes into reviewed
+items, skills or artifacts, and existing project memories are offered to their authors. A person manages their own
+memories completely, deleting included. "Clean up memories", for administrators, stays only for former members'
+memories and bulk clean-up. His words: `sources/johannes-intent-2026-10-26.md:1420` ("5 (J-01, project-wide
+memories): Yes a") and `:1437` ("clean up the failed memory implementation … memories are personal and we can ofc still
+manage them there"). Recorded in the orchestrator's commits `190c0e37` and `d2cce55e`.
+
 ## F84 · Before the next demo: the orchestrator's end-to-end design pass
 
 **His direction (28 Oct).** The F81-style details wait for the next demo. At that demo he wants to
@@ -2762,6 +2769,543 @@ state of the art app".
   controls). The model isn't among the fields generated for a step, which fits his suspicion: either the vocabulary
   has no term for "the LLM this step runs on", or the generator doesn't show it.
 **Status:** for the orchestrator: diagnose vocabulary versus generator, then a design proposal for him.
+
+## F107 to F111 · The deployed demo (29 Oct): the Threads page, New Thread and the Workflow lists
+
+He reviewed datamodel.hisqu.de with the project "DMW" chosen. Collected first ("please collect notes for now, no need to propagate jsut yet"); **passed on 29 Oct, about 04:40
+Berlin**, with F112 to F118.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-deployed-demo-29-oct-the-threads-page-new-thread-and-the-workflow-lists-f107-to-f111)
+The evidence is from the code at `a27297c8`. The companion did not check which commit the server runs, or his account's
+roles there (it never accesses the server).
+
+### F107 · The New Thread button is gone
+
+**His finding.** The New Thread button at the top left, "the main entry point", is missing.
+**Evidence.**
+- The button is still there (`frontend/src/features/threads/list/ThreadsSidebar.tsx:58-63`). It shows only when the
+  chosen project grants `propose_change` (`:42`).
+- His screenshot has the project **DMW** chosen. That is the installation's protected core (F62, ADR-0037). There,
+  account administrators get only reading (`RELEASE_ONLY_ACTIONS`), and "other people may do nothing there"
+  (`server/src/dmw/accounts/domain/permissions.py:214-216`, `:253`). So nobody can start a Thread in DMW, and the button
+  disappears without a word.
+- The empty state still says "Starten Sie einen aus einem Workflow oder einem Dokument", which isn't possible there.
+  In a project where his role may propose changes, such as RG, the button would show. His roles on the server weren't checked.
+**Open for him.**
+- Should DMW-internal work, such as "Improve this process", run in the core at all? Or in a project that uses the
+  DMW basis (F63)?
+- Either way, a hidden button with no reason given breaks P-B. The page should say why it can't start a Thread here,
+  and where it can.
+
+### F108 · The Threads page is an inbox page beside the sidebar, not T3 Code's sidebar
+
+**His finding.** He doesn't know what "Zuletzt übernommen" means. Why is there an overview page at all, when Thread
+organisation and filtering belong in the sidebar? "We had a pretty strict rule to just do what t3 code does in the
+absence of better direction for threads."
+**Evidence: why it drifted.**
+- ADR-0031 D4, accepted 27 Oct: "The Threads list is the inbox. Its 'Waiting for you' group holds the review and
+  acceptance steps" (`docs/adr/0031-work-happens-in-threads.md:70`). That text means a group in the list.
+- The build (`4f70ea78`, 27 Oct 10:53) did two things. It put that group in the sidebar (`SidebarWaitingForYou`). It
+  also kept and grew the page body: CU-10's four review sections (Input, Sent back to me, My open proposals,
+  Recently merged), the project's batches, and "What needs you" from 20 Oct (`09e4f945`). See
+  `frontend/src/features/threads/list/ThreadsIndexPage.tsx:21-44` and `features/reviews/inbox/InboxView.tsx:15`.
+- So "waiting for you" now shows twice, once in the sidebar and once on the page. "Recently merged" doesn't come
+  from his intent; it comes from the curation spec's sections.
+- His T3 references: "mirror the behaviour of the threads getting sorted and being pinnable in the sidebar like in
+  t3 code on the left by category" (`sources/johannes-intent-2026-10-26.md:789`); "we already agreed we take T3 as the
+  reference for the behavior" (`johannes-intent-2026-10-27-frontend.md:935`). F44 built the T3 sidebar, but nobody
+  questioned the page body against them.
+- "Zuletzt übernommen" lists the last ten merged change sets. In DMW those are the seed library loads ("Seed
+  library: items", "ADR-0031: edit an item …"). Three of them say "Prüfungen schlagen fehl". Merged seed change sets
+  whose checks fail is a defect of its own, for the orchestrator to diagnose.
+
+### F109 · "Shared" is a filter; it could be a sidebar category, like Settled
+
+**His finding.** "Just because a thread was shared to us does not mean we can't do that through showing it in a
+category on the left. Just like settled is one."
+**Evidence.** The sidebar sorts Threads into sections: pinned, active, working, snoozed and settled
+(`threadSections.ts:16-31`). "Alle / Meine / Geteilte" is a separate segmented filter on top; Shared means "hosted
+by someone else" (`ThreadsSidebar.tsx:232-241`).
+
+### F110 · "Einen Workflow wählen" leaves the Thread view
+
+**His finding.** The empty state's "Einen Workflow wählen" doesn't keep him in the Threads view to choose a Workflow
+for a new Thread. "The main problem is, we are not in the tThreadview anymore."
+**Evidence.**
+- The button links to the Workflows section (`ThreadsIndexPage.tsx:94`, `appPaths.workflows()`), a link from 20 Oct.
+- The sidebar's New Thread instead opens the Thread view in preparation, with the chooser
+  (`preparation.prepare({ kind: "run", … })`, `ThreadsSidebar.tsx:59`).
+- So the same intent has two entry points that lead to different places.
+
+### F111 · The grouped Workflow list with favourites exists in one of two lists
+
+**His finding.** He can't find the organised Workflow overview, sorted into DMW-supplied, DMW-internal and project
+Workflows, with stars or favourites. He hoped it was recorded, and it was: F97. The Workflows sidebar should use the
+same organisation, in one design.
+**Evidence.**
+- F97 was built on 28 Oct (`e5ff5144`, `091e09b8`, `8cc1dd17`), but only in the Thread view's chooser
+  (`frontend/src/features/threads/prepare/run/WorkflowChoice.tsx:38-49`, `workflowGroups.ts`). It has favourites,
+  project, DMW basis, kinds, and parts folded away.
+- The Workflows section's sidebar is a second, flat list (`features/workflows/library/WorkflowsSidebar.tsx`,
+  `WorkflowLibrary`). That is the list he reached through F110.
+- In DMW he couldn't open the chooser anyway (F107). Whether the server runs a commit with F97 wasn't checked.
+- This is P-K again: one component per job. Two Workflow lists, and F97 applied to only one of them.
+
+**The drift, in one line.** Each piece was built against its own item, not against his whole intent:
+- D4 "the list is the inbox" became an inbox page;
+- F97 went into one of two lists;
+- a 20 Oct link was never revisited;
+- a permission hid the main entry silently.
+
+No check compared the screens with "do what T3 Code does" (P-I).
+
+## F112 and F113 · The Workflow graph: the legend and editing (29 Oct)
+
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-workflow-graph-the-legend-and-editing-f112-f113-29-oct)
+
+### F112 · The expandable legend is useless; the marks were never explained to him
+
+**His finding.**
+- "This legend is compeltely useless."
+- The strip above it at least has "some icons and names"; the expandable part lacks them.
+- The companion never explained the marks to him.
+
+**Evidence.**
+- One component draws both (`frontend/src/features/workflows/graph/GraphLegend.tsx:25-56`).
+- The strip shows each mark, drawn by the canvas's own parts, with a short name. Its meaning appears only as a hover
+  title.
+- The expandable "Was jedes Zeichen bedeutet" repeats the names with sentences but without the marks (`:44-54`), so
+  the sentences and the marks they describe never appear together.
+- The legend leaves out the step-kind icons (person, agent, tool; `StepKindMark.tsx:8-12`), the marks a reader
+  meets first.
+- F60 asked for a shorter legend, "said once each".
+
+**Companion lesson.** Reviewing the graph (F40, F60, F95), I discussed the legend's wording but never walked him
+through the marks themselves. I explained it in the chat on 29 Oct.
+
+### F113 · "Edit Workflow" should open a native graph editor with type-checked connections
+
+**His intent.** Clicking Edit Workflow should let him edit the graph directly:
+- add nodes, chosen from the steps;
+- connect them with arrows where output and input types match;
+- use the DMW vocabulary.
+
+"This should be easily implemented already".
+
+**Evidence.**
+- Most of this exists, behind a detour.
+  - The editor (authoring-ui.md AU-6, `features/workflows/edit/WorkflowEditor.tsx:59-63`) has a step picker grouped
+    by origin, which searches by type and lets you drag steps onto the canvas (`StepPicker.tsx:24-31`).
+  - Ports can be drawn into connections (`WorkflowCanvas.tsx:235`, `:270-274`).
+  - It has an inspector, and the server checks the draft.
+- **Edit Workflow doesn't open it** (`WorkflowActions.tsx:16-17`, `:26`). It opens the edit Thread, which offers the
+  agent or the manual way, and the manual way embeds the editor (`EditStepView.tsx:96`). That follows F51 and F36.
+- **Connections aren't checked by type while drawing.** The canvas has no connection check (no `isValidConnection`).
+  `connect` binds any output to any input (`WorkflowCanvas.tsx:270-274`), and a mismatch shows only afterwards, as
+  a problem from the server's check.
+- What he saw after clicking wasn't checked: his screenshot shows only the legend, and the demo is offline.
+
+**For the orchestrator, when passed on.**
+- Reconcile F51 (Edit opens a Thread) with "native ability".
+- Connections that only snap where the types fit, from the vocabulary (V22's grounding).
+
+## F114 and F115 · The deployed server: the profile picture, and RG missing (29 Oct)
+
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#administrator-the-profile-picture-and-the-missing-rg-project-f114-f115-29-oct)
+
+### F114 · Setting a profile picture fails on the server, for any picture
+
+**His finding.** Choosing a JPEG gives "Diese Datei ist kein Bild, das Ihr Browser öffnen kann."
+**Evidence (the cause, from the code; not reproduced on the server).**
+- The crop editor shows the picture through a `blob:` URL (`URL.createObjectURL`,
+  `frontend/src/features/profile/avatar/AvatarCropEditor.tsx:129-139`). Any failure to decode shows that message
+  (`:44-47`).
+- The deployed web server's Content Security Policy allows images only from `'self'` and `data:`, not `blob:`
+  (`frontend/nginx.conf:36`). So the browser refuses to load every chosen picture, not only his.
+- The dev server (Vite) sends no such policy, which is why local demos worked. A deploy-only defect: the end-to-end
+  checks ran against the dev server, not the nginx build.
+- The fix belongs in one place: the policy, or the editor reading the file as a `data:` URL. That's the orchestrator's
+  call.
+- His file wasn't opened (it's personal).
+
+### F115 · The server has only the DMW project; RG was never loaded
+
+**His question.** "i thought i was administrator?" He expected RG to come with the deployment: "Deployed should be
+the full version with just the RG project and the DMW project" (`sources/johannes-intent-2026-10-26.md:1406`).
+**Evidence.**
+- **He is an administrator.**
+  - The core project DMW is shown only to administrators (F62).
+  - Administrators see every project (`server/src/dmw/accounts/services/projects.py:151-155`).
+  - So with only DMW listed, RG doesn't exist on the server.
+  - Even administrators may only read the core (F107).
+- **Loading a project is a separate step from deploying.** The runbook's D-7 runs `seed-rg-full` from a PC with the
+  development checkout, against the server's API, signed in as the administrator (it asks for the password;
+  `docs/deploy.md:167-186`). The provenance mapping is then copied to the server and the server restarted. Neither
+  happened. The deploy reached D-6 and stopped, or D-7 was left to him without saying so.
+- The seeding code hasn't changed since the deploy merge `ef8089f8` (`git diff --stat` over `server/seed`,
+  `server/src/dmw/seeding`, `tools/rg`, `justfile`: empty). That assumes the server runs that merge, which the
+  companion didn't check.
+- **Gap in the deploy's acceptance:** nobody signed in as a user and looked at what the projects page holds (P-I, P-J).
+- **His answer (29 Oct).** He had asked for the deployment to come with RG preinstalled. He'll try the connector
+  first, then load RG.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#edit-a-workflow-two-buttons-the-dmw-core-rg-preinstalled-f116-29-oct)
+
+### F107 addendum · The DMW core: read-only for now, editable by administrators later
+
+**His direction (29 Oct).** "the very reason we have the DMW editable in the DMW ist that admins can develop it
+further along. But ok for now just read only that will shift in the future!"
+- This answers F107's open question for now: the core stays read-only.
+- Later, administrators develop DMW inside its own project. That shift changes ADR-0037 D5 ("the core is for
+  administrators", read-only until releases) and V14, where he alone releases the process ontology.
+- Until then, the empty state in the core should say why nothing can be started there (P-B).
+
+## F116 · Edit a Workflow: two buttons, not a choice in a Thread view (29 Oct)
+
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edit-a-workflow-two-buttons-the-dmw-core-rg-preinstalled-f116-29-oct)
+**His finding.** Edit on a Workflow opens a Thread tab, "Vorbereiten · An einem Element arbeiten". Its "Wie" offers
+"Mit dem Agenten", "Von Hand" and then every Workflow in the library. "This is not a choice for a thread view."
+**His design.** Two buttons.
+1. **"Bearbeiten …"**
+   - It turns the Workflow page itself into the editor.
+   - Save sits in that same button's place and saves the Workflow.
+   - Whatever represents the edit step is created in the background, for provenance.
+2. **"Bearbeiten im Thread"**, or similar wording, consistent with the other buttons that open a Thread.
+   - It opens a Thread with the Workflow preselected as the input item.
+   - It offers only the steps that take that input, with the input already filled in.
+   - The most specific step comes first.
+
+**Evidence.**
+- Edit opens the edit Thread (`frontend/src/features/workflows/page/WorkflowActions.tsx:16-17`, `:26`). That follows
+  F51 and F36, and ADR-0031 D2: "Edit … opens a Thread of the library Workflow 'Edit an item'. Its first step is a
+  person step, and today's form or editor is that step's view."
+- **His correction (29 Oct): this doesn't contradict D2.** "its the edit page that basically runs in the thread but
+  the thread view is just bascially occupied by that edit page".
+  - "Bearbeiten …" still runs the edit step in a Thread, as D2 and F51 say.
+  - The Thread view is filled by the edit page: the editor, with Save in the button's place.
+  - There is no "Wie" choice first, and no list of Workflows.
+  - What went wrong is the preparation form placed in front of it, not the D2 reading.
+- **Width (29 Oct).** "thats why i wa against same size for all threads widths, the threads need to stretch widths
+  based on elements that are occupying it." This is F80's accepted rule: width follows the content, and workspaces
+  such as Threads take the full width. So a Thread filled by the Workflow editor gets the editor's width, not a
+  form's.
+- The list offers every library Workflow, including ones that take no Workflow as input (Prepare the entry, Draft
+  shapes, Select similar examples).
+  - ADR-0031 D3 meant "every Workflow whose output is that item kind … matched by ADR-0032's declared inputs and
+    outputs".
+  - His rule: offer the steps whose input fits the item, the most specific first. That fits ADR-0032 D7 ("one owner
+    answers what fits") and ADR-0038's kinds.
+- F113 (the native graph editor with type-checked connections) is what "Bearbeiten …" opens.
+- **Seen by the companion, not raised by him:**
+  - all three tabs in his screenshot are named "Threads";
+  - the form has an eyebrow label, "VORBEREITEN", which the no-eyebrow-labels rule forbids.
+
+## F117 · The connector offers to download Claude Code he already has (29 Oct)
+
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connector-offers-to-download-claude-code-he-already-has-f117-29-oct)
+**His finding.** Connecting the PC asks "Download Claude Code with the connector?" although Claude Code is installed.
+It should detect it and offer to connect with it, not offer a download. "Same for codex ofc".
+**Evidence.**
+- The design already says so: "Where the person's own install is found, the connector proposes theirs and nothing is
+  asked" (`connector/packaging/tray/src-tauri/src/agent_offer.rs:1-5`; `connector/src/agentPrograms/programSetup.ts:64-76`).
+  Detection is the cause.
+- The connector looks for the command `claude` only on `PATH`, or in `CLAUDE_CODE_EXECUTABLE`
+  (`connector/src/agentPrograms/agentPrograms.ts:120-123`; `connector/src/childProcess/commandResolution.ts:39-52`;
+  `connector/src/config/agentCatalogue.ts:103-110`).
+- On this PC, `claude.exe` sits at `%USERPROFILE%\.local\bin`, the native installer's place. That folder is in
+  neither the user's nor the machine's saved `PATH`; only his shell sessions add it. The connector, started outside
+  a shell, can't see it.
+- Codex sits in `%APPDATA%\npm`, which is on both saved `PATH`s, so the same lookup should find it. If a Codex
+  question showed as well, the cause is different and unknown. If he meant it as "the same should apply", Codex
+  already behaves that way.
+- The likely fix: detection also checks each agent's known install places (Claude Code's native
+  `%USERPROFILE%\.local\bin`, npm's global folder, WinGet) and asks the agent for its version before proposing it.
+  That's the orchestrator's call.
+
+## F118 · After pairing, the connector doesn't start, and the console backup isn't found (29 Oct)
+
+**Passed on 29 Oct, about 04:40 Berlin**, on his word "time to propagate the current findings to the orchetrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#after-pairing-starten-asks-for-a-console-command-that-isnt-found-f118-29-oct)
+**His finding.**
+- After "PC connected", the setup's "Starten" step waits for the connector and offers `dmw-connector run`.
+- He expected the connector to be running and connected already, with no console.
+- The console backup gives "command not found".
+- "I wanted an easy time to click once and connect and all to be guided and autodetected with buttons for the
+  historians with console etup being a backup. And both don'T seem to work?!"
+
+**Evidence.** Verified on his PC, 29 Oct about 04:40 Berlin, read-only. Configuration values and secrets weren't read;
+only the server origins were.
+1. **The connector stops at once after pairing.**
+   - The pairing finished at 04:30:58 (the log's last event is `paired`).
+   - The tray (process since 04:28) then starts `dmw-connector run --tray` without `--server`
+     (`connector/packaging/tray/src-tauri/src/connector.rs:99`, `:300-306`).
+   - `connector.toml` now lists two servers. One is `http://localhost:5173`, his pairing from the local demo of
+     27 Oct. The other is `https://datamodel.hisqu.de`.
+   - With two servers, `run` refuses: "Several servers are configured: pass --server <url>."
+     (`connector/src/cli/commandContext.ts:55-62`).
+   - It fails before it logs, so the log ends at `paired`, and no `dmw-connector` process runs.
+   - The tray reports "The connector's settings need a change" (`runCommand.ts:94-105`). The web page only waits.
+   - Any historian who pairs a second installation, or keeps a test pairing, hits the same.
+2. **The console backup can't work as shown.**
+   - The installer puts `dmw-connector.exe` in `%LOCALAPPDATA%\DMW Connector\`, which isn't on `PATH`.
+   - So `dmw-connector run` isn't found in any console.
+   - Even found, it would stop on the same two-server refusal.
+3. **The page shows a console command in the main path.** The installer path is meant to have no console, with the
+   command only a backup (F47, P-F). And it doesn't say what went wrong.
+4. **`forget` removes the key and the pairing record but not the `[[servers]]` entry**, so it can't clear the
+   refusal either (`forgetCommand`).
+
+**His direction (29 Oct): no workarounds.** He refused the companion's workaround for F117 (a PATH entry, or a second
+download): "I refuse to do this i will jsut get the thign working so i can verify it, if i circumvent the actual setup
+it won'T work for the historians either later because i will forget to check again".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#no-workarounds-the-real-setup-has-to-work-f117-f118-29-oct)
+- F117 and F118 are fixed in the product: the installer, tray and connector, shipped as a connector release on the
+  server.
+- He then verifies them through the normal setup, as a historian would. Hand-edits of his `connector.toml` and PATH
+  changes are off the table too.
+- **Companion lesson.** I offered him workarounds that bypass the path he is testing. Don't: a workaround hides the
+  defect from the one check that would find it. Fix the product, then he verifies through the real path.
+
+**Likely owner.** The connector and tray:
+- the tray runs the server it just paired, or the connector serves every paired server;
+- the installer puts the command on `PATH`;
+- the page shows the tray's reason.
+
+The orchestrator decides.
+
+## F119 · The Account page: preferences higher, connections condensed at the bottom (29 Oct)
+
+**Passed on 29 Oct**, on his word "yes pass theremaining collections of feedback".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-account-page-preferences-higher-connections-condensed-at-the-bottom-f119-29-oct)
+**His direction.**
+- The personal preferences move up, right under the account details.
+- "Verbindungen" (connections), which "seems kinda useless", becomes condensed and moves to the bottom of the page.
+**Evidence.**
+- The page renders the account details, then `ExternalConnections`, then the preferences
+  (`frontend/src/features/profile/ProfilePage.tsx:32-39`). So the order he wants is preferences before connections.
+- The connections section has an explanation paragraph, a "Was bewirkt eine Verbindung?" link, and a GitHub line
+  that only says "nicht eingerichtet" (not set up), with no action. That's against P-B (actions, not dead displays)
+  and P-C (status first, explanations on demand); F82 already asked this of the Account page.
+- A condensed form would be one line per service, with its status and its one action, such as "Verbinden". That's
+  the orchestrator's design.
+
+## F120 · "RG library" on the server: F63 built tonight, not yet deployed (29 Oct)
+
+**Passed on 29 Oct**, with F119's "pass the remaining" and because the morning update reloads RG.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#rg-library-on-the-server-f63-isnt-built-f120-29-oct)
+**His finding.** The project menu shows "RG library" beside RG and DMW: "obvously its not. there is the RG Library so
+this is wrong".
+**Evidence.**
+- F63 was decided on 28 Oct and passed on the same day. RG's own items move into the RG project, and a library
+  project exists only for items several projects share. ADR-0037 D4 was changed accordingly.
+- The shared checkout, and with it the server, is still at the pushed `060bfd15`. There the RG seed creates the
+  separate project (`server/seed/rg/seed.json:25`), and the load ran from it.
+- **Correction (the orchestrator, 29 Oct).** I wrote "F63 isn't built" from that checkout. In fact F63 was built
+  tonight: the builder's commit `e3c404cb` (03:14), merged into batch 17 as `5817eccc` (03:29). It is part of the
+  06:00 build, whose final gate was running.
+- **The gap was timing, not a missing build.** F63 was decided on 28 Oct and built on 29 Oct, after the deploy. The
+  orchestrator told him at about 04:50 that the load creates "RG library" and that the morning update's fresh
+  database removes it.
+- **Status:** built (F63, `e3c404cb`). It goes live with the morning update's fresh RG load, which runs from the
+  morning commit, so RG comes back without "RG library".
+- **Companion lesson.** Before calling a passed-on decision "not built", check the integration branch, not only the
+  shared checkout.
+
+**His direction (29 Oct).** "ok let's wat for the orchestrator to do it right, just remove those two projects there RG
+and RG library and i ll wait until the orchestrator has actually set it up properly".
+- The companion stopped its RG load at about 04:55 Berlin, by PID, and deleted the one-use credential files.
+- The server keeps a partial "RG" and an "RG library" until the orchestrator removes them. The API has no project
+  delete route.
+- The deploy then sets RG up properly, with F63 built first. Passed on.
+
+**His answer on the fresh database (29 Oct).** "if database including the other projects is fine then we don'T need to
+worry that we need to remove the projects. If the database is frsh includign the accoutns being there and the DMW and
+RG project then it is fine".
+- No separate removal is needed: the morning update's fresh database replaces both projects.
+- **His acceptance of it:**
+  - the accounts are kept (the ones migrated from v1 included);
+  - DMW and a fully loaded RG are there;
+  - there is no "RG library".
+- Passed on.
+
+**The orchestrator's plan (29 Oct).** At the 06:00 update, the server starts with a fresh database, from the re-gated
+commit that carries F63. That removes the partial "RG" and "RG library" without anyone touching the database by hand.
+- The deploy builder then sets up his administrator and loads RG itself. His credentials go only through T3's secret
+  card.
+- D-7 (the provenance mapping) and the accounts follow.
+- He only fills in the secret card, at about 05:35.
+- To check against his acceptance: the accounts migrated from v1 are back after the reload.
+
+## F121 · Deleting a project: a danger zone for administrators (29 Oct)
+
+**Passed on 29 Oct.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#deleting-a-project-a-danger-zone-for-administrators-f121-29-oct)
+**His decision.** Administrators can delete a project:
+- the action sits in a danger zone of the project's settings;
+- its button is red;
+- before deleting, the administrator types the project's name once more.
+
+This is GitHub's pattern for deleting a repository.
+**Evidence.**
+- There is no way to delete a project today. The project routes remove members and curator assignments only
+  (`server/src/dmw/api/routes/accounts/projects.py`), so the partial RG and "RG library" on the server could only go
+  through the database (F120).
+- Deleting can't be undone, so the orchestrator decides what it removes and how it is recorded:
+  - the project's repositories, knowledge data, Threads and memories;
+  - whether an archive or backup comes first (F6's checkpoint download);
+  - an audit record.
+
+  Under `provisional-builds`, a default that decides who may do it is built provisionally. Here that is "account
+  administrators", as he said.
+- The DMW core can't be deleted (F62, ADR-0037).
+
+## Process feedback: building against the whole intent, not the ticket (29 Oct)
+
+**His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
+and "the subagetns all have the ability to check against the overall intent and make good decisions on their own to
+the entirety of the plattform".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#feedback-to-the-orchestrator-on-the-drift-29-oct)
+
+**The cause.**
+- `template.dmw-brief` (Lords) gives a brief one Contract: a single accepted decision. Builders and Sol reviewers
+  check the diff against it.
+- No brief or review names the screen's whole intent: the standing references (T3 Code for Threads), the F-items that
+  govern the screen, and P-A to P-K.
+- The intent is hard to find. The source files run past 1,500 lines and this file past 3,000. There is no index by
+  screen, so a helper building ADR-0031 D4 had no short place to find "Threads behave as in T3 Code".
+- **The cases (F107 to F115):**
+  - D4 became an inbox page;
+  - F97 went into one of two lists;
+  - an old link was never revisited;
+  - a permission hid the main entry silently;
+  - checks ran on the dev server, not the deployed build (F114);
+  - the deploy stopped before D-7 (F115).
+
+**Input given to the orchestrator** (its design; these are proposals, mechanical first):
+1. **An intent map by screen.** Each surface (Threads sidebar, Thread view and start, Workflow lists, Workflow graph
+   and editor, Documents, Data model, Account, Projects) gets one short section, with stable IDs. It lists:
+   - the standing reference;
+   - the governing F-items and ADRs;
+   - the principles that apply.
+
+   The companion can keep it as an index in this file.
+2. **Briefs carry the surface.** `template.dmw-brief` gets a "Surface intent: <map section>" line beside the Contract.
+3. **Reports and reviews give a surface verdict.** Does the whole screen still meet every item in its map section?
+   Which other components do the same job (two lists, two searches)? Is anything left pointing at a replaced entry?
+4. **A journey walk before each demo or deploy.** An Opus audit, on the deployed build as fictional users, walks the
+   journeys against the map:
+   - start a Thread from every entry point;
+   - choose a Workflow;
+   - edit a Workflow;
+   - set a picture;
+   - open each project.
+
+   Deploy acceptance includes D-7.
+5. **Mechanical checks, as ratchets:**
+   - one gated-action component that says why an action is unavailable, and a lint against a bare
+     `permitted ? <Button/> : null`;
+   - end-to-end checks against the nginx build, with its CSP;
+   - one entry function per user intent, such as starting a Thread.
+6. **Reading an accepted ADR into a screen.** The builder quotes the sentence and the map section. Where they can be
+   read two ways (list or page), the builder asks before building.
+
+**Passed on.** 29 Oct, on his word. F107 to F118 followed at about 04:40 Berlin, on his word.
+**Adopted by the orchestrator (29 Oct).**
+- `template.dmw-brief` has a "Surface intent" line, and the role duties ask for a surface verdict.
+- A journey walk on the deployed build runs before every demo and deploy.
+- The ratchet checks follow after the morning update.
+- The map is [intent-map.md](intent-map.md) (`0764fed4`). The companion keeps it: every new F-item goes into its
+  section there as it is recorded.
+
+**His direction (29 Oct): loose guidance, and intents without conflicts.** "is that overkill? I wuld just like loose
+guidance tso the agents can find the relvant information for this, and we should make sure the itnents are
+non-conflicting".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#loose-guidance-not-overkill-intents-without-conflicts-29-oct)
+- **The map stays,** as the place agents find the relevant intent. It isn't a checklist.
+- **The process additions stay light.** A pointer in the brief is enough, not mandatory verdict fields or extra
+  review rounds.
+- **The open points get resolved,** so that no two intents contradict each other. The map lists 24 of them under
+  "Open" (29 Oct).
+  - Where his recorded words or the field's practice settle one, the orchestrator settles it.
+  - Only what is truly his comes to him, batched, with a recommendation each.
+  - Each answer is recorded, and the losing item is marked superseded, so the map holds one intent per point.
+
+**His answers on five open points (29 Oct, about 04:50;** verbatim at `sources/johannes-intent-2026-10-26.md:1526-1534`,
+the orchestrator's commit `346126d7`**).** The map is updated.
+- **ADR-0031 D4 / F108:** "The sidebar IS the Inbox". There is no separate inbox page.
+- **F106:** the LLM is chosen per Thread and carries through the agent steps, with the context handed on in the same
+  Thread. Only where that isn't possible is it chosen per step. Steps and reviews hit the cache.
+- **F95 against ADR-0026:** review steps are steps of the Workflow, by agent or by hand, saved after each and looping
+  until complete. The merge into the data model is the modelling Workflow's final step. "you can check how v1 did it, i
+  thought we already guilt that why need to ask?"
+- **F94:** "WE DISCUSSED THIS ALREADY". Daniel's page is the inspiration for DMW's own regest view, never a page in a
+  frame. Annotations show just like in v1, directly on the Documents page, from what the data model links to the
+  document.
+- **Tabs (ADR-0039):** F22's L/R marks and F42's split question are settled: "Yes done!"
+- **Companion lesson.** I listed F94 and F95 as open although his recorded words already answered them ("his answers
+  on F94 and F95", 28 Oct). From now on, I check his words and v1 before listing a point as open; the map's "How to
+  use it" says so.
+
+**Conflict pre-sort (29 Oct, the orchestrator's request).** Of the map's 18 remaining open points, nine are answered
+by his recorded words. They are settled in the map, and the losing reading is superseded:
+1. **"Zuletzt übernommen" (F108)** goes with the overview page: "I am not sure why there even is any such overview
+   page … at all", and "The sidebar IS the Inbox". *Superseded:* CU-10's "recently merged" section on /threads.
+2. **The DMW core's Threads area (F107 addendum)** says why nothing starts there and where it can: his "for now just
+   read only", and P-B.
+3. **F101 against F99 and W-7.** Inputs a later step needs are asked at that step: W-7 option B, which he accepted on
+   27 Oct, and F99's "asked where the step needs them". Only an input the first step needs blocks Start, with a
+   message saying what to do. *Superseded:* the companion's reading of F101 as "block Start while any required input
+   is missing".
+4. **F105, "the same agent thread"** is his intent, restated in the LLM answer: "context handoff for the same thread"
+   (`sources/johannes-intent-2026-10-26.md:1528`). *Superseded:* the annotate step's isolation, where a talk step
+   follows it.
+5. **F111's groups.** His two groups (DMW's own, and the project's) match the built grouping. Favourites and parts
+   come from F97. No conflict.
+6. **F95's "definition"** goes from the cards ("Then fix that :)"). V4's "step definition" stays the class's label
+   wherever terms are shown. No conflict.
+7. **V16 against V14.** V14's later answer, R1 (b) of 28 Oct night, settles releasing: later, a release Workflow.
+   *Superseded:* V16's "the release run in a Thread" for now. V16's checks still run as a Thread.
+8. **F1.** Settings were reached from the project menu "as proposed", so the proposal's menu layout is accepted.
+9. **F6.** J-02 (a), 29 Oct (`sources/johannes-intent-2026-10-26.md:1421`): the checkpoint download and the backup to
+   the owner's account are in the MVP, and write-back comes after it. *Superseded:* F6's "out of scope for now".
+
+Eight went to the orchestrator for it to settle by v1 or practice, or to bring to him:
+- the tab titles;
+- F103's guideline control;
+- the artifact search's home (F38);
+- F59's graph direction;
+- one owner of the ABox;
+- the Data model page's questions;
+- where F72's OWL 2 profile is set;
+- F18's group ownership.
+
+M-6 isn't a conflict: it waits for Daniel's answer.
+
+**The eight, settled by the orchestrator (practice), 29 Oct.** It decided under his delegation ("please decide these
+things for me for now unless they are very unclear", the orchestrator's commit `c786fe8a`); all of them are
+reversible. They're in the map:
+1. **Tab titles.** A tab is titled by what it shows. Three "Threads" tabs is a defect, handled with F116.
+2. **F103's guideline** is one of the Thread's inputs, prefilled from the project's binding with that source named
+   (ADR-0032 D4), and changeable per Thread. *Superseded:* the guideline as a project binding only, hidden from the
+   Thread.
+3. **The artifact search,** corrected by the orchestrator, 29 Oct (there is no sidebar artifact list): the existing
+   "Find an artifact" in the Workflow view's context panel gets the type filter, so there is one artifact search.
+   *Superseded:* F38's "Library › Artifacts", and the first settlement's "sidebar's Artifacts list".
+4. **F59's direction** follows F76's rule: the view owns it, and the default is in the preferences. *Superseded:* the
+   direction as a preference only.
+5. **One owner of instance data** (module D), with two lenses that don't repeat each other:
+   - Documents, per document (his F94 answer);
+   - the Data model page, as the overview (classes, checks, instance counts linking to their documents).
+6. **His questions on the Data model page** (checks, Instances, the overlap) are answered by the orchestrator
+   directly, with point 5.
+7. **F72's OWL 2 profile** is a project setting, because it's a property of the ontology. The reasoner stays swappable
+   (V17). *Superseded:* the profile as a personal preference.
+8. **F18's groups** are installation-level groups given access to particular projects, like GitHub's organisation
+   teams. *Superseded:* groups owned by a project.
+
+Only M-6 stays open, waiting for Daniel.
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 

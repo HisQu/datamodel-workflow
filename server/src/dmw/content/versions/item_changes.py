@@ -231,6 +231,16 @@ def _rdf_reasons(
     ):
         # A shapes item's headers decide what it checks, as its triples do.
         return frozenset({ChangeReason.SHAPES_CHANGED})
+    reasons = _triple_reasons(kind, base, head, syntax)
+    if kind is ProjectItemKind.ONTOLOGY_MODULE and base.header.graph != head.header.graph:
+        # The module now extends the other model (ADR-0029 V-c).
+        return reasons | {ChangeReason.GRAPH_CHANGED}
+    return reasons
+
+
+def _triple_reasons(
+    kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem, syntax: RdfSyntax
+) -> frozenset[ChangeReason]:
     diff = diff_graphs(base.graph, head.graph)
     if diff.is_empty:
         renamed = base.header.name != head.header.name

@@ -31,15 +31,14 @@
       "revoked": "Getrennt. Auch {{provider}} hat DMWs Zugriff zurückgezogen.",
       "unsupported": "In DMW getrennt. Ziehen Sie DMWs Zugriff auch in Ihren {{provider}}-Einstellungen zurück."
     },
-    "hint": "DMW darf lesen, was Sie in einem anderen Dienst freigeben, etwa ein privates GitHub-Repository. Eine Verbindung gehört nur Ihnen und ist keine Anmeldung bei DMW.",
     "install": "DMWs App in Repositorys installieren",
     "installHint": "DMW liest nur die Repositorys, in denen Sie seine App installieren, und liest sie nur.",
-    "needsReconnect": "{{provider}} nimmt diese Verbindung nicht mehr an. Verbinden Sie sich erneut, damit weiter abgerufen wird, was Sie darüber importiert haben.",
+    "needsReconnect": "{{provider}} nimmt diese Verbindung nicht mehr an.",
     "notConnected": "Nicht verbunden.",
     "off": {
-      "not_configured": "{{provider}}-Verbindung nicht eingerichtet.",
-      "secret_unreadable": "{{provider}}-Verbindung nicht eingerichtet: Der Server kann ihre Geheimnisse nicht lesen. Sagen Sie es Ihrer Administration.",
-      "vault_off": "{{provider}}-Verbindung nicht eingerichtet: Dem Server fehlt der Schlüssel, um Tokens verschlüsselt aufzubewahren. Sagen Sie es Ihrer Administration."
+      "not_configured": "Auf diesem Server nicht eingerichtet. Fragen Sie Ihre Administration.",
+      "secret_unreadable": "Nicht eingerichtet: Der Server kann die Geheimnisse der Verbindung nicht lesen. Fragen Sie Ihre Administration.",
+      "vault_off": "Nicht eingerichtet: Dem Server fehlt der Schlüssel, um Tokens verschlüsselt aufzubewahren. Fragen Sie Ihre Administration."
     },
     "title": "Verbindungen"
   },
@@ -59,10 +58,10 @@
     "account": "Konto",
     "connectors": "Diesen PC verbinden",
     "label": "Profilseiten",
-    "memories": "Meine Erinnerungen"
+    "memories": "Meine Erinnerungen",
+    "preferences": "Persönliche Einstellungen"
   },
   "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
-  "preferences": {"title": "Persönliche Einstellungen"},
   "signUpEmails": {
     "hint": "Eine E-Mail für jede neue Registrierung, wenn diese Installation E-Mails versendet.",
     "label": "E-Mails zu Registrierungen",

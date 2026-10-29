@@ -169,7 +169,6 @@
     "of_one": "{{count}} term of the slice from",
     "of_other": "{{count}} terms of the slice from",
     "proposed": "As proposed",
-    "versions": "Data model version",
     "wholeBeside": "Whole data model beside"
   },
   "structured": "Structured",

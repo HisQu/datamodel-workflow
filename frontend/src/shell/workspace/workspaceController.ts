@@ -83,6 +83,7 @@ export class WorkspaceController {
   readonly model: TabLayoutModel;
   private readonly routers = new Map<TabId, DataRouter>();
   private readonly guards = new Map<TabId, CloseGuard>();
+  private readonly unmountedMoves = new Map<TabId, AppPath>();
   private readonly listeners = new Set<() => void>();
   /** The window history entry last written or followed: what the address shows. */
   private shown: ShownEntry | null = null;
@@ -156,7 +157,7 @@ export class WorkspaceController {
     return {
       tab,
       isActive,
-      open: (route, options) => { this.open(tab, route, options?.placement ?? "active"); },
+      open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
       confirmLeave: (then) => { this.requestCloseAll(then); },
@@ -166,9 +167,11 @@ export class WorkspaceController {
 
   // ---- The tabs' side -------------------------------------------------------------------
 
-  /** A tab's router is mounted: from now on, where it goes is the tab's route. */
+  /** A tab's router is mounted: from now on, where it goes is the tab's route. The workspace moved it before (`/threads`, F108): the router follows, in place. */
   mountTab(id: TabId, router: DataRouter): () => void {
     this.routers.set(id, router);
+    const placed = this.unmountedMoves.get(id);
+    this.unmountedMoves.delete(id);
     let shownKey: string | null = null;
     let blocked = false;
     const report = () => {
@@ -187,7 +190,8 @@ export class WorkspaceController {
       this.tabNavigated(id, location, historyAction);
     };
     const stop = router.subscribe(report);
-    report();
+    if (placed !== undefined && placed !== createPath(router.state.location)) void router.navigate(placed, { replace: true });
+    else report();
     return () => {
       stop();
       if (this.routers.get(id) === router) this.routers.delete(id);
@@ -215,7 +219,7 @@ export class WorkspaceController {
 
   // ---- Commands -------------------------------------------------------------------------
 
-  open(from: TabId, route: AppPath, placement: Placement): void {
+  open(from: TabId, route: AppPath, placement: Placement, replace = false): void {
     if (!this.browser.isWorkspacePath(route)) {
       this.leaveFor(route, false, null);
       return;
@@ -224,7 +228,7 @@ export class WorkspaceController {
     if (tab === null) return;
     switch (placement) {
       case "active":
-        this.navigateTab(tab, route, false);
+        this.navigateTab(tab, route, replace);
         break;
       case "newTab": {
         const added = addTabNextTo(this.model, tab, route);
@@ -325,7 +329,8 @@ export class WorkspaceController {
     if (router !== undefined) {
       if (createPath(router.state.location) !== path) void router.navigate(path, { replace, state });
     } else if (tabPlace(tab)?.route !== path) {
-      // Not mounted yet: it mounts on this route when it shows.
+      // Not mounted yet: it mounts on this route when it shows, or its router follows (mountTab).
+      this.unmountedMoves.set(tab.getId(), path);
       this.model.doAction(movedTo(tab, path));
     }
   }

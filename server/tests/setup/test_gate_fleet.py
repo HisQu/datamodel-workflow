@@ -105,10 +105,14 @@ def test_a_focused_target_without_named_tests_is_refused_before_any_job(
 
 @pytest.mark.usefixtures("fleet")
 @pytest.mark.parametrize(
-    ("target", "option"), [("docker-pytest", "only_mongo"), ("linux", "static_only")]
+    ("argv", "option"),
+    [
+        (["--on", "docker-pytest", "--tests", "tests/api"], "only_mongo"),
+        (["--on", "linux"], "static_only"),
+    ],
 )
 def test_a_gate_that_runs_here_instead_keeps_its_targets_options(
-    monkeypatch: pytest.MonkeyPatch, target: str, option: str
+    monkeypatch: pytest.MonkeyPatch, argv: list[str], option: str
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     ran: list[argparse.Namespace] = []
@@ -120,9 +124,34 @@ def test_a_gate_that_runs_here_instead_keeps_its_targets_options(
     monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: None)
     monkeypatch.setattr(cli, "local_gate", local_gate)
 
-    assert cli.main(["--on", target, "--tests", "tests/api"]) == 0
+    assert cli.main(argv) == 0
     assert getattr(ran[0], option)
-    assert ran[0].tests == ["tests/api"]
+    assert ran[0].tests == (argv[3:] or None)
+
+
+@pytest.mark.usefixtures("fleet")
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--on", "linux", "--tests", "tests/api"],
+        ["--local", "--static-only", "--tests", "tests/api"],
+    ],
+)
+def test_a_database_free_gate_refuses_named_tests_and_names_the_target_that_runs_them(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    started: list[str] = []
+    monkeypatch.setattr(cli, "fleet_gate", lambda _arguments: started.append("fleet job"))
+    monkeypatch.setattr(cli, "local_gate", lambda _arguments: started.append("local gate"))
+
+    assert cli.main(argv) == 1
+
+    # Refused before a job is queued or a snapshot claimed: nothing silently dropped.
+    assert started == []
+    error = capsys.readouterr().err
+    assert "GATE FAILED: --tests" in error
+    assert "--on docker-pytest --tests" in error
 
 
 def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
@@ -133,6 +162,7 @@ def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
             completed(fleet.COORDINATOR_UNREACHABLE),
             completed(0, '{"submitted": ["dmw-gate-1"]}'),
             completed(1),
+            completed(0, ""),
         ]
     )
     monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: next(answers))
@@ -141,6 +171,9 @@ def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
     assert fleet.submit("fleet", spec) is None
     assert fleet.submit("fleet", spec) == "dmw-gate-1"
     with pytest.raises(fleet.GateError, match="refused"):
+        fleet.submit("fleet", spec)
+    # An unreadable answer is never resubmitted: the job may be queued already.
+    with pytest.raises(fleet.GateError, match="fleet list --mine"):
         fleet.submit("fleet", spec)
 
 
@@ -156,6 +189,9 @@ class FakeWaiter:
 
     def __exit__(self, *_exception: object) -> None:
         return None
+
+    def kill(self) -> None:
+        """Called when the deadline passes before this waiter answers."""
 
     def communicate(self, timeout: float) -> tuple[str, None]:
         if self.slices:
@@ -188,6 +224,51 @@ def test_waiting_survives_a_coordinator_restart_and_a_slow_queue(
     assert len(started) == 2  # one waiter per coordinator session, not one per slice
     # The reason is printed once while it stays the same.
     assert capsys.readouterr().out.count("RAM floor") == 1
+
+
+def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_deadline(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # After the coordinator restart of 29 Oct 2026, 02:07, `fleet wait` ended with no JSON.
+    done = '{"id": "j", "state": "done", "note": "", "results": "R"}'
+    answers = iter([(1, ""), (0, "upstream connect error"), (0, "[]"), (0, done)])
+    monkeypatch.setattr(
+        fleet.subprocess, "Popen", lambda *_args, **_kwargs: FakeWaiter(0, *next(answers))
+    )
+    pause = fleet.RETRY_SECONDS
+    monkeypatch.setattr(fleet, "RETRY_SECONDS", 0)
+
+    assert fleet.wait("fleet", "j", fleet.time.monotonic() + 60)["state"] == "done"
+    assert capsys.readouterr().out.count("gave no answer") == 3
+
+    # The same unreadable answer until the deadline: the gate fails, naming it.
+    monkeypatch.setattr(
+        fleet.subprocess, "Popen", lambda *_args, **_kwargs: FakeWaiter(0, 0, "not json")
+    )
+    with pytest.raises(fleet.GateError, match=r"could not be read .*'not json'"):
+        fleet.wait("fleet", "j", fleet.time.monotonic() + 0.05)
+
+    # A coordinator that stays away (exit 4, no output) is named too, not an older answer.
+    restarts = iter([FakeWaiter(0, 0, "not json")])
+    monkeypatch.setattr(
+        fleet.subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: next(restarts, FakeWaiter(0, fleet.COORDINATOR_UNREACHABLE, "")),
+    )
+    with pytest.raises(fleet.GateError, match=r"could not be read \(exit 4, output ''\)"):
+        fleet.wait("fleet", "j", fleet.time.monotonic() + 0.05)
+
+    # The retry pause ends at the deadline: the gate fails then, not a full pause later.
+    monkeypatch.setattr(fleet, "RETRY_SECONDS", pause)
+    monkeypatch.setattr(
+        fleet.subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: FakeWaiter(0, fleet.COORDINATOR_UNREACHABLE, ""),
+    )
+    started = fleet.time.monotonic()
+    with pytest.raises(fleet.GateError):
+        fleet.wait("fleet", "j", started + 0.2)
+    assert fleet.time.monotonic() - started < pause / 2
 
 
 @pytest.mark.parametrize(

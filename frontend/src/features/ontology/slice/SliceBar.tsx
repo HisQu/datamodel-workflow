@@ -4,6 +4,8 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import { ONTOLOGY_SLICE_PARAMETER, slicePath, type SliceLens } from "./sliceLens";
+import { processTerm } from "../../../api/content/processTerms";
+import { classText } from "../../workflows/inputCards/typeWords";
 
 interface SliceBarProps {
   readonly slice: SliceLens;
@@ -33,7 +35,7 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
         <Link to={appPaths.thread(slice.threadId, slice.entry)} className="app-link underline">{slice.title}</Link>
       </span>
       {slice.proposed === null || slice.baseCommit === null ? null : (
-        <span className="app-page-switcher app-flow-display-tabs flex" role="group" aria-label={t("ontologyViewer.slice.versions")}>
+        <span className="app-page-switcher app-flow-display-tabs flex" role="group" aria-label={classText(processTerm("ContentVersion"), t)}>
           {[
             { key: "now", commit: slice.baseCommit, pressed: !proposed },
             { key: "proposed", commit: slice.proposed.head, pressed: proposed },

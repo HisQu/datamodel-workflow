@@ -1,39 +1,51 @@
-import { useCallback } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { getInbox } from "../../../api/content/reviewCollaborationApi";
-import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import ImportProposalList from "../../importProposals/ImportProposalList";
-import InboxView, { WaitingForMe } from "../../reviews/inbox/InboxView";
+import KnowledgeDataSection from "../../reviews/inbox/KnowledgeDataSection";
+import { InboxRows } from "../../reviews/inbox/InboxView";
+import { myOpenCount, waitingCount } from "../../reviews/inbox/inboxCounts";
+import { refreshReviewInbox, revalidateReviewInbox, useReviewInbox } from "../../reviews/inbox/useReviewInbox";
+import SidebarShelf from "./SidebarShelf";
 
 /**
- * The project's inbox on the Threads page (ADR-0031 D4): what waits for you first, the
- * review and acceptance steps from module B's and D's coverage (CU-10's sections), then the
- * open imports. Each row opens the Thread step that decides it.
+ * The project's inbox at the top of the Threads sidebar (ADR-0031 D4, F108, built
+ * provisionally; Johannes, 29 Oct: "The sidebar IS the Inbox"). "Waiting for you" holds what
+ * the person can answer: change sets to decide, those sent back to them, and knowledge data
+ * to review. Their own open proposals, waiting on others, are a shelf like Settled. Each row
+ * opens the Thread step that decides it.
  */
 export default function ProjectInbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => getInbox(projectId, signal), [projectId]);
-  const { state, reload } = useLoad(load);
+  const state = useReviewInbox(projectId);
+  // Read again whenever the inbox shows, as the page it replaced did: the badge keeps the
+  // snapshot alive, so returning to Threads after a decision would otherwise show the old one.
+  useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
+  if (state === null) return null;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={() => { refreshReviewInbox(projectId); }} compact />;
+  const inbox = state.value;
+  const mine = myOpenCount(inbox);
   return (
     <>
-      {state.status === "loaded" ? <InboxView projectId={projectId} inbox={state.value} /> : <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />}
-      <ImportProposalList projectId={projectId} state="open" />
+      {waitingCount(inbox) === 0 ? null : (
+        <section aria-labelledby="threads-waiting-for-you">
+          <h3 id="threads-waiting-for-you" className="app-text-muted px-2 text-xs font-semibold">{t("reviews.collaboration.inbox.sections.waitingForMe.title")}</h3>
+          <InboxRows projectId={projectId} section="waitingForMe" entries={inbox.waitingForMe} />
+          <InboxRows projectId={projectId} section="sentBackToMe" entries={inbox.sentBackToMe} />
+          <KnowledgeDataSection projectId={projectId} entries={inbox.knowledgeData.waitingForMe} />
+        </section>
+      )}
+      {mine === 0 ? null : (
+        <SidebarShelf storageKey="dmw.threads.shelf.myOpenProposals" title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: mine })}>
+          {(open) =>
+            open ? (
+              <>
+                <InboxRows projectId={projectId} section="myOpenProposals" entries={inbox.myOpenProposals} />
+                <KnowledgeDataSection projectId={projectId} entries={inbox.knowledgeData.myProposals} />
+              </>
+            ) : null
+          }
+        </SidebarShelf>
+      )}
     </>
-  );
-}
-
-/** "Waiting for you", compact, at the top of the Threads sidebar. */
-export function SidebarWaitingForYou({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => getInbox(projectId, signal), [projectId]);
-  const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
-  if (state.value.waitingForMe.length === 0) return null;
-  return (
-    <section aria-labelledby="threads-waiting-for-you">
-      <h3 id="threads-waiting-for-you" className="app-text-muted px-2 text-xs font-semibold">{t("reviews.collaboration.inbox.sections.waitingForMe.title")}</h3>
-      <WaitingForMe projectId={projectId} entries={state.value.waitingForMe} empty={null} />
-    </section>
   );
 }

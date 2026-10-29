@@ -5,8 +5,11 @@ keeps literal copies. Light mode only leaves mongot out and sets the server's on
 from __future__ import annotations
 
 import importlib
+import json
 import re
+import shutil
 import subprocess
+from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -33,7 +36,20 @@ def _service(compose: str, name: str) -> str:
     return compose.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
 
 
-def test_compose_runs_the_mongod_command_and_mongot_start_of_every_other_stack() -> None:
+# Spec: F39 review S3: both effective Compose services share the launcher's resource
+# policy, including under production and light overrides (the shared-golden-test seam).
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        (),
+        ("compose.production.yml",),
+        ("compose.light.yaml",),
+        ("compose.production.yml", "compose.light.yaml"),
+    ],
+)
+def test_compose_runs_the_mongod_command_and_mongot_start_of_every_other_stack(
+    tmp_path: Path, overrides: tuple[str, ...]
+) -> None:
     compose = _read("compose.yaml")
     command = re.search(r"^    command: \[(.*)\]$", _service(compose, "mongo"), re.MULTILINE)
     mongot = _service(compose, "mongot")
@@ -47,6 +63,42 @@ def test_compose_runs_the_mongod_command_and_mongot_start_of_every_other_stack()
     ]
     assert f"      - {SEARCH.MONGOT_START.replace('$', '$$')}\n" in mongot + "\n"
     assert "ports:" not in mongot, "only mongod reaches mongot"
+
+    # Render only copied, public configuration and empty secret fixtures. Compose
+    # needs no daemon for config, and reads no installation settings from this checkout.
+    for file in ("compose.yaml", *overrides, "light-mode.env"):
+        (tmp_path / file).write_text(_read(file), encoding="utf-8")
+    empty_env = tmp_path / ".local/dmw/compose.env"
+    empty_env.parent.mkdir(parents=True)
+    empty_env.write_text("", encoding="utf-8")
+    docker = shutil.which("docker")
+    assert docker is not None, "Docker Compose is required to check the shared launch contract"
+    command_line = [docker, "compose", "--env-file", str(empty_env), "--profile", "*"]
+    for file in ("compose.yaml", *overrides):
+        command_line.extend(["-f", file])
+    rendered = subprocess.run(  # noqa: S603 - fixed Compose config invocation, no containers
+        [*command_line, "config", "--no-env-resolution", "--format", "json"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    effective = json.loads(rendered.stdout)
+    limits = SEARCH.MONGO_CONTAINER_LIMITS
+    expected = set(zip(limits[::2], limits[1::2], strict=True))
+    for name in ("mongo", "mongot"):
+        service = effective["services"][name]
+        actual = {
+            ("--ulimit", f"{key}={value['soft']}:{value['hard']}")
+            for key, value in service.get("ulimits", {}).items()
+        }
+        logging = service.get("logging", {})
+        actual.add(("--log-driver", logging.get("driver", "")))
+        actual.update(
+            ("--log-opt", f"{key}={value}") for key, value in logging.get("options", {}).items()
+        )
+        assert expected <= actual, f"{name} limits drifted under {overrides}: {actual}"
 
 
 def test_mongot_config_and_replica_set_setup_name_the_same_user_and_members() -> None:
@@ -62,6 +114,33 @@ def test_mongot_config_and_replica_set_setup_name_the_same_user_and_members() ->
     assert f'hostAndPort: "{member[1]}"' in config
     assert f'address: "0.0.0.0:{SEARCH.MONGOT_GRPC_PORT}"' in config
     assert f"mongotHost={SEARCH.MONGOT_ALIAS}:{SEARCH.MONGOT_GRPC_PORT}" in SEARCH.MONGOD_COMMAND
+
+
+# Spec: F39 (29 Oct 2026): both Mongo containers get 64000 open files and json-file
+# logs rotated at 50 MB, retaining three files, instead of Docker's unsafe defaults.
+def test_mongo_containers_raise_open_file_limits_and_bound_their_logs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runs: list[list[str]] = []
+
+    def docker(argv: list[str], _password: str | None = None) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "run":
+            runs.append(argv)
+        output = "127.0.0.1:27141\n" if argv[1] == "port" else "1"
+        return subprocess.CompletedProcess(argv, 0, output, "")
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    stack = SEARCH.SearchStack.named("dmw-f39-test")
+
+    SEARCH.start_disposable("docker", stack, {"dmw.owner": "f39-test"}, SEARCH.PROFILES["focused"])
+
+    assert {argv[argv.index("--name") + 1] for argv in runs} == {stack.mongo, stack.mongot}
+    for argv in runs:
+        options = set(pairwise(argv))
+        assert ("--ulimit", "nofile=64000:64000") in options
+        assert ("--log-driver", "json-file") in options
+        assert ("--log-opt", "max-size=50m") in options
+        assert ("--log-opt", "max-file=3") in options
 
 
 def test_light_mode_sets_only_the_search_engine_and_leaves_mongot_out() -> None:

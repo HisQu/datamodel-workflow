@@ -13,7 +13,7 @@ const { redirect, review, pending } = vi.hoisted(() => {
   return { redirect: vi.fn(), review: shown, pending: () => new Promise<never>(() => undefined) };
 });
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
 vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");

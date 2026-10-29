@@ -41,6 +41,12 @@ in Modulen abgelegt. Auch Ontologie genannt.
 
 Eine Arbeitseinheit im Korpus, etwa ein Brief oder ein Registereintrag.
 
+## Element {#item}
+
+Alles, was ein Projekt kuratiert und versioniert, etwa ein Workflow, ein Skill oder ein Modul
+des Datenmodells, über alle seine Versionen, mit seinen Kuratorinnen und Kuratoren und seinem
+Lebenszyklus.
+
 ## Erinnerung {#memory}
 
 Eine kurze Notiz, die Agenten in späteren Threads lesen, für das Projekt oder eine Person
@@ -55,6 +61,12 @@ ResearchSpace veröffentlichen.
 
 Die Person, deren Connector den Agenten für einen Thread ausführt. Wer einen Thread live
 schaltet, hängt den eigenen Connector an.
+
+## Inhaltsversion {#content-version}
+
+Die Versionen aller Elemente eines Projekts bei einem gespeicherten Stand: Datenmodell,
+Workflows, Skills, Werkzeuge und der Rest. Ein übernommener Änderungssatz ergibt eine neue
+Inhaltsversion.
 
 ## Kompetenzfrage {#competency-question}
 
@@ -108,7 +120,8 @@ Antworten bekommen.
 
 Eine Stufe eines Workflows. Ein Agentenschritt gibt dem Agenten eine Aufgabe; ein
 Werkzeugschritt führt ein geprüftes Programm aus; ein Personenschritt bittet jemanden, zu
-antworten, zu prüfen oder zu entscheiden.
+antworten, zu prüfen oder zu entscheiden; ein Gesprächsschritt schickt die Änderungen einer
+Prüfung an den Agenten des geprüften Schritts zurück.
 
 ## Segment {#segment}
 
@@ -133,7 +146,7 @@ er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Thread s
 ## Veröffentlichung {#release}
 
 Angenommene Ergebnisse, eingefroren als geprüfte, lizenzierte Menge, die sich nie ändert,
-geprüft gegen eine Version des Datenmodells.
+geprüft gegen das Datenmodell einer Inhaltsversion.
 
 ## Version {#version}
 

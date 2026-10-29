@@ -458,6 +458,7 @@ class Runner:
             instructions=definition.instructions,
             inputs=human_step_inputs(definition, outline_step, loaded.view, values),
             response=definition.response.model_dump(mode="json"),
+            placement=outline_step.placement,
         )
         if "talk" in payload.response:
             payload = with_talk(loaded.path, payload)

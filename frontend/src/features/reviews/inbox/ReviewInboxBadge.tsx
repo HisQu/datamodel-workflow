@@ -1,34 +1,17 @@
-import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { getInbox } from "../../../api/content/reviewCollaborationApi";
 import { useProjects } from "../../../projects/projectContext";
-import { useLoad } from "../../../shared/loading/useLoad";
 import Chip from "../../../ui/feedback/Chip";
-
-/** How often the badge asks again; the inbox is a few reads per open change set. */
-const REFRESH_MILLISECONDS = 120_000;
+import { waitingCount } from "./inboxCounts";
+import { useReviewInbox } from "./useReviewInbox";
 
 /**
- * The number of change sets waiting for the user's decision, on the Threads tab, the inbox
- * (CU-10, ADR-0031 D4): those to approve and those someone asked them to look at.
+ * How much waits for the user to answer, on the Threads tab, counted from the same snapshot
+ * the sidebar's "Waiting for you" shows (ADR-0031 D4, F108).
  */
 export default function ReviewInboxBadge() {
   const { t } = useTranslation();
-  const projectId = useProjects().selectedProjectId;
-  const load = useCallback((signal: AbortSignal) => (projectId === null ? Promise.resolve(0) : getInbox(projectId, signal).then((inbox) => inbox.waitingForMe.length)), [projectId]);
-  const { state, refresh } = useLoad(load);
-  useEffect(() => {
-    // A hidden tab skips the refresh.
-    const timer = window.setInterval(() => {
-      if (!document.hidden) {
-        refresh();
-      }
-    }, REFRESH_MILLISECONDS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [refresh]);
-  const count = state.status === "loaded" ? state.value : 0;
+  const state = useReviewInbox(useProjects().selectedProjectId);
+  const count = state?.status === "loaded" ? waitingCount(state.value) : 0;
   if (count === 0) {
     return null;
   }

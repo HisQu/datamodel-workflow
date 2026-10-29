@@ -18,6 +18,7 @@ from dmw.data import (
     RecordedAgent,
     RecordedAnnotation,
     RecordedEvidence,
+    RecordedPlacement,
     RecordedRoute,
     RecordedStatement,
 )
@@ -35,6 +36,7 @@ from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     InstanceDataSet,
     StepOutputPayload,
+    StepPlacement,
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
@@ -178,6 +180,7 @@ def agent_facts(
             started_at=_time(finished.started_at),
             finished_at=_time(finished.finished_at),
             server_version=versions.server_version,
+            placement=_placement(versions.placement),
         ),
     )
 
@@ -215,8 +218,16 @@ def human_facts(
             step=request.step,
             reviewer=author.user_id,
             reviewed_output=reviewed_output_of(output, path),
+            placement=_placement(request.placement),
         ),
     )
+
+
+def _placement(placement: StepPlacement | None) -> RecordedPlacement | None:
+    """The placement the request recorded, as module D records it (W-13)."""
+    if placement is None:
+        return None
+    return RecordedPlacement(workflow=placement.workflow, key=placement.key)
 
 
 def _agent_output(

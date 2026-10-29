@@ -23,7 +23,7 @@ it.
 
 **Release…** on the Data model page freezes accepted results in three steps:
 
-1. **What:** the accepted results, and the data model version the release is checked against.
+1. **What:** the accepted results, and the content version whose data model the release is checked against.
 2. **Where:** whether it is also published to ResearchSpace, where the project allows it.
 3. **Metadata:** a title, a licence (an SPDX identifier such as CC-BY-4.0) and a description.
    The first release starts the series; later ones take them from the last release.

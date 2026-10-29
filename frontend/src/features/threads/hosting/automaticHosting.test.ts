@@ -5,7 +5,7 @@ import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { attachConnector, readAutomaticHost } from "../../../api/threads/threadHostingApi";
 import { readThread } from "../../../api/threads/threadsApi";
 import { changeThreadSettings } from "../data/settingsChanges";
-import { runOnOwnConnector } from "./automaticHosting";
+import { applyHostingChoice, runOnOwnConnector } from "./automaticHosting";
 
 vi.mock("../../../api/threads/threadHostingApi", () => ({ readAutomaticHost: vi.fn(), attachConnector: vi.fn() }));
 vi.mock("../../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
@@ -23,8 +23,9 @@ it("runs your saved Thread where the server says, with the settings it chose", a
 
   await expect(runOnOwnConnector("thread-1")).resolves.toBe(true);
 
-  expect(changeThreadSettings).toHaveBeenCalledWith("thread-1", 4, settings, saved.bindings);
-  expect(attachConnector).toHaveBeenCalledWith("thread-1", "office-pc");
+  // One step (Sol R3 S6): the settings go with the attach, never written before it.
+  expect(changeThreadSettings).not.toHaveBeenCalled();
+  expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "office-pc", { settings, lastEntryNumber: 4 });
   expect(window.localStorage.length).toBe(0);
 });
 
@@ -36,4 +37,15 @@ it("leaves the Thread saved, changing nothing, when the server leaves the choice
 
   expect(changeThreadSettings).not.toHaveBeenCalled();
   expect(attachConnector).not.toHaveBeenCalled();
+});
+
+// Spec: TR-B1b-02 with Sol S2: moving a live Thread to another PC sends the host's choice with the move, as one step; nothing is written before it.
+it("moves a live Thread with the host's choice in one step", async () => {
+  const live = { threadId: "thread-1", state: "live", attachedConnector: "laptop", lastEntryNumber: 7, bindings: {}, settings: { ...settings, fallback_routes: [], reply_tools: { dmw: [] } } } as unknown as ThreadOverview;
+  const desk = { kind: "agent", agent_id: "codex", model_id: "fictional-luna" } as const;
+
+  await applyHostingChoice(live, { connectorId: "desk-pc", route: desk, permissionProfile: "reviewed", fallbackRoutes: [], dropsDefaultReplyTools: false });
+
+  expect(changeThreadSettings).not.toHaveBeenCalled();
+  expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "desk-pc", { settings: expect.objectContaining({ route: desk }) as unknown, lastEntryNumber: 7 });
 });

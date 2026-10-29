@@ -6,6 +6,10 @@
 // a compound it starts is as bare as the word ("Modellversion", "model version").
 // Placeholders and markup are structure, not wording, and are not read.
 //
+// Retired names are refused outright, with the word that replaced them: "data model version" is
+// "content version" (D21, DR-B-06), where only the data model is meant "the data model at
+// content version …".
+//
 // It reads the locale texts and the help articles. `model-wording-baseline.json` lists the
 // bare uses allowed today, each with its count and reason; it only shrinks
 // (AGENTS.md, ratchet-baselines). A text with more bare uses than its entry fails, and so
@@ -25,6 +29,11 @@ const LANGUAGES = ["en", "de"];
 
 const BARE_MODEL = /(?<![\p{L}\p{N}-])(?:models?(?![\p{L}\p{N}])|modell\p{L}*)/giu;
 const QUALIFIERS = new Set(["data", "llm", "llms", "ai", "ki", "language", "embedding"]);
+/** Retired names, each with the word that replaced it (one name for one thing, W-05). */
+const RETIRED = [
+  { name: /data model versions?/i, use: "content version" },
+  { name: /Datenmodellversion\p{L}*|Version(?:en)? des Datenmodells/iu, use: "Inhaltsversion" },
+];
 const STRUCTURE = [
   /\{\{[^}]*\}\}/g, // i18next placeholders
   /<\/?[\w-]+\s*\/?>/g, // Trans component tags
@@ -58,15 +67,19 @@ function readTexts() {
 }
 
 const found = new Map();
+const problems = [];
 for (const [id, text] of readTexts()) {
   const uses = bareModelUses(text);
   if (uses.length > 0) found.set(id, uses);
+  for (const { name, use } of RETIRED) {
+    const match = text.match(name);
+    if (match !== null) problems.push(`${id}: "${match[0]}" is retired; say "${use}".`);
+  }
 }
 if (process.argv.includes("--list")) {
   for (const [id, uses] of found) console.log([id, ...uses.map((use) => `  … ${use} …`)].join("\n"));
 }
 const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
-const problems = [];
 for (const [id, entry] of Object.entries(baseline)) {
   const { count, reason } = entry ?? {};
   if (!Number.isInteger(count) || count < 1 || typeof reason !== "string" || reason.trim() === "") {

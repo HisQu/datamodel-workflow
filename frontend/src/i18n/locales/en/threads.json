@@ -70,12 +70,6 @@
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
     "skip": "Skip",
-    "states": {
-      "failed": "Failed",
-      "running": "Running",
-      "waitingForApproval": "Waiting for approval",
-      "waitingForYou": "Input"
-    },
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -326,7 +320,7 @@
     "editedResult": "edited the reviewed result",
     "inCurrentStep": "Its inputs are in the current step.",
     "input": "Input {{slot}}",
-    "requested": "Step {{step}} asks a participant:",
+    "requested": "Asks a participant:",
     "reviewAnnotationsHint": "Select text to add an annotation, or choose an annotation in the text to change its label or remove it. To change a span, remove it and select the right text. Confirm the annotations as they are, or submit your changes.",
     "reviewHint": "Confirm the result of {{input}} as it is, with a comment if needed.",
     "send": "Answer",
@@ -334,7 +328,7 @@
     "sentSet": "Annotations as sent",
     "submitEdited": "Submit changes",
     "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
-    "title": "Human step {{step}}",
+    "title": "{{kind}} {{step}}",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
     "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
@@ -346,21 +340,9 @@
     "hostRequest": "{{from}} asks to take over “{{title}}”",
     "title": "Offers for you"
   },
-  "index": {
-    "empty": "No Threads yet. Start one on a document, or run a Workflow.",
-    "nothingNeedsYou": "Nothing needs you right now. Pick a Thread on the left to read on.",
-    "pickDocument": "Pick a document",
-    "pickWorkflow": "Choose a Workflow"
-  },
   "list": {
     "chooseProject": "Choose a project to see its Threads.",
-    "empty": {
-      "all": "No Threads yet.",
-      "mine": "You host no Threads in this project.",
-      "shared": "Nobody else hosts a Thread in this project."
-    },
-    "filterLabel": "Show Threads",
-    "filters": {"all": "All", "mine": "Mine", "shared": "Shared"},
+    "empty": "No Threads yet.",
     "fork": "Fork",
     "placement": {
       "custom": "Another time",
@@ -377,6 +359,7 @@
       "settle": "Settle",
       "settleTitle": "Settle: out of the list until you un-settle it",
       "settled": "Settled ({{count}})",
+      "shared": "Shared ({{count}})",
       "snooze": "Snooze",
       "snoozeMenu": "Snooze “{{title}}”",
       "snoozed": "Snoozed ({{count}})",
@@ -435,8 +418,8 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
-    "instanceData_one": "{{count}} statement of instance data about <document/> against the data model <model/>",
-    "instanceData_other": "{{count}} statements of instance data about <document/> against the data model <model/>",
+    "instanceData_one": "{{count}} statement about <document/> against the data model <model/>",
+    "instanceData_other": "{{count}} statements about <document/> against the data model <model/>",
     "openReview": "Open the review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
@@ -522,7 +505,6 @@
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
-    "label": "Prepare",
     "memory": {
       "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and the project's memory policy decides whether someone confirms it.",
       "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
@@ -544,20 +526,11 @@
       "chooseEntry": "Choose the entry to work on.",
       "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
       "chosenMissingTitle": "This content version lacks the chosen Workflow",
-      "contentVersion": "Content version",
       "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
       "corpus": "Corpus: {{corpus}} at its latest version.",
       "free": "No Workflow",
       "freeHint": "A free conversation. You can still run steps later.",
       "freeTitle": "New Thread",
-      "groups": {
-        "basis": "DMW basis",
-        "favourites": "Favourites",
-        "kind": "{{origin}} · {{kind}}",
-        "parts_one": "{{count}} part of other Workflows",
-        "parts_other": "{{count}} parts of other Workflows",
-        "project": "This project"
-      },
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
       "missing": "Start needs {{items}}.",
@@ -570,17 +543,14 @@
       "noCorpus": "No corpus is chosen in Documents.",
       "noWorkflows": "This content version has no Workflows.",
       "openWorkflow": "Open",
-      "partOf": "Part of {{workflows}}",
       "preparing": "Checking what the Workflow’s steps need…",
       "quoted": "“{{input}}”",
-      "star": "Add {{workflow}} to favourites",
       "start": "Start",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
       "title": "Title: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",
       "titleOnEntries": "{{name}} on {{count}} documents",
-      "unstar": "Remove {{workflow}} from favourites",
       "versions": "Versions",
       "workflow": "Workflow",
       "worksOn": "Works on"
@@ -620,6 +590,10 @@
     "searching": "Searching…",
     "titleMatch": "Title"
   },
+  "start": {
+    "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>.",
+    "notPermitted": "New Thread needs a role that may propose changes in this project. A project administrator can change your role."
+  },
   "status": {
     "approval": {
       "explanation": "A tool waits for the owner of the host's PC to approve it. Its step runs once it is approved.",
@@ -643,6 +617,16 @@
       "label": "Saved"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
+  },
+  "stepStates": {
+    "done": "Done",
+    "failed": "Failed",
+    "input": "Input",
+    "ready": "Ready",
+    "running": "Running",
+    "skipped": "Skipped",
+    "upcoming": "Upcoming",
+    "waitingForApproval": "Waiting for approval"
   },
   "steps": {
     "before_one": "{{count}} step before",
@@ -853,7 +837,6 @@
   },
   "versions": {
     "compaction": "Shortened",
-    "contentVersion": "Content version",
     "corpusVersion": "Corpus version",
     "historyPreamble": "History method",
     "inputEntries": "Input entries",
@@ -867,14 +850,6 @@
     "completed": "Completed",
     "leave": "Leave Workflow",
     "left": "Left",
-    "resume": "Resume Workflow",
-    "states": {
-      "done": "Done",
-      "due": "Due",
-      "failed": "Failed",
-      "in_progress": "Running",
-      "not_due": "Not due",
-      "skipped": "Skipped"
-    }
+    "resume": "Resume Workflow"
   }
 }

@@ -28,6 +28,7 @@ from dmw.kernel.config import GraphStoreTargetSettings
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.rdf_vocabularies import SCHEMA
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -193,7 +194,7 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
         engine,
         url,
         "SELECT ?text WHERE { GRAPH ?g { ?s ?p ?text } "
-        "FILTER(STRENDS(STR(?p), 'terms#text') && CONTAINS(?text, 'Elsewhy')) }",
+        f"FILTER(STR(?p) = '{SCHEMA['text'].value}' && CONTAINS(?text, 'Elsewhy')) }}",
     )
     assert text_rows, "the source graph carries the document's text"
     # The guard's reference: what the target returns equals what DMW wrote, by value.

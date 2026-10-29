@@ -213,7 +213,7 @@ def _running_container_is_current(container: MongoContainer, port: int) -> bool:
     if _container_current(container):
         return True
     _say(
-        f"It predates MongoDB Search or runs another image than {MONGO_IMAGE}: "
+        "Its image, replica-set setup or container limits are outdated: "
         "`just db-stop`, then `just db-start` replaces it on the same data."
     )
     return False
@@ -226,8 +226,8 @@ def _start_container(container: MongoContainer, port: int, state: str | None) ->
     if state is None:
         _run_container(container, port)
     elif state != "running" and not _container_current(container):
-        # versions.toml pins another MongoDB, or the container predates the replica set MongoDB
-        # Search needs: a new container on the same volume keeps the data.
+        # The image, replica-set setup or host limits changed: a new container on the
+        # same volume keeps the data.
         _say(
             f"Replacing the container {container.name} with a replica-set member of "
             f"{MONGO_IMAGE}; the data stays."
@@ -244,6 +244,7 @@ def _run_container(container: MongoContainer, port: int) -> None:
         "run", "--detach", "--name", container.name,
         "--publish", f"127.0.0.1:{port}:27017",
         "--volume", f"{container.volume}:/data/db",
+        *mongo_search.MONGO_CONTAINER_LIMITS,
         *mongo_search.mongo_network_arguments(search_stack(container)),
         MONGO_IMAGE, *mongo_search.MONGOD_COMMAND,
     )  # fmt: skip
@@ -380,9 +381,10 @@ def _container_state(container: MongoContainer) -> str | None:
 
 
 def _container_current(container: MongoContainer) -> bool:
-    """The container runs the pinned image with the replica-set command, on its network."""
+    """The pinned image, replica-set command, network and shared host limits all match."""
     template = (
         '{"image":{{json .Config.Image}},"command":{{json .Config.Cmd}},'
+        '"ulimits":{{json .HostConfig.Ulimits}},"logging":{{json .HostConfig.LogConfig}},'
         '"networks":{{json .NetworkSettings.Networks}}}'
     )
     completed = subprocess.run(  # noqa: S603 - fixed command
@@ -393,10 +395,22 @@ def _container_current(container: MongoContainer) -> bool:
         found = json.loads(completed.stdout)
     except ValueError:
         return False
+    logging = found.get("logging") or {}
+    actual_limits = {
+        ("--ulimit", f"{limit['Name']}={limit['Soft']}:{limit['Hard']}")
+        for limit in found.get("ulimits") or []
+    }
+    actual_limits.add(("--log-driver", logging.get("Type", "")))
+    actual_limits.update(
+        ("--log-opt", f"{key}={value}") for key, value in (logging.get("Config") or {}).items()
+    )
+    limits = mongo_search.MONGO_CONTAINER_LIMITS
+    expected_limits = set(zip(limits[::2], limits[1::2], strict=True))
     return bool(
         found.get("image") == MONGO_IMAGE
         and found.get("command") == list(mongo_search.MONGOD_COMMAND)
         and search_stack(container).network in (found.get("networks") or {})
+        and expected_limits <= actual_limits
     )
 
 

@@ -179,15 +179,27 @@ def test_term_changes_decide_an_ontology_modules_bump(
     assert _class(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after)) is change_kind
 
 
-def test_an_ontology_modules_graph_header_leaves_its_term_reasons() -> None:
+@pytest.mark.parametrize(
+    ("after", "reasons"),
+    [
+        (BASE_MODEL, {ChangeReason.GRAPH_CHANGED}),
+        ('ex:Person a owl:Class ; rdfs:label "Human"@en .\n', {ChangeReason.GRAPH_CHANGED}),
+        (
+            BASE_MODEL + 'ex:Place a owl:Class ; rdfs:label "Place"@en .\n',
+            {ChangeReason.GRAPH_CHANGED, ChangeReason.TERMS_ADDED},
+        ),
+    ],
+    ids=["alone", "with_a_label", "with_a_term"],
+)
+def test_moving_an_ontology_module_to_another_graph_is_a_major_model_change(
+    after: str, reasons: set[ChangeReason]
+) -> None:
+    """The `graph` header says which model the module extends (ADR-0029 V-c)."""
     before = _module(BASE_MODEL)
-    after = _module(BASE_MODEL + 'ex:Place a owl:Class ; rdfs:label "Place"@en .\n').model_copy(
-        update={"graph": CheckedGraph.PROCESS}
-    )
-    assert _bump(ProjectItemKind.ONTOLOGY_MODULE, before, after) == (
-        VersionBump.MINOR,
-        frozenset({ChangeReason.TERMS_ADDED}),
-    )
+    moved = _module(after).model_copy(update={"graph": CheckedGraph.PROCESS})
+    bump, found = _bump(ProjectItemKind.ONTOLOGY_MODULE, before, moved)
+    assert (bump, found) == (VersionBump.MAJOR, frozenset(reasons))
+    assert _class(ProjectItemKind.ONTOLOGY_MODULE, before, moved) is ChangeKind.DATA_MODEL
 
 
 def test_relinking_a_label_to_another_term_is_major_and_a_data_model_change() -> None:

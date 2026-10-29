@@ -49,6 +49,11 @@ from dmw.seeding.change_set_history import (
     read_change_set_history,
     read_history_folder,
 )
+from dmw.seeding.document_versions import (
+    RecordedDocument,
+    read_document_records,
+    recorded_documents,
+)
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceSeed
 from dmw.seeding.manifest_upgrades import upgrade_manifest
@@ -153,6 +158,9 @@ class SeedManifest(BaseModel):
     hosted_sources: tuple[HostedSourceSeed, ...] = ()
     """Upstream files the seed carries, pinned, as hosted sources of the project
     (hosted_sources.py)."""
+    document_records: str | None = None
+    """A `dmw-seed-document-records/1` file: documents its items name that no saved run
+    records, so a load maps them to the loaded corpus too (document_versions.py)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,6 +246,9 @@ class ProcessSeed:
     """Items the seed's earlier versions held and this one no longer ships."""
     hosted_sources: tuple[HostedSourceSeed, ...] = ()
     """Hosted sources the seed carries, made after its items."""
+    recorded_documents: tuple[RecordedDocument, ...] = ()
+    """The documents its saved runs name, imported or not: their keys map its annotation sets
+    to the loaded corpus (document_versions.py)."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -285,6 +296,7 @@ def read_process_seed(
     if corpus_documents is not None and not corpus_directory.is_dir():
         message = f"The seed {directory} has no {CORPUS_DIRECTORY}/ folder for these documents."
         raise SeedingFailedError(message)
+    run_files = _saved_run_files(directory, manifest)
     return ProcessSeed(
         name=directory.resolve().name,
         layers=tuple(layers),
@@ -298,12 +310,16 @@ def read_process_seed(
         curated_kinds=_kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES}
         | ({ProjectItemKind.ONTOLOGY_MODULE} if manifest.released_modules else set()),
-        saved_runs=() if without_saved_runs else _saved_runs(directory, manifest),
+        saved_runs=() if without_saved_runs else _saved_runs(run_files),
         history=history,
         libraries=manifest.libraries,
         directory=directory,
         retired=manifest.retired,
         hosted_sources=manifest.hosted_sources,
+        recorded_documents=(
+            *recorded_documents(run_files.values()),
+            *_document_records(directory, manifest),
+        ),
     )
 
 
@@ -319,23 +335,35 @@ def read_seed_manifest(directory: Path) -> SeedManifest:
         raise SeedingFailedError(message) from error
 
 
-def _saved_runs(directory: Path, manifest: SeedManifest) -> tuple[SavedRun | ChangeSetHistory, ...]:
-    if manifest.saved_runs is None:
-        return ()
-    folder = directory / manifest.saved_runs
+def _saved_runs(files: dict[Path, bytes]) -> tuple[SavedRun | ChangeSetHistory, ...]:
     return tuple(
         read_change_set_history(content, shown_as=str(path))
-        if is_change_set_history(content := path.read_bytes())
+        if is_change_set_history(content)
         else read_saved_run(content, shown_as=str(path))
-        for path in sorted(folder.glob(f"*{SAVED_RUN_SUFFIX}"))
+        for path, content in files.items()
     )
+
+
+def _document_records(directory: Path, manifest: SeedManifest) -> tuple[RecordedDocument, ...]:
+    if manifest.document_records is None:
+        return ()
+    path = directory / manifest.document_records
+    return read_document_records(path.read_bytes(), shown_as=str(path))
+
+
+def _saved_run_files(directory: Path, manifest: SeedManifest) -> dict[Path, bytes]:
+    """The saved runs folder's files, in name order."""
+    if manifest.saved_runs is None:
+        return {}
+    folder = directory / manifest.saved_runs
+    return {path: path.read_bytes() for path in sorted(folder.glob(f"*{SAVED_RUN_SUFFIX}"))}
 
 
 def saved_run_heads(directory: Path, manifest: SeedManifest) -> dict[str, tuple[str, ...]]:
     """Per change set, the heads the seed's saved runs read, in order: an exported history
     replays them as revisions, so the versions the runs name exist (change_set_history.py)."""
     heads: dict[str, tuple[str, ...]] = {}
-    for run in _saved_runs(directory, manifest):
+    for run in _saved_runs(_saved_run_files(directory, manifest)):
         if isinstance(run, SavedRun):
             entries = run.thread.get("entries", [])
             for change_set_id, found in recorded_heads(

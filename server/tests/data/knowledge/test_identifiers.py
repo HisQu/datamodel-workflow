@@ -18,6 +18,7 @@ from dmw.data import (
     ExtractionIri,
     ItemVersionIri,
     KnowledgeIris,
+    LlmRouteIri,
     ProjectIri,
     ResolvedIri,
     TermsIri,
@@ -25,6 +26,7 @@ from dmw.data import (
     load_provenance_mapping,
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs
+from dmw.kernel.dmw_terms import ProvenanceRole
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri
@@ -49,7 +51,6 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
     (IRIS.project(PROJECT), ProjectIri(PROJECT)),
     (IRIS.extraction(SOURCE), ExtractionIri(SOURCE, "graph", None)),
     (IRIS.provenance_graph(SOURCE), ExtractionIri(SOURCE, "provenance", None)),
-    (IRIS.human_review(SOURCE), ExtractionIri(SOURCE, "review", None)),
     (IRIS.annotation(SOURCE, 2), ExtractionIri(SOURCE, "annotation", 2)),
     (IRIS.target(SOURCE, 2), ExtractionIri(SOURCE, "target", 2)),
     (IRIS.position_selector(SOURCE, 2), ExtractionIri(SOURCE, "position", 2)),
@@ -64,6 +65,16 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
     (IRIS.thread(THREAD), ThreadIri(THREAD, None, None)),
     (IRIS.thread_entry(SOURCE), ThreadIri(THREAD, SOURCE, None)),
     (IRIS.turn(THREAD, TURN), ThreadIri(THREAD, None, TURN)),
+    (
+        IRIS.step_run(SOURCE, "tag.places"),
+        ThreadIri(THREAD, None, None, step_run=("tag.places", 7)),
+    ),
+    (IRIS.answer(SOURCE), ThreadIri(THREAD, None, None, answer=SOURCE)),
+    (
+        IRIS.llm_route("api_key", "my route", "vendor/model:7b"),
+        LlmRouteIri(("api_key", "my route", "vendor/model:7b")),
+    ),
+    (IRIS.llm_route("agent", "codex", None), LlmRouteIri(("agent", "codex", "default"))),
     (IRIS.user(USER), AgentIri("user", (str(USER),))),
     (IRIS.connector(CONNECTOR), AgentIri("connector", (str(CONNECTOR),))),
     (
@@ -71,20 +82,16 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
         AgentIri("software_agent", ("api_key", "my route", "vendor/model:7b")),
     ),
     (
-        IRIS.association(IRIS.turn(THREAD, TURN), "host", IRIS.user(USER)),
+        IRIS.association(IRIS.turn(THREAD, TURN), ProvenanceRole.HOST, IRIS.user(USER)),
         ThreadIri(THREAD, None, TURN),
     ),
     (
-        IRIS.association(IRIS.curation_decision(DECISION), "curator", IRIS.user(USER)),
+        IRIS.association(IRIS.curation_decision(DECISION), ProvenanceRole.CURATOR, IRIS.user(USER)),
         CurationDecisionIri(DECISION),
     ),
     (
-        IRIS.association(
-            IRIS.human_review(SOURCE),
-            "model",
-            IRIS.software_agent("api_key", "my route", "vendor/model:7b"),
-        ),
-        ExtractionIri(SOURCE, "review", None),
+        IRIS.association(IRIS.answer(SOURCE), ProvenanceRole.REVIEWER, IRIS.user(USER)),
+        ThreadIri(THREAD, None, None, answer=SOURCE),
     ),
 ]
 
@@ -101,7 +108,6 @@ def test_iris_are_a_pure_function_of_ids_and_references() -> None:
         again.project(PROJECT),
         again.extraction(SOURCE),
         again.provenance_graph(SOURCE),
-        again.human_review(SOURCE),
         again.annotation(SOURCE, 2),
         again.target(SOURCE, 2),
         again.position_selector(SOURCE, 2),
@@ -116,22 +122,32 @@ def test_iris_are_a_pure_function_of_ids_and_references() -> None:
         again.thread(THREAD),
         again.thread_entry(SOURCE),
         again.turn(THREAD, TURN),
+        again.step_run(SOURCE, "tag.places"),
+        again.answer(SOURCE),
+        again.llm_route("api_key", "my route", "vendor/model:7b"),
+        again.llm_route("agent", "codex", None),
         again.user(USER),
         again.connector(CONNECTOR),
         again.software_agent("api_key", "my route", "vendor/model:7b"),
-        again.association(again.turn(THREAD, TURN), "host", again.user(USER)),
-        again.association(again.curation_decision(DECISION), "curator", again.user(USER)),
+        again.association(again.turn(THREAD, TURN), ProvenanceRole.HOST, again.user(USER)),
         again.association(
-            again.human_review(SOURCE),
-            "model",
-            again.software_agent("api_key", "my route", "vendor/model:7b"),
+            again.curation_decision(DECISION), ProvenanceRole.CURATOR, again.user(USER)
         ),
+        again.association(again.answer(SOURCE), ProvenanceRole.REVIEWER, again.user(USER)),
     ]
-    assert IRIS.association(IRIS.curation_decision(DECISION), "curator", IRIS.user(USER)) == (
-        IRIS.curation_decision(DECISION).child("associations", "curator", str(USER))
+    curator = IRIS.association(
+        IRIS.curation_decision(DECISION), ProvenanceRole.CURATOR, IRIS.user(USER)
     )
+    assert curator == IRIS.curation_decision(DECISION).child("associations", "curator", str(USER))
     assert IRIS.at("datasets/x/versions/1").value == f"{BASE}/datasets/x/versions/1"
+
+
+def test_iris_issued_before_w13_still_resolve() -> None:
+    """A person's review and the provisional terms had IRIs of their own before W-13."""
     assert IRIS.resolve("/terms") == TermsIri()
+    review = f"/extractions/{fictional.THREAD}/7/review"
+    assert IRIS.resolve(review) == ExtractionIri(SOURCE, "review", None)
+    assert IRIS.resolve(f"{review}/associations/model/x") == ExtractionIri(SOURCE, "review", None)
 
 
 def test_every_node_of_the_graphs_is_an_iri_the_server_resolves() -> None:

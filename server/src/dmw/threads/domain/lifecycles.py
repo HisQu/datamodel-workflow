@@ -33,6 +33,8 @@ THREAD_STATE_MACHINE: Final = StateMachine[ThreadState, ThreadEvent](
     name="thread",
     transitions=[
         Transition(ThreadState.SAVED, ThreadEvent.ATTACH, ThreadState.LIVE),
+        # The host moves the live Thread to another of their online PCs (TR-B1b-02).
+        Transition(ThreadState.LIVE, ThreadEvent.ATTACH, ThreadState.LIVE),
         Transition(ThreadState.SAVED, ThreadEvent.CONNECTOR_RETURNED, ThreadState.LIVE),
         Transition(ThreadState.LIVE, ThreadEvent.DETACH, ThreadState.SAVED),
         Transition(ThreadState.LIVE, ThreadEvent.CONNECTOR_OFFLINE, ThreadState.SAVED),
