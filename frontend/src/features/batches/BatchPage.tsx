@@ -39,7 +39,7 @@ export default function BatchPage() {
   const { batchId = "" } = useParams();
   const loadBatch = useCallback((signal: AbortSignal) => readBatch(batchId, signal), [batchId]);
   const { state, reload, refresh } = useLoad(loadBatch);
-  useTabTitle(state.status === "loaded" ? state.value.title : null);
+  useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.title } : null);
   const active = state.status === "loaded" && ACTIVE_STATES.has(state.value.state);
 
   useEffect(() => {

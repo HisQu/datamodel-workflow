@@ -139,9 +139,9 @@ it("asks the agent in a free Thread: the prepared message is sent once the Threa
 
 it("names its tab after what it prepares, the item by its name, not the section (F116)", async () => {
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
-  expect(workspace.tabTitle).toHaveBeenLastCalledWith("threads.prepare.titles.edit: Annotate");
+  expect(workspace.tabTitle).toHaveBeenLastCalledWith({ kind: "other", name: "threads.prepare.titles.edit: Annotate" });
   await show({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, "request-2");
-  expect(workspace.tabTitle).toHaveBeenLastCalledWith("threads.prepare.titles.run");
+  expect(workspace.tabTitle).toHaveBeenLastCalledWith({ kind: "other", name: "threads.prepare.titles.run" });
 });
 
 it("closing beside the context closes its tab and starts nothing", async () => {

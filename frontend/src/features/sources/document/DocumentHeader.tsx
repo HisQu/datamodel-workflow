@@ -20,7 +20,7 @@ interface DocumentHeaderProps {
 /** Title and actions of a document page; shown whether or not the document has loaded. */
 export default function DocumentHeader({ reference, documentKey, segmentFocused, onStartThread }: DocumentHeaderProps) {
   const { t } = useTranslation();
-  useTabTitle(documentKey);
+  useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
 
   return (
     <header className="px-4 pt-4 sm:px-0">

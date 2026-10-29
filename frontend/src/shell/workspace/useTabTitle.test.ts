@@ -1,0 +1,33 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import { useTabTitle } from "./useWorkspace";
+import { WorkspaceContext } from "./workspaceContext";
+import type { TabShows, Workspace } from "./workspaceTypes";
+
+function Shows({ shows }: { shows: TabShows | null }) {
+  useTabTitle(shows);
+  return null;
+}
+
+it("names a tab after what it shows: a Workflow as 'Workflow: …', a Thread, a document and the rest by their own name (IM-SHELL, F116)", async () => {
+  await i18n.changeLanguage("en");
+  const setTitle = vi.fn<(title: string | null) => void>();
+  const workspace = { setTitle } as unknown as Workspace;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = async (shows: TabShows | null) => {
+    await act(async () => {
+      root.render(createElement(WorkspaceContext.Provider, { value: workspace }, createElement(Shows, { shows })));
+      await Promise.resolve();
+    });
+  };
+  await show({ kind: "workflow", name: "Annotate the regests" });
+  await show({ kind: "thread", name: "Annotate RG 4711" });
+  await show({ kind: "document", name: "RG 4711" });
+  await show(null);
+  expect(setTitle.mock.calls).toEqual([["Workflow: Annotate the regests"], ["Annotate RG 4711"], ["RG 4711"], [null]]);
+  act(() => { root.unmount(); });
+});

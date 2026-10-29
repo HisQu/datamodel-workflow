@@ -21,7 +21,7 @@ export default function BatchVitaPage() {
     return { manifest, results, assembled: assembleResults(manifest, results) };
   }, [batchId, vita, t]);
   const { state, reload } = useLoad(load);
-  useTabTitle(vita === "" ? null : vita);
+  useTabTitle(vita === "" ? null : { kind: "other", name: vita });
   return <div className="mx-auto max-w-5xl space-y-4 py-4">
     <h2 className="app-title break-all text-xl font-bold">{vita}</h2>
     <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />

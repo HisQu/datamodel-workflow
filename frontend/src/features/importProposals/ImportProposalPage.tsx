@@ -27,7 +27,7 @@ export default function ImportProposalPage() {
   const { changeSetId = "" } = useParams();
   const load = useCallback((signal: AbortSignal) => getImportProposal(changeSetId, signal), [changeSetId]);
   const { state, reload } = useLoad(load);
-  useTabTitle(state.status === "loaded" ? state.value.changeSet.title : null);
+  useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.changeSet.title } : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const value = state.value;
   return (

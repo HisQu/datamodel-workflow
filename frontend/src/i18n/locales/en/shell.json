@@ -35,6 +35,7 @@
     },
     "resize": "Resize the groups",
     "restore": "Back to the groups",
-    "retry": "Try again"
+    "retry": "Try again",
+    "workflowTitle": "Workflow: {{name}}"
   }
 }

@@ -28,7 +28,7 @@ export default function ItemPage() {
   const projectId = useProjects().selectedProjectId;
   const load = useCallback((signal: AbortSignal) => getItemVersion(itemReference, signal), [itemReference]);
   const { state, reload } = useLoad(load);
-  useTabTitle(state.status === "loaded" ? state.value.name : null);
+  useTabTitle(state.status === "loaded" ? { kind: "other", name: state.value.name } : null);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const item = state.value;
   return (

@@ -27,7 +27,7 @@ export default function ThreadPreparationPage() {
   // The tab names what is prepared, the item by its name where there is one (F116), not the section.
   const heading = address === null ? null : t(`threads.prepare.titles.${address.intent.kind}`);
   const itemName = address !== null && "name" in address.intent ? address.intent.name : "";
-  useTabTitle(heading === null ? null : itemName === "" ? heading : t("threads.prepare.tabTitle", { title: heading, name: itemName }));
+  useTabTitle(heading === null ? null : { kind: "other", name: itemName === "" ? heading : t("threads.prepare.tabTitle", { title: heading, name: itemName }) });
 
   if (address === null) {
     return (

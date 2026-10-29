@@ -35,7 +35,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
   const { threadId, overview, viewerIsHost } = useThreadContext();
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
-  useTabTitle(overview.title);
+  useTabTitle({ kind: "thread", name: overview.title });
 
   return (
     <header className="space-y-2">

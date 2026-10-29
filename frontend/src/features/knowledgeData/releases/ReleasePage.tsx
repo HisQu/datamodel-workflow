@@ -51,7 +51,7 @@ export default function ReleasePage() {
   const { hash } = useLocation();
   const load = useCallback((signal: AbortSignal) => loadRelease(datasetId, signal), [datasetId]);
   const release = useLoad(load);
-  useTabTitle(release.state.status === "loaded" ? release.state.value.dataset.metadata.title : null);
+  useTabTitle(release.state.status === "loaded" ? { kind: "other", name: release.state.value.dataset.metadata.title } : null);
   // In this series' list only: another tab may show another series with the same version numbers (ADR-0039).
   const versions = useRef<HTMLElement>(null);
   // Only a version number the address names: any other fragment text never reaches a selector (Sol V1).

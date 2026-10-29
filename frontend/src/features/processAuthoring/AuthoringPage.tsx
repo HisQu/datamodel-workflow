@@ -17,7 +17,7 @@ interface AuthoringPageProps {
 
 /** The frame of every authoring form, a detour that the one Back leaves (F87, W-11): title, what the item is, then the form. */
 export default function AuthoringPage({ title, intro, children }: AuthoringPageProps) {
-  useTabTitle(title);
+  useTabTitle({ kind: "other", name: title });
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   return (

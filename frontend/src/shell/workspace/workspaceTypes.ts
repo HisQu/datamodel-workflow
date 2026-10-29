@@ -46,6 +46,12 @@ export interface Workspace {
   readonly back: (fallback: AppPath) => void;
 }
 
+/** What a tab shows, which names it (IM-SHELL): its kind and its own name (a title, a document's key). */
+export interface TabShows {
+  readonly kind: "thread" | "workflow" | "document" | "other";
+  readonly name: string;
+}
+
 export interface PaneQueryOptions {
   /** Replace the current history entry instead of adding one. */
   readonly replace?: boolean;
