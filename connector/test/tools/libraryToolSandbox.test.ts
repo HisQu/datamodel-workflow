@@ -98,7 +98,7 @@ describe("the library tools in the connector's sandbox", () => {
       };
       const request: ToolRunRequest = {
         tool: { ref: reference, blob_id: blobId, name: details.tool_name, file_name: `${details.tool_name}${path.extname(tool)}`, text },
-        runtime: details.runtime as ToolRunRequest["runtime"],
+        runtime: details.runtime,
         model_use: "none",
         parameters: { ...fixture.parameters },
         inputs: Object.fromEntries(Object.entries(values).map(([name, given]) => [name, { kind: given.kind as ToolValueKind, value: given.value, digest: turnInputDigest(given.value) }])),
