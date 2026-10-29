@@ -421,6 +421,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
   - a release permission;
+  - adding people to a project and giving them roles, findable by an administrator; for the demo, the server's
+    previous accounts are in RG ([F127](decisions-frontend.md#f127--the-servers-other-accounts-arent-members-of-rg-29-oct), 29 Oct);
   - groups: installation-level groups given access to particular projects, like GitHub's organisation teams on
     repositories (settled by the orchestrator (practice), 29 Oct, reversible).
 - **Members** ([F12](decisions-frontend.md#f12--the-last-project-administrators-controls-are-greyed-out), [F15](decisions-frontend.md#f15--adding-members-one-field-with-suggestions)):

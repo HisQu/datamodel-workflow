@@ -3305,6 +3305,24 @@ nicht verfügbar … The server's GTA could not be started." Reference `01a186dd
 How the switch is recorded (same Thread, or a fork that names its origin) and how the view presents it is the
 orchestrator's design, against this intent and P-A to P-K.
 
+## F127 · The server's other accounts aren't members of RG (29 Oct)
+
+**Passed on 29 Oct as a priority for the demo**, on his word "super imporetant for the demo to get right".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#other-users-arent-in-rg-add-them-or-a-screen-to-add-them-f127-29-oct)
+**His request.** The other accounts on the server are not in the RG project. For now: add all the previous users to
+RG, and/or give him the screen to add people to projects and give them permissions.
+**What the code has** (HEAD; not checked on the deployed build, which the companion doesn't access).
+- The screen exists since 27 Oct (`f74f9e060`): project menu › Einstellungen › "Personen hinzufügen". Type a name to
+  find an account or an e-mail address to invite; "Rolle im Projekt"; "Zum Projekt hinzufügen". Roles can also go to
+  groups, and curators are set per item kind (`frontend/src/projects/settings/members/`, `ProjectSettingsPage.tsx:49`).
+- The routes are there: add a member, member suggestions, change role, remove (`server/src/dmw/api/routes/accounts/projects.py`).
+- Whether he found it, or whether it works on the server, is not known: he asked for it as if it were missing.
+**For the orchestrator.**
+- Verify on the deployed build, as an administrator on RG, that the section shows and adding a member works.
+- His "for now" asks to add the previous accounts to RG. The server database is permanent, so that goes through the
+  normal path, and the role they get is the project's `newMemberRole` unless he says otherwise.
+- If he couldn't find the screen, its place is a finding of its own (F1: settings reached from the project menu).
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

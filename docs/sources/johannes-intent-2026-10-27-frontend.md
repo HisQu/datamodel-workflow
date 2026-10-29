@@ -1738,6 +1738,10 @@ words). Then a screenshot of the form with "The server's GTA could not be starte
 >
 > I ll go to the office now
 
+## Other users aren't in RG: add them, or a screen to add them (F127, 29 Oct)
+
+> ah and one more thing: Other users that are on the plattform are not in the RG project. For now just adding all the previous users to the RG project and/or building the permission screen so i can actually add users to projects and give them permissions to work with it is super imporetant for the demo to get right
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
