@@ -10,7 +10,14 @@ import { useApprovalTarget } from "../entries/useApprovalPage";
 export default function ToolApprovalInboxHint({ threadId }: { threadId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readThread(threadId, signal), [threadId]);
-  const { state } = useLoad(load);
+  const { state, refresh } = useLoad(load);
+  // Relay retries renew expiry without a new entry or state event. Keep this waiting
+  // request current, including after returning from the PC's approval page.
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [refresh]);
   const target = useApprovalTarget(state.status === "loaded" ? state.value.attachedConnector : null);
   if (state.status !== "loaded") return null;
   return <>{state.value.awaitingApprovals.map(({ pending_approval: pending }) => pending === null ? null : (
