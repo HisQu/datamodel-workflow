@@ -609,7 +609,7 @@
   },
   "start": {
     "coreReadOnly": "The DMW core is read-only for now, so nothing can be started here. Work starts in a project.",
-    "notPermitted": "Your role in this project can't start Threads. A project administrator can change that.",
+    "notPermitted": "New Thread needs a role that may propose changes in this project. A project administrator can change your role.",
     "toProjects": "Choose a project"
   },
   "status": {

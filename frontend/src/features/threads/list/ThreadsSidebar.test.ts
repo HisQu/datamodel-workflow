@@ -7,13 +7,16 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 /** New Thread is never hidden without saying why (F107, P-B). Fictional data only. */
 
-const { chosen, prepare } = vi.hoisted(() => ({ chosen: { core: false, mayPropose: true }, prepare: vi.fn() }));
+const { chosen, prepare, retry } = vi.hoisted(() => ({ chosen: { core: false, mayPropose: true, failed: false }, prepare: vi.fn(), retry: vi.fn() }));
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({
     selectedProjectId: "project",
-    selectedProject: { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, permittedActions: new Set(chosen.mayPropose ? ["propose_change"] : []) } },
+    selectedProject: chosen.failed
+      ? { status: "failed", error: { kind: "serverUnreachable" } }
+      : { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, permittedActions: new Set(chosen.mayPropose ? ["propose_change"] : []) } },
+    refreshSelectedProject: retry,
   }),
   chosenProjectPermits: (_projects: unknown, action: string) => action === "propose_change" && chosen.mayPropose,
 }));
@@ -30,7 +33,9 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   chosen.core = false;
   chosen.mayPropose = true;
+  chosen.failed = false;
   prepare.mockClear();
+  retry.mockClear();
   host = document.createElement("div");
   root = createRoot(host);
 });
@@ -63,4 +68,13 @@ it("starts a new Thread in the Thread view's preparation, as the one entry (F110
   const button = [...host.querySelectorAll("button")].find((element) => element.textContent.includes("threads.prepare.run.newThread"));
   act(() => { button?.click(); });
   expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ kind: "run", projectId: "project", returnTo: null, workflow: null }));
+});
+
+it("says when the project couldn't be read, with a retry, instead of hiding New Thread (Sol r1 S1)", () => {
+  chosen.failed = true;
+  show();
+  const retryButton = [...host.querySelectorAll("button")].find((element) => element !== host.querySelector("button[aria-expanded]"));
+  expect(retryButton).toBeDefined();
+  act(() => { retryButton?.click(); });
+  expect(retry).toHaveBeenCalled();
 });

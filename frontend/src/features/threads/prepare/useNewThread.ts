@@ -7,11 +7,12 @@ import type { RunIntent } from "./threadIntent";
 import { useThreadPreparation } from "./useThreadPreparation";
 
 /**
- * Whether a new Thread can start in the chosen project: yes, not known until the project has
- * loaded, or why not. The DMW core is read-only for now by its own project data (F107);
- * anywhere else a role needs the server's start permission, `propose_change`.
+ * Whether a new Thread can start in the chosen project: yes, not known while the project
+ * loads, unknown because reading it failed, or why not. The DMW core is read-only for now by its
+ * own project data (F107); anywhere else New Thread needs the server's start permission for a
+ * Workflow, `propose_change`.
  */
-export type NewThreadStatus = "may" | "checking" | "coreReadOnly" | "notPermitted";
+export type NewThreadStatus = "may" | "checking" | "failed" | "coreReadOnly" | "notPermitted";
 
 export interface NewThread {
   readonly status: NewThreadStatus;
@@ -31,9 +32,11 @@ export function useNewThread(projectId: string | null): NewThread {
   const preparation = useThreadPreparation();
   const chosen = projects.selectedProject;
   const status: NewThreadStatus =
-    projectId === null || chosen?.status !== "loaded"
+    projectId === null || chosen === null || chosen.status === "loading"
       ? "checking"
-      : chosen.value.project.installationOwned
+      : chosen.status === "failed"
+        ? "failed"
+        : chosen.value.project.installationOwned
         ? "coreReadOnly"
         : chosenProjectPermits(projects, "propose_change")
           ? "may"

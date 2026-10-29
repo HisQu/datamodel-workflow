@@ -24,7 +24,7 @@ export default function ThreadsHome() {
   }, [status, draftPath, redirect]);
 
   if (projectId === null) return <div className="mx-auto max-w-3xl p-4"><ProjectNeeded /></div>;
-  if (status !== "coreReadOnly" && status !== "notPermitted") return null;
+  if (status === "may" || status === "checking") return null;
   return (
     <div className="mx-auto max-w-3xl space-y-2 p-4">
       <h2 className="app-title text-lg font-semibold">{t("sections.threads")}</h2>
