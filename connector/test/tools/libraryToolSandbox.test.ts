@@ -36,8 +36,8 @@ import { systemUv, temporaryDirectory, testConfiguration, uvIsInstalled } from "
 import { fixtureSourceReader, frozenScope, sourceVersionRepository, type ScopeUnit } from "../support/sourceFixtures.js";
 
 const seed = fileURLToPath(new URL("../../../server/seed", import.meta.url));
-/** DMW's library and the RG library, the seeds whose tools other projects run. */
-const libraries = ["library", "rg-library"] as const;
+/** The libraries whose tools projects run: DMW's library (a project seed's own tools are its own). */
+const libraries = ["library"] as const;
 const baselineFile = fileURLToPath(new URL("./libraryToolSandbox.baseline.toml", import.meta.url));
 
 interface ToolFixture {
