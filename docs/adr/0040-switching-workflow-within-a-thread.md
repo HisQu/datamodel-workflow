@@ -59,9 +59,12 @@ don't show).
    documents while nothing was made. An output may be any of the types its step version
    declares for the part, narrowed to its value kind, and an input takes it only if it takes
    each (D7). The start and the switch share `prepare` (`PrepareIntent.made`, `carried`).
-4. **The carry** (`input_sources.carry_candidates`). Each slot that nothing else fills (no run
-   value, no wire to the Workflow's own steps, no default) takes the newest output it takes,
-   unless the person chose another fitting one. It is planned and run as `carried_output`.
+4. **The carry** (`input_sources.carry_candidates`). Each slot of the *first* step that
+   nothing else fills (no run value, no wire to the Workflow's own steps, no default) takes
+   the newest output it takes, unless the person chose another fitting one. It is planned
+   and run as `carried_output`. A later step's slot is not carried; it is asked when the
+   step is due (W-7 B). The walk showed why: with text outputs, a later step's text input
+   "Audience" took the notes, and the person couldn't type an audience over a carried value.
 5. **Missing.** A required input with no source after the carry, the bindings, the defaults and
    the Workflow's own earlier steps. "Missing now" (the first step) is given in the switch and
    holds it, as F101 holds a start. "Needed later" is asked at its step (W-7 B).

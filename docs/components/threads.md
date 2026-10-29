@@ -1488,8 +1488,9 @@ in the same Thread, as F105's "the same agent thread" asks.
   each with its step's name, and the compatible Workflows without the one followed, each
   prepared by module B with what it carries; or the one named, with the person's choices.
   The switch itself is `POST /threads/{t}/workflow-actions` with `event: started`.
-- **Module B** decides what fits (`fitting.begins_with`, `takes`) and what is carried
-  (`input_sources.carry_candidates`); `prepare` serves the start and the switch
+- **Module B** decides what fits (`fitting.begins_with`, `takes`) and what is carried: the
+  first step's open slots only (`input_sources.carry_candidates`); a later step asks for its
+  own when it is due (W-7 B). `prepare` serves the start and the switch
   (`services/process/workflow_preparation.py`).
 - **The web app**: `features/threads/page/switch/` (the inline switch, outputs so far, a free
   Thread's "Choose a Workflow…"), the chooser's card slot in `WorkflowChoice`, and the log line.

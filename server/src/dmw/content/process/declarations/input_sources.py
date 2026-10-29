@@ -10,10 +10,10 @@ resolves its values with `step_values`. Pure.
   input, the context; while the wired step has not run, that step (`wired_pending`: "Filled
   by <step> when it runs"); the Workflow's default; the step's default. A wired input whose
   step ran and gave nothing takes the default, as an unwired one does.
-- **Carried** (F126). A switch offers the outputs made so far to the slots nothing else
-  fills: no run value, no wire to the Workflow's own steps, no default. Each takes the
-  newest output it takes whichever type it turns out to be (`fitting.takes`); the person
-  may choose another.
+- **Carried** (F126). A switch offers the outputs made so far to the first step's slots
+  nothing else fills: no run value, no wire to the Workflow's own steps, no default. Each
+  takes the newest output it takes whichever type it turns out to be (`fitting.takes`); the
+  person may choose another. A later step's input is asked when it is due (W-7 B).
 - **Waiting.** A step waits for the steps that will fill its pending inputs. It is ready
   when it waits for none and nothing is missing or invalid.
 - **Asked here** (proxied). The required inputs that nothing fills of each step a step waits
@@ -355,12 +355,14 @@ def _asked(
 def carry_candidates(
     plans: tuple[StepPlan, ...], offered: Sequence[Offered], types: TypeModel
 ) -> Mapping[str, tuple[int, ...]]:
-    """For each step input an output made earlier in the Thread can fill, by destination:
-    the indexes of the `offered` outputs (oldest first) it takes, newest first (F126). Such
-    an input is a slot nothing else fills, planned before anything is carried: no run value,
-    no wire to the Workflow's own steps, no default."""
+    """For each input of the first step an output made earlier in the Thread can fill, by
+    destination: the indexes of the `offered` outputs (oldest first) it takes, newest first
+    (F126). Such an input is a slot nothing else fills, planned before anything is carried:
+    no run value, no wire to the Workflow's own steps, no default. The Workflow begins with
+    what was made, as a start begins with its documents; a later step's input is asked when
+    it is due (W-7 B), since a type alone, such as text, doesn't say which output it means."""
     candidates: dict[str, tuple[int, ...]] = {}
-    for plan in plans:
+    for plan in plans[:1]:
         for item in plan.inputs:
             if not item.takes_output or item.source is not ValueSource.MISSING:
                 continue

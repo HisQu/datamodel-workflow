@@ -78,12 +78,18 @@ def test_a_switch_offers_the_workflows_whose_first_step_takes_an_output_made_so_
     assert not offered(LIMIT)
 
 
-def test_each_slot_nothing_else_fills_carries_the_newest_output_it_takes() -> None:
+def test_the_first_steps_open_slots_carry_the_newest_output_each_takes() -> None:
     """In CHAIN, `outline.annotations` is a slot nothing fills; `draft.feedback` is wired to
-    `outline`, so no earlier output is carried into it."""
+    `outline`, so no earlier output is carried into it. The same open slot in a later step
+    is not carried: a type such as text doesn't say which output it means, so the step asks
+    for it when it is due (W-7 B). Here `outline` is put second to show that."""
     made = (offered_output((TEXT,)), offered_output((ANNOTATIONS,)), offered_output((TEXT,)))
+    outline, draft, polish = _plans()
 
-    assert carry_candidates(_plans(), made, TYPES) == {"outline.annotations": (2, 0)}
+    assert carry_candidates((outline, draft, polish), made, TYPES) == {
+        "outline.annotations": (2, 0)
+    }
+    assert carry_candidates((draft, outline), made, TYPES) == {}
 
 
 def test_a_carried_input_is_planned_as_carried_and_a_run_value_still_wins() -> None:
