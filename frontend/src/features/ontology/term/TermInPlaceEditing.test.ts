@@ -23,6 +23,7 @@ vi.mock("../../../api/content/changeSetsApi", async (original) => ({
 const keys = vi.hoisted(() => ({ next: 0 }));
 vi.mock("../../../api/threads/threadsApi", () => ({ answerHumanStep: vi.fn(() => Promise.resolve({})), newClientKey: () => `key-${String(++keys.next)}` }));
 vi.mock("../../threads/prepare/startCommands", () => ({ startEdit: vi.fn(() => Promise.resolve({ threadId: "edit-thread", entry: 2 })) }));
+vi.mock("../../threads/prepare/shippedWorkflow", () => ({ readShippedWorkflow: vi.fn(() => Promise.resolve({ workflow: { reference: "edit@1" }, contentVersion: "project@1" })) }));
 
 const TERM = "https://example.invalid/fictional#Letter";
 const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
@@ -127,7 +128,7 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
       },
     ]);
     // The edit names the term in the module version its edits go into.
-    expect(startEdit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: "fictional", item: `own@1#${TERM}` }));
+    expect(startEdit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: "fictional", workflow: "edit@1", contentVersion: "project@1", item: `own@1#${TERM}` }));
     expect(answerHumanStep).toHaveBeenCalledExactlyOnceWith("edit-thread", expect.objectContaining({ answersEntry: 2, result: expect.objectContaining({ change_set_id: "fictional-change-set", head: "head-1" }) as unknown }));
     expect(container.textContent).not.toContain(i18n.t("editing.unsaved", { count: 2 }));
     expect(container.querySelector('a[href="/threads/edit-thread"]')?.textContent).toBe(i18n.t("authoring.changeSet.openThread"));

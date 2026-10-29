@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listWorkflows } from "../../../../api/content/workflowsApi";
@@ -148,22 +148,30 @@ interface EditByHandProps {
   readonly onStarted: (threadId: string) => void;
 }
 
-/** The "Edit an item" step's view before its Thread: the save starts it, then the Thread opens in place of the preparation. */
+/**
+ * The "Edit an item" step's view before its Thread: the save starts it, then the Thread opens in
+ * place of the preparation, once the saved editor has left, so its draft guard has nothing to ask.
+ */
 function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: EditByHandProps) {
   const { t } = useTranslation();
+  const [opened, setOpened] = useState<string | null>(null);
   const beforeThread = useStepBeforeThread({ projectId: intent.projectId, title, edited: { kind: "item", reference: intent.item }, requestKey });
   const step = useMemo<ChangeSetStep>(
     () => ({
       shownIn: beforeThread.shownIn,
       save: async (projectId, choice, builders) => {
         const saved = await beforeThread.save(projectId, choice, builders);
-        if (saved.kind === "answered") onStarted(saved.threadId);
+        if (saved.kind === "answered") setOpened(saved.threadId);
         return saved;
       },
     }),
-    [beforeThread, onStarted],
+    [beforeThread],
   );
+  // Once per Thread: the page's own `onStarted` is new on each of its renders.
+  const open = useEffectEvent((threadId: string) => { onStarted(threadId); });
+  useEffect(() => { if (opened !== null) open(opened); }, [opened]);
   const commit = parseCollectionVersionRef(contentVersion)?.commit ?? null;
+  if (opened !== null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.starting")}</p>;
   if (commit === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.editStep.noItem")}</p>;
   return (
     <ChangeSetStepContext.Provider value={step}>

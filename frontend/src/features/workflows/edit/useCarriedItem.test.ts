@@ -5,15 +5,17 @@ import type { WorkflowContent } from "../../../api/content/authoring/processCont
 import { workflowDraft } from "../model/workflowDraft";
 import { carriedItem, useCarriedItem } from "./useCarriedItem";
 
-const observed = vi.hoisted(() => ({ cleanup: undefined as (() => void) | undefined }));
+// One editor's hook state: its effect runs at once, its ref lives as long as the editor.
+const observed = vi.hoisted(() => ({ cleanup: undefined as (() => void) | undefined, ref: { current: null } }));
 vi.mock("react", async (original) => ({
   ...await original<typeof ReactModule>(),
   useEffect: (effect: () => (() => void) | undefined) => { observed.cleanup = effect(); },
+  useRef: () => observed.ref,
 }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
 const REFERENCE = `fictional-step@${"a".repeat(40)}`;
 const BASE: WorkflowContent = { kind: "workflow", name: "Fictional process", description: "", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null };
-beforeEach(() => { vi.mocked(readAuthoredItem).mockReset(); observed.cleanup = undefined; });
+beforeEach(() => { vi.mocked(readAuthoredItem).mockReset(); observed.cleanup = undefined; observed.ref = { current: null }; });
 describe("workflow item handoff", () => {
   it.each(["step", "workflow"] as const)("carries the exact %s version into the editor's existing add operation", async (kind) => {
     vi.mocked(readAuthoredItem).mockResolvedValue({ kind, reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
@@ -36,15 +38,18 @@ describe("workflow item handoff", () => {
     expect(await carriedItem(REFERENCE, "target", signal)).toBeNull();
   });
 
-  it("adds the carried item to the draft as the editor opens", async () => {
+  it("adds the carried item to the draft once, also when the editor's callbacks change (Sol S4)", async () => {
     vi.mocked(readAuthoredItem).mockResolvedValue({ kind: "step", reference: REFERENCE, itemId: "fictional-step", name: "Find people", content: null, madeBy: null });
     const add = vi.fn();
     const invalid = vi.fn();
     useCarriedItem(REFERENCE, "target", add, invalid);
     await vi.waitFor(() => { expect(add).toHaveBeenCalledTimes(1); });
     expect(add).toHaveBeenCalledWith({ kind: "step", reference: REFERENCE, name: "Find people" }, "main");
-    useCarriedItem(null, "target", add, invalid);
-    expect(add).toHaveBeenCalledTimes(1);
+    // A language change makes new callbacks, so the effect runs again with the same carry.
+    const addAgain = vi.fn();
+    useCarriedItem(REFERENCE, "target", addAgain, vi.fn());
+    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+    expect(addAgain).not.toHaveBeenCalled();
     expect(readAuthoredItem).toHaveBeenCalledTimes(1);
     expect(invalid).not.toHaveBeenCalled();
   });

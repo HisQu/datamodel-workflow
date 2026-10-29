@@ -1,9 +1,11 @@
 import { createContext } from "react";
+import { getReview } from "../../../api/content/reviewsApi";
 import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
 
 /**
- * What a save did: nothing to change; the change set an edit step was answered with, in the
- * Thread that reviews it; or, outside an edit step, only the change set.
+ * What a save did: nothing to change; the change set an edit step was answered with, or whose
+ * review the edit joined, in the Thread that reviews it; or, outside an edit step, only the
+ * change set.
  */
 export type StepSave =
   | { readonly kind: "nothingToChange" }
@@ -24,17 +26,22 @@ export interface ChangeSetStep {
 
 /**
  * The one save of an edit step: commit, then `answer`, which names the Thread that reviews the
- * change set. A save whose answer failed made its change set, so the next save commits into it
- * and answers with it, never a second one.
+ * change set. An open change set chosen for the edit that a Thread already reviews takes the
+ * edit into that Thread's review, since a change set has one review subject (ADR-0026 D3):
+ * the step then answers nothing. A save whose answer failed made its change set, so the next
+ * save commits into it and answers with it, never a second one.
  */
 export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null): ChangeSetStep {
   let unanswered: string | null = null;
   return {
     shownIn,
     save: async (projectId, choice, builders) => {
-      const outcome = await commitToChangeSet(projectId, unanswered === null ? choice : { kind: "existing", changeSetId: unanswered }, builders);
+      const target: ChangeSetChoice = unanswered === null ? choice : { kind: "existing", changeSetId: unanswered };
+      const reviewedIn = unanswered === null && target.kind === "existing" ? ((await getReview(target.changeSetId)).reviewSubject?.threadId ?? null) : null;
+      const outcome = await commitToChangeSet(projectId, target, builders);
       const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;
       if (changeSetId === null) return { kind: "nothingToChange" };
+      if (reviewedIn !== null && reviewedIn !== shownIn) return { kind: "answered", changeSetId, threadId: reviewedIn };
       unanswered = changeSetId;
       const threadId = await answer(changeSetId);
       unanswered = null;

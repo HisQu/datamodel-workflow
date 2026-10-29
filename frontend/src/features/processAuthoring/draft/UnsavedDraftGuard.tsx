@@ -24,7 +24,9 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
   const [saveFailed, setSaveFailed] = useState(false);
   const bypass = useRef(false);
   // One guard per work tab (F90): it guards that tab's navigation, and the owner asks it before the tab closes.
-  const blocker = useBlocker(() => dirty && !bypass.current);
+  // It asks the editors as they are when the navigation comes, so a save or an unmount just
+  // committed counts before this guard renders again.
+  const blocker = useBlocker(() => !bypass.current && [...editors.current.values()].some((entry) => entry.dirty));
   const register = useCallback((id: string, editor: DirtyEditor) => {
     const refresh = () => {
       setDirty([...editors.current.values()].some((entry) => entry.dirty));
