@@ -86,7 +86,7 @@ the server keeps the turn queued and sends it again, and the step runs once appr
 Thread shows **Pending approval**, the current step **Waiting for approval**, and its notice says:
 
 - for the host, where that PC takes answers from the web app (connector.md TA-6, 29 Oct; built provisionally,
-  awaiting acceptance): "‹tool› wants to run on ‹PC›", who wrote and reviewed it, **Approve** and **Decline**,
+  awaiting acceptance), in the current step or, for a tool run an agent asked for, in that run's block: "‹tool› wants to run on ‹PC›", who wrote and reviewed it, **Approve** and **Decline**,
   the details on demand, and "Runs on ‹PC›, not on this PC" when this browser is known to be on another PC.
   The answer goes through the server to that PC's connector, which decides; its answer shows beside the
   buttons. Otherwise one sentence, that only the owner of the hosting PC allows this new version, once, on that

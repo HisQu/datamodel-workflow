@@ -101,6 +101,7 @@ from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePa
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
+    AwaitingApproval,
     BrowserToServerMessage,
     LiveErrorMessage,
     ServerToBrowserMessage,
@@ -243,6 +244,7 @@ __all__ = [
     "AuthenticatedConnectorIdentity",
     "AutoSettlePolicy",
     "AutomaticHost",
+    "AwaitingApproval",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",

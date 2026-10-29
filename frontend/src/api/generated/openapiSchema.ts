@@ -5444,6 +5444,20 @@ export interface components {
             /** Version */
             version: string | null;
         };
+        /**
+         * AwaitingApproval
+         * @description A turn of the Thread that waits for its tool version's approval on the host's PC
+         *     (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).
+         */
+        AwaitingApproval: {
+            /**
+             * @description The request as that PC's connector holds it, which the host may answer in the Thread
+             *     (connector.md TA-6); `None` from a connector that can't be answered from there.
+             */
+            pending_approval: components["schemas"]["PendingToolApproval"] | null;
+            /** Turn Id */
+            turn_id: string;
+        };
         /** BatchBody */
         BatchBody: {
             /** Assemblies */
@@ -11179,7 +11193,6 @@ export interface components {
              */
             awaiting_approval: boolean;
             executor: components["schemas"]["TurnExecutor"];
-            pending_approval?: components["schemas"]["PendingToolApproval"] | null;
             /** Request Entry */
             request_entry: number;
             /**
@@ -15450,6 +15463,8 @@ export interface components {
         ThreadBody: {
             /** Attached Connector */
             attached_connector: string | null;
+            /** Awaiting Approvals */
+            awaiting_approvals?: components["schemas"]["AwaitingApproval"][];
             bindings: components["schemas"]["ThreadBindings"];
             /** Connector Online */
             connector_online: boolean;

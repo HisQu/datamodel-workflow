@@ -58,11 +58,10 @@ async function approve(store: ToolConsentStore): Promise<number> {
     const answer = await ask("Run this tool version on this PC? [y]es, [n]o and do not ask again, Enter to decide later: ");
     if (answer !== "y" && answer !== "n") continue;
     // The first answer wins (TA-6): the page or the web app may have answered while this one waited.
-    if (!store.openRequests().some((open) => open.tool_ref === request.tool_ref)) {
+    if (!store.answerWhileWaiting(request.tool_ref, request.tool_name, answer === "y" ? "approved" : "denied", new Date(), "terminal")) {
       printLine("It was answered meanwhile, on the approval page or in the web app; this answer is not recorded.");
       continue;
     }
-    store.answer(request.tool_ref, request.tool_name, answer === "y" ? "approved" : "denied", new Date(), "terminal");
     printLine(answer === "y" ? "Approved. The step runs by itself." : "Declined. Steps that use it fail on this PC.");
   }
   return 0;

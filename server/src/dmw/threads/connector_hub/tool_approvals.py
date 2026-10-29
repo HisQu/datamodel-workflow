@@ -13,18 +13,25 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.connector_hub import outbound
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.protocol.tool_approval_messages import (
+    TOOL_APPROVALS_FEATURE,
     ToolApprovalAnswer,
     ToolApprovalOutcome,
 )
 from dmw.threads.services.thread_log.guards import require_host
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
     from dmw.kernel.ids import ThreadId, TurnId, UserId
+    from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalChoice
     from dmw.threads.services.turns.runner import Runner
 
@@ -35,12 +42,22 @@ _WAITING_STATES: Final = frozenset({TurnState.QUEUED, TurnState.DISPATCHED})
 
 @final
 class ToolApprovals:
-    __slots__ = ("_hub", "_runner", "_storage")
+    __slots__ = ("_hub", "_now", "_runner", "_sender", "_storage")
 
-    def __init__(self, *, hub: ConnectorHub, storage: ThreadsStorage, runner: Runner) -> None:
+    def __init__(
+        self,
+        *,
+        hub: ConnectorHub,
+        sender: TurnSender,
+        storage: ThreadsStorage,
+        runner: Runner,
+        now: Callable[[], datetime],
+    ) -> None:
         self._hub = hub
+        self._sender = sender
         self._storage = storage
         self._runner = runner
+        self._now = now
 
     async def answer(
         self,
@@ -77,7 +94,7 @@ class ToolApprovals:
             or pending.request_id != request_id
         ):
             return ToolApprovalOutcome.NOT_PENDING
-        return await self._hub.answer_tool_approval(
+        return await self._relay(
             turn,
             ToolApprovalAnswer(
                 request_id=pending.request_id,
@@ -88,3 +105,21 @@ class ToolApprovals:
                 answered_by=str(actor),
             ),
         )
+
+    async def _relay(
+        self, turn: TurnRecord, answer: ToolApprovalAnswer
+    ) -> ToolApprovalOutcome | PcRequestUnanswered:
+        """Send the answer to the connector the turn was sent to and wait for what it made of
+        it. Once it recorded the answer, the turn is sent again at once instead of after the
+        retry pause. Raises `connector_offline` when that connector is not connected."""
+        connection = self._hub.connection(turn.connector_id) if turn.connector_id else None
+        if connection is None:
+            raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
+        frame, message_id = outbound.tool_approval_answer(self._now(), answer)
+        outcome = await connection.tool_approval_answers.ask(
+            connection, feature=TOOL_APPROVALS_FEATURE, frame=frame, message_id=message_id
+        )
+        if outcome is ToolApprovalOutcome.RECORDED:
+            self._sender.hold_back(turn.turn_id, self._now())
+            await self._hub.dispatch_thread(turn.thread_id)
+        return outcome

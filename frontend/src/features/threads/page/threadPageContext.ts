@@ -24,6 +24,9 @@ export interface OpenTurnView {
   readonly awaitingApproval: boolean;
 }
 
+/** Tool runs an agent asked for (`run_tool`) that wait for their tool's approval, by turn ID (TA-6). */
+export type RunApprovals = ReadonlyMap<string, ToolApproval>;
+
 /** What every entry of a shown Thread needs to know about it and about the viewer. */
 export interface ThreadContextValue {
   readonly threadId: string;
@@ -49,6 +52,7 @@ export interface ThreadContextValue {
   /** Whether the viewer may append now (T-8). */
   readonly mayWrite: boolean;
   readonly openTurn: OpenTurnView | null;
+  readonly runApprovals: RunApprovals;
   /** A step's name from the Thread's Workflow; the key while it isn't known. */
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
   /** The Workflow's name, once read; `null` before or without one. */

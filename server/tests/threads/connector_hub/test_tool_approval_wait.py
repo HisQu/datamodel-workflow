@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
 from dmw.api.routes.threads.open_turn_bodies import OpenTurnBody
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import TurnId, UserId, generate_uuid7
+from dmw.kernel.ids import AgentSessionKey, TurnId, UserId, generate_uuid7
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.placements import PlacementEvent, PlacementState
@@ -24,10 +25,18 @@ from dmw.threads.protocol.tool_approval_messages import (
     ToolApprovalChoice,
     ToolApprovalOutcome,
 )
+from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
 from tests.support import at
 from tests.threads.fictional_threads import capability_report
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, expand_tool, tool_step, use, workflow
+from tests.threads.services.mcp_calls.run_tool_support import (
+    nth_turn_start,
+    reached,
+    tool_context,
+    tool_thread,
+    units,
+)
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
@@ -197,9 +206,10 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
         waiting = await _record(world, first, TurnState.QUEUED)
         assert waiting.pending_approval is not None
         assert waiting.pending_approval.request_id == request_id
-        body = OpenTurnBody.of(await world.threads.reads.overview(thread_id))
-        assert body is not None
-        assert body.pending_approval == waiting.pending_approval
+        overview = await world.threads.reads.overview(thread_id)
+        assert [turn.pending_approval for turn in overview.awaiting_approvals] == [
+            waiting.pending_approval
+        ]
 
         turn_id = TurnId.parse(str(at(first, "turn_id")))
         answers = world.threads.tool_approvals
@@ -257,3 +267,39 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
 
     assert running.pending_approval is None
     assert not running.awaiting_approval
+
+
+async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
+    world: World,
+) -> None:
+    """TA-6 (Sol r1 S2): an agent's `run_tool` run waits for approval as its own turn, beside
+    the open agent turn; the Thread lists it with the request, so the host answers it there
+    as well."""
+    loaded, tool, _other = await tool_thread(world, start="automatic")
+    request_id = str(generate_uuid7())
+    async with connected(
+        world, features=[TOOL_RUNS, TOOL_RUNS_IN_TURN, TOOL_APPROVALS_FEATURE]
+    ) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        agent_start = await nth_turn_start(socket, 1)
+        socket.push("turn.accepted", {"turn_id": at(agent_start, "turn_id"), "attempt": 1})
+        agent_turn = await reached(world, agent_start)
+        context = await tool_context(
+            world, loaded, AgentSessionKey.parse(str(at(agent_start, "agent_session", "key")))
+        )
+        call = asyncio.create_task(
+            RunTool().run(
+                context, RunToolInput(tool=tool, inputs={"units": units(world, "Br. Ortwin")})
+            )
+        )
+        run_start = await nth_turn_start(socket, 2)
+        _not_approved(socket, run_start, pending=_pending_approval(run_start, request_id))
+        waiting = await _record(world, run_start, TurnState.QUEUED)
+        overview = await world.threads.reads.overview(loaded.thread.thread_id)
+        call.cancel()
+
+    assert overview.open_turn is not None
+    assert overview.open_turn.turn_id == agent_turn, "the agent's turn is the open one"
+    assert [(turn.turn_id, turn.pending_approval) for turn in overview.awaiting_approvals] == [
+        (waiting.turn_id, waiting.pending_approval)
+    ]

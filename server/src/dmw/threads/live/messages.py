@@ -101,9 +101,16 @@ class OpenTurnState(LiveModel):
     """When it was requested: what the step's elapsed time counts from."""
     awaiting_approval: bool = False
     """It waits for the host PC's owner to approve its tool version (TR-B1-01)."""
-    pending_approval: PendingToolApproval | None = None
-    """While it waits: the request as the PC's connector holds it, which the host may answer
-    in the Thread (connector.md TA-6)."""
+
+
+class AwaitingApproval(LiveModel):
+    """A turn of the Thread that waits for its tool version's approval on the host's PC
+    (TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`)."""
+
+    turn_id: str
+    pending_approval: PendingToolApproval | None
+    """The request as that PC's connector holds it, which the host may answer in the Thread
+    (connector.md TA-6); `None` from a connector that can't be answered from there."""
 
 
 class ThreadStateMessage(LiveModel):
@@ -118,6 +125,8 @@ class ThreadStateMessage(LiveModel):
     last_entry_number: int
     workflow_run_to: str | None = None
     """The step the host runs the Workflow to (F100), until it is done or skipped."""
+    awaiting_approvals: list[AwaitingApproval] = Field(default_factory=list)
+    """Every open turn of the Thread that waits for its tool's approval (TA-6)."""
 
 
 class TurnProgressMessage(LiveModel):

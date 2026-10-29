@@ -1,3 +1,7 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { applyPageAction } from "../../src/approvalPage/pageView.js";
@@ -108,6 +112,31 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
     expect(applyPageAction(second.store, { kind: "answer", tool_ref: second.turn.tool.tool.ref, answer: "denied", waiting_only: true }, second.later(1000))).toBe("applied");
     expect(answerFromWebApp(second.store, answerTo(second.turn, second.pending), context(second.later(2000)))).toBe("not_pending");
     expect(second.store.answerFor(second.turn.tool.tool.ref)).toBe("denied");
+  });
+
+  it("lets an answer another process gives while holding the store's lock win over the web app's (S1)", async () => {
+    const directory = temporaryDirectory("web-app-answers-race");
+    const store = new ToolConsentStore(directory);
+    const gate = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt);
+    const turn = toolTurnStartMessage().payload;
+    const pending = pendingOf(gate.check(turn, "asks"));
+    // The `tools` command in another terminal: it takes the lock, then records a decline after the
+    // web app's answer has seen the version waiting, and releases the lock.
+    const terminal = spawn(process.execPath, ["-e", `
+      const fs = require("node:fs"), path = require("node:path");
+      const dir = ${JSON.stringify(directory)};
+      fs.writeFileSync(path.join(dir, "tool-consent.lock"), String(process.pid), { flag: "wx" });
+      console.log("locked");
+      setTimeout(() => {
+        fs.writeFileSync(path.join(dir, "tool-consent.json"), JSON.stringify({ format: "dmw-tool-consent/1", answers: [{ tool_ref: ${JSON.stringify(turn.tool.tool.ref)}, tool_name: "fake_tool", answer: "denied", answered_at: new Date().toISOString(), via: "terminal" }] }));
+        fs.rmSync(path.join(dir, "tool-consent.lock"));
+      }, 300);
+    `]);
+    await new Promise<void>((resolve) => { terminal.stdout.once("data", () => { resolve(); }); });
+    expect(answerFromWebApp(store, answerTo(turn, pending), context(new Date(askedAt.getTime() + 1000)))).toBe("not_pending");
+    await new Promise((resolve) => terminal.once("exit", resolve));
+    expect(store.answerFor(turn.tool.tool.ref)).toBe("denied");
+    expect(fs.existsSync(path.join(directory, "tool-consent.lock"))).toBe(false);
   });
 
   it("asks with a new request once the owner forgets an answer, so an answer to the old one finds nothing", () => {

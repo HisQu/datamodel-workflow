@@ -66,13 +66,14 @@ export function webAppAnswerOutcome(
 
 /**
  * Records a relayed answer as the owner's, given in the web app, if it answers a waiting
- * request; the answer then closes the request everywhere, the page and the Thread alike.
+ * request, and only if no other answer came first; the answer then closes the request
+ * everywhere, the page and the Thread alike.
  */
 export function answerFromWebApp(store: ToolConsentStore, answer: ToolApprovalAnswer, context: WebAppAnswerContext): ToolApprovalOutcome {
   const decided = webAppAnswerOutcome(store.openRequests(), answer, context);
   if (decided.outcome !== "recorded") return decided.outcome;
-  store.answer(decided.request.tool_ref, decided.request.tool_name, answer.answer, context.now, "web_app");
-  return "recorded";
+  const { tool_ref, tool_name } = decided.request;
+  return store.answerWhileWaiting(tool_ref, tool_name, answer.answer, context.now, "web_app", answer.request_id) ? "recorded" : "not_pending";
 }
 
 function isCurrent(ask: ToolConsentAsk, now: Date): boolean {

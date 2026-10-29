@@ -15,6 +15,11 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub.pc_requests import AnswerWaits
+from dmw.threads.protocol.connector_messages import (
+    AgentSignInStartedMessage,
+    PageOpenedMessage,
+    ToolApprovalAnsweredMessage,
+)
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -49,6 +54,18 @@ class ConnectorConnection:
     """The web requests waiting for a `tool_approval.answered`."""
     closed: bool = False
     _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    def answered(
+        self, message: PageOpenedMessage | AgentSignInStartedMessage | ToolApprovalAnsweredMessage
+    ) -> None:
+        """Hand the connector's answer to the web request waiting for it (`pc_requests`)."""
+        match message:
+            case PageOpenedMessage():
+                self.page_openings.answered(message.in_reply_to, message.payload.outcome)
+            case AgentSignInStartedMessage():
+                self.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
+            case ToolApprovalAnsweredMessage():
+                self.tool_approval_answers.answered(message.in_reply_to, message.payload.outcome)
 
     async def send(self, text: str) -> bool:
         """Send one frame; False if the socket is gone."""

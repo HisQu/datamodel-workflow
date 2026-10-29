@@ -1440,6 +1440,23 @@
         "title": "AvatarBody",
         "type": "object"
       },
+      "AwaitingApproval": {
+        "additionalProperties": false,
+        "description": "A turn of the Thread that waits for its tool version's approval on the host's PC\n(TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).",
+        "properties": {
+          "pending_approval": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PendingToolApproval"},
+              {"type": "null"}
+            ],
+            "description": "The request as that PC's connector holds it, which the host may answer in the Thread\n(connector.md TA-6); `None` from a connector that can't be answered from there."
+          },
+          "turn_id": {"title": "Turn Id", "type": "string"}
+        },
+        "required": ["turn_id", "pending_approval"],
+        "title": "AwaitingApproval",
+        "type": "object"
+      },
       "BatchBody": {
         "additionalProperties": false,
         "properties": {
@@ -10719,12 +10736,6 @@
         "properties": {
           "awaiting_approval": {"default": false, "title": "Awaiting Approval", "type": "boolean"},
           "executor": {"$ref": "#/components/schemas/TurnExecutor"},
-          "pending_approval": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/PendingToolApproval"},
-              {"type": "null"}
-            ]
-          },
           "request_entry": {"title": "Request Entry", "type": "integer"},
           "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
           "state": {
@@ -17674,6 +17685,11 @@
               {"type": "null"}
             ],
             "title": "Attached Connector"
+          },
+          "awaiting_approvals": {
+            "items": {"$ref": "#/components/schemas/AwaitingApproval"},
+            "title": "Awaiting Approvals",
+            "type": "array"
           },
           "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
           "connector_online": {"title": "Connector Online", "type": "boolean"},

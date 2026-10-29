@@ -6,21 +6,30 @@ import type { ThreadEntry, TurnFinishedPayload } from "../../../api/threads/live
 import i18n from "../../../i18n";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
 import { logView, type ToolStepBlock } from "./logBlocks";
+import type { ToolApproval } from "./toolApproval";
 import ToolStepBlockView from "./ToolStepBlockView";
 import { TurnFinishedBody } from "./TurnEntries";
 
 const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
-const context = vi.hoisted(() => ({ highlightedEntry: null as number | null, openTurn: null as { turnId: string; awaitingApproval: boolean; awaitedApproval: null } | null }));
+const context = vi.hoisted(() => ({
+  highlightedEntry: null as number | null,
+  openTurn: null as { turnId: string; awaitingApproval: boolean; awaitedApproval: null } | null,
+  runApprovals: new Map<string, ToolApproval>(),
+}));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     threadId: "fictional-thread",
     overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
     openTurn: context.openTurn,
+    runApprovals: context.runApprovals,
+    viewerIsHost: true,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
 }));
+
+vi.mock("./useApprovalPage", () => ({ useApprovalTarget: () => ({ connectorId: "host-pc", pc: "Desk PC", pageServed: true, elsewhere: false }) }));
 
 // A step's output asks the agent about it from a selection (F96), which needs the workspace.
 vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
@@ -35,6 +44,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.highlightedEntry = null;
   context.openTurn = null;
+  context.runApprovals = new Map();
 });
 
 describe("a tool step's block", () => {
@@ -90,6 +100,14 @@ describe("a tool step's block", () => {
     const shown = text(render([toolRequested(44, "t1")]));
     expect(shown).toContain("Run the checks waiting for approval");
     expect(shown).not.toContain("running…");
+  });
+
+  it("asks for the approval a tool run its agent asked for waits on, beside the agent's open turn (TA-6)", () => {
+    const approval: ToolApproval = { toolName: "expand_abbreviations", toolReference: "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585", connectorCommand: "dmw-connector tools approve --server http://127.0.0.1:5173", answerable: null };
+    context.runApprovals = new Map([["t1", approval]]);
+    const shown = text(render([toolRequested(44, "t1")]));
+    expect(shown).toContain("waiting for approval");
+    expect(shown).toContain("Open the approvals on Desk PC");
   });
 
   it("shows an outcome that isn't the expected one", () => {

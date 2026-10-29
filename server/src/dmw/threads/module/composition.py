@@ -377,7 +377,9 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             maximum_annotations=mcp.maximum_annotations_per_submission,
         ),
         tool_runs=AgentToolRuns(context, wait_seconds=mcp.run_tool_wait_seconds),
-        tool_approvals=ToolApprovals(hub=hub, storage=storage, runner=runner),
+        tool_approvals=ToolApprovals(
+            hub=hub, sender=sender, storage=storage, runner=runner, now=now
+        ),
         connector_hub=hub,
         live=live,
         presence=presence,

@@ -48,10 +48,7 @@ from dmw.threads.protocol.server_messages import (
     ConnectionWelcome,
     TurnCancelReason,
 )
-from dmw.threads.protocol.tool_approval_messages import (
-    TOOL_APPROVALS_FEATURE,
-    ToolApprovalOutcome,
-)
+from dmw.threads.protocol.tool_approval_messages import TOOL_APPROVALS_FEATURE
 from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
@@ -78,7 +75,6 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening, PageSection
-    from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
     from dmw.threads.protocol.workspace_messages import (
         WorkspaceChanged,
         WorkspaceSourceMoved,
@@ -221,26 +217,6 @@ class ConnectorHub:
         return await connection.sign_in_starts.ask(
             connection, feature=AGENT_SIGN_IN_FEATURE, frame=frame, message_id=message_id
         )
-
-    async def answer_tool_approval(
-        self, turn: TurnRecord, answer: ToolApprovalAnswer
-    ) -> ToolApprovalOutcome | PcRequestUnanswered:
-        """Relay the PC owner's answer in the web app to the connector that holds the request
-        `turn` waits on (connector.md TA-6), and wait for what it made of it. The connector
-        decides; nothing is recorded here. Once it recorded the answer, the turn is sent again
-        at once instead of after the retry pause. Raises `connector_offline` when the turn's
-        connector is not connected."""
-        if turn.connector_id is None:
-            raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The turn was not sent to a connector.")
-        connection = self._connected(turn.connector_id)
-        frame, message_id = outbound.tool_approval_answer(self._now(), answer)
-        outcome = await connection.tool_approval_answers.ask(
-            connection, feature=TOOL_APPROVALS_FEATURE, frame=frame, message_id=message_id
-        )
-        if outcome is ToolApprovalOutcome.RECORDED:
-            self._require_sender().hold_back(turn.turn_id, self._now())
-            await self.dispatch_thread(turn.thread_id)
-        return outcome
 
     def _connected(self, connector_id: ConnectorId) -> ConnectorConnection:
         connection = self.connection(connector_id)
@@ -387,16 +363,10 @@ class ConnectorHub:
             connection.last_received_at = self._now()
             self._presence.seen(connection.connector_id, connection.last_received_at)
             message = decoded.message
-            if isinstance(message, PageOpenedMessage):
-                connection.page_openings.answered(message.in_reply_to, message.payload.outcome)
-                continue
-            if isinstance(message, AgentSignInStartedMessage):
-                connection.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
-                continue
-            if isinstance(message, ToolApprovalAnsweredMessage):
-                connection.tool_approval_answers.answered(
-                    message.in_reply_to, message.payload.outcome
-                )
+            if isinstance(
+                message, PageOpenedMessage | AgentSignInStartedMessage | ToolApprovalAnsweredMessage
+            ):
+                connection.answered(message)
                 continue
             try:
                 await handlers.handle(connection, message)

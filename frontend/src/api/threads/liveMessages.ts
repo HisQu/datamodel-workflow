@@ -1,6 +1,7 @@
 import type { ValidateFunction } from "ajv";
 import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing, validatePendingToolApproval } from "../generated/threadLive/validators.mjs";
 import type {
+  AwaitingApproval,
   PendingToolApproval,
   ServerToBrowserMessage,
   ThreadBindings,
@@ -18,6 +19,7 @@ import { JsonContractError } from "../http/jsonDecoding";
  */
 export type {
   AgentRoute,
+  AwaitingApproval,
   AnnotationSet,
   ApiKeyRoute,
   Author,
@@ -111,13 +113,14 @@ export function readThreadEntry(value: unknown): ThreadEntry {
 }
 
 /** A Thread's settings in an HTTP response: module C's own model, as in the live schema. */
-/** The request a tool turn waits on, as the host's connector holds it (connector.md TA-6). */
-export function readPendingToolApproval(value: unknown): PendingToolApproval {
-  if (!validatePendingToolApproval(value)) {
-    throw violation(validatePendingToolApproval, "waiting tool approval");
-  }
+/** A turn waiting for its tool's approval, with the request the host's connector holds (connector.md TA-6). */
+export function readAwaitingApproval(value: unknown): AwaitingApproval {
+  const { turn_id: turnId, pending_approval: pending } = (value ?? {}) as { turn_id?: unknown; pending_approval?: unknown };
+  if (typeof turnId !== "string") throw new JsonContractError("A waiting approval names no turn.");
+  if (pending == null) return { turn_id: turnId, pending_approval: null };
+  if (!validatePendingToolApproval(pending)) throw violation(validatePendingToolApproval, "waiting tool approval");
   // Checked against the schema the type is generated from.
-  return value as PendingToolApproval;
+  return { turn_id: turnId, pending_approval: pending as PendingToolApproval };
 }
 
 export function readThreadSettings(value: unknown): ThreadSettings {

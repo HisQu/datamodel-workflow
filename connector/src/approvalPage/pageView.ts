@@ -94,8 +94,8 @@ export function applyPageAction(store: ToolConsentStore, action: PageAction, now
     case "answer": {
       const name = knownToolName(store, action.tool_ref);
       if (name === null) return "not_offered";
-      if (action.waiting_only && !store.openRequests().some((request) => request.tool_ref === action.tool_ref)) return "answered_meanwhile";
-      store.answer(action.tool_ref, name, action.answer, now, "page");
+      if (!action.waiting_only) store.answer(action.tool_ref, name, action.answer, now, "page");
+      else if (!store.answerWhileWaiting(action.tool_ref, name, action.answer, now, "page")) return "answered_meanwhile";
       return "applied";
     }
     case "approve_library":

@@ -1134,10 +1134,11 @@ from the PC; it is the question for Johannes below.
   request it waits on (`pending_approval`, feature `tool_approvals/1`): the request ID, the
   turn's input digest, when it expires, whether the PC takes web app answers, and the tool's
   details as the page shows them. The server keeps the newest copy on the turn while it
-  waits and shows it with the open turn; it holds no answer of its own. The host's current
-  step shows "‹tool› wants to run on ‹PC›", who wrote and reviewed it, **Approve** and
-  **Decline**, the details on demand, and "Runs on ‹PC›, not on this PC" when this browser is
-  known to be elsewhere. Leaving it unanswered is the page's **Later**. A library version's
+  waits and lists every waiting turn of the Thread with it (`awaiting_approvals`): the open
+  turn, and a tool run its agent asked for (`run_tool`) beside its agent's turn. It holds no
+  answer of its own. The host's current step, or the tool run's block, shows "‹tool› wants
+  to run on ‹PC›", who wrote and reviewed it, **Approve** and **Decline**, the details on
+  demand, and "Runs on ‹PC›, not on this PC" when this browser is known to be elsewhere. Leaving it unanswered is the page's **Later**. A library version's
   **Approve all** stays on the page: it grants more than the request at hand.
 - **The answer.** `POST /threads/{id}/turns/{turn_id}/tool-approval` (`request_id`,
   `answer`); only the Thread's host who hosted the turn may answer, and only while the turn
@@ -1155,8 +1156,11 @@ from the PC; it is the question for Johannes below.
   answer closes the request, so the same answer again finds nothing; forgetting an answer
   drops its request too, so the next one gets a new ID.
 - **The first answer wins.** The PC's page and the terminal still answer. The page's
-  waiting card and `tools approve` record an answer only while the version still waits
-  ("answered meanwhile" otherwise); a relayed answer finds nothing once either answered. The
+  waiting card, `tools approve` and a relayed answer record only while the version still
+  waits ("answered meanwhile" otherwise), checked and written in one step: every answer is
+  read and written under a lock file in the server's data folder (`tool-consent.lock`),
+  shared by `run` and the `tools` command; a lock older than five seconds was left by a
+  process that ended. The
   page reads its view every few seconds, so its card closes; the Thread's prompt closes
   when the turn runs or fails. Changing a given answer stays possible from the page's list.
 - **Turning it off.** `web_app_answers = "off"` under `[tool_consent]` in `connector.toml`:

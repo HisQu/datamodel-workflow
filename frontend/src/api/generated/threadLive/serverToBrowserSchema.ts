@@ -222,6 +222,23 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/SystemAuthor"}
       ]
     },
+    "AwaitingApproval": {
+      "additionalProperties": false,
+      "description": "A turn of the Thread that waits for its tool version's approval on the host's PC\n(TR-B1-01): the open turn, or a tool run its agent asked for (`run_tool`).",
+      "properties": {
+        "pending_approval": {
+          "anyOf": [
+            {"$ref": "#/$defs/PendingToolApproval"},
+            {"type": "null"}
+          ],
+          "description": "The request as that PC's connector holds it, which the host may answer in the Thread\n(connector.md TA-6); `None` from a connector that can't be answered from there."
+        },
+        "turn_id": {"title": "Turn Id", "type": "string"}
+      },
+      "required": ["turn_id", "pending_approval"],
+      "title": "AwaitingApproval",
+      "type": "object"
+    },
     "BuiltinToolRoute": {
       "additionalProperties": false,
       "description": "Run a built-in tool on the server, inside the module that owns the data (P-3).",
@@ -1023,14 +1040,6 @@ export const serverToBrowserSchema: object = {
         "executor": {
           "$ref": "#/$defs/TurnExecutor",
           "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
-        },
-        "pending_approval": {
-          "anyOf": [
-            {"$ref": "#/$defs/PendingToolApproval"},
-            {"type": "null"}
-          ],
-          "default": null,
-          "description": "While it waits: the request as the PC's connector holds it, which the host may answer\nin the Thread (connector.md TA-6)."
         },
         "requested_at": {
           "description": "When it was requested: what the step's elapsed time counts from.",
@@ -2121,6 +2130,12 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "title": "Attached Connector"
+        },
+        "awaiting_approvals": {
+          "description": "Every open turn of the Thread that waits for its tool's approval (TA-6).",
+          "items": {"$ref": "#/$defs/AwaitingApproval"},
+          "title": "Awaiting Approvals",
+          "type": "array"
         },
         "connector_online": {"title": "Connector Online", "type": "boolean"},
         "host": {"title": "Host", "type": "string"},

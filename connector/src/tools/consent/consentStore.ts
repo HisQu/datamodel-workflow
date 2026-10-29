@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { readJsonFile, writeJsonFileAtomically } from "../../storage/atomicJsonFile.js";
@@ -65,6 +66,11 @@ export interface LibraryOffer extends LibraryLabel {
 const answersFileName = "tool-consent.json";
 const requestsFileName = "tool-consent-requests.json";
 const librariesFileName = "tool-consent-libraries.json";
+/** Held while one answer is read and written, by `run` and the `tools` command alike. */
+const lockFileName = "tool-consent.lock";
+/** A write takes milliseconds: a lock older than this was left by a process that ended. */
+const staleLockMilliseconds = 5000;
+const lockWaitMilliseconds = 2000;
 /** Library versions kept for the page; older ones are asked tool by tool again. */
 const maximumKeptLibraryOffers = 10;
 
@@ -97,21 +103,23 @@ const requestDefaults = {
 /**
  * The owner's answers, the open requests and the library versions on offer, per paired
  * server (its data folder), as JSON files replaced atomically. `run` writes requests and
- * offers, and answers from the approval page; the `tools` command writes answers typed in
- * the terminal. A request with an answer is no longer open.
- * Both read and replace the answers file in one step, without a lock: two answers given in
- * the same few milliseconds from the terminal and from `run` can lose one. That fails safe,
- * since a version without an answer is asked again.
+ * offers, and answers from the approval page and the web app; the `tools` command writes
+ * answers typed in the terminal. A request with an answer is no longer open.
+ * Every answer is read and written under one lock file, so an answer given while the
+ * version still waits is given once: the first of the terminal, the page and the web app
+ * wins (TA-6). Requests and offers are written without it: one lost is asked again.
  */
 export class ToolConsentStore {
   private readonly answersFile: string;
   private readonly requestsFile: string;
   private readonly librariesFile: string;
+  private readonly lockFile: string;
 
   constructor(serverDirectory: string) {
     this.answersFile = path.join(serverDirectory, answersFileName);
     this.requestsFile = path.join(serverDirectory, requestsFileName);
     this.librariesFile = path.join(serverDirectory, librariesFileName);
+    this.lockFile = path.join(serverDirectory, lockFileName);
   }
 
   answers(): readonly ToolConsentRecord[] {
@@ -136,7 +144,20 @@ export class ToolConsentStore {
   }
 
   answer(toolRef: string, toolName: string, answer: ToolConsentAnswer, answeredAt: Date, via: ToolConsentVia, note?: string): void {
-    this.answerAll([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via, note);
+    this.locked(() => { this.answerAll([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via, note); });
+  }
+
+  /**
+   * Records the answer only while the version still waits, and, given `requestId`, still as
+   * that request; whether it did. Checked and written in one step under the lock, so of two
+   * answers to the same wait only the first counts (TA-6).
+   */
+  answerWhileWaiting(toolRef: string, toolName: string, answer: ToolConsentAnswer, answeredAt: Date, via: ToolConsentVia, requestId?: string): boolean {
+    return this.locked(() => {
+      const waiting = this.openRequests().some((open) => open.tool_ref === toolRef && (requestId === undefined || open.request_id === requestId));
+      if (waiting) this.answerAll([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via);
+      return waiting;
+    });
   }
 
   /**
@@ -145,13 +166,15 @@ export class ToolConsentStore {
    * the old one finds nothing (TA-6).
    */
   forget(toolRef: string): boolean {
-    const answers = this.answers();
-    const kept = answers.filter((record) => record.tool_ref !== toolRef);
-    if (kept.length === answers.length) return false;
-    const requests = this.requests().filter((request) => request.tool_ref !== toolRef);
-    writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests } satisfies RequestsFile);
-    writeJsonFileAtomically(this.answersFile, { format: "dmw-tool-consent/1", answers: kept } satisfies AnswersFile);
-    return true;
+    return this.locked(() => {
+      const answers = this.answers();
+      const kept = answers.filter((record) => record.tool_ref !== toolRef);
+      if (kept.length === answers.length) return false;
+      const requests = this.requests().filter((request) => request.tool_ref !== toolRef);
+      writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests } satisfies RequestsFile);
+      writeJsonFileAtomically(this.answersFile, { format: "dmw-tool-consent/1", answers: kept } satisfies AnswersFile);
+      return true;
+    });
   }
 
   libraryOffers(): readonly LibraryOffer[] {
@@ -180,10 +203,36 @@ export class ToolConsentStore {
   approveLibrary(version: string, answeredAt: Date): readonly ToolDetails[] | null {
     const offer = this.libraryOffers().find((candidate) => candidate.version === version);
     if (offer === undefined) return null;
-    const answered = new Set(this.answers().map((record) => record.tool_ref));
-    const unanswered = offer.tools.filter((tool) => !answered.has(tool.tool_ref));
-    this.answerAll(unanswered, "approved", answeredAt, "library", `${offer.name} ${offer.version}`);
-    return unanswered;
+    return this.locked(() => {
+      const answered = new Set(this.answers().map((record) => record.tool_ref));
+      const unanswered = offer.tools.filter((tool) => !answered.has(tool.tool_ref));
+      this.answerAll(unanswered, "approved", answeredAt, "library", `${offer.name} ${offer.version}`);
+      return unanswered;
+    });
+  }
+
+  /**
+   * Runs `change` holding the lock file, which another process's answer holds only for
+   * milliseconds; waits up to two seconds for it, and takes over one its process left.
+   */
+  private locked<T>(change: () => T): T {
+    const deadline = Date.now() + lockWaitMilliseconds;
+    for (;;) {
+      try {
+        fs.writeFileSync(this.lockFile, String(process.pid), { flag: "wx" });
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        if (lockAge(this.lockFile) > staleLockMilliseconds) fs.rmSync(this.lockFile, { force: true });
+        else if (Date.now() > deadline) throw new Error("Another answer to a tool approval is being written; try again.", { cause: error });
+        else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+    }
+    try {
+      return change();
+    } finally {
+      fs.rmSync(this.lockFile, { force: true });
+    }
   }
 
   private answerAll(
@@ -209,5 +258,14 @@ export class ToolConsentStore {
   private requests(): readonly ToolConsentRequest[] {
     const file = readJsonFile(this.requestsFile) as RequestsFile | undefined;
     return (file?.requests ?? []).map((request) => ({ ...requestDefaults, ...request }) as ToolConsentRequest);
+  }
+}
+
+/** How long ago the lock file was written; 0 when it is gone already. */
+function lockAge(lockFile: string): number {
+  try {
+    return Date.now() - fs.statSync(lockFile).mtimeMs;
+  } catch {
+    return 0;
   }
 }
