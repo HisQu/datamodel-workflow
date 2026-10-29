@@ -3165,6 +3165,40 @@ This is GitHub's pattern for deleting a repository.
   administrators", as he said.
 - The DMW core can't be deleted (F62, ADR-0037).
 
+## F122 · "Auf KHALEESI anmelden" opens the PC's own page first: why not sign in directly? (29 Oct)
+
+**Not passed on yet.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#pairing-on-khaleesi-with-011-and-the-extra-page-before-signing-in-f122-29-oct)
+**His walk (khaleesi, connector 0.1.1).** It worked end to end, "Nice":
+1. Install. "DMW Connector öffnen" opens the browser's "open the app?" prompt; allowing it opens the tray's
+   "Connect this PC to https://datamodel.hisqu.de?".
+2. "Connect" opens the code page with the code filled in; "Kopplung bestätigen" pairs the PC.
+3. "Einrichtung fortsetzen" goes to the setup's agents step: Claude Agent and Codex "Anmeldung nötig", OpenCode
+   "Nicht installiert".
+4. **"Auf KHALEESI anmelden"** opens the connector's own page on the PC (`127.0.0.1`). Its **Anmelden** there opens
+   Claude Code's sign-in link.
+
+This also shows the F117 and F118 fixes working in 0.1.1: the connector ran and connected by itself after pairing,
+and his own Claude Code and Codex installations are found and marked "in Gebrauch".
+
+**His question.** Why the extra page, and not the sign-in directly?
+
+**What the code does.**
+- The button asks the server to have the connector open its own page at the agents section (F85's accepted fix):
+  `ProviderCards.tsx:98-111`, `ConnectorHub.open_page` (`server/src/dmw/threads/connector_hub/hub.py:198`).
+- The server can ask the connector for only one thing: open the page at a section. There is no command to start
+  one agent's sign-in. The sign-in has to run on the PC, because the agent's own login opens there.
+- The connector can already start the sign-in itself: the console backup is `agents login <agent>`
+  (`ProviderCards.tsx:122`).
+
+**Companion's observations on the PC page, input for the orchestrator:**
+- Two lines are English on the German page: "The agent asks for a login." and "OpenCode is not installed on this
+  PC. Install it from …".
+- Each agent's version and installation path appear twice: in the left column, wrapped mid-path, and in the middle
+  column.
+
+Whether the button starts the sign-in directly is the orchestrator's design.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
