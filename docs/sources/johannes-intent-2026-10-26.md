@@ -1387,3 +1387,7 @@ annotations?"), and on restarting the PC (29 Oct, about 02:05):
 On S-0, copying `s0-mongo-peers.sh` and `s2-v1-dump.sh` into a new folder `/root/dmw-switch/` on the v1 server, and on starting Docker Desktop for the deploy gate (29 Oct, about 02:25):
 
 > Ok and docker desktop is starting
+
+On who runs S-1 and S-2 (the v1 backup on the server), and on taking v1 offline (29 Oct, about 02:40):
+
+> As long as i don'ÄT have to look  the password or type it out, just get it done, you can take the v1 datamodel workflow offline now as well
