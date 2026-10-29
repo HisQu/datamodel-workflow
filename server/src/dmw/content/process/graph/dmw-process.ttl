@@ -469,8 +469,8 @@ dmwp:Binding a owl:Class ;
         "Wie ein Platzhalter, eine Werkzeugeingabe oder eine Rolle gefüllt wird: durch einen Selektor, der ein Element, eine Elementversion oder eine Rolle liest."@de ;
     obo:IAO_0000112 "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} reads the role."@en ,
         "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} liest die Rolle."@de ;
-    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is. Not the Thread context either: a Thread's content version, corpus, subject and source versions are what a Thread is bound to, which input sources read, not input sources themselves."@en ,
-        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist. Auch nicht der Thread-Kontext: Inhaltsversion, Korpus, Gegenstand und Quellversionen eines Threads sind das, woran ein Thread gebunden ist und was Eingabequellen lesen, keine Eingabequellen selbst."@de ;
+    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is."@en ,
+        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Parameter a owl:Class ;
@@ -1451,12 +1451,6 @@ dmwp:ToolStepDefinition skos:prefLabel "tool step"@en , "Werkzeugschritt"@de .
 dmwp:Module skos:prefLabel "project or library"@en , "Projekt oder Bibliothek"@de .
 
 dmwp:modelUse skos:prefLabel "embedding model use"@en , "Embedding-Modell-Nutzung"@de .
-
-dmwp:ExtractionResult skos:prefLabel "statements"@en , "Aussagen"@de .
-
-dmwp:hasSlot skos:prefLabel "input slot"@en , "Eingang"@de .
-
-dmwp:CapabilityOverrides skos:prefLabel "capability overrides"@en , "Capability-Overrides"@de .
 
 # ---------------------------------------------------------------- talk with the agent (F105)
 
