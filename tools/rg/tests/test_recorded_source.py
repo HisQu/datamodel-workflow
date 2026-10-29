@@ -40,8 +40,23 @@ def recorded_clone(tmp_path: Path) -> tuple[Path, Path, str]:
     )
     recorded = _git(clone, "rev-parse", "HEAD")
     descriptor = tmp_path / "source.json"
-    descriptor.write_text(json.dumps({"commit": recorded}))
+    descriptor.write_text(_descriptor(recorded))
     return clone, descriptor, recorded
+
+
+def _descriptor(commit: str) -> str:
+    """A seed source descriptor (`SeedSource`) recording `commit`; the other facts are fictional."""
+    return json.dumps(
+        {
+            "repository": "https://example.invalid/RG_data.git",
+            "commit": commit,
+            "converter": f"{'0' * 8}-0000-0000-0000-{'0' * 12}@{'0' * 40}",
+            "converter_version": "1",
+            "selection": "all",
+            "payload_sha256": f"sha256:{'0' * 64}",
+            "segmentation_sha256": f"sha256:{'0' * 64}",
+        }
+    )
 
 
 @pytest.mark.parametrize("all_records", [False, True])
@@ -135,7 +150,7 @@ def test_invalid_or_unavailable_recording_fails_without_falling_back_to_the_clon
     if commit == "missing-clone":
         clone = tmp_path / "not-a-clone"
         commit = recorded
-    descriptor.write_text(json.dumps({"commit": commit}))
+    descriptor.write_text(_descriptor(commit))
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     work = tmp_path / "work"
     assert (

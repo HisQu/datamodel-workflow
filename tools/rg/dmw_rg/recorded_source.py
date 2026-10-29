@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import contextlib
-import json
-import re
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
+
+from dmw.content.public.corpus import SeedSource
+from pydantic import ValidationError
 
 from dmw_rg.source import SourceError
 
@@ -27,14 +28,10 @@ def recorded_checkout(clone: Path, descriptor: Path | None) -> Iterator[Path]:
         yield clone
         return
     try:
-        value = json.loads(descriptor.read_bytes())
-    except (OSError, ValueError) as error:
+        commit = SeedSource.model_validate_json(descriptor.read_bytes()).commit
+    except (OSError, ValidationError) as error:
         message = f"Cannot read RG seed source descriptor {descriptor}: {error}"
         raise SourceError(message) from error
-    commit = value.get("commit") if isinstance(value, dict) else None
-    if not isinstance(commit, str) or re.fullmatch(r"[0-9a-f]{40}", commit) is None:
-        message = f"RG seed source descriptor {descriptor} must record a full Git commit."
-        raise SourceError(message)
     with TemporaryDirectory(prefix="dmw-rg-source-") as temporary:
         checkout = Path(temporary) / "RG_data"
         try:
