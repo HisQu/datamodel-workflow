@@ -3,11 +3,9 @@ import type { TFunction } from "i18next";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
 import { isAppPath, pathnameOf } from "../workspaceAddress";
 
-/** The library's own words DMW shows, by its key; the rest are never shown (no pop-out, rename, pinning, tab groups or the library's own menu). */
+/** The library's own words DMW shows, by its key; the rest are never shown (no pop-out, rename, maximize, pinning, tab groups or the library's own menu). */
 const LIBRARY_LABELS: Readonly<Record<string, string>> = {
   "flexlayout.ui.close.tab": "shell.tabs.close",
-  "flexlayout.ui.maximize.tabset": "shell.tabs.maximize",
-  "flexlayout.ui.restore.tabset": "shell.tabs.restore",
   "flexlayout.ui.overflow.menu.tooltip": "shell.tabs.more",
   "flexlayout.ui.splitter": "shell.tabs.resize",
   "flexlayout.ui.active.tabset": "shell.tabs.activeGroup",

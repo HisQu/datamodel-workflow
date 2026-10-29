@@ -500,7 +500,9 @@ view?" (F42), the narrow toggle and the sidebar-layout preference (I-6). The own
 - **Saved per person.** The layout is kept per account in this browser and restored on start;
   one that can't be read starts fresh and never blocks the app.
 - **Narrow screens.** Below 1024 px the active group fills the width; the top bar lists every
-  open tab, each with its ×.
+  open tab, each with its ×. Wider screens always show every group, so a tab can always be
+  dragged to an edge: the library's own maximize is off, since a double-click on a tab hid the
+  other groups and no drag could split (29 Oct).
 - **One app.** All tabs share one live socket and one set of caches. Measured with fictional
   fixtures (headless Chromium, JS heap after collection): one page 5.7 MB and the old split view
   7.4 MB, against one tab 6.4 MB, two groups 6.7 MB and eight tabs 9.7 MB.

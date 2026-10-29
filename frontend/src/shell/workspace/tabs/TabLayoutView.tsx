@@ -1,5 +1,5 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import { ArrowsPointingInIcon, ArrowsPointingOutIcon, ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
+import { ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
 import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
 import { useCallback } from "react";
@@ -12,8 +12,6 @@ import TabHost from "./TabHost";
 
 const ICONS: IIcons = {
   close: <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />,
-  maximize: <ArrowsPointingOutIcon className="h-4 w-4" aria-hidden="true" />,
-  restore: <ArrowsPointingInIcon className="h-4 w-4" aria-hidden="true" />,
   more: <ChevronDoubleRightIcon className="h-4 w-4" aria-hidden="true" />,
 };
 
