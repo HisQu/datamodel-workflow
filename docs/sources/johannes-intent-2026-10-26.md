@@ -1400,3 +1400,7 @@ On where the v1 backup goes, and on how v1 goes offline and v2 comes up (29 Oct,
 On when v2 goes live and how it is updated (29 Oct, about 02:45):
 
 > I would like a full build of what we have now, deployed now or asap kinda so i can critique it and give feedback on fromtend and ux ui to grilling dmw to collect to be fixed included in the morning deploy update. The deployed version should also be updated once in between around 6:00 because then a hiwi of mine is also gonling to test it
+
+On what the deployed server holds (29 Oct, about 02:55):
+
+> Deployed should be the full version with just the RG project and the DMW project
