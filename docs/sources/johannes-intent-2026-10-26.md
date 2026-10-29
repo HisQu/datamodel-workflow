@@ -1726,3 +1726,7 @@ On the ontology 2.0.0 release, choosing "(b) collect the breaking changes into o
 On testing the connector on macOS without a Mac in the fleet (29 Oct, about 15:50):
 
 > Is there some way to emulate that in a sandbox?
+
+To the orchestrator, 29 Oct, about 21:00:
+
+> Please take a breather assess the overall progress, where you stand, hoe lords command rules were honored and helpful, how the code quality turned out, how things were over today, let me know also whats still left in the pipeline
