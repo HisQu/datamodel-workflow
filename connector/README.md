@@ -14,14 +14,14 @@ ADR-0009, ADR-0011.
 ```text
 dmw-connector pair <server-url> [--label <name>] [--no-browser]
                                                     pair this PC (device approval in the browser; prints the code and the key fingerprint)
-dmw-connector run [--server <url>]                  serve turns until Ctrl+C
+dmw-connector run [--server <url>]                  serve turns until Ctrl+C (without --server: the only server, or the one paired last)
 dmw-connector status                                pairings; each agent and route: ready, not installed, not logged in, missing key
 dmw-connector keys set <name> | list | remove <name>  set: checked with the provider first (free), stored only if accepted
 dmw-connector agents login <agent>                  the agent's own login, with the dedicated profile
 dmw-connector capabilities [list]                   every capability fact the connector would report, with its source
 dmw-connector capabilities probe <agent>            one session without a prompt: the agent's models and options
 dmw-connector capabilities probe <route> [model]    an API route's listing again, or one model's tool-use probe (may be billed)
-dmw-connector forget [--server <url>]               delete this PC's key for a server
+dmw-connector forget [--server <url>]               delete this PC's key, pairing and [[servers]] entry for a server
 ```
 
 `<server-url>` is the origin the web app shows in its pairing command, the one origin of

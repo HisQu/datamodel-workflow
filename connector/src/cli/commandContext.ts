@@ -6,6 +6,7 @@ import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { defaultConnectorPaths, serverDataDirectory, type ConnectorPaths } from "../config/paths.js";
 import { parseServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeyStore.js";
+import { readPairingRecord } from "../identity/pairingRecord.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -52,18 +53,28 @@ export function createCommandContext(flags: CommonFlags): CommandContext {
   };
 }
 
-/** The server a command is about: `--server`, or the only one in connector.toml. */
-export function selectServer(context: CommandContext, flags: CommonFlags): { origin: ServerOrigin; directory: string } {
-  const candidates = flags.server !== undefined ? [flags.server] : context.configuration.servers.map((server) => server.origin);
-  if (candidates.length !== 1 || candidates[0] === undefined) {
-    throw new UsageError(
-      candidates.length === 0
-        ? "No server: pass --server <url> or pair first."
-        : "Several servers are configured: pass --server <url>.",
-    );
-  }
-  const origin = parseServerOrigin(candidates[0]);
-  return { origin, directory: serverDataDirectory(context.paths.dataDirectory, origin) };
+/**
+ * The server a command is about (F118): `--server`; else the only one in connector.toml; else, of
+ * several, the one this PC paired with last, as signing in to another account makes it the active
+ * one (`gh auth login`, Tailscale). One rule for every command and for the tray, which starts `run`
+ * without `--server` right after pairing.
+ */
+export function selectServer(context: Pick<CommandContext, "paths" | "configuration">, flags: CommonFlags): { origin: ServerOrigin; directory: string } {
+  const serverOf = (url: string) => {
+    const origin = parseServerOrigin(url);
+    return { origin, directory: serverDataDirectory(context.paths.dataDirectory, origin) };
+  };
+  if (flags.server !== undefined) return serverOf(flags.server);
+  const configured = context.configuration.servers.map((server) => serverOf(server.origin));
+  const [only] = configured;
+  if (only === undefined) throw new UsageError("No server: pass --server <url> or pair first.");
+  if (configured.length === 1) return only;
+  const latest = configured
+    .map((server) => ({ server, pairedAt: Date.parse(readPairingRecord(server.directory)?.paired_at ?? "") }))
+    .filter(({ pairedAt }) => !Number.isNaN(pairedAt))
+    .sort((first, second) => second.pairedAt - first.pairedAt)[0];
+  if (latest === undefined) throw new UsageError("Several servers are configured and this PC is paired with none of them: pair first, or pass --server <url>.");
+  return latest.server;
 }
 
 /**

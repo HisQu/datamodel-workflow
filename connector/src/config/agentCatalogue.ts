@@ -98,7 +98,30 @@ export interface AgentProgram {
   readonly installUrl: string;
   /** The package the carried adapter takes its pinned program from; `null` when nothing is bundled. */
   readonly bundledPackage: string | null;
+  /**
+   * Folders the agent's own installers put its command in, as they document them. The connector
+   * looks there after the PATH an agent gets, which a program started outside a shell may lack
+   * (F117: Claude Code's native installer adds its folder only for shells).
+   */
+  readonly installPlaces: readonly InstallPlace[];
 }
+
+/** A folder under one of this PC's own folders, on the platforms an installer uses it. */
+export interface InstallPlace {
+  /** `home` is the user's folder; `appData` Windows' roaming one; `root` the file system's root. */
+  readonly under: "home" | "appData" | "root";
+  readonly path: readonly string[];
+  readonly platforms: readonly NodeJS.Platform[];
+}
+
+const everyPlatform: readonly NodeJS.Platform[] = ["win32", "darwin", "linux"];
+/** npm's global folder on Windows, `%APPDATA%\npm` (npm's default `prefix` there). */
+const npmGlobalOnWindows: InstallPlace = { under: "appData", path: ["npm"], platforms: ["win32"] };
+/** Homebrew's folders on Apple silicon and Intel Macs. */
+const homebrew: readonly InstallPlace[] = [
+  { under: "root", path: ["opt", "homebrew", "bin"], platforms: ["darwin"] },
+  { under: "root", path: ["usr", "local", "bin"], platforms: ["darwin"] },
+];
 
 const claudeCode: AgentProgram = {
   name: "Claude Code",
@@ -107,6 +130,8 @@ const claudeCode: AgentProgram = {
   pathVariable: "CLAUDE_CODE_EXECUTABLE",
   installUrl: "https://code.claude.com/docs/en/setup",
   bundledPackage: "@anthropic-ai/claude-agent-sdk",
+  // The native installer's `~/.local/bin` (installUrl), then npm and Homebrew.
+  installPlaces: [{ under: "home", path: [".local", "bin"], platforms: everyPlatform }, npmGlobalOnWindows, ...homebrew],
 };
 
 const codex: AgentProgram = {
@@ -116,6 +141,8 @@ const codex: AgentProgram = {
   pathVariable: "CODEX_PATH",
   installUrl: "https://github.com/openai/codex#quickstart",
   bundledPackage: "@openai/codex",
+  // npm and Homebrew, the installs its quickstart names (installUrl).
+  installPlaces: [npmGlobalOnWindows, ...homebrew],
 };
 
 const openCode: AgentProgram = {
@@ -125,6 +152,8 @@ const openCode: AgentProgram = {
   pathVariable: null,
   installUrl: "https://opencode.ai/download",
   bundledPackage: null,
+  // None: its command itself runs, found on PATH; no variable could point it at another folder.
+  installPlaces: [],
 };
 
 /**
