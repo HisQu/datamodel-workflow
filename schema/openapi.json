@@ -13059,7 +13059,7 @@
       },
       "ReferenceVocabulariesSelector": {
         "additionalProperties": false,
-        "description": "The reference vocabularies the project binds to the role `reference_vocabularies` at\nthe Thread's content version, as `text_units` for a tool input: one unit per vocabulary,\nnamed by the artifact version that holds it, whose text is its Turtle. Sent by reference\nwhatever their size, so a tool needs no copy on the host's PC (RGC-14).",
+        "description": "The reference vocabularies the project binds to the role `reference_vocabularies` at\nthe Thread's content version, as `text_units` for a tool input: each vocabulary's Turtle in\nordered parts of at most a unit each, named `<artifact version>#part-<n>`, which the tool\njoins. Sent by reference whatever their size, so a tool needs no copy on the host's PC\n(RGC-14).",
         "properties": {
           "kind": {"const": "reference_vocabularies", "title": "Kind", "type": "string"},
           "version": {"const": 1, "title": "Version", "type": "integer"}

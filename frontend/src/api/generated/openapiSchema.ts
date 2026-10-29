@@ -12500,9 +12500,10 @@ export interface components {
         /**
          * ReferenceVocabulariesSelector
          * @description The reference vocabularies the project binds to the role `reference_vocabularies` at
-         *     the Thread's content version, as `text_units` for a tool input: one unit per vocabulary,
-         *     named by the artifact version that holds it, whose text is its Turtle. Sent by reference
-         *     whatever their size, so a tool needs no copy on the host's PC (RGC-14).
+         *     the Thread's content version, as `text_units` for a tool input: each vocabulary's Turtle in
+         *     ordered parts of at most a unit each, named `<artifact version>#part-<n>`, which the tool
+         *     joins. Sent by reference whatever their size, so a tool needs no copy on the host's PC
+         *     (RGC-14).
          */
         ReferenceVocabulariesSelector: {
             /**
