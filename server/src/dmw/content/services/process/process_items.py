@@ -32,8 +32,10 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.draft_checks import draft_shape_violations
 from dmw.content.services.process.item_resolution import ItemResolution
 from dmw.content.services.process.process_repository import (
+    draft_version,
     is_reviewed,
     merge_that_introduced,
     validation_problems,
@@ -61,6 +63,7 @@ if TYPE_CHECKING:
     from dmw.content.process.flattening import FlatWorkflow
     from dmw.content.process.skill_rendering import RenderedSkill
     from dmw.content.project.item_contents import AnyItemContent
+    from dmw.content.reviews.shape_violations import ShapeViolations
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -273,6 +276,39 @@ class ProcessItemService(ItemResolution):
             )
 
         return await in_worker_thread(problems)
+
+    async def draft_shape_violations(
+        self, project_id: ProjectId, item_id: ItemId, content: JsonValue
+    ) -> ShapeViolations | None:
+        """The shapes violations a valid draft would meet in review if saved on top of
+        `main`, split as the merge splits them (reviews.md R-3); `None` for an item that is
+        no process item, or a project with no content yet. Only for a draft
+        `validate_definition` found no problem in."""
+        collection = await self._project_content.find_project_content(project_id)
+        if collection is None:
+            return None
+        store = self._context.open_store(collection.collection_id)
+
+        def read() -> tuple[GitObjectId | None, ProcessItemVersion | None]:
+            head = store.read_reference(self._context.main_branch)
+            draft = draft_version(
+                content,
+                item_id=item_id,
+                codec=self._context.item_files,
+                blob_id_of=store.blob_id_of,
+            )
+            return head, draft
+
+        head, draft = await in_worker_thread(read)
+        if head is None or draft is None:
+            return None
+        return await draft_shape_violations(
+            self._context,
+            project_id=project_id,
+            version=CollectionVersionRef(collection.collection_id, head),
+            base=head,
+            draft=draft,
+        )
 
     def step_catalogue(self) -> StepCatalogueListing:
         """What steps may name: DMW tools, selector versions, compaction methods and

@@ -1,22 +1,36 @@
 """What a merge must acknowledge on its head (reviews.md R-3): failing, missing or
-unrunnable checks, conflicts and open candidate proposals, and the inconsistency no
-acknowledgement can merge.
+unrunnable checks, conflicts and open candidate proposals; and what no acknowledgement
+merges: an inconsistent model, and shapes violations the change introduces.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.candidates.model import CandidateState
-from dmw.content.reviews.model import MergeAcknowledgement
-from dmw.content.reviews.rules import inconsistency_check_ids, open_findings
+from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.reviews.model import NO_MERGE_BLOCKS, MergeAcknowledgement
+from dmw.content.reviews.rules import merge_blocks, open_findings
+from dmw.content.reviews.shape_violations import has_shape_violations
+from dmw.content.services.change_sets.change_set_reads import diff_base
+from dmw.content.services.change_sets.check_runs import compared_base_check_run
+from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings
+    from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.domain.project_items import CheckRun
+    from dmw.content.reviews.model import AcknowledgementRequest, MergeBlocks, OpenFindings
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.refs import GitObjectId
+
+_LISTED_IN_REFUSAL: Final = 20
+"""Introduced violations a refusal names; the review page lists them all."""
+_DECIDING_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
+"""A sent-back change set shows what blocked it, so its author sees what to revise."""
 
 
 async def open_candidate_count(context: ContentContext, change_set_id: ChangeSetId) -> int:
@@ -29,17 +43,76 @@ async def open_candidate_count(context: ContentContext, change_set_id: ChangeSet
     )
 
 
-async def require_consistent(
-    context: ContentContext, change_set_id: ChangeSetId, head: GitObjectId
+async def merge_blocks_at(
+    context: ContentContext, record: ChangeSetRecord, check_run: CheckRun | None
+) -> MergeBlocks:
+    """What blocks a merge of the head `check_run` checked; nothing for a change set that
+    no longer takes decisions. The base is checked only for a head with shapes violations,
+    once per change set."""
+    if record.state not in _DECIDING_STATES:
+        return NO_MERGE_BLOCKS
+    if check_run is None or not has_shape_violations(check_run.results):
+        return merge_blocks(check_run, None, same_item=context.instance_iris.without_versions)
+    collection = await context.collection(record.collection_id, CollectionKind.PROJECT_CONTENT)
+    base = await in_worker_thread(
+        lambda: diff_base(
+            context.open_store(record.collection_id),
+            record,
+            check_run.version.commit,
+            context.main_branch,
+        )
+    )
+    base_run = await compared_base_check_run(
+        context,
+        head_run=check_run,
+        base=CollectionVersionRef(collection_id=record.collection_id, commit=base),
+        project_id=collection.project_id,
+    )
+    return merge_blocks(check_run, base_run, same_item=context.instance_iris.without_versions)
+
+
+async def require_mergeable(
+    context: ContentContext,
+    record: ChangeSetRecord,
+    head: GitObjectId,
+    acknowledgement: AcknowledgementRequest | None,
 ) -> None:
-    check_run = await context.records.check_runs.latest_for(change_set_id, head)
-    inconsistent = inconsistency_check_ids(check_run)
-    if inconsistent:
+    """Refuse what blocks the merge. A replay of a recorded merge is held to the
+    inconsistency rule only (`AcknowledgementRequest.replays_recorded_history`), so its base
+    is never checked."""
+    check_run = await context.records.check_runs.latest_for(record.change_set_id, head)
+    replay = acknowledgement is not None and acknowledgement.replays_recorded_history
+    blocks = (
+        merge_blocks(check_run, None, same_item=context.instance_iris.without_versions)
+        if replay
+        else await merge_blocks_at(context, record, check_run)
+    )
+    if blocks.inconsistency_check_ids:
         raise DmwError(
             ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
             "The data model at this head is logically inconsistent; an acknowledgement cannot "
             "merge it. Fix the change set first.",
-            details={"failing_check_ids": list(inconsistent)},
+            details={"failing_check_ids": list(blocks.inconsistency_check_ids)},
+        )
+    violations = blocks.shape_violations
+    if violations.blocks and not replay:
+        raise DmwError(
+            ErrorCode.MERGE_BLOCKED_BY_SHAPE_VIOLATIONS,
+            "The change adds shapes violations its base does not have; an acknowledgement "
+            "cannot merge it. Revise the change set: its data model or its shapes.",
+            details={
+                "introduced_count": len(violations.introduced) + violations.unlisted_introduced,
+                "pre_existing_count": len(violations.pre_existing),
+                "violations": [
+                    {
+                        "check_id": violation.check_id,
+                        "focus": violation.finding.focus,
+                        "rule": violation.finding.rule,
+                        "message": violation.finding.message,
+                    }
+                    for violation in violations.introduced[:_LISTED_IN_REFUSAL]
+                ],
+            },
         )
 
 

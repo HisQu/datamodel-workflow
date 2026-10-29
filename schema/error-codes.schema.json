@@ -153,6 +153,9 @@
     "merge_blocked_by_inconsistency": {
       "const": {"status": 409, "title": "Merge blocked by inconsistency"}
     },
+    "merge_blocked_by_shape_violations": {
+      "const": {"status": 409, "title": "Merge blocked by shape violations"}
+    },
     "message_type_unsupported": {
       "const": {"status": 400, "title": "Message type unsupported"}
     },
@@ -379,6 +382,7 @@
     "review_approvals_missing",
     "review_acknowledgement_required",
     "merge_blocked_by_inconsistency",
+    "merge_blocked_by_shape_violations",
     "definition_invalid",
     "connector_limit_reached",
     "thread_log_conflict",

@@ -362,8 +362,9 @@ closure (F72, decided 28 Oct; the pipeline in [checks.md](checks.md)). Its repor
 same check run as a second section, so ontology shapes never see process triples and the
 other way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check;
 a failed process check, an inconsistent process graph included, is an open finding that
-needs the merging curator's acknowledgement (R-3, Q-40). The data model's inconsistency
-stays the only thing that blocks a merge.
+needs the merging curator's acknowledgement (R-3, Q-40). A process shapes violation the
+change set brings, which its base did not have, blocks the merge like the data model's
+inconsistency (R-3, Q-40 revised 29 Oct); one the base already has does not.
 
 **Reasoning (built here).** The graph states each node's most specific class only (PG-1),
 so the library's process shapes items, "DMW process shapes" and "DMW process ontology

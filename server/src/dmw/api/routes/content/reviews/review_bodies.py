@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
 from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
+from dmw.api.routes.content.reviews.merge_block_bodies import MergeBlocksBody
 from dmw.content.public.project import CheckRunId, ProjectItemKind
 from dmw.content.public.reviews import (
     AcknowledgementRequest,
@@ -61,6 +62,11 @@ class AcknowledgementBody(_Body):
     check_run_id: str | None = Field(description="The latest check run the curator saw.")
     conflict_check_id: str | None = Field(description="The latest conflict check they saw.")
     note: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)
+    replays_recorded_history: bool = Field(
+        default=False,
+        description="A seed's replay of a merge its history records (ADR-0027): shapes "
+        "violations are acknowledged as that merge accepted them. Needs `manage_accounts`.",
+    )
 
     def to_request(self) -> AcknowledgementRequest:
         return AcknowledgementRequest(
@@ -69,6 +75,7 @@ class AcknowledgementBody(_Body):
                 ConflictCheckId.parse(self.conflict_check_id) if self.conflict_check_id else None
             ),
             note=self.note,
+            replays_recorded_history=self.replays_recorded_history,
         )
 
 
@@ -416,6 +423,7 @@ class ReviewViewBody(_Body):
     historical_review: ImportedReviewBody | None = None
     review_subject: ReviewSubjectBody | None = None
     """Where the review is answered; absent until a Thread step reviews it (ADR-0026-D3)."""
+    merge_blocks: MergeBlocksBody
 
     @classmethod
     def of(cls, view: ReviewView, *, historical_review: ImportedReviewBody | None = None) -> Self:
@@ -446,6 +454,7 @@ class ReviewViewBody(_Body):
             ),
             open_findings=OpenFindingsBody.of(view.open_findings),
             review_subject=ReviewSubjectBody.of(view.subject),
+            merge_blocks=MergeBlocksBody.of(view.merge_blocks),
         )
 
 

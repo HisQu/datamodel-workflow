@@ -364,6 +364,8 @@ def _merge(
             "check_run_id": _nested_id(review, "review", "checks", "check_run_id"),
             "conflict_check_id": _nested_id(review, "conflict_check", "conflict_check_id"),
             "note": f"Acknowledged as when it was recorded: {historical_note}{reason}"[:2000],
+            # Its shapes violations too, which would block a curator's merge (reviews.md R-3).
+            "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
 

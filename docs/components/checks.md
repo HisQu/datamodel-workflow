@@ -329,8 +329,10 @@ existing terms and other projects' unchanged data models are unaffected.
 | AL-4 | A new term mapped to a reference concept has a parent that is neither that concept's parent nor mapped to it, and no `dmwt:parentDifference`. | warning |
 | AL-5 | A new term with an exact or close match lacks trigger forms the reference concept has. | warning |
 
-A violation is an open finding the merging curator acknowledges (Q-40); a curator sends the
-change set back or acknowledges a deliberate difference with a reason. Whether two
+A violation a change brings blocks its merge (reviews.md R-3, Q-40 revised 29 Oct); a
+curator sends the change set back. A deliberate difference is a reason in the change set:
+`dmwt:noReferenceMatch` for AL-1. AL-3 has no such reason yet, so a deliberate homonym is
+mapped, or AL-3 gains a reason through the library's review (open). Whether two
 definitions mean the same is not checked by a rule: it is a human judgement (TA-6).
 
 ### TA-5 · Term candidates are a required input: PS-13

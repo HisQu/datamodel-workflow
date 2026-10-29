@@ -16,10 +16,9 @@ from dmw.content.conflicts.model import (
     ConflictOutcome,
     FindingKind,
 )
+from dmw.content.project.check_requests import check_key
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -27,7 +26,6 @@ if TYPE_CHECKING:
     from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.conflicts.model import ConflictRules, FindingItem, TermChange
     from dmw.kernel.checks import CheckReport
-    from dmw.kernel.ids import ItemId
 
 _ITEM_KIND_ORDER: Final = (
     ProjectItemKind.FEW_SHOT_EXAMPLE,
@@ -60,15 +58,13 @@ def check_regressions(
     is the checked item's `VersionRef`) or by the consistency checks' fixed IDs. `item_of`
     gives the item a head check ID names."""
     passed_at_base = {
-        _check_key(result.check_id)
-        for result in base.results
-        if result.status is CheckStatus.PASSED
+        check_key(result.check_id) for result in base.results if result.status is CheckStatus.PASSED
     }
     regressions: list[CheckRegression] = []
     for result in head.results:
         if result.status is not CheckStatus.FAILED:
             continue
-        key = _check_key(result.check_id)
+        key = check_key(result.check_id)
         if key in passed_at_base:
             item = item_of(result.check_id) if not isinstance(key, str) else None
             regressions.append(CheckRegression(check_id=result.check_id, item=item))
@@ -153,11 +149,3 @@ def _finding_sort_key(finding: ConflictFinding) -> tuple[int, int, str, str, str
         finding.term or "",
         finding.check_id or "",
     )
-
-
-def _check_key(check_id: str) -> ItemId | str:
-    """The item a check is about, or the check ID itself for the consistency checks."""
-    try:
-        return VersionRef.parse(check_id).item_id
-    except DmwError:
-        return check_id

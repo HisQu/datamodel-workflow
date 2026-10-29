@@ -1,18 +1,23 @@
 """The process checks as the semantic gate, end to end over MongoDB (process-governance.md
 PG-3, PG-5, ADR-0021): a project pinning the DMW library checks every change set that touches
 a process item on its process graph with the library's process shapes and questions, in the
-same check run, and a violation is an open finding the merging curator acknowledges. The
-library is installed as every start installs it, into the installation's own project
-(ADR-0037). Fictional items only."""
+same check run. A failing check is an open finding the merging curator acknowledges; a
+violation the change brings blocks the merge, one the project already held does not
+(reviews.md R-3, Q-40 revised 29 Oct). The library is installed as every start installs it,
+into the installation's own project (ADR-0037). Fictional items only."""
 
 from __future__ import annotations
 
 import time
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.kernel.ids import ChangeSetId, UserId
+from dmw.kernel.refs import GitObjectId
 from dmw.seeding import DmwApiClient
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -20,9 +25,11 @@ from tests.seeding.in_process import (
     TestClientTransport,
     running_application,
 )
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
+    from httpx2 import Response
     from pydantic import JsonValue
 
 LIBRARY_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "library"
@@ -95,3 +102,151 @@ def _wait_until_pinned(client: TestClient, headers: dict[str, str], project_id: 
             return
         assert time.monotonic() < deadline, "The project did not pin the DMW library in time."
         time.sleep(0.2)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.library_seed
+def test_old_violations_never_block_a_clean_change_and_a_new_one_goes_back(
+    tmp_path: Path,
+) -> None:
+    """As on the live server after this change: a project already holds a prompt without a
+    description, merged before violations blocked. A clean change still merges, with the
+    acknowledgement as before; a change that brings a violation is refused whatever is
+    acknowledged and is sent back; the editor's check says the same before saving."""
+    with running_application(tmp_path, dmw_library=LIBRARY_SEED) as client:
+        api = DmwApiClient(TestClientTransport(client))
+        api.log_in(CURATOR_EMAIL, PASSWORD)
+        api.wait_for_dmw_library(seconds=LIBRARY_INSTALLED_WITHIN_SECONDS)
+        session = client.post(
+            "/api/accounts/sessions",
+            json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
+        ).json()
+        headers = {"Authorization": f"Bearer {session['session_token']}"}
+        created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
+        project_id = str(created.json()["id"])
+        _wait_until_pinned(client, headers, project_id)
+        old = api.propose_change_set(
+            project_id, "Before the rule", [{"operation": "create", "content": UNDESCRIBED_PROMPT}]
+        )
+        _merge_as_before_the_rule(client, old.change_set.change_set_id, old.head)
+
+        clean = api.propose_change_set(
+            project_id, "A described prompt", [{"operation": "create", "content": DESCRIBED_PROMPT}]
+        )
+        clean_review = _review(client, headers, clean.change_set.change_set_id)
+        assert at(clean_review, "merge_blocks", "blocked") is False
+        assert _rules(clean_review, "pre_existing") == ["PS-1"]
+        merged = _merge(client, headers, clean_review)
+        assert merged.status_code == 200, merged.text
+
+        lossy = api.propose_change_set(
+            project_id,
+            "Another prompt without a description",
+            [
+                {
+                    "operation": "create",
+                    "content": {**UNDESCRIBED_PROMPT, "name": "Fictional second"},
+                }
+            ],
+        )
+        lossy_review = _review(client, headers, lossy.change_set.change_set_id)
+        assert at(lossy_review, "merge_blocks", "blocked") is True
+        assert _rules(lossy_review, "introduced") == ["PS-1"]
+        refused = _merge(client, headers, lossy_review)
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["code"] == "merge_blocked_by_shape_violations"
+        sent_back = client.post(
+            f"/api/content/change-sets/{lossy.change_set.change_set_id}/decisions",
+            headers=headers,
+            json={
+                "kind": "request_changes",
+                "reviewed_head": at(lossy_review, "review", "head"),
+                "comment": at(
+                    lossy_review,
+                    "merge_blocks",
+                    "shape_violations",
+                    "introduced",
+                    0,
+                    "finding",
+                    "message",
+                ),
+            },
+        )
+        assert sent_back.status_code == 200, sent_back.text
+        assert at(sent_back.json(), "review", "change_set", "state") == "sent_back"
+
+        lossy_draft = _draft_check(client, headers, project_id, UNDESCRIBED_PROMPT)
+        kept_draft = _draft_check(client, headers, project_id, DESCRIBED_PROMPT)
+        assert [str(at(v, "finding", "message"))[:4] for v in each(lossy_draft, "introduced")] == [
+            "PS-1"
+        ]
+        assert each(kept_draft, "introduced") == []
+
+
+DESCRIBED_PROMPT: Final[dict[str, JsonValue]] = {
+    **UNDESCRIBED_PROMPT,
+    "name": "Fictional prompt with a description",
+    "description": "Reads one fictional document.",
+}
+
+
+def _merge_as_before_the_rule(client: TestClient, change_set_id: str, head: str) -> None:
+    """Merge without the review rules, as content merged before violations blocked is on
+    the live server: the content module's own merge, below the review."""
+    resources = client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    client.portal.call(
+        partial(
+            resources.content.change_sets.merge_change_set,
+            ChangeSetId.parse(change_set_id),
+            reviewed_head=GitObjectId(head),
+            actor=UserId.generate(),
+            reason="Merged before the rule.",
+        )
+    )
+
+
+def _review(client: TestClient, headers: dict[str, str], change_set_id: str) -> object:
+    read = client.get(f"/api/content/change-sets/{change_set_id}/review", headers=headers)
+    assert read.status_code == 200, read.text
+    return read.json()
+
+
+def _rules(review: object, which: str) -> list[str]:
+    """The PS rule of each violation, `introduced` or `pre_existing`."""
+    return [
+        str(at(violation, "finding", "message")).split(":")[0]
+        for violation in each(review, "merge_blocks", "shape_violations", which)
+    ]
+
+
+def _merge(client: TestClient, headers: dict[str, str], review: object) -> Response:
+    checks, conflicts = at(review, "review", "checks"), at(review, "conflict_check")
+    return client.post(
+        f"/api/content/change-sets/{at(review, 'review', 'change_set', 'change_set_id')}/merge",
+        headers=headers,
+        json={
+            "reviewed_head": at(review, "review", "head"),
+            "reason": "Approved.",
+            "acknowledgement": {
+                "check_run_id": at(checks, "check_run_id") if checks is not None else None,
+                "conflict_check_id": (
+                    at(conflicts, "conflict_check_id") if conflicts is not None else None
+                ),
+                "note": "The old violation is known.",
+            },
+        },
+    )
+
+
+def _draft_check(
+    client: TestClient, headers: dict[str, str], project_id: str, content: dict[str, JsonValue]
+) -> object:
+    checked = client.post(
+        f"/api/projects/{project_id}/content/definitions/validate",
+        headers=headers,
+        json={"content": content, "check_shapes": True},
+    )
+    assert checked.status_code == 200, checked.text
+    return at(checked.json(), "shapes")

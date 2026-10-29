@@ -30,6 +30,7 @@ from dmw.content.project.check_requests import (
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.reviews.shape_violations import has_shape_violations
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_graphs import module_curators, process_graph_at
@@ -82,7 +83,7 @@ async def run_checks_at(
     change: ChangeScope | None,
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
-    compares with): no change context, no process checks."""
+    compares with, `base_check_run`): no change context, no process checks."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
     wants_process_checks = change is not None and any(
         item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched
@@ -147,6 +148,66 @@ async def run_checks_at(
     )
     await context.records.check_runs.insert(run)
     return run
+
+
+async def base_check_run(
+    context: ContentContext,
+    *,
+    change_set_id: ChangeSetId,
+    base: CollectionVersionRef,
+    project_id: ProjectId | None,
+) -> CheckRun:
+    """The checks of a change set's base, stored once as a check run of the change set at the
+    base commit: what its head is compared with (reviews.md R-3, R-5). The model's, as
+    `run_checks_at` checks a base; with `project_id` also the process graph's without a
+    change context, as a merged version is checked. A stored run without the process report
+    is checked again when it is asked for."""
+    stored = await context.records.check_runs.latest_for(change_set_id, base.commit)
+    if stored is not None and (project_id is None or stored.process_report is not None):
+        return stored
+    if project_id is None:
+        return await run_checks_at(
+            context,
+            change_set_id=change_set_id,
+            collection_id=base.collection_id,
+            commit=base.commit,
+            change=None,
+        )
+    checks = await check_model_version(context, base, project_id)
+    run = CheckRun(
+        check_run_id=CheckRunId.generate(),
+        change_set_id=change_set_id,
+        version=base,
+        ran_at=context.now(),
+        report=checks.model,
+        process_report=checks.process,
+    )
+    await context.records.check_runs.insert(run)
+    return run
+
+
+async def compared_base_check_run(
+    context: ContentContext,
+    *,
+    head_run: CheckRun,
+    base: CollectionVersionRef,
+    project_id: ProjectId,
+) -> CheckRun | None:
+    """The base's checks a head with shapes violations is compared with (reviews.md R-3),
+    with the process graph's where the head's process checks found one; `None` if the head
+    has none. Asked for when the review or a merge needs it, not after every check run: most
+    heads are never merged as they are. The conflict check reads the same run (R-5)."""
+    if not has_shape_violations(head_run.results):
+        return None
+    process = head_run.process_report
+    return await base_check_run(
+        context,
+        change_set_id=head_run.change_set_id,
+        base=base,
+        project_id=(
+            project_id if process is not None and has_shape_violations(process.results) else None
+        ),
+    )
 
 
 async def check_model_version(

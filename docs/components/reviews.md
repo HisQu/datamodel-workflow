@@ -100,15 +100,65 @@ as tools themselves. Where the policy refuses an author's own coverage,
 `review_approvals_missing` also lists `second_reviewer_items`
 ([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
 
-### R-3 · Inconsistency blocks a merge; other open findings need an acknowledgement (Q-40)
+### R-3 · Inconsistency and new shapes violations block a merge; other open findings need an acknowledgement (Q-40)
 
 Johannes decided Q-40 on 2026-10-20: logical inconsistency blocks a merge; other failing
-checks and conflicts need the explicit acknowledgement.
+checks and conflicts need the explicit acknowledgement. He revised it on 2026-10-29 for
+SHACL: "Yes please, it needs to do a SHACL revision, either or a revision on the modelling
+itself, so that we can be sure it actually stays consistant"
+([his words](../sources/johannes-intent-2026-10-26.md), 29 Oct about 15:05). Built
+provisionally, awaiting acceptance: the ratchet below is a design point of the
+orchestrator's brief, not his words.
 
-- **Inconsistency blocks:** a failing consistency check (`kind: consistency`, `fail`) at
-  `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409) and the
-  failing check IDs in `details`. No acknowledgement overrides it; the change set is fixed
-  first (`inconsistency_check_ids`).
+- **Inconsistency blocks:** a failing consistency check of the model (`kind: consistency`,
+  `fail`) at `reviewed_head` refuses the merge with `merge_blocked_by_inconsistency` (409)
+  and the failing check IDs in `details`. No acknowledgement overrides it; the change set is
+  fixed first.
+- **New shapes violations block, as a ratchet:** a `sh:Violation` that a shapes check of
+  the model or of the process graph (PG-3) finds at `reviewed_head` and that the change
+  set's base did not have refuses the merge with `merge_blocked_by_shape_violations` (409):
+  `introduced_count`, `pre_existing_count` and the first violations in `details`. No
+  acknowledgement overrides it; the change set is revised, its model or its shapes, and
+  checked again. A violation the base already has is listed and never blocks, so a project
+  is not stopped by data it already holds; its failing check still needs the
+  acknowledgement below.
+  - *The base* is the change set's diff base (its merge base with `main`), checked once per
+    change set without a change context and stored as a check run of the change set at the
+    base commit, with its process graph's checks where the head's process checks found a
+    violation (`base_check_run`, shared with R-5's regressions). It is checked only for a
+    head with shapes violations, when the review page or a merge asks.
+  - *The same violation* is the same shapes item (a new version of it counts as the same
+    check), focus, rule and message, with every item version IRI read as its item's: a
+    change that writes a new version of an item does not make the violations its older
+    version had new. Each occurrence counts once.
+  - *Only `sh:Violation`* counts. Warnings and infos never block; a shapes check that did
+    not run (`cannot_run`) or a question that is `not_checked` never blocks: they need the
+    acknowledgement as before. A shape that is a warning where an item is untouched and a
+    violation where the change touches it (PS-7, PS-13, PS-14) blocks the change that
+    touches it.
+  - *New shapes find old data:* a shapes item the change adds or changes, or a library
+    version a repin brings, may flag items the base held. Those violations are new to the
+    check, so they block; the change set fixes the items or the shapes (a new shape can
+    start as `sh:Warning`).
+  - *Cut lists:* a check lists at most `maximum_findings_per_check` findings, violations
+    first. Where a check's violations are not all listed, a head with more findings than
+    its base has introduced at most the difference; what the list cannot show is counted.
+- **Where it shows:** the review page reads the same rule (`merge_blocks` on the review):
+  the blocks, each introduced violation and the pre-existing ones, on an open or sent-back
+  change set. The agents' change-set digest (`merge_blocks`) lists them for the step a
+  send-back reaches. The process item editor asks the same shapes about a draft before it
+  is saved (`check_shapes` on the definition check): the process graph a save would give,
+  with the draft as its change context, compared with `main`'s checks.
+- **The way back** is the review's send-back (ADR-0026 Q6, F95's loop): it makes the step
+  that produced the change set due again with the curator's comment, which carries the
+  violation report. A blocked merge never merges and records nothing.
+- **Replays of recorded merges** (a seed's change set history, the DMW library's load at
+  every start) check recorded versions on today's process graph, which is why seeding
+  already acknowledges their failing process checks. Their acknowledgement says
+  `replays_recorded_history`; then shapes violations don't block, inconsistency still
+  does. Only who may restore a seed's recorded reviews (`manage_accounts`, ADR-0027) may
+  say it: the installation's account and administrators. Built provisionally, awaiting
+  acceptance: it decides who may merge past the block.
 - **Open findings at `reviewed_head`** are: no check run; a check run with any `fail` or
   `cannot_run` result; no conflict check run; any finding at level `conflict`.
 - If there are any, the merge body must carry `acknowledgement: {check_run_id,
@@ -118,8 +168,8 @@ checks and conflicts need the explicit acknowledgement.
   `review_decision_stale`.
 - The `merge` decision records the acknowledgement with the counts it covered: failing and
   not-runnable check IDs, conflict findings, and whether a run was missing.
-- The rules are pure (`open_findings`, `inconsistency_check_ids`); changing the policy
-  changes only them.
+- The rules are pure (`open_findings`, `merge_blocks`, `shape_violations`); changing the
+  policy changes only them.
 
 ### R-4 · Review state is derived, never stored twice
 
@@ -166,8 +216,9 @@ request. It is a pure function of five inputs, gathered by the service:
    Annotations join when they are items (Q-43).
 3. **Check regressions.** A check that passed at the base and fails at the head (by the
    item ID of its check ID, or the consistency IDs). The base is checked once per change
-   set and stored as a check run of the change set at the base commit, only when the
-   change set touches an ontology module, shapes or a few-shot example.
+   set and stored as a check run of the change set at the base commit, when the change set
+   touches an ontology module, shapes or a few-shot example, or when R-3 compares a head
+   that has shapes violations with it (the same run).
 4. **The rules** from configuration (below).
 5. **Limits:** at most `maximum_listed_conflict_findings`; counts stay complete.
 
@@ -320,7 +371,7 @@ Additions to `dmw.content` (same conventions as [content.md](content.md#provided
 |---|---|---|---|
 | `reviews.review_view` | change set, caller's covered items | `ReviewView`: change-set view, conflict check, decisions, summary, open findings, origin | not found |
 | `reviews.decide` | change set, kind, reviewed head, covered items, comment, actor | `ReviewView` | `review_decision_stale`, `illegal_state_transition`, `invalid_value` |
-| `reviews.merge` | change set, reviewed head, covered items, acknowledgement, actor | `ReviewView` | `review_decision_stale`, `review_approvals_missing`, `merge_blocked_by_inconsistency`, `review_acknowledgement_required`, `change_set_merge_conflict` |
+| `reviews.merge` | change set, reviewed head, covered items, acknowledgement, actor | `ReviewView` | `review_decision_stale`, `review_approvals_missing`, `merge_blocked_by_inconsistency`, `merge_blocked_by_shape_violations`, `review_acknowledgement_required`, `change_set_merge_conflict` |
 | `reviews.list_reviews` | project, view, caller, coverage function | `ReviewListing` | `invalid_value` |
 | `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
 | `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
