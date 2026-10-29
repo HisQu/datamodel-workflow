@@ -1548,6 +1548,10 @@ T-8, T-9); that holds for someone else's Thread, not for your own.
 
 **Passed on.** Yes, 27 Oct, after lunch (decided version).
 
+**Decided (29 Oct, about 04:05 Berlin; W-07).** Option (a): the line says only where, "Runs on:
+‹PC›" with **Change** for the PC; the LLM has its own "Runs with" row. His words: "(a) … Yes its
+basically same as in T3 code no?"
+
 ## F56 · The current step: generated input cards, prefilled
 
 **Decision (27 Oct, second demo round).** The current-step view is simpler: the step's input cards
