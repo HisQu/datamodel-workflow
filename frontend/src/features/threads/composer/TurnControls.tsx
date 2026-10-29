@@ -11,15 +11,20 @@ import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
 import { formatElapsed, turnActivityKey } from "../status/turnActivity";
 import ToolApprovalNotice from "../entries/ToolApprovalNotice";
+import { useApprovalTarget } from "../entries/useApprovalPage";
 
 /**
  * The open turn: what state it is in, how long since it was asked for, a tool's share of its
- * work done (F67), and cancelling it (T-4 turn machine).
+ * work done (F67), and cancelling it (T-4 turn machine). A turn the host's PC has no free slot
+ * for says so, with how long it has waited, never that the agent works (X-2).
  */
 export default function TurnControls() {
   const { t } = useTranslation();
   const { threadId, openTurn, stepName, runApprovals, viewerIsHost, overview } = useThreadContext();
   const { state, submit } = useSubmission();
+  // While it waits for a slot, the host sees their PC by name; anyone else, "the host's PC".
+  const waitsForSlot = openTurn !== null && openTurn.waitingForSlotSince !== null;
+  const hostPc = useApprovalTarget(viewerIsHost && waitsForSlot ? overview.attachedConnector : null)?.pc ?? t("threads.toolApproval.hostPc");
   if (openTurn === null) {
     return null;
   }
@@ -49,9 +54,9 @@ export default function TurnControls() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-        {openTurn.awaitingApproval ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
+        {openTurn.awaitingApproval || waitsForSlot ? null : <SpinnerIcon className="h-3.5 w-3.5" />}
         <span className="app-text min-w-0 flex-1">
-          {t(turnActivityKey(openTurn))}
+          {t(turnActivityKey(openTurn), { pc: hostPc })}
           {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
         </span>
         {openTurn.work === null ? null : (
@@ -60,7 +65,7 @@ export default function TurnControls() {
             <span className="app-text-muted tabular-nums">{t("threads.turnActivity.workDone", { done: openTurn.work.done, total: openTurn.work.total })}</span>
           </span>
         )}
-        <Elapsed since={openTurn.requestedAt} />
+        <Elapsed since={openTurn.waitingForSlotSince ?? openTurn.requestedAt} />
         <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
           <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {cancelling ? t("threads.composer.cancelling") : t("threads.composer.cancelTurn")}

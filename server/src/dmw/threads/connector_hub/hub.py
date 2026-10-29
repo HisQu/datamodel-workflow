@@ -36,6 +36,7 @@ from dmw.threads.protocol.codec import (
     decode_connector_frame,
 )
 from dmw.threads.protocol.connector_messages import (
+    AGENT_SESSION_EVICTION_FEATURE,
     AgentSignInStartedMessage,
     AuthResponseMessage,
     PageOpenedMessage,
@@ -94,6 +95,7 @@ SERVER_FEATURES: Final = frozenset(
         PAGES_FEATURE,
         AGENT_SIGN_IN_FEATURE,
         TOOL_APPROVALS_FEATURE,
+        AGENT_SESSION_EVICTION_FEATURE,
     }
 )
 """Features this server speaks; a connection agrees to those both sides list."""

@@ -16,7 +16,7 @@ import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js"
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
-import { eventually, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
+import { eventually, everySlotFree, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
 import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
@@ -42,7 +42,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
     tools,
     sessions: new CombinedSessionDirectory([]),
     agentIsReady: () => true,
-    agentProcessCount: () => 0,
+    agentSlots: everySlotFree,
     outbound: { send: (message) => sent.push(message) },
     logger: silentLogger,
   });

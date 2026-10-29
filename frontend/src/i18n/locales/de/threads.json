@@ -13,6 +13,7 @@
     "label": "Nachricht",
     "outlook": {
       "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
+      "joinsAfterSlot": "Der Zug wartet auf einen freien Agentenplatz auf dem PC des Hosts und startet von selbst. Ihre Nachricht wartet und geht mit dem Zug danach mit.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Thread übernehmen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
@@ -633,6 +634,10 @@
       "explanation": "Gerade führt kein Connector diesen Thread aus. Nur der Host kann schreiben; andere können ihn forken.",
       "label": "Gespeichert"
     },
+    "waiting": {
+      "explanation": "Sein Zug wartet auf einen freien Agentenplatz auf dem PC des Hosts und startet von selbst, sobald einer frei ist.",
+      "label": "Wartet"
+    },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
@@ -776,7 +781,8 @@
     },
     "code": "Code",
     "codeOf": "Code von {{tool}}",
-    "running": "running…"
+    "running": "running…",
+    "waitingForSlot": "wartet auf einen freien Platz"
   },
   "toolTurn": {
     "browseTerms": "Im Datenmodell ansehen",
@@ -892,6 +898,8 @@
   "turnActivity": {
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
     "toolRunning": "Werkzeug läuft",
+    "waitingForAgentSlot": "Wartet auf einen freien Agentenplatz auf {{pc}}",
+    "waitingForToolSlot": "Wartet auf einen freien Platz auf {{pc}}",
     "workDone": "{{done}} von {{total}}"
   },
   "turnStates": {

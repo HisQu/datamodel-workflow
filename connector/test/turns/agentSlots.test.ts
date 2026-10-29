@@ -1,0 +1,201 @@
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
+import { TurnJournal } from "../../src/journal/turnJournal.js";
+import { silentLogger } from "../../src/logging/logger.js";
+import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/protocol/messages.js";
+import { checkOutbound } from "../../src/protocol/validation.js";
+import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
+import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
+import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
+import { ToolRunner } from "../../src/tools/toolRunner.js";
+import { TurnRunner } from "../../src/turns/turnRunner.js";
+import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
+import { eventually, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage, useFakeAgent, type AgentTurnStartMessage } from "../support/fixtures.js";
+
+const noObservations: AgentObservations = {
+  observeSession: () => undefined,
+  observeStatus: () => undefined,
+  observeAgentVersion: () => undefined,
+  observeContextWindow: () => undefined,
+};
+
+/**
+ * One connector with the scripted fake agent, at most two agent processes, and room for more
+ * turns than that (X-2): as the runtime wires it, with the real ACP route and session registry.
+ * The fake agent answers no prompt until the turn is cancelled, so a session is busy until then.
+ * `evictionAgreed`: the server agreed to `agent_session_eviction/1`.
+ */
+function setUp({ evictionAgreed = true } = {}) {
+  useFakeAgent("honour_cancel");
+  const directory = temporaryDirectory("agent-slots");
+  const configuration = testConfiguration("maximum_agent_processes = 2\nmaximum_concurrent_turns = 4");
+  const sent: ConnectorToServerMessage[] = [];
+  let runner: TurnRunner | null = null;
+  const registry = new AcpSessionRegistry((key, reason) => runner?.reportSessionClosed(key, reason), {
+    maximumProcesses: configuration.limits.maximum_agent_processes,
+    closeAnswerMilliseconds: configuration.limits.cancel_grace_seconds * 1000,
+    mayEvict: () => evictionAgreed,
+  });
+  const journal = TurnJournal.open(path.join(directory, "journal.json"));
+  const route = new AcpTurnRoute({
+    configuration,
+    dataDirectory: path.join(directory, "data"),
+    connectorVersion: "0.0.0-test",
+    mcpBridge: { command: process.execPath, args: ["bridge.js", "mcp-bridge"] },
+    skillServerKeys: new InMemorySecretStore(),
+    registry,
+    agentSessions: journal,
+    agentObservations: noObservations,
+    logger: silentLogger,
+  });
+  runner = new TurnRunner({
+    configuration,
+    serverOrigin: testServerOrigin,
+    toolConsent: { check: () => ({ decision: "run" }) },
+    journal,
+    routes: { agent: route, apiKey: route },
+    sessions: registry,
+    agentIsReady: () => true,
+    agentSlots: registry,
+    outbound: { send: (message) => sent.push(message) },
+    logger: silentLogger,
+    tools: new ToolRunner({ dataDirectory: path.join(directory, "tools"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 0, logger: silentLogger }),
+  });
+  const turnRunner = runner;
+  const ofType = <T extends ConnectorToServerMessage["type"]>(type: T) =>
+    sent.filter((message): message is Extract<ConnectorToServerMessage, { type: T }> => message.type === type);
+  const answerTo = (start: AgentTurnStartMessage) =>
+    sent.find((message) => (message.type === "turn.accepted" || message.type === "turn.rejected") && message.payload.turn_id === start.payload.turn_id && message.payload.attempt === start.payload.attempt);
+  /** A Thread's first agent turn: a new session under its own key. */
+  const freshTurn = (thread: number, attempt = 1) =>
+    turnStartMessage({
+      thread_id: `0192f0d0-3333-7000-8000-00000000000${String(thread)}`,
+      agent_session: { mode: "fresh", key: `0192f0d0-5555-7000-8000-0000000a000${String(thread)}` },
+      attempt,
+    });
+  const cancel = (start: AgentTurnStartMessage): ServerMessageOfType<"turn.cancel"> => ({ ...start, type: "turn.cancel", payload: { turn_id: start.payload.turn_id, reason: "participant" } });
+  const finished = (start: AgentTurnStartMessage) => ofType("turn.finished").find((message) => message.payload.turn_id === start.payload.turn_id);
+  /** Runs a turn to its end: accepted, then cancelled, so its session stays open and idle. */
+  const runToIdle = async (start: AgentTurnStartMessage) => {
+    turnRunner.handleTurnStart(start);
+    expect(answerTo(start)?.type).toBe("turn.accepted");
+    await eventually(() => registry.find(start.payload.agent_session.key)?.busy === true);
+    turnRunner.handleTurnCancel(cancel(start));
+    await eventually(() => finished(start) !== undefined);
+    await eventually(() => registry.find(start.payload.agent_session.key)?.busy === false);
+  };
+  /** As the connector stops: its turns first, then every session (connectorRuntime.ts). */
+  const stop = async () => {
+    await turnRunner.stopAll();
+    await registry.closeAll();
+  };
+  return { runner: turnRunner, registry, sent, ofType, answerTo, freshTurn, cancel, finished, runToIdle, stop };
+}
+
+let cleanUp: (() => Promise<void>) | null = null;
+afterEach(async () => {
+  await cleanUp?.();
+  cleanUp = null;
+});
+
+describe("agent process slots (X-2)", () => {
+  it("gives an idle session's slot to a new Thread, the least recently used first, and the server is told", async () => {
+    const test = setUp();
+    cleanUp = test.stop;
+    const first = test.freshTurn(1);
+    const second = test.freshTurn(2);
+    await test.runToIdle(first);
+    await test.runToIdle(second);
+    expect(test.registry.processCount).toBe(2);
+
+    // Both slots are held by idle sessions: the third Thread's turn runs, in Thread 1's slot.
+    const third = test.freshTurn(3);
+    let mostProcesses = 0;
+    const sampler = setInterval(() => { mostProcesses = Math.max(mostProcesses, test.registry.processCount); }, 2);
+    test.runner.handleTurnStart(third);
+    expect(test.answerTo(third)?.type).toBe("turn.accepted");
+    await eventually(() => test.registry.find(third.payload.agent_session.key)?.busy === true);
+    clearInterval(sampler);
+    // The new adapter started only once the one giving way had ended.
+    expect(mostProcesses).toBe(2);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload)).toEqual([
+      { session_key: first.payload.agent_session.key, reason: "evicted" },
+    ]);
+    expect(test.registry.find(first.payload.agent_session.key)).toBeUndefined();
+    expect(test.registry.find(second.payload.agent_session.key)?.busy).toBe(false);
+    expect(test.registry.processCount).toBe(2);
+
+    // Thread 1 comes back to a session the PC no longer has: refused unpaid, so the server
+    // asks again as `fresh` with its preamble (T-5).
+    const back = turnStartMessage({ thread_id: first.payload.thread_id, agent_session: { mode: "continue", key: first.payload.agent_session.key }, mcp: null });
+    test.runner.handleTurnStart(back);
+    expect(test.answerTo(back)).toMatchObject({ type: "turn.rejected", payload: { retriable: false, problem: { code: "agent_session_unavailable" } } });
+    for (const message of test.sent) expect(checkOutbound(message)).toEqual([]);
+  });
+
+  it("gives way in the order the sessions were last used, not opened", async () => {
+    const test = setUp();
+    cleanUp = test.stop;
+    const first = test.freshTurn(1);
+    const second = test.freshTurn(2);
+    await test.runToIdle(first);
+    await test.runToIdle(second);
+    // Thread 1 runs again after Thread 2: Thread 2's session is now the least recently used.
+    await test.runToIdle(turnStartMessage({ thread_id: first.payload.thread_id, agent_session: { mode: "continue", key: first.payload.agent_session.key }, mcp: null }));
+
+    const third = test.freshTurn(3);
+    test.runner.handleTurnStart(third);
+    expect(test.answerTo(third)?.type).toBe("turn.accepted");
+    expect(test.ofType("agent_session.closed").map((message) => message.payload.session_key)).toEqual([second.payload.agent_session.key]);
+    await eventually(() => test.registry.find(third.payload.agent_session.key) !== undefined);
+    expect(test.registry.find(first.payload.agent_session.key)?.busy).toBe(false);
+  });
+
+  it("keeps every idle session where the server did not agree to eviction: the turn waits as before", async () => {
+    const test = setUp({ evictionAgreed: false });
+    cleanUp = test.stop;
+    await test.runToIdle(test.freshTurn(1));
+    await test.runToIdle(test.freshTurn(2));
+
+    const third = test.freshTurn(3);
+    test.runner.handleTurnStart(third);
+    expect(test.answerTo(third)).toMatchObject({ type: "turn.rejected", payload: { retriable: true, problem: { code: "connector_busy" } } });
+    expect(test.ofType("agent_session.closed")).toEqual([]);
+    expect(test.registry.processCount).toBe(2);
+  });
+
+  it("never gives up a busy session: with every slot busy the turn waits, and runs once one is idle", async () => {
+    const test = setUp();
+    cleanUp = test.stop;
+    const first = test.freshTurn(1);
+    const second = test.freshTurn(2);
+    for (const start of [first, second]) {
+      test.runner.handleTurnStart(start);
+      await eventually(() => test.registry.find(start.payload.agent_session.key)?.busy === true);
+    }
+
+    const third = test.freshTurn(3);
+    test.runner.handleTurnStart(third);
+    expect(test.answerTo(third)).toMatchObject({ type: "turn.rejected", payload: { retriable: true, problem: { code: "connector_busy" } } });
+    expect(test.ofType("agent_session.closed")).toEqual([]);
+    expect(test.registry.processCount).toBe(2);
+
+    // Thread 2's turn ends; the server offers Thread 3's turn again as its next attempt.
+    test.runner.handleTurnCancel(test.cancel(second));
+    await eventually(() => test.registry.find(second.payload.agent_session.key)?.busy === false);
+    const again = { ...third, payload: { ...third.payload, attempt: 2 } };
+    test.runner.handleTurnStart(again);
+    expect(test.answerTo(again)?.type).toBe("turn.accepted");
+    await eventually(() => test.registry.find(third.payload.agent_session.key)?.busy === true);
+    expect(test.registry.processCount).toBe(2);
+    expect(test.ofType("agent_session.closed").map((message) => message.payload)).toEqual([
+      { session_key: second.payload.agent_session.key, reason: "evicted" },
+    ]);
+    // Thread 1's turn kept running throughout.
+    expect(test.registry.find(first.payload.agent_session.key)?.busy).toBe(true);
+    expect(test.finished(first)).toBeUndefined();
+  });
+});

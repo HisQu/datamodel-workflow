@@ -30,14 +30,14 @@ const approval: ToolApproval = {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.viewerIsHost = true;
-  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, awaitingApproval: true };
+  context.openTurn = { turnId: "tool-turn", executor: "tool", state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, awaitingApproval: true, waitingForSlotSince: null };
   context.runApprovals = new Map([["tool-turn", approval]]);
 });
 
 // Spec: RL-1 and TA-6: the activity indicator offers the host an answer, also for a tool called by an agent.
 it.each(["tool", "agent"] as const)("offers one inline approval beside Cancel while the open turn is %s", (executor) => {
   if (context.openTurn === null) throw new Error("The fixture needs an open turn");
-  if (executor === "agent") context.openTurn = { ...context.openTurn, turnId: "agent-turn", executor, state: "running", awaitingApproval: false };
+  if (executor === "agent") context.openTurn = { ...context.openTurn, turnId: "agent-turn", executor, state: "running", awaitingApproval: false, waitingForSlotSince: null };
   const markup = renderToStaticMarkup(createElement(TurnControls));
   expect(markup).toContain("expand_abbreviations wants to run on Desk PC");
   expect(markup.match(/>Approve</g)).toHaveLength(1);
@@ -50,4 +50,18 @@ it("leaves the answer to the host when another participant sees the activity", (
   const markup = renderToStaticMarkup(createElement(TurnControls));
   expect(markup).not.toContain(">Approve<");
   expect(markup).not.toContain(">Decline<");
+});
+
+// Spec: X-2. A turn the host's PC has no free agent slot for waits, says where, and can be cancelled.
+it("says a turn waiting for a free agent slot waits on the host's PC, never that the agent works", () => {
+  context.runApprovals = new Map();
+  context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, awaitingApproval: false, waitingForSlotSince: "2026-10-29T00:00:05Z" };
+  const markup = renderToStaticMarkup(createElement(TurnControls));
+  expect(markup).toContain("Waiting for a free agent slot on Desk PC");
+  expect(markup).not.toContain("Agent working");
+  expect(markup).not.toContain("animate-spin");
+  expect(markup).toContain(">Cancel<");
+
+  context.viewerIsHost = false;
+  expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for a free agent slot on the host&#x27;s PC");
 });

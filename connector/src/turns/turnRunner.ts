@@ -19,7 +19,7 @@ import {
   type TurnStartPayload,
 } from "../protocol/messages.js";
 import { createProblem } from "../protocol/problems.js";
-import type { SessionDirectory } from "../routes/sessionDirectory.js";
+import type { AgentSlots, SessionDirectory } from "../routes/sessionDirectory.js";
 import type { TurnRoute, TurnStopReason } from "../routes/turnRoute.js";
 import type { ToolRunner } from "../tools/toolRunner.js";
 import type { ToolRunResult } from "../tools/toolRunTypes.js";
@@ -49,7 +49,8 @@ export interface TurnRunnerDependencies {
   readonly toolConsent: ToolConsentGate;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
-  readonly agentProcessCount: () => number;
+  /** The agent process slots a new agent session needs (CN-14). */
+  readonly agentSlots: AgentSlots;
   readonly outbound: OutboundMessages;
   readonly logger: Logger;
 }
@@ -105,6 +106,8 @@ export class TurnRunner {
     }
     journal.recordAccepted(this.acceptedTurnOf(turn, message.message_id));
     outbound.send(buildConnectorMessage("turn.accepted", { turn_id: turn.turn_id, attempt: turn.attempt }, message.message_id));
+    // In the same step as admission, so the slot it saw is the one it takes (CN-14).
+    if (opensAgentSession(turn)) this.dependencies.agentSlots.claim(turn.agent_session.key, this.sessionsInUse());
     const execution = isToolTurnStart(turn) ? this.executeToolTurn(turn, message.message_id) : this.execute(turn, message.message_id);
     this.finished.add(execution);
     void execution.finally(() => this.finished.delete(execution));
@@ -223,8 +226,17 @@ export class TurnRunner {
       sessions: this.dependencies.sessions,
       agentIsReady: this.dependencies.agentIsReady,
       runningTurnCount: this.slotsHeld(),
-      agentProcessCount: this.dependencies.agentProcessCount(),
+      agentSlotAvailable: this.dependencies.agentSlots.available(this.sessionsInUse()),
     });
+  }
+
+  /** The agent sessions turns run in here, from acceptance on: none of them gives way (CN-14). */
+  private sessionsInUse(): ReadonlySet<string> {
+    const keys = new Set<string>();
+    for (const running of this.running.values()) {
+      if (!isToolTurnStart(running.turn)) keys.add(running.turn.agent_session.key);
+    }
+    return keys;
   }
 
   private acceptedTurnOf(turn: TurnStartPayload, startMessageId: string): AcceptedTurn {
@@ -342,12 +354,19 @@ export class TurnRunner {
       clearTimeout(timeout);
       progress.flush();
       progress.close();
+      // A slot claimed for a session that never opened is free again.
+      if (opensAgentSession(turn)) this.dependencies.agentSlots.release(turn.agent_session.key);
     }
     if (!result.isConcluded) {
       result.conclude({ outcome: "failed", problem: createProblem("internal_error", "The route ended without a result.", startMessageId) });
     }
     this.deliver(result.build());
   }
+}
+
+/** An agent turn that starts a new adapter process: every session mode but `continue`. */
+function opensAgentSession(turn: TurnStartPayload): turn is TurnStart {
+  return !isToolTurnStart(turn) && turn.route.kind === "agent" && turn.agent_session.mode !== "continue";
 }
 
 /** The result of a turn that was accepted but not finished when the connector stopped (CN-12). */

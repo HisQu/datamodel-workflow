@@ -10705,6 +10705,11 @@ export interface components {
             state: components["schemas"]["TurnState"] | null;
             /** Turn Id */
             turn_id: string;
+            /**
+             * Waiting For Slot Since
+             * @description The host's connector has had no free slot for it since then (X-2).
+             */
+            waiting_for_slot_since?: string | null;
         };
         /** LivenessReport */
         LivenessReport: {
@@ -11464,6 +11469,8 @@ export interface components {
             /** Turn Id */
             turn_id: string;
             turn_kind: components["schemas"]["TurnKind"];
+            /** Waiting For Slot Since */
+            waiting_for_slot_since?: string | null;
         };
         /** OpenedIssueBody */
         OpenedIssueBody: {

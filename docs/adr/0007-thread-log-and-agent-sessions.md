@@ -48,3 +48,30 @@ an entry; only the final result is.
   agent get" a lookup, not a reconstruction. Resuming re-sends the identical input.
 - Forks and hand-offs work with any provider, without provider-native forking.
 - Concurrency tests must cover many writers on one Thread.
+
+## Amendment 2026-10-29: idle sessions give way (X-2)
+
+Status: built provisionally, awaiting acceptance (PK-3).
+
+The decision left open when a cache entry goes. Sessions closed only on save, close, hand-off,
+a settings change, a reset or token expiry, while the connector admits at most
+`maximum_agent_processes` agent processes. So with that many live Threads holding idle
+sessions, the next Thread's agent turns were refused as busy for as long as the others stayed
+live (X-2, the workflow walks of 29 Oct).
+
+- **Decision.** The host's connector evicts as a cache does: when a new session needs a slot
+  and none is free, the least recently used idle session closes and is reported
+  `agent_session.closed`, reason `evicted`, under the new protocol feature
+  `agent_session_eviction/1`. A busy session never gives way; with every slot busy, the turn
+  waits in the server's queue, shown as waiting for a free agent slot on that PC. Detail:
+  [connector.md CN-14](../components/connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct),
+  [threads.md T-5](../components/threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth).
+- **Options weighed.** (1) Server-side eviction with the existing `agent_session.close`: works
+  with installed connectors, but the server would guess which of the connector's limits refused
+  the turn, and its view of which sessions are idle lags the connector's. (2) A higher default
+  cap: moves the deadlock, costs memory on every PC (rule `native-low-memory`). (3) The connector
+  evicts, atomically with admission: chosen; the owner of the slots decides who gives way.
+- **Consequences.** A Thread keeps its agent's cached context only while it keeps its slot
+  (F106's "hit cache"); an evicted Thread continues fresh from its log, as after a connector
+  restart. The Thread used last keeps its session longest. Installed connectors 0.1.2 to 0.1.4
+  never evict; their busy turns wait honestly until a slot frees.

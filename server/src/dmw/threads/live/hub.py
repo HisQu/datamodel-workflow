@@ -342,6 +342,9 @@ class LiveHub:
                     requested_at=open_turn.requested_at,
                     awaiting_approval=overview.open_turn is not None
                     and overview.open_turn.awaiting_approval,
+                    waiting_for_slot_since=overview.open_turn.waiting_for_slot_since
+                    if overview.open_turn is not None
+                    else None,
                 )
                 if open_turn is not None
                 else None

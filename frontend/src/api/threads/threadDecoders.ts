@@ -81,6 +81,8 @@ export interface OpenTurn {
   readonly requestedAt: string;
   /** It waits for its tool's approval on the host's PC, and runs once approved (TR-B1-01). */
   readonly awaitingApproval: boolean;
+  /** The host's PC has had no free slot for it since then (ISO 8601); it starts by itself once one is free (X-2). */
+  readonly waitingForSlotSince: string | null;
 }
 
 /** `GET /threads/{id}`: everything the page header and the composer need. */
@@ -174,7 +176,7 @@ export interface ThreadSummary {
   /** ISO 8601. */
   readonly lastEntryAt: string;
   /** `state` is `null` while the server writes the turn's record. */
-  readonly openTurn: { readonly turnId: string; readonly state: TurnState | null; readonly awaitingApproval: boolean } | null;
+  readonly openTurn: { readonly turnId: string; readonly state: TurnState | null; readonly awaitingApproval: boolean; readonly waitingForSlotSince: string | null } | null;
   readonly openHumanStepEntry: number | null;
   /** The last finished turn failed, and no turn was requested since. */
   readonly lastTurnFailed: boolean;
@@ -295,7 +297,7 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     host: listing.host,
     lastEntryNumber: listing.last_entry_number,
     lastEntryAt: listing.last_entry_at,
-    openTurn: listing.open_turn === null ? null : { turnId: listing.open_turn.turn_id, state: listing.open_turn.state, awaitingApproval: listing.open_turn.awaiting_approval === true },
+    openTurn: listing.open_turn === null ? null : { turnId: listing.open_turn.turn_id, state: listing.open_turn.state, awaitingApproval: listing.open_turn.awaiting_approval === true, waitingForSlotSince: listing.open_turn.waiting_for_slot_since ?? null },
     openHumanStepEntry: listing.open_human_step_entry,
     lastTurnFailed: listing.last_turn_failed,
     workflowStepFailed: listing.workflow_step_failed,
@@ -373,6 +375,7 @@ function decodeOpenTurn(turn: JsonObject): OpenTurn {
     requestEntry: readInteger(turn, "request_entry"),
     requestedAt: readString(turn, "requested_at"),
     awaitingApproval: turn["awaiting_approval"] === true,
+    waitingForSlotSince: typeof turn["waiting_for_slot_since"] === "string" ? turn["waiting_for_slot_since"] : null,
   };
 }
 

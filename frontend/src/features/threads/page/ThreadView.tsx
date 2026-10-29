@@ -122,14 +122,15 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   // Every open turn waiting for its tool's approval, with the request the host may answer here (TA-6).
   const awaiting = live?.state?.awaiting_approvals ?? overview.awaitingApprovals;
   const approvalOf = (turnId: string) => awaitedToolApproval(entries, threadId, turnId, window.location.origin, awaiting.find((wait) => wait.turn_id === turnId)?.pending_approval ?? null);
-  const openTurnOf = (turnId: string, awaitingApproval: boolean) => ({
+  const openTurnOf = (turnId: string, awaitingApproval: boolean, waitingForSlotSince: string | null) => ({
     work: workOf(turnId),
     awaitingApproval,
+    waitingForSlotSince,
   });
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval) }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true) };
+      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, ...openTurnOf(overview.openTurn.turnId, overview.openTurn.awaitingApproval, overview.openTurn.waitingForSlotSince) }
+      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, ...openTurnOf(liveOpenTurn.turn_id, liveOpenTurn.awaiting_approval === true, liveOpenTurn.waiting_for_slot_since ?? null) };
   const runApprovals: RunApprovals = new Map(
     awaiting.flatMap((wait) => {
       const approval = approvalOf(wait.turn_id);
@@ -216,6 +217,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               routeChosen: overview.settings.route !== null,
               openTurnState: openTurn === null ? undefined : openTurn.state,
               openTurnAwaitsApproval: openTurn?.awaitingApproval === true,
+              openTurnWaitsForSlot: openTurn !== null && openTurn.waitingForSlotSince !== null,
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
