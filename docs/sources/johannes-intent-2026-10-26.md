@@ -1534,3 +1534,7 @@ On the five open points of the intent map (29 Oct, about 04:50; the labels are t
 > (Tabs, ADR-0039: are F22's left/right marks and F42's split question settled?) Yes done!
 >
 > (On fixing the plain bugs among F107 to F117, a fictional account for the journey walk, a restart after the morning update with the T3 fix:) elaborate
+
+On the orchestrator's four open questions (a fresh database at the morning update, Docker Engine in khaleesi-wsl, a fictional account for the journey walk, a restart combined with the T3 fix) (29 Oct, about 04:55):
+
+> please decide these thigns for me for now unless they are very unclear, only ask thigns t hat haven'Ät been decided yet
