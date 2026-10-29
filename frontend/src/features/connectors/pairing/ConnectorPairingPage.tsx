@@ -28,9 +28,10 @@ export default function ConnectorPairingPage() {
   // Read once: the flow starts from the address, then the address follows the flow.
   const flow = usePairingFlow(codeInAddress);
   const { submitCode, enterOtherCode } = flow;
-  // The connector opened this page in its own PC's browser (W-06): approving here marks this
-  // browser as being on the new PC. A code typed by hand, as on a phone, marks nothing.
-  const [onThisPc] = useState(() => searchParams.get(ON_THIS_PC_PARAMETER) === "1");
+  // The connector opened this page in its own PC's browser (W-06): approving its code here marks
+  // this browser as being on the new PC. Any other code typed afterwards, as for a remote PC,
+  // marks nothing (Sol N2): the flag belongs to the code the connector opened the page with.
+  const [onThisPc, setOnThisPc] = useState(() => searchParams.get(ON_THIS_PC_PARAMETER) === "1" && codeInAddress !== null);
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const approvedConnectorId = flow.state.status === "approved" ? flow.state.connector.connectorId : null;
   useEffect(() => {
@@ -40,12 +41,14 @@ export default function ConnectorPairingPage() {
   // The address follows the code, so a reload or a new sign-in comes back to it.
   const submitCodeAndKeepIt = useCallback(
     (userCode: UserCode) => {
+      if (codeInAddress === null || !sameCode(userCode, codeInAddress)) setOnThisPc(false);
       setSearchParams({ [PAIRING_USER_CODE_PARAMETER]: userCode }, { replace: true });
       submitCode(userCode);
     },
-    [setSearchParams, submitCode],
+    [codeInAddress, setSearchParams, submitCode],
   );
   const enterOtherCodeAndForgetIt = useCallback(() => {
+    setOnThisPc(false);
     setSearchParams({}, { replace: true });
     enterOtherCode();
   }, [enterOtherCode, setSearchParams]);
@@ -122,4 +125,10 @@ function PairingStep({ flow, account, codeInAddress, onSubmitCode, onEnterOtherC
     case "alreadyClosed":
       return <PairingOutcome state={state} onEnterOtherCode={onEnterOtherCode} />;
   }
+}
+
+/** Two user codes are the same whatever their case and hyphen. */
+function sameCode(left: string, right: string): boolean {
+  const plain = (code: string) => code.replace(/[^a-z0-9]/gi, "").toUpperCase();
+  return plain(left) === plain(right);
 }

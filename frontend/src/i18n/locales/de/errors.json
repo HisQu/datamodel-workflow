@@ -163,8 +163,8 @@
       "title": "Diese Versionsangabe ist ungültig"
     },
     "item_tools_denied": {
-      "message": "Die Person, der der PC gehört, hat es dort abgelehnt oder Werkzeuge ausgeschaltet. Nur sie kann das ändern, auf der Freigabeseite dieses PCs.",
-      "title": "Dieser PC lässt das Werkzeug nicht zu"
+      "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines Connectors. Der Grund des Connectors steht unten.",
+      "title": "Dieser PC lässt das Werkzeug nicht laufen"
     },
     "last_project_administrator": {
       "message": "Jedes Projekt braucht mindestens eine Projektadministration. Ernennen Sie zuerst jemand anderen.",
@@ -207,7 +207,7 @@
       "title": "Projektgrenze erreicht"
     },
     "provider_authentication_failed": {
-      "message": "Hinterlegen Sie einen gültigen Schlüssel auf dem PC, der diesen Thread ausführt: auf der Seite Diesen PC verbinden, Schlüssel hinterlegen. Führen Sie den Schritt dann erneut aus.",
+      "message": "Hinterlegen Sie einen gültigen Schlüssel dort, wo dieser liegt: einen Schlüssel eines PCs auf der Seite Diesen PC verbinden, einen Serverschlüssel unter Server-Schlüssel in der Administration. Versuchen Sie es dann erneut.",
       "title": "Der Anbieter hat den Schlüssel abgelehnt"
     },
     "provider_insufficient_credits": {
@@ -320,8 +320,8 @@
       "title": "Das Werkzeug hat mit einem Fehler aufgehört"
     },
     "tool_input_unavailable": {
-      "message": "Prüfen Sie, ob die Datei noch dort liegt, wo sie auf diesem PC gewählt wurde, und führen Sie den Schritt erneut aus. Details nennen sie.",
-      "title": "Eine Datei, die das Werkzeug braucht, fehlt"
+      "message": "Es kann eine Datei auf diesem PC sein, die verschoben wurde, oder ein Dokument, das der Server nicht senden konnte. Details nennen sie; führen Sie den Schritt erneut aus, sobald sie verfügbar ist.",
+      "title": "Eine Eingabe, die das Werkzeug braucht, ist nicht verfügbar"
     },
     "tool_not_allowed": {
       "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf.",
@@ -344,8 +344,8 @@
       "title": "Dieser PC kann diese Art Werkzeug nicht ausführen"
     },
     "tool_timed_out": {
-      "message": "Sein Ergebnis erscheint in diesem Thread, sobald es fertig ist. Führen Sie das Werkzeug dafür nicht noch einmal aus.",
-      "title": "Das Werkzeug läuft noch"
+      "message": "Sein eigener Stand steht unten. Ein angehaltenes Werkzeug braucht einen kleineren Teil der Dokumente oder mehr Zeit von der Person, die den Schritt geschrieben hat.",
+      "title": "Die Zeit des Werkzeugs ist abgelaufen"
     },
     "turn_interrupted": {
       "message": "Der Connector wurde während des Zugs neu gestartet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt; führen Sie ihn bei Bedarf erneut aus.",

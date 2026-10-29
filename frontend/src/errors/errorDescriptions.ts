@@ -175,6 +175,9 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "tool_consent_required",
   // The tool's own message (F-2): technical, so it is folded behind Details.
   "tool_failed",
+  // The connector's or server's plain reason, which says which of two causes it was (Sol N1, N5).
+  "item_tools_denied",
+  "tool_timed_out",
   // What the connector or tool says went wrong: named in the text, folded behind Details.
   "tool_environment_failed",
   "tool_input_unavailable",

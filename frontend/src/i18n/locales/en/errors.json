@@ -163,8 +163,8 @@
       "title": "This version reference is not valid"
     },
     "item_tools_denied": {
-      "message": "Its owner declined this tool there, or turned tools off. Only the PC's owner can change that, on that PC's approval page.",
-      "title": "That PC doesn't allow this tool"
+      "message": "Either its owner declined this tool there, or that PC's profile doesn't let tools run. Only the PC's owner can change it: on that PC's approval page, or in its connector settings. The connector's reason is below.",
+      "title": "That PC doesn't let this tool run"
     },
     "last_project_administrator": {
       "message": "Every project needs at least one project administrator. Make someone else one first.",
@@ -207,7 +207,7 @@
       "title": "Project limit reached"
     },
     "provider_authentication_failed": {
-      "message": "Add a valid key on the PC that runs this Thread: on the Connect this PC page, Add a key. Then run the step again.",
+      "message": "Add a valid key where this one is kept: for a PC's key, on the Connect this PC page; for a server key, under Server keys in Administration. Then try again.",
       "title": "The provider refused the key"
     },
     "provider_insufficient_credits": {
@@ -320,8 +320,8 @@
       "title": "The tool stopped with an error"
     },
     "tool_input_unavailable": {
-      "message": "Check that the file is still where it was chosen on that PC, then run the step again. Details name it.",
-      "title": "A file the tool needs isn't there"
+      "message": "It may be a file on that PC that has moved, or a document the server couldn't send. Details say which; run the step again once it's there.",
+      "title": "An input the tool needs isn't available"
     },
     "tool_not_allowed": {
       "message": "The agent asked for a DMW tool this turn may not use.",
@@ -344,8 +344,8 @@
       "title": "That PC can't run this kind of tool"
     },
     "tool_timed_out": {
-      "message": "Its result appears in this Thread when it finishes. Don't run the tool again for it.",
-      "title": "The tool is still running"
+      "message": "Its own status is below. A stopped tool needs a smaller part of the documents, or more time from the step's author.",
+      "title": "The tool ran out of time"
     },
     "turn_interrupted": {
       "message": "The connector restarted during the turn. It may have reached the provider, so it is not repeated by itself; run it again if needed.",

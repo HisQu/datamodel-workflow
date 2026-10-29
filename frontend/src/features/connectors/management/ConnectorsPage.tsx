@@ -57,10 +57,14 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   return (
     <>
       {view.kind !== "no_pc" ? null : (
-        <section className="app-card space-y-4 p-4" aria-label={t("connectors.list.noPc")}>
-          <EmptyState>{t("connectors.list.noPc")}</EmptyState>
-          <ConnectSteps />
-        </section>
+        <>
+          <section className="app-card space-y-4 p-4" aria-label={t("connectors.list.noPc")}>
+            <EmptyState>{t("connectors.list.noPc")}</EmptyState>
+            <ConnectSteps />
+          </section>
+          {/* A "DMW server" host stays visible without a PC of one's own (Sol N3). */}
+          {hosts.length === 0 ? null : <PcSection title={t("connectors.list.yourPcs")} id="connector-hosts">{hosts.map((host) => line(host))}</PcSection>}
+        </>
       )}
       {view.kind !== "this_pc" ? null : (
         <>
