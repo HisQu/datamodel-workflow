@@ -12,7 +12,7 @@ import type { ReleaseDraft } from "./releaseRequest";
 
 type DraftChange = (change: Partial<ReleaseDraft>) => void;
 
-/** Step 1: the data model version the release is checked against, and the accepted results. */
+/** Step 1: the content version whose data model the release is checked against, and the accepted results. */
 export function WhatStep({
   draft,
   onChange,

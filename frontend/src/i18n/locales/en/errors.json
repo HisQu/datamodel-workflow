@@ -267,7 +267,7 @@
       "title": "Stored data is damaged"
     },
     "thread_busy": {
-      "message": "An agent turn is running or a human step waits for an answer. Wait for the turn or cancel it, or answer the step, and try again.",
+      "message": "An agent turn is running or a person step waits for an answer. Wait for the turn or cancel it, or answer the step, and try again.",
       "title": "The Thread is busy"
     },
     "thread_log_conflict": {

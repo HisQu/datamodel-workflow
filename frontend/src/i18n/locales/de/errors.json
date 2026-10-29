@@ -267,7 +267,7 @@
       "title": "Gespeicherte Daten sind beschädigt"
     },
     "thread_busy": {
-      "message": "Ein Zug des Agenten läuft oder ein Schritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut.",
+      "message": "Ein Zug des Agenten läuft oder ein Personenschritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut.",
       "title": "Der Thread ist beschäftigt"
     },
     "thread_log_conflict": {

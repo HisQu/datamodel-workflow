@@ -3,6 +3,7 @@ import type { Author, StructuredOutput, ThreadEntry } from "../../../api/threads
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { agentMemorySave } from "../../memories/agentSave";
 import MemorySavedBody from "../../memories/MemorySavedBody";
+import { stepKindText } from "../../workflows/inputCards/typeWords";
 import { useThreadContext } from "../page/threadPageContext";
 import EntryFrame from "./EntryFrame";
 import { otherPersonsAgent, type AgentTurn, type TurnStep } from "./logBlocks";
@@ -69,7 +70,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
       );
     case "human_step_requested":
       return (
-        <EntryFrame entry={entry} authorLabel={t("threads.humanStep.title", { step: stepName(payload.step_key, payload.step) })} layout="card" tone="system">
+        <EntryFrame entry={entry} authorLabel={t("threads.humanStep.title", { kind: stepKindText("human", t), step: stepName(payload.step_key, payload.step) })} layout="card" tone="system">
           <HumanStepRequestedBody entry={entry} payload={payload} />
         </EntryFrame>
       );

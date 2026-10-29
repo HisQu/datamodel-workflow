@@ -17,10 +17,10 @@ import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
 import { APP_SECTIONS } from "../shell/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
 import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
-import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
+import { TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
-import { LABELLED_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
+import { STEP_STATE_WORDS } from "../features/threads/status/stepStateWords";
 import { PROFILE_PAGES } from "../features/profile/profilePages";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
 import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
@@ -135,9 +135,8 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "subject",
     "historyPreamble",
   ],
-  "threads.workflow.states": STEP_PROGRESS_STATES,
+  "threads.stepStates": STEP_STATE_WORDS,
   "profile.pages": PROFILE_PAGES.map((page) => page.id),
-  "threads.current.states": LABELLED_STEP_STATES,
   "threads.toolTurn.valueKinds": VALUE_KINDS,
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
   "authoring.library.tabs": LIBRARY_TABS,

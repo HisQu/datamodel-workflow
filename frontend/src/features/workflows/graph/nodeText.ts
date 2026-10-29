@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { builtInToolName } from "../../../api/content/processDefinitions";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import { stepProgressText } from "../../threads/status/stepStateWords";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type { GraphNode, GraphPort, SelectionGraphNode, SourceGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
@@ -42,7 +43,7 @@ export function nodeText(node: GraphNode, state: StepProgressState | null, t: TF
     outputs.length === 0 ? null : t("workflows.node.gives", { ports: outputs.join(", ") }),
     node.band === "input" ? t("workflows.node.isInput") : null,
     (node.kind === "sub_workflow" || node.kind === "artifact") && node.expandable ? t(node.expanded ? "workflows.node.isExpanded" : "workflows.node.isCollapsed") : null,
-    state === null ? null : t("workflows.node.state", { state: t(`threads.workflow.states.${state}`) }),
+    state === null ? null : t("workflows.node.state", { state: stepProgressText(state, t) }),
   ];
   return { title, kind, fact, does, number, optional, label: sentence.filter((part) => part !== null).join(". ") };
 }

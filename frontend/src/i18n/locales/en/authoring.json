@@ -401,7 +401,7 @@
       "addOption": "Add option",
       "comment": {"optional": "comment optional", "required": "comment required"},
       "inputs": "Inputs shown to the participant",
-      "inputsHint": "Each an input slot a Workflow binds.",
+      "inputsHint": "Each an input slot a Workflow links.",
       "instructions": "Instructions",
       "instructionsHint": "Markdown, shown to the participant.",
       "newInput": "New input name",

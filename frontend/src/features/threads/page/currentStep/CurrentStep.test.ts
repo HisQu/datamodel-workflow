@@ -96,7 +96,7 @@ afterEach(async () => {
 
 it("offers a failed step's recovery under Change step, and tries again only when asked", async () => {
   await show({ current: { stepKey: "extract", position: 1, state: "failed" } });
-  expect(container.textContent).toContain("threads.current.states.failed");
+  expect(container.textContent).toContain("threads.stepStates.failed");
   expect(labels()).toEqual(["threads.current.tryAgain", "threads.current.change"]);
   await click("threads.current.change");
   expect(labels()).toEqual(expect.arrayContaining(["threads.current.skip", "threads.current.editAndTryAgain", "threads.current.recoveryStep", "threads.current.newStep"]));
@@ -111,7 +111,7 @@ it("asks for a missing input instead of naming a state, so nothing competes with
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, plans: new Map([["extract", plan]]) });
   expect(button("threads.current.run")?.disabled).toBe(true);
   expect(container.querySelector('input[aria-label="Interview notes"]')).not.toBeNull();
-  expect(container.textContent).not.toContain("threads.current.states.");
+  expect(container.textContent).not.toContain("threads.stepStates.");
   // The question is the reason: it is not said twice.
   expect(container.textContent).not.toContain("threads.plan.reasons");
   expect(container.textContent).not.toMatch(/due/i);

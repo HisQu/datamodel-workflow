@@ -29,6 +29,7 @@ import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
 import { mayRunStep } from "./stepRunPermission";
 import StepReads from "../steps/StepReads";
+import { currentStepStateText } from "../../status/stepStateWords";
 
 /** The tone of each state the step names in a chip (`LABELLED_STEP_STATES`). */
 const STATE_TONE: Readonly<Record<LabelledStepState, ChipTone>> = {
@@ -146,7 +147,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
             <h3 className="app-title text-sm font-semibold">{step?.number ?? current.position}. {stepName(current.stepKey)}</h3>
             {summary === null ? null : <StepKindMark kind={summary.kind} />}
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
-            {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{t(`threads.current.states.${labelled}`)}</Chip>}
+            {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{currentStepStateText(labelled, t)}</Chip>}
           </div>
           {summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>}
           {step === undefined ? null : <StepReads reads={step.reads} bindings={focus.bindings} />}
