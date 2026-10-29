@@ -56,7 +56,7 @@ def _upstream(tmp_path: Path) -> Path:
 def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
     directory = tmp_path / "seed"
     (directory / "items/tools").mkdir(parents=True)
-    tool = SEED_DIRECTORY.parent / "rg-library/items/tools/convert-rg-source.py"
+    tool = SEED_DIRECTORY.parent / "rg/items/tools/convert-rg-source.py"
     shutil.copyfile(tool, directory / "items/tools/converter.py")
     (directory / "corpus").mkdir()
     segmentation = (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()

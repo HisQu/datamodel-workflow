@@ -21,7 +21,8 @@ export interface RdfPatch {
 
 const PAGE_SIZE = 100;
 
-function patchBody(patch: RdfPatch): ApiSchema<"PatchRdfItemBody"> {
+/** One edit that patches an ontology module's triples, for a commit. */
+export function rdfPatchEdit(patch: RdfPatch): ApiSchema<"PatchRdfItemBody"> {
   return {
     operation: "patch_rdf",
     kind: "ontology_module",
@@ -65,16 +66,6 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
     body: jsonBody({ expected_head: expectedHead, edits: [...edits] } satisfies ApiSchema<"ChangeSetCommitBody">),
     decodeResponse: () => undefined,
   });
-}
-
-/** Open a change set with the patches, unless they change nothing. */
-export function proposeChangeSet(projectId: string, title: string, patches: readonly RdfPatch[]): Promise<ProposalOutcome> {
-  return proposeItemEdits(projectId, title, patches.map(patchBody));
-}
-
-/** Commit the patches on `expectedHead`; a head that moved is refused. */
-export function commitPatches(changeSetId: string, expectedHead: string, patches: readonly RdfPatch[]): Promise<void> {
-  return commitItemEdits(changeSetId, expectedHead, patches.map(patchBody));
 }
 
 /** The commit a change set's edits apply to now. */

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
@@ -9,6 +9,7 @@ import Chip from "../../../../ui/feedback/Chip";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
+import type { ProducerProgress } from "../../stepPlans/StepReadiness";
 import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
 import CurrentStep from "../currentStep/CurrentStep";
 import { mayRunStep } from "../currentStep/stepRunPermission";
@@ -27,7 +28,8 @@ interface WorkflowStepsProps {
 
 /**
  * The Thread's Workflow as its steps, like a notebook (Johannes, 28 Oct, F100): the current
- * step open, the steps before it folded into one line, the steps after it one line each.
+ * step open, the steps before it folded into one line, the steps after it one line each; one
+ * of those opens at a time, and closes when the current step moves on (TR-B1-04).
  * The Workflow's name opens this run beside the Thread, with every step's state and what it
  * reads (F103). The host runs one step at a time, all of them ("Run all"), or up to a step
  * ("Run to here"); the server runs the steps up to it (`run_to`), and this shows how far it
@@ -41,6 +43,12 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
   // The typed values of the current step: Run, "Run to here" and "Run all" each send them (PC-3).
   const draft = useRunDraft(threadId, focus.current, overview.lastEntryNumber);
   const current = draft.current;
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [rowsOpenedAt, setRowsOpenedAt] = useState(current?.stepKey ?? null);
+  if ((current?.stepKey ?? null) !== rowsOpenedAt) {
+    setRowsOpenedAt(current?.stepKey ?? null);
+    setOpenRow(null);
+  }
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
   const skips = overview.workflowRunSkips;
   const reach = useMemo(
@@ -72,6 +80,11 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
   const mayRunThis = (stepKey: string) => viewerIsHost && mayRunStep(mayWrite, overview.state, steps.get(stepKey)?.step?.kind ?? null);
   // A step a run skipped runs again like a done one (PC-4).
   const earlier = order.filter((stepKey) => (progress[stepKey] === "done" || progress[stepKey] === "skipped") && mayRunThis(stepKey));
+  /** What a step a row waits for is doing in this run, when its plan alone would mislead (TR-B1-02). */
+  const progressOf = (stepKey: string): ProducerProgress | null => {
+    if (stepKey === current?.stepKey && (current.state === "running" || current.state === "waitingForApproval")) return current.state;
+    return progress[stepKey] === "failed" ? "failed" : null;
+  };
   const runToStep = (target: string) => {
     runner.act("run_to", target, draft.values);
   };
@@ -96,6 +109,9 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
       onRun={progress[stepKey] === "skipped" && mayRunThis(stepKey) ? (values) => { runner.run(stepKey, values); } : null}
       runBusy={submitting || openTurn !== null}
       busy={submitting}
+      open={openRow === stepKey}
+      onToggle={(open) => { setOpenRow(open ? stepKey : openRow === stepKey ? null : openRow); }}
+      progressOf={progressOf}
     />
   );
 

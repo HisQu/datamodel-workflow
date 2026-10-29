@@ -21,7 +21,7 @@ from dmw_rg.seed_source import write_seed_source
 from tests.conftest import FIXTURE_SOURCE_DIRECTORY
 
 CONVERTER_ITEM: Final = (
-    Path(__file__).parents[3] / "server/seed/rg-library/items/tools/convert-rg-source.py"
+    Path(__file__).parents[3] / "server/seed/rg/items/tools/convert-rg-source.py"
 )
 
 

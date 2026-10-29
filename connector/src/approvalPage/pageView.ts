@@ -1,6 +1,7 @@
 import type { LibraryOffer, ToolConsentAnswer, ToolConsentRecord, ToolConsentRequest, ToolConsentStore } from "../tools/consent/consentStore.js";
 import { requestRows, toolRows, vouchOf, type DetailRow } from "../tools/consent/describeTool.js";
 import type { ToolDetails } from "../tools/consent/toolDetails.js";
+import type { PageLanguage } from "./pageTexts.js";
 
 /** A tool as the page shows it: its details, plus the lines the terminal shows too. */
 type Shown<T extends ToolDetails> = T & { readonly rows: readonly DetailRow[]; readonly vouch: ReturnType<typeof vouchOf> };
@@ -27,7 +28,8 @@ export function backUrlOf(webAppOrigin: string, request: Pick<ToolConsentRequest
   return request.step_key ? `${thread}?${new URLSearchParams({ step: request.step_key }).toString()}` : thread;
 }
 
-export function approvalPageView(store: ToolConsentStore, webAppOrigin: string): ApprovalPageView {
+/** The view in the page's language: the tool rows and who vouches are worded for it. */
+export function approvalPageView(store: ToolConsentStore, webAppOrigin: string, language: PageLanguage = "en"): ApprovalPageView {
   const answers = store.answers();
   const answerOf = new Map(answers.map((record) => [record.tool_ref, record.answer]));
   return {
@@ -35,12 +37,12 @@ export function approvalPageView(store: ToolConsentStore, webAppOrigin: string):
       ...request,
       // Stored before the tool's own words were kept: none to show.
       description: request.description ?? null,
-      rows: [...toolRows(request), ...requestRows(request)],
-      vouch: vouchOf(request),
+      rows: [...toolRows(request, language), ...requestRows(request, language)],
+      vouch: vouchOf(request, language),
       back_url: backUrlOf(webAppOrigin, request),
     })),
     libraries: store.openLibraryOffers().map((offer) => {
-      const tools = offer.tools.map((tool) => ({ ...tool, description: tool.description ?? null, answer: answerOf.get(tool.tool_ref) ?? null, rows: toolRows(tool), vouch: vouchOf(tool) }));
+      const tools = offer.tools.map((tool) => ({ ...tool, description: tool.description ?? null, answer: answerOf.get(tool.tool_ref) ?? null, rows: toolRows(tool, language), vouch: vouchOf(tool, language) }));
       return { ...offer, tools, unanswered: tools.filter((tool) => tool.answer === null).length };
     }),
     answers: [...answers].reverse(),

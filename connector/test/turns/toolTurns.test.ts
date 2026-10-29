@@ -103,11 +103,11 @@ describe("tool turns on the connector", () => {
     expect(test.journal.find(start.payload.turn_id)).toBeUndefined();
   });
 
-  it("asks the PC owner before a tool version first runs here, and runs it once they approved (security H-1)", async () => {
+  it("asks the PC owner before a tool version first runs here, waits as retriable, and runs it once they approved (security H-1, TR-B1-01)", async () => {
     const test = setUp(undefined, "", true);
     const first = toolTurnStartMessage();
     test.runner.handleTurnStart({ ...first, payload: { ...first.payload, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } } });
-    expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "tool_consent_required" } });
+    expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: true, problem: { code: "tool_consent_required" } });
     expect(test.journal.find(first.payload.turn_id)).toBeUndefined();
     expect(test.consentRequests).toEqual([expect.objectContaining({ tool_ref: first.payload.tool.tool.ref, author: "Fictional author", reviewers: ["Fictional curator"] })]);
     expect(test.consentStore.openRequests()).toHaveLength(1);

@@ -177,8 +177,7 @@ def source(policy="automatic"):
                     "selection": ["rg_json"],
                 },
             )
-        library = next(p for p in request(client, "GET", "/projects") if p["name"] == "RG library")
-        workflows = request(client, "GET", f"/projects/{library['id']}/content/workflows")
+        workflows = request(client, "GET", f"/projects/{project}/content/workflows")
         workflow = next(w for w in workflows["workflows"] if w["name"] == "Update the source")
         connections = request(client, "GET", f"/sources/{source_id}/connections")
         connection = (

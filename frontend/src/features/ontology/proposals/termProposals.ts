@@ -1,37 +1,27 @@
-import { commitPatches, proposeChangeSet, readChangeSetHead, type ProposalOutcome, type RdfPatch } from "../../../api/content/changeSetsApi";
+import { rdfPatchEdit } from "../../../api/content/changeSetsApi";
 import { getItemVersionById } from "../../../api/content/itemsApi";
 import type { TermDetails } from "../../../api/content/ontologyApi";
 import { toUiError } from "../../../errors/uiError";
 import { parseDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
-import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
+import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import { patchOfTermEdit, targetModuleOf, type TermEdit, type TriplePatch } from "./termPatches";
 
 /**
- * Propose `edits` of one term in one commit, as one triple patch per module they belong in;
- * the outcome names the change set, for its review, or says the model already states them.
- * A new change set takes each patch on the module version shown; an existing one on the
- * module version at its head, so earlier edits there stay.
+ * The commit of `edits` of one term, as one triple patch per module they belong in, for the
+ * one change set path (`commitToChangeSet`, saved through the "Edit an item" step). A new
+ * change set takes each patch on the module version shown; an existing one on the module
+ * version at its head, so earlier edits there stay.
  */
-export async function proposeTermEdits(
-  projectId: string,
-  details: TermDetails,
-  edits: readonly TermEdit[],
-  choice: ChangeSetChoice,
-  ownModules: ReadonlySet<string>,
-): Promise<ProposalOutcome> {
+export function termEditCommit(projectId: string, details: TermDetails, edits: readonly TermEdit[], ownModules: ReadonlySet<string>): CommitBuilder {
   const byModule = patchesByModule(details, edits, ownModules);
-  const patches = (basedOn: (module: DocumentVersionRef) => string): RdfPatch[] =>
-    [...byModule].map(([, { module, patch }]) => ({ itemId: module.documentId, basedOn: basedOn(module), ...patch }));
-  if (choice.kind === "new") {
-    return proposeChangeSet(projectId, choice.title, patches((module) => module.version));
-  }
-  const head = await readChangeSetHead(choice.changeSetId);
-  const atHead = new Map<string, string>();
-  for (const { module } of byModule.values()) {
-    atHead.set(module.documentId, (await moduleVersionAt(projectId, head, module.documentId)) ?? module.version);
-  }
-  await commitPatches(choice.changeSetId, head, patches((module) => atHead.get(module.documentId) ?? module.version));
-  return { kind: "proposed", changeSetId: choice.changeSetId };
+  return async (head) => {
+    const patches = [];
+    for (const { module, patch } of byModule.values()) {
+      const basedOn = head === null ? module.version : ((await moduleVersionAt(projectId, head, module.documentId)) ?? module.version);
+      patches.push(rdfPatchEdit({ itemId: module.documentId, basedOn, ...patch }));
+    }
+    return patches;
+  };
 }
 
 /** The module's version at `commit`; `null` for a module the change set removed, whose commit the server then refuses, saying why. */

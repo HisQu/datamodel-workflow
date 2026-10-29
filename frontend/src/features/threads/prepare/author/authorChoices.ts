@@ -16,13 +16,17 @@ export interface ItemAtVersion {
   readonly reference: string;
 }
 
-/** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16). */
-export function editIntent(projectId: string, item: ItemAtVersion, returnTo: AppPath | null): EditIntent {
-  return { kind: "edit", projectId, returnTo, itemKind: item.itemKind, item: item.reference, name: item.name };
+/** How an old address of a form or editor opens the edit: by hand, with what to add to a Workflow. */
+export interface ByHand {
+  readonly carry?: string;
 }
 
-/** Kinds with a form for their next version (AU-4, AU-5). */
-const EDIT_FORM_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["step", "artifact", "label_list"]);
+/** Work on `item`: Open, Edit and Ask lead to this one intent (SB-16); `byHand` preselects the manual way. */
+export function editIntent(projectId: string, item: ItemAtVersion, returnTo: AppPath | null, byHand: ByHand | null = null): EditIntent {
+  const intent: EditIntent = { kind: "edit", projectId, returnTo, itemKind: item.itemKind, item: item.reference, name: item.name };
+  if (byHand === null) return intent;
+  return { ...intent, byHand: true, ...(byHand.carry === undefined ? {} : { carry: byHand.carry }) };
+}
 
 const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
   step: appPaths.newStep,
@@ -33,15 +37,11 @@ const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
 };
 
 /**
- * Where the item is made by hand, if it has a form (F37: "a manual Workflow can make the same
- * item"): until P3 turns the forms into step views, by hand means the item's form. A form's
- * own draft goes back to that form.
+ * Where a new item is made by hand, if it has a form (F37: "a manual Workflow can make the same
+ * item"; ADR-0031 D3's Workflow for it is not built yet). A form's own draft goes back to that
+ * form. An edit by hand needs no address: the preparation shows the "Edit an item" step's view.
  */
-export function byHandPath(intent: ItemIntent): AppPath | null {
-  if (intent.kind === "edit") {
-    if (EDIT_FORM_KINDS.has(intent.itemKind)) return appPaths.itemEdit(intent.item);
-    return intent.itemKind === "workflow" ? appPaths.workflowEdit(intent.item) : null;
-  }
+export function newItemFormPath(intent: AuthorIntent): AppPath | null {
   if (intent.draft !== null) return intent.returnTo;
   return NEW_ITEM_FORMS[intent.itemKind]?.() ?? null;
 }

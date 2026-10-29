@@ -1,7 +1,0 @@
-{
-  "format": "dmw-seed/2",
-  "items": ["items"],
-  "libraries": [
-    {"project": "DMW library"}
-  ]
-}

@@ -774,10 +774,14 @@ Thread, its log and the other participants' lists don't change.
   write (Sol S4). Un-settling and waking stay open. Each list line carries
   `can_settle_or_snooze`, from the same rule (`can_settle_or_snooze`), and the web app offers
   Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
-  waiting for the PC owner's approval holds no turn: the connector rejects a tool version not
-  yet approved there (`tool_consent_required`, not retriable), the turn ends failed and the
-  step waits for a retry, so such a Thread can be snoozed (T3 Code would refuse a pending
-  approval; DMW has none pending in the Thread).
+  waiting for the PC owner's approval holds its turn queued (TR-B1-01): the connector rejects
+  a tool version not yet approved there as retriable (`tool_consent_required`), the turn
+  record keeps `awaiting_approval` and the hub sends it again until it is accepted. Waiting
+  for an approval is not work, so such a Thread can still be settled or snoozed (T3 Code
+  would refuse a pending approval). Its acceptance wakes the snoozes begun before it
+  (`ApprovedTurnStarted`), as a requested turn's entry does. A placement is written only
+  over its row as the writer read it (`PlacementRepository.save`), so no write read before a
+  wake (an unpin) puts the snooze back; the writer reads again and decides anew, once.
 - **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due

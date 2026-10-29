@@ -106,8 +106,6 @@
     "newChangeSet": "Neuer Änderungssatz",
     "newIri": "IRI der neuen Klasse",
     "noOpenChangeSets": "Sie haben in diesem Projekt keinen offenen Änderungssatz.",
-    "nothingToChange": "Nichts zu ändern: Das Datenmodell sagt das schon, darum wurde kein Änderungssatz geöffnet.",
-    "openReview": "Prüfung öffnen",
     "othersChangeSets": "Others' change sets (as curator)",
     "ownChangeSets": "My change sets",
     "preview": "Was sich ändert",
@@ -119,7 +117,6 @@
       "unchanged": "Der Text ist unverändert."
     },
     "propose": "Vorschlagen",
-    "sentTitle": "Vorschlag zur Prüfung gesendet",
     "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Kuratoren prüfen ihn, bevor er in die Ontologie übernommen wird.",
     "target": "Änderungssatz",
     "title": "Titel des Änderungssatzes",

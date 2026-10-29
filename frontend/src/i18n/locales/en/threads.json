@@ -13,6 +13,7 @@
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
+      "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
       "runsWhenYouHost": "Runs on your own agent once you take over this Thread.",
       "waitsForHost": "The agent answers once the host's connector is online."
@@ -443,8 +444,11 @@
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
     "list": "{{first}} and {{last}}",
     "producer": {
+      "failed": "“{{step}}” failed and needs another try",
       "needs": "“{{step}}” needs input first",
       "ready": "“{{step}}” can run now",
+      "running": "“{{step}}” is running",
+      "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
     "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
@@ -609,6 +613,10 @@
     "titleMatch": "Title"
   },
   "status": {
+    "approval": {
+      "explanation": "A tool waits for the owner of the host's PC to approve it. Its step runs once it is approved.",
+      "label": "Pending approval"
+    },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
     "failed": {
       "explanation": "The last turn or a step failed. Open the Thread to see why.",
@@ -635,7 +643,8 @@
     "ready": "Ready",
     "running": "Running",
     "skipped": "Skipped",
-    "upcoming": "Upcoming"
+    "upcoming": "Upcoming",
+    "waitingForApproval": "Waiting for approval"
   },
   "steps": {
     "before_one": "{{count}} step before",
@@ -651,7 +660,9 @@
     "runToHere": "Run to here",
     "runningTo": "Running to {{step}}",
     "skips": "Skips {{steps}}",
-    "stop": "Stop"
+    "stop": "Stop",
+    "takes": "Takes {{inputs}}",
+    "technical": "Prompt and wiring"
   },
   "takeOver": {
     "ask": "Ask {{host}}",
@@ -676,13 +687,14 @@
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve.",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",
+    "hostPc": "the host's PC",
     "inTerminal": "In a terminal on that PC:",
     "message": "Only the owner of the PC that hosts this Thread can allow this new tool version, once, on that PC's approval page.",
     "openApprovalsOn": "Open the approvals on {{pc}}",
-    "returnToStep": "Return to failed step",
     "title": "Approve {{tool}} on the host's PC",
     "useCommand": "Use a command instead",
-    "version": "Tool {{tool}}, version {{version}}"
+    "version": "Tool {{tool}}, version {{version}}",
+    "waiting": "Waiting for approval on {{pc}}. The step runs by itself once it is approved; there is nothing to try again."
   },
   "toolCall": {
     "failed": "{{tool}} failed: {{reason}}",
@@ -702,6 +714,7 @@
     "worked_other": "Worked {{duration}} · {{count}} tool calls"
   },
   "toolStep": {
+    "awaitingApproval": "waiting for approval",
     "checks": {
       "cannotRun": "{{count}} could not run",
       "failed": "{{count}} failed",
@@ -819,7 +832,11 @@
     "talked": "Talked with the agent of {{what}}",
     "tools": "Tools"
   },
-  "turnActivity": {"toolRunning": "Tool running", "workDone": "{{done}} of {{total}}"},
+  "turnActivity": {
+    "awaitingApproval": "Waiting for its tool's approval",
+    "toolRunning": "Tool running",
+    "workDone": "{{done}} of {{total}}"
+  },
   "turnStates": {
     "cancelled": "Cancelled",
     "cancelling": "Cancelling",

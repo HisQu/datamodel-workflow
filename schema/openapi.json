@@ -9537,6 +9537,12 @@
       "ListedOpenTurn": {
         "additionalProperties": false,
         "properties": {
+          "awaiting_approval": {
+            "default": false,
+            "description": "It waits for the host PC's owner to approve its tool version (TR-B1-01).",
+            "title": "Awaiting Approval",
+            "type": "boolean"
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -10620,6 +10626,7 @@
       "OpenTurnBody": {
         "additionalProperties": false,
         "properties": {
+          "awaiting_approval": {"default": false, "title": "Awaiting Approval", "type": "boolean"},
           "executor": {"$ref": "#/components/schemas/TurnExecutor"},
           "request_entry": {"title": "Request Entry", "type": "integer"},
           "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
@@ -17594,6 +17601,14 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "edited_item": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What an \"Edit an item\" Thread edits, as its edit step's `item` input names it\n(`<item id>@<version>`, or `<module id>@<version>#<term IRI>` for a term): the list files\nit under that item (ADR-0031 D2); `None` for any other Thread.",
+            "title": "Edited Item"
           },
           "host": {"title": "Host", "type": "string"},
           "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},

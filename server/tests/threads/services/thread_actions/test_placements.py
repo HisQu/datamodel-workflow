@@ -12,6 +12,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.placements import (
@@ -23,7 +24,7 @@ from dmw.threads.domain.placements import (
     placed,
     require_idle_for,
 )
-from dmw.threads.events import ThreadEntryAppended
+from dmw.threads.events import ApprovedTurnStarted, ThreadEntryAppended, ThreadPlacementChanged
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.persistence.threads import activity_field
 from dmw.threads.protocol.turns import TurnOutcome
@@ -144,7 +145,9 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
             active_placement(thread), PlacementEvent.SETTLE, now=NOW, snoozed_until=None
         )
         for person, placement in ((ada, before), (bea, after), (cem, settled), (dan, before)):
-            await storage.placements.save(person, project, placement)
+            await storage.placements.save(
+                person, project, placement, replacing=active_placement(thread)
+            )
 
         asked_at = NOW + timedelta(minutes=30)
         assert sorted(await storage.placements.snoozing(thread, asked_at), key=str) == sorted(
@@ -329,19 +332,29 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
     checked_on_access = cast(
         "ThreadRecord", SimpleNamespace(thread_id=thread_id, project_id=PROJECT)
     )
-    working_now = SimpleNamespace(open_turn=object(), open_human_step=None)
+    working_now = SimpleNamespace(
+        open_turn=SimpleNamespace(turn_id=str(TurnId.generate())), open_human_step=None
+    )
+    open_turn = SimpleNamespace(awaiting_approval=False)
+
+    async def find_turn(turn_id: TurnId) -> object:
+        del turn_id
+        return open_turn
 
     async def find(user_id: UserId, found_thread: ThreadId) -> object:
         del user_id
         return active_placement(found_thread)
 
-    async def save(*written: object) -> None:
-        stored.append(written)
+    async def save(*written: object, replacing: object) -> bool:
+        stored.append((*written, replacing))
+        return True
 
     async def publish(event: object) -> None:
         published.append(event)
 
-    storage = SimpleNamespace(placements=SimpleNamespace(find=find, save=save))
+    storage = SimpleNamespace(
+        placements=SimpleNamespace(find=find, save=save), turns=SimpleNamespace(find=find_turn)
+    )
     context = cast(
         "ServiceContext",
         SimpleNamespace(storage=storage, now=lambda: NOW, runner=placement_runner(working_now)),
@@ -356,6 +369,12 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
         UserId.generate(), checked_on_access, PlacementEvent.PIN, snoozed_until=None
     )
     assert pinned.pinned_at == NOW
+    # A turn waiting for its tool's approval on the host's PC is not work (TR-B1-01).
+    open_turn.awaiting_approval = True
+    snoozed = await service.place(
+        UserId.generate(), checked_on_access, PlacementEvent.SNOOZE, snoozed_until=LATER
+    )
+    assert snoozed.state is PlacementState.SNOOZED
 
 
 def test_an_entry_moves_the_activity_time_of_its_kind() -> None:
@@ -376,13 +395,51 @@ def test_an_entry_moves_the_activity_time_of_its_kind() -> None:
     ]
 
 
-def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_be_snoozed() -> (
-    None
-):
-    """T3 Code refuses a snooze while an approval is pending. In DMW the host's connector
-    rejects a tool version not yet approved on that PC (`tool_consent_required`, not
-    retriable), so the turn ends failed and the Thread waits for a retry with no open turn:
-    a snooze is not refused as working (orchestrator's question 4, 27 Oct)."""
-    rejected = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL)
-    assert (rejected, rejected.is_final) == (TurnState.FAILED, True)
+def test_a_step_waiting_for_the_pc_owners_tool_approval_is_queued_and_can_be_snoozed() -> None:
+    """T3 Code refuses a snooze while an approval is pending; DMW does not (orchestrator's
+    question 4, 27 Oct). The host's connector rejects a tool version not yet approved on that
+    PC as retriable (`tool_consent_required`, TR-B1-01): the turn goes back to the queue and
+    runs once approved, and waiting for that approval is not work."""
+    waiting = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_RETRIABLE)
+    assert (waiting, waiting.is_final) == (TurnState.QUEUED, False)
     assert can_settle_or_snooze(IDLE)
+
+
+@pytest.mark.asyncio
+async def test_an_approved_turn_wakes_the_snoozes_begun_before_it_started_however_late() -> None:
+    """Sol r3, r4 (TR-B1-01, F44): the turn's start time is taken under the Thread's lock, so
+    a snooze written while it waited began before it and is woken, and a snooze begun after
+    it (once the turn ended) stays, however late the wake runs."""
+    thread_id = ThreadId.generate()
+    started = NOW
+    snoozed_at = {UserId.generate(): started - timedelta(seconds=1)}
+    newer = UserId.generate()
+    snoozed_at[newer] = started + timedelta(seconds=5)
+    published: list[object] = []
+
+    async def find_thread(found: ThreadId) -> object:
+        del found
+        return SimpleNamespace(project_id=PROJECT)
+
+    async def wake_snoozed(woken: ThreadId, at: datetime) -> list[UserId]:
+        del woken
+        return [person for person, began in snoozed_at.items() if began < at]
+
+    async def publish(event: object) -> None:
+        published.append(event)
+
+    storage = SimpleNamespace(
+        threads=SimpleNamespace(find=find_thread),
+        placements=SimpleNamespace(wake_snoozed=wake_snoozed),
+    )
+    late = started + timedelta(minutes=1)
+    runner = SimpleNamespace(locks=KeyedLocks())
+    context = cast(
+        "ServiceContext", SimpleNamespace(storage=storage, now=lambda: late, runner=runner)
+    )
+    service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    await service.on_approved_turn_started(ApprovedTurnStarted(thread_id=thread_id, at=started))
+    (changed,) = published
+    assert isinstance(changed, ThreadPlacementChanged)
+    assert newer not in changed.user_ids
+    assert len(changed.user_ids) == 1

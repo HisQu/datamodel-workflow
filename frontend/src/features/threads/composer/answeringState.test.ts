@@ -9,6 +9,7 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorOnline: true,
   routeChosen: true,
   openTurnState: undefined,
+  openTurnAwaitsApproval: false,
 };
 
 const outlook = (changes: Partial<ComposerFacts>) => describeComposer({ ...LIVE_AND_IDLE, ...changes });
@@ -22,6 +23,10 @@ describe("composer answering state", () => {
     for (const state of ["queued", "dispatched", "running", "cancelling", null] as const) {
       expect(outlook({ openTurnState: state })).toMatchObject({ agentOutlook: "joinsNextTurn", agentBusy: true });
     }
+  });
+
+  it("says a message waits for a tool's approval, not for a working agent (TR-B1-01)", () => {
+    expect(outlook({ openTurnState: "queued", openTurnAwaitsApproval: true })).toMatchObject({ agentOutlook: "joinsAfterApproval", agentBusy: true });
   });
 
   it("treats a finished turn as no open turn", () => {
