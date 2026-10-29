@@ -71,7 +71,7 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   const { state: running, submit } = useSubmission();
   if (loaded.status !== "loaded") return null;
   const [connectors, host] = loaded.value;
-  const pcOf = (connectorId: string | null) => connectors.find((connector) => connector.connectorId === connectorId)?.device.label ?? t("threads.header.yourPc");
+  const pcOf = (connectorId: string | null) => connectors.find((connector) => connector.connectorId === connectorId)?.name ?? t("threads.header.yourPc");
   const dialog = changing ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setChanging(false); }} /> : null;
 
   if (overview.state === "live") {

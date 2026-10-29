@@ -62,7 +62,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
   const onPc = (state: ProviderState, problem: string | null, hasPage: boolean): ProviderOnPc => ({
     connectorId: connector.connectorId,
-    pcLabel: connector.device.label,
+    pcLabel: connector.name,
     state: status.online || state === "not_installed" ? state : "offline",
     problem,
     hasPage: hasPage && status.online,

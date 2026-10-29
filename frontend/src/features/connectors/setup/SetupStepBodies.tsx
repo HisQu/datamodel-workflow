@@ -51,7 +51,7 @@ export function PairStep({ waiting }: { waiting: boolean }) {
 /** Paired, not connected yet: only the PC can start its connector (P-B), so no button. */
 export function StartStep({ connectors }: { connectors: readonly ListedConnector[] }) {
   const { t, i18n } = useTranslation();
-  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectorsOf(connectors).map((connector) => connector.device.label));
+  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectorsOf(connectors).map((connector) => connector.name));
   return (
     <div className="space-y-2">
       <p className="app-text text-sm">{t("connectors.setup.start.body", { pcs })}</p>

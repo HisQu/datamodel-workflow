@@ -10,6 +10,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
+import PcRename from "./PcRename";
 
 interface ConnectorPcLineProps {
   connector: ListedConnector;
@@ -18,7 +19,8 @@ interface ConnectorPcLineProps {
 
 /**
  * One paired PC (F49, F78): its name and whether it is connected, or what to do to connect it.
- * System, version, key fingerprint, the routes it reported (Q-93) and Revoke wait behind Details.
+ * Rename, the computer's own name once renamed, system, version, key fingerprint, the routes it
+ * reported (Q-93) and Revoke wait behind Details. `onRevoked`: the list is read again.
  */
 export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLineProps) {
   const { t, i18n } = useTranslation();
@@ -29,7 +31,7 @@ export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLin
   return (
     <li className="app-card-muted space-y-2 px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="app-title text-sm font-semibold">{device.label}</span>
+        <span className="app-title text-sm font-semibold">{connector.name}</span>
         <Presence connector={connector} />
         <AppButton type="button" variant="ghost" size="xs" className="ml-auto" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
           {open ? t("connectors.list.hideDetails") : t("connectors.list.details")}
@@ -37,9 +39,10 @@ export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLin
       </div>
       {open ? (
         <div className="space-y-2">
+          <PcRename connector={connector} onRenamed={onRevoked} />
           <ConnectorDeviceDetails
             device={device}
-            showLabel={false}
+            showLabel={connector.givenName !== null}
             trailingRows={<DefinitionListItem term={t("connectors.list.pairedAt")}>{formatDateTime(connector.pairedAt, i18n.resolvedLanguage)}</DefinitionListItem>}
           />
           {connector.status.reportReceivedAt === null ? null : <ConnectorRoutes status={connector.status} />}
@@ -59,7 +62,7 @@ export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLin
 /** Connected, or, for a PC that is not, that its connector needs starting there (P-B: no button can do it). */
 function Presence({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();
-  const { status, device } = connector;
+  const { status } = connector;
   if (status.online) return <span className="app-text-muted">{t("connectors.list.online")}</span>;
   return (
     <span className="app-text-muted">
@@ -69,7 +72,7 @@ function Presence({ connector }: { connector: ListedConnector }) {
           {" · "}
         </time>
       )}
-      {t("connectors.list.startOn", { pc: device.label })}
+      {t("connectors.list.startOn", { pc: connector.name })}
     </span>
   );
 }
@@ -81,8 +84,8 @@ function RevokeConfirmation({ connector, onRevoked, onCancel }: ConnectorPcLineP
   const revoking = state.status === "submitting";
 
   return (
-    <div className="space-y-2" role="group" aria-label={t("connectors.list.revokeConfirmTitle", { label: connector.device.label })}>
-      <p className="app-text text-sm">{t("connectors.list.revokeConfirmMessage", { label: connector.device.label })}</p>
+    <div className="space-y-2" role="group" aria-label={t("connectors.list.revokeConfirmTitle", { label: connector.name })}>
+      <p className="app-text text-sm">{t("connectors.list.revokeConfirmMessage", { label: connector.name })}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex flex-wrap gap-2">
         <AppButton

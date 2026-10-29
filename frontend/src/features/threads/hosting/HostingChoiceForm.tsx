@@ -93,7 +93,7 @@ function ChoiceFields({ connectors, current, ...rest }: HostingChoiceFormProps &
           <select {...control} className={FORM_SELECT_CLASS} value={connector.connectorId} onChange={(event) => { setConnectorId(event.target.value); }}>
             {connectors.map((candidate) => (
               <option key={candidate.connectorId} value={candidate.connectorId}>
-                {candidate.device.label} · {t("threads.hosting.online")}
+                {candidate.name} · {t("threads.hosting.online")}
               </option>
             ))}
           </select>
@@ -163,7 +163,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
-      {route !== null && !offered ? <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector.device.label })}</p> : null}
+      {route !== null && !offered ? <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector.name })}</p> : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />

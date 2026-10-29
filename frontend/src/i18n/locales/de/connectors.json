@@ -13,7 +13,7 @@
   },
   "device": {
     "keyFingerprint": "Schlüssel-Fingerabdruck",
-    "label": "PC-Name",
+    "label": "Computername",
     "platform": "System",
     "version": "Connector-Version"
   },
@@ -42,14 +42,18 @@
     "noPc": "Mit Ihrem Konto ist noch kein PC verbunden.",
     "online": "Verbunden",
     "pairedAt": "Gekoppelt",
+    "pcName": "PC-Name",
+    "rename": "Umbenennen",
     "revoke": "Widerrufen",
     "revokeConfirm": "Connector widerrufen",
     "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
     "revokeConfirmTitle": "„{{label}}“ widerrufen",
     "revoking": "Wird widerrufen …",
+    "saveName": "Namen speichern",
     "startOn": "Starten Sie den DMW Connector auf {{pc}}.",
     "thisPc": "Dieser PC",
     "title": "Diesen PC verbinden",
+    "useComputerName": "Den Computernamen verwenden ({{name}})",
     "yourPcs": "Ihre PCs"
   },
   "models": {

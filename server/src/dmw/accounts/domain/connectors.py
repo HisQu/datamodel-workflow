@@ -259,6 +259,23 @@ class ConnectorDevice:
     paired_at: datetime
     revoked_at: datetime | None
     revoked_by: UserId | None
+    given_name: str | None = None
+    """The name its owner gave the PC (F78); `None` until they rename it."""
+
+    def __post_init__(self) -> None:
+        if self.given_name is not None:
+            checked_device_text(
+                self.given_name, field_name="name", maximum_length=MAXIMUM_PC_NAME_LENGTH
+            )
+
+    @property
+    def display_name(self) -> str:
+        """The name every view shows: the one its owner gave, else the computer's own."""
+        return self.given_name if self.given_name is not None else self.device.label
+
+
+MAXIMUM_PC_NAME_LENGTH = 80
+"""As long as a computer's own name may be."""
 
 
 def connector_signing_input(*, server_origin: str, connector_id: ConnectorId, nonce: str) -> bytes:

@@ -11,6 +11,8 @@ function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedC
     connectorId: id,
     userId: "0192f0d0-1111-7000-8000-000000000001",
     state: "active",
+    name: `fictional-${id}`,
+    givenName: null,
     device: { label: `fictional-${id}`, platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: AT,
     revokedAt: null,

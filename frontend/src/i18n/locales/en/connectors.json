@@ -13,7 +13,7 @@
   },
   "device": {
     "keyFingerprint": "Key fingerprint",
-    "label": "PC name",
+    "label": "Computer name",
     "platform": "System",
     "version": "Connector version"
   },
@@ -42,14 +42,18 @@
     "noPc": "No PC is connected to your account yet.",
     "online": "Connected",
     "pairedAt": "Paired",
+    "pcName": "PC name",
+    "rename": "Rename",
     "revoke": "Revoke",
     "revokeConfirm": "Revoke connector",
     "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
     "revokeConfirmTitle": "Revoke “{{label}}”",
     "revoking": "Revoking…",
+    "saveName": "Save name",
     "startOn": "Start the DMW Connector on {{pc}}.",
     "thisPc": "This PC",
     "title": "Connect this PC",
+    "useComputerName": "Use the computer's name ({{name}})",
     "yourPcs": "Your PCs"
   },
   "models": {

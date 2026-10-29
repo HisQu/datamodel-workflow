@@ -44,7 +44,7 @@ export interface ConnectorOptions {
 export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption[] {
   return connectors.flatMap(({ connector, listing }) =>
     routeChoicesOf(connector).flatMap((choice) => {
-      const group = `${connector.device.label} › ${choice.title}`;
+      const group = `${connector.name} › ${choice.title}`;
       const agent = choice.kind === "agent" ? connector.status.agents.find((candidate) => candidate.agentId === choice.id) : undefined;
       const provider = choice.kind === "api_key" ? connector.status.apiRoutes.find((candidate) => candidate.routeId === choice.id)?.baseUrlHost : undefined;
       const option = (route: TurnRoute, modelName: string | null, modelId: string | null): LlmOption => ({

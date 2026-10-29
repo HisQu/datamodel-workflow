@@ -3733,6 +3733,19 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
+          "given_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The name its owner gave it; `null` until renamed.",
+            "title": "Given Name"
+          },
+          "name": {
+            "description": "The PC's name every view shows: the one its owner gave, else the computer's own (`device.label`).",
+            "title": "Name",
+            "type": "string"
+          },
           "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
           "revoked_at": {
             "anyOf": [
@@ -3744,7 +3757,16 @@
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["connector_id", "user_id", "state", "device", "paired_at", "revoked_at"],
+        "required": [
+          "connector_id",
+          "user_id",
+          "state",
+          "name",
+          "given_name",
+          "device",
+          "paired_at",
+          "revoked_at"
+        ],
         "title": "ConnectorBody",
         "type": "object"
       },
@@ -3758,10 +3780,23 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
+          "given_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The name its owner gave it; `null` until renamed.",
+            "title": "Given Name"
+          },
           "hosted_by_server": {
             "description": "A person's 'DMW server' host (ADR-0023, PR-1), not a PC: paired once a project's settings let them use the server's keys; its turns run only on those keys.",
             "title": "Hosted By Server",
             "type": "boolean"
+          },
+          "name": {
+            "description": "The PC's name every view shows: the one its owner gave, else the computer's own (`device.label`).",
+            "title": "Name",
+            "type": "string"
           },
           "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
           "revoked_at": {
@@ -3779,6 +3814,8 @@
           "connector_id",
           "user_id",
           "state",
+          "name",
+          "given_name",
           "device",
           "paired_at",
           "revoked_at",
@@ -3815,6 +3852,22 @@
         },
         "required": ["section"],
         "title": "ConnectorPageOpenRequestBody",
+        "type": "object"
+      },
+      "ConnectorRenameRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"maxLength": 80, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.",
+            "title": "Name"
+          }
+        },
+        "required": ["name"],
+        "title": "ConnectorRenameRequestBody",
         "type": "object"
       },
       "ConnectorServerAddressBody": {
@@ -25375,6 +25428,91 @@
           }
         },
         "summary": "Revoke a connector (yours, or any as an administrator)",
+        "tags": ["connectors"]
+      },
+      "patch": {
+        "operationId": "rename_connector_api_connectors__connector_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectorRenameRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: not one of your PCs."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the PC is revoked."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not one line of printable text."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename one of your PCs (F78); a null name goes back to the computer's own",
         "tags": ["connectors"]
       }
     },

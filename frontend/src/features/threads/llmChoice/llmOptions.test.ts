@@ -9,6 +9,8 @@ function pc(connectorId: string, label: string): ListedConnector {
   return {
     connectorId,
     state: "active",
+    name: label,
+    givenName: null,
     device: { label },
     status: {
       online: true,
