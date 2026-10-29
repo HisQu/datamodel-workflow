@@ -1,0 +1,47 @@
+{
+  "key": "r10-time-part-of",
+  "area": "ontology-patterns",
+  "title": "TimeIndexedPartOf",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1081"
+  ],
+  "authors": [
+    "Ontology Design Patterns community"
+  ],
+  "venue": "ODPA pattern repository",
+  "source_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "Pattern description/CQ fields and inventory of accompanying OWL files."
+  ],
+  "evidence_scope": "Pattern description/CQ fields and inventory of accompanying OWL files.",
+  "relevance": "core",
+  "fullcitation": "Ontology Design Patterns community. undated. TimeIndexedPartOf. ODPA pattern repository. https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md. Accessed 2026-10-29.",
+  "summary": "Description models temporary parts and supplies temporal part-whole CQs.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S23",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1081",
+      "claim": "ODPA contains this named temporal pattern as a candidate for qualified historical relations.",
+      "verdict": "yes",
+      "finding": "Description models temporary parts and supplies temporal part-whole CQs.",
+      "body_scope": "Pattern description/CQ fields and inventory of accompanying OWL files.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

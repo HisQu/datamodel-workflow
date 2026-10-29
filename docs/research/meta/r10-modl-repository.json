@@ -1,0 +1,54 @@
+{
+  "key": "r10-modl-repository",
+  "area": "ontology-patterns",
+  "title": "MODL: Modular Ontology Design Library",
+  "source_type": "repository",
+  "lit_ids": [
+    "LIT-1072"
+  ],
+  "authors": [
+    "KASTLE Lab",
+    "Data Semantics Laboratory"
+  ],
+  "venue": "GitHub, kastle-lab/modular-ontology-design-library",
+  "source_urls": [
+    "https://github.com/kastle-lab/modular-ontology-design-library",
+    "https://raw.githubusercontent.com/kastle-lab/modular-ontology-design-library/master/README.md",
+    "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/commits?per_page=1",
+    "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/releases?per_page=2"
+  ],
+  "verified_urls": [
+    "https://github.com/kastle-lab/modular-ontology-design-library",
+    "https://raw.githubusercontent.com/kastle-lab/modular-ontology-design-library/master/README.md",
+    "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/commits?per_page=1",
+    "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/releases?per_page=2"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/kastle-lab/modular-ontology-design-library",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "README, licence, tree, latest commit, tags and releases API."
+  ],
+  "evidence_scope": "README, licence, tree, latest commit, tags and releases API.",
+  "relevance": "core",
+  "fullcitation": "KASTLE Lab; Data Semantics Laboratory. undated. MODL: Modular Ontology Design Library. GitHub, kastle-lab/modular-ontology-design-library. https://github.com/kastle-lab/modular-ontology-design-library. Accessed 2026-10-29.",
+  "summary": "Licence and documentation hold. README still promises v2.0, but latest commit b14ada02bc21faa3c00bb8e1ddbbb14344266db5 is 11 June 2024; only release/tag modl-1.0 exists (GitHub release 17 October 2022). No released 2.0 or imminent delivery is established. Recursive inventory found no SHACL-named distribution.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S14",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1072",
+      "claim": "MODL is active, says v2.0 forthcoming, and ships OWL, OPLa, diagrams and CQ documentation under CC-BY-SA-4.0.",
+      "verdict": "partly",
+      "finding": "Licence and documentation hold. README still promises v2.0, but latest commit b14ada02bc21faa3c00bb8e1ddbbb14344266db5 is 11 June 2024; only release/tag modl-1.0 exists (GitHub release 17 October 2022). No released 2.0 or imminent delivery is established. Recursive inventory found no SHACL-named distribution.",
+      "body_scope": "README, licence, tree, latest commit, tags and releases API.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}

@@ -44,3 +44,11 @@ Recorded source review (copied as recorded; does not change note reading status)
 Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R10 check (2026-10-29)
+
+Official release table lists April 2026 stable 1.2.1. I6 permits different value systems but explicitly requires flexibility for TRUE, FALSE and UNKNOWN; an unconstrained numeric score is not a complete profile.
+
+Reading scope: Release page/table and 1.2.1 I1, I2, I4, I6, I7, I12-I15 declarations.
+
+[Claim audit](../../../literature/2026-10-29-r10-citation-audit.md#s28). Earlier report attributions remain historical.

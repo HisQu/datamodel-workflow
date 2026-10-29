@@ -275,7 +275,7 @@ venue = "W3C; exact Recommendation/Note/draft status retained in fullcitation"
 url = "https://www.w3.org/TR/shacl/"
 source_urls = ["https://www.w3.org/TR/shacl/", "https://www.w3.org/TR/2017/REC-shacl-20170720/", "https://www.w3.org/TR/shacl12-core/"]
 verified_urls = ["https://www.w3.org/TR/shacl/", "https://www.w3.org/TR/2017/REC-shacl-20170720/", "https://www.w3.org/TR/shacl12-core/"]
-checked_date = "2026-10-19"
+checked_date = "2026-10-29"
 identity_verified = true
 
 [[paper]]
@@ -3163,7 +3163,7 @@ version_date = "2012-12-11"
 url = "https://www.w3.org/TR/owl2-profiles/"
 source_urls = ["https://www.w3.org/TR/owl2-profiles/"]
 verified_urls = ["https://www.w3.org/TR/owl2-profiles/"]
-checked_date = "2026-10-19"
+checked_date = "2026-10-29"
 identity_verified = true
 
 [[paper]]
@@ -12005,10 +12005,11 @@ source_type = "documentation"
 lit_ids = ["LIT-957"]
 authors = ["Ontology Design Patterns community"]
 venue = "See full citation and source audit"
-source_urls = ["https://ontologydesignpatterns.org/registry/navigation.php"]
-verified_urls = []
-checked_date = "2026-10-27"
-identity_verified = false
+source_urls = ["https://ontologydesignpatterns.org/registry/navigation.php", "https://ontologydesignpatterns.org/index.php/Main_Page"]
+verified_urls = ["https://ontologydesignpatterns.org/index.php/Main_Page"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://ontologydesignpatterns.org/index.php/Main_Page"
 
 [[paper]]
 key = "hugo2020fairsemantics"
@@ -12179,9 +12180,9 @@ source_type = "documentation"
 lit_ids = ["LIT-969"]
 authors = ["CIDOC CRM Special Interest Group"]
 venue = "See full citation and source audit"
-source_urls = ["https://cidoc-crm.org/crminf"]
-verified_urls = ["https://cidoc-crm.org/crminf"]
-checked_date = "2026-10-27"
+source_urls = ["https://cidoc-crm.org/crminf", "https://cidoc-crm.org/crminf/ModelVersion/crminf-1.2.1", "https://cidoc-crm.org/crminf/fm_releases", "https://cidoc-crm.org/extensions/crminf/html/CRMinf_v1.2.1.html"]
+verified_urls = ["https://cidoc-crm.org/crminf", "https://cidoc-crm.org/crminf/ModelVersion/crminf-1.2.1", "https://cidoc-crm.org/crminf/fm_releases", "https://cidoc-crm.org/extensions/crminf/html/CRMinf_v1.2.1.html"]
+checked_date = "2026-10-29"
 identity_verified = true
 url = "https://cidoc-crm.org/crminf"
 
@@ -13503,3 +13504,526 @@ identity_verified = true
 url = "https://dgarijo.com/papers/motifs2012.pdf"
 year = 2012
 doi = "10.1109/eScience.2012.6404427"
+
+[[paper]]
+key = "r10-tudorache2020"
+area = "ontology-patterns"
+title = "Ontology engineering: Current state, challenges, and future directions"
+source_type = "paper"
+lit_ids = ["LIT-1060"]
+authors = ["Tania Tudorache"]
+venue = "Semantic Web 11(1), 125-138"
+source_urls = ["https://www.semantic-web-journal.net/system/files/swj2313.pdf"]
+verified_urls = ["https://www.semantic-web-journal.net/system/files/swj2313.pdf"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://www.semantic-web-journal.net/system/files/swj2313.pdf"
+year = 2020
+doi = "10.3233/SW-190382"
+
+[[paper]]
+key = "r10-carriero2021-arco"
+area = "ontology-patterns"
+title = "Pattern-based design applied to cultural heritage knowledge graphs"
+source_type = "paper"
+lit_ids = ["LIT-1061"]
+authors = ["Valentina Anita Carriero", "Aldo Gangemi", "Maria Letizia Mancinelli", "Andrea Giovanni Nuzzolese", "Valentina Presutti", "Chiara Veninata"]
+venue = "Semantic Web 12(2), 313-357"
+source_urls = ["https://www.semantic-web-journal.net/system/files/swj2625.pdf", "https://cris.unibo.it/handle/11585/792397"]
+verified_urls = ["https://www.semantic-web-journal.net/system/files/swj2625.pdf", "https://cris.unibo.it/handle/11585/792397"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://www.semantic-web-journal.net/system/files/swj2625.pdf"
+year = 2021
+doi = "10.3233/SW-200422"
+
+[[paper]]
+key = "r10-arco-repository"
+area = "ontology-patterns"
+title = "ArCo ontology network, documentation and tests"
+source_type = "repository"
+lit_ids = ["LIT-1062"]
+authors = ["ICCD", "ISTC-CNR"]
+venue = "GitHub, ICCD-MiBACT/ArCo"
+source_urls = ["https://github.com/ICCD-MiBACT/ArCo", "https://api.github.com/repos/ICCD-MiBACT/ArCo/contents/ArCo-release"]
+verified_urls = ["https://github.com/ICCD-MiBACT/ArCo", "https://api.github.com/repos/ICCD-MiBACT/ArCo/contents/ArCo-release"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/ICCD-MiBACT/ArCo"
+
+[[paper]]
+key = "r10-polifonia2023"
+area = "ontology-patterns"
+title = "The Polifonia Ontology Network: Building a Semantic Backbone for Musical Heritage"
+source_type = "paper"
+lit_ids = ["LIT-1063"]
+authors = ["Jacopo de Berardinis", "Valentina Anita Carriero", "Nitisha Jain", "Nicolas Lazzari", "Albert Meroño-Peñuela", "Andrea Poltronieri", "Valentina Presutti"]
+venue = "The Semantic Web - ISWC 2023, LNCS 14266, 302-322"
+source_urls = ["https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17"]
+verified_urls = ["https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://link.springer.com/chapter/10.1007/978-3-031-47243-5_17"
+year = 2023
+doi = "10.1007/978-3-031-47243-5_17"
+
+[[paper]]
+key = "r10-idea"
+area = "ontology-patterns"
+title = "IDEA: Infer, DEsign, creAte"
+source_type = "repository"
+lit_ids = ["LIT-1064"]
+authors = ["Polifonia project"]
+venue = "GitHub, polifonia-project/idea"
+source_urls = ["https://github.com/polifonia-project/idea", "https://raw.githubusercontent.com/polifonia-project/idea/main/README.md"]
+verified_urls = ["https://github.com/polifonia-project/idea", "https://raw.githubusercontent.com/polifonia-project/idea/main/README.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/polifonia-project/idea"
+year = 2023
+
+[[paper]]
+key = "r10-shimizu2023-momo"
+area = "ontology-patterns"
+title = "Modular ontology modeling"
+source_type = "paper"
+lit_ids = ["LIT-1065"]
+authors = ["Cogan Shimizu", "Karl Hammar", "Pascal Hitzler"]
+venue = "Semantic Web 14(3), 459-489"
+source_urls = ["https://hammar.dev/downloads/shimizu2023modular.pdf"]
+verified_urls = ["https://hammar.dev/downloads/shimizu2023modular.pdf"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://hammar.dev/downloads/shimizu2023modular.pdf"
+year = 2023
+doi = "10.3233/SW-222886"
+
+[[paper]]
+key = "r10-comodide"
+area = "ontology-patterns"
+title = "CoModIDE plugin for Protégé"
+source_type = "repository"
+lit_ids = ["LIT-1066"]
+authors = ["CoModIDE project"]
+venue = "GitHub, comodide/CoModIDE"
+source_urls = ["https://github.com/comodide/CoModIDE", "https://raw.githubusercontent.com/comodide/CoModIDE/master/pom.xml"]
+verified_urls = ["https://github.com/comodide/CoModIDE", "https://raw.githubusercontent.com/comodide/CoModIDE/master/pom.xml"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/comodide/CoModIDE"
+
+[[paper]]
+key = "r10-kebede2024"
+area = "ontology-patterns"
+title = "A modular ontology modeling approach to developing digital product passports to promote circular economy in the built environment"
+source_type = "paper"
+lit_ids = ["LIT-1067"]
+authors = ["Rahel Kebede", "Annika Moscati", "He Tan", "Peter Johansson"]
+venue = "Sustainable Production and Consumption 48, 248-268"
+source_urls = ["https://doi.org/10.1016/J.SPC.2024.05.007", "https://api.crossref.org/works/10.1016/j.spc.2024.05.007"]
+verified_urls = ["https://doi.org/10.1016/J.SPC.2024.05.007", "https://api.crossref.org/works/10.1016/j.spc.2024.05.007"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://doi.org/10.1016/J.SPC.2024.05.007"
+year = 2024
+doi = "10.1016/j.spc.2024.05.007"
+
+[[paper]]
+key = "r10-gangemi2022-frodo"
+area = "ontology-patterns"
+title = "Automatically Drafting Ontologies from Competency Questions with FrODO"
+source_type = "paper"
+lit_ids = ["LIT-1068"]
+authors = ["Aldo Gangemi", "Anna Sofia Lippolis", "Giorgia Lodi", "Andrea Giovanni Nuzzolese"]
+venue = "Towards a Knowledge-Aware AI, Studies on the Semantic Web, SEMANTiCS 2022, 107-121"
+source_urls = ["https://arxiv.org/abs/2206.02485", "https://github.com/anuzzolese/frodo", "https://api.crossref.org/works/10.3233/SSW220014"]
+verified_urls = ["https://arxiv.org/abs/2206.02485", "https://github.com/anuzzolese/frodo", "https://api.crossref.org/works/10.3233/SSW220014"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://arxiv.org/abs/2206.02485"
+year = 2022
+doi = "10.3233/SSW220014"
+
+[[paper]]
+key = "r10-ontogenia"
+area = "ontology-patterns"
+title = "Ontogenia: Ontology Generation with Metacognitive Prompting in Large Language Models"
+source_type = "paper"
+lit_ids = ["LIT-1069"]
+authors = ["Anna Sofia Lippolis", "Miguel Ceriani", "Sara Zuppiroli", "Andrea Giovanni Nuzzolese"]
+venue = "The Semantic Web: ESWC 2024 Satellite Events, LNCS 15344, 259-265"
+source_urls = ["https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38"]
+verified_urls = ["https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://link.springer.com/chapter/10.1007/978-3-031-78952-6_38"
+year = 2025
+doi = "10.1007/978-3-031-78952-6_38"
+
+[[paper]]
+key = "r10-odpa-repository"
+area = "ontology-patterns"
+title = "ODPA patterns repository"
+source_type = "repository"
+lit_ids = ["LIT-1070"]
+authors = ["Association for Ontology Design and Patterns"]
+venue = "GitHub, odpa/patterns-repository"
+source_urls = ["https://github.com/odpa/patterns-repository", "https://raw.githubusercontent.com/odpa/patterns-repository/master/README.md", "https://api.github.com/repos/odpa/patterns-repository", "https://api.github.com/repos/odpa/patterns-repository/commits?per_page=4"]
+verified_urls = ["https://github.com/odpa/patterns-repository", "https://raw.githubusercontent.com/odpa/patterns-repository/master/README.md", "https://api.github.com/repos/odpa/patterns-repository", "https://api.github.com/repos/odpa/patterns-repository/commits?per_page=4"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/odpa/patterns-repository"
+
+[[paper]]
+key = "r10-computational-environment"
+area = "ontology-patterns"
+title = "ComputationalEnvironment ontology design pattern"
+source_type = "documentation"
+lit_ids = ["LIT-1071"]
+authors = ["Michelle Cheatham"]
+venue = "ODPA pattern repository"
+source_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md"]
+verified_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://raw.githubusercontent.com/odpa/patterns-repository/master/ComputationalEnvironment/ComputationalEnvironment.md"
+
+[[paper]]
+key = "r10-modl-repository"
+area = "ontology-patterns"
+title = "MODL: Modular Ontology Design Library"
+source_type = "repository"
+lit_ids = ["LIT-1072"]
+authors = ["KASTLE Lab", "Data Semantics Laboratory"]
+venue = "GitHub, kastle-lab/modular-ontology-design-library"
+source_urls = ["https://github.com/kastle-lab/modular-ontology-design-library", "https://raw.githubusercontent.com/kastle-lab/modular-ontology-design-library/master/README.md", "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/commits?per_page=1", "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/releases?per_page=2"]
+verified_urls = ["https://github.com/kastle-lab/modular-ontology-design-library", "https://raw.githubusercontent.com/kastle-lab/modular-ontology-design-library/master/README.md", "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/commits?per_page=1", "https://api.github.com/repos/kastle-lab/modular-ontology-design-library/releases?per_page=2"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/kastle-lab/modular-ontology-design-library"
+
+[[paper]]
+key = "r10-shimizu2019-modl"
+area = "ontology-patterns"
+title = "MODL: A Modular Ontology Design Library"
+source_type = "paper"
+lit_ids = ["LIT-1073"]
+authors = ["Cogan Shimizu", "Quinn Hirt", "Pascal Hitzler"]
+venue = "WOP 2019, CEUR Workshop Proceedings 2459, 47-58"
+source_urls = ["https://ceur-ws.org/Vol-2459/paper4.pdf"]
+verified_urls = ["https://ceur-ws.org/Vol-2459/paper4.pdf"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://ceur-ws.org/Vol-2459/paper4.pdf"
+year = 2019
+
+[[paper]]
+key = "r10-eells2024"
+area = "ontology-patterns"
+title = "Commonsense Ontology Micropatterns"
+source_type = "paper"
+lit_ids = ["LIT-1074"]
+authors = ["Andrew Eells", "Brandon Dave", "Pascal Hitzler", "Cogan Shimizu"]
+venue = "NeSy 2024, LNCS 14980, 51-59"
+source_urls = ["https://arxiv.org/html/2402.18715v1", "https://research.wright.edu/en/publications/commonsense-ontology-micropatterns/"]
+verified_urls = ["https://arxiv.org/html/2402.18715v1", "https://research.wright.edu/en/publications/commonsense-ontology-micropatterns/"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://arxiv.org/html/2402.18715v1"
+year = 2024
+doi = "10.1007/978-3-031-71170-1_6"
+
+[[paper]]
+key = "r10-csmodl-repository"
+area = "ontology-patterns"
+title = "CS-MODL commonsense micropattern artefacts"
+source_type = "repository"
+lit_ids = ["LIT-1075"]
+authors = ["KASTLE Lab"]
+venue = "GitHub, kastle-lab/commonsense-micropatterns"
+source_urls = ["https://github.com/kastle-lab/commonsense-micropatterns", "https://api.github.com/repos/kastle-lab/commonsense-micropatterns"]
+verified_urls = ["https://github.com/kastle-lab/commonsense-micropatterns", "https://api.github.com/repos/kastle-lab/commonsense-micropatterns"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/kastle-lab/commonsense-micropatterns"
+
+[[paper]]
+key = "r10-digikar-patterns"
+area = "ontology-patterns"
+title = "DigiKAR Ontology Design Patterns"
+source_type = "documentation"
+lit_ids = ["LIT-1076"]
+authors = ["DigiKAR project"]
+venue = "Project documentation and repository"
+source_urls = ["https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/", "https://github.com/ieg-dhr/DigiKAR-Ontology-Design", "https://raw.githubusercontent.com/ieg-dhr/DigiKAR-Ontology-Design/main/dmlo.shacl.ttl"]
+verified_urls = ["https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/", "https://github.com/ieg-dhr/DigiKAR-Ontology-Design", "https://raw.githubusercontent.com/ieg-dhr/DigiKAR-Ontology-Design/main/dmlo.shacl.ttl"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://ieg-dhr.github.io/DigiKAR-Ontology-Design/odp/"
+year = 2023
+
+[[paper]]
+key = "r10-digikar-cqs"
+area = "ontology-patterns"
+title = "DigiKAR User Stories and Competency Questions"
+source_type = "documentation"
+lit_ids = ["LIT-1077"]
+authors = ["DigiKAR project"]
+venue = "Project documentation and repository"
+source_urls = ["https://ieg-dhr.github.io/DigiKAR-Competency-Questions/", "https://api.github.com/repos/ieg-dhr/DigiKAR-Competency-Questions"]
+verified_urls = ["https://ieg-dhr.github.io/DigiKAR-Competency-Questions/", "https://api.github.com/repos/ieg-dhr/DigiKAR-Competency-Questions"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://ieg-dhr.github.io/DigiKAR-Competency-Questions/"
+year = 2023
+
+[[paper]]
+key = "r10-time-situation"
+area = "ontology-patterns"
+title = "TimeIndexedSituation"
+source_type = "documentation"
+lit_ids = ["LIT-1078"]
+authors = ["Ontology Design Patterns community"]
+venue = "ODPA pattern repository"
+source_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md"]
+verified_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedSituation/TimeIndexedSituation.md"
+
+[[paper]]
+key = "r10-time-person-role"
+area = "ontology-patterns"
+title = "Time indexed person role"
+source_type = "documentation"
+lit_ids = ["LIT-1079"]
+authors = ["Ontology Design Patterns community"]
+venue = "ODPA pattern repository"
+source_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md"]
+verified_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_person_role/Time_indexed_person_role.md"
+
+[[paper]]
+key = "r10-time-classification"
+area = "ontology-patterns"
+title = "TimeIndexedClassification"
+source_type = "documentation"
+lit_ids = ["LIT-1080"]
+authors = ["Ontology Design Patterns community"]
+venue = "ODPA pattern repository"
+source_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedClassification/TimeIndexedClassification.md"]
+verified_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedClassification/TimeIndexedClassification.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedClassification/TimeIndexedClassification.md"
+
+[[paper]]
+key = "r10-time-part-of"
+area = "ontology-patterns"
+title = "TimeIndexedPartOf"
+source_type = "documentation"
+lit_ids = ["LIT-1081"]
+authors = ["Ontology Design Patterns community"]
+venue = "ODPA pattern repository"
+source_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md"]
+verified_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://raw.githubusercontent.com/odpa/patterns-repository/master/TimeIndexedPartOf/TimeIndexedPartOf.md"
+
+[[paper]]
+key = "r10-time-participation"
+area = "ontology-patterns"
+title = "Time indexed participation"
+source_type = "documentation"
+lit_ids = ["LIT-1082"]
+authors = ["Ontology Design Patterns community"]
+venue = "ODPA pattern repository"
+source_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_participation/Time_indexed_participation.md"]
+verified_urls = ["https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_participation/Time_indexed_participation.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://raw.githubusercontent.com/odpa/patterns-repository/master/Time_indexed_participation/Time_indexed_participation.md"
+
+[[paper]]
+key = "r10-fpo"
+area = "ontology-patterns"
+title = "Factoid Prosopography Ontology (FPO)"
+source_type = "repository"
+lit_ids = ["LIT-1083"]
+authors = ["John Bradley"]
+venue = "King’s College London documentation; GitHub johnBradley501/FPO"
+source_urls = ["https://github.com/johnBradley501/FPO", "https://raw.githubusercontent.com/johnBradley501/FPO/master/README.txt", "https://raw.githubusercontent.com/johnBradley501/FPO/master/fpo.owl", "https://www.kcl.ac.uk/factoid-prosopography/ontology"]
+verified_urls = ["https://github.com/johnBradley501/FPO", "https://raw.githubusercontent.com/johnBradley501/FPO/master/README.txt", "https://raw.githubusercontent.com/johnBradley501/FPO/master/fpo.owl", "https://www.kcl.ac.uk/factoid-prosopography/ontology"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/johnBradley501/FPO"
+year = 2020
+
+[[paper]]
+key = "r10-beretta2021"
+area = "ontology-patterns"
+title = "A challenge for historical research: Making data FAIR using a collaborative ontology management environment (OntoME)"
+source_type = "paper"
+lit_ids = ["LIT-1084"]
+authors = ["Francesco Beretta"]
+venue = "Semantic Web 12(2), 279-294"
+source_urls = ["https://www.semantic-web-journal.net/system/files/swj2523.pdf"]
+verified_urls = ["https://www.semantic-web-journal.net/system/files/swj2523.pdf"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://www.semantic-web-journal.net/system/files/swj2523.pdf"
+year = 2021
+doi = "10.3233/SW-200416"
+
+[[paper]]
+key = "r10-debruyne2022"
+area = "ontology-patterns"
+title = "Creating a Knowledge Graph for Ireland’s Lost History: Knowledge Engineering and Curation in the Beyond 2022 Project"
+source_type = "paper"
+lit_ids = ["LIT-1085"]
+authors = ["Christophe Debruyne", "Gary Munnelly", "Lynn Kilgallon", "Declan O’Sullivan", "Peter Crooks"]
+venue = "Journal on Computing and Cultural Heritage 15(2), article 25"
+source_urls = ["https://chrdebru.github.io/papers/2022-jocch.pdf"]
+verified_urls = ["https://chrdebru.github.io/papers/2022-jocch.pdf"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://chrdebru.github.io/papers/2022-jocch.pdf"
+year = 2022
+doi = "10.1145/3474829"
+
+[[paper]]
+key = "r10-cidoc713"
+area = "ontology-patterns"
+title = "Definition of the CIDOC Conceptual Reference Model, version 7.1.3"
+source_type = "specification"
+lit_ids = ["LIT-1086"]
+authors = ["CIDOC CRM Special Interest Group"]
+venue = "Official specification"
+source_urls = ["https://cidoc-crm.org/html/cidoc_crm_v7.1.3.html", "https://cidoc-crm.org/Version/version-7.1.3", "https://cidoc-crm.org/Issue/ID-288-issue-about-p82-and-p81-usage"]
+verified_urls = ["https://cidoc-crm.org/html/cidoc_crm_v7.1.3.html", "https://cidoc-crm.org/Version/version-7.1.3", "https://cidoc-crm.org/Issue/ID-288-issue-about-p82-and-p81-usage"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://cidoc-crm.org/html/cidoc_crm_v7.1.3.html"
+year = 2024
+
+[[paper]]
+key = "r10-ogawa2022"
+area = "ontology-patterns"
+title = "Modelling and Structuring Narrative Historical Sources with Temporal Context"
+source_type = "paper"
+lit_ids = ["LIT-1087"]
+authors = ["Jun Ogawa", "Kiyonori Nagasaki", "Ikki Ohmukai"]
+venue = "International Journal of Humanities and Arts Computing 16(1), 17-32"
+source_urls = ["https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/"]
+verified_urls = ["https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://keio.elsevierpure.com/en/publications/modelling-and-structuring-narrative-historical-sources-with-tempo/"
+year = 2022
+doi = "10.3366/ijhac.2022.0274"
+
+[[paper]]
+key = "r10-linked-places"
+area = "ontology-patterns"
+title = "Linked Places format (LPF)"
+source_type = "specification"
+lit_ids = ["LIT-1088"]
+authors = ["Linked Pasts community"]
+venue = "GitHub, LinkedPasts/linked-places-format, README v1.3"
+source_urls = ["https://github.com/LinkedPasts/linked-places-format", "https://raw.githubusercontent.com/LinkedPasts/linked-places-format/master/README.md"]
+verified_urls = ["https://github.com/LinkedPasts/linked-places-format", "https://raw.githubusercontent.com/LinkedPasts/linked-places-format/master/README.md"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/LinkedPasts/linked-places-format"
+year = 2024
+
+[[paper]]
+key = "r10-frbroo24"
+area = "ontology-patterns"
+title = "FRBRoo, version 2.4"
+source_type = "specification"
+lit_ids = ["LIT-1089"]
+authors = ["International Working Group on FRBR and CIDOC CRM Harmonisation"]
+venue = "CIDOC CRM / IFLA release record"
+source_urls = ["https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4"]
+verified_urls = ["https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://cidoc-crm.org/lrmoo/ModelVersion/frbroo-v.-2.4"
+year = 2015
+
+[[paper]]
+key = "r10-lrmoo10"
+area = "ontology-patterns"
+title = "LRMoo, version 1.0"
+source_type = "specification"
+lit_ids = ["LIT-1090"]
+authors = ["IFLA LRMoo Working Group", "CIDOC CRM Special Interest Group"]
+venue = "CIDOC CRM / IFLA release record"
+source_urls = ["https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0", "https://cidoc-crm.org/lrmoo"]
+verified_urls = ["https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0", "https://cidoc-crm.org/lrmoo"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://cidoc-crm.org/lrmoo/ModelVersion/version-1.0"
+year = 2024
+
+[[paper]]
+key = "r10-crmgeo"
+area = "ontology-patterns"
+title = "CRMgeo: a spatiotemporal model"
+source_type = "specification"
+lit_ids = ["LIT-1091"]
+authors = ["CIDOC CRM Special Interest Group", "FORTH"]
+venue = "Official release register and version 2.0.1 record"
+source_urls = ["https://cidoc-crm.org/crmgeo/fm_releases", "https://cidoc-crm.org/crmgeo/ModelVersion/version-2.0.1"]
+verified_urls = ["https://cidoc-crm.org/crmgeo/fm_releases", "https://cidoc-crm.org/crmgeo/ModelVersion/version-2.0.1"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://cidoc-crm.org/crmgeo/fm_releases"
+year = 2026
+
+[[paper]]
+key = "r10-opla"
+area = "ontology-patterns"
+title = "Ontology Pattern Language (OPLa) and core annotations"
+source_type = "repository"
+lit_ids = ["LIT-1092"]
+authors = ["Ontology Design Patterns community", "Data Semantics Laboratory"]
+venue = "ODPA and Extended-OPLa repositories"
+source_urls = ["https://github.com/odpa/ontology-design-pattern-representation-language", "https://raw.githubusercontent.com/Data-Semantics-Laboratory/Extended-OPLa/master/oplacore.owl"]
+verified_urls = ["https://github.com/odpa/ontology-design-pattern-representation-language", "https://raw.githubusercontent.com/Data-Semantics-Laboratory/Extended-OPLa/master/oplacore.owl"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/odpa/ontology-design-pattern-representation-language"
+
+[[paper]]
+key = "r10-oplacp"
+area = "ontology-patterns"
+title = "Extensions to the Ontology Design Pattern Representation Language"
+source_type = "paper"
+lit_ids = ["LIT-1093"]
+authors = ["Quinn Hirt", "Cogan Shimizu", "Pascal Hitzler"]
+venue = "WOP 2019, CEUR Workshop Proceedings 2459"
+source_urls = ["https://ceur-ws.org/Vol-2459/short2.pdf"]
+verified_urls = ["https://ceur-ws.org/Vol-2459/short2.pdf"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://ceur-ws.org/Vol-2459/short2.pdf"
+year = 2019
+
+[[paper]]
+key = "r10-portal-software"
+area = "ontology-patterns"
+title = "OntologyDesignPatterns.org portal Docker configuration"
+source_type = "repository"
+lit_ids = ["LIT-1094"]
+authors = ["Association for Ontology Design and Patterns"]
+venue = "GitHub, odpa/OntologyDesignPatterns.org"
+source_urls = ["https://github.com/odpa/OntologyDesignPatterns.org", "https://api.github.com/repos/odpa/OntologyDesignPatterns.org/commits?per_page=1"]
+verified_urls = ["https://github.com/odpa/OntologyDesignPatterns.org", "https://api.github.com/repos/odpa/OntologyDesignPatterns.org/commits?per_page=1"]
+checked_date = "2026-10-29"
+identity_verified = true
+url = "https://github.com/odpa/OntologyDesignPatterns.org"

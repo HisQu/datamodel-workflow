@@ -11,20 +11,27 @@
   ],
   "venue": "See full citation and source audit",
   "source_urls": [
-    "https://cidoc-crm.org/crminf"
+    "https://cidoc-crm.org/crminf",
+    "https://cidoc-crm.org/crminf/ModelVersion/crminf-1.2.1",
+    "https://cidoc-crm.org/crminf/fm_releases",
+    "https://cidoc-crm.org/extensions/crminf/html/CRMinf_v1.2.1.html"
   ],
   "verified_urls": [
-    "https://cidoc-crm.org/crminf"
+    "https://cidoc-crm.org/crminf",
+    "https://cidoc-crm.org/crminf/ModelVersion/crminf-1.2.1",
+    "https://cidoc-crm.org/crminf/fm_releases",
+    "https://cidoc-crm.org/extensions/crminf/html/CRMinf_v1.2.1.html"
   ],
-  "checked_date": "2026-10-27",
+  "checked_date": "2026-10-29",
   "identity_verified": true,
   "url": "https://cidoc-crm.org/crminf",
   "schema_version": 1,
   "status": "skimmed",
   "read": [
-    "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked."
+    "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+    "2026-10-29: Release page/table and 1.2.1 I1, I2, I4, I6, I7, I12-I15 declarations."
   ],
-  "evidence_scope": "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+  "evidence_scope": "R10 2026-10-29: Release page/table and 1.2.1 I1, I2, I4, I6, I7, I12-I15 declarations.",
   "relevance": "core",
   "fullcitation": "CIDOC CRM Special Interest Group. Undated. CRMinf: argumentation and inference-making ontology. https://cidoc-crm.org/crminf. Checked 2026-10-27.",
   "summary": "Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
@@ -60,6 +67,26 @@
           "bytes": 65524
         }
       ]
+    },
+    {
+      "report": "R10",
+      "source_id": "S28",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-969",
+      "claim": "CRMinf 1.2.1 represents beliefs, argumentation and flexible values, including adopted/meaning/provenance beliefs.",
+      "verdict": "yes",
+      "finding": "Official release table lists April 2026 stable 1.2.1. I6 permits different value systems but explicitly requires flexibility for TRUE, FALSE and UNKNOWN; an unconstrained numeric score is not a complete profile.",
+      "body_scope": "Release page/table and 1.2.1 I1, I2, I4, I6, I7, I12-I15 declarations.",
+      "checked_date": "2026-10-29"
     }
-  ]
+  ],
+  "previous_review_before_r10": {
+    "summary": "Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+    "evidence_scope": "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+    "fullcitation": "CIDOC CRM Special Interest Group. Undated. CRMinf: argumentation and inference-making ontology. https://cidoc-crm.org/crminf. Checked 2026-10-27.",
+    "read": [
+      "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked."
+    ]
+  }
 }

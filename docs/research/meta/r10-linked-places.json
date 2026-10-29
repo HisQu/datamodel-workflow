@@ -1,0 +1,50 @@
+{
+  "key": "r10-linked-places",
+  "area": "ontology-patterns",
+  "title": "Linked Places format (LPF)",
+  "source_type": "specification",
+  "lit_ids": [
+    "LIT-1088"
+  ],
+  "authors": [
+    "Linked Pasts community"
+  ],
+  "venue": "GitHub, LinkedPasts/linked-places-format, README v1.3",
+  "source_urls": [
+    "https://github.com/LinkedPasts/linked-places-format",
+    "https://raw.githubusercontent.com/LinkedPasts/linked-places-format/master/README.md"
+  ],
+  "verified_urls": [
+    "https://github.com/LinkedPasts/linked-places-format",
+    "https://raw.githubusercontent.com/LinkedPasts/linked-places-format/master/README.md"
+  ],
+  "checked_date": "2026-10-29",
+  "identity_verified": true,
+  "url": "https://github.com/LinkedPasts/linked-places-format",
+  "year": 2024,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "README version notes and names/when sections."
+  ],
+  "evidence_scope": "README version notes and names/when sections.",
+  "relevance": "core",
+  "fullcitation": "Linked Pasts community. 2024. Linked Places format (LPF). GitHub, LinkedPasts/linked-places-format, README v1.3. https://github.com/LinkedPasts/linked-places-format. Accessed 2026-10-29.",
+  "summary": "README names v1.3 dated 24 June 2024 and describes names/when scopes. It is an interchange format, not an OWL pattern catalogue or a model for all personal names.",
+  "claims": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R10",
+      "source_id": "S31",
+      "report_path": "2026-10-29-r10-ontology-design-patterns/original-report.md",
+      "audit_path": "literature/2026-10-29-r10-citation-audit.md",
+      "lit_id": "LIT-1088",
+      "claim": "Linked Places permits names, geometries, types and relations with temporal qualifications.",
+      "verdict": "yes",
+      "finding": "README names v1.3 dated 24 June 2024 and describes names/when scopes. It is an interchange format, not an OWL pattern catalogue or a model for all personal names.",
+      "body_scope": "README version notes and names/when sections.",
+      "checked_date": "2026-10-29"
+    }
+  ]
+}
