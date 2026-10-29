@@ -44,12 +44,13 @@ vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await ori
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
   listThreads: vi.fn().mockResolvedValue([]),
+  listRecentWorkflows: vi.fn().mockResolvedValue([]),
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   prepareStart: vi.fn(),
   listStartWorkflows: vi.fn(),
 }));
-vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
 // "Connect this PC", as a marker: its own rule of when to show is the connectors feature's.

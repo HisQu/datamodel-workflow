@@ -52,6 +52,19 @@ export function listThreads(projectId: string, signal?: AbortSignal): Promise<re
   });
 }
 
+/**
+ * The item IDs of the Workflows the project's Threads were started from, newest start first,
+ * each once, up to `limit`: what a Workflow list offers as recently used (F123).
+ */
+export function listRecentWorkflows(projectId: string, limit: number, signal?: AbortSignal): Promise<readonly string[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/threads/recent-workflows`, { limit }),
+    signal,
+    decodeResponse: (body) => readArray(readObject(body, "recent Workflows")["workflows"], "recent Workflows", (item) => readString({ item }, "item")),
+  });
+}
+
 export function readThread(threadId: string, signal?: AbortSignal): Promise<ThreadOverview> {
   return requestJson({ method: "GET", path: threadPath(threadId), signal, decodeResponse: decodeThreadOverview });
 }

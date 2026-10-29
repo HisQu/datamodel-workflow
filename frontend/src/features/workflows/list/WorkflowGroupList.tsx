@@ -1,12 +1,10 @@
 import { StarIcon as StarredIcon } from "@heroicons/react/20/solid";
 import { StarIcon } from "@heroicons/react/24/outline";
-import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { WorkflowSummary } from "../../../api/content/workflowsApi";
-import { listThreads } from "../../../api/threads/threadsApi";
-import { useLoad } from "../../../shared/loading/useLoad";
 import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -16,7 +14,8 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { changePreferences, useUserPreferences } from "../../profile/preferences/userPreferences";
 import { namesText } from "../../threads/stepPlans/planText";
 import { classText } from "../inputCards/typeWords";
-import { matchesSearch, recentWorkflowItems, searchWords, workflowGroups, type WorkflowGroup } from "./workflowGroups";
+import { useRecentWorkflows } from "./useRecentWorkflows";
+import { matchesSearch, searchWords, workflowGroups, type WorkflowGroup } from "./workflowGroups";
 
 interface WorkflowGroupListProps {
   projectId: string;
@@ -40,10 +39,7 @@ export default function WorkflowGroupList({ projectId, workflows, row, current }
   const searchId = useId();
   const [query, setQuery] = useState("");
   const { preferences, status, saving } = useUserPreferences();
-  const loadThreads = useCallback((signal: AbortSignal) => listThreads(projectId, signal), [projectId]);
-  const { state: threads } = useLoad(loadThreads);
-  // Without the project's Threads, nothing is offered as recent: the list itself never waits for them.
-  const recent = useMemo(() => (threads.status === "loaded" ? recentWorkflowItems(threads.value) : []), [threads]);
+  const recent = useRecentWorkflows(projectId);
   // One star at a time, once the stars are read: each answer replaces the settings shown.
   const starsLocked = status !== "loaded" || saving;
   const words = searchWords(query);

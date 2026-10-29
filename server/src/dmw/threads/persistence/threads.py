@@ -14,6 +14,7 @@ hosting, Workflow events); tool calls, step outputs and fork offers change none 
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -197,6 +198,14 @@ class ThreadRepository:
                     ),
                 ),
                 IndexDefinition(
+                    # The Workflows started most recently (`recent_workflow_items`).
+                    name="project_started",
+                    keys=(
+                        ("project_id", SortDirection.ASCENDING),
+                        ("created_at", SortDirection.DESCENDING),
+                    ),
+                ),
+                IndexDefinition(
                     # Auto-settle's pages (`quiet_page`): oldest first, in a stable order.
                     name="project_quiet",
                     keys=(
@@ -300,6 +309,27 @@ class ThreadRepository:
             limit=limit,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
+
+    async def recent_workflow_items(self, project_id: ProjectId, *, limit: int) -> list[str]:
+        """The item IDs of the Workflows the project's Threads were started from, newest
+        start first, each once, up to `limit`: forks and free Threads start none. One read
+        per item found, each skipping the items before it, so neither many starts of one
+        Workflow nor many other Threads hide another."""
+        found: list[str] = []
+        while len(found) < limit:
+            followed: Document = {"$type": "string"}
+            if found:
+                followed["$not"] = {"$regex": f"^(?:{'|'.join(map(re.escape, found))})@"}
+            latest = await self._collection.find_many(
+                {"project_id": project_id.value, "parent_thread_id": None, "workflow": followed},
+                sort=[("created_at", SortDirection.DESCENDING)],
+                limit=1,
+                fields=("workflow",),
+            )
+            if not latest:
+                break
+            found.append(str(latest[0]["workflow"]).split("@", 1)[0])
+        return found
 
     async def quiet_page(
         self,

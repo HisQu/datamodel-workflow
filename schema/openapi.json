@@ -12916,6 +12916,20 @@
         "title": "ReadinessReport",
         "type": "object"
       },
+      "RecentWorkflowsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "workflows": {
+            "description": "Workflow item IDs, newest start first, each once; forks and free Threads start none (F123).",
+            "items": {"type": "string"},
+            "title": "Workflows",
+            "type": "array"
+          }
+        },
+        "required": ["workflows"],
+        "title": "RecentWorkflowsBody",
+        "type": "object"
+      },
       "RecordedAgent": {
         "additionalProperties": false,
         "description": "What the connector reported actually ran.",
@@ -17791,14 +17805,6 @@
           },
           "thread_id": {"title": "Thread Id", "type": "string"},
           "title": {"title": "Title", "type": "string"},
-          "workflow": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The Workflow version it follows (`<item id>@<version>`), or `None` for a free Thread:\nwhat a Workflow list offers as recently used (F123).",
-            "title": "Workflow"
-          },
           "workflow_step_failed": {"title": "Workflow Step Failed", "type": "boolean"}
         },
         "required": [
@@ -40841,6 +40847,81 @@
           }
         },
         "summary": "Import a recorded Thread as a saved example run (again: the same Thread)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/recent-workflows": {
+      "get": {
+        "operationId": "recent_workflows_api_projects__project_id__threads_recent_workflows_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 3, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RecentWorkflowsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The item IDs of the Workflows the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used",
         "tags": ["threads"]
       }
     },

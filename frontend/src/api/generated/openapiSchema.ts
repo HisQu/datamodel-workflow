@@ -3586,6 +3586,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/recent-workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The item IDs of the Workflows the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used */
+        get: operations["recent_workflows_api_projects__project_id__threads_recent_workflows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/start-preparation": {
         parameters: {
             query?: never;
@@ -12418,6 +12435,14 @@ export interface components {
              */
             status: "ready";
         };
+        /** RecentWorkflowsBody */
+        RecentWorkflowsBody: {
+            /**
+             * Workflows
+             * @description Workflow item IDs, newest start first, each once; forks and free Threads start none (F123).
+             */
+            workflows: string[];
+        };
         /**
          * RecordedAgent
          * @description What the connector reported actually ran.
@@ -15416,12 +15441,6 @@ export interface components {
             thread_id: string;
             /** Title */
             title: string;
-            /**
-             * Workflow
-             * @description The Workflow version it follows (`<item id>@<version>`), or `None` for a free Thread:
-             *     what a Workflow list offers as recently used (F123).
-             */
-            workflow?: string | null;
             /** Workflow Step Failed */
             workflow_step_failed: boolean;
         };
@@ -36399,6 +36418,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    recent_workflows_api_projects__project_id__threads_recent_workflows_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentWorkflowsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

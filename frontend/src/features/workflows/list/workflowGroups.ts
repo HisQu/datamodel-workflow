@@ -1,13 +1,12 @@
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { processTerm } from "../../../api/content/processTerms";
 import type { GeneralWorkflow, WorkflowSummary } from "../../../api/content/workflowsApi";
-import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 
 /** The groups of a Workflow list (`workflows.list.groups.*`). */
 export type WorkflowGroupName = "favourites" | "recent" | "project" | "basis" | "parts";
 
 /** How many recently used Workflows lead the list. */
-const RECENT_LIMIT = 3;
+export const RECENT_LIMIT = 3;
 
 /** What a group's Workflows share within their origin: the work area they serve (`theme`,
  * processes.md P-20), or what they are more specific kinds of (P-19): a general Workflow, or
@@ -63,17 +62,6 @@ export function workflowGroups(workflows: readonly WorkflowSummary[], favourites
     { name: "parts", kind: null, workflows: rest.filter((workflow) => workflow.partOf.length > 0), folded: true, marksOrigin: true },
   ];
   return groups.filter((group) => group.workflows.length > 0);
-}
-
-/**
- * The project's Workflows by their latest start, newest first, by item (any version): what
- * a Workflow list offers as recently used. Free Threads and forks name none.
- */
-export function recentWorkflowItems(threads: readonly ThreadSummary[]): readonly string[] {
-  const started = threads
-    .filter((thread): thread is ThreadSummary & { readonly workflow: string } => thread.parent === null && typeof thread.workflow === "string")
-    .toSorted((first, second) => second.createdAt.localeCompare(first.createdAt));
-  return [...new Set(started.map((thread) => itemIdOf(thread.workflow)))];
 }
 
 /** Whether a Workflow matches every word searched for, in its name, its description or its inputs' labels. */

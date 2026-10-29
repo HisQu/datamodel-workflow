@@ -162,9 +162,6 @@ class ThreadListing(LiveModel):
     project_id: str
     title: str
     subject: str | None = None
-    workflow: str | None = None
-    """The Workflow version it follows (`<item id>@<version>`), or `None` for a free Thread:
-    what a Workflow list offers as recently used (F123)."""
     parent: str | None
     """The fork point `<thread id>#<number>`, or `None` for a started Thread."""
     state: ThreadState

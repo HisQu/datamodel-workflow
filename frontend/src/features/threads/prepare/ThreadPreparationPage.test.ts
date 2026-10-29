@@ -26,6 +26,7 @@ vi.mock("../../../api/content/workflowsApi", () => ({
 vi.mock("../../../api/threads/threadsApi", async () => ({
   newClientKey: () => "fresh-key",
   listThreads: vi.fn().mockResolvedValue([]),
+  listRecentWorkflows: vi.fn().mockResolvedValue([]),
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   listStartWorkflows: vi.fn().mockResolvedValue(new Set(["wf@1"])),
@@ -35,7 +36,7 @@ vi.mock("../../../api/threads/threadsApi", async () => ({
   prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("edit")),
   forkThread: vi.fn(),
 }));
-vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
 vi.mock("../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
 // The item's form saves through the step around it, as AddToChangeSet does.

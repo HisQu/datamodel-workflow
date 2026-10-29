@@ -40,7 +40,6 @@ def thread_listing(record: ThreadRecord, turns: Mapping[uuid.UUID, TurnRecord]) 
         project_id=str(record.project_id),
         title=record.title,
         subject=record.subject,
-        workflow=record.workflow,
         parent=str(record.parent) if record.parent is not None else None,
         state=record.state,
         host=str(record.host),

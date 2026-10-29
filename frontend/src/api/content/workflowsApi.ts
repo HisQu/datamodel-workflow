@@ -72,6 +72,11 @@ export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
 
 export const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true, draft_questions: true, accept_results: true, present_documents: true });
 
+/** The work area a Workflow serves, as its file names it (processes.md P-20). */
+export type WorkArea = ApiSchema<"WorkArea">;
+
+export const WORK_AREAS = enumMembers<WorkArea>({ corpus: true, ontology: true, knowledge_data: true, memories: true, process: true });
+
 /** The project's model versions, newest first. */
 export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {
   return requestJson({

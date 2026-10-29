@@ -15,6 +15,7 @@ from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     HumanInputBody,
     PostMessageBody,
+    RecentWorkflowsBody,
     RequestTurnBody,
     SearchHitBody,
     StartPreparationBody,
@@ -126,6 +127,21 @@ async def start_workflows(
     await caller.require(Action.READ_PROJECT, project)
     workflows = await caller.threads.starts.start_workflows(project, body.bindings)
     return StartWorkflowsBody(workflows=[str(reference) for reference in workflows])
+
+
+@threads_router.get(
+    "/projects/{project_id}/threads/recent-workflows",
+    summary="The item IDs of the Workflows the project's Threads were started from, newest "
+    "start first, each once: what a Workflow list offers as recently used",
+    responses=THREAD_RESPONSES,
+)
+async def recent_workflows(
+    project_id: str, caller: Caller, limit: Annotated[int, Query(ge=1)] = 3
+) -> RecentWorkflowsBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    items = await caller.threads.reads.recent_workflows(project, limit=limit)
+    return RecentWorkflowsBody(workflows=items)
 
 
 async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:

@@ -1,8 +1,7 @@
 import { expect, it } from "vitest";
 import type { WorkflowSummary } from "../../../api/content/workflowsApi";
 import { processTerm } from "../../../api/content/processTerms";
-import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { matchesSearch, recentWorkflowItems, searchWords, workflowGroups } from "./workflowGroups";
+import { matchesSearch, searchWords, workflowGroups } from "./workflowGroups";
 
 /** Lists without themes title none. */
 const NO_THEMES = (theme: string) => theme;
@@ -66,17 +65,6 @@ it("offers the three Workflows started most recently, by item, a starred one amo
     ["recent", ["e", "d", "a"]],
     ["project", ["c"]],
   ]);
-});
-
-it("reads the recent Workflows from the Threads started from them, newest first, each item once", () => {
-  const thread = (workflowRef: string | null, parent: string | null, createdAt: string) => ({ workflow: workflowRef, parent, createdAt }) as unknown as ThreadSummary;
-  expect(recentWorkflowItems([
-    thread("a@1", null, "2026-10-29T08:00:00Z"),
-    thread("b@1", null, "2026-10-29T09:00:00Z"),
-    thread("a@2", null, "2026-10-29T10:00:00Z"),
-    thread(null, null, "2026-10-29T11:00:00Z"),
-    thread("c@1", "t#3", "2026-10-29T12:00:00Z"),
-  ])).toEqual(["a", "b"]);
 });
 
 it("finds a Workflow by every word, in its name, description or inputs", () => {

@@ -102,8 +102,6 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     assert started.step_key == "edit"
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
     assert [line.edited_item for line in listed if line.thread_id == str(thread_id)] == [edited]
-    # The line names the Workflow it follows: Workflow lists offer it as recently used (F123).
-    assert [line.workflow for line in listed if line.thread_id == str(thread_id)] == [pipeline]
 
     request = next(entry for entry in after_start.path if entry.number == started.request_entry)
     assert isinstance(request.payload, HumanStepRequestedPayload)
@@ -154,3 +152,16 @@ async def test_the_edit_step_takes_the_item_and_the_persons_change_set(world: Wo
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
     forked = str(fork.thread.thread_id)
     assert [line.edited_item for line in listed if line.thread_id == forked] == [edited]
+    # Workflow lists offer the Workflow as recently used (F123): a fork and a free Thread
+    # started after it start none, so they never hide it (Sol F123 grouping S2).
+    await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional free Thread",
+        workflow=None,
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="free-after-edit",
+    )
+    recent = await world.threads.reads.recent_workflows(world.project_id, limit=3)
+    assert recent == [pipeline.split("@", 1)[0]]

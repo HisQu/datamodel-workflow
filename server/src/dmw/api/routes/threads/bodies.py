@@ -114,6 +114,13 @@ class StartWorkflowsBody(_Body):
     )
 
 
+class RecentWorkflowsBody(_Body):
+    workflows: list[str] = Field(
+        description="Workflow item IDs, newest start first, each once; forks and free "
+        "Threads start none (F123)."
+    )
+
+
 class StepPlansBody(_Body):
     step_key: str | None = None
     input_values: dict[str, JsonValue] = Field(
