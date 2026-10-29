@@ -60,17 +60,29 @@ LIMIT: Final = WorkflowInputDeclaration(
 
 
 def test_a_document_or_a_segment_of_the_named_type_fills_a_subject() -> None:
-    assert workflow_eligible((PASSAGES,), (), (DOCUMENT,), None, TYPES)
+    def eligible(available: tuple[GivenType, ...]) -> bool:
+        return workflow_eligible(
+            (PASSAGES,), (), available, None, TYPES, first_step=PASSAGES.destination_step
+        )
+
+    assert eligible((DOCUMENT,))
     paragraph = GivenType(types=(BaseType.SEGMENT.value,), segment_type="paragraph")
     row = GivenType(types=(BaseType.SEGMENT.value,), segment_type="row")
-    assert workflow_eligible((PASSAGES,), (), (paragraph,), None, TYPES)
-    assert not workflow_eligible((PASSAGES,), (), (row,), None, TYPES)
-    assert not workflow_eligible((PASSAGES,), (), (), None, TYPES)
+    assert eligible((paragraph,))
+    assert not eligible((row,))
+    assert not eligible(())
 
 
 def test_started_from_a_document_only_workflows_that_take_one_are_offered() -> None:
-    assert workflow_eligible((LIMIT,), (), (), None, TYPES)
-    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES)
+    assert workflow_eligible((LIMIT,), (), (), None, TYPES, first_step="match")
+    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES, first_step="match")
+
+
+def test_started_from_a_document_its_first_step_must_take_it() -> None:
+    """F123: a Workflow whose first step reads something else and whose later step reads the
+    document, such as one that embeds examples before it compares them with the document,
+    does not consume the document it starts from."""
+    assert not workflow_eligible((PASSAGES,), (), (DOCUMENT,), None, TYPES, first_step="embed")
 
 
 def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() -> None:
@@ -87,13 +99,21 @@ def test_a_document_in_its_corpus_offers_the_workflows_that_take_the_document() 
     )
     at_hand = (DOCUMENT, corpus)
     assert not workflow_eligible(
-        (whole_corpus,), (), at_hand, None, TYPES, started_from=(DOCUMENT,)
+        (whole_corpus,), (), at_hand, None, TYPES, first_step="import", started_from=(DOCUMENT,)
     )
     assert workflow_eligible(
-        (PASSAGES, whole_corpus), (), at_hand, None, TYPES, started_from=(DOCUMENT,)
+        (PASSAGES, whole_corpus),
+        (),
+        at_hand,
+        None,
+        TYPES,
+        first_step=PASSAGES.destination_step,
+        started_from=(DOCUMENT,),
     )
     # Started from no document, the corpus at hand narrows nothing.
-    assert workflow_eligible((LIMIT,), (), (corpus,), None, TYPES, started_from=())
+    assert workflow_eligible(
+        (LIMIT,), (), (corpus,), None, TYPES, first_step="match", started_from=()
+    )
 
 
 def test_an_item_of_a_kind_is_given_by_a_change_set_that_may_hold_it() -> None:

@@ -23,6 +23,8 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
 __all__ = ["api_world"]
 
 MODELLING_MODE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+SELECT_SIMILAR_EXAMPLES: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
+MATCH_EQUIVALENT_TERMS: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 
 
 def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: ApiWorld) -> None:
@@ -66,6 +68,9 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     offered_workflows = offered["workflows"]
     assert isinstance(offered_workflows, list)
     assert workflow in offered_workflows
+    # These embed examples or terms first and read the entry only in a later step (Sol F123 S1).
+    for later in (SELECT_SIMILAR_EXAMPLES, MATCH_EQUIVALENT_TERMS):
+        assert api.item_reference(library, later) not in offered_workflows
     # The listing counts the steps the plan shows (TR-A2-09).
     listing = _ok(
         world.client.get(

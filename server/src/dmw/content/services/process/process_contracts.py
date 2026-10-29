@@ -7,8 +7,7 @@ run at that version reads them (PG-5). The rules of what fits are in
 `process/declarations/fitting.py`; this service applies them to what a project can use:
 
 - `compatible_processes(available kinds, wanted output)`: the steps and Workflows the kinds
-  at hand can feed and that give the wanted output (F33, F36, F37); `eligible_workflows`,
-  their Workflows only, also started from a part of what is at hand (F123).
+  at hand can feed and that give the wanted output (F33, F36, F37).
 - `prepare(intent)`: the eligible Workflows, each with its inputs, their values and value
   sources (D4, without presets), its readiness, the reasons Run is disabled, and its start
   form as JSON Schema (F28, F31). A Workflow the intent names is prepared even when it is
@@ -211,6 +210,7 @@ class ProcessContractService:
                 available,
                 wanted_output,
                 types,
+                first_step=entry.flat.steps[0].key if entry.flat and entry.flat.steps else None,
                 started_from=started_from,
             )
         )
