@@ -56,6 +56,15 @@
       "title": "Gesammelt entscheiden"
     },
     "inbox": {
+      "effect": {
+        "approve_one": "Prüfung · {{count}} Änderung freigeben",
+        "approve_other": "Prüfung · {{count}} Änderungen freigeben",
+        "basis": "DMW-Basis · Bibliotheksaktualisierung freigeben",
+        "review_one": "Prüfung · {{count}} Änderung prüfen",
+        "review_other": "Prüfung · {{count}} Änderungen prüfen",
+        "revise_one": "Vorschlag · {{count}} Änderung überarbeiten",
+        "revise_other": "Vorschlag · {{count}} Änderungen überarbeiten"
+      },
       "approved": "Jedes Element freigegeben",
       "askedBy": "Gebeten von {{names}}",
       "badge_one": "{{count}} Sache wartet auf Sie",

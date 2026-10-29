@@ -56,6 +56,15 @@
       "title": "Decide in bulk"
     },
     "inbox": {
+      "effect": {
+        "approve_one": "Review · Approve {{count}} change",
+        "approve_other": "Review · Approve {{count}} changes",
+        "basis": "DMW basis · Approve the library update",
+        "review_one": "Review · Inspect {{count}} change",
+        "review_other": "Review · Inspect {{count}} changes",
+        "revise_one": "Proposal · Revise {{count}} change",
+        "revise_other": "Proposal · Revise {{count}} changes"
+      },
       "approved": "Every item approved",
       "askedBy": "Asked by {{names}}",
       "badge_one": "{{count}} thing waits for you",
