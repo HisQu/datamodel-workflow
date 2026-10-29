@@ -1809,3 +1809,8 @@ Queued for the orchestrator, 29 Oct, about 23:50:
 To the orchestrator, 29 Oct, about 23:56:
 
 > sol (and terra even more probably) for coding needs to be very strictly bound and even then it often creates unnecessary code without checking for ownership level or if things already existed, so be a bit careful. Else better just move a bit slower for now. But yes i agree you can use the sol subagents here and there but mostly for reviews and questions that need thorough investigation or creative thinking, but for deep creative thinking of the most hard tasks astra might shine even more
+
+To the orchestrator, 30 Oct, about 00:00, quoting its note that the R10 report is cut off and its citations are internal markers:
+
+> If its on me let me know else fix it yourself.
+> You mean the research report, i am on the phone so I can't download the markdown file but you could open a browser with a terra subagent computeruser that you clean up afterwards, open the chatgpt website and download that markdown file from the respective thread (should be at the top)
