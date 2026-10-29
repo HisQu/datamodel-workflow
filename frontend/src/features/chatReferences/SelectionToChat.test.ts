@@ -10,6 +10,9 @@ import { removeFromChat } from "./referenceTray";
 const prepare = vi.hoisted(() => vi.fn());
 const open = vi.hoisted(() => vi.fn());
 vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ open }) }));
+// Whether the viewer may start Threads in the project, as the project context answers it.
+const permits = vi.hoisted(() => ({ start: true }));
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => permits.start }));
 vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
 
 /** A Thread's composer open in this window, as the Thread view mounts it. */
@@ -73,6 +76,7 @@ beforeEach(async () => {
 afterEach(async () => {
   prepare.mockReset();
   open.mockReset();
+  permits.start = true;
   window.getSelection()?.removeAllRanges();
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
@@ -123,6 +127,14 @@ describe("selected text sent to the chat (F96)", () => {
     expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [], corpusVersion: null });
     // The reference waits in the chat for the new Thread's composer.
     expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
+  });
+
+  it("waits without offering a new Thread to a reader who may not start one (Sol F1)", async () => {
+    permits.start = false;
+    await select("Abbot Wido");
+    await ask();
+    expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
+    expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
   });
 
   it("offers Ask in chat on the whole thing again once its reference left the chat (Sol D3)", async () => {
