@@ -20,7 +20,9 @@ export default function SentToChat({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const workspace = useWorkspace();
   const preparation = useThreadPreparation();
-  const mayStart = chosenProjectPermits(useProjects(), "propose_change");
+  // The permissions known are the selected project's: the reference's project may be another, open beside (Sol G1).
+  const projects = useProjects();
+  const mayStart = projects.selectedProjectId === projectId && chosenProjectPermits(projects, "propose_change");
   const here = useHerePath();
   const takingMessages = useChatDestinations(projectId).filter((destination) => destination.takesMessages);
   const [first] = takingMessages;

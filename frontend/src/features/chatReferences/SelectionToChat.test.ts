@@ -11,8 +11,8 @@ const prepare = vi.hoisted(() => vi.fn());
 const open = vi.hoisted(() => vi.fn());
 vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ open }) }));
 // Whether the viewer may start Threads in the project, as the project context answers it.
-const permits = vi.hoisted(() => ({ start: true }));
-vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => permits.start }));
+const permits = vi.hoisted(() => ({ start: true, selected: "fictional" }));
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: permits.selected }), chosenProjectPermits: () => permits.start }));
 vi.mock("../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare }), useHerePath: () => "/documents/fictional@1" }));
 
 /** A Thread's composer open in this window, as the Thread view mounts it. */
@@ -77,6 +77,7 @@ afterEach(async () => {
   prepare.mockReset();
   open.mockReset();
   permits.start = true;
+  permits.selected = "fictional";
   window.getSelection()?.removeAllRanges();
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
@@ -134,6 +135,14 @@ describe("selected text sent to the chat (F96)", () => {
     await select("Abbot Wido");
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
+    expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
+  });
+
+  it("waits without offering a new Thread when the reference's project is not the one whose permissions are known (Sol G1)", async () => {
+    // The person may start Threads in the selected project, but the reference is another project's.
+    permits.selected = "another";
+    await select("Abbot Wido");
+    await ask();
     expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
   });
 
