@@ -910,6 +910,16 @@ export const serverToBrowserSchema: object = {
       "title": "KeptInputChange",
       "type": "object"
     },
+    "ListedApproval": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {"title": "Request Id", "type": "string"},
+        "tool_name": {"title": "Tool Name", "type": "string"}
+      },
+      "required": ["tool_name", "request_id"],
+      "title": "ListedApproval",
+      "type": "object"
+    },
     "ListedOpenTurn": {
       "additionalProperties": false,
       "properties": {
@@ -1918,6 +1928,19 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).",
       "properties": {
+        "attached_connector": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Attached Connector"
+        },
+        "awaiting_approvals": {
+          "items": {"$ref": "#/$defs/ListedApproval"},
+          "title": "Awaiting Approvals",
+          "type": "array"
+        },
         "can_settle_or_snooze": {
           "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
           "title": "Can Settle Or Snooze",

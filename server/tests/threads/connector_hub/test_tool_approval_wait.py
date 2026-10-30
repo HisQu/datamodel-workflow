@@ -269,13 +269,17 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
     assert not running.awaiting_approval
 
 
+@pytest.mark.parametrize("waits_for_approval", [False, True])
 async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
     world: World,
+    *,
+    waits_for_approval: bool,
 ) -> None:
     """TA-6 (Sol r1 S2): an agent's `run_tool` run waits for approval as its own turn, beside
     the open agent turn; the Thread lists it with the request, so the host answers it there
     as well."""
     loaded, tool, _other = await tool_thread(world, start="automatic")
+    other_thread_id = await _tool_thread(world)
     request_id = str(generate_uuid7())
     async with connected(
         world, features=[TOOL_RUNS, TOOL_RUNS_IN_TURN, TOOL_APPROVALS_FEATURE]
@@ -293,13 +297,42 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
             )
         )
         run_start = await nth_turn_start(socket, 2)
-        _not_approved(socket, run_start, pending=_pending_approval(run_start, request_id))
-        waiting = await _record(world, run_start, TurnState.QUEUED)
+        if waits_for_approval:
+            _not_approved(socket, run_start, pending=_pending_approval(run_start, request_id))
+        else:
+            socket.push("turn.accepted", {"turn_id": at(run_start, "turn_id"), "attempt": 1})
+        waiting = await _record(
+            world, run_start, TurnState.QUEUED if waits_for_approval else TurnState.RUNNING
+        )
         overview = await world.threads.reads.overview(loaded.thread.thread_id)
+        # Spec: PK-11 / Q-61: the list includes agent-called approvals, and no approvals
+        # when none wait; the open agent turn's own flag stays false.
+        listings = await world.threads.reads.list_threads(world.project_id, limit=100)
+        listed = next(row for row in listings if row.thread_id == str(loaded.thread.thread_id))
+        other = next(row for row in listings if row.thread_id == str(other_thread_id))
         call.cancel()
 
     assert overview.open_turn is not None
     assert overview.open_turn.turn_id == agent_turn, "the agent's turn is the open one"
-    assert [(turn.turn_id, turn.pending_approval) for turn in overview.awaiting_approvals] == [
-        (waiting.turn_id, waiting.pending_approval)
-    ]
+    assert [(turn.turn_id, turn.pending_approval) for turn in overview.awaiting_approvals] == (
+        [(waiting.turn_id, waiting.pending_approval)] if waits_for_approval else []
+    )
+    assert listed is not None
+    assert [
+        (approval.tool_name, approval.request_id) for approval in listed.awaiting_approvals
+    ] == ([(str(at(run_start, "tool", "tool", "name")), request_id)] if waits_for_approval else [])
+    assert listed.attached_connector == str(world.connector_id)
+    assert listed.open_turn is not None
+    assert not listed.open_turn.awaiting_approval
+    assert other.awaiting_approvals == []
+    assert other.attached_connector is None
+
+    if waits_for_approval:
+        # PK-11: historical final turns with stale approval flags leave the inbox.
+        cancelled = await world.threads.conversation.cancel_turn(
+            loaded.thread.thread_id, waiting.turn_id, world.host
+        )
+        assert cancelled.state is TurnState.CANCELLED
+        refreshed = await world.threads.reads.listing(loaded.thread.thread_id)
+        assert refreshed is not None
+        assert refreshed.awaiting_approvals == []

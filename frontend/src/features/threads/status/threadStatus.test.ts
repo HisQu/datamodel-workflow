@@ -95,7 +95,7 @@ describe("thread display status", () => {
     const listed: ThreadSummary = {
       threadId: "0192f0c6-0000-7000-8000-00000000000a",
       projectId: "0192f0c6-0000-7000-8000-0000000000p1",
-      title: "Fictional Thread",
+      title: "Fictional Thread", attachedConnector: null, awaitingApprovals: [],
       parent: null,
       state: "live",
       host: "0192f0c6-0000-7000-8000-0000000000a1",
