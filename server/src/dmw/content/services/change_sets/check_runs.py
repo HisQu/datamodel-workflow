@@ -30,7 +30,7 @@ from dmw.content.project.check_requests import (
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
-from dmw.content.reviews.shape_violations import has_shape_violations
+from dmw.content.reviews.shape_violations import compares_with_base
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_graphs import module_curators, process_graph_at
@@ -201,11 +201,12 @@ async def compared_base_check_run(
     base: CollectionVersionRef,
     project_id: ProjectId,
 ) -> CheckRun | None:
-    """The base's checks a head with shapes violations is compared with (reviews.md R-3),
-    with the process graph's where the head's process checks found one; `None` if the head
-    has none. Asked for when the review or a merge needs it, not after every check run: most
-    heads are never merged as they are. The conflict check reads the same run (R-5)."""
-    if not has_shape_violations(head_run.results):
+    """The base's checks a head with shapes violations or failing test data is compared
+    with (reviews.md R-3), with the process graph's where the head's process checks found
+    one; `None` if the head has none. Asked for when the review or a merge needs it, not
+    after every check run: most heads are never merged as they are. The conflict check
+    reads the same run (R-5)."""
+    if not compares_with_base(head_run.results):
         return None
     process = head_run.process_report
     return await base_check_run(
@@ -213,7 +214,7 @@ async def compared_base_check_run(
         change_set_id=head_run.change_set_id,
         base=base,
         project_id=(
-            project_id if process is not None and has_shape_violations(process.results) else None
+            project_id if process is not None and compares_with_base(process.results) else None
         ),
     )
 

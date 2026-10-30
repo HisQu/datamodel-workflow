@@ -137,6 +137,12 @@ orchestrator's brief, not his words.
     acknowledgement as before. A shape that is a warning where an item is untouched and a
     violation where the change touches it (PS-7, PS-13, PS-14) blocks the change that
     touches it.
+  - *Test data* ([checks.md X-05](checks.md)) is held to the same ratchet, by check (the
+    orchestrator's D-3, 30 Oct, from his 15:05 words above): an example whose expected
+    violations held at the base and no longer hold at the head was broken by the change, so
+    it blocks with its findings. One that already failed at the base is listed and needs the
+    acknowledgement; one the base lacks or did not run is not compared. A failing example
+    makes the base be checked, as a shapes violation does.
   - *New shapes find old data:* a shapes item the change adds or changes, or a library
     version a repin brings, may flag items the base held. Those violations are new to the
     check, so they block; the change set fixes the items or the shapes (a new shape can

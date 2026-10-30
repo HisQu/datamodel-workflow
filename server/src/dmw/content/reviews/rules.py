@@ -20,7 +20,7 @@ from dmw.content.reviews.model import (
     ReviewDecisionKind,
     ReviewSummary,
 )
-from dmw.content.reviews.shape_violations import shape_violations
+from dmw.content.reviews.shape_violations import broken_test_data, shape_violations
 from dmw.kernel.checks import CheckKind, CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -83,9 +83,10 @@ def merge_blocks(
     same_item: Callable[[str], str],
 ) -> MergeBlocks:
     """What blocks a merge of the head outright, whatever is acknowledged (R-3): failing
-    consistency checks of the model (Q-40, decided 2026-10-20), and shapes violations of the
+    consistency checks of the model (Q-40, decided 2026-10-20), shapes violations of the
     model or the process graph that the base `base_run` did not have (Q-40 revised
-    2026-10-29); `None` for it compares with an empty base. Other open findings need an
+    2026-10-29), and test data that held at the base and fails at the head (D-3); `None`
+    for it compares with an empty base. Other open findings need an
     acknowledgement, failing process consistency checks among them (PG-3). No check run
     blocks nothing here: it needs the acknowledgement."""
     if check_run is None:
@@ -107,6 +108,9 @@ def merge_blocks(
             _process_results(check_run),
             _process_results(base_run),
             same_item=same_item,
+        )
+        + broken_test_data(
+            check_run.report.results, base_run.report.results if base_run is not None else ()
         ),
     )
 
