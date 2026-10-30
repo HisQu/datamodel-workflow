@@ -48,6 +48,7 @@ def record_status(record: ThreadRecord) -> FoldedStatus:
         state=record.state,
         open_turn_id=str(record.open_turn_id) if record.open_turn_id is not None else None,
         open_turn_step=record.open_turn_step_key,
+        open_runs=record.open_run_steps,
         open_human_step=(
             OpenHumanStep(request_entry=human, step_key=record.open_human_step_key)
             if human is not None and record.open_human_step_key is not None
@@ -88,6 +89,7 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
         "subject": view.bindings.subject,
         "open_turn_id": uuid.UUID(folded.open_turn_id) if folded.open_turn_id else None,
         "open_turn_step_key": folded.open_turn_step,
+        "open_run_steps": dict(folded.open_runs),
         "open_human_step_entry": human.request_entry if human is not None else None,
         "open_human_step_key": human.step_key if human is not None else None,
         "last_turn_failed": folded.last_turn_failed,

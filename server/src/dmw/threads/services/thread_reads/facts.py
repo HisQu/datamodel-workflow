@@ -71,8 +71,8 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
                 else None
             ),
             open_runs=[
-                OpenRun(turn_id=turn_id, request_entry=entry)
-                for turn_id, entry in view.open_called_runs.items()
+                OpenRun(turn_id=turn_id, request_entry=run.request_entry)
+                for turn_id, run in view.open_called_runs.items()
             ],
             steps=[
                 projected_step(step, folded, open_turn_state=state, waits=waits)

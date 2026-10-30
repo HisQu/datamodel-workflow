@@ -75,6 +75,47 @@ def test_an_approval_of_the_agents_tool_run_is_the_threads_and_its_steps_wait() 
     assert folded.current_step == steps["annotate"]
 
 
+def test_a_tool_runs_wait_stays_with_the_step_of_its_agent_turn() -> None:
+    """Sol round 3, S5 and S6: a run left waiting by an earlier agent turn does not mark the
+    step running now; a run waiting for a free slot marks its own agent's step."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    agent, run = TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key="annotate")
+    run_request = log.appended(
+        built_in_tool_request(run, step_key=None, based_on_entry=request, called_in=agent)
+    )
+    slot = TurnWait(
+        kind=WaitKind.SLOT, turn_id=str(run), request_entry=run_request, since=SINCE, approval=None
+    )
+    running, steps = _status(log)
+    assert (
+        step_display_state(
+            steps["annotate"], running, open_turn_state=TurnState.RUNNING, waits=[slot]
+        )
+        is StepDisplayState.SLOT
+    )
+    assert display_status(running, open_turn_state=TurnState.RUNNING, waits=[slot]) is (
+        ThreadDisplayStatus.WORKING
+    ), "the Thread waits for a slot only when its open turn does"
+
+    log.finished(agent, request)
+    log.answered(log.human_step("review"))
+    later = TurnId.generate()
+    log.requested(later, step_key="propose")
+    folded, steps = _status(log)
+    waits = [_approval(run, run_request)]
+
+    assert folded.step_of(str(run)) == "annotate"
+    assert (
+        step_display_state(steps["propose"], folded, open_turn_state=TurnState.RUNNING, waits=waits)
+        is StepDisplayState.RUNNING
+    )
+    assert display_status(folded, open_turn_state=TurnState.RUNNING, waits=waits) is (
+        ThreadDisplayStatus.APPROVAL
+    ), "a person still has to approve the run"
+
+
 def test_a_failed_last_turn_stays_failed_however_many_messages_follow() -> None:
     """X03: the failure is the fold's, not a scan of the entries a page holds."""
     log = LogBuilder().started(workflow=False)

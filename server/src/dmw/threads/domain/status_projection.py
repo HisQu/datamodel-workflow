@@ -48,7 +48,7 @@ class ProjectedWait(ThreadsModel):
     turn_id: str
     request_entry: int
     step_key: str | None
-    """The step the open turn runs; an agent's tool runs run inside it."""
+    """The step it belongs to: the open turn's, or the agent turn's that asked for the run."""
     since: datetime | None = None
     """When it started waiting for a free slot (X-2)."""
     approval: PendingToolApproval | None = None
@@ -191,7 +191,7 @@ def thread_projection(
                 kind=wait.kind,
                 turn_id=wait.turn_id,
                 request_entry=wait.request_entry,
-                step_key=folded.open_turn_step,
+                step_key=folded.step_of(wait.turn_id),
                 since=wait.since,
                 approval=wait.approval,
                 tool=(tools or {}).get(wait.request_entry),

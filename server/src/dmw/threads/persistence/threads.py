@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
@@ -47,7 +47,7 @@ from dmw.threads.persistence.thread_projection import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -101,6 +101,8 @@ class StoredThread(StoredDocument):
     workflow_active: bool = False
     workflow_completed: bool = False
     open_turn_step_key: str | None = None
+    open_run_steps: dict[str, str | None] = Field(default_factory=dict)
+    """Each open tool run an agent asked for → the step of its agent turn (W2-6)."""
     open_human_step_key: str | None = None
     current_step: StoredStep | None = None
 
@@ -134,6 +136,7 @@ class ThreadRecord:
     workflow_active: bool = False
     workflow_completed: bool = False
     open_turn_step_key: str | None = None
+    open_run_steps: Mapping[str, str | None] = field(default_factory=dict)
     open_human_step_key: str | None = None
     current_step: FoldedStep | None = None
 
@@ -183,6 +186,7 @@ class ThreadRecord:
             workflow_active=stored.workflow_active,
             workflow_completed=stored.workflow_completed,
             open_turn_step_key=stored.open_turn_step_key,
+            open_run_steps=stored.open_run_steps,
             open_human_step_key=stored.open_human_step_key,
             current_step=stored.current_step.folded() if stored.current_step else None,
         )

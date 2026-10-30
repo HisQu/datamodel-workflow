@@ -62,7 +62,7 @@ async def ensure_turn_records(
 ) -> None:
     """Every turn of the loaded path whose request entry exists has its record."""
     view = loaded.view
-    requests = dict(view.open_called_runs)
+    requests = {turn_id: run.request_entry for turn_id, run in view.open_called_runs.items()}
     if view.open_turn is not None:
         requests[view.open_turn.turn_id] = view.open_turn.request_entry
     for turn_id, request_entry in requests.items():
