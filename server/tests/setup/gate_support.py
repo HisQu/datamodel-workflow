@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
 SCRIPT: Final = REPOSITORY / "scripts" / "gate.py"
@@ -27,7 +30,7 @@ class QuietWatch:
 
     def __init__(self, _docker: str, _gate_run: object) -> None:
         self.death: str | None = None
-        self.on_death = lambda _why: None
+        self.on_death: Callable[[str], None] = lambda _why: None
 
     def start(self) -> None:
         pass
