@@ -5,6 +5,7 @@ version). Derived data: nothing is written.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
@@ -16,16 +17,18 @@ from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
     ProcessGraphInput,
     process_graph,
+    unheld_tool_pins,
 )
-from dmw.content.project.project_repository import list_item_files
+from dmw.content.process.tools import ToolContent
+from dmw.content.project.project_repository import item_version_from, list_item_files
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import library_closure
+from dmw.content.services.process.project_libraries import library_closure, searched_modules
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
@@ -88,9 +91,10 @@ def process_graph_at(
     draft: ProcessItemVersion | None = None,
 ) -> bytes:
     """Synchronous, for a worker thread: the graph at `reference.commit` with its pinned
-    library closure (PG-5), from the cache if it holds it. A `draft` stands in for its
-    item's version at the commit, or joins as a new item: the graph a save would give, built
-    without the cache, for the editor's check (reviews.md R-3)."""
+    library closure (PG-5) and the tool versions its items pin that no tree holds, from the
+    cache if it holds it. A `draft` stands in for its item's version at the commit, or joins
+    as a new item: the graph a save would give, built without the cache, for the editor's
+    check (reviews.md R-3)."""
     libraries = library_closure(context, reference)
     inputs = (
         project_id,
@@ -119,28 +123,41 @@ def process_graph_at(
         return cache.version_quads(version.reference, lambda: item_version_quads(version, iris))
 
     def build() -> bytes:
-        return process_graph(
-            ProcessGraphInput(
-                content_version=reference,
-                project_id=project_id,
-                versions=versions_at(reference),
-                curators=curators.get(project_id, {}),
-                libraries=tuple(
-                    LibraryGraphInput(
-                        project_id=library.project_id,
-                        content_version=library.version,
-                        versions=versions_at(library.version),
-                        curators=curators.get(library.project_id, {}),
-                    )
-                    for library in libraries
-                ),
-                builtin_tools=context.step_catalogue.listing().builtin_tools,
+        graph_input = ProcessGraphInput(
+            content_version=reference,
+            project_id=project_id,
+            versions=versions_at(reference),
+            curators=curators.get(project_id, {}),
+            libraries=tuple(
+                LibraryGraphInput(
+                    project_id=library.project_id,
+                    content_version=library.version,
+                    versions=versions_at(library.version),
+                    curators=curators.get(library.project_id, {}),
+                )
+                for library in libraries
             ),
-            iris,
-            quads_of,
+            builtin_tools=context.step_catalogue.listing().builtin_tools,
         )
+        pinned_tools = _read_tools(context, reference, unheld_tool_pins(graph_input))
+        return process_graph(replace(graph_input, pinned_tools=pinned_tools), iris, quads_of)
 
     return build() if draft is not None else cache.graph(reference, inputs, build)
+
+
+def _read_tools(
+    context: ContentContext, reference: CollectionVersionRef, pins: Iterable[VersionRef]
+) -> dict[VersionRef, ToolContent]:
+    """The tool versions `pins` name, read where a run reads a pin: in the content version,
+    then the libraries it pins (PG-5). A pin no repository holds stays a reference; the
+    definition checks refuse it."""
+    modules = searched_modules(context, reference)
+    found: dict[VersionRef, ToolContent] = {}
+    for pin in pins:
+        version = item_version_from(modules.read_blob, pin, context.item_files)
+        if isinstance(version, ProcessItemVersion) and isinstance(version.content, ToolContent):
+            found[pin] = version.content
+    return found
 
 
 def process_item_versions(

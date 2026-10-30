@@ -207,6 +207,40 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
                 project_bindings(triples, subject, bindings, iris)
         case _:
             pass
+    for tool in tool_pins(content):
+        _pin(triples, subject, DMWP.term("usesTool"), str(tool), iris)
+    return tuple(triples.quads)
+
+
+def tool_pins(content: ProcessContent) -> tuple[VersionRef, ...]:
+    """The exact item tool versions a version runs or bundles (`dmwp:usesTool`): an agent
+    step's item tools, a tool step's item tool, a skill's bundled tools."""
+    match content:
+        case StepContent(definition=AgentStepDefinition(tools=tools)):
+            return tuple(VersionRef.parse(tool) for tool in tools.item_tools)
+        case StepContent(definition=ToolStepDefinition(tool_reference=VersionRef() as tool)):
+            return (tool,)
+        case SkillContent(files=files):
+            return tuple(
+                VersionRef.parse(bundled.tool)
+                for bundled in files
+                if isinstance(bundled, BundledTool)
+            )
+        case _:
+            return ()
+
+
+def pinned_tool_quads(
+    reference: VersionRef, tool: ToolContent, iris: InstanceIris
+) -> tuple[Quad, ...]:
+    """A tool version an item pins that no module's tree holds, such as an older one: what its
+    pinners rely on, its name, runtime and interface. Not its digest, so the process shapes
+    still judge only the versions the graph describes, and not its item's state, which the
+    item's version in the tree gives."""
+    subject = iris.item_version(reference)
+    triples = VersionTriples(subject)
+    triples.add(subject, SCHEMA["name"], Literal(tool.name))
+    _tool(triples, subject, tool)
     return tuple(triples.quads)
 
 
@@ -388,8 +422,6 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
             triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
             for use in definition.skills:
                 _pin(triples, subject, DMWP.term("usesSkill"), use.skill, iris)
-            for tool in definition.tools.item_tools:
-                _pin(triples, subject, DMWP.term("usesTool"), tool, iris)
             selector_bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
@@ -427,10 +459,8 @@ def _tool_step(
     triples: VersionTriples, subject: Iri, definition: ToolStepDefinition, iris: InstanceIris
 ) -> None:
     reference = definition.tool_reference
-    if isinstance(reference, BuiltinToolRef):
+    if isinstance(reference, BuiltinToolRef):  # an item tool is one of the `tool_pins`
         triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
-    else:
-        _pin(triples, subject, DMWP.term("usesTool"), definition.tool, iris)
     selector_bindings(triples, subject, definition.inputs, iris)
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
@@ -473,15 +503,12 @@ def _tool(triples: VersionTriples, subject: Iri, tool: ToolContent) -> None:
 
 
 def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:
-    for bundled in skill.files:
-        match bundled:
-            case BundledTool():
-                _pin(triples, subject, DMWP.term("usesTool"), bundled.tool, iris)
-            case BundledArtifact():
-                binding = subject.child("bindings", quote(bundled.path, safe=""))
-                triples.types(binding, DMWP.term("Binding"))
-                triples.add(subject, DMWP.term("binds"), binding)
-                triples.add(binding, DMWP.term("key"), Literal(bundled.path))
-                triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
-                triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
-                bind_target(triples, binding, bundled.artifact, iris)
+    for bundled in skill.files:  # a bundled tool is one of the `tool_pins`
+        if isinstance(bundled, BundledArtifact):
+            binding = subject.child("bindings", quote(bundled.path, safe=""))
+            triples.types(binding, DMWP.term("Binding"))
+            triples.add(subject, DMWP.term("binds"), binding)
+            triples.add(binding, DMWP.term("key"), Literal(bundled.path))
+            triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
+            triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
+            bind_target(triples, binding, bundled.artifact, iris)

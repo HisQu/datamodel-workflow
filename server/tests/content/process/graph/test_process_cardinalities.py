@@ -11,10 +11,13 @@ import pytest
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
+from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.selectors import OntologyTermsSelector
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import AgentStepDefinition, StepContent
 from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.tools import parse_tool
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
     CheckRequest,
@@ -23,12 +26,20 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
-from dmw.kernel.ids import ItemId
+from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.rdf_vocabularies import SCHEMA, WFDESC
 from dmw.kernel.refs import GitObjectId, VersionRef
+from tests.content.fictional_definitions import new_reference
 from tests.content.process.graph.process_graph_inputs import checked, seed_versions
+from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.content.process.test_project_libraries import merged
+from tests.threads.process_support import tool_step
 
 if TYPE_CHECKING:
+    from dmw.content import ContentModule
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.kernel.checks import CheckResult
     from dmw.kernel.config import DmwSettings
 
 CARDINALITIES: Final = (
@@ -54,24 +65,48 @@ async def test_the_graph_conforms_to_the_cardinality_shapes(settings: DmwSetting
 
 
 @pytest.mark.asyncio
+async def test_a_step_pinning_an_older_tool_version_gets_that_versions_facts(
+    settings: DmwSettings, content_module: ContentModule
+) -> None:
+    """A step keeps its exact pin while the tree moves its tool on, as the library's history
+    does: the graph gives the pinned version the name, runtime, model use and interface the
+    repository holds, and the step its parameter from it, but no digest and no second
+    lifecycle for the item; the graph conforms."""
+    project = ProjectId.generate()
+    older = parse_tool(TOOL_FILE.encode()).content
+    created = await merged(content_module, project, [CreateItem(older)])
+    pinned = VersionRef.parse(new_reference(created, ProjectItemKind.TOOL, older.name))
+    pinning = await merged(content_module, project, [CreateItem(tool_step(str(pinned)))])
+    step = VersionRef.parse(new_reference(pinning, ProjectItemKind.STEP, "Run a fictional tool"))
+    ended = ItemLifecycle(state=LifecycleState.DEPRECATED, reason="Fictional.", replaced_by="none")
+    newer = older.model_copy(update={"parameters": {}, "lifecycle": ended})
+    await merged(content_module, project, [ReplaceItem(pinned.item_id, newer)])
+    latest = await content_module.project_content.latest_version(project)
+
+    graph = await content_module.process_graphs.process_graph(latest)
+
+    result = await _cardinalities(settings, graph)
+    assert result.status is CheckStatus.PASSED, [finding.message for finding in result.findings]
+    iris = InstanceIris(settings.data.identifiers.iri_base)
+    tool = iris.item_version(pinned).value
+    text = graph.decode()
+    assert f'<{tool}> <{SCHEMA["name"].value}> "expand_abbreviations" .' in text
+    assert f'<{tool}> <{SCHEMA["runtimePlatform"].value}> "node" .' in text
+    assert f'<{tool}> <{DMWP.term("modelUse").value}> "none" .' in text
+    parameter = f"<{DMWP.term('toolParameter').value}> <{tool}/parameters/case_sensitive> ."
+    assert f"<{tool}> {parameter}" in text
+    assert f"<{tool}> <{DMWP.term('contentDigest').value}> " not in text
+    step_iri = iris.item_version(step).value
+    assert f"<{step_iri}> <{WFDESC['hasInput'].value}> <{step_iri}/inputs/case_sensitive> ." in text
+    item = iris.item(pinned.item_id).value
+    assert text.count(f"<{item}> <{DMWP.term('lifecycle').value}> ") == 1
+    assert f"<{item}> <{DMWP.term('lifecycle').value}> <{DMWP.term('Deprecated').value}> ." in text
+
+
+@pytest.mark.asyncio
 async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSettings) -> None:
-    shapes = RdfGraphSource(name="cardinalities", turtle=CARDINALITIES.read_bytes())
     broken = (Path(__file__).parent / "cardinality_violations.ttl").read_bytes()
-    engine = build_check_engine(settings.data.checks)
-    engine.start()
-    try:
-        report = await engine.run_checks(
-            CheckRequest(
-                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
-                data=(RdfGraphSource(name="broken", turtle=broken),),
-                shapes_checks=(ShapesCheck("cardinalities", shapes, InferenceMode.OWL_2_RL),),
-                competency_question_checks=(),
-                run_consistency_checks=False,
-            )
-        )
-    finally:
-        await engine.stop()
-    (result,) = report.results
+    result = await _cardinalities(settings, broken)
     assert {finding.message for finding in result.findings} == {
         "An item the graph describes has its lifecycle state.",
         "A value type the process ontology or XML Schema names is a data type (a class under "
@@ -90,6 +125,27 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "A person step asks for one kind of response (W-11).",
         "An artifact the graph describes names its media type.",
     }
+
+
+async def _cardinalities(settings: DmwSettings, graph: bytes) -> CheckResult:
+    """The cardinality shapes on `graph` alone, with the process ontology."""
+    shapes = RdfGraphSource(name="cardinalities", turtle=CARDINALITIES.read_bytes())
+    engine = build_check_engine(settings.data.checks)
+    engine.start()
+    try:
+        report = await engine.run_checks(
+            CheckRequest(
+                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
+                data=(RdfGraphSource(name="graph", turtle=graph),),
+                shapes_checks=(ShapesCheck("cardinalities", shapes, InferenceMode.OWL_2_RL),),
+                competency_question_checks=(),
+                run_consistency_checks=False,
+            )
+        )
+    finally:
+        await engine.stop()
+    (result,) = report.results
+    return result
 
 
 def _new_version(content: ProcessContent) -> ProcessItemVersion:
