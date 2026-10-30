@@ -157,8 +157,7 @@ class Classification:
 def classify(
     change: Change, rules: PathRules, server_tests: frozenset[str] = frozenset()
 ) -> Classification:
-    """Docs set no trigger or floor; tray docs still select its stage (F2).
-    Tests only trigger gate runtime.
+    """A docs path sets no trigger, floor or tip stage; a test path no trigger but gate runtime.
     `server_tests`: the tracked files under server/tests at the tip, relative to server/."""
     tags = {file.path: rules.tags(file.path) for file in change.files}
     code = [file for file in change.files if Tag.DOCS not in tags[file.path]]
@@ -179,16 +178,15 @@ def classify(
     small = not floor and lines < SMALL_CHANGE_LINES
     level = Level.L0 if not code else Level.L3 if triggers else Level.L1 if small else Level.L2
     code_tags = frozenset().union(*(tags[file.path] for file in code))
-    all_tags = frozenset().union(*tags.values())
     return Classification(
         change=change,
         computed=level,
         hand_written_lines=lines,
         triggers={trigger: tuple(paths) for trigger, paths in sorted(triggers.items())},
         floor=floor,
-        stages_at_tip=(code_tags & STAGE_COMMANDS.keys()) | (all_tags & {Tag.TRAY}),
-        packaged_in_full_gate=Tag.PACKAGED_BROAD in all_tags,
-        tray_in_full_gate=Tag.TRAY in all_tags,
+        stages_at_tip=code_tags & STAGE_COMMANDS.keys(),
+        packaged_in_full_gate=any(Tag.PACKAGED_BROAD in found for found in tags.values()),
+        tray_in_full_gate=Tag.TRAY in code_tags,
         focused_tests=_focused_tests([file.path for file in code], server_tests),
         level=level,
         table_read=rules.head is not None,

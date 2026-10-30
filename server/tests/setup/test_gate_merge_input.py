@@ -22,20 +22,22 @@ REFUSALS = {
 }
 
 
-# Spec: F2 refuses Linux fleet gates for tray changes before submission; others stay allowed.
-@pytest.mark.parametrize("target", ["linux", "linux-full"])
-@pytest.mark.parametrize("tray", [True, False])
-def test_linux_preflight_refuses_tray_changes(
-    monkeypatch: pytest.MonkeyPatch, target: str, *, tray: bool
+# Spec: F2 refuses, before submission, a Linux full gate that would run the tray stage; a Linux
+# static gate has no tray stage, so it goes ahead, as does a full gate without tray changes.
+@pytest.mark.parametrize(
+    ("target", "tray", "refused"),
+    [("linux-full", "run", True), ("linux-full", "skip", False), ("linux", "run", False)],
+)
+def test_linux_preflight_refuses_only_a_tray_stage(
+    monkeypatch: pytest.MonkeyPatch, target: str, tray: str, *, refused: bool
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
-    monkeypatch.setattr(cli.levels, "tray_in_full_gate", lambda: tray, raising=False)
     monkeypatch.setattr(cli, "integration_behind", lambda _: None)
-    argv = ["--on", target]
+    argv = ["--on", target, "--check-tray", tray]
     if target == "linux-full":
         argv += ["--purpose", "merge", "--decides", "fictional batch"]
     arguments = cli.with_target_options(cli.parser().parse_args(argv))
-    if tray:
+    if refused:
         with pytest.raises(cli.GateError, match="--on this-pc"):
             cli.refuse_unrunnable_options(arguments)
     else:

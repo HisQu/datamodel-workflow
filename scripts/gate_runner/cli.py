@@ -148,13 +148,11 @@ def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
     """Refuse options this run cannot honour, before fleet access or local work."""
     if (
         not (arguments.plan or arguments.local or arguments.fleet_job)
-        and arguments.on in ("linux", "linux-full")
-        and (
-            arguments.check_tray == "run"
-            or (arguments.check_tray is None and levels.tray_in_full_gate())
-        )
+        and arguments.check_tray == "run"
+        and not (arguments.static_only or arguments.tests)
+        and fleet.TARGETS[arguments.on].linux
     ):
-        message = "tray changes require the Windows tray stage: use --on this-pc."
+        message = "the tray stage builds the Windows tray: use --on this-pc."
         raise GateError(message)
     if (
         arguments.plan
