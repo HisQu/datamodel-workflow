@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.runner import asks_person_first
@@ -263,3 +263,20 @@ def step_display_state(
         return StepDisplayState.INPUT
     # The fold opens a turn or a request whenever a step moves into progress.
     return StepDisplayState.RUNNING
+
+
+SETTLED_SHOWN: Final = frozenset({StepDisplayState.DONE, StepDisplayState.SKIPPED})
+
+
+def group_display_state(inner: Sequence[StepDisplayState]) -> StepDisplayState:
+    """A sub-workflow's steps taken together (P-14), in the Workflow's order: the group shows
+    what its first step not yet settled shows, so a closed group says whether it runs,
+    waits or failed, and one that stopped part way reads upcoming, never running (X08);
+    `ProjectedGroup.settled_steps` says how far it got. Once all settled it is done, or
+    skipped when every step was. `inner` is never empty."""
+    first = next((state for state in inner if state not in SETTLED_SHOWN), None)
+    if first is not None:
+        return first
+    if all(state is StepDisplayState.SKIPPED for state in inner):
+        return StepDisplayState.SKIPPED
+    return StepDisplayState.DONE

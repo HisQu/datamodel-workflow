@@ -12659,6 +12659,25 @@ export interface components {
          */
         ProjectState: "active" | "deleted" | "purging" | "purged";
         /**
+         * ProjectedGroup
+         * @description A sub-workflow of the Workflow the Thread follows: its steps taken together.
+         */
+        ProjectedGroup: {
+            display_state: components["schemas"]["StepDisplayState"];
+            /**
+             * Group Key
+             * @description Its flattened key: the prefix of its steps' keys.
+             */
+            group_key: string;
+            /**
+             * Settled Steps
+             * @description How many of its steps are done or skipped: a group that stopped part way says so.
+             */
+            settled_steps: number;
+            /** Steps */
+            steps: number;
+        };
+        /**
          * ProjectedHumanStep
          * @description The person step waiting for its answer. It stays open when the Thread leaves its
          *     Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
@@ -12695,6 +12714,34 @@ export interface components {
             /** Turn Id */
             turn_id: string;
             turn_kind: components["schemas"]["TurnKind"];
+        };
+        /**
+         * ProjectedValue
+         * @description A value a step's attempt made, as a person reads it at a glance: how a text begins, or
+         *     how many a set holds. The entry that holds it shows all of it.
+         */
+        ProjectedValue: {
+            /**
+             * Count
+             * @description How many a set holds: annotations, statements, text units, a list.
+             */
+            count?: number | null;
+            /**
+             * Entry
+             * @description The entry that holds it, where the Run view opens it.
+             */
+            entry: number;
+            kind: components["schemas"]["ValueKind"];
+            /**
+             * Name
+             * @description The output part.
+             */
+            name: string;
+            /**
+             * Text
+             * @description A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`.
+             */
+            text?: string | null;
         };
         /**
          * ProjectedWait
@@ -15228,6 +15275,29 @@ export interface components {
             start: number;
         };
         /**
+         * StepAttempt
+         * @description A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows
+         *     is that attempt's own, never an earlier one's (W-22).
+         */
+        StepAttempt: {
+            /**
+             * Outputs
+             * @description The latest output of each part it made so far.
+             */
+            outputs?: components["schemas"]["ProjectedValue"][];
+            /**
+             * Outputs Omitted
+             * @description Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them.
+             * @default 0
+             */
+            outputs_omitted: number;
+            /**
+             * Request Entry
+             * @description Where it starts.
+             */
+            request_entry: number;
+        };
+        /**
          * StepCatalogueBody
          * @description What steps may name. Lists keep the catalogue's order.
          */
@@ -15258,6 +15328,19 @@ export interface components {
             kind: "step";
         };
         StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"] | components["schemas"]["TalkStepDefinition"];
+        /**
+         * StepDetail
+         * @description A step with its latest attempt: the detail the overview and the live state carry; a
+         *     list line carries `ProjectedStep` only.
+         */
+        StepDetail: {
+            /** @description `None` before the step's first request. */
+            attempt?: components["schemas"]["StepAttempt"] | null;
+            display_state: components["schemas"]["StepDisplayState"];
+            progress: components["schemas"]["StepProgressState"];
+            /** Step Key */
+            step_key: string;
+        };
         /**
          * StepDisplayState
          * @description What one Workflow step shows: its progress (T-7), split where a person sees a
@@ -16079,6 +16162,11 @@ export interface components {
          * @description The step and turn detail of the same projection: on the overview and the live state.
          */
         ThreadDetail: {
+            /**
+             * Groups
+             * @description Each sub-workflow of it, outer before inner, in the order of its first step.
+             */
+            groups?: components["schemas"]["ProjectedGroup"][];
             /** Open Runs */
             open_runs?: components["schemas"]["OpenRun"][];
             open_turn?: components["schemas"]["ProjectedTurn"] | null;
@@ -16098,7 +16186,7 @@ export interface components {
              * Steps
              * @description Every step of the Workflow the Thread follows, in its order.
              */
-            steps?: components["schemas"]["ProjectedStep"][];
+            steps?: components["schemas"]["StepDetail"][];
             /**
              * Superseded Requests
              * @description Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.

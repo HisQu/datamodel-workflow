@@ -107,6 +107,20 @@ def test_a_new_workflow_version_keeps_the_unchanged_steps_and_reruns_the_changed
     assert view.outputs[("annotate", OutputPartName.ANSWER)].entry < view.first_own_number
 
 
+def test_a_fork_keeps_the_attempts_of_its_kept_steps_only() -> None:
+    """WD-4 (Sol design review finding 1): the changed step reruns on the branch, so the
+    parent's run of it is no attempt of the branch's; the kept step keeps its evidence."""
+    parent = _done_through_review()
+    changed = _new_version(OUTLINE, "review")
+    continuation = plan_continuation(_point(parent), OUTLINE, changed, BINDINGS, None)
+
+    view = _view(parent, _fork(parent, changed, continuation), changed)
+
+    made = view.attempts_outputs()
+    assert "review" not in made
+    assert set(made["annotate"]) == {OutputPartName.ANSWER}
+
+
 def test_steps_after_the_first_changed_one_rerun_even_if_unchanged() -> None:
     parent = _done_through_review()
     changed = _new_version(OUTLINE, "annotate")

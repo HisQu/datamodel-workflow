@@ -285,3 +285,22 @@ class PathView:
         """The values a run to a step sent for `step_key` (PC-3); none for another step."""
         values = self.run_values
         return {} if values is None or values.step_key != step_key else values.values
+
+    def attempt_output(self, step_key: str, part: str) -> PartOutput | None:
+        """The part's latest output, if the step's current attempt made it (`_of_attempt`)."""
+        output = self.outputs.get((step_key, part))
+        return output if output is not None and self._of_attempt(step_key, output) else None
+
+    def attempts_outputs(self) -> dict[str, dict[str, PartOutput]]:
+        """Step key → part → the latest output its current attempt made, in one pass."""
+        grouped: dict[str, dict[str, PartOutput]] = {}
+        for (step_key, part), output in self.outputs.items():
+            if self._of_attempt(step_key, output):
+                grouped.setdefault(step_key, {})[part] = output
+        return grouped
+
+    def _of_attempt(self, step_key: str, output: PartOutput) -> bool:
+        """An output is the step's current attempt's when it came after the step's latest
+        request: never an earlier attempt's (W-22), and none before a request."""
+        requested = self.step_requests.get(step_key)
+        return requested is not None and output.entry > requested

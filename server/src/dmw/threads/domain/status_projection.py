@@ -10,21 +10,25 @@ the higher revision is newer, and of two with the same revision the one that arr
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
+from dmw.content.public.process import KEY_SEPARATOR, ValueKind
 from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.thread_status import (
+    SETTLED_SHOWN,
     StepDisplayState,
     ThreadDisplayStatus,
     WaitKind,
     display_status,
+    group_display_state,
     step_display_state,
 )
+from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 from dmw.threads.domain.values import ThreadsModel
 from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
@@ -33,6 +37,7 @@ from dmw.threads.protocol.turns import TurnKind
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from dmw.threads.domain.path_types import PartOutput, PathView
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep, TurnWait
 
 
@@ -87,6 +92,60 @@ class ProjectedStep(ThreadsModel):
     display_state: StepDisplayState
 
 
+VALUE_TEXT_CHARACTERS: Final = 160
+"""How much of a text a value carries: a card's line; its entry in the Run view shows it all."""
+DETAIL_VALUES: Final = 400
+"""How many values one detail carries at most, in the Workflow's order; the rest are counted."""
+_SHOWN_AS_TEXT: Final = frozenset({ValueKind.TEXT, ValueKind.CHOICE})
+"""The kinds whose value a card shows as words; any other kind it names."""
+
+
+class ProjectedValue(ThreadsModel):
+    """A value a step's attempt made, as a person reads it at a glance: how a text begins, or
+    how many a set holds. The entry that holds it shows all of it."""
+
+    name: str
+    """The output part."""
+    kind: ValueKind
+    entry: int
+    """The entry that holds it, where the Run view opens it."""
+    text: str | None = None
+    """A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`."""
+    count: int | None = None
+    """How many a set holds: annotations, statements, text units, a list."""
+
+
+class StepAttempt(ThreadsModel):
+    """A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows
+    is that attempt's own, never an earlier one's (W-22)."""
+
+    request_entry: int
+    """Where it starts."""
+    outputs: list[ProjectedValue] = Field(default_factory=list)
+    """The latest output of each part it made so far."""
+    outputs_omitted: int = 0
+    """Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them."""
+
+
+class StepDetail(ProjectedStep):
+    """A step with its latest attempt: the detail the overview and the live state carry; a
+    list line carries `ProjectedStep` only."""
+
+    attempt: StepAttempt | None = None
+    """`None` before the step's first request."""
+
+
+class ProjectedGroup(ThreadsModel):
+    """A sub-workflow of the Workflow the Thread follows: its steps taken together."""
+
+    group_key: str
+    """Its flattened key: the prefix of its steps' keys."""
+    display_state: StepDisplayState
+    settled_steps: int
+    """How many of its steps are done or skipped: a group that stopped part way says so."""
+    steps: int
+
+
 class ThreadProjection(ThreadsModel):
     """A Thread's status, as its list line, overview and live state all carry it."""
 
@@ -127,8 +186,10 @@ class ThreadDetail(ThreadsModel):
 
     open_turn: ProjectedTurn | None = None
     open_runs: list[OpenRun] = Field(default_factory=list)
-    steps: list[ProjectedStep] = Field(default_factory=list)
+    steps: list[StepDetail] = Field(default_factory=list)
     """Every step of the Workflow the Thread follows, in its order."""
+    groups: list[ProjectedGroup] = Field(default_factory=list)
+    """Each sub-workflow of it, outer before inner, in the order of its first step."""
     run_to: str | None = None
     """The step the host runs the Workflow to (F100), until it is done or skipped."""
     run_skips: dict[str, list[str]] = Field(default_factory=dict)
@@ -241,3 +302,87 @@ def projected_step(
             step, folded, open_turn_state=open_turn_state, waits=waits
         ),
     )
+
+
+def step_details(
+    steps: Sequence[FoldedStep],
+    folded: FoldedStatus,
+    view: PathView,
+    *,
+    open_turn_state: TurnState | None,
+    waits: Sequence[TurnWait],
+) -> list[StepDetail]:
+    """Each step with its latest attempt (WD-4): at most `DETAIL_VALUES` values in all, in
+    the Workflow's order, each attempt counting what it left out. The steps' outputs are
+    grouped in one pass (`PathView.attempts_outputs`)."""
+    made = view.attempts_outputs()
+    room = DETAIL_VALUES
+    details: list[StepDetail] = []
+    for step in steps:
+        shown = projected_step(step, folded, open_turn_state=open_turn_state, waits=waits)
+        requested = view.step_requests.get(step.step_key)
+        attempt: StepAttempt | None = None
+        if requested is not None:
+            outputs = list(made.get(step.step_key, {}).items())
+            kept = outputs[:room]
+            room -= len(kept)
+            attempt = StepAttempt(
+                request_entry=requested,
+                outputs=[projected_value(part, output) for part, output in kept],
+                outputs_omitted=len(outputs) - len(kept),
+            )
+        details.append(
+            StepDetail(
+                step_key=shown.step_key,
+                progress=shown.progress,
+                display_state=shown.display_state,
+                attempt=attempt,
+            )
+        )
+    return details
+
+
+def projected_value(name: str, output: PartOutput) -> ProjectedValue:
+    """A value as a card names it: a text's or a choice's beginning, or a set's size; read
+    from the output without rendering it. Another kind's string is an identifier, such as a
+    kept memory's, never shown: its kind says what it is (Sol design review r1-F3)."""
+    text: str | None = output.text if output.kind in _SHOWN_AS_TEXT else None
+    count: int | None = None
+    match output.structured:
+        case AnnotationSet(annotations=annotations):
+            count = len(annotations)
+        case InstanceDataSet(statements=statements):
+            count = len(statements)
+        case ToolValueOutput(value=str() as value) if output.kind in _SHOWN_AS_TEXT:
+            text = value
+        case ToolValueOutput(value=list() as value):
+            count = len(value)
+        case _:
+            pass
+    return ProjectedValue(
+        name=name,
+        kind=output.kind,
+        entry=output.entry,
+        text=None if text is None else text[:VALUE_TEXT_CHARACTERS],
+        count=count,
+    )
+
+
+def projected_groups(steps: Sequence[ProjectedStep]) -> list[ProjectedGroup]:
+    """Each sub-workflow the flattened step keys name (`<group>.<step>`, nested groups by
+    more prefixes), with its steps taken together (`group_display_state`) and how many of
+    them settled."""
+    inner: dict[str, list[StepDisplayState]] = {}
+    for step in steps:
+        parts = step.step_key.split(KEY_SEPARATOR)
+        for depth in range(1, len(parts)):
+            inner.setdefault(KEY_SEPARATOR.join(parts[:depth]), []).append(step.display_state)
+    return [
+        ProjectedGroup(
+            group_key=key,
+            display_state=group_display_state(states),
+            settled_steps=sum(state in SETTLED_SHOWN for state in states),
+            steps=len(states),
+        )
+        for key, states in inner.items()
+    ]

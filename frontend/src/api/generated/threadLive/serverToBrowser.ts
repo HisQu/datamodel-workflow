@@ -902,6 +902,35 @@ export type Workflow6 = string;
  * Each switch away from a Workflow, in order (F126).
  */
 export type Departures = Departure[];
+/**
+ * What one Workflow step shows: its progress (T-7), split where a person sees a
+ * difference that progress alone does not name.
+ */
+export type StepDisplayState =
+  | "upcoming"
+  | "ready"
+  | "needs_input"
+  | "input"
+  | "approval"
+  | "slot"
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
+/**
+ * Its flattened key: the prefix of its steps' keys.
+ */
+export type GroupKey = string;
+/**
+ * How many of its steps are done or skipped: a group that stopped part way says so.
+ */
+export type SettledSteps = number;
+export type Steps = number;
+/**
+ * Each sub-workflow of it, outer before inner, in the order of its first step.
+ */
+export type Groups = ProjectedGroup[];
 export type RequestEntry2 = number;
 export type TurnId7 = string;
 export type OpenRuns = OpenRun[];
@@ -923,27 +952,39 @@ export type TurnId8 = string;
  */
 export type RunTo = string | null;
 /**
- * What one Workflow step shows: its progress (T-7), split where a person sees a
- * difference that progress alone does not name.
+ * How many a set holds: annotations, statements, text units, a list.
  */
-export type StepDisplayState =
-  | "upcoming"
-  | "ready"
-  | "needs_input"
-  | "input"
-  | "approval"
-  | "slot"
-  | "queued"
-  | "running"
-  | "done"
-  | "failed"
-  | "skipped";
+export type Count = number | null;
+/**
+ * The entry that holds it, where the Run view opens it.
+ */
+export type Entry2 = number;
+/**
+ * The output part.
+ */
+export type Name6 = string;
+/**
+ * A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`.
+ */
+export type Text3 = string | null;
+/**
+ * The latest output of each part it made so far.
+ */
+export type Outputs1 = ProjectedValue[];
+/**
+ * Its outputs left out once the detail carries `DETAIL_VALUES`; the Run view shows them.
+ */
+export type OutputsOmitted = number;
+/**
+ * Where it starts.
+ */
+export type RequestEntry4 = number;
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
 export type StepKey9 = string;
 /**
  * Every step of the Workflow the Thread follows, in its order.
  */
-export type Steps = ProjectedStep[];
+export type Steps1 = StepDetail[];
 /**
  * Person step requests a rerun or a switch withdrew (RF-03): history, not to be answered.
  */
@@ -954,13 +995,14 @@ export type Host1 = string;
  * again: a quiet note on the kept result.
  */
 export type KeptInputChanges1 = KeptInputChange[];
+export type StepKey10 = string;
 /**
  * The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
  */
 export type ThreadDisplayStatus =
   "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
-export type RequestEntry4 = number;
-export type StepKey10 = string;
+export type RequestEntry5 = number;
+export type StepKey11 = string;
 /**
  * The server's order of what is said about the Thread (see the module).
  */
@@ -1021,7 +1063,7 @@ export type WorkspaceFiles = string[];
  */
 export type WebAppAnswers = "accepted" | "off";
 export type WaitKind = "approval" | "slot";
-export type RequestEntry5 = number;
+export type RequestEntry6 = number;
 /**
  * When it started waiting for a free slot (X-2).
  */
@@ -1029,8 +1071,8 @@ export type Since = string | null;
 /**
  * The step it belongs to: the open turn's, or the agent turn's that asked for the run.
  */
-export type StepKey11 = string | null;
-export type Name6 = string;
+export type StepKey12 = string | null;
+export type Name7 = string;
 /**
  * `<item>@<version>`, as the host's PC approves it.
  */
@@ -1089,7 +1131,7 @@ export type ThreadId4 = string;
 export type Type2 = "thread_state";
 export type Kind31 = "message_delta";
 export type MessageIndex = number;
-export type Text3 = string;
+export type Text4 = string;
 export type Kind32 = "tool_call";
 export type Title6 = string;
 export type ToolCallId1 = string;
@@ -2301,12 +2343,22 @@ export interface Departure {
  * The step and turn detail of the same projection: on the overview and the live state.
  */
 export interface ThreadDetail {
+  groups?: Groups;
   open_runs?: OpenRuns;
   open_turn?: ProjectedTurn | null;
   run_skips?: RunSkips;
   run_to?: RunTo;
-  steps?: Steps;
+  steps?: Steps1;
   superseded_requests?: SupersededRequests;
+}
+/**
+ * A sub-workflow of the Workflow the Thread follows: its steps taken together.
+ */
+export interface ProjectedGroup {
+  display_state: StepDisplayState;
+  group_key: GroupKey;
+  settled_steps: SettledSteps;
+  steps: Steps;
 }
 /**
  * A tool run the agent asked for (`run_tool`) that has not finished (W2-6).
@@ -2333,10 +2385,38 @@ export interface ProjectedTurn {
 export interface RunSkips {
   [k: string]: string[];
 }
-export interface ProjectedStep {
+/**
+ * A step with its latest attempt: the detail the overview and the live state carry; a
+ * list line carries `ProjectedStep` only.
+ */
+export interface StepDetail {
+  /**
+   * `None` before the step's first request.
+   */
+  attempt?: StepAttempt | null;
   display_state: StepDisplayState;
   progress: StepProgressState;
   step_key: StepKey9;
+}
+/**
+ * A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows
+ * is that attempt's own, never an earlier one's (W-22).
+ */
+export interface StepAttempt {
+  outputs?: Outputs1;
+  outputs_omitted?: OutputsOmitted;
+  request_entry: RequestEntry4;
+}
+/**
+ * A value a step's attempt made, as a person reads it at a glance: how a text begins, or
+ * how many a set holds. The entry that holds it shows all of it.
+ */
+export interface ProjectedValue {
+  count?: Count;
+  entry: Entry2;
+  kind: ValueKind;
+  name: Name6;
+  text?: Text3;
 }
 /**
  * A Thread's status, as its list line, overview and live state all carry it.
@@ -2353,13 +2433,18 @@ export interface ThreadProjection {
   waits?: Waits;
   workflow?: ProjectedWorkflow | null;
 }
+export interface ProjectedStep {
+  display_state: StepDisplayState;
+  progress: StepProgressState;
+  step_key: StepKey10;
+}
 /**
  * The person step waiting for its answer. It stays open when the Thread leaves its
  * Workflow (W22-D2, provisional); a rerun or a switch withdraws it (`superseded_requests`).
  */
 export interface ProjectedHumanStep {
-  request_entry: RequestEntry4;
-  step_key: StepKey10;
+  request_entry: RequestEntry5;
+  step_key: StepKey11;
 }
 /**
  * An open turn that waits: the open turn, or a tool run its agent asked for.
@@ -2371,9 +2456,9 @@ export interface ProjectedWait {
    */
   approval?: PendingToolApproval | null;
   kind: WaitKind;
-  request_entry: RequestEntry5;
+  request_entry: RequestEntry6;
   since?: Since;
-  step_key: StepKey11;
+  step_key: StepKey12;
   /**
    * The tool version it runs, from its request entry; `None` on a list line, which reads no
    * entries.
@@ -2417,7 +2502,7 @@ export interface ToolApprovalDetails {
   workspace_files: WorkspaceFiles;
 }
 export interface WaitingTool {
-  name: Name6;
+  name: Name7;
   reference: Reference;
 }
 export interface ProjectedWorkflow {
@@ -2481,7 +2566,7 @@ export interface TurnProgressMessage {
 export interface MessageDeltaEvent {
   kind: Kind31;
   message_index: MessageIndex;
-  text: Text3;
+  text: Text4;
 }
 export interface ToolCallEvent {
   kind: Kind32;
