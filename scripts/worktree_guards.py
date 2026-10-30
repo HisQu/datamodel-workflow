@@ -208,6 +208,13 @@ def dropped_work(repository: Path, tree: Path | None, branch: str) -> list[str]:
     )
 
 
+def scratch_hint(package: str) -> str:
+    """Where a package's own notes and logs belong, so they move with it (`just wt new` says so)."""
+    return (
+        f"\n(notes, scratch and logs belong in {package}.scratch or {package}.logs beside the tree)"
+    )
+
+
 def ignored(tree: Path) -> list[str]:
     """What git ignores in the tree, as paths relative to it; an ignored folder is one path."""
     status = git(
@@ -294,10 +301,10 @@ def retirement(
             message = "changes or untracked files, also behind index flags:\n  " + "\n  ".join(
                 unexpected
             )
-            raise Refused(message)
+            raise Refused(message + scratch_hint(package))
     if outside := [path for path in ignored(tree) if Path(path).name not in BUILD_FOLDERS]:
         message = "ignored files outside build folders:\n  " + "\n  ".join(outside)
-        raise Refused(message)
+        raise Refused(message + scratch_hint(package))
     if Path.cwd().resolve().is_relative_to(tree.resolve()):
         message = f"the working directory is inside {tree}"
         raise Refused(message)

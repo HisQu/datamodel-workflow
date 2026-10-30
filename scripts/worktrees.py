@@ -4,8 +4,9 @@ A package worktree is `.local/wt/<package>` beside the shared checkout (the work
 on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` moves one to
 `.local/wt-retired`, keeping its branch, only when nothing in it can be lost (worktree_guards.py);
 `purge` removes what was retired before the retention, after the same guards again, so what they
-can't see stays recoverable until then. Every `new` and `retire --yes` purges one package that is
-due on its way, so nobody has to run `purge`. A mark beside each retired tree names its stage and
+can't see stays recoverable until then. Every `new` and `retire --yes` also retires one package
+merged and past its owner file's date, and purges one that is due, so nobody has to run either
+(`on_the_way`). A mark beside each retired tree names its stage and
 date; a retire or purge that stops part way leaves its stage for the same command to finish, a
 purge under the same guards. One command runs at a time (`acting`), so a purge that stopped is
 never one still running. Both are dry runs unless --yes.
@@ -19,7 +20,6 @@ never one still running. Both are dry runs unless --yes.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import datetime
 import os
 import re
@@ -28,17 +28,17 @@ import stat
 import subprocess
 import sys
 import tempfile
-import time
 import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, BinaryIO, Final
+from typing import TYPE_CHECKING, Final
 
 from gate_runner.levels import INTEGRATION_REF
 from worktree_guards import (
     BESIDE,
     Refused,
+    Registration,
     beside_of,
     git,
     ignored,
@@ -51,11 +51,7 @@ from worktree_guards import (
     worktrees,
 )
 from worktree_leftovers import left_behind
-
-if sys.platform == "win32":
-    import msvcrt
-else:
-    import fcntl
+from worktree_lock import acting
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -74,9 +70,9 @@ RETIRED_MARK: Final = ".retired"
 RETENTION_DAYS: Final = 7
 # Git's rules for a tree, removed after its other files, so what they ignore never looks new.
 GIT_RULES: Final = (".gitignore", ".gitattributes")
-# Beside .local/wt: held by one `just wt` command at a time (`acting`).
+# Beside .local/wt: held by one `just wt` command at a time (worktree_lock.py).
 LOCK_FILE: Final = "wt.lock"
-# How long a command waits for another's; a purge on a step's way doesn't wait.
+# How long a command waits for another's to end before it refuses.
 LOCK_WAIT_SECONDS: Final = 600
 
 
@@ -96,40 +92,6 @@ MARK_TEXT: Final = re.compile(r"(retiring|retired|purging) (\d{4}-\d{2}-\d{2})")
 
 def today() -> datetime.date:
     return datetime.datetime.now(tz=datetime.UTC).date()
-
-
-@contextlib.contextmanager
-def acting(repository: Path, *, wait_seconds: float = LOCK_WAIT_SECONDS) -> Iterator[None]:
-    """One `just wt` command at a time, across processes, from its first guard to its last
-    removal, so no other can finish a purge still running or reuse a name it still removes (Sol
-    r1 S2). The system drops the lock with its process: a `purging` mark found while holding it
-    is a purge that stopped."""
-    lock = worktree_root(repository).parent / LOCK_FILE
-    lock.parent.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + wait_seconds
-    with lock.open("a+b") as handle:
-        while not locked(handle, lock=True):
-            if time.monotonic() >= deadline:
-                message = f"another `just wt` command holds {lock}; run this one once it ends"
-                raise Refused(message)
-            time.sleep(1)
-        try:
-            yield
-        finally:
-            locked(handle, lock=False)
-
-
-def locked(handle: BinaryIO, *, lock: bool) -> bool:
-    """Take or drop the lock on the file's first byte; False when another holds it."""
-    try:
-        if sys.platform == "win32":
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK if lock else msvcrt.LK_UNLCK, 1)
-        else:
-            fcntl.flock(handle.fileno(), (fcntl.LOCK_EX | fcntl.LOCK_NB) if lock else fcntl.LOCK_UN)
-    except OSError:
-        return False
-    return True
 
 
 def toml_string(value: str) -> str:
@@ -173,6 +135,12 @@ def new(repository: Path, package: str, owner: str, expires: datetime.date) -> N
     owner_file = "".join(f"{key} = {toml_string(value)}\n" for key, value in fields.items())
     (root / f"{package}.owner.toml").write_text(owner_file, encoding="utf-8")
     print(f"Made {tree} on {branch} from {INTEGRATION_REF} at {base}; nothing installed.")  # noqa: T201
+    # Owner notes and logs written into a tree stopped every retire of batch 3 (30 Oct).
+    print(  # noqa: T201
+        f"Its owner file is {package}.owner.toml beside it. Notes, scratch and logs go in"
+        f" {package}.scratch or {package}.logs beside it, which retire moves along; a file of"
+        " yours left inside the tree, ignored or not, stops its retire."
+    )
 
 
 def read_mark(mark: Path) -> tuple[Stage, datetime.date] | None:
@@ -399,14 +367,53 @@ def purge(repository: Path, days: int, *, act: bool, on_the_way: bool = False) -
         print("Dry run: `just wt purge --yes` acts.")  # noqa: T201
 
 
-def listing(repository: Path, *, stale_only: bool) -> None:
+def packages(repository: Path) -> Iterator[tuple[Path, Registration, datetime.date | str | None]]:
+    """Each package worktree in .local/wt: its tree, its registration and its owner file's last
+    date (or why there is none to read)."""
     root = worktree_root(repository)
     for tree, registration in sorted(worktrees(repository).items()):
-        branch = registration.branch
-        if tree.parent != root or not branch.startswith("refs/heads/wt/"):
+        if tree.parent == root and registration.branch.startswith("refs/heads/wt/"):
+            owner_file = root / f"{tree.name}.owner.toml"
+            yield (
+                tree,
+                registration,
+                expiry(owner_file) if owner_file.is_file() else "no owner file",
+            )
+
+
+def retire_expired(repository: Path) -> None:
+    """Retire one package worktree whose branch is merged into origin/v2 and whose owner file's
+    date has passed, under retire's guards: the step that used to be forgotten (79 worktrees
+    swept on 30 Oct). One its guards keep is named at every step, so its owner sees why."""
+    for tree, registration, expires in packages(repository):
+        if not (
+            isinstance(expires, datetime.date)
+            and expires < today()
+            and PACKAGE_NAME.fullmatch(tree.name)
+            and merged(repository, registration.branch.removeprefix("refs/heads/"))
+        ):
             continue
-        owner_file = root / f"{tree.name}.owner.toml"
-        expires = expiry(owner_file) if owner_file.is_file() else "no owner file"
+        try:
+            retire(repository, tree.name, act=True)
+        except (Refused, OSError, subprocess.CalledProcessError) as error:
+            print(f"{tree.name}: expired and merged, kept: {error}")  # noqa: T201
+        else:
+            return
+
+
+def on_the_way(repository: Path) -> None:
+    """What every `new` and `retire --yes` also does, so nobody has to (Johannes, 30 Oct): retire
+    one expired, merged package and purge one that is due. Neither undoes the step."""
+    try:
+        retire_expired(repository)
+        purge(repository, RETENTION_DAYS, act=True, on_the_way=True)
+    except (Refused, OSError, subprocess.CalledProcessError) as error:
+        print(f"Kept on the way: {error}", file=sys.stderr)  # noqa: T201
+
+
+def listing(repository: Path, *, stale_only: bool) -> None:
+    for tree, registration, expires in packages(repository):
+        branch = registration.branch
         notes = [
             note
             for note, applies in (
@@ -465,7 +472,8 @@ def main(arguments: list[str] | None = None) -> int:
         listing(REPOSITORY, stale_only=options.stale)
         return 0
     try:
-        with acting(REPOSITORY, wait_seconds=LOCK_WAIT_SECONDS):
+        lock = worktree_root(REPOSITORY).parent / LOCK_FILE
+        with acting(lock, wait_seconds=LOCK_WAIT_SECONDS):
             if options.command == "new":
                 new(REPOSITORY, options.package, options.owner, options.expires)
             elif options.command == "retire":
@@ -474,13 +482,8 @@ def main(arguments: list[str] | None = None) -> int:
                 finish(REPOSITORY, options.finish, act=options.yes)
             else:
                 purge(REPOSITORY, options.days, act=options.yes)
-            # The lifecycle's own steps purge, so nobody has to (Johannes, 30 Oct); a purge that
-            # can't run keeps everything and doesn't undo the step.
             if options.command == "new" or (options.command == "retire" and options.yes):
-                try:
-                    purge(REPOSITORY, RETENTION_DAYS, act=True, on_the_way=True)
-                except (Refused, OSError, subprocess.CalledProcessError) as error:
-                    print(f"Purge kept everything: {error}", file=sys.stderr)  # noqa: T201
+                on_the_way(REPOSITORY)
     except Refused as refusal:
         print(f"Refused: {refusal}", file=sys.stderr)  # noqa: T201
         return 1

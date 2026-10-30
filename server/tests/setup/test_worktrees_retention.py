@@ -113,7 +113,49 @@ def test_new_and_retire_purge_one_due_package_on_their_way(
     link(shared.parent / "elsewhere", retired)
     assert worktrees.main(["new", "e", *new_d[2:]]) == 0
     assert (retired.parent / "wt" / "e").is_dir()
-    assert "Purge kept everything: links a delete could follow" in capsys.readouterr().err
+    assert "Kept on the way: links a delete could follow" in capsys.readouterr().err
+
+
+def expire(shared: Path, package: str) -> None:
+    owner_file = shared.parent / ".local" / "wt" / f"{package}.owner.toml"
+    owner_file.write_text('owner = "a fictional builder"\nexpires = "2026-10-01"\n', "utf-8")
+
+
+# Spec: the orchestrator (30 Oct, PI-11): every `new` and `retire --yes` also retires one package
+# worktree that is merged into origin/v2 and past its owner file's date, under retire's guards. One
+# its guards keep, like batch 3's with an owner note inside the tree, is named with where such
+# files belong; unmerged or unexpired trees are left alone.
+def test_a_step_retires_one_merged_expired_worktree_on_its_way(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    retired = shared.parent / ".local" / "wt-retired"
+    noted = made(worktrees, shared, "a-noted")
+    (noted / "OWNER.txt").write_text("a fictional helper's own owner note\n", encoding="utf-8")
+    unmerged = made(worktrees, shared, "b-unmerged")
+    commit(unmerged, "work.txt", "not on origin/v2\n")
+    for package in ("a-noted", "b-unmerged", "c-done", "d-done"):
+        if package.endswith("done"):
+            made(worktrees, shared, package)
+        expire(shared, package)
+    made(worktrees, shared, "e-active")
+    new_f = ["new", "f", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
+
+    assert worktrees.main(new_f) == 0
+
+    out = capsys.readouterr().out
+    assert "a-noted: expired and merged, kept: changes or untracked files" in out
+    assert "a-noted.scratch or a-noted.logs beside the tree" in out
+    assert (retired / "c-done").is_dir()
+    assert not (retired / "d-done").exists()
+    assert worktrees.main(["retire", "e-active", "--yes"]) == 0
+    assert (retired / "e-active").is_dir()
+    assert (retired / "d-done").is_dir()
+    assert (noted / "OWNER.txt").is_file()
+    assert unmerged.is_dir()
 
 
 # Spec: Sol r1 S3: a step's purge counts a removal that began, however it ended, so one step
