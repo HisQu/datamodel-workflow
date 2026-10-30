@@ -15,6 +15,7 @@ import { HumanStepRequestedBody } from "./HumanStepEntries";
 import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectProject: () => undefined }) }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
 vi.mock("../../../api/content/versionsApi", async (original) => ({ ...await original(), getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...await original(), listContentVersions: vi.fn().mockResolvedValue([
