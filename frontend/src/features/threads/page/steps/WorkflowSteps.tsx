@@ -142,25 +142,23 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
         <WorkspaceLink route={appPaths.workflowRun(workflow, threadId)} placement="beside" className="app-link font-semibold" title={t("threads.steps.openRun")}>
           {workflowName ?? t("threads.workflow.unnamed")}
         </WorkspaceLink>
-        {followed === null || (followed.active && !followed.completed) ? null : (
-          <>
-            {evidence(followed.completed ? followed.completed_entry : null, <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>)}
-            {/* What the run did against what the Workflow promises; a run of one that promises nothing shows its completion only. */}
-            {outcome === null
-              ? null
-              : evidence(
-                  outcome.evidenceEntry,
-                  <Chip
-                    tone={OUTCOME_TONES[outcome.state]}
-                    title={outcome.conditions
-                      .map((condition) => t("threads.workflow.condition", { step: stepName(condition.condition.step), state: t(`threads.workflow.conditionState.${condition.state}`) }))
-                      .join("\n")}
-                  >
-                    {t(`threads.workflow.outcome.${outcome.state}`)}
-                  </Chip>,
-                )}
-          </>
-        )}
+        {followed === null || (followed.active && !followed.completed)
+          ? null
+          : evidence(followed.completed ? followed.completed_entry : null, <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>)}
+        {/* What the run did against what the Workflow promises, apart from its completion; a run of one that promises nothing shows its completion only. */}
+        {outcome === null
+          ? null
+          : evidence(
+              outcome.evidenceEntry,
+              <Chip
+                tone={OUTCOME_TONES[outcome.state]}
+                title={outcome.conditions
+                  .map((condition) => t("threads.workflow.condition", { step: stepName(condition.condition.step), state: t(`threads.workflow.conditionState.${condition.state}`) }))
+                  .join("\n")}
+              >
+                {t(`threads.workflow.outcome.${outcome.state}`)}
+              </Chip>,
+            )}
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {runTo === null ? null : (
             <>

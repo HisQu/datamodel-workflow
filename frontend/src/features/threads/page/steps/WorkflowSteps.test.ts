@@ -196,3 +196,19 @@ it("shows the completion and the declared outcome apart, each opening its eviden
   expect(container.textContent).toContain("threads.workflow.completed");
   expect(container.textContent).not.toContain("threads.workflow.outcome");
 });
+
+// Spec: W-22 (Sol S2). A scrapped change set decides the outcome while the later steps are never
+// due, so the run is neither completed nor left; an outcome still open on a running run says nothing.
+it("shows a decided outcome on a run that goes on, and no open one", async () => {
+  const running: ProjectedWorkflow = { reference: "workflow@1", active: true, completed: false };
+  const scrapped: ProjectedWorkflow["outcome"] = {
+    state: "unsatisfied",
+    conditions: [{ condition: { kind: "change_set_merged", step: "review", part: "result" }, state: "unsatisfied", found: "scrap", evidence_entry: 14 }],
+  };
+  await show({ review: "done", merge: "not_due" }, null, null, { ...running, outcome: scrapped });
+  const links = [...container.querySelectorAll("header a[href]")].map((link) => [link.textContent, link.getAttribute("href")]);
+  expect(links).toEqual([["threads.workflow.outcome.unsatisfied", appPaths.thread("thread-1", 14)]]);
+
+  await show({ review: "in_progress", merge: "not_due" }, null, null, { ...running, outcome: { state: "undetermined", conditions: [] } });
+  expect(container.textContent).not.toContain("threads.workflow.outcome");
+});
