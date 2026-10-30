@@ -3323,6 +3323,75 @@ RG, and/or give him the screen to add people to projects and give them permissio
   normal path, and the role they get is the project's `newMemberRole` unless he says otherwise.
 - If he couldn't find the screen, its place is a finding of its own (F1: settings reached from the project menu).
 
+## F128 to F134 · Decisions of 30 Oct, relayed by the orchestrator
+
+Recorded on the orchestrator's relay of 30 Oct. His words are in `sources/johannes-intent-2026-10-26.md`: the top bar at about 14:55 (`:1914`,
+`5445664d5`), "I take the recommendations on your questions here" at about 15:40 (`:1924`, `18fbce800`), and his
+item-by-item answers at about 20:20 (`:1932`, `27b6e4047`). Records from before 30 Oct keep "Thread", as ADR-0041
+keeps historical records' words; the intent map uses the new names.
+
+### F128 · Naming: a Workflow's run is a "Run", in German a "Durchlauf"
+
+**His decision (30 Oct, 20:20, WD-6).** "Ok but are we sure that people understand a 'Lauf'? But yes let's do that i
+believe its correct, i like Durchlauf in german more".
+- "Workflow" names the template, in both languages.
+- What was called a Thread is a **Run** in English and a **Durchlauf** in German; "New Thread" becomes "New run"
+  ("Neuer Durchlauf").
+- The code name `thread` stays: routes, types, stored data and IRIs.
+- ADR-0041, accepted by him (`.local/product-lead/designs/ADR-0041-run-and-workflow-naming.md`).
+
+### F129 · The top bar is the tab strip
+
+**His request (30 Oct, 14:55).** The four categories become something "you can select from for opening a new 'tab'
+(maybe with a small + on the bar like in browser)", and the tab bar "a bit more outstanding", related "to what the tab
+s doing in its quick overview", industry standard. At 15:40 he took the orchestrator's recommendations (SH-1):
+- the tab strip becomes the top bar; "+ ⌄" opens a tab of any kind, plain "+" opens the new-tab page, and the runs
+  inbox is a pinned tab;
+- each tab shows its kind, its state mark (running, waits for you, failed) and a hover card;
+- with split docking groups: a slim row 1 (project menu, runs inbox, help, account), and each group's tab strip as the
+  prominent row 2 with its own "+ ⌄".
+
+Mockup `.local/product-lead/designs/SH-1-mockup-2026-10-30.html`. SH-1a is built.
+
+### F130 · Parallel steps as sub-runs, as T3 Code shows subagents
+
+**His decision (30 Oct, 20:20).** "yes ofc, we need to make sure unblocking is easy and the Threadview can represent
+those as subthreads/subagents style like in t3 code with the small top path to the thread from project to threadname
+to subthreads … check how t3 code does its subagents and we can make it the same way."
+- Parallel automatic steps show as sub-runs in the run view, with a path at the top from project to run to sub-run.
+- Unblocking is easy.
+
+### F131 · The run graph and the Workflow graph are told apart
+
+**His decision (30 Oct, 20:20, VA-04 and VA-06).** "the run graph and the workflow schema graph need to be distinct in
+ways that makes it obvious in which you are". The run graph can show earlier runs (VA-06).
+
+### F132 · Saving memories: one personal setting, and a switch for it
+
+**His decision (30 Oct, 20:20, D-4).** Whether agents may save memories is one personal setting with three values:
+"Yes but also a switch in the personal settings ;)".
+
+### F133 · Say what is waiting; permissions that don't block; a better permissions page
+
+**His decision (30 Oct, 20:20, W22-D2).** "We need to communicate clearly what things are waiting for and if project
+settings can change the permissions to request in cases people feel blocked for no reason. Especially i would like to
+just get people to be able to be curator and such things".
+- What a run waits for is said clearly.
+- Project permissions decide who may take over a waiting request, so nobody is blocked; becoming curator is easy.
+- The permissions page is improved in a loop between an implementer and a Sol UI/UX critic with computer use in a
+  sandbox, knowing the overall goal: industry standard, easy to focus and maintain, new users in a default group,
+  invitations that carry a preset permission setup, so they "fall in their respective groups" without approval.
+- Related: F127 (adding people to RG).
+
+### F134 · The regest page: reopened as a critique loop
+
+**His decision (30 Oct, 20:20, O-1).** "Is this good? Like industry standard? Try to make it a loop with an actual
+critiqical 'ui/UX criticque to get the best design for that page that makes information easy to digest, condense and
+nonredundant … one that can be reused also in other areas of the app where similar fucntionalities are needed modular
+and functional integrateable".
+- O-1's "two blocks linked both ways" stays the starting proposal, not a decision.
+- The result is a reusable component for similar views elsewhere.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
