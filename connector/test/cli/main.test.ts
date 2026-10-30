@@ -3,10 +3,27 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { build } from "esbuild";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import manifest from "../../package.json" with { type: "json" };
+import { runCommandLine } from "../../src/cli/commandLine.js";
 import { temporaryDirectory } from "../support/fixtures.js";
+
+// Spec: BW-03, --version and -v print the connector's version and exit successfully.
+it("prints the version and exits 0 for the version flags", async () => {
+  const output = vi.spyOn(console, "log").mockImplementation(() => {});
+  const previousExitCode = process.exitCode;
+  try {
+    for (const flag of ["--version", "-v"]) {
+      output.mockClear();
+      await runCommandLine([flag]);
+      expect(process.exitCode).toBe(0);
+      expect(output.mock.calls).toEqual([[`dmw-connector ${manifest.version}`]]);
+    }
+  } finally {
+    process.exitCode = previousExitCode;
+  }
+});
 
 // Spec: the CLI rejects an unsupported Node before loading commands, and still dispatches
 // internal commands on its supported runtime, including the CommonJS bundle used by SEA.

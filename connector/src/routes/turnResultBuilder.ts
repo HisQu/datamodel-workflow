@@ -1,4 +1,5 @@
 import { protocolTimestamp } from "../protocol/identifiers.js";
+import { higherProviderContact } from "../protocol/messages.js";
 import type {
   AgentSetupRecord,
   LocalToolCall,
@@ -29,8 +30,6 @@ export interface ToolCallObservation {
   /** Already workspace-relative, or `<outside workspace>`. */
   readonly locations?: readonly string[] | undefined;
 }
-
-const providerContactRank: Readonly<Record<ProviderContact, number>> = { none: 0, possible: 1, confirmed: 2 };
 
 /**
  * Collects what happened in one turn, whichever route ran it, and produces the
@@ -123,7 +122,7 @@ export class TurnResultBuilder {
 
   /** Raises what is known about provider contact; it is never lowered. */
   raiseProviderContact(contact: ProviderContact): void {
-    if (providerContactRank[contact] > providerContactRank[this.contact]) this.contact = contact;
+    this.contact = higherProviderContact(this.contact, contact);
   }
 
   get providerContact(): ProviderContact {
