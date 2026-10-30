@@ -94,9 +94,9 @@ as the functionality still works and the result is cleaner.
   uncommitted and local-only work.
 - **One checkout by default.** <!-- rule:one-checkout --> (Johannes, 2026-10-25) When
   several agents change code at once, each active package may get its own worktree under
-  `../.local/wt/<package>/` with an owner file; it is merged and removed when the package
-  ends. No receipt folders, hash proofs or parked candidate branches. Commit small,
-  coherent changes.
+  `../.local/wt/<package>/` with an owner file; made with `just wt new` and removed with
+  `just wt retire` once merged; it is merged and removed when the package ends. No receipt
+  folders, hash proofs or parked candidate branches. Commit small, coherent changes.
   <!-- DMW: in the shared checkout, three commits swept up another agent's uncommitted files in one week, one of them the orchestrator's (2026-10-25). -->
 - **Push only gated commits.** <!-- rule:push-gated --> Push only when asked. Helpers
   never push; the orchestrator pushes only commits that passed the gate (`ci-on-demand`).
