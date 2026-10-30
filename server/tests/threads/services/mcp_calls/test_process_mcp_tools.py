@@ -323,7 +323,7 @@ async def test_authoring_reads_examples_and_shapes_but_ontology_keeps_its_own_re
         name="Fictional monk",
         input_text="A monk.",
         source=None,
-        output_turtle=f"<{EX}Immo> a <{EX}Monk> .",
+        output_turtle=f"<{EX}Immo> a <{EX}Monk> .\n",
         notes="Keep passing.",
         tags=(),
     )
