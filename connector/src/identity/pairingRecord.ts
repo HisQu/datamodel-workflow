@@ -19,13 +19,14 @@ export function readPairingRecord(serverDirectory: string): PairingRecord | null
 }
 
 export function writePairingRecord(serverDirectory: string, record: PairingRecord): void {
-  writeJsonFileAtomically(path.join(serverDirectory, pairingFileName), record);
+  fs.mkdirSync(serverDirectory, { recursive: true });
   const currentEnd = `pairing-ended-${encodeURIComponent(record.connector_id)}.json`;
-  for (const entry of fs.readdirSync(serverDirectory, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.startsWith("pairing-ended-") && entry.name.endsWith(".json") && entry.name !== currentEnd) {
-      fs.rmSync(path.join(serverDirectory, entry.name));
-    }
-  }
+  // Capture before publishing: a newer pairing may finish while this cleanup waits.
+  const earlierEnds = fs.readdirSync(serverDirectory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.startsWith("pairing-ended-") && entry.name.endsWith(".json") && entry.name !== currentEnd)
+    .map((entry) => entry.name);
+  writeJsonFileAtomically(path.join(serverDirectory, pairingFileName), record);
+  for (const name of earlierEnds) fs.rmSync(path.join(serverDirectory, name), { force: true });
 }
 
 export type PairingEndReason = "authentication_refused" | "revoked";
