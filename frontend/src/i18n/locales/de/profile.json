@@ -51,8 +51,12 @@
   },
   "logout": "Abmelden",
   "memories": {
-    "personalPolicy": "Erinnerungen, die Agenten für Sie speichern",
-    "policies": {"confirm": "Erst mich fragen", "keep": "Sofort behalten", "off": "Aus"}
+    "personalPolicy": "Agenten dürfen Erinnerungen speichern",
+    "policies": {
+      "confirm": "Erst mich fragen",
+      "keep": "Sofort behalten",
+      "off": "Dürfen nicht speichern"
+    }
   },
   "pages": {
     "account": "Konto",

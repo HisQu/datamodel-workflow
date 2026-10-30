@@ -204,7 +204,8 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
         "list_skills",
         "read_skill",
         "read_skill_file",
-    ], "a step with skills may always read them (P-10), though it names only its own tools"
+        "save_memory",
+    ], "P-10 adds skill reads; D-4 adds saving by the host's KEEP preference"
     await world.threads.tool_support.check_tool(context.active, "read_skill", "fictional-token")
 
     listed = await ListSkills().run(context, ListSkillsInput())
