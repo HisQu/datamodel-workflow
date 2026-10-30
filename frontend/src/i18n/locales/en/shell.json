@@ -9,6 +9,7 @@
   "sidebar": "Sidebar",
   "tabs": {
     "activeGroup": "The group you work in",
+    "choose": "Choose a tab",
     "close": "Close",
     "closeNamed": "Close {{name}}",
     "closeOthers": "Close others",
@@ -18,6 +19,7 @@
     "more": "More tabs",
     "moveBeside": "Move to the side",
     "moveGroup": "Move this group",
+    "newTab": "New tab",
     "openBeside": "Open beside",
     "openNewTab": "Open in new tab",
     "page": {
@@ -28,6 +30,7 @@
       "review": "Review"
     },
     "preparationTitle": "{{heading}}: {{name}}",
+    "recentlyClosed": "Recently closed",
     "resize": "Resize the groups",
     "retry": "Try again",
     "workflowTitle": "Workflow: {{name}}"

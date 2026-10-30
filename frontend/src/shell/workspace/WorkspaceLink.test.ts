@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { modifiedLinkClick } from "./tabs/modifiedLinkClick";
 import WorkspaceLink from "./WorkspaceLink";
+import NewTabPage from "./NewTabPage";
+import { MemoryRouter } from "react-router";
+import i18n from "../../i18n";
 
 const open = vi.hoisted(() => vi.fn());
 vi.mock("./useWorkspace", () => ({ useWorkspace: () => ({ open }) }));
@@ -29,5 +32,24 @@ it("opens a plain click where its page goes, and a Ctrl or middle click in a new
   expect(open.mock.calls).toEqual([["/items/result@v1", { placement: "beside" }]]);
   expect(placed.mock.calls).toEqual([["/items/result@v1", "newTab"], ["/items/result@v1", "newTab"]]);
   act(() => { root.unmount(); });
+  host.remove();
+});
+
+// Spec: SH-1a: the new-tab page offers only New Thread and the four sections, with their icons.
+it("offers the four section routes and starts a new Thread through the existing Threads page", async () => {
+  await i18n.changeLanguage("en");
+  open.mockClear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(NewTabPage))); await Promise.resolve(); });
+  expect([...host.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Documents", "/documents"], ["Threads", "/threads"], ["Workflows", "/workflows"], ["Data model", "/data-model"],
+  ]);
+  expect(host.querySelectorAll("a svg")).toHaveLength(4);
+  expect(host.textContent).toBe("New ThreadDocumentsThreadsWorkflowsData model");
+  await act(async () => { host.querySelector("button")?.click(); await Promise.resolve(); });
+  expect(open.mock.calls).toEqual([["/threads"]]);
+  await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
 });
