@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 import pytest
@@ -18,6 +19,7 @@ from dmw.accounts import (
     WorkflowGraphDensity,
     WorkflowGraphLayout,
 )
+from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
 from dmw.kernel.ids import ItemId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -26,6 +28,7 @@ from tests.accounts.support import invite_and_accept, principal_of, set_up_admin
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.persistence.documents import Document
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -157,3 +160,96 @@ async def test_only_people_who_chose_auto_settle_are_listed_with_their_time(
     off = UserPreferencesChange(auto_settle_after=AutoSettleAfter.OFF)
     await accounts.preferences.change(principal_of(member), off)
     assert await accounts.preferences.auto_settling() == []
+
+
+async def test_the_reset_changes_only_old_keep_once_and_preserves_a_new_choice(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """Spec: accepted PK10-R option A: old KEEP -> OFF, CONFIRM/OFF/absent unchanged, once.
+    Both default KEEP and explicit KEEP had the same stored shape (PK10-01)."""
+    administrator = await set_up_administrator(accounts)
+    people = [
+        administrator,
+        *[
+            await invite_and_accept(accounts, administrator, f"memory.reset.{number}")
+            for number in range(5)
+        ],
+    ]
+    policies = ("keep", "keep", "confirm", "off", None, None)
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        users = connection.document_collection(USERS_COLLECTION_NAME)
+        for number, (person, policy) in enumerate(zip(people, policies, strict=True)):
+            # Fictional documents in the pre-PK-10 shape, including two older shapes.
+            unset = {"personal_memory_policy_reset": ""}
+            if policy is None:
+                unset["preferences" if number == 5 else "preferences.personal_memory_policy"] = ""
+            update: Document = {"$unset": unset}
+            if policy is not None:
+                update["$set"] = {"preferences.personal_memory_policy": policy}
+            assert await users.update_one({"_id": person.id.value}, update)
+        before = await users.find_many({}, sort=(), limit=None)
+        before_counts = tuple(
+            [
+                await users.count({"preferences.personal_memory_policy": policy})
+                for policy in ("keep", "confirm", "off", None)
+            ]
+        )
+        assert before_counts == (2, 1, 1, 2)
+
+        await MongoAccountRecords(connection).ensure_ready()
+
+        after_counts = tuple(
+            [
+                await users.count({"preferences.personal_memory_policy": policy})
+                for policy in ("keep", "confirm", "off", None)
+            ]
+        )
+        logging.getLogger(__name__).info(
+            "PK10-R run 1 counts (keep, confirm, off, absent): %s -> %s",
+            before_counts,
+            after_counts,
+        )
+        assert after_counts == (0, 1, 3, 2)
+        reset_ids = {person.id.value for person in people[:2]}
+        for document in before:
+            expected = dict(document)
+            if document["_id"] in reset_ids:
+                preferences = document["preferences"]
+                assert isinstance(preferences, dict)
+                expected["preferences"] = {**preferences, "personal_memory_policy": "off"}
+                expected["personal_memory_policy_reset"] = True
+            assert await users.find_one({"_id": document["_id"]}) == expected
+
+        after = {
+            document["_id"]: document for document in await users.find_many({}, sort=(), limit=None)
+        }
+        await MongoAccountRecords(connection).ensure_ready()
+        repeated_counts = tuple(
+            [
+                await users.count({"preferences.personal_memory_policy": policy})
+                for policy in ("keep", "confirm", "off", None)
+            ]
+        )
+        logging.getLogger(__name__).info(
+            "PK10-R run 2 counts (keep, confirm, off, absent): %s -> %s",
+            after_counts,
+            repeated_counts,
+        )
+        assert repeated_counts == (0, 1, 3, 2)
+        assert {
+            document["_id"]: document for document in await users.find_many({}, sort=(), limit=None)
+        } == after
+
+        # A reset user and an old CONFIRM user may each choose KEEP again, for good.
+        for person in (people[0], people[2]):
+            await accounts.preferences.change(
+                principal_of(person),
+                UserPreferencesChange(personal_memory_policy=PersonalMemoryPolicy.KEEP),
+            )
+        chosen = {
+            document["_id"]: document for document in await users.find_many({}, sort=(), limit=None)
+        }
+        await MongoAccountRecords(connection).ensure_ready()
+        assert {
+            document["_id"]: document for document in await users.find_many({}, sort=(), limit=None)
+        } == chosen

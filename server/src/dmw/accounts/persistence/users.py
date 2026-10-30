@@ -125,6 +125,8 @@ class _UserDocument(StoredDocument):
     credential_generation: int = INITIAL_CREDENTIAL_GENERATION
     # Added with the Workflow graph's density; older records have none and read as defaults.
     preferences: _PreferencesDocument = _PreferencesDocument()
+    # PK-10: new accounts and later explicit choices must not be reset on restart.
+    personal_memory_policy_reset: bool = True
     # Added with the guided connector setup; older records have not met it.
     connector_setup_guide: _ConnectorSetupGuideDocument = _ConnectorSetupGuideDocument()
     # Added with the installation's own account; older records are persons'.
@@ -407,6 +409,7 @@ class UserRepository:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
+            fields["personal_memory_policy_reset"] = True
         if change.workflow_graph_layout is not None:
             fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if change.open_help_in_new_tab is not None:

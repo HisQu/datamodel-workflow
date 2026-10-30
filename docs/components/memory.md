@@ -177,6 +177,11 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
   | `confirm` | `proposed`, until the host confirms or discards it |
   | `off` (default for new accounts and absent settings) | refused with `permission_denied` |
 
+  **PK10-R option A** (accepted by the orchestrator, 30 Oct) resets old stored `keep` to
+  `off` once; `confirm` and `off` stay. Before PK-10 the stored value did not decide
+  whether saving was offered, so `keep` was not an effective opt-in. A person can choose
+  `keep` again in Personal preferences; later runs of the upgrade preserve that choice.
+
   The memory then gets its own Thread, a **Review memories** run: a proposed memory waits
   in its review step, run with the memory as its value; an active one has the step
   skipped, so the run completes. So an agent's proposal is a waiting step, not only a
