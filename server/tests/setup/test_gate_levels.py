@@ -159,6 +159,38 @@ def test_the_stage_scopes(path: str, *, broad: bool, at_tip: set[str]) -> None:
     assert {str(stage) for stage in found.stages_at_tip} == at_tip
 
 
+# Spec: F2 selects tray code, not its docs, names the Windows gate at the tip and forwards
+# run/skip.
+@pytest.mark.parametrize(
+    ("path", "selected"),
+    [
+        ("connector/packaging/tray/src/main.rs", True),
+        ("connector/packaging/tray/README.md", False),
+        ("frontend/src/a.ts", False),
+    ],
+)
+def test_tray_changes_select_the_windows_gate(
+    path: str, monkeypatch: pytest.MonkeyPatch, *, selected: bool
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    found = levels.classify(change((path, 1)), RULES)
+    monkeypatch.setattr(levels, "classified", lambda: found)
+    assert levels.tray_in_full_gate() is selected
+    assert ("tray" in found.stages_at_tip) is selected
+    if selected:
+        assert (
+            "tray: `just gate --on this-pc --purpose build`, a full gate; "
+            "its tray stage runs `just check-tray`"
+        ) in levels.plan_text(found)
+
+    def job(arguments: object) -> int:
+        assert cli.forwarded(arguments)[-2:] == ["--check-tray", "run" if selected else "skip"]
+        return 0
+
+    monkeypatch.setattr(cli, "fleet_gate", job)
+    assert cli.main(["--purpose", "build"]) == 0
+
+
 def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
     paths = (
         "server/src/dmw/content/versions/item_changes.py",

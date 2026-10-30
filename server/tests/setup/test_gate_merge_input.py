@@ -4,6 +4,7 @@ the fleet and in its local fallback alike. Fictional repositories only; no fleet
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 from typing import TYPE_CHECKING
 
@@ -20,6 +21,37 @@ REFUSALS = {
     "stale-merge": "merge origin/v2 first",
     "stale-merge-here": "merge origin/v2 first",
 }
+
+
+# Spec: F2 refuses, before any work, a full gate that would run the tray stage on a Linux host:
+# a Linux fleet target, or this host for a local run (F2 Sol r1 S1). A static gate has no tray
+# stage, so it goes ahead, as does a full gate without tray changes or on Windows.
+@pytest.mark.parametrize(
+    ("argv", "tray", "linux_here", "refused"),
+    [
+        (["--on", "linux-full", "--purpose", "merge", "--decides", "batch"], "run", False, True),
+        (["--on", "linux-full", "--purpose", "merge", "--decides", "batch"], "skip", False, False),
+        (["--on", "linux"], "run", False, False),
+        (["--local"], "run", True, True),
+        (["--local", "--static-only"], "run", True, False),
+        (["--local"], "run", False, False),
+    ],
+)
+def test_a_linux_host_never_runs_the_tray_stage(
+    monkeypatch: pytest.MonkeyPatch, argv: list[str], tray: str, *, linux_here: bool, refused: bool
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setattr(cli, "integration_behind", lambda _: None)
+    here = dataclasses.replace(cli.fleet.TARGETS["this-pc"], linux=linux_here)
+    monkeypatch.setitem(cli.fleet.TARGETS, "this-pc", here)
+    arguments = cli.parser().parse_args([*argv, "--check-tray", tray])
+    if not arguments.local:
+        arguments = cli.with_target_options(arguments)
+    if refused:
+        with pytest.raises(cli.GateError, match="--on this-pc"):
+            cli.refuse_unrunnable_options(arguments)
+    else:
+        cli.refuse_unrunnable_options(arguments)
 
 
 # Spec: PI-5 gates the merge tree without refs; a HEAD containing origin/v2 is gated as it is;

@@ -47,6 +47,24 @@ class FakeArchive:
         return 0
 
 
+# Spec: F2's full gate plan runs check-tray only when selected and explains its skip.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize("selected", [True, False])
+def test_full_gate_plans_the_scoped_tray_stage(
+    gate: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str], *, selected: bool
+) -> None:
+    arguments = importlib.import_module("gate_runner.cli").parser().parse_args(["--dry-run"])
+    arguments.check_tray = "run" if selected else "skip"
+    assert (
+        gate.run_in_snapshot(
+            arguments, tmp_path, tmp_path, phase_log(), [], "full gate", lambda *_: None, node=False
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+    assert ("just check-tray" if selected else "SKIP check-tray: no tray changes") in printed
+
+
 # Spec: BV-7(5) reads container ports from Compose, alongside its host-port variables.
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
 def test_the_gate_reads_port_variables_volumes_and_token_from_the_exchange_compose_file(
