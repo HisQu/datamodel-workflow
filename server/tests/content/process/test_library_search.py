@@ -66,9 +66,12 @@ async def test_a_library_step_shows_its_library_consumers_and_is_derived_not_rep
     latest = await mongo_content.project_content.latest_version(project)
     step_id = VersionRef.parse(step).item_id
 
-    # Sol R1 S1: another project's item this project doesn't pin names no project.
+    # Sol R1 S1, R2: an item of a project this one doesn't pin, or one the library made after
+    # the pinned version, names no project.
     unpinned = await merged(mongo_content, ProjectId.generate(), [CreateItem(REVIEW_STEP)])
     (unrelated,) = unpinned.diff.items
+    after_the_pin = await merged(mongo_content, library, [CreateItem(REVIEW_STEP)])
+    (newer,) = after_the_pin.diff.items
 
     async def replace(item_id: ItemId) -> DmwError:
         with pytest.raises(DmwError) as refused:
@@ -82,14 +85,16 @@ async def test_a_library_step_shows_its_library_consumers_and_is_derived_not_rep
         return refused.value
 
     usages = await mongo_content.process_discovery.usages(latest, str(step_id))
-    of_the_library, of_another = await replace(step_id), await replace(unrelated.item_id)
+    of_the_library = await replace(step_id)
+    unnamed = [await replace(unrelated.item_id), await replace(newer.item_id)]
 
     assert [(str(usage.item.reference), usage.library) for usage in usages] == [(flow, library)]
     assert of_the_library.code is ErrorCode.RESOURCE_NOT_FOUND
     assert of_the_library.details["owning_project_id"] == str(library)
     assert "Derive it" in of_the_library.message
-    assert of_another.code is ErrorCode.RESOURCE_NOT_FOUND
-    assert "owning_project_id" not in of_another.details
+    for refused in unnamed:
+        assert refused.code is ErrorCode.RESOURCE_NOT_FOUND
+        assert "owning_project_id" not in refused.details
 
 
 def _unavailable(

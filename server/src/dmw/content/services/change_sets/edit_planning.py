@@ -9,11 +9,13 @@ from typing import TYPE_CHECKING
 
 from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import ontology_module_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import (
     library_closure,
     read_bindings,
+    searched_modules,
     searched_modules_with,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -111,12 +113,22 @@ async def _held_by_a_pinned_library(
 ) -> DmwError:
     """An edit of an item a library this project pins holds, said with that library: a
     project changes a library's item only by deriving it into its own namespace (ADR-0037
-    D7, B5). Only the pinned closure is named, which the project may read (PG-5); any other
-    refusal stays as it is."""
+    D7, B5). Only an item the pinned library versions hold is named, as a reference made
+    here resolves it (PG-5); any other refusal stays as it is."""
     item_id, kind = error.details.get("item_id"), error.details.get("item_kind")
-    if error.code is not ErrorCode.RESOURCE_NOT_FOUND or not isinstance(item_id, str):
+    if (
+        error.code is not ErrorCode.RESOURCE_NOT_FOUND
+        or not isinstance(item_id, str)
+        or not isinstance(kind, str)
+    ):
         return error
-    owner = await context.records.item_locations.collection_of(ItemId.parse(item_id))
+    item = ItemId.parse(item_id)
+    pinned = await in_worker_thread(
+        lambda: searched_modules(context, edited).stored_item((ProjectItemKind(kind),), item)
+    )
+    if pinned is None:
+        return error
+    owner = await context.records.item_locations.collection_of(item)
     libraries = await in_worker_thread(lambda: library_closure(context, edited))
     holder = next(
         (library.project_id for library in libraries if library.version.collection_id == owner),
@@ -124,7 +136,7 @@ async def _held_by_a_pinned_library(
     )
     if holder is None:
         return error
-    named = str(kind).replace("_", " ")
+    named = kind.replace("_", " ")
     return DmwError(
         ErrorCode.RESOURCE_NOT_FOUND,
         f"This {named} belongs to the library {holder}, which this project pins, so this "
