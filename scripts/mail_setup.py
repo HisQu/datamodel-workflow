@@ -111,8 +111,8 @@ def _previous_settings() -> dict[str, str]:
 def _problem_with(settings: dict[str, str]) -> str | None:
     """What is wrong with the entries, naming fields and rules only, never their values."""
     try:
-        EmailSettings(
-            **{
+        EmailSettings.model_validate(
+            {
                 "from_address": "",
                 "installation_name": DEFAULT_INSTALLATION_NAME,
                 "resend_api_url": "https://api.resend.com",

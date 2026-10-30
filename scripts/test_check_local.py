@@ -44,7 +44,9 @@ class LocalHygieneTest(unittest.TestCase):
             findings = check_local.folder_findings([local], temp, now)
             names = [Path(item.name).name for item in findings]
             self.assertEqual(names, ["expired", "invalid", "unowned", "dmw-old"])
-            self.assertTrue(all(item.size >= 9 and item.age_days >= 0 for item in findings))
+            self.assertTrue(
+                all((item.size or 0) >= 9 and item.age_days >= 0 for item in findings)
+            )
             self.assertEqual(before, sorted(str(p.relative_to(root)) for p in root.rglob("*")))
 
     def test_docker_unavailable_only_warns(self) -> None:

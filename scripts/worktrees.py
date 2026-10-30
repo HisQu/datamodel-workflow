@@ -341,15 +341,19 @@ def finish(repository: Path, package: str) -> None:
 def quoted(text: str) -> str:
     """One argument for the shell a person here types into: PowerShell on Windows, else sh."""
     if sys.platform == "win32":
-        return "'" + text.replace("'", "''") + "'"
-    return shlex.quote(text)
+        argument = "'" + text.replace("'", "''") + "'"
+    else:
+        argument = shlex.quote(text)
+    return argument
 
 
 def removal_command(path: Path) -> str:
     """The command a person runs to remove one path, long paths included on Windows."""
     if sys.platform == "win32":
-        return f"Remove-Item -LiteralPath {quoted('\\\\?\\' + str(path))} -Recurse -Force"
-    return f"rm -rf -- {quoted(str(path))}"
+        command = f"Remove-Item -LiteralPath {quoted('\\\\?\\' + str(path))} -Recurse -Force"
+    else:
+        command = f"rm -rf -- {quoted(str(path))}"
+    return command
 
 
 def purge(repository: Path, days: int, *, act: bool) -> None:
