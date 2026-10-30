@@ -169,6 +169,8 @@ def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
         if packaged == "run"
         else ["docker", "chromium-deps"]
     )
+    # Spec: the fleet owner approved 21 minutes for the measured shape, the packaged stage included.
+    assert spec["est_min"] == (21 if packaged == "run" else 15)
 
 
 # Spec: BV-4 runs packaged then visible-ids before static/database work; either failure stops it.

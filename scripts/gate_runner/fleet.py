@@ -106,16 +106,23 @@ TARGETS: Final = {
         est_min=25,
         linux=sys.platform != "win32",
     ),
-    # BV-7/F45, admitted on khaleesi-wsl on 30 Oct after its proof (8.7 GB host rise without an
-    # NRESE build). 20 GB until the first gate there that builds NRESE measures its peak. The
-    # browser check needs Chromium's system libraries: the host's chromium-deps.
+    # BV-7/F45, admitted on khaleesi-wsl on 30 Oct; only it has role dmw-full, so one ask serves
+    # dmw.gate-full and dmw.gate-full-merge. ram_gb: 8.7 GB peak rise in the proof
+    # (dmw-gate-khaleesi-proof-cf27844b-09f7, without the exchange stack) and 7.8 GB with the
+    # one-time NRESE build (dmw-gate-linux-full-e4e189f4-b82d); plus khaleesi-wsl's eviction floor,
+    # 0 (fleet config 120bfca), plus a fifth for spikes: 10.4, so 11 (the fleet owner, 30 Oct).
+    # It is also the step's own limit there: its slice gets the ask plus max(10 %, 1 GB); the
+    # containers run under Docker's cgroups. A host that gets dmw-full works it out again from
+    # the largest floor among them. est_min: 16.0 min measured with the packaged stage and the
+    # NRESE build: 15 + 6 for the packaged stage = 21 approved. The browser check needs
+    # Chromium's system libraries: the host's chromium-deps.
     "linux-full": Target(
         kind="dmw.gate-full",
         merge_kind="dmw.gate-full-merge",
         where="a Linux test host with Docker",
         cores=8,
-        ram_gb=20,
-        est_min=50,
+        ram_gb=11,
+        est_min=15,
         stall_after_min=30,
         requires={"has": ["docker", "chromium-deps"], "os": "linux"},
         packaged_has=("docker", "docker-privileged", "chromium-deps"),

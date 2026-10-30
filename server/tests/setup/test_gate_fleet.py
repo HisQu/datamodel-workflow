@@ -135,9 +135,9 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
         "os": "linux",
         "has": ["docker", "chromium-deps"],
         "cores": 8,
-        "ram_gb": 20,
+        "ram_gb": 11,
     }
-    assert (full["est_min"], full["stall_after_min"]) == (50, 30)
+    assert (full["est_min"], full["stall_after_min"]) == (15, 30)
     assert "has" not in static["requires"]
     assert "--static-only" in static["steps"][0]
     assert static["prefer"] == ["khaleesi-wsl", "gamergrill"]
