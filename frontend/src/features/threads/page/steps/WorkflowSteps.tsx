@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
@@ -21,6 +22,7 @@ import { useSwitchOptions } from "../switch/useWorkflowSwitch";
 import WorkflowSwitch from "../switch/WorkflowSwitch";
 import { NO_REACH, runReach } from "./runReach";
 import StepRow from "./StepRow";
+import { outcomeView } from "./workflowOutcome";
 
 interface WorkflowStepsProps {
   readonly focus: StepFocusView;
@@ -45,6 +47,7 @@ interface WorkflowStepsProps {
  * far, which show folded at the foot; the Workflows left fold into a line each (F126).
  */
 const NO_SKIPS: Readonly<Record<string, readonly string[]>> = {};
+const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermined: "neutral" } as const;
 
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
   const { t } = useTranslation();
@@ -65,6 +68,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
   const skips = overview.detail.run_skips ?? NO_SKIPS;
   const followed = overview.projection.workflow ?? null;
+  const outcome = followed === null ? null : outcomeView(followed);
   const reach = useMemo(
     () =>
       draft.pending
@@ -107,6 +111,9 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
     const skipped = (skips[target] ?? []).filter((stepKey) => !(progress[stepKey] === "done" || progress[stepKey] === "skipped") && order.indexOf(stepKey) >= (current?.position ?? 1) - 1);
     return skipped.length === 0 ? undefined : t("threads.steps.skips", { steps: skipped.map((stepKey) => `${numberOf(stepKey)}. ${stepName(stepKey)}`).join(", ") });
   };
+  /** A chip that opens the entry showing it, when one does (W-22). */
+  const evidence = (entry: number | null | undefined, chip: ReactNode) =>
+    entry == null ? chip : <Link to={appPaths.thread(threadId, entry)} title={`#${String(entry)}`}>{chip}</Link>;
   const row = (stepKey: string, onRunTo: (() => void) | null) => (
     <StepRow
       key={stepKey}
@@ -136,7 +143,23 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
           {workflowName ?? t("threads.workflow.unnamed")}
         </WorkspaceLink>
         {followed === null || (followed.active && !followed.completed) ? null : (
-          <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
+          <>
+            {evidence(followed.completed ? followed.completed_entry : null, <Chip>{followed.completed ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>)}
+            {/* What the run did against what the Workflow promises; a run of one that promises nothing shows its completion only. */}
+            {outcome === null
+              ? null
+              : evidence(
+                  outcome.evidenceEntry,
+                  <Chip
+                    tone={OUTCOME_TONES[outcome.state]}
+                    title={outcome.conditions
+                      .map((condition) => t("threads.workflow.condition", { step: stepName(condition.condition.step), state: t(`threads.workflow.conditionState.${condition.state}`) }))
+                      .join("\n")}
+                  >
+                    {t(`threads.workflow.outcome.${outcome.state}`)}
+                  </Chip>,
+                )}
+          </>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {runTo === null ? null : (

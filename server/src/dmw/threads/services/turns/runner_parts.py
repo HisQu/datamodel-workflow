@@ -71,7 +71,7 @@ class LoadedThread:
     @property
     def status(self) -> FoldedStatus:
         """What the folded path says of the status (W-22)."""
-        return folded_status(self.view, self.steps)
+        return folded_status(self.view, self.steps, self.outline)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

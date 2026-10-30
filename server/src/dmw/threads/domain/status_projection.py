@@ -26,6 +26,7 @@ from dmw.threads.domain.thread_status import (
     step_display_state,
 )
 from dmw.threads.domain.values import ThreadsModel
+from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
 from dmw.threads.protocol.turns import TurnKind
 
@@ -74,6 +75,10 @@ class ProjectedWorkflow(ThreadsModel):
     """`False` once the Thread left it."""
     completed: bool
     """Every step is done or skipped, and none ran again since."""
+    completed_entry: int | None = None
+    """The entry that recorded it completed: its evidence."""
+    outcome: WorkflowOutcome = NOT_DECLARED
+    """Whether the run did what the Workflow promises, apart from its completion (W-22)."""
 
 
 class ProjectedStep(ThreadsModel):
@@ -205,7 +210,11 @@ def thread_projection(
         ),
         workflow=(
             ProjectedWorkflow(
-                reference=workflow.reference, active=workflow.active, completed=workflow.completed
+                reference=workflow.reference,
+                active=workflow.active,
+                completed=workflow.completed,
+                completed_entry=workflow.completed_entry,
+                outcome=workflow.outcome,
             )
             if workflow is not None
             else None

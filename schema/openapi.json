@@ -2721,6 +2721,18 @@
           {"$ref": "#/components/schemas/ChunkedChangeSets"}
         ]
       },
+      "ChangeSetMerged": {
+        "additionalProperties": false,
+        "description": "The change set the step's output names is merged, as module B recorded its outcome\n(ADR-0026-D4).",
+        "properties": {
+          "kind": {"const": "change_set_merged", "title": "Kind", "type": "string"},
+          "part": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Part", "type": "string"},
+          "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
+        },
+        "required": ["kind", "step", "part"],
+        "title": "ChangeSetMerged",
+        "type": "object"
+      },
       "ChangeSetOutput": {
         "additionalProperties": false,
         "properties": {
@@ -2931,6 +2943,18 @@
         ],
         "title": "CheckKind",
         "type": "string"
+      },
+      "CheckPasses": {
+        "additionalProperties": false,
+        "description": "The step's check report output passes: its status is `pass`, as module D wrote it.",
+        "properties": {
+          "kind": {"const": "check_passes", "title": "Kind", "type": "string"},
+          "part": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Part", "type": "string"},
+          "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
+        },
+        "required": ["kind", "step", "part"],
+        "title": "CheckPasses",
+        "type": "object"
       },
       "CheckReport": {
         "additionalProperties": false,
@@ -3145,6 +3169,18 @@
         "enum": ["model", "process"],
         "title": "CheckedGraph",
         "type": "string"
+      },
+      "ChoiceMade": {
+        "additionalProperties": false,
+        "description": "A person step's answer chose this option.",
+        "properties": {
+          "choice": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Choice", "type": "string"},
+          "kind": {"const": "choice_made", "title": "Kind", "type": "string"},
+          "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
+        },
+        "required": ["kind", "step", "choice"],
+        "title": "ChoiceMade",
+        "type": "object"
       },
       "ChoiceOption": {
         "additionalProperties": false,
@@ -3552,6 +3588,40 @@
         "required": ["state", "code"],
         "title": "CompletionBody",
         "type": "object"
+      },
+      "ConditionOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "$ref": "#/components/schemas/OutcomeCondition",
+            "description": "The condition, as the Workflow declares it."
+          },
+          "evidence_entry": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The entry that shows it: B's outcome notice for a change set, else the step's output.",
+            "title": "Evidence Entry"
+          },
+          "found": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "What the evidence says, as its owner wrote it: the check report's status, the change\nset's outcome, or the chosen option.",
+            "title": "Found"
+          },
+          "state": {"$ref": "#/components/schemas/ConditionState"}
+        },
+        "required": ["condition", "state"],
+        "title": "ConditionOutcome",
+        "type": "object"
+      },
+      "ConditionState": {
+        "enum": ["satisfied", "unsatisfied", "undetermined"],
+        "title": "ConditionState",
+        "type": "string"
       },
       "ConflictCheckBody": {
         "additionalProperties": false,
@@ -10969,6 +11039,21 @@
         "title": "OriginKind",
         "type": "string"
       },
+      "OutcomeCondition": {
+        "discriminator": {
+          "mapping": {
+            "change_set_merged": "#/components/schemas/ChangeSetMerged",
+            "check_passes": "#/components/schemas/CheckPasses",
+            "choice_made": "#/components/schemas/ChoiceMade"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {"$ref": "#/components/schemas/CheckPasses"},
+          {"$ref": "#/components/schemas/ChangeSetMerged"},
+          {"$ref": "#/components/schemas/ChoiceMade"}
+        ]
+      },
       "OutcomeNoticePayload": {
         "additionalProperties": false,
         "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
@@ -10990,6 +11075,11 @@
         "required": ["kind", "change_set_id", "outcome", "by", "reason"],
         "title": "OutcomeNoticePayload",
         "type": "object"
+      },
+      "OutcomeState": {
+        "enum": ["satisfied", "unsatisfied", "undetermined", "not_declared"],
+        "title": "OutcomeState",
+        "type": "string"
       },
       "OutputChoiceBody": {
         "additionalProperties": false,
@@ -12948,6 +13038,22 @@
             "description": "Every step is done or skipped, and none ran again since.",
             "title": "Completed",
             "type": "boolean"
+          },
+          "completed_entry": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The entry that recorded it completed: its evidence.",
+            "title": "Completed Entry"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/WorkflowOutcome",
+            "default": {
+              "conditions": [],
+              "state": "not_declared"
+            },
+            "description": "Whether the run did what the Workflow promises, apart from its completion (W-22)."
           },
           "reference": {
             "description": "The Workflow version the Thread follows.",
@@ -21644,6 +21750,18 @@
             ]
           },
           "name": {"$ref": "#/components/schemas/ItemName"},
+          "outcome_conditions": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/OutcomeCondition"},
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Outcome Conditions"
+          },
           "purpose": {
             "anyOf": [
               {"$ref": "#/components/schemas/WorkflowPurpose"},
@@ -21986,6 +22104,21 @@
           "search_text"
         ],
         "title": "WorkflowListingEntryBody",
+        "type": "object"
+      },
+      "WorkflowOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "conditions": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/ConditionOutcome"},
+            "title": "Conditions",
+            "type": "array"
+          },
+          "state": {"$ref": "#/components/schemas/OutcomeState"}
+        },
+        "required": ["state"],
+        "title": "WorkflowOutcome",
         "type": "object"
       },
       "WorkflowPickBody": {
