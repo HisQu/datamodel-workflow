@@ -1091,7 +1091,7 @@ modelling Workflows just to run extraction.
   step cannot change the data model), "Review the instance data" (human `review_output`) and the
   Workflow "Extraction: extract instance data", which records `derived_from` the build-out
   Workflow "Modelling mode: annotate and model" at the exact version in the library and reuses
-  its "Prepare the entry" sub-Workflow and the process assistant. It runs one entry per Thread
+  its "Prepare the entry" sub-Workflow. It runs one entry per Thread
   (the single-entry case of W-8). `types` is left out: the library has no project data model class
   to type it with.
 - **Built and wired.** `builtin:plan_batches@1` reads frozen document `text_units`

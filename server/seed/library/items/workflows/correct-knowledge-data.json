@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "A person corrects a published instance-data result in the Thread forked at it, and the corrected result waits for a curator as a new revision of the same individuals.",
+  "description": "Correct published statements in a fork and submit the revision for curator review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15ec0-9928-7280-ba3b-cedf2aabee48",
@@ -13,7 +13,7 @@
       "key": "correct",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@0d9a43d74704cad6bbe43ff450ad0b41c2483a26"
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@ad4b1e6c801d1cbdb1882867f449c9fc82ef1775"
     },
     {
       "input_bindings": {
@@ -22,14 +22,14 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@4ac167daa91e3e2d8e3fc05ae793134455de7a7e"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@b293879e63da02e7b170c03dc64b3d89c77bb4c7"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Eine Person korrigiert ein veröffentlichtes Instanzdaten-Ergebnis in dem dort abgezweigten Thread, und das korrigierte Ergebnis wartet als neue Revision derselben Individuen auf die Kuration.",
+      "description": "Korrigieren Sie veröffentlichte Aussagen in einem Fork und reichen Sie die Revision zur Prüfung ein.",
       "name": "Wissensdaten korrigieren"
     }
   }

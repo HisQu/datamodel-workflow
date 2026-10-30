@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Render the annotation guideline from the label list and the ontology, with no prompt, and propose it for review whenever either changes.",
+  "description": "Create the annotation guideline from the labels and data model, and propose it for review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bb2699dcbe",
@@ -11,14 +11,41 @@
       "key": "render",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b6426228b0@3760f548b9b0623113ae5755b6c156997462c00a"
+      "step": "01a15806-d722-75c5-a78e-28b6426228b0@5a35069366259c52a7a3aa0dd877adbeb39ca806"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "render", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "render", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Erstellt die Annotationsrichtlinie ohne Prompt aus der Labelliste und der Ontologie und schlägt sie zur Prüfung vor, sobald sich eines davon ändert.",
+      "description": "Erstellen Sie die Annotationsrichtlinie aus den Labels und dem Datenmodell und schlagen Sie sie zur Prüfung vor.",
       "name": "Die Annotationsrichtlinie erstellen"
     }
   }

@@ -113,3 +113,28 @@ def test_a_vocabulary_dmw_sent_no_turtle_for_stops_the_run_with_its_name(
         ValueError, match="DMW sent no Turtle for the reference vocabulary Taxonomy"
     ):
         module.main()
+
+
+def test_only_a_quote_that_holds_the_whole_trigger_scores_a_full_match(
+    tool: tuple[types.ModuleType, dict[str, object]],
+) -> None:
+    """Spec: TR2-A-08: a bare quote that is one word of a longer trigger is partial evidence."""
+    module, _ = tool
+
+    def record(trigger: str) -> dict[str, object]:
+        return {
+            "iri": f"https://fictional.example/tax#{trigger}",
+            "forms": [trigger],
+            "triggers": [trigger],
+            "parents": [],
+            "definition": "",
+            "reference": "Taxonomy",
+        }
+
+    ending, starting = record("Valdorie dux"), record("dux Fictionae")
+
+    assert [(row[0], row[4]) for row in module.rank("dux", [ending, starting])] == [
+        (95, "trigger prefix"),
+        (90, "part of a trigger"),
+    ]
+    assert module.rank("Valdorie dux", [ending])[0][0] == 100

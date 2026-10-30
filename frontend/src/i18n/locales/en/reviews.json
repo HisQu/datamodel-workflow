@@ -477,9 +477,9 @@
     "waiting_other": "{{count}} items still need their curators' approval."
   },
   "mergeBlocks": {
-    "explanation": "Revise the data model or its shapes before merging. Send this version back with the findings below.",
+    "explanation": "Revise the data model, its shapes or its test data before merging. Send this version back with the findings below.",
     "inconsistent": "Inconsistent checks:",
-    "introduced": "New shapes violations:",
+    "introduced": "New shapes violations, and test data the change breaks:",
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "noFocus": "Focus not specified",
@@ -487,7 +487,7 @@
     "preExistingCount_one": "{{count}} violation was already in the base version; it does not block merging.",
     "preExistingCount_other": "{{count}} violations were already in the base version; they do not block merging.",
     "title": "This version cannot be merged",
-    "uncompared": "Not compared with the base version, since these checks list only part of their violations; their findings need the acknowledgement instead: {{checks}}"
+    "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}"
   },
   "page": {
     "changes_one": "{{count}} changed item",

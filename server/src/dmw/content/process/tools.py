@@ -41,6 +41,7 @@ from pydantic import (
 from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
+from dmw.content.process.translations import Translations
 from dmw.content.process.value_kinds import ValueKind, tool_value_kinds
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -186,6 +187,7 @@ class ToolContent(DefinitionModel):
     name: KeyName
     """Unique among the project's tools at a version."""
     description: ToolDescription
+    translations: Translations = None
     runtime: ToolRuntime
     model_use: ModelUse
     model: ToolModel | None = None
@@ -396,6 +398,10 @@ def serialise_tool(item_id: ItemId, tool: ToolContent) -> bytes:
         *(() if tool.kind_of is None else (f"{KIND_OF_FIELD} = {_toml_value(tool.kind_of)}",)),
     ]
     tables: list[tuple[str, dict[str, JsonValue]]] = [
+        *(
+            (f"translations.{compact_json_text(language)}", _fields(value))
+            for language, value in sorted((tool.translations or {}).items())
+        ),
         *((f"inputs.{name}", _fields(value)) for name, value in sorted(tool.inputs.items())),
         *(
             (f"parameters.{name}", _fields(value))
@@ -422,16 +428,21 @@ def _fields(model: DefinitionModel) -> dict[str, JsonValue]:
 
 def _toml_value(value: JsonValue) -> str:
     """A TOML value for the header's restricted shapes: strings, booleans, numbers and
-    arrays of them. JSON's string escapes are valid TOML basic-string escapes."""
+    arrays or maps of them. JSON's string escapes are valid TOML basic-string escapes."""
     if isinstance(value, list):
         return "[" + ", ".join(_toml_value(item) for item in value) + "]"
+    if isinstance(value, dict):
+        entries = (
+            f"{compact_json_text(key)} = {_toml_value(item)}" for key, item in sorted(value.items())
+        )
+        return "{" + ", ".join(entries) + "}"
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, str):
         return compact_json_text(value)
     if isinstance(value, int | float):
         return repr(value)
-    message = "a tool header holds only strings, booleans, numbers and arrays"
+    message = "a tool header holds only strings, booleans, numbers, arrays and maps"
     raise TypeError(message)
 
 

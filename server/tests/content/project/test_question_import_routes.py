@@ -14,7 +14,11 @@ from tests.content.mongo_support import (
     release_test_database,
 )
 from tests.content.project.test_question_imports import FIXTURE
-from tests.content.versioning.test_change_set_routes import _assign_curator, _project_with_reader
+from tests.content.versioning.test_change_set_routes import (
+    _assert_problem,
+    _assign_curator,
+    _project_with_reader,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -53,15 +57,30 @@ def test_import_requires_permission_proposes_then_skips_pending_and_merged_ids(
     assert client.post(route, headers=admin, json=body).json() is None
     _assign_curator(client, admin, project, admin_id, "competency_question")
     change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
+    merge = {"reviewed_head": view["head"], "reason": "Reviewed fictional questions."}
+    _assert_problem(
+        client.post(f"{change_set}/merge", headers=admin, json=merge),
+        409,
+        "review_acknowledgement_required",
+    )
+    review = client.get(f"{change_set}/review", headers=admin).json()
+    unchecked = sorted(item["new"] for item in view["items"])
+    assert sorted(review["open_findings"]["unchecked_question_ids"]) == unchecked
     merged = client.post(
         f"{change_set}/merge",
         headers=admin,
         json={
-            "reviewed_head": view["head"],
-            "reason": "Reviewed fictional questions.",
+            **merge,
+            "acknowledgement": {
+                "check_run_id": review["review"]["checks"]["check_run_id"],
+                "conflict_check_id": review["conflict_check"]["conflict_check_id"],
+                "note": "Both imported questions have no query or expected result.",
+            },
         },
     )
     assert merged.status_code == 200, merged.text
+    recorded = merged.json()["decisions"][0]["acknowledgement"]["open_findings"]
+    assert sorted(recorded["unchecked_question_ids"]) == unchecked
     # Import is one-time by original ID, even if a later snapshot edits the wording/date.
     body["export_date"] = "2026-10-21"
     body["csv"] = body["csv"].replace("Which dragons", "Which invented dragons")

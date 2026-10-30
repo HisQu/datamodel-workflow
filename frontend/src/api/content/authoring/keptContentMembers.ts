@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
-import { readObject, readOneOf, readString, type JsonObject } from "../../http/jsonDecoding";
+import { readObject, readOneOf, readString, readStringRecord, type JsonObject } from "../../http/jsonDecoding";
 
 /** ADR-0032 D8: keep unedited members, including explicit nulls, after checking their shape. */
 // Infer the kept members from their readers, rather than the enclosing content's return type.
@@ -18,10 +18,10 @@ export const PROCESS_MEMBERS = {
 };
 
 /** P-21: the same optional, lossless translation shape on Workflows and steps. */
-export function decodeTranslations(value: unknown): Record<string, { name: string; description: string; instructions?: string | null }> {
+export function decodeTranslations(value: unknown): Record<string, { name: string; description: string; instructions?: string | null; choice_labels?: Readonly<Record<string, string>> | null; input_labels?: Readonly<Record<string, string>> | null }> {
   return Object.fromEntries(Object.entries(readObject(value, "translations")).map(([language, translated]) => {
     const translation = readObject(translated, "translation");
-    return [language, { name: readString(translation, "name"), description: readString(translation, "description"), ...keptMembers(translation, { instructions: (instructions) => readString({ instructions }, "instructions") }) }];
+    return [language, { name: readString(translation, "name"), description: readString(translation, "description"), ...keptMembers(translation, { instructions: (instructions) => readString({ instructions }, "instructions"), choice_labels: (choice_labels) => readStringRecord({ choice_labels }, "choice_labels"), input_labels: (input_labels) => readStringRecord({ input_labels }, "input_labels") }) }];
   }));
 }
 

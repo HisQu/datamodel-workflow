@@ -50,11 +50,27 @@
     "title": "Annotation guideline from the current label list and ontology"
   },
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c21211b044@8d4e79d57e565558aa9c4fc443b58f57f6b61cd3",
+  "tool": "01a15806-d722-75c5-a78e-28c21211b044@5ce18211370048a86d4eb04d7d1f3dbd062115a3",
   "translations": {
     "de": {
       "description": "Erstellt die Annotationsrichtlinie aus der Labelliste und den Begriffskarten der Ontologie durch Code ohne Prompt und schlägt sie zur Prüfung vor.",
+      "input_labels": {
+        "include_term_iris": "Begriffs-IRIs einschließen",
+        "language": "Sprache",
+        "snippet_words": "Wörter pro Ausschnitt",
+        "title": "Titel"
+      },
       "name": "Die Annotationsrichtlinie erstellen"
+    },
+    "en": {
+      "description": "Write the annotation guideline from the label list and the ontology's term cards, by code and with no prompt, and propose it for review.",
+      "input_labels": {
+        "include_term_iris": "Include term IRIs",
+        "language": "Language",
+        "snippet_words": "Words per excerpt",
+        "title": "Title"
+      },
+      "name": "Render the annotation guideline"
     }
   }
 }

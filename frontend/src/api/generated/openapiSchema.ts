@@ -10375,6 +10375,13 @@ export interface components {
         };
         /** ItemVersionBody */
         ItemVersionBody: {
+            /**
+             * Choice Labels
+             * @description Person-step choice labels by response key, in the viewer's language (P-21).
+             */
+            choice_labels?: {
+                [key: string]: string;
+            } | null;
             /** @description Set for competency questions. */
             competency_question: components["schemas"]["CompetencyQuestionContent"] | null;
             /** @description Set for prompts, label lists, steps, Workflows, tools, skills and artifacts. */
@@ -11459,6 +11466,8 @@ export interface components {
              * @default 0
              */
             open_candidate_count: number;
+            /** Unchecked Question Ids */
+            unchecked_question_ids?: string[];
         };
         /** OpenTurnBody */
         OpenTurnBody: {
@@ -16399,6 +16408,10 @@ export interface components {
                 [key: string]: components["schemas"]["ToolParameter"];
             };
             runtime: components["schemas"]["ToolRuntime"];
+            /** Translations */
+            translations?: {
+                [key: string]: components["schemas"]["Translation"];
+            } | null;
         };
         /** ToolInput */
         ToolInput: {
@@ -16886,8 +16899,16 @@ export interface components {
         };
         /** Translation */
         Translation: {
+            /** Choice Labels */
+            choice_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
             /** Description */
             description: string;
+            /** Input Labels */
+            input_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
             /** Instructions */
             instructions?: string | null;
             name: components["schemas"]["ItemName"];

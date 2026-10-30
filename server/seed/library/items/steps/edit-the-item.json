@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Eine Person bearbeitet eine Elementversion im Editor und speichert die Änderung zur Prüfung.",
+      "input_labels": {"item": "Zu bearbeitendes Element"},
       "instructions": "Bearbeiten Sie das Formular und speichern Sie. Ihre Änderung kommt in einen neuen oder einen Ihrer offenen Änderungssätze. Mit dem Speichern beantworten Sie diesen Schritt. Ein Kurator prüft und übernimmt die Änderung im nächsten Schritt.",
       "name": "Das Element bearbeiten"
+    },
+    "en": {
+      "description": "A person edits one item version in its editor and saves the change for review.",
+      "input_labels": {"item": "Item to edit"},
+      "name": "Edit the item"
     }
   }
 }

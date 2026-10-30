@@ -57,7 +57,7 @@
     "documentText": "Whole document text",
     "documents_one": "{{count}} document",
     "documents_other": "{{count}} documents",
-    "fileStays": "The source file stayed on the host's PC; DMW keeps its SHA-256, so this version names exactly that file.",
+    "fileStays": "Source file on the host’s PC; checksum recorded with this import.",
     "importFile": "Import file",
     "inspectSegments": "Inspect segments",
     "into": "Import into {{corpus}}",

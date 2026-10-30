@@ -17,11 +17,17 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@2eb9e607057b5246037b3e64e75f1624f27b0aaf",
+  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@ba12f039c80292f3bf668b7e25da347554d4e832",
   "translations": {
     "de": {
       "description": "Prüft den festgelegten Commit der lokalen Kopie und berechnet die Versionsbindung jeder Datei, ohne ein Sprachmodell zu verwenden.",
+      "input_labels": {"manifest": "Verzeichnis der Ontologiedateien"},
       "name": "Die festgelegten Ontologiedateien lesen"
+    },
+    "en": {
+      "description": "Check that the workspace's clone is at the pinned commit and compute each file's pin, without a model.",
+      "input_labels": {"manifest": "Ontology file manifest"},
+      "name": "Read the pinned ontology files"
     }
   }
 }

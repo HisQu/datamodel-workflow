@@ -6,6 +6,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.review_reads import (
+    WITHOUT_BLOCKS,
+    review_path,
+    unchecked_questions_acknowledgement,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -35,10 +40,18 @@ def pin_title(seed_name: str, libraries: Sequence[str], *, as_recorded: bool) ->
 
 def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) -> str:
     """Merge the change set if its checks pass; a failing check is for a curator to look
-    at, so it stops seeding and the change set stays open."""
+    at, so it stops seeding and the change set stays open. Questions the seed holds without
+    an expected answer are acknowledged as the seed holds them, and nothing else is."""
     review = api.review(change_set_id)
     findings = review.open_findings
-    if findings.needs_acknowledgement:
+    acknowledgement = (
+        unchecked_questions_acknowledgement(
+            api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        )
+        if findings.needs_acknowledgement
+        else None
+    )
+    if findings.needs_acknowledgement and acknowledgement is None:
         message = (
             f"The seed's change set {change_set_id} needs a curator's look before merging: "
             f"failing checks {findings.failing_check_ids or 'none'}, not runnable "
@@ -49,5 +62,5 @@ def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) 
     if not review.summary.caller_can_merge:
         message = f"You may not merge change set {change_set_id}: some items lack a curator."
         raise SeedingFailedError(message)
-    api.merge(change_set_id, review.review.head, reason)
+    api.merge(change_set_id, review.review.head, reason, acknowledgement=acknowledgement)
     return change_set_id

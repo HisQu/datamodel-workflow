@@ -21,11 +21,17 @@
     "title": "Replace the corpus with document records"
   },
   "requirements": [],
-  "tool": "01a158ba-27e7-7550-a673-1d9c481bb1fd@7dca171cfa84c9d6d442b8dcd3cc8ebbdc1c00da",
+  "tool": "01a158ba-27e7-7550-a673-1d9c481bb1fd@8514ea5edac2ef8075a13be925012dc90da3a46b",
   "translations": {
     "de": {
       "description": "Validiert die gewählte Datei und schlägt ihre Dokumentdatensätze als vollständigen Ersatz zur Prüfung vor.",
+      "input_labels": {"corpus": "Korpus", "path": "Datei mit Dokumentdatensätzen"},
       "name": "Die Dokumentdatensätze importieren"
+    },
+    "en": {
+      "description": "Validate the chosen file and propose its document records as a complete replacement for review.",
+      "input_labels": {"corpus": "Corpus", "path": "Document records file"},
+      "name": "Import the document records"
     }
   }
 }

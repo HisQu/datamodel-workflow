@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a17af9-081d-72ed-bd7f-bcfb0bbc4849"
 # name = "convert_text_documents"
-# description = "Convert the TXT, Markdown, HTML, DOCX and PDF files of a source version."
+# description = "Convert TXT, Markdown, HTML, DOCX and PDF files from the selected source version."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "convert_text_documents"
+# description = "Konvertiert TXT-, Markdown-, HTML-, DOCX- und PDF-Dateien der ausgewählten Quellversion."
 #
 # [inputs.documents]
 # accepts = ["source_version"]

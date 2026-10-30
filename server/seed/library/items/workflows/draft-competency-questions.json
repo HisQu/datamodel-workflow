@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Turn what the expert wants answered, and the entries reviewed where the Thread was forked, into questions with expected answers and test data; check; curators review and merge.",
+  "description": "Draft questions with expected answers and test data from your request and reviewed entries, then check them and submit them for curator review.",
   "exports": {
     "merged": {"from_step": "merge", "part": "merged"},
     "questions": {"from_step": "draft", "part": "result"}
@@ -25,7 +25,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@6cf44a444a768213d247d740eff9960b9db60623"
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@226b686bfe36229b45d81dc14c8c3acb1387dbb5"
     },
     {
       "input_bindings": {
@@ -34,7 +34,7 @@
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@47139615dd3e3b6c436eb3fa5cf4f1cdb5456a11"
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
     },
     {
       "input_bindings": {
@@ -43,7 +43,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@bcdec9a36435e093d35428a6e75f33e244c45049"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
     },
     {
       "input_bindings": {
@@ -52,14 +52,14 @@
       "key": "merge",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-0762932aae76@d5c6f2054f8cefde2147cab2a4899a6bf290a9bb"
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Macht aus dem, was die Fachperson beantwortet haben will, und den geprüften Einträgen der Abzweigung Fragen mit erwarteten Antworten und Testdaten, prüft sie und lässt sie übernehmen.",
+      "description": "Entwerfen Sie aus Ihrem Anliegen und geprüften Einträgen Fragen mit erwarteten Antworten und Testdaten, prüfen Sie sie und reichen Sie sie zur Kuration ein.",
       "name": "Kompetenzfragen entwerfen"
     }
   }

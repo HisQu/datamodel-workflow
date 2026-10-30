@@ -23,11 +23,17 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585",
+  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@2e568b638fb09c0e752f20d4184c235a999a2319",
   "translations": {
     "de": {
       "description": "Schreibt die Abkürzungen des bearbeiteten Eintrags für die folgenden Schritte aus und hält die Zuordnung zum Originaltext fest.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Abkürzungen auflösen"
+    },
+    "en": {
+      "description": "Write out the abbreviations in the entry being worked on, with a map back to the original text, for the later steps.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Expand abbreviations"
     }
   }
 }

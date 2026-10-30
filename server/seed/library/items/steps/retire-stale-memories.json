@@ -14,7 +14,13 @@
   "translations": {
     "de": {
       "description": "Legt Erinnerungen still, die länger als die Nachfrist veraltet geblieben sind.",
+      "input_labels": {"grace_days": "Tage für die Prüfung"},
       "name": "Veraltete Erinnerungen stilllegen"
+    },
+    "en": {
+      "description": "Retire the memories that stayed stale longer than the grace period.",
+      "input_labels": {"grace_days": "Days allowed for review"},
+      "name": "Retire stale memories"
     }
   }
 }

@@ -2,9 +2,13 @@
 // format = "dmw-tool/1"
 // item_id = "01a15806-d722-75c5-a78e-28c21211b044"
 // name = "render_annotation_guideline"
-// description = "Write the annotation guideline for a label list from the ontology's term cards, with no prompt."
+// description = "Create the annotation guideline from the labels and data-model term cards."
 // runtime = "node"
 // model_use = "none"
+//
+// [translations."de"]
+// name = "render_annotation_guideline"
+// description = "Erstellt die Annotationsrichtlinie aus den Labels und den Begriffskarten des Datenmodells."
 //
 // [inputs.label_list]
 // accepts = ["item"]

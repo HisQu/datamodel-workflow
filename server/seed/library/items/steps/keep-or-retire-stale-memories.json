@@ -19,9 +19,16 @@
   },
   "translations": {
     "de": {
+      "choice_labels": {"done": "Fertig"},
       "description": "Jeder Eigentümer behält seine veralteten Erinnerungen im Katalog oder legt sie still.",
+      "input_labels": {"flagged": "Zur Prüfung markierte Erinnerungen"},
       "instructions": "Öffnen Sie **Erinnerungen** und filtern Sie nach Ihren veralteten Erinnerungen. Wählen Sie **Behalten**, wenn eine Erinnerung noch richtig und nützlich ist, sonst **Zurückziehen**. Ungeklärte veraltete Erinnerungen werden nach der Schonfrist zurückgezogen.",
       "name": "Veraltete Erinnerungen behalten oder stilllegen"
+    },
+    "en": {
+      "description": "Each owner keeps or retires their stale memories in the catalogue.",
+      "input_labels": {"flagged": "Memories flagged for review"},
+      "name": "Keep or retire stale memories"
     }
   }
 }

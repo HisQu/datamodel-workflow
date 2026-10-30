@@ -1,10 +1,15 @@
 import type { TFunction } from "i18next";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
+import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import { decodeProcessItem } from "../../../api/content/processItemsApi";
+import { readObject } from "../../../api/http/jsonDecoding";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph, type GraphPort, type SelectionGraphNode } from "../model/workflowGraph";
 import { nodeText, portFacts, portType, portWords, propertyName } from "./nodeText";
+import { cardDetails } from "./detailLines";
 
 /** Returns the key and its values, so a test sees which words were chosen. */
 const t = ((key: string, values?: Record<string, unknown>) => (values === undefined ? key : `${key}${JSON.stringify(values)}`)) as unknown as TFunction;
@@ -23,6 +28,49 @@ const withSparql: Questions = { kind: "competency_questions", version: 1, tags: 
 const withoutSparql: Questions = { ...withSparql, include_sparql: false };
 
 describe("nodeText", () => {
+  it.each([true, false])("shows shipped person-step display instructions, translated %s", (translated) => {
+    // Spec: T1C-R3-01 / P-21: the open card reads display instructions, with source fallback.
+    const seed: unknown = JSON.parse(readFileSync(new URL("../../../../../server/seed/library/items/steps/check-the-findings.json", import.meta.url), "utf8"));
+    const definition = readObject(seed, "seeded step");
+    const german = readObject(readObject(definition["translations"], "translations")["de"], "German");
+    const decoded = decodeProcessItem({ reference: "fictional-step@1234", kind: "step", name: german["name"], instructions: translated ? german["instructions"] : null, definition: { kind: "step", definition } });
+    if (decoded.kind !== "step") throw new Error("fixture decodes as a step");
+    const catalogue = fixtureCatalogue();
+    const original = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set()).nodes.find((node) => node.kind === "step");
+    if (original?.kind !== "step") throw new Error("fixture has a step");
+    const node = { ...original, step: decoded.step };
+    const asks = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null }, i18n.getFixedT("de")).find((line) => line.key === "asks")?.values[0]?.text;
+    expect(asks).toContain(translated ? "Prüfen Sie, ob alle vorgesehenen Dateien" : "Check that every intended file");
+    if (translated) expect(asks).not.toContain("Check that every intended file");
+  });
+
+  it.each([false, true])("shows German graph and open-card choices, partial map %s", (partial) => {
+    // Spec: T1C-R2-01 / P-21: both Workflow response facts read the same display map.
+    const catalogue = fixtureCatalogue();
+    const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set());
+    const original = graph.nodes.find((node) => node.kind === "step" && node.step !== null);
+    if (original?.kind !== "step" || original.step === null) throw new Error("fixture has a step");
+    const options = [...(partial ? [{ key: "constructor", label: "Create" }] : []), { key: "done", label: "Done" }];
+    const definition: HumanStepDefinition = { kind: "human", name: "Finish", description: "", instructions: "", inputs: {}, response: { kind: "choice", options } };
+    // The real item decoder must retain the source label for an absent translation,
+    // including a valid key named constructor (the narrow review's reachable witness).
+    const decoded = decodeProcessItem({ reference: original.reference, kind: "step", name: "Abschließen", choice_labels: { done: "Fertig" }, definition: { kind: "step", definition } });
+    if (decoded.kind !== "step") throw new Error("fixture decodes as a step");
+    const node = { ...original, step: decoded.step };
+    const german = i18n.getFixedT("de");
+    const fact = nodeText(node, null, german).fact;
+    const details = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null }, german).find((line) => line.key === "answer")?.values[0]?.text;
+    expect(fact).toContain("Fertig");
+    expect(details).toContain("Fertig");
+    expect(fact).not.toContain("Done");
+    expect(details).not.toContain("Done");
+    if (partial) {
+      expect(fact).toContain("Create, Fertig");
+      expect(details).toContain("Create, Fertig");
+    }
+    expect(decoded.step.definition).toMatchObject({ response: { kind: "choice", options } });
+  });
+
   it("names a source's read setting when every step that reads it shares it", () => {
     expect(nodeText(questions([withoutSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}, workflows.node.facts.withoutSparql');
   });

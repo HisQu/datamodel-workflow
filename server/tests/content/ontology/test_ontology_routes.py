@@ -82,7 +82,11 @@ def _merged_model(client: TestClient) -> tuple[str, dict[str, str], str]:
                         "question": "Which persons are there?",
                         "sparql": PERSONS_QUERY,
                         "example_answer": None,
-                        "expected_result": None,
+                        "expected_result": {
+                            "kind": "solutions",
+                            "variables": ["person"],
+                            "rows": [],
+                        },
                         "tags": [],
                     },
                 },

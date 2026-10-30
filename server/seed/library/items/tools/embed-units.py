@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a159ea-48b7-716d-9e8f-6f6cea96c77e"
 # name = "embed_units"
-# description = "Keep a persistent index of text units with the pinned Embedding package and model, expanding abbreviations with the package table if asked; one whole-text vector per unit."
+# description = "Index text units for similarity search with the pinned embedding model; expand abbreviations if requested."
 # runtime = "python"
 # model_use = "embedding"
+#
+# [translations."de"]
+# name = "embed_units"
+# description = "Indexiert Texteinheiten für die Ähnlichkeitssuche mit dem gebundenen Embedding-Modell und schreibt auf Wunsch Abkürzungen aus."
 #
 # [inputs.units]
 # accepts = ["text_units"]

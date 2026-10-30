@@ -22,6 +22,6 @@ If this step was started with a request, it is here; otherwise answer the latest
 ## How to work
 
 1. If the request is a question, answer it from what you read, and say which items or Thread entries you read, by reference. Stop there.
-2. If the request asks for a change to the process, follow the dmw-authoring skill: read the items involved, make the smallest change, validate it, and propose it as one change set. Say that it runs only after a curator merges it, in a new Thread or a fork of this one.
+2. If the request asks for a change to the process, follow the dmw-authoring skill: read the items involved, make the smallest change, validate it, and propose it as one change set. If this Thread already opened a change set, add the change to it (its ID and latest head are in the Thread's entries), so the checks and the review that follow see it. Say that it runs only after a curator merges it, in a new Thread or a fork of this one.
 3. If it is unclear what is asked, ask one question and stop.
 4. Answer in plain words. Show Turtle or JSON only when someone asks for it; the review page shows the change itself.

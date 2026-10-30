@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Rank existing ontology terms by dense and lexical similarity to the entry and export fused candidates for duplicate review.",
+  "description": "Find existing data-model terms similar to the entry and review the combined suggestions for duplicates.",
   "exports": {
     "candidates": {"from_step": "fuse", "part": "ranking"}
   },
@@ -11,25 +11,25 @@
     {
       "input_bindings": {},
       "key": "embed",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
-      "step": "01a15be9-0787-76f5-a010-5d78b6c124ce@b915268eb1c84e84e2842a13bd8de43b4d5c404b"
+      "step": "01a15be9-0787-76f5-a010-5d78b6c124ce@65bf9760c3c2fef7272f5e6415aaffa01e377e87"
     },
     {
       "input_bindings": {
         "index": {"from_step": "embed", "part": "index"}
       },
       "key": "dense",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
-      "step": "01a15be9-0787-76f5-a010-5d7929b51d8f@260c5c9d95fd9db259dbdebd678381756d8da510"
+      "step": "01a15be9-0787-76f5-a010-5d7929b51d8f@3ddc7fbc4ecfef5f533028879f817a101eef2af4"
     },
     {
       "input_bindings": {},
       "key": "lexical",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
-      "step": "01a15be9-0787-76f5-a010-5d7a82f16f69@c7dd8b117dd214cb28435f8325ad87052d39bf05"
+      "step": "01a15be9-0787-76f5-a010-5d7a82f16f69@6430fac21ffb3b007d99240f27ed9747ff8b0e1b"
     },
     {
       "input_bindings": {
@@ -37,17 +37,23 @@
         "lexical": {"from_step": "lexical", "part": "ranking"}
       },
       "key": "fuse",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
-      "step": "01a15be9-0787-76f5-a010-5d7bbffbc804@b48114d390063ec1239f90250dcdb4567d660de2"
+      "step": "01a15be9-0787-76f5-a010-5d7bbffbc804@e9f3c3f13e7b9b1c11af5bef04272bfdf3b3f021"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Ordnet vorhandene Begriffe der Ontologie nach dichter und lexikalischer Ähnlichkeit zum Eintrag und gibt die zusammengeführten Kandidaten zur Prüfung auf Dubletten aus.",
+      "description": "Finden Sie zum Eintrag ähnliche Begriffe im Datenmodell und prüfen Sie die zusammengeführten Vorschläge auf Dubletten.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Gleichwertige Begriffe finden"
+    },
+    "en": {
+      "description": "Find existing data-model terms similar to the entry and review the combined suggestions for duplicates.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Match equivalent terms"
     }
   }
 }

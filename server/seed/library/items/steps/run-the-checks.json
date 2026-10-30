@@ -21,7 +21,13 @@
   "translations": {
     "de": {
       "description": "Führt die DMW-Prüfungen am vorgeschlagenen Änderungssatz aus: SHACL-Shapes, Kompetenzfragen, logische Konsistenz und unerfüllbare Klassen.",
+      "input_labels": {"change_set": "Vorgeschlagene Änderungen"},
       "name": "Die Prüfungen ausführen"
+    },
+    "en": {
+      "description": "Run DMW's checks on the proposed change set: SHACL shapes, competency questions, logical consistency and unsatisfiable classes.",
+      "input_labels": {"change_set": "Proposed changes"},
+      "name": "Run the checks"
     }
   }
 }

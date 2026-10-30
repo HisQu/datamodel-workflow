@@ -171,6 +171,8 @@ export interface OpenFindings {
   readonly conflictFindingCount: number;
   /** Open possible duplicates at or above the review threshold (curation-ui.md CU-6). */
   readonly openCandidateCount: number;
+  /** Competency questions the change set adds or changes that check nothing (reviews.md R-3). */
+  readonly uncheckedQuestionIds: readonly string[];
   readonly needsAcknowledgement: boolean;
 }
 
@@ -385,6 +387,7 @@ function readOpenFindings(value: unknown): OpenFindings {
     conflictCheckMissing: readBoolean(findings, "conflict_check_missing"),
     conflictFindingCount: readInteger(findings, "conflict_finding_count"),
     openCandidateCount: findings["open_candidate_count"] === undefined ? 0 : readInteger(findings, "open_candidate_count"),
+    uncheckedQuestionIds: findings["unchecked_question_ids"] === undefined ? [] : readStringList(findings, "unchecked_question_ids"),
     needsAcknowledgement: readBoolean(findings, "needs_acknowledgement"),
   };
 }

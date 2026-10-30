@@ -104,7 +104,7 @@
   },
   "openResearchSpace": "In ResearchSpace öffnen",
   "provenance": {
-    "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des LLM.",
+    "recordedOnly": "Von DMW erfasst.",
     "rows": {
       "agent": "Agent",
       "corpusVersion": "Korpusversion",

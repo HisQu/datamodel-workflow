@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb"
 # name = "lexical_match"
-# description = "Rank text units with BM25 over lower-cased Unicode word tokens, stripping line-leading bracketed segment markers from both query and candidates."
+# description = "Rank text units by how well their words match the query."
 # runtime = "python"
 # model_use = "none"
+#
+# [translations."de"]
+# name = "lexical_match"
+# description = "Ordnet Texteinheiten danach, wie gut ihre Wörter zur Suchanfrage passen."
 #
 # [inputs.query]
 # accepts = ["text_units", "text"]

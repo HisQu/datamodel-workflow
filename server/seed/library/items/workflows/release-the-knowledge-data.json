@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Choose what to release, describe it and where it goes, review it, then DMW checks and releases it and publishes it to ResearchSpace if asked.",
+  "description": "Choose and describe the knowledge data to release, review and publish it, optionally to ResearchSpace.",
   "exports": {
     "publication": {"from_step": "publish", "part": "publication"},
     "release": {"from_step": "release", "part": "release"}
@@ -23,7 +23,7 @@
       "key": "metadata",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4935116ed8@b94240207da3addd9cc4cd1ea9ce3c728ff40764"
+      "step": "01a17c97-5fc0-75e7-8343-9a4935116ed8@0f177ab9735adea645859972f3f17a1c5087de7e"
     },
     {
       "input_bindings": {
@@ -32,7 +32,7 @@
       "key": "where",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0@6cb45b6573d17de728f9c110820c020453f54f97"
+      "step": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0@445437c6e1f4867da7af7d64d567bf3bee4998b7"
     },
     {
       "input_bindings": {
@@ -41,7 +41,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@a5de18087af6dd7a2888a925280d0e20703d99d1"
+      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@a0a087079c80bee449f0fadc3bb582bf9e6e4ca8"
     },
     {
       "input_bindings": {
@@ -50,7 +50,7 @@
       "key": "release",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4c04747a9f@b8a36ebece7c9bd41c83275b0795d6799e176aef"
+      "step": "01a17c97-5fc0-75e7-8343-9a4c04747a9f@cd0b7e8d5ad387abb01cb8cef75284ffa7e82132"
     },
     {
       "input_bindings": {
@@ -60,14 +60,14 @@
       "key": "publish",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4db727159b@b14b1d688aa7ead8ef71f8d9c3ce3db01e80f23b"
+      "step": "01a17c97-5fc0-75e7-8343-9a4db727159b@5d1be8229c17d44df0fe3399e6fc69eef36eaab0"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Wählt, was veröffentlicht wird, beschreibt es und sein Ziel, lässt es prüfen, und dann prüft und veröffentlicht DMW es und gibt es auf Wunsch an ResearchSpace.",
+      "description": "Wählen und beschreiben Sie die zu veröffentlichenden Wissensdaten, prüfen und veröffentlichen Sie sie, auf Wunsch in ResearchSpace.",
       "name": "Die Wissensdaten veröffentlichen"
     }
   }

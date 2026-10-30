@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Kuratoren übernehmen das zuvor geprüfte Ergebnis in die Wissensdaten oder lehnen es mit einer Begründung ab.",
+      "input_labels": {"result": "Ergebnis zur Prüfung"},
       "instructions": "Prüfen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
       "name": "Die Wissensdaten übernehmen"
+    },
+    "en": {
+      "description": "Curators accept the result the step before reviewed into the knowledge data, or reject it with a reason.",
+      "input_labels": {"result": "Result to review"},
+      "name": "Accept the knowledge data"
     }
   }
 }

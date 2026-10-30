@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Eine zur Veröffentlichung berechtigte Person prüft die gesamte Anfrage, bevor DMW sie prüft und die Veröffentlichung erstellt.",
+      "input_labels": {"release": "Veröffentlichung"},
       "instructions": "Prüfen Sie Modellversion, Ergebnisse, Metadaten und Ziel. Wählen Sie **Bestätigen**, um unter Ihrem Namen zu veröffentlichen. Schlägt eine Prüfung gegen die Shapes des Modells fehl, wird die Veröffentlichung mit einem Bericht abgelehnt. Starten Sie die Veröffentlichung erneut, um einen Teil zu ändern.",
       "name": "Die Veröffentlichung durchsehen"
+    },
+    "en": {
+      "description": "A person who may make releases checks the whole request before DMW checks and makes the release.",
+      "input_labels": {"release": "Release"},
+      "name": "Review the release"
     }
   }
 }

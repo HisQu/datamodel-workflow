@@ -21,7 +21,13 @@
   "translations": {
     "de": {
       "description": "Veröffentlicht die bestätigten Ergebnisse als nächste Version des Projektdatensatzes, nachdem DMW die Veröffentlichung als Ganzes geprüft hat.",
+      "input_labels": {"request": "Anliegen"},
       "name": "Die Wissensdaten veröffentlichen"
+    },
+    "en": {
+      "description": "Release the confirmed results as the next version of the project's dataset, after DMW checks the release as a whole.",
+      "input_labels": {"request": "Request"},
+      "name": "Release the knowledge data"
     }
   }
 }

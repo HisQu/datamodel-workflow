@@ -136,7 +136,7 @@
     "corpusVersion": "Corpus version",
     "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
-    "explanation": "Copies the history up to here. You host the copy; the original stays as it is.",
+    "explanation": "Continue from here in a copy of the Thread’s history, which you host.",
     "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest content version and the newest version of this Workflow",
     "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
@@ -430,7 +430,7 @@
     "changeSetProposed": "Proposed a change set.",
     "instanceData_one": "{{count}} statement about <document/> against the data model <model/>",
     "instanceData_other": "{{count}} statements about <document/> against the data model <model/>",
-    "openReview": "Open the review",
+    "openReview": "Open review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
@@ -512,7 +512,7 @@
       "atEntry": "Entry #{{entry}}, as it is",
       "beforeStep": "Before “{{step}}” (entry #{{entry}})",
       "point": "Fork from",
-      "pointHint": "Forking before a step keeps everything before that step's newest attempt and runs the step again in the fork."
+      "pointHint": "Keep the history before the step’s latest attempt and run the step again in the fork."
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",

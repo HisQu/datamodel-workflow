@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Search the bound corpus for every trigger phrase of the ontology's terms and list those it never finds, for a person to fix the trigger, the abbreviation table, or nothing.",
+  "description": "Find trigger phrases that never occur in the corpus and check whether the phrases or abbreviations need correcting.",
   "exports": {
     "misses": {"from_step": "coverage", "part": "misses"},
     "report": {"from_step": "coverage", "part": "report"}
@@ -14,15 +14,21 @@
       "key": "coverage",
       "role": "main",
       "start": "automatic",
-      "step": "01a15bda-2a58-75b8-a5bf-65c4904d276b@a7072ceb748d9794e9540ef1aa9dcbc6e1aacd04"
+      "step": "01a15bda-2a58-75b8-a5bf-65c4904d276b@59dd082fb0bf8286958652fbd2a52f5f2c6cb028"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Sucht im gebundenen Korpus jede Auslöserphrase der Begriffe der Ontologie und listet die nie gefundenen auf, damit eine Person den Auslöser, die Abkürzungstabelle oder nichts korrigiert.",
+      "description": "Finden Sie Auslöserphrasen, die im Korpus nicht vorkommen, und prüfen Sie, ob die Phrasen oder Abkürzungen korrigiert werden müssen.",
+      "input_labels": {"corpus": "Korpus"},
       "name": "Auslöser-Abdeckung prüfen"
+    },
+    "en": {
+      "description": "Find trigger phrases that never occur in the corpus and check whether the phrases or abbreviations need correcting.",
+      "input_labels": {"corpus": "Corpus"},
+      "name": "Check trigger coverage"
     }
   }
 }

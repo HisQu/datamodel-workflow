@@ -24,7 +24,7 @@
   "placeholders": {
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a15988-8571-7757-a5d5-d75fe150439c@fa8286c2f224b8544871fc6cb666e2576b16ff4f",
+  "prompt": "01a15988-8571-7757-a5d5-d75fe150439c@a6184f2d8e291b20c3a60212fffc8ab5aa8a5b32",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -63,7 +63,13 @@
   "translations": {
     "de": {
       "description": "Entwirft SHACL-Core-Shapes mit Belegen und fiktiven Fehlerfällen und schlägt einen separat zu prüfenden Änderungssatz mit bestandenen Abschlussprüfungen vor.",
+      "input_labels": {"request": "Anliegen"},
       "name": "Shapes entwerfen"
+    },
+    "en": {
+      "description": "Draft SHACL Core shapes with evidence and fictional failing cases, then propose a separately reviewed change set with passing final checks.",
+      "input_labels": {"request": "Request"},
+      "name": "Draft shapes"
     }
   }
 }

@@ -20,6 +20,11 @@ fully listed base lacks is new. Beyond the lists the counts decide: a head with 
 violations than its base has at least that many new ones, whatever the lists show. What
 neither can decide is named as not compared and blocks nothing; its failing check needs the
 acknowledgement, as before. So does a check whose base did not run.
+
+Test data (checks.md X-05) is held to the same ratchet, by check (the orchestrator's D-3,
+30 Oct): an example whose expected violations held at the base and no longer hold at the head
+was broken by the change, so its findings block. One that already failed at the base is
+listed; one the base lacks or did not run is not compared.
 """
 
 from __future__ import annotations
@@ -83,10 +88,13 @@ class ShapeViolations:
 NO_SHAPE_VIOLATIONS = ShapeViolations(introduced=(), pre_existing=())
 
 
-def has_shape_violations(results: Iterable[CheckResult]) -> bool:
-    """Whether any shapes check found a violation: only then is the base compared."""
+def compares_with_base(results: Iterable[CheckResult]) -> bool:
+    """Whether a shapes check found a violation or test data failed: only then is the base
+    compared."""
     return any(
-        _violation_total(result) != 0 for result in results if result.kind is CheckKind.SHAPES
+        (result.kind is CheckKind.SHAPES and _violation_total(result) != 0)
+        or (result.kind is CheckKind.TEST_DATA and result.status is CheckStatus.FAILED)
+        for result in results
     )
 
 
@@ -160,6 +168,41 @@ def shape_violations(
             and not (listed_whole and hidden_at_base == 0)
         ):
             uncompared.append(result.check_id)
+    return ShapeViolations(
+        introduced=tuple(introduced),
+        pre_existing=tuple(pre_existing),
+        unlisted_introduced=unlisted,
+        uncompared_check_ids=tuple(uncompared),
+    )
+
+
+def broken_test_data(head: Sequence[CheckResult], base: Sequence[CheckResult]) -> ShapeViolations:
+    """Split one report's failing test data against the same report at the base (D-3)."""
+    base_stopped = any(
+        result.kind is CheckKind.RUN and result.status is CheckStatus.CANNOT_RUN for result in base
+    )
+    at_base = {
+        check_key(result.check_id): result.status
+        for result in base
+        if result.kind is CheckKind.TEST_DATA
+    }
+    introduced: list[ShapeViolation] = []
+    pre_existing: list[ShapeViolation] = []
+    unlisted = 0
+    uncompared: list[str] = []
+    for result in head:
+        if result.kind is not CheckKind.TEST_DATA or result.status is not CheckStatus.FAILED:
+            continue
+        listed = [ShapeViolation(result.check_id, result.title, f) for f in result.findings]
+        match None if base_stopped else at_base.get(check_key(result.check_id)):
+            case CheckStatus.PASSED:
+                introduced.extend(listed)
+                # A failing check lists at least one finding; the count holds the rest.
+                unlisted += max(result.finding_count - len(listed), 0 if listed else 1)
+            case CheckStatus.FAILED:
+                pre_existing.extend(listed)
+            case _:
+                uncompared.append(result.check_id)
     return ShapeViolations(
         introduced=tuple(introduced),
         pre_existing=tuple(pre_existing),

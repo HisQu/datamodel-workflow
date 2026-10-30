@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Say what should change in the team's process; the assistant reads the process items, validates its edits and proposes them as one change set for the curators.",
+  "description": "Describe what should change in your team’s process; the assistant checks its edits and proposes them for curator review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bea5f6905b",
@@ -17,17 +17,44 @@
       "input_bindings": {
         "request": {"from_step": "describe", "part": "comment"}
       },
-      "key": "assistant",
+      "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@49789246643341e9c3bbe9f3395929e39e0ac107"
+      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@2ce851ec261aa15bfdc18b19536cc3343695fdd2"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "process",
   "translations": {
     "de": {
-      "description": "Sagen Sie, was sich am Prozess des Teams ändern soll, und der Assistent liest die Prozesselemente, prüft seine Änderungen und schlägt sie als einen Änderungssatz vor.",
+      "description": "Beschreiben Sie, was sich am Prozess Ihres Teams ändern soll; der Assistent prüft seine Änderungen und schlägt sie zur Kuration vor.",
       "name": "Diesen Prozess verbessern"
     }
   }

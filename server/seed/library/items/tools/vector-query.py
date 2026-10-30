@@ -2,9 +2,13 @@
 # format = "dmw-tool/1"
 # item_id = "01a159ea-48b7-716d-9e8f-6f6d38bc98d0"
 # name = "vector_query"
-# description = "Rank the indexed units by cosine similarity with the pinned Embedding package and model, preprocessing the query as the index was built; every indexed unit is eligible."
+# description = "Find indexed text units similar to the query using the pinned embedding model."
 # runtime = "python"
 # model_use = "embedding"
+#
+# [translations."de"]
+# name = "vector_query"
+# description = "Findet mit dem gebundenen Embedding-Modell indexierte Texteinheiten, die der Suchanfrage ähneln."
 #
 # [inputs.index]
 # accepts = ["derived"]

@@ -1,5 +1,5 @@
 {
-  "description": "Convert the bound commit of the hosted source and propose the corpus update for curator review.",
+  "description": "Convert the selected source commit and submit the corpus update for curator review.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {
@@ -34,5 +34,17 @@
     "title": "Update the corpus from the source"
   },
   "requirements": [],
-  "tool": "01a17e05-0f00-75e0-8961-abb1bb6a944c@203afae0d2fa7bd40420f0b7b6c26c6babd78fd7"
+  "tool": "01a17e05-0f00-75e0-8961-abb1bb6a944c@015ce675f363e3f3b5c52de511419b23148eb7b5",
+  "translations": {
+    "de": {
+      "description": "Konvertieren Sie den ausgewählten Stand der Quelle und reichen Sie die Korpusaktualisierung zur Prüfung ein.",
+      "input_labels": {"corpus": "Korpus", "source_version": "Quellversion"},
+      "name": "Quelle konvertieren"
+    },
+    "en": {
+      "description": "Convert the selected source commit and submit the corpus update for curator review.",
+      "input_labels": {"corpus": "Corpus", "source_version": "Source version"},
+      "name": "Convert the source"
+    }
+  }
 }

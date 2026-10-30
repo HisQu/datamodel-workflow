@@ -60,6 +60,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       conflictCheckMissing: false,
       conflictFindingCount: 1,
       openCandidateCount: 0,
+      uncheckedQuestionIds: [],
       needsAcknowledgement: true,
     },
     maximumCommentCharacters: 10000,

@@ -14,7 +14,13 @@
   "translations": {
     "de": {
       "description": "Kennzeichnet aktive Projekterinnerungen, die während der Frist niemand genutzt hat, als veraltet, damit ihre Eigentümer sie behalten oder stilllegen.",
+      "input_labels": {"stale_after_days": "Tage ohne Nutzung"},
       "name": "Unbenutzte Erinnerungen kennzeichnen"
+    },
+    "en": {
+      "description": "Flag the project's active memories that nobody used for the period as stale, for their owners to keep or retire.",
+      "input_labels": {"stale_after_days": "Days without use"},
+      "name": "Flag unused memories"
     }
   }
 }

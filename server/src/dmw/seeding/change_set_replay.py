@@ -15,7 +15,7 @@ from dmw.content.public.project import read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.review_reads import WITHOUT_BLOCKS, review_path
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -362,8 +362,8 @@ def _merge(
             else ""
         )
         acknowledgement = {
-            "check_run_id": _nested_id(review, "review", "checks", "check_run_id"),
-            "conflict_check_id": _nested_id(review, "conflict_check", "conflict_check_id"),
+            "check_run_id": nested_value(review, "review", "checks", "check_run_id"),
+            "conflict_check_id": nested_value(review, "conflict_check", "conflict_check_id"),
             "note": f"Acknowledged as when it was recorded: {historical_note}{reason}"[:2000],
             # Its shapes violations too, which would block a curator's merge (reviews.md R-3).
             "replays_recorded_history": historical,
@@ -373,7 +373,7 @@ def _merge(
 
 def _process_check_ids(review: JsonValue) -> set[str]:
     """The IDs of the review head's process checks (the check run's `process` section)."""
-    results = _nested_id(review, "review", "checks", "process", "results")
+    results = nested_value(review, "review", "checks", "process", "results")
     if not isinstance(results, list):
         return set()
     return {
@@ -381,9 +381,3 @@ def _process_check_ids(review: JsonValue) -> set[str]:
         for result in results
         if isinstance(result, dict) and "check_id" in result
     }
-
-
-def _nested_id(value: JsonValue, *path: str) -> JsonValue:
-    for key in path:
-        value = value.get(key) if isinstance(value, dict) else None
-    return value

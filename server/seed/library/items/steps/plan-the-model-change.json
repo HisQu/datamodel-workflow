@@ -101,7 +101,25 @@
   "translations": {
     "de": {
       "description": "Plant die Modelländerung als Text im Modus SUGGEST: vorhandene Begriffe wiederverwenden und nur bei Bedarf neue vorschlagen; nur der Ausbau-Workflow führt sie aus.",
+      "input_labels": {
+        "annotations": "Annotationen",
+        "candidates": "Begriffsvorschläge",
+        "review_comment": "Prüfkommentar",
+        "slice": "Datenmodellausschnitt",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Die Modelländerung planen"
+    },
+    "en": {
+      "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits; only the build-out Workflow runs it.",
+      "input_labels": {
+        "annotations": "Annotations",
+        "candidates": "Suggested terms",
+        "review_comment": "Review comment",
+        "slice": "Data-model excerpt",
+        "subject": "Document or selection"
+      },
+      "name": "Plan the model change"
     }
   }
 }

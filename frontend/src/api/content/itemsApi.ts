@@ -13,6 +13,7 @@ export interface ItemVersion {
   readonly itemId: string;
   readonly kind: ItemKind;
   readonly name: string;
+  readonly description?: string | null;
   readonly text: string;
   readonly textIsTurtle: boolean;
   /** The content of a process definition (prompt, skill, artifact, …), as stored. */
@@ -52,6 +53,7 @@ function readItemVersion(body: unknown): ItemVersion {
     itemId: itemReference.split("@")[0] ?? itemReference,
     kind: readOneOf(item, "kind", ITEM_KINDS),
     name: readString(item, "name"),
+    description: typeof item["description"] === "string" ? item["description"] : null,
     text: rdf !== null ? readString(rdf, "turtle") : readableJsonText(content),
     textIsTurtle: rdf !== null,
     definition: isJsonObject(item["definition"]) ? item["definition"] : null,

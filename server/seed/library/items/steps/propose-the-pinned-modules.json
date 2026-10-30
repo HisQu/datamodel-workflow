@@ -50,7 +50,17 @@
   "translations": {
     "de": {
       "description": "Schlägt die versionsgebundenen Dateien unverändert als Modulelemente samt Versionsbindung und Rollenbindung in einem Änderungssatz vor.",
+      "input_labels": {"modules": "Ontologiemodule", "pins": "Dateiversionen", "report": "Befunde"},
       "name": "Die festgelegten Module vorschlagen"
+    },
+    "en": {
+      "description": "Propose the pinned files unchanged as module items, with their pins and the role binding, as one change set.",
+      "input_labels": {
+        "modules": "Ontology modules",
+        "pins": "File versions",
+        "report": "Findings"
+      },
+      "name": "Propose the pinned modules"
     }
   }
 }

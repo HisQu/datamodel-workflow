@@ -15,8 +15,14 @@
   "translations": {
     "de": {
       "description": "Eine Person bestätigt oder verwirft eine Erinnerung, die ihr Agent für sie vorgeschlagen hat.",
+      "input_labels": {"memory": "Vorgeschlagene Erinnerung"},
       "instructions": "Prüfen Sie Titel, Notiz und Quelltextstellen. Bearbeiten Sie bei Bedarf Titel oder Notiz. Wählen Sie **Bestätigen**, damit Ihre Agenten die Erinnerung lesen können, oder **Verwerfen**.",
       "name": "Die Erinnerung prüfen"
+    },
+    "en": {
+      "description": "A person confirms or discards a memory their agent proposed for them.",
+      "input_labels": {"memory": "Proposed memory"},
+      "name": "Review the memory"
     }
   }
 }

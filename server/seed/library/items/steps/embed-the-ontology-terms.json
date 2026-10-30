@@ -24,11 +24,17 @@
   "parameters": {"expand_abbreviations": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@e897034634636154a5795c5bd7ceb8ccea2b3fde",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@285c3d94213c2c264ed55f6f356819088ccd4ddc",
   "translations": {
     "de": {
       "description": "Indexiert die gebundenen Begriffskarten für die Ähnlichkeitssuche.",
+      "input_labels": {"expand_abbreviations": "Abkürzungen ausschreiben"},
       "name": "Die Ontologiebegriffe einbetten"
+    },
+    "en": {
+      "description": "Index the bound ontology term cards for similarity retrieval.",
+      "input_labels": {"expand_abbreviations": "Expand abbreviations"},
+      "name": "Embed the ontology terms"
     }
   }
 }

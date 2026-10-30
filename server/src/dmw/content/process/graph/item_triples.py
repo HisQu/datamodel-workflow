@@ -13,7 +13,8 @@ outputs with `wfdesc:hasOutput`;
 P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
 workflow step has its start mode and step role (V22), a person step its response kind, a
 corpus import its mode and an artifact its media type. Declared inputs and outputs, and a
-tool's interface, are `declaration_triples.py`'s; this adds only what no declaration says. What
+tool's interface, are `declaration_triples.py`'s, a tool version's facts and the tools a
+version pins `tool_triples.py`'s; this adds only what no declaration says. What
 depends on more than the version (the module, curators, the change context) is added by
 `process_graph.py`. The quads sit in the version's own named graph.
 """
@@ -41,7 +42,6 @@ from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
     declaration_statements,
     llm_requirements_statements,
-    tool_statements,
 )
 from dmw.content.process.graph.item_classes import (
     KIND_CLASSES,
@@ -51,12 +51,13 @@ from dmw.content.process.graph.item_classes import (
     WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
+from dmw.content.process.graph.tool_triples import tool_facts, tool_pins
 from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
-from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
+from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -180,7 +181,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     description = _description(content)
     if description:
         triples.add(subject, SCHEMA["description"], Literal(description))
-    if isinstance(content, (WorkflowContent, StepContent)):
+    if isinstance(content, (WorkflowContent, StepContent, ToolContent)):
         for language, translation in (content.translations or {}).items():
             triples.add(subject, SCHEMA["name"], Literal(translation.name, language=language))
             triples.add(
@@ -194,7 +195,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
         case StepContent():
             _step(triples, subject, content, iris)
         case ToolContent():
-            _tool(triples, subject, content)
+            tool_facts(triples, subject, content)
         case SkillContent():
             _skill(triples, subject, content, iris)
         case ArtifactContent():
@@ -207,6 +208,8 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
                 project_bindings(triples, subject, bindings, iris)
         case _:
             pass
+    for tool in tool_pins(content):
+        _pin(triples, subject, DMWP.term("usesTool"), str(tool), iris)
     return tuple(triples.quads)
 
 
@@ -388,8 +391,6 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
             triples.add(subject, DMWP.term("sessionMode"), SESSION_MODES[definition.session.mode])
             for use in definition.skills:
                 _pin(triples, subject, DMWP.term("usesSkill"), use.skill, iris)
-            for tool in definition.tools.item_tools:
-                _pin(triples, subject, DMWP.term("usesTool"), tool, iris)
             selector_bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
@@ -427,10 +428,8 @@ def _tool_step(
     triples: VersionTriples, subject: Iri, definition: ToolStepDefinition, iris: InstanceIris
 ) -> None:
     reference = definition.tool_reference
-    if isinstance(reference, BuiltinToolRef):
+    if isinstance(reference, BuiltinToolRef):  # an item tool is one of the `tool_pins`
         triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
-    else:
-        _pin(triples, subject, DMWP.term("usesTool"), definition.tool, iris)
     selector_bindings(triples, subject, definition.inputs, iris)
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
@@ -465,23 +464,13 @@ def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
     return iris.base.child("builtin-tools", reference.name, str(reference.version))
 
 
-def _tool(triples: VersionTriples, subject: Iri, tool: ToolContent) -> None:
-    triples.add(subject, SCHEMA["runtimePlatform"], Literal(tool.runtime.value))
-    descriptions = {name: output.description for name, output in tool.outputs.items()}
-    for statement in tool_statements(subject, tool.interface(), descriptions):
-        triples.add(*statement)
-
-
 def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:
-    for bundled in skill.files:
-        match bundled:
-            case BundledTool():
-                _pin(triples, subject, DMWP.term("usesTool"), bundled.tool, iris)
-            case BundledArtifact():
-                binding = subject.child("bindings", quote(bundled.path, safe=""))
-                triples.types(binding, DMWP.term("Binding"))
-                triples.add(subject, DMWP.term("binds"), binding)
-                triples.add(binding, DMWP.term("key"), Literal(bundled.path))
-                triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
-                triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
-                bind_target(triples, binding, bundled.artifact, iris)
+    for bundled in skill.files:  # a bundled tool is one of the `tool_pins`
+        if isinstance(bundled, BundledArtifact):
+            binding = subject.child("bindings", quote(bundled.path, safe=""))
+            triples.types(binding, DMWP.term("Binding"))
+            triples.add(subject, DMWP.term("binds"), binding)
+            triples.add(binding, DMWP.term("key"), Literal(bundled.path))
+            triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
+            triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
+            bind_target(triples, binding, bundled.artifact, iris)

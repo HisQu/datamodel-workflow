@@ -95,7 +95,24 @@ class StepListingBody(Body):
                     )[1],
                     step_kind=entry.definition.kind,
                     library=None if entry.library is None else str(entry.library),
-                    inputs=[DeclaredInputBody.of(item) for item in entry.declarations.inputs],
+                    inputs=[
+                        DeclaredInputBody.of(item).model_copy(
+                            update={
+                                "label": (
+                                    translated(
+                                        entry.name,
+                                        entry.description,
+                                        entry.definition.translations,
+                                        language,
+                                    )[4]
+                                    or {}
+                                ).get(item.name, item.label)
+                                if entry.declarations.inputs_derived
+                                else item.label
+                            }
+                        )
+                        for item in entry.declarations.inputs
+                    ],
                     outputs=[DeclaredOutputBody.of(item) for item in entry.declarations.outputs],
                     search_text="\n".join(search_texts(entry)),
                 )
@@ -180,7 +197,7 @@ class WorkflowListingEntryBody(Body):
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
         """`language`: the name and description in it where the Workflow has them (P-21)."""
-        name, description, _ = translated(
+        name, description, _, _, input_labels = translated(
             entry.name, entry.description, dict(entry.translations), language
         )
         return cls(
@@ -200,7 +217,14 @@ class WorkflowListingEntryBody(Body):
             reads_source_version=entry.reads_source_version,
             runs_in_project=entry.runs_in_project,
             inputs=[
-                DeclaredWorkflowInputBody.of_workflow(item) for item in entry.declarations.inputs
+                DeclaredWorkflowInputBody.of_workflow(item).model_copy(
+                    update={
+                        "label": (input_labels or {}).get(item.name, item.label)
+                        if entry.declarations.inputs_derived
+                        else item.label
+                    }
+                )
+                for item in entry.declarations.inputs
             ],
             outputs=[DeclaredOutputBody.of(item) for item in entry.declarations.outputs],
             purpose=entry.purpose,

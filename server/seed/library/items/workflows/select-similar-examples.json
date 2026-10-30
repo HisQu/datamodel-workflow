@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Rank the accepted examples tagged modelling against the subject by dense similarity, abbreviations expanded, and export the 3 most similar.",
+  "description": "Find the three accepted modelling examples most similar to the entry, with abbreviations expanded.",
   "exports": {
     "examples": {"from_step": "dense", "part": "ranking"}
   },
@@ -11,26 +11,32 @@
     {
       "input_bindings": {},
       "key": "embed",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
-      "step": "01a159eb-8993-7613-8dc1-43f47b24ee72@3abd549971573458657cd40413905891b50b9920"
+      "step": "01a159eb-8993-7613-8dc1-43f47b24ee72@432a5c9f4f0d5e2a10ded9e96d28479664e77896"
     },
     {
       "input_bindings": {
         "index": {"from_step": "embed", "part": "index"}
       },
       "key": "dense",
-      "role": "input",
+      "role": "main",
       "start": "automatic",
-      "step": "01a159eb-8994-7769-a179-33f5440e22ef@a33cea0d77f1787ca38715212ec2189d8d358849"
+      "step": "01a159eb-8994-7769-a179-33f5440e22ef@aa30e45ea659d8f7a060cf91adae522a5e4c3bfd"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Ordnet die angenommenen, für die Modellierung markierten Beispiele nach dichter Ähnlichkeit zum Gegenstand, mit ausgeschriebenen Abkürzungen, und gibt die 3 ähnlichsten aus.",
+      "description": "Finden Sie die drei angenommenen Modellierungsbeispiele, die dem Eintrag mit ausgeschriebenen Abkürzungen am ähnlichsten sind.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Beispiele nach Ähnlichkeit auswählen"
+    },
+    "en": {
+      "description": "Find the three accepted modelling examples most similar to the entry, with abbreviations expanded.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Select similar examples"
     }
   }
 }

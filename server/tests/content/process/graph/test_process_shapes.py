@@ -208,6 +208,39 @@ async def test_ps2_warns_of_a_tool_output_nobody_uses(settings: DmwSettings) -> 
 
 
 @pytest.mark.asyncio
+async def test_ps15_warns_of_a_workflow_without_a_main_step(settings: DmwSettings) -> None:
+    review = seed_step(HumanStepDefinition)
+
+    def looking(role: WorkflowRole) -> ProcessItemVersion:
+        return new_version(
+            WorkflowContent(
+                kind="workflow",
+                name=f"Look at an entry as {role.value}",
+                description="Shows one fictional entry to a person.",
+                structure=SequenceStructure(kind="sequence"),
+                steps=(
+                    StepUse(
+                        key="look",
+                        step=str(review.reference),
+                        role=role,
+                        start=StepStart.AUTOMATIC,
+                        input_bindings={},
+                    ),
+                ),
+                exports={},
+                derived_from=None,
+            )
+        )
+
+    inputs_only, with_main = looking(WorkflowRole.INPUT), looking(WorkflowRole.MAIN)
+    report = await report_on(settings, graph_of([*library_versions(), inputs_only, with_main]))
+    assert findings_of(report, "PS-15", inputs_only) == ["warning"]
+    assert findings_of(report, "PS-15", with_main) == []
+    library_workflows = [v for v in library_versions() if v.kind is ProjectItemKind.WORKFLOW]
+    assert all(findings_of(report, "PS-15", workflow) == [] for workflow in library_workflows)
+
+
+@pytest.mark.asyncio
 async def test_ps4_and_ps11_keep_libraries_independent_of_projects(settings: DmwSettings) -> None:
     library = ProjectId.generate()
     project_prompt = fictional_prompt("Asks for entities.")
@@ -354,7 +387,7 @@ async def test_ps13_an_ontology_proposal_takes_term_candidates(settings: DmwSett
     assert findings_of(report, "PS-13", untouched) == ["warning"]
     assert findings_of(report, "PS-13", modelling) == []
     # Reference vocabularies are reference for new terms only (TA-5): importing pinned
-    # upstream modules, and the process assistant fed no required input, are left out.
+    # upstream modules, and a process change, which proposes no ontology module, are left out.
     for name in ("Import pinned ontology modules", "Improve this process"):
         workflow = next(
             version

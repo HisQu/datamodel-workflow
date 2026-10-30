@@ -35,9 +35,10 @@ interface ThreadEntryViewProps {
   agentTurn?: AgentTurn | null;
   /** For an answer to a review: the result it reviewed, if its request is loaded. */
   reviewed?: StructuredOutput;
+  request?: ThreadEntry["payload"];
 }
 
-export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed }: ThreadEntryViewProps) {
+export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed, request }: ThreadEntryViewProps) {
   const { t } = useTranslation();
   const { nameOf, stepName, overview, currentUserId } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
@@ -77,7 +78,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "human_input":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="person">
-          <HumanInputBody payload={payload} reviewed={reviewed} />
+          <HumanInputBody payload={payload} reviewed={reviewed} request={request} />
         </EntryFrame>
       );
     case "step_output":

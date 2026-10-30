@@ -24,7 +24,7 @@
     }
   ],
   "derived_from": null,
-  "description": "A person keeps exact Thread passages as a memory of their own, active at once (ADR-0031 D5; memories are personal, J-01).",
+  "description": "Keep exact Thread passages as a personal memory, active immediately.",
   "exports": {
     "memory": {"from_step": "keep", "part": "result"}
   },
@@ -37,15 +37,15 @@
       "input_bindings": {},
       "key": "keep",
       "role": "main",
-      "start": "on_request",
-      "step": "01a17d13-e087-7305-8655-07636867070f@1a7336af41ca4a8d52cf4d1a3e1cef52421e9496"
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-07636867070f@67380b674335a42c98b01ef3a122557ea3393689"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "memories",
   "translations": {
     "de": {
-      "description": "Eine Person hält genaue Textstellen eines Threads als eigene Erinnerung fest, die sofort gilt (ADR-0031 D5; Erinnerungen sind persönlich, J-01).",
+      "description": "Halten Sie genaue Textstellen eines Threads als persönliche Erinnerung fest, die sofort gilt.",
       "name": "Eine Erinnerung festhalten"
     }
   }

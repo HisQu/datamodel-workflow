@@ -141,7 +141,7 @@
     "corpusVersion": "Korpusversion",
     "corpusVersionDetail": "Mit einer anderen Version arbeitet der Fork mit dem Dokument, wie es dort ist, und seine Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
     "defaultTitle": "{{title}} (Fork bei #{{entry}})",
-    "explanation": "Kopiert den Verlauf bis hier. Sie hosten die Kopie; das Original bleibt, wie es ist.",
+    "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Threadverlaufs weiter, die Sie hosten.",
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen",
     "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten im Fork. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und der Fork macht dort weiter.",
@@ -435,7 +435,7 @@
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
     "instanceData_one": "{{count}} Aussage zu <document/> nach dem Datenmodell <model/>",
     "instanceData_other": "{{count}} Aussagen zu <document/> nach dem Datenmodell <model/>",
-    "openReview": "Review öffnen",
+    "openReview": "Prüfung öffnen",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
@@ -517,7 +517,7 @@
       "atEntry": "Eintrag #{{entry}}, wie er ist",
       "beforeStep": "Vor „{{step}}“ (Eintrag #{{entry}})",
       "point": "Forken ab",
-      "pointHint": "Ein Fork vor einem Schritt behält alles vor dem neuesten Versuch dieses Schritts und führt den Schritt im Fork erneut aus."
+      "pointHint": "Übernehmen Sie den Verlauf vor dem letzten Versuch des Schritts und führen Sie den Schritt im Fork erneut aus."
     },
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",

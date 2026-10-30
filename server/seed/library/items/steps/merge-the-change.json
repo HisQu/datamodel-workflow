@@ -21,7 +21,13 @@
   "translations": {
     "de": {
       "description": "Übernimmt den Änderungssatz, dessen Übernahme ein Kurator im Prüfschritt angefordert hat.",
+      "input_labels": {"change_set": "Vorgeschlagene Änderungen"},
       "name": "Die Änderung übernehmen"
+    },
+    "en": {
+      "description": "Merges the change set a curator asked to merge in the review step.",
+      "input_labels": {"change_set": "Proposed changes"},
+      "name": "Merge the change"
     }
   }
 }
