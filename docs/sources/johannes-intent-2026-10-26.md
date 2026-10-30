@@ -1928,3 +1928,67 @@ To the orchestrator, 30 Oct, about 15:40, after its proposals on the T3 review (
 To the orchestrator, 30 Oct, about 19:10:
 
 > elaborate all decisions and open items for me, also all blockers and give a review how the process went for the discussed workpackages
+
+To the orchestrator, 30 Oct, about 20:20, answering its list item by item (the item each answer follows is named in brackets):
+
+[Naming, WD-6: "Workflow" and "Run" / "Lauf"]
+> Ok but are we sure that people understand a 'Lauf'?
+> But yes let's do that i believe its correct, i like Durchlauf in german more
+>
+> Btw. just asking because i think we also have typscipt right? Can we use and upgrade to the new Typescript Compiler in rust, tsrs? (might also reduce build times) Can feed to the optimization agent
+> (if not already happened)
+
+[Per-step agent instructions, VA-05]
+> Yes! go ahead!
+
+[Parallel automatic steps]
+> yes ofc, we need to make sure unblocking is easy and the Threadview can represent those as subthreads/subagents style like in t3 code with the small top path to the thread from project to threadname to subthreads, make that possible, check how t3 code does its subagents and we can make it the same way.
+
+[The memory setting, D-4: one personal setting with three values]
+> Yes but also a switch in the personal settings ;)
+
+[The regest page layout, O-1: two blocks linked both ways]
+> Is this good? Like industry standard? Try to make it a loop with an actual critiqical 'ui/UX criticque to get the best design for that page that makes information easy to digest, condense and nonredundant and basically give the best optiosn to see it. Make it work out a good presentation and one that can be reused also in other areas of the app where similar fucntionalities are needed  modular and functional integrateable
+
+[Fewer Workflows, FW-1..3]
+> Yes!
+
+[Leaving a run while a person step waits, W22-D2]
+> We need to communicate clearly what things are waiting for and if project settings can change the permissions to request in cases people feel blocked for no reason. Especially i would like to just get people to be able to be curator and such things, i also want you to create a good small agents loop to optimize the permissions page to be more usable and industry standard for admins to set peoples permissions and groups and make it easy to focus and maintain, also for new users to be put in a default group or sth like that, or invite people from a specific permissions setup, that way people can be invited and instead fall in their respective groups etc. Makes things much easier then you don'T need to approve them anymore. Just managing the app and admin things, please optimize it to be good with a subagent loop between an implementer and a sol feedback ui/ux critique with computeruse in a sandbox being allowed to critique and know the overall goal!
+
+[VA-04 and VA-06]
+> yes, the run graph and the workflow schema graph need to be distinct in ways that makes it obvious in which you are
+
+[W-03 vs H-12, write-up pending]
+> yes please
+
+[Provisional builds: D-1, ADR-0007 amendment and CN-14, D-2's narrowing, the graph fix, PK-11]
+> what are agent slots on a PC? Sounds like not good hard restrictions
+>
+> I agree D1, D2, i dont udnerstand the graph fix, pls elaborate, pk 11 also a bit more elaborate pls
+
+[The T3 fix]
+> Let a subagent do that, then just have the self reminder let you also check on subagents that might be stuck as they haven'T reported for a longer time (and the checkup should be all 50 min not 30, not sure where it changed)
+
+[The `.agents/` folders from Codex's Claude-session import]
+> Sounds like a prevention of using the Lords Command or fixing it, the unified base for all agents regardless which provider, and only agent specific behavior things that only work for specific models and are necessary to get their behavior adjusted there in codex or claude specific storage
+
+[Removing both folders and switching off the import]
+> So i agree but get it right! make sure nothign important is lost
+
+[Signing; AGENTS.md too long for Codex]
+> Ok i am at Khaleesi now
+>
+> Khaleesi and GamerGrill are back up!
+
+[His own actions: RE-1, the UAC prompt, logins and identities, GitHub billing, RG_data PR #31, PR #74]
+> Let me help here lets explain waht i can do exactly
+
+[One shared Opus coding slot]
+> From Saturday at 1 am you can set the limit up higher like 6-7 or so no problem or opus also using some opus subagents just make sure opus still is used for the coding heavy things and code quality and condex are all checked for correct abstraction and ownership level and redundant code or duplications or things that are just not necessary at all are stripped
+
+[PR #74, waiting for Daniel]
+> Give me the link
+
+[The orchestrator's own slips]
+> DidnÄ'T
