@@ -6,7 +6,9 @@ Johannes's typing contract and AGENTS.md's ratchet-baselines rule: each existing
 (language, path, enclosing symbol, kind) has a count and a seam-specific reason.
 Growth fails; reductions must be recorded with --tighten. Only tracked product
 source is read. Python uses ast/tokenize; TypeScript uses the installed compiler
-parser through typing_escapes_ts.mjs. Quoted Python annotations are excluded with
+parser through typing_escapes_ts.mjs for as-unknown-as only; ESLint owns the other
+TS kinds. Python cast/type-ignore remain here; explicit Any is SDK-only and this
+kind goes once PK-5 puts the SDK under strict mypy. Quoted annotations are excluded with
 other strings, as in the original quality inventory. Standard library only.
 """
 
@@ -28,6 +30,8 @@ from pathlib import Path
 type Key = tuple[str, str, str, str]
 IGNORE = re.compile(r"#\s*(?:type|pyright)\s*:\s*ignore\b", re.IGNORECASE)
 SKIPPED = {"node_modules", ".venv", "dist", "hosted-sources", "__pycache__", "generated"}
+# server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy.
+ANY_SCOPE = "connector/tool-sdk/python/"
 
 
 def product(path: str) -> bool:
@@ -47,7 +51,7 @@ def product(path: str) -> bool:
         (
             "server/src/",
             "server/seed/library/items/tools/",
-            "connector/tool-sdk/python/",
+            ANY_SCOPE,
             "connector/src/",
             "frontend/src/",
         )
@@ -169,7 +173,9 @@ def measure(root: Path) -> Counter[Key]:
     for path in files:
         if path.endswith(".py"):
             counts.update(
-                ("python", path, symbol, kind) for symbol, kind in python_escapes(root / path)
+                ("python", path, symbol, kind)
+                for symbol, kind in python_escapes(root / path)
+                if kind != "any" or path.startswith(ANY_SCOPE)
             )
     ts_files = [
         p
