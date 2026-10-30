@@ -19,6 +19,7 @@ from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, final
 
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import lifecycle_field, parse_definition
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState, lifecycle_of
 from dmw.content.process.steps import AgentStepDefinition
@@ -149,12 +150,13 @@ class ProcessLifecycleService:
     ) -> tuple[PinnedState, ...]:
         """Work on a Workflow version at content version `version`: it, its sub-workflows,
         and every step with what it pins."""
-        flat = await self._process_items.flatten_workflow(workflow, version)
-        pins: list[tuple[ProjectItemKind, VersionRef]] = [(ProjectItemKind.WORKFLOW, workflow)]
-        pins.extend((ProjectItemKind.WORKFLOW, sub) for sub in flat.sub_workflows.values())
-        for step in flat.steps:
-            pins.extend(run_pins(step.step, step.definition))
-        return await self.require_runnable(tuple(dict.fromkeys(pins)), scope=scope)
+        references = await self._process_items.run_versions(workflow, version)
+        pins: list[tuple[ProjectItemKind, VersionRef]] = []
+        for reference in sorted(references, key=str):
+            item = await self._project_content.open_item(reference)
+            if isinstance(item, ProcessItemVersion):
+                pins.append((item.kind, reference))
+        return await self.require_runnable(pins, scope=scope)
 
     def _at_main(
         self, collection_id: CollectionId, kind: ProjectItemKind, reference: VersionRef
