@@ -16,9 +16,10 @@ from dmw.content.public.process import StepUse, SubWorkflowUse
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
 from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.checks import CheckStatus
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
-from tests.content.fictional_definitions import new_reference
+from tests.content.fictional_definitions import REVIEW_STEP, new_reference
 from tests.content.process.library_derivation_support import (
     AUTHOR,
     CHANGED,
@@ -348,6 +349,56 @@ async def test_a_projects_own_workflow_derived_within_itself_and_saved_again_con
         "Runs the annotation, then stops.",
         (own,),
     )
+
+
+@pytest.mark.asyncio
+async def test_a_step_is_derived_within_the_workflow_the_request_is_about_and_merges(
+    content_module: ContentModule,
+) -> None:
+    """Spec: PK12-J1 as corrected (VF0-J2-02): asked through an authoring Workflow to change the
+    review step of the modelling Workflow, the derivation names the modelling Workflow. The
+    authoring Workflow, which doesn't run the step, is refused as the root (D3.2); within the
+    modelling Workflow it is proposed, merged, and the project then runs the copy."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(
+        content_module, library, version, runs=(str(library.root.item_id),)
+    )
+    view = await merged(content_module, project, [CreateItem(REVIEW_STEP)])
+    own_step = new_reference(view, ProjectItemKind.STEP, REVIEW_STEP.name)
+    authoring_content = sequence("Improve this process", {"key": "ask", "step": own_step})
+    view = await merged(content_module, project, [CreateItem(authoring_content)])
+    authoring = VersionRef.parse(
+        new_reference(view, ProjectItemKind.WORKFLOW, "Improve this process")
+    )
+    review = (await content_module.process_items.open_workflow(library.flow)).steps[1]
+    assert isinstance(review, StepUse)
+    source = VersionRef.parse(review.step)
+    changed = await changed_step(content_module, source)
+
+    with pytest.raises(DmwError) as refused:
+        await proposed(
+            content_module, project, [DeriveItem(source=source, content=changed, within=authoring)]
+        )
+    view = await merged(
+        content_module,
+        project,
+        [DeriveItem(source=source, content=changed, within=library.root)],
+    )
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert refused.value.details["within"] == str(authoring)
+    ((_added, copy),) = by_kind(view, ProjectItemKind.STEP)
+    (root,) = [
+        new
+        for _change, new in by_kind(view, ProjectItemKind.WORKFLOW)
+        if (await content_module.process_items.open_workflow(new)).name == "Fictional root"
+    ]
+    (inner,) = (await content_module.process_items.open_workflow(root)).steps
+    assert isinstance(inner, SubWorkflowUse)
+    flow = await content_module.process_items.open_workflow(VersionRef.parse(inner.workflow))
+    review_now = flow.steps[1]
+    assert isinstance(review_now, StepUse)
+    assert review_now.step == str(copy)
 
 
 @pytest.mark.asyncio

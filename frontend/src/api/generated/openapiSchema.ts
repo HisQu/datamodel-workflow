@@ -7891,7 +7891,7 @@ export interface components {
             source: string;
             /**
              * Within
-             * @description The Workflow version whose uses of `source` change: the one the Thread runs, or the one you opened. `null` makes only the copy, which no Workflow uses yet.
+             * @description The Workflow version whose uses of `source` change: the one the request is about, as the person names it or opened it, never the Workflow of the Thread that changes the process. It must run `source`. `null` makes only the copy, which no Workflow uses yet.
              */
             within: string | null;
         };

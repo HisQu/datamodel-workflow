@@ -19,11 +19,11 @@ const TERM_SEPARATOR = "#";
 const WITHIN_SEPARATOR = " within ";
 /**
  * An exact item version as the server's `VersionRef` reads it (`kernel/refs.py`): a UUID
- * version 7 in canonical form, then a 40 or 64 character Git object ID. Unlike the app's
- * structural reference reading, the edit target checks it, so the web app and the server
- * agree on every text the golden cases hold.
+ * version 7 in canonical form, then a 40 or 64 character Git object ID that isn't all zeros,
+ * which names no object. Unlike the app's structural reference reading, the edit target checks
+ * it, so the web app and the server agree on every text the golden cases hold.
  */
-const ITEM_VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const ITEM_VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@(?!0+$)(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const IRI = /^[A-Za-z][A-Za-z0-9+.-]*:\S+$/;
 
 export function formatEditedItem(edited: EditedItem): string {

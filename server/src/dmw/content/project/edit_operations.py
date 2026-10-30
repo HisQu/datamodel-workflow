@@ -71,8 +71,10 @@ class DeriveItem:
     content: AnyItemContent
     """The changed item, of the source's kind."""
     within: VersionRef | None
-    """The Workflow version whose placements of `source` change: the one the Thread runs or
-    the editor opened. `None` makes only the copy, which no Workflow uses yet."""
+    """The Workflow version whose placements of `source` change: the one the request is about,
+    as the editor opened it or the person names it; never inferred (PK12-J1, built
+    provisionally, awaiting acceptance). `None` makes only the copy, which no Workflow uses
+    yet."""
     item_id: ItemId | None = None
     """The copy's ID, if the caller generated one, as `CreateItem` takes it."""
 

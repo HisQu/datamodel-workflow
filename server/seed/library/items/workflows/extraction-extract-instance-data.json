@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@ed6c5988ad4f4ca9a344072698c53667f2154052"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@5bc30f5dab856318596e5f24811633d62a827ffb"],
   "description": "Extract individuals and evidenced statements from an entry using the pinned data model, review them and submit them as knowledge data.",
   "exports": {},
   "format": "dmw-workflow/2",
