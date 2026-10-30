@@ -15,6 +15,7 @@ import AnchoredTooltip from "../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../ui/overlays/useAnchoredTooltip";
 import AnnotationEditControls from "./AnnotationEditControls";
 import AnnotationSpanList, { AnnotationTooltipText } from "./AnnotationSpanList";
+import { evidenceKeysAt, type EvidenceLayer, type EvidenceMark } from "./textEvidence";
 import {
   ANNOTATION_LANE_GAP_REM,
   ANNOTATION_LANE_OFFSET_REM,
@@ -40,6 +41,10 @@ interface AnnotationTextEditorProps {
   title?: string;
   text: string;
   entities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>;
+  /** Read-only: the evidence drawn on the text and followed from it. */
+  evidence?: EvidenceLayer;
+  /** Off: the text sits on the page itself, as a document's reading view shows it, not in a box. */
+  framed?: boolean;
   labelOptions?: AnnotationLabelOption[];
   /** The readable name of each label key; a key without one shows as itself. */
   labelNames?: ReadonlyMap<string, string>;
@@ -74,11 +79,15 @@ interface PendingSelection {
   type: string;
 }
 
+const NO_EVIDENCE: readonly EvidenceMark[] = [];
+
 
 export default function AnnotationTextEditor({
   title,
   text,
   entities,
+  evidence,
+  framed = true,
   labelOptions = [],
   labelNames,
   editable = false,
@@ -99,7 +108,24 @@ export default function AnnotationTextEditor({
   const noteIdPrefix = useId();
   const [annotationFont, setAnnotationFont] = useState("");
   const [annotationLabelFont, setAnnotationLabelFont] = useState("");
-  const segments = useMemo(() => buildAnnotationTextSegments(text, entities), [entities, text]);
+  const evidenceMarks = editable ? NO_EVIDENCE : evidence?.marks ?? NO_EVIDENCE;
+  const segments = useMemo(
+    () => buildAnnotationTextSegments(text, entities, evidenceMarks.flatMap((mark) => [mark.start, mark.end])),
+    [entities, evidenceMarks, text]
+  );
+  const evidenceAt = (offset: number) => evidenceKeysAt(evidenceMarks, offset);
+  const evidenceProps = (segment: { start: number }): { "data-evidence-at"?: number; className?: string } => {
+    const keys = evidenceAt(segment.start);
+    if (keys.length === 0) return {};
+    return {
+      "data-evidence-at": segment.start,
+      className: classNames("cursor-pointer rounded-sm", keys.some((key) => evidence?.highlighted.has(key)) && "app-evidence-highlighted"),
+    };
+  };
+  const evidenceUnder = (target: EventTarget) => {
+    const at = target instanceof Element ? target.closest("[data-evidence-at]")?.getAttribute("data-evidence-at") : null;
+    return at == null ? null : evidenceAt(Number(at));
+  };
   const renderSegments = useMemo(() => splitAnnotationTextSegments(segments), [segments]);
   const annotationLanes = useMemo(() => assignAnnotationSpanLanes(entities), [entities]);
   const laneByAnnotation = useMemo(
@@ -308,9 +334,15 @@ export default function AnnotationTextEditor({
 
       <div
         ref={containerRef}
-        onClick={() => onSelectAnnotation?.(null)}
+        onClick={(event) => {
+          onSelectAnnotation?.(null);
+          const keys = evidenceUnder(event.target);
+          if (keys !== null) evidence?.onSelect(keys);
+        }}
+        onMouseOver={evidence === undefined ? undefined : (event) => { evidence.onPoint(evidenceUnder(event.target)); }}
+        onMouseLeave={evidence === undefined ? undefined : () => { evidence.onPoint(null); }}
         onMouseUp={handleMouseUp}
-        className="app-card-muted app-text min-h-20 whitespace-pre-wrap break-words p-4 text-sm leading-8"
+        className={classNames("app-text whitespace-pre-wrap break-words text-sm leading-8", framed ? "app-card-muted min-h-20 p-4" : "py-1")}
       >
         {segments.length > 0 ? (
           renderSegments.map((segment) => {
@@ -343,11 +375,12 @@ export default function AnnotationTextEditor({
 
             if (!segmentCanShowBars) {
               return (
-                <span key={`${segment.start}-${segment.end}`} data-annotation-source="true" {...(segmentIsAnnotated ? tooltip.hoverProps(segment.annotations) : {})}>
+                <span key={`${segment.start}-${segment.end}`} data-annotation-source="true" {...(segmentIsAnnotated ? tooltip.hoverProps(segment.annotations) : {})} {...evidenceProps(segment)}>
                   {segment.text}
                 </span>
               );
             }
+            const followed = evidenceProps(segment);
 
             return (
               <span
@@ -359,10 +392,12 @@ export default function AnnotationTextEditor({
               >
                 <span
                   data-annotation-source="true"
+                  data-evidence-at={followed["data-evidence-at"]}
                   onClick={(event) => { selectMostSpecificAnnotation(event, segment.annotations); }}
                   {...tooltip.hoverProps(segment.annotations)}
                   className={classNames(
                     "relative z-0 px-0.5 py-0.5",
+                    followed.className,
                     editable && "cursor-pointer",
                     selectedAnnotation &&
                       "rounded-sm ring-1 ring-inset outline outline-2 outline-offset-1 outline-blue-500",

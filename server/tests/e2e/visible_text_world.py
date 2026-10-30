@@ -47,6 +47,8 @@ from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from tests.api.threads_setup import ApiWorld
 
 FRONTEND: Final = Path(__file__).resolve().parents[3] / "frontend"
@@ -68,27 +70,108 @@ ex:beneficeIn a owl:ObjectProperty ; rdfs:domain ex:Petition ; rdfs:range ex:Pla
     rdfs:label "benefice in"@en , "Pfründe in"@de .
 ex:outcome a owl:DatatypeProperty ; rdfs:domain ex:Petition ;
     rdfs:label "outcome"@en , "Ergebnis"@de .
+ex:Dispensation a owl:Class ; rdfs:subClassOf ex:Petition ;
+    rdfs:label "Dispensation"@en , "Dispens"@de .
+ex:vacantBy a owl:ObjectProperty ; rdfs:domain ex:Petition ; rdfs:range ex:Person ;
+    rdfs:label "vacant by the death of"@en , "vakant durch Tod von"@de .
+ex:heldWith a owl:ObjectProperty ; rdfs:domain ex:Dispensation ; rdfs:range ex:Place ;
+    rdfs:label "held with a benefice in"@en , "zusammen mit einer Pfründe in"@de .
 """,
     ),
 )
 PREFIX_LINES: Final = (
     f"@prefix ex: <{EX}> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
 )
+# An invented register entry the size of a real one: a head and three parts, the last one
+# annotated but not modelled.
+ENTRY: Final = (
+    "Ortwin Fabelmann, cleric of the diocese of Nirgendwo.\n"
+    "1. Asks for the parish church in Sonstwo, vacant by the death of Hiltrud Erdacht; granted.\n"
+    "2. Asks for a dispensation to hold it with a canonry in Irgendwo; granted.\n"
+    "3. Pays the annate for Sonstwo through the merchant Gero Ausgedacht."
+)
 STATEMENTS: Final = (
     ('entity:ortwin a ex:Person ; rdfs:label "Ortwin Fabelmann" .', "head", "Ortwin Fabelmann"),
+    ('entity:nirgendwo a ex:Place ; rdfs:label "Nirgendwo" .', "head", "Nirgendwo"),
     (
         "entity:petition a ex:Petition ; ex:petitioner entity:ortwin ; "
-        'ex:beneficeIn entity:sonstwo ; ex:outcome "granted" .',
+        'ex:beneficeIn entity:sonstwo ; ex:vacantBy entity:hiltrud ; ex:outcome "granted" .',
         "subentry.1",
-        "Asks for a benefice",
+        "Asks for the parish church in Sonstwo",
     ),
-    ("entity:sonstwo a ex:Place .", "subentry.1", "Sonstwo"),
+    ('entity:sonstwo a ex:Place ; rdfs:label "Sonstwo" .', "subentry.1", "Sonstwo"),
+    ('entity:hiltrud a ex:Person ; rdfs:label "Hiltrud Erdacht" .', "subentry.1", "Hiltrud Erdacht"),
+    (
+        "entity:dispensation a ex:Dispensation ; ex:petitioner entity:ortwin ; "
+        'ex:heldWith entity:irgendwo ; ex:outcome "granted" .',
+        "subentry.2",
+        "Asks for a dispensation",
+    ),
+    ('entity:irgendwo a ex:Place ; rdfs:label "Irgendwo" .', "subentry.2", "Irgendwo"),
 )
+# The merged annotation set on the entry: (label, the part's first words, the quote).
+ANNOTATIONS: Final = (
+    ("person", "Ortwin", "Ortwin Fabelmann"),
+    ("place", "Ortwin", "Nirgendwo"),
+    ("place", "1. ", "Sonstwo"),
+    ("person", "1. ", "Hiltrud Erdacht"),
+    ("place", "2. ", "Irgendwo"),
+    ("place", "3. ", "Sonstwo"),
+    ("person", "3. ", "Gero Ausgedacht"),
+)
+SEGMENT_PATHS: Final = {"Ortwin": "head", "1. ": "subentry.1", "2. ": "subentry.2", "3. ": "subentry.3"}
+
+
+def _merge_annotation_set(client: TestClient, world: ApiWorld, document: str) -> None:
+    """A curator's merged annotation set on the document, over the Workflow's label list."""
+    headers = world.headers
+    change_sets = _ok(client.get(f"/api/projects/{world.project_id}/content/change-sets", headers=headers))
+    assert isinstance(change_sets, list)
+    workflow_change_set = next(item for item in change_sets if at(item, "title") == "Add the fictional annotation Workflow")
+    items = at(_ok(client.get(f"/api/content/change-sets/{at(workflow_change_set, 'change_set_id')}", headers=headers)), "items")
+    assert isinstance(items, list)
+    label_list = next(str(at(item, "new")) for item in items if at(item, "kind") == "label_list")
+    annotations: list[dict[str, JsonValue]] = []
+    for label, part, quote in ANNOTATIONS:
+        start = ENTRY.index(quote, ENTRY.index(part))
+        annotations.append({
+            "segment": f"{document}#{SEGMENT_PATHS[part]}",
+            "start": start,
+            "end": start + len(quote),
+            "quote": quote,
+            "label": label,
+            "note": "",
+        })
+    artifact = {
+        "kind": "artifact",
+        "name": "Annotations of 1/1",
+        "media_type": "application/json",
+        "schema": "dmw-annotation-set/1",
+        "derived_from": [document],
+        "content": {"document": document, "label_list": label_list, "annotations": annotations},
+    }
+    proposed = _ok(
+        client.post(
+            f"/api/projects/{world.project_id}/content/change-sets",
+            json={"title": "Annotations of 1/1", "edits": [{"operation": "create", "content": artifact}]},
+            headers=headers,
+        ),
+        201,
+    )
+    change_set_id = str(at(proposed, "change_set", "change_set_id"))
+    _ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/merge",
+            json={"reviewed_head": at(proposed, "head"), "reason": "Fictional annotations"},
+            headers=headers,
+        )
+    )
 
 
 def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
-    """The entry with its statements accepted; the addresses of the pages that show them."""
-    world = build_api_world(client, model=MODEL)
+    """The entry with its annotations merged and its statements accepted; the addresses of the
+    pages that show them."""
+    world = build_api_world(client, model=MODEL, entry=ENTRY)
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         accept_turn(connector, start)
@@ -123,6 +206,7 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
         "facts",
     )
     commit = str(at(facts, "instance_data", "model")).split("@")[1]
+    _merge_annotation_set(client, world, str(at(facts, "document")))
     pages = {
         "documents": "/documents",
         "document": f"/documents/{quote(str(at(facts, 'document')), safe='@')}",

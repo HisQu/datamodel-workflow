@@ -17,52 +17,38 @@ export interface PlacedStatement {
   /** The commit of the model version it was written against, where its terms are named and open. */
   readonly modelCommit: string;
   readonly statement: InstanceStatement;
-  /** The source's words that say it, in this part. */
-  readonly quotes: readonly string[];
 }
 
-export interface RegestPart {
-  /** The segment path; `""` for a document without segments. */
-  readonly segmentPath: string;
-  readonly segmentType: string;
-  /** Its number from the segment path (`subentry.2` → 2), `null` for a part without one. */
-  readonly position: number | null;
-  readonly statements: readonly PlacedStatement[];
-}
-
-/** Each statement in the part that holds most of its words (offsets are document-wide). */
-export function regestParts(segments: readonly DocumentSegment[], results: readonly AcceptedResult[]): RegestPart[] {
+/**
+ * Each statement in the part that holds most of its words (offsets are document-wide), by
+ * segment path (`""` for a document without segments), in reading order within the part.
+ */
+export function regestParts(segments: readonly DocumentSegment[], results: readonly AcceptedResult[]): ReadonlyMap<string, readonly PlacedStatement[]> {
   const parts = segments.length === 0
-    ? [{ segmentPath: "", segmentType: "", start: 0, end: Number.MAX_SAFE_INTEGER }]
+    ? [{ segmentPath: "", start: 0, end: Number.MAX_SAFE_INTEGER }]
     : segments;
-  const placed = new Map<number, { readonly offset: number; readonly statement: PlacedStatement }[]>();
+  const placed = new Map<string, { readonly offset: number; readonly statement: PlacedStatement }[]>();
   for (const result of results) {
     for (const statement of result.statements) {
       const spans = statement.evidence.map((span) => ({ span, part: parts.findIndex((part) => part.start <= span.start && span.start < part.end) }));
-      const part = mostCommon(spans.map((span) => span.part).filter((index) => index >= 0));
-      if (part === null) continue;
-      const here = spans.filter((span) => span.part === part).map((span) => span.span);
-      placed.set(part, [...(placed.get(part) ?? []), {
-        offset: Math.min(...here.map((span) => span.start)),
+      const part = parts[mostCommon(spans.map((span) => span.part).filter((index) => index >= 0)) ?? -1];
+      if (part === undefined) continue;
+      const here = spans.filter((span) => parts[span.part] === part).map((span) => span.span.start);
+      placed.set(part.segmentPath, [...(placed.get(part.segmentPath) ?? []), {
+        offset: Math.min(...here),
         statement: {
           key: `${result.source}#${String(statement.number)}`,
           source: result.source,
           modelCommit: result.model.slice(result.model.indexOf("@") + 1),
           statement,
-          quotes: here.map((span) => span.quote),
         },
       }]);
     }
   }
-  return parts.flatMap((part, index) => {
-    const statements = placed.get(index);
-    return statements === undefined ? [] : [{
-      segmentPath: part.segmentPath,
-      segmentType: part.segmentType,
-      position: positionOf(part.segmentPath),
-      statements: [...statements].sort((a, b) => a.offset - b.offset).map((item) => item.statement),
-    }];
-  });
+  return new Map(parts.flatMap(({ segmentPath }) => {
+    const statements = placed.get(segmentPath);
+    return statements === undefined ? [] : [[segmentPath, [...statements].sort((a, b) => a.offset - b.offset).map((item) => item.statement)] as const];
+  }));
 }
 
 function mostCommon(values: readonly number[]): number | null {
@@ -71,9 +57,4 @@ function mostCommon(values: readonly number[]): number | null {
   let best: number | null = null;
   for (const [value, count] of counts) if (best === null || count > (counts.get(best) ?? 0)) best = value;
   return best;
-}
-
-function positionOf(segmentPath: string): number | null {
-  const number = /\.(\d+)$/.exec(segmentPath.split("/").at(-1) ?? "")?.[1];
-  return number === undefined ? null : Number(number);
 }

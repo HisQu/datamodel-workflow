@@ -38,10 +38,11 @@
       "edit": "Edit",
       "hideOthers": "Hide proposals and closed results",
       "loading": "Loading what was added…",
-      "none": "Nothing has been added to this document yet. Start a Thread with it to annotate it or extract data from it.",
-      "noneAccepted": "Nothing has been accepted yet.",
       "openItem": "Open",
+      "openItemHint": "The annotation set's page",
       "openResult": "Open",
+      "openResultHint": "The result these statements come from",
+      "openResultNumbered": "Open {{number}}",
       "openReview": "Open its review",
       "openThread": "Open its Thread",
       "otherVersion": "On",
@@ -51,22 +52,15 @@
       "statementCount_one": "{{count}} statement",
       "statementCount_other": "{{count}} statements",
       "statements": "Statements",
-      "stopEditing": "Close the editor",
-      "title": "Added to this document"
+      "stopEditing": "Close the editor"
     },
     "findingLatest": "Finding the latest version…",
-    "fullText": "Full text",
     "loading": "Loading document…",
     "metadata": "Metadata",
     "noFullText": "This document has no full text.",
-    "noSegments": "This document is not split into segments.",
     "regest": {
-      "numberedPart": "{{name}} {{number}}",
-      "unnamed": "Not named",
-      "wholeDocument": "Whole document"
+      "unnamed": "Not named"
     },
-    "segment": "Segment {{segmentPath}}",
-    "segments": "Segments",
     "startThread": "Start a Thread with this document",
     "startThreadOnSegment": "Start a Thread with this segment",
     "title": "{{documentKey}}",

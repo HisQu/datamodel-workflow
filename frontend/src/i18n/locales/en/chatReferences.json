@@ -11,6 +11,7 @@
   "selection": "Selected text",
   "sentTo": "In the chat of {{threads}}",
   "show": "Show",
+  "statements": "Statements",
   "waiting": "Waiting: no open Thread takes messages",
   "withFork": "Fork this Thread to send them with your first message."
 }

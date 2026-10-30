@@ -1,8 +1,9 @@
 # Extrahierte Daten und Veröffentlichungen
 
 Extraktions-Workflows machen aus Dokumenten Daten, die zum Datenmodell passen. Ein Dokument
-zeigt unter **Zu diesem Dokument hinzugefügt**, was hinzukam, und ein Begriff im **Datenmodell**
-zeigt seine Verwendung **In den Daten**, jedes Ergebnis mit seinem Zustand.
+zeigt auf seinem Text, was hinzukam: Annotationen als markierte Stellen und neben jedem
+Abschnitt die darauf angenommenen Aussagen. Ein Begriff im **Datenmodell** zeigt seine
+Verwendung **In den Daten**, jedes Ergebnis mit seinem Zustand.
 
 ## Extrahierte Daten annehmen {#accept}
 
