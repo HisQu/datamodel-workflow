@@ -20,7 +20,7 @@ from dmw.content.domain.project_items import (
     RdfItemVersion,
 )
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.definition_references import structured_references
+from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import BundledTool, SkillContent
@@ -121,9 +121,12 @@ class _PinnedReader:
             case LabelListContent(labels=labels):
                 return frozenset(iri for label in labels for iri in label.ontology_terms), {}
             case StepContent(definition=AgentStepDefinition()):
+                fields = content.model_dump(mode="json")
                 return self._through(
                     VersionRef.parse(text)
-                    for _path, text in structured_references(content.model_dump(mode="json"), {})
+                    for _path, text in structured_references(
+                        fields, {}, purpose=ReferencePurpose.RUN
+                    )
                 )
             case StepContent(definition=ToolStepDefinition(tool_reference=VersionRef() as tool)):
                 return self._through((tool,))

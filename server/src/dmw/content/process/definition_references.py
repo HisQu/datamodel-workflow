@@ -1,8 +1,9 @@
 """The references a process definition makes in its structured fields (PG-5): the one reading
 of what a definition depends on, and its one rewriting (`repinned`). Prose and code that
-mention a version are no dependency. Discovery's reverse references, the versions a run
-reads and an upgrade's pin moves all use it; a derivation reads and moves only what a run
-executes (`ReferencePurpose.RUN`). Pure."""
+mention a version are no dependency. What a run executes (`ReferencePurpose.RUN`) is what the
+versions a run reads, an upgrade's currentness and pin moves, the items a term change reaches
+and a derivation read and move; discovery's reverse references and the process graph's
+closure also read where an item comes from (`EVERY`). Pure."""
 
 from __future__ import annotations
 
