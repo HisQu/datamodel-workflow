@@ -17,7 +17,7 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@2331e0ad78f0cc0af9833518c9b3a9bf9b1b5dc4",
+  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@ba12f039c80292f3bf668b7e25da347554d4e832",
   "translations": {
     "de": {
       "description": "Prüft den festgelegten Commit der lokalen Kopie und berechnet die Versionsbindung jeder Datei, ohne ein Sprachmodell zu verwenden.",

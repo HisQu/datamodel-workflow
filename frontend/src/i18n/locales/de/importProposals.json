@@ -37,9 +37,7 @@
     "title": "Auswirkungen auf gespeicherte Durchläufe und andere Abhängigkeiten",
     "working": "In Bearbeitung ({{seconds}} s vergangen). Lassen Sie diese Prüfung geöffnet."
   },
-  "list": {
-    "title": "Korpusimporte"
-  },
+  "list": {"title": "Korpusimporte"},
   "page": {
     "addedText_one": "{{count}} Zeichen eingefügt",
     "addedText_other": "{{count}} Zeichen eingefügt",

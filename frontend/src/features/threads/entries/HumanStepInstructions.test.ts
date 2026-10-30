@@ -6,7 +6,7 @@ import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/thread
 import { newStepDefinition } from "../../processAuthoring/steps/stepDefinitions";
 import i18n from "../../../i18n";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
-import { HumanStepRequestedBody, HumanStepAnswer } from "./HumanStepEntries";
+import { HumanStepRequestedBody, HumanStepAnswer, HumanInputBody } from "./HumanStepEntries";
 
 it("shows German choices while keeping their stable response keys", async () => {
   // Spec: T-1c: choice labels come from the pinned step; recorded choices stay source.
@@ -23,6 +23,10 @@ it("shows German choices while keeping their stable response keys", async () => 
     expect(container.textContent).toContain("Fertig");
     expect(container.textContent).not.toContain("Done");
     expect(payload.response).toEqual({ kind: "choice", options: [{ key: "done", label: "Done" }] });
+    // Spec: T1C-R1-05: the answered entry uses the same pinned label and keeps the key.
+    await act(async () => { root.render(createElement(HumanInputBody, { payload: { kind: "human_input", answers_entry: 1, comment: null, choice: "done", result: null }, request: payload })); await Promise.resolve(); });
+    expect(container.textContent).toContain("Fertig");
+    expect(container.textContent).not.toContain("done");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

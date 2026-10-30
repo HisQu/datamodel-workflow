@@ -1,8 +1,5 @@
 {
-  "actions": {
-    "handOff": "Übergeben …",
-    "reopen": "Wieder öffnen"
-  },
+  "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
   "composer": {
     "add": "Einfügen…",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -76,9 +73,7 @@
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
   },
-  "editStep": {
-    "noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."
-  },
+  "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
     "agent": "Agent",
     "agentOf": "Agent von {{name}}",
@@ -146,7 +141,7 @@
     "corpusVersion": "Korpusversion",
     "corpusVersionDetail": "Mit einer anderen Version arbeitet der Fork mit dem Dokument, wie es dort ist, und seine Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
     "defaultTitle": "{{title}} (Fork bei #{{entry}})",
-    "explanation": "Arbeiten Sie in einer Kopie des bisherigen Threadverlaufs weiter, gehostet auf Ihrem PC.",
+    "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Threadverlaufs weiter, die Sie hosten.",
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen",
     "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten im Fork. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und der Fork macht dort weiter.",
@@ -409,10 +404,7 @@
     "seen": "Gesehen {{time}}",
     "show": "Anzeigen",
     "star": "{{model}} mit Stern markieren",
-    "tabs": {
-      "all": "Alle",
-      "starred": "Mit Stern"
-    },
+    "tabs": {"all": "Alle", "starred": "Mit Stern"},
     "threadDefault": "Standard des Threads",
     "unstar": "Stern von {{model}} entfernen",
     "useThreadDefault": "Standard des Threads verwenden"
@@ -447,13 +439,8 @@
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
-  "page": {
-    "loading": "Thread wird geladen …"
-  },
-  "people": {
-    "unknown": "Jemand (…{{id}})",
-    "you": "Sie"
-  },
+  "page": {"loading": "Thread wird geladen …"},
+  "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
     "askedFor": "Hier abgefragt für „{{step}}“",
@@ -468,10 +455,7 @@
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
-    "prompt": {
-      "label": "Prompt",
-      "source": "Im Schritt vorgeschrieben."
-    },
+    "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
@@ -604,11 +588,7 @@
     }
   },
   "progress": {
-    "planStatus": {
-      "completed": "Erledigt",
-      "in_progress": "In Arbeit",
-      "pending": "Offen"
-    },
+    "planStatus": {"completed": "Erledigt", "in_progress": "In Arbeit", "pending": "Offen"},
     "toolCalls_one": "{{count}} Werkzeugaufruf",
     "toolCalls_other": "{{count}} Werkzeugaufrufe",
     "toolStatus": {
@@ -619,11 +599,7 @@
     },
     "working": "Der Agent arbeitet …"
   },
-  "rename": {
-    "label": "Titel",
-    "save": "Umbenennen",
-    "title": "Umbenennen"
-  },
+  "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Threads durchsuchen",
@@ -642,10 +618,7 @@
       "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC des Hosts gehört. Sein Schritt läuft, sobald es freigegeben ist.",
       "label": "Freigabe ausstehend"
     },
-    "closed": {
-      "explanation": "Nur lesbar. Forken geht weiterhin.",
-      "label": "Geschlossen"
-    },
+    "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Thread, um zu sehen, warum.",
       "label": "Fehlgeschlagen"
@@ -666,10 +639,7 @@
       "explanation": "Sein Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst, sobald einer frei ist.",
       "label": "Wartet"
     },
-    "working": {
-      "explanation": "Der Agent arbeitet an einem Zug.",
-      "label": "Arbeitet"
-    }
+    "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
     "done": "Erledigt",
@@ -872,10 +842,7 @@
       "hooks": "Hooks",
       "memory": "Agent-Gedächtnis",
       "memoryRead": "lesen: {{read}}, speichern: aus",
-      "memoryStates": {
-        "off": "aus",
-        "on": "an"
-      },
+      "memoryStates": {"off": "aus", "on": "an"},
       "personalSkills": "Eigene Skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (geladen)",
@@ -910,11 +877,7 @@
     "output": "Ergebnis",
     "permissionProfile": "Berechtigungsprofil",
     "providerContact": "Anbieter erreicht",
-    "providerContacts": {
-      "confirmed": "ja",
-      "none": "nein",
-      "possible": "vielleicht"
-    },
+    "providerContacts": {"confirmed": "ja", "none": "nein", "possible": "vielleicht"},
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
     "route": "Läuft mit",

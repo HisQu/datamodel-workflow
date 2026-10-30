@@ -37,9 +37,7 @@
     "title": "Impact on saved runs and other dependents",
     "working": "Working ({{seconds}} s elapsed). Keep this review open."
   },
-  "list": {
-    "title": "Corpus imports"
-  },
+  "list": {"title": "Corpus imports"},
   "page": {
     "addedText_one": "{{count}} character inserted",
     "addedText_other": "{{count}} characters inserted",

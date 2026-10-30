@@ -428,16 +428,21 @@ def _fields(model: DefinitionModel) -> dict[str, JsonValue]:
 
 def _toml_value(value: JsonValue) -> str:
     """A TOML value for the header's restricted shapes: strings, booleans, numbers and
-    arrays of them. JSON's string escapes are valid TOML basic-string escapes."""
+    arrays or maps of them. JSON's string escapes are valid TOML basic-string escapes."""
     if isinstance(value, list):
         return "[" + ", ".join(_toml_value(item) for item in value) + "]"
+    if isinstance(value, dict):
+        entries = (
+            f"{compact_json_text(key)} = {_toml_value(item)}" for key, item in sorted(value.items())
+        )
+        return "{" + ", ".join(entries) + "}"
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, str):
         return compact_json_text(value)
     if isinstance(value, int | float):
         return repr(value)
-    message = "a tool header holds only strings, booleans, numbers and arrays"
+    message = "a tool header holds only strings, booleans, numbers, arrays and maps"
     raise TypeError(message)
 
 

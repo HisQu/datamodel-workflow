@@ -18,7 +18,7 @@ from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.definition_files import parse_definition, serialise_definition
 from dmw.content.process.steps import StepContent
-from dmw.content.process.tools import parse_tool, serialise_tool
+from dmw.content.process.tools import ToolContent, parse_tool, serialise_tool
 from dmw.content.process.translations import Translation
 from dmw.content.services.process.process_listing import (
     StepListing,
@@ -59,6 +59,25 @@ def test_tool_translation_round_trips_in_header_and_reaches_item_and_graph() -> 
     assert stored.content.code in original.decode()
     graph = graph_of([new_version(stored.content)]).decode()
     assert f'"{expected}"@de' in graph
+
+
+@pytest.mark.parametrize("field", ["input_labels", "choice_labels"])
+def test_tool_headers_round_trip_the_maps_the_translation_schema_accepts(field: str) -> None:
+    # Spec: T1C-R1-01: a valid P-21 translation map can be saved as a canonical tool header.
+    stored = parse_tool((ITEMS / "tools/expand-abbreviations.mjs").read_bytes())
+    content = ToolContent.model_validate(
+        {
+            **stored.content.model_dump(),
+            "translations": {
+                "de": {
+                    "name": "expand_abbreviations",
+                    "description": "",
+                    field: {"units": "Texteinheiten"},
+                }
+            },
+        }
+    )
+    assert parse_tool(serialise_tool(stored.item_id, content)).content == content
 
 
 @pytest.mark.parametrize("derived", [True, False])

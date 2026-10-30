@@ -53,10 +53,7 @@
     "versionsImmutable": "Eine Version ändert sich nie: Sie lädt jedes Mal genau dieselben Bytes herunter."
   },
   "export": {
-    "formats": {
-      "nquads": "N-Quads",
-      "trig": "TriG"
-    },
+    "formats": {"nquads": "N-Quads", "trig": "TriG"},
     "quads_one": "{{count}} Quad",
     "quads_other": "{{count}} Quads"
   },
