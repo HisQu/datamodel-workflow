@@ -123,7 +123,7 @@ def python_escapes(path: Path) -> list[tuple[str, str]]:
             refers(node.func, kind) for kind in imported if kind not in {"Any", "cast", "TypeAlias"}
         ):
             roots.extend(node.args[1:])
-            roots.extend(k.value for k in node.keywords if k.arg in {"bound", "default"})
+            roots.extend(k.value for k in node.keywords if k.arg in {"bound", "default", "value"})
     type_nodes = {id(n) for root in roots for n in ast.walk(root)}
     symbols: dict[int, str] = {}
     scopes: list[tuple[int, int, str]] = []

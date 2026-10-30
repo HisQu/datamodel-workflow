@@ -50,6 +50,12 @@ def check(root: Path, *flags: str) -> subprocess.CompletedProcess[str]:
         ("from typing import Any, TypeAlias\nAlias: TypeAlias = list[Any]\n", "", "any"),
         ("import typing\nAlias = typing.Any\n", "", "any"),
         ('from typing import Any, TypeVar\nT = TypeVar("T", bound=Any)\n', "", "any"),
+        (
+            "from typing import Any\nfrom typing_extensions import TypeAliasType\n"
+            'Alias = TypeAliasType("Alias", value=list[Any])\n',
+            "",
+            "any",
+        ),
         ("from typing import Any\ntype Alias[T: Any = Any] = list[T]\n", "", "any"),
         ("", "const View = () => <div>// @ts-ignore</div>;\n", None),
         ("", "const View = () => <div>{/* @ts-ignore */}</div>;\n", "ts-directive"),
