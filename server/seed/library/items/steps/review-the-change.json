@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Read the change: its diff, checks and impact. Approve it, send it back with a comment, scrap it, or ask to merge it. Only a curator of the changed items decides.",
+  "instructions": "Check the diff, checks and impact. Approve, send back with a comment, scrap, or request a merge. A curator of the changed items decides.",
   "item_id": "01a17d13-e087-7305-8655-076154dd7a86",
   "kind": "human",
   "name": "Review the change",
@@ -15,6 +15,7 @@
   "translations": {
     "de": {
       "description": "Kuratoren genehmigen den zuvor vorgeschlagenen Änderungssatz, geben ihn zurück, verwerfen ihn oder übernehmen ihn.",
+      "instructions": "Prüfen Sie den Vergleich, die Prüfergebnisse und die Auswirkungen. Genehmigen Sie die Änderung, geben Sie sie mit einem Kommentar zurück, verwerfen Sie sie oder beantragen Sie die Übernahme. Ein Kurator der geänderten Elemente entscheidet.",
       "name": "Die Änderung prüfen"
     }
   }

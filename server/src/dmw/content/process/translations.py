@@ -29,6 +29,7 @@ LanguageTag = Annotated[str, StringConstraints(pattern=r"^[a-z]{2,3}(?:-[A-Z]{2}
 class Translation(DefinitionModel):
     name: ItemName
     description: DefinitionText
+    instructions: DefinitionText | None = Field(default=None, exclude_if=is_unset)
 
 
 Translations = Annotated[
@@ -44,11 +45,20 @@ def translated(
     description: str,
     translations: Mapping[str, Translation] | None,
     language: str | None,
-) -> tuple[str, str]:
+    instructions: str | None = None,
+) -> tuple[str, str, str | None]:
     """The name and description in `language` where the item has them, else in its primary
     language (`de` for `de-AT`), else its own."""
     found = _translation(translations, language)
-    return (name, description) if found is None else (found.name, found.description)
+    return (
+        (name, description, instructions)
+        if found is None
+        else (
+            found.name,
+            found.description,
+            found.instructions if found.instructions is not None else instructions,
+        )
+    )
 
 
 def translated_name(

@@ -49,3 +49,44 @@ def test_every_shipped_step_has_german_source_translations() -> None:
         if "de" not in json.loads(path.read_bytes()).get("translations", {})
     ]
     assert untranslated == []
+
+
+# Spec: T-1b/P-21: person-step instructions use the requested language, with the same
+# regional/source fallback as labels; authoring and historical files keep their words.
+@pytest.mark.parametrize(
+    ("language", "expected"), [("de-AT", "Prüfen Sie den Text."), ("fr", "Check the text.")]
+)
+@pytest.mark.parametrize("has_instructions", [True, False])
+def test_person_step_instructions_are_displayed_without_rewriting_the_source(
+    language: str, expected: str, *, has_instructions: bool
+) -> None:
+    original = json.loads((STEPS / "describe-the-request.json").read_bytes())
+    translation = {
+        **GERMAN,
+        **({"instructions": "Prüfen Sie den Text."} if has_instructions else {}),
+    }
+    stored = parse_definition(
+        readable_json_bytes(
+            {
+                **original,
+                "instructions": "Check the text.",
+                "translations": {"de": translation},
+            }
+        )
+    )
+    serialized = serialise_definition(stored.item_id, stored.content, LIMITS)
+    assert json.loads(serialized)["translations"]["de"] == translation
+    body = ItemVersionBody.of(new_version(stored.content), language)
+    assert body.instructions == (expected if has_instructions else "Check the text.")
+    assert body.definition == stored.content
+
+
+def test_every_shipped_person_step_has_german_instructions() -> None:
+    # Spec: T-1b: all library person-step instructions are available in German.
+    missing = [
+        path.name
+        for path in STEPS.glob("*.json")
+        if (step := json.loads(path.read_bytes())).get("kind") == "human"
+        and not step.get("translations", {}).get("de", {}).get("instructions")
+    ]
+    assert missing == []

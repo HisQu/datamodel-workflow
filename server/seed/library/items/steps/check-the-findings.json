@@ -11,7 +11,7 @@
       "required": false
     }
   },
-  "instructions": "Read the converter's findings below. Check that every file you meant to bring became documents, and that the segment types and their sizes look like your documents' structure: if most text sits in one huge segment, the rules did not find your headings or entries. Files that could not be read, scans without a text layer (they need OCR, which the converter does not do) and skipped files are listed by name.\n\nThen open the proposed import from the Thread (the change set of the corpus): it lists every document with its segments. Choose *ready* if a curator of the corpus should merge it. Choose *convert again* and say why in your comment if not; to change how documents are cut, propose a new version of the artifact *Segmentation rules* and run the Workflow again once it is merged.",
+  "instructions": "Check that every intended file became documents. Compare the segment types and sizes with your documents' structure. One huge segment can mean the rules missed headings or entries. Check the named unreadable and skipped files. Scans without a text layer need OCR before conversion.\n\nOpen the proposed corpus import in the Thread and check each document's segments. Choose *ready* for a corpus curator to merge it, or *convert again* and explain why in a comment. To change the segmentation, propose a new version of *Segmentation rules*. Run the Workflow again after a curator merges it.",
   "item_id": "01a17af9-081d-72ed-bd7f-bcfa8b567804",
   "kind": "human",
   "name": "Check the findings",
@@ -25,6 +25,7 @@
   "translations": {
     "de": {
       "description": "Eine beteiligte Person liest die Anzahlen, Segmentgrößen und Warnungen des Konverters und beurteilt, ob ein Kurator den Import übernehmen kann.",
+      "instructions": "Prüfen Sie, ob alle vorgesehenen Dateien als Dokumente importiert wurden. Vergleichen Sie Segmenttypen und -größen mit der Struktur Ihrer Dokumente. Ein einziges großes Segment kann auf übersehene Überschriften oder Einträge hinweisen. Prüfen Sie die aufgeführten unlesbaren und übersprungenen Dateien. Scans ohne Textebene benötigen vor der Konvertierung eine Texterkennung (OCR).\n\nÖffnen Sie den vorgeschlagenen Korpusimport im Thread und prüfen Sie die Segmente jedes Dokuments. Wählen Sie *Ready for a curator to merge*, damit ein Kurator des Korpus ihn übernimmt, oder *Convert it again first* und begründen Sie dies im Kommentar. Um die Segmentierung zu ändern, schlagen Sie eine neue Version von *Segmentation rules* vor. Führen Sie den Workflow erneut aus, nachdem ein Kurator sie übernommen hat.",
       "name": "Die Befunde prüfen"
     }
   }

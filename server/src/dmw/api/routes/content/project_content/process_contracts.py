@@ -180,7 +180,7 @@ class WorkflowListingEntryBody(Body):
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
         """`language`: the name and description in it where the Workflow has them (P-21)."""
-        name, description = translated(
+        name, description, _ = translated(
             entry.name, entry.description, dict(entry.translations), language
         )
         return cls(

@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Open **Memories** and filter to your stale memories. For each, choose **Keep** if it is still right and useful, or **Retire** if it is not. A memory you leave stale is retired after the grace period. A project administrator answers for memories whose owner has left.",
+  "instructions": "Open **Memories** and filter to your stale memories. Choose **Keep** for each that is still correct and useful, or **Retire** for the others. Memories left stale are retired after the grace period. A project administrator decides for owners who have left.",
   "item_id": "01a15e24-f3b2-7638-abb1-6ef17aca7fda",
   "kind": "human",
   "name": "Keep or retire stale memories",
@@ -20,6 +20,7 @@
   "translations": {
     "de": {
       "description": "Jeder Eigentümer behält seine veralteten Erinnerungen im Katalog oder legt sie still.",
+      "instructions": "Öffnen Sie **Erinnerungen** und filtern Sie nach Ihren veralteten Erinnerungen. Wählen Sie **Behalten**, wenn eine Erinnerung noch richtig und nützlich ist, sonst **Zurückziehen**. Ungeklärte veraltete Erinnerungen werden nach der Schonfrist zurückgezogen. Ein Projektadministrator entscheidet für ausgeschiedene Eigentümer.",
       "name": "Veraltete Erinnerungen behalten oder stilllegen"
     }
   }

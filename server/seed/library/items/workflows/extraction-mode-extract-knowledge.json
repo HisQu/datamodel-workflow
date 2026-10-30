@@ -27,7 +27,7 @@
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b8376ba706@255f96bff4d2147d2ff80084f483c2d2a8134a1c"
+      "step": "01a15806-d722-75c5-a78e-28b8376ba706@c7ec771a46f09165f8f8b7c05e1e913817df6457"
     },
     {
       "input_bindings": {
@@ -36,7 +36,7 @@
       "key": "accept",
       "role": "main",
       "start": "automatic",
-      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@65185b06d851e3e33236b383ba659cfbbdffea66"
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@a90e1e8099e2c55dd1fd0e50a5590b773ed93bc4"
     },
     {
       "input_bindings": {},

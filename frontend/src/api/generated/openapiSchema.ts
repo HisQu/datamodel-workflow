@@ -10392,6 +10392,11 @@ export interface components {
             description?: string | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
+            /**
+             * Instructions
+             * @description Person-step instructions in the viewer's language (P-21).
+             */
+            instructions?: string | null;
             kind: components["schemas"]["ProjectItemKind"];
             /** @description Artifacts only: the change set, Thread and Workflow that made this version; null if it was not merged from a Thread. */
             made_by?: components["schemas"]["ItemMadeByBody"] | null;
@@ -16876,6 +16881,8 @@ export interface components {
         Translation: {
             /** Description */
             description: string;
+            /** Instructions */
+            instructions?: string | null;
             name: components["schemas"]["ItemName"];
         };
         /** TriggerEvidenceBody */

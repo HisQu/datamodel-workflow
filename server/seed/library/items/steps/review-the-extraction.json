@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Check the extraction against the entry, segment by segment. Every fact the labels can express must be marked, and every span must say exactly what the text says. Correct, add or remove, then confirm. The confirmed result is recorded as proposed knowledge data; a curator of the label list accepts it there. Note in your comment any fact the released model cannot express.",
+  "instructions": "Check each segment against the extraction. Mark every fact the labels can express and check that each span matches the text exactly. Correct, add or remove annotations, then confirm. A curator of the label list accepts the confirmed proposal into the knowledge data. Comment on facts the released model cannot express.",
   "item_id": "01a15806-d722-75c5-a78e-28b8376ba706",
   "kind": "human",
   "name": "Review the extraction",
@@ -20,6 +20,7 @@
   "translations": {
     "de": {
       "description": "Eine beteiligte Person prüft die Extraktion auf Vollständigkeit und Genauigkeit, bevor sie zu Wissensdaten wird.",
+      "instructions": "Prüfen Sie die Extraktion für jedes Segment. Markieren Sie jeden Fakt, den die Labels ausdrücken können. Prüfen Sie, ob jede Textspanne den Text genau wiedergibt. Korrigieren, ergänzen oder entfernen Sie Annotationen und bestätigen Sie das Ergebnis. Ein Kurator der Labelliste gibt den bestätigten Vorschlag als Wissensdaten frei. Nennen Sie im Kommentar Fakten, die das veröffentlichte Modell noch nicht ausdrücken kann.",
       "name": "Die Extraktion prüfen"
     }
   }
