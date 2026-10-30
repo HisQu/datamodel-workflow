@@ -69,7 +69,7 @@ class DmwLibrarySeed(Protocol):
 
     def load(self, api: InProcessApi, project_id: ProjectId) -> None:
         """Load the library into the project through `api`, adding only what is missing;
-        synchronous. Raises if a step fails; what was loaded before stays."""
+        synchronous. A refusal raises `DmwError` with its reason; what was loaded before stays."""
         ...
 
 

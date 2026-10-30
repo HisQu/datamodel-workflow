@@ -12,9 +12,10 @@ import pytest
 from dmw.api import dmw_library
 from dmw.entry_point import InProcessDmwLibrary
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, SeedingFailedError
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryStarts
-from tests.api.test_dmw_library import _installing, _wait_for
+from tests.api.test_dmw_library import _installing, _library_seed, _wait_for
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import (
     ADMINISTRATOR_EMAIL,
@@ -39,6 +40,52 @@ def test_a_restart_reloads_the_library_over_its_own_state_without_a_change_set(
     assert second.library == first.library
     assert second.open_change_sets == []
     assert second.merged_change_sets == first.merged_change_sets
+
+
+@pytest.mark.mongo_integration
+def test_a_shipped_load_refused_by_checks_publishes_the_curator_refusal(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Spec PI-2/R1-S1: a real shipped-load refusal reaches the route with its reason."""
+    seed = _library_seed(tmp_path)
+    questions = seed / "items" / "competency-questions"
+    questions.mkdir()
+    question_id = "019a0000-0000-7000-8000-0000000000d1"
+    (questions / "refused.json").write_bytes(
+        readable_json_bytes(
+            {
+                "format": "dmw-competency-question/1",
+                "item_id": question_id,
+                "question": "Does the fictional load pass its check?",
+                "sparql": "ASK {}\n",
+                "expected_result": {"kind": "boolean", "value": False},
+                "example_answer": "False.",
+                "inference": "none",
+                "tags": [],
+            }
+        )
+    )
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with _installing(settings, tmp_path, seed) as client:
+            _, administrator, _, _ = _project_with_reader(client)
+            _wait_for(lambda: "The DMW library could not be installed" in caplog.text or None)
+            outcome = client.get("/api/dmw-library", headers=administrator).json()
+            assert outcome["state"] == "failed"
+            assert outcome["project_id"] is None
+            assert "needs a curator's look before merging: failing checks [" in outcome["reason"]
+            assert question_id in outcome["reason"]
+            api = DmwApiClient(TestClientTransport(client))
+            api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
+            library = next(project for project in api.projects() if project.installation_owned)
+            (refused,) = api.change_sets(library.id, state="open")
+            findings = api.review(refused.change_set_id).open_findings
+            assert any(check.startswith(question_id) for check in findings.failing_check_ids)
+            assert refused.change_set_id in outcome["reason"]
+            with pytest.raises(SeedingFailedError, match="needs a curator's look"):
+                api.wait_for_dmw_library(seconds=0)
+    finally:
+        release_test_database(settings)
 
 
 @pytest.mark.mongo_integration

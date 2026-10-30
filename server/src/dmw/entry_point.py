@@ -26,7 +26,7 @@ from dmw.kernel.config import (
     LogLevel,
     load_settings,
 )
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId  # noqa: TC001 - the adapter's signature
 from dmw.kernel.structured_logging import configure_logging, log_fields
 from dmw.seeding import HttpRequest, HttpResponse, SeedingFailedError
@@ -70,7 +70,10 @@ class InProcessDmwLibrary:
         return self._library.declaring_item
 
     def load(self, api: InProcessApi, project_id: ProjectId) -> None:
-        self._library.load(_InProcessTransport(api), str(project_id))
+        try:
+            self._library.load(_InProcessTransport(api), str(project_id))
+        except SeedingFailedError as error:
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, error.message) from error
 
 
 def build_application(settings: DmwSettings) -> FastAPI:
