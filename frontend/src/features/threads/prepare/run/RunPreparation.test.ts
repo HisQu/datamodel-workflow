@@ -174,10 +174,11 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   });
   // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
-  await act(async () => {
+  act(() => {
     [...container.querySelectorAll("li button")].find((row) => row.textContent.includes("Charter 7"))?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await settle();
   });
+  // Commit the selected bindings (and start their pause) before advancing the wait.
+  await act(async () => { await settle(); });
   expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
   expect(startButton().disabled).toBe(false);
   // TR-A2-07: the results close; the chosen entry keeps the passage it was found by.
