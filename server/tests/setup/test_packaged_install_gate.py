@@ -75,9 +75,14 @@ def test_a_failed_installed_tool_fails_the_gate_phase(
     assert phases.phases[-1].status is phase_models.PhaseStatus.FAILED
 
 
+# Spec: BV-7(2): both just recipes pass the captured labels, and clean up even on interrupt.
+@pytest.mark.parametrize("stage", ["packaged", "visible"])
 def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_trap(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setenv("FLEET_JOB", "fictional-job")
+    gate_run = cli.GateRun.new()
     commands: list[list[str]] = []
     cleaned: list[str] = []
     image_commands: list[tuple[str, ...]] = []
@@ -94,21 +99,27 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
         image_commands.append(argv)
         return ["owned-image"] if argv[:2] == ("image", "ls") else []
 
-    monkeypatch.setattr(packaged_install, "run", interrupted)
-    monkeypatch.setattr(packaged_install, "tool", lambda name: name)
-    monkeypatch.setattr(packaged_install, "remove_run", cleanup)
+    for module in (cli, packaged_install):
+        monkeypatch.setattr(module, "run", interrupted)
+        monkeypatch.setattr(module, "tool", lambda name: name)
+        monkeypatch.setattr(module, "remove_run", cleanup)
     monkeypatch.setattr(packaged_install, "docker_lines", images)
-    with pytest.raises(KeyboardInterrupt):
-        packaged_install.check(
-            tmp_path,
-            phase_models.PhaseLog("test", "head", phase_models.Scope.FULL),
-            sample_run,
-            selected=True,
-        )
-    assert "dmw.gate-run=dmw-gate-test" in commands[0][1]
-    assert cleaned == ["dmw-gate-test"]
-    assert "label=dmw.gate-run=dmw-gate-test" in image_commands[0]
-    assert image_commands[-1] == ("image", "rm", "owned-image")
+    phases = phase_models.PhaseLog("test", "head", phase_models.Scope.FULL)
+    if stage == "packaged":
+        with pytest.raises(KeyboardInterrupt):
+            packaged_install.check(tmp_path, phases, gate_run, selected=True)
+    else:
+        with pytest.raises(KeyboardInterrupt):
+            cli.visible_ids(tmp_path, "docker", gate_run, phases)
+    assert commands[0][1] == (
+        f"stack_labels=dmw.owner=gate dmw.gate-run={gate_run.run_id} "
+        f"dmw.gate-started={gate_run.started} fleet.job=fictional-job"
+    )
+    assert commands[0][1] == f"stack_labels={gate_run.stack_labels}"
+    assert cleaned == [gate_run.run_id]
+    if stage == "packaged":
+        assert f"label=dmw.gate-run={gate_run.run_id}" in image_commands[0]
+        assert image_commands[-1] == ("image", "rm", "owned-image")
 
 
 def test_the_builder_static_gate_states_why_it_does_not_run_packaged_runtime_checks(

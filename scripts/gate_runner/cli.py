@@ -26,8 +26,6 @@ from .common import (
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
-    RUN_LABEL,
-    STARTED_LABEL,
     TEST_TIMEOUT_SECONDS,
     TRACKED_FILES,
     VISIBLE_IDS_RECIPE,
@@ -356,11 +354,10 @@ def visible_ids(checkout: Path, docker: str, gate_run: GateRun, phases: PhaseLog
     """P-I's check as a phase of its own, before the server tests' stack starts: it starts a
     MongoDB of its own. That stack carries the run's labels, and whatever of it is left on any
     exit, an interrupt that ends its launcher at once included, goes like the run's others."""
-    labels = f"{RUN_LABEL}={gate_run.run_id} {STARTED_LABEL}={gate_run.started}"
     failure: BaseException | None = None
     try:
         with phases.phase(VISIBLE_IDS_RECIPE) as phase:
-            command = [tool("just"), f"stack_labels={labels}", VISIBLE_IDS_RECIPE]
+            command = [tool("just"), f"stack_labels={gate_run.stack_labels}", VISIBLE_IDS_RECIPE]
             run(command, checkout, phase=phase)
     except BaseException as error:
         failure = error

@@ -36,6 +36,17 @@ def _service(compose: str, name: str) -> str:
     return compose.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
 
 
+# Spec: BV-7 (the fleet's step contract): the packaged install test's MongoDB takes the
+# disposable stacks' open-file limit from their one owner, and keeps its data in tmpfs, so a
+# fleet job's label cleanup leaves no unlabelled volume of it behind.
+def test_the_packaged_install_mongodb_follows_the_disposable_stack_policy() -> None:
+    script = _read("connector/packaging/unix/test-install-linux.sh")
+    mongo_run = script.split('--name "$run-mongo"', 1)[0].rsplit("docker run", 1)[1]
+    limits = SEARCH.MONGO_CONTAINER_LIMITS
+    assert f"--ulimit {limits[limits.index('--ulimit') + 1]}" in mongo_run
+    assert "--tmpfs /data/db --tmpfs /data/configdb" in mongo_run
+
+
 # Spec: F39 review S3: both effective Compose services share the launcher's resource
 # policy, including under production and light overrides (the shared-golden-test seam).
 # It renders through the Docker CLI, so it runs in the gate's service stage, not the static one.

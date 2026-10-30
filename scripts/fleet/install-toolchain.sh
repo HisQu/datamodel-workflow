@@ -7,11 +7,11 @@
 #          and link it into bin/; then let uv install the manifest's Python. Idempotent.
 # prune    remove what the manifest no longer names, then shrink uv's and npm's caches
 #          until the folder is near cache_limit_mb.
-# env      print the `export` lines a job evaluates to use the toolchain (changes nothing).
+# env      print the toolchain `export` lines; inside a fleet job, create its temporary folder.
 # status   print the tools' versions, the Python uv finds and the folder's size (changes nothing).
 # --dry-run  print what install or prune would do, with every path, URL and checksum.
 #
-# Everything this script writes lies below ~/fleet/cache/dmw-gate/; guard() refuses any other path.
+# Writes stay below ~/fleet/cache/dmw-gate/ (guarded), except the fleet job's tmp folder.
 set -eu
 
 usage() {
@@ -154,6 +154,10 @@ export npm_config_update_notifier=false
 export XDG_CACHE_HOME='$root/xdg-cache'
 export XDG_DATA_HOME='$root/xdg-data'
 EOF
+    if [ -n "${FLEET_OUT:-}" ]; then
+        mkdir -p "$(dirname "$FLEET_OUT")/tmp"
+        printf "export TMPDIR='%s/tmp'\n" "$(dirname "$FLEET_OUT")"
+    fi
 }
 
 size_mb() { du -sk "$root" 2> /dev/null | awk '{ printf "%d", $1 / 1024 }'; }
