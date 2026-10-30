@@ -74,10 +74,14 @@ type Table = Mapping[Tag, tuple[str, ...]]
 
 
 def read_table(text: str | None) -> Table | None:
-    """A `[risks]` table; None when it is missing, empty or doesn't read, including a value that
-    is not a list of path strings (Sol r2: a scalar would become one-character globs)."""
+    """A `[risks]` table: empty when the file has none (before BV-2); None when it is present
+    but empty or doesn't read, including a value that is not a list of path strings (Sol r2: a
+    scalar would become one-character globs)."""
     try:
-        table = tomllib.loads(text or "").get("risks") or {}
+        parsed = tomllib.loads(text or "")
+        if "risks" not in parsed:
+            return {}
+        table = parsed["risks"]
         if not all(
             isinstance(globs, list) and all(isinstance(glob, str) for glob in globs)
             for globs in table.values()
@@ -260,14 +264,14 @@ def read_change(base: str, repository: Path) -> Change:
 
 def classified(repository: Path = ROOT) -> Classification | None:
     """HEAD's change against the integration tip; None without one. A base without the table
-    (before BV-2) is fine; HEAD without a readable one fails closed."""
+    (before BV-2) is fine; a malformed one at the base, or none readable at HEAD, fails closed
+    (Sol r3: a malformed base table must not lose its protections)."""
     if (base := integration_base(repository)) is None:
         return None
     table = INPUT_FILE.as_posix()
-    rules = PathRules(
-        read_table(_git(repository, "show", f"{base}:{table}")) or {},
-        read_table(_git(repository, "show", f"HEAD:{table}")),
-    )
+    base_table = read_table(_git(repository, "show", f"{base}:{table}"))
+    head_table = read_table(_git(repository, "show", f"HEAD:{table}")) or None
+    rules = PathRules(base_table or {}, head_table if base_table is not None else None)
     listing = _git(repository, "ls-tree", "-r", "--name-only", "HEAD", "server/tests") or ""
     tests = frozenset(path.removeprefix("server/") for path in listing.splitlines())
     return classify(read_change(base, repository), rules, tests)

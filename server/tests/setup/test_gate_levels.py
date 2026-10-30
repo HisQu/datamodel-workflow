@@ -217,6 +217,21 @@ def test_no_readable_table_at_head_fails_closed(
     assert found.level is levels.Level.L3
 
 
+# Spec: Sol r3: a malformed table at the integration tip fails closed; a change can't use it
+# to drop the tip's protections (its own table empties security and the change stays L3).
+def test_a_malformed_base_table_fails_closed(tmp_path: Path) -> None:
+    session = "frontend/src/session/SessionProvider.tsx"
+    base_table = '[risks]\nsecurity = ["frontend/src/session"]\ndependency = [1]\n'
+    head_table = '[risks]\nsecurity = []\ndependency = ["x"]\n'
+    git_repository(
+        tmp_path,
+        {"scripts/code_map.toml": base_table, session: "a\n"},
+        {"scripts/code_map.toml": head_table, session: "b\n"},
+    )
+    found = levels.classified(tmp_path)
+    assert (found.level, found.table_read) == (levels.Level.L3, False)
+
+
 def test_scope_keeps_earlier_connector_changes_after_a_docs_commit(tmp_path: Path) -> None:
     """The whole unmerged branch counts, not only its last commit (PK-0)."""
     base = {"README.md": "Base\n", "scripts/code_map.toml": TABLE_TEXT}
