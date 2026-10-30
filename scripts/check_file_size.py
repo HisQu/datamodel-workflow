@@ -1,31 +1,48 @@
-"""Keep Python files small and modular: the size rule of the TypeScript packages, as a ratchet.
+"""Keep source files small and modular: one size rule for every package's code, as a ratchet.
 
-A hand-written file warns above 400 lines and fails above 500 (AGENTS.md, "Code
-organisation"; `connector/scripts/check-file-size.mjs` and `frontend/scripts/check-file-size.cjs`
-are the same rule for TypeScript). Files that were already over 500 when the check was added
-are listed in `scripts/python_size_baseline.toml`, each with a reason. A new file may not go over
+A hand-written file warns above 400 lines and fails above 500 (AGENTS.md, "Code organisation"):
+Python anywhere, and the TypeScript and CSS of the web app and the connector (`AREAS`, the one
+table of where the rule applies). Files that were already over 500 when the check was added
+are listed in `scripts/file_size_baseline.toml`, each with a reason. A new file may not go over
 the limit, and a listed file may not grow. The list only shrinks: when a listed file gets
 shorter, `--tighten` lowers its number (and drops it once it is within the limit).
 
-Run from the repository root (`just check-python-size`); `--root` checks another folder, which
+Run from the repository root (`just check-file-size`); `--root` checks another folder, which
 the guard's own test uses. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import tomllib
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Final
 
-BASELINE_FILE: Final = Path(__file__).with_name("python_size_baseline.toml")
+BASELINE_FILE: Final = Path(__file__).with_name("file_size_baseline.toml")
 WARN_LINES: Final = 400
 FAIL_LINES: Final = 500
-# Folders that hold no hand-written source: environments, caches, build output, generated code,
-# upstream files a seed carries pinned (`hosted-sources`) and local scratch (`.local` is
-# git-ignored).
+
+
+@dataclass(frozen=True, slots=True)
+class Area:
+    """A folder from the repository root, and the kinds of file the rule checks in it."""
+
+    folder: str
+    suffixes: tuple[str, ...]
+
+
+AREAS: Final = (
+    Area(".", (".py",)),
+    Area("frontend/src", (".ts", ".tsx", ".css")),
+    Area("connector/src", (".ts",)),
+    Area("connector/test", (".ts",)),
+)
+# Folders that hold no hand-written source, by name wherever they are: environments, caches,
+# build output, upstream files a seed carries pinned (`hosted-sources`) and local scratch
+# (`.local` is git-ignored).
 SKIPPED_DIRECTORIES: Final = frozenset(
     {
         ".git",
@@ -34,7 +51,6 @@ SKIPPED_DIRECTORIES: Final = frozenset(
         "node_modules",
         "__pycache__",
         "dist",
-        "generated",
         ".mypy_cache",
         ".pytest_cache",
         ".ruff_cache",
@@ -42,7 +58,17 @@ SKIPPED_DIRECTORIES: Final = frozenset(
         "hosted-sources",
     }
 )
-TIGHTEN_COMMAND: Final = "python scripts/check_python_size.py --tighten"
+# Generated code, by path: the web app's types from the server's OpenAPI document, and the
+# connector's from the server's schemas and GTA's.
+GENERATED_DIRECTORIES: Final = frozenset(
+    {
+        "frontend/src/api/generated",
+        "connector/src/config/generated",
+        "connector/src/gta/generated",
+        "connector/src/protocol/generated",
+    }
+)
+TIGHTEN_COMMAND: Final = "python scripts/check_file_size.py --tighten"
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,16 +77,32 @@ class Baselined:
     reason: str
 
 
+def checked(relative: PurePosixPath) -> bool:
+    """Whether the rule applies to a file, by `AREAS`."""
+    return any(
+        relative.suffix in area.suffixes
+        and (area.folder == "." or relative.is_relative_to(area.folder))
+        for area in AREAS
+    )
+
+
 def measure(repository: Path) -> dict[str, int]:
-    """Line count of every hand-written Python file, keyed by its POSIX path from the root."""
+    """Line count of every hand-written file the rule applies to, keyed by its POSIX path from
+    the root."""
     counts: dict[str, int] = {}
-    for path in sorted(repository.rglob("*.py")):
-        relative = path.relative_to(repository)
-        if SKIPPED_DIRECTORIES.intersection(relative.parts):
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        counts[relative.as_posix()] = len(text.splitlines())
-    return counts
+    for folder, directories, files in os.walk(repository):
+        here = PurePosixPath(Path(folder).relative_to(repository).as_posix())
+        directories[:] = sorted(
+            name
+            for name in directories
+            if name not in SKIPPED_DIRECTORIES and str(here / name) not in GENERATED_DIRECTORIES
+        )
+        for name in files:
+            relative = here / name
+            if checked(relative):
+                text = (repository / relative).read_text(encoding="utf-8", errors="replace")
+                counts[str(relative)] = len(text.splitlines())
+    return dict(sorted(counts.items()))
 
 
 def read_baseline(path: Path) -> dict[str, Baselined]:
@@ -125,7 +167,7 @@ def render_baseline(baseline: dict[str, Baselined], original: str) -> str:
 def report(counts: dict[str, int]) -> None:
     largest = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:10]
     print(
-        f"Python file size check ({len(counts)} files; warn above {WARN_LINES}, "
+        f"File size check ({len(counts)} files; warn above {WARN_LINES}, "
         f"fail above {FAIL_LINES} lines)"
     )
     for path, lines in largest:

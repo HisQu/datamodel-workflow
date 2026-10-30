@@ -74,7 +74,7 @@ def test_l2_from_100_hand_written_lines_or_a_dependency() -> None:
 def test_path_risks() -> None:
     assert outcome(("server/tests/accounts/test_permissions.py", 9)) == ("L1", set())
     assert outcome(("server/tests/conftest.py", 2)) == ("L3", {"gate-runtime"})
-    assert outcome(("scripts/check_python_size.py", 5)) == ("L1", set())
+    assert outcome(("scripts/check_file_size.py", 5)) == ("L1", set())
     assert outcome(("scripts/code_map.toml", 1)) == ("L3", {"gate-runtime"})
     persistence = ("server/src/dmw/accounts/persistence/users.py", 4)
     assert outcome(persistence) == ("L3", {"security", "stored-data"})
