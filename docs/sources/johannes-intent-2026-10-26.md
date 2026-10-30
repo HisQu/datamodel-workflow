@@ -2078,3 +2078,5 @@ Then:
 > Especially as Fleet and the whole toolign setup has been compeltely ignored
 
 > no just only do fleet jobs if you actualyl work on the other machiens its fleet jobs that can be seen that actually know what they take in resources
+
+> You can stop that resource hogging now right? What is so expensive here
