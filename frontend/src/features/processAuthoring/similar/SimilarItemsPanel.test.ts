@@ -20,7 +20,7 @@ vi.mock("./similarSearch", async (original) => ({
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const A = "a".repeat(40);
-const item = (kind: ProcessSearchItem["kind"]): ProcessSearchItem => ({ kind, itemId: kind, name: `Fictional ${kind}`, description: "A reusable definition", version: A, reference: `${kind}@${A}`, details: {}, score: 1 });
+const item = (kind: ProcessSearchItem["kind"], itemId: string = kind): ProcessSearchItem => ({ kind, itemId, name: `Fictional ${kind}`, description: "A reusable definition", version: A, reference: `${itemId}@${A}`, details: {}, score: 1 });
 
 let container: HTMLDivElement;
 let root: Root;
@@ -55,10 +55,10 @@ describe("similar items panel", () => {
   });
 
   it("opens exact versions, offers workflow reuse only for steps/workflows and omits the edited item", () => {
-    render("letters", "skill");
-    answer({ status: "loaded", value: [item("step"), item("workflow"), item("artifact"), item("skill"), item("label_list")] });
+    render("letters", "edited");
+    answer({ status: "loaded", value: [item("step"), item("workflow"), item("artifact"), item("skill"), item("label_list"), item("skill", "edited")] });
     const rows = [...container.querySelectorAll("li")].map((row) => [row.querySelector("a")?.getAttribute("href"), row.textContent.includes("authoring.similar.use")]);
-    expect(rows).toEqual([[`/items/step@${A}`, true], [`/workflows/workflow@${A}`, true], [`/items/artifact@${A}`, false], [`/items/label_list@${A}`, false]]);
+    expect(rows).toEqual([[`/items/step@${A}`, true], [`/workflows/workflow@${A}`, true], [`/items/artifact@${A}`, false], [`/items/skill@${A}`, false], [`/items/label_list@${A}`, false]]);
     expect(container.textContent).toContain("A reusable definition");
   });
 
