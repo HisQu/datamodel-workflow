@@ -38,6 +38,8 @@ def _service(compose: str, name: str) -> str:
 
 # Spec: F39 review S3: both effective Compose services share the launcher's resource
 # policy, including under production and light overrides (the shared-golden-test seam).
+# It renders through the Docker CLI, so it runs in the gate's service stage, not the static one.
+@pytest.mark.mongo_integration
 @pytest.mark.parametrize(
     "overrides",
     [
