@@ -2161,11 +2161,11 @@ On "Never clearly reported to you: the Claude Code login through Terra …; the 
 
 > Report them now
 
-To the orchestrator, 30 Oct, about 23:35, quoting its three decisions (office-pc and phuoc-yu at night; what starts at 01:00; a fresh thread):
+To the orchestrator, 30 Oct, about 23:30, quoting its three decisions (office-pc and phuoc-yu at night; what starts at 01:00; a fresh thread):
 
 > The fleet decides where fthings go, thats how its set up, just you make sure thigns can go to anywhere you want, the fleets rule already schedule and restrict the way its set up it needs to take any jobn and put it anywhere where there is capacity for it, does that make sense of you? How is that currently obfuscated in the ruling for lords command. make sure you pull that up, condense the rules around fleet into using it to its fullest capacity, and therefore thats why we ave those labels and the terminology so that fleet can do its job and assist the work that neeeds doing
 
-To the orchestrator, 30 Oct, about 23:40, quoting its answer ("No, there's no hard requirement behind it. The real constraints are these: the server database is permanent …; the tray stage needs Windows; the office machine only accepts containers with visible, fixed limits; each machine has limited memory.") and its definitions of ownership level and less long piping:
+To the orchestrator, 30 Oct, about 23:30, quoting its answer ("No, there's no hard requirement behind it. The real constraints are these: the server database is permanent …; the tray stage needs Windows; the office machine only accepts containers with visible, fixed limits; each machine has limited memory.") and its definitions of ownership level and less long piping:
 
 > But nobody asked for those things, we didn't ask for changing live data on the live server, thats what sandboxes to spin up on machines are for, thats what setting up quick copies, making sure that is efficiently doable, thats what making sure your work is not repeating steps over and over that are efficiently automateable is for. You need to think bigger picture, you are the orchestrator for these things. If it speeds up 10 fold when you have lots of jobs to run, its probably worth it to do a little tooling up front, that takes like an hour or so. Do it properly the first time, do good documentation and keep design as simple and stright forward as possible for tooling like that so it can be extended to exactly the needs it needs and flexibly used by everyone who needs it!
 >
