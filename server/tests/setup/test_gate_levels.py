@@ -255,8 +255,9 @@ def test_plan_prints_the_level_and_the_existing_stage_commands(
     printed = capsys.readouterr().out
     assert "Level L3." in printed
     assert "contract: server/src/dmw/kernel/dmw-terms.ttl" in printed
-    assert f"exchange: `just gate --on this-pc --tests {common.EXCHANGE_TEST}`" in printed
-    assert "packaged-narrow: `just gate --on this-pc`, a full gate" in printed
+    exchange = f"`just gate --on this-pc --purpose build --tests {common.EXCHANGE_TEST}`"
+    assert f"exchange: {exchange}" in printed
+    assert "packaged-narrow: `just gate --on this-pc --purpose build`, a full gate" in printed
     assert cli.main(["--plan", "--raise", "L1", "--reason", "smaller than it looks"]) == 1
     assert "computed level L3 stands" in capsys.readouterr().err
     assert cli.main(["--raise", "L3", "--reason", "riskier than its paths"]) == 1

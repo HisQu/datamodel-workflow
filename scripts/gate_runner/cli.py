@@ -62,6 +62,10 @@ def parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--local", action="store_true", help="run on this PC, not as a fleet job")
     parser.add_argument(
+        "--purpose", choices=("build", "merge"), help="required for full fleet gates"
+    )
+    parser.add_argument("--decides", help="with --purpose merge: what this gate decides")
+    parser.add_argument(
         "--on",
         choices=fleet.TARGETS,
         default="this-pc",
@@ -96,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             on_fleet = not (arguments.local or arguments.fleet_job)
             # Every run passes here, a fleet job's own included: refused before anything is
             # queued or claimed, with the options the run would have.
-            refuse_unrunnable_tests(with_target_options(arguments) if on_fleet else arguments)
+            refuse_unrunnable_options(with_target_options(arguments) if on_fleet else arguments)
             if on_fleet:
                 if (code := fleet_gate(arguments)) is not None:
                     return code
@@ -122,6 +126,7 @@ def planned(arguments: argparse.Namespace) -> levels.Classification:
     if not arguments.plan or (arguments.reason and not arguments.raise_to):
         message = "--raise and --reason go with --plan, and --reason only with --raise."
         raise GateError(message)
+    refuse_unrunnable_options(arguments)
     if (found := levels.classified()) is None:
         message = f"no {levels.INTEGRATION_REF} to compare HEAD with: `git fetch origin`."
         raise GateError(message)
@@ -136,8 +141,25 @@ def with_target_options(arguments: argparse.Namespace) -> argparse.Namespace:
     return parser().parse_args(options, namespace=copy.copy(arguments))
 
 
-def refuse_unrunnable_tests(arguments: argparse.Namespace) -> None:
-    """A database-free gate runs no server tests: named ones are refused, never dropped."""
+def refuse_unrunnable_options(arguments: argparse.Namespace) -> None:
+    """Refuse options this run cannot honour, before fleet access or local work."""
+    if (
+        arguments.plan
+        or arguments.local
+        or arguments.fleet_job
+        or not fleet.TARGETS[arguments.on].merge_kind
+    ):
+        if arguments.purpose or arguments.decides is not None:
+            message = "--purpose and --decides apply only to full fleet gates."
+            raise GateError(message)
+    elif not arguments.purpose or (
+        arguments.purpose == "merge" and not (arguments.decides or "").strip()
+    ):
+        message = "full fleet gates require --purpose build or --purpose merge --decides TEXT."
+        raise GateError(message)
+    elif arguments.decides is not None and arguments.purpose != "merge":
+        message = "--decides requires --purpose merge."
+        raise GateError(message)
     if arguments.static_only and arguments.tests:
         runners = " or ".join(
             f"--on {name}" for name, target in fleet.TARGETS.items() if target.focused
@@ -157,7 +179,15 @@ def fleet_gate(arguments: argparse.Namespace) -> int | None:
     if (cli := fleet.fleet_cli()) is None:
         print(f"No fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH): the gate runs on this PC.")
         return None
-    spec = fleet.job(arguments.on, head(short=False), ROOT, forwarded(arguments), arguments.workers)
+    spec = fleet.job(
+        arguments.on,
+        head(short=False),
+        ROOT,
+        forwarded(arguments),
+        arguments.workers,
+        purpose=arguments.purpose,
+        decides=arguments.decides,
+    )
     if arguments.dry_run:
         print(f"Fleet job ({arguments.on}):\n{fleet.job_text(spec)}")
         return 0

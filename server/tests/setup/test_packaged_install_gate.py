@@ -154,6 +154,21 @@ def test_the_full_gate_with_the_installed_check_stays_on_the_local_stack_host(
     assert spec["requires"]["ram_gb"] >= 5
 
 
+# Spec: BV-7 D6: only the packaged Linux stage asks the fleet for docker-privileged.
+@pytest.mark.parametrize("packaged", ["run", "skip"])
+def test_linux_full_places_the_packaged_stage_on_a_privileged_docker_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, packaged: str
+) -> None:
+    fleet = importlib.import_module("gate_runner.fleet")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    spec = fleet.job(
+        "linux-full", "a" * 40, tmp_path, ["--packaged-install", packaged], None, purpose="build"
+    )
+    assert spec["requires"]["has"] == (
+        ["docker", "docker-privileged"] if packaged == "run" else ["docker"]
+    )
+
+
 # Spec: BV-4 runs packaged then visible-ids before static/database work; either failure stops it.
 @pytest.mark.parametrize("failure", [None, "packaged", "visible"])
 def test_a_full_gate_runs_kraris_stages_first_and_stops_on_their_failure(

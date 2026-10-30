@@ -67,8 +67,10 @@ TRIGGERS: Final = frozenset(list(Tag)[:5])
 EXEMPTIONS: Final = frozenset({Tag.DOCS, Tag.TEST, Tag.GENERATED})
 # The stages a builder runs at the merged tip, by the gate's existing routes.
 STAGE_COMMANDS: Final = {
-    Tag.EXCHANGE: f"`just gate --on this-pc --tests {EXCHANGE_TEST}`",
-    Tag.PACKAGED_NARROW: "`just gate --on this-pc`, a full gate; its packaged stage runs first",
+    Tag.EXCHANGE: f"`just gate --on this-pc --purpose build --tests {EXCHANGE_TEST}`",
+    Tag.PACKAGED_NARROW: (
+        "`just gate --on this-pc --purpose build`, a full gate; its packaged stage runs first"
+    ),
 }
 type Table = Mapping[Tag, tuple[str, ...]]
 
