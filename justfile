@@ -338,7 +338,7 @@ gate *options:
 gate-clean *options:
     python scripts/gate_clean.py {{options}}
 
-# A package worktree's life (scripts/worktrees.py, BV-11): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing; `just wt retire <package>` lists what would go and acts only with --yes, and only when the branch is merged into origin/v2 by content, the tree is clean with nothing ignored but build folders, and no reparse point is in it or beside it; `just wt list --stale` names what a checkup should retire.
+# A package worktree's life (scripts/worktrees.py, BV-11): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing; `just wt retire <package>` lists what would move and acts only with --yes, and only when nothing in it could be lost (merged into origin/v2 by content, reflogs included; index and tree clean; nothing ignored but build folders; no other repository, link or lock); it moves the tree and what's beside it to .local/wt-retired and keeps the branch; `just wt purge` removes what was retired before the retention (`--days`, its default in the script), after the same guards, dry run unless --yes; `just wt list --stale` names what a checkup should retire.
 [windows]
 [positional-arguments]
 wt *arguments:

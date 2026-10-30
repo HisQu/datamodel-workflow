@@ -1,15 +1,17 @@
 """`just wt`: one owner for a package worktree's life (BV-11), replacing cleanup-worktrees.ps1.
 
 A package worktree is `.local/wt/<package>` beside the shared checkout (the worktree on branch v2),
-on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` removes one only when
-nothing in it can be lost: its branch and every commit its reflogs keep add nothing to origin/v2
-(merged by content), its index and its tree match its HEAD (index flags can't hide an edit) with
-nothing ignored but build folders, it holds no other repository, bare ones included, it isn't
-locked, and nothing on the way
-to it, in it or beside it is a link a delete could follow. It is a dry run unless --yes.
+on branch `wt/<package>`, with `<package>.owner.toml` beside it. `retire` moves one to
+`.local/wt-retired` only when nothing in it can be lost: its branch and every commit its reflogs
+keep add nothing to origin/v2 (merged by content), its index and its tree match its HEAD (index
+flags can't hide an edit) with nothing ignored but build folders, it holds no other repository,
+bare ones included, it isn't locked, and nothing on the way to it, in it or beside it is a link a
+delete could follow. `purge` removes what was retired before the retention, after the same guards
+again; what they can't see stays recoverable until then. Both are dry runs unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package> [--yes]
+  worktrees.py purge [--days N] [--yes]
   worktrees.py list [--stale]
 """
 
@@ -56,6 +58,11 @@ BUILD_FOLDERS: Final = frozenset(
 )
 # What a package keeps beside its tree, removed with it (cleanup-worktrees.ps1's target list).
 BESIDE: Final = (".scratch", ".logs", ".owner.toml")
+# Retired worktrees wait here, beside .local/wt, until a purge after the retention removes them.
+# RETENTION_DAYS is the orchestrator's choice (30 Oct) and its one owner: `purge --days` defaults to it.
+RETIRED_FOLDER: Final = "wt-retired"
+RETIRED_MARK: Final = ".retired"
+RETENTION_DAYS: Final = 7
 REPARSE_POINT: Final = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 # A folder holding these is a git repository, a bare one without a working tree too. Compared
 # casefolded: on Windows `head` is a repository's HEAD; elsewhere the match only refuses more.
@@ -209,9 +216,9 @@ def dropped_work(repository: Path, tree: Path, branch: str) -> list[str]:
     )
 
 
-def retirement(repository: Path, package: str) -> tuple[Path, list[Path], int]:
-    """The tree, what beside it goes too, and their size, once every guard has passed."""
-    root = worktree_root(repository)
+def retirement(repository: Path, root: Path, package: str) -> tuple[Path, list[Path], int]:
+    """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
+    before a retire moves it, and again before a purge removes it."""
     tree, branch = root / package, f"wt/{package}"
     registered = worktrees(repository)
     beside = [
@@ -300,14 +307,44 @@ def remove(path: Path) -> None:
 
 
 def retire(repository: Path, package: str, *, act: bool) -> None:
-    tree, beside, size = retirement(repository, package)
-    targets = ", ".join(map(str, [tree, *beside]))
+    """Move a guarded worktree and what sits beside it to .local/wt-retired, keeping its branch:
+    whatever the guards can't see (an object store another repository borrows, an NTFS stream)
+    can still be taken back until `purge` removes it."""
+    root = worktree_root(repository)
+    tree, beside, size = retirement(repository, root, package)
+    retired = root.parent / RETIRED_FOLDER
+    names = [f"{package}{suffix}" for suffix in ("", *BESIDE, RETIRED_MARK)]
+    if any(os.path.lexists(retired / name) for name in names):
+        message = f"{package} is retired already: `just wt purge` it first"
+        raise Refused(message)
+    if os.path.lexists(retired) and is_link(retired):
+        message = f"{retired} is a link a later delete could follow"
+        raise Refused(message)
+    moved = ", ".join(map(str, [tree, *beside]))
     if not act:
-        print(f"Would remove {targets} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
+        print(  # noqa: T201
+            f"Would move {moved} to {retired}, keeping branch wt/{package}: {size / 2**30:.2f} GiB."
+        )
         print("Dry run: `just wt retire <package> --yes` acts.")  # noqa: T201
         return
+    retired.mkdir(exist_ok=True)
     try:
-        # What sits beside first, so a stop leaves a worktree a second run can retire.
+        git(repository, "worktree", "move", str(tree), str(retired / package))
+        for path in beside:
+            path.rename(retired / path.name)
+    except (OSError, subprocess.CalledProcessError) as error:
+        message = f"stopped part way through ({error}); see where {moved} are now"
+        raise Refused(message) from error
+    today = datetime.datetime.now(tz=datetime.UTC).date()
+    (retired / f"{package}{RETIRED_MARK}").write_text(f"{today.isoformat()}\n", encoding="utf-8")
+    print(f"Moved {moved} to {retired}; `just wt purge` removes them after the retention.")  # noqa: T201
+
+
+def remove_all(repository: Path, tree: Path, beside: list[Path], package: str) -> None:
+    """Remove the tree, what sits beside it, its registration and its branch."""
+    targets = ", ".join(map(str, [tree, *beside]))
+    try:
+        # What sits beside first, so a stop leaves a worktree a second run can remove.
         for path in beside:
             remove(path)
         for entry in tree.iterdir():
@@ -321,7 +358,31 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
             f"stopped part way through ({error}); see what is left of {targets} and wt/{package}"
         )
         raise Refused(message) from error
-    print(f"Removed {targets} and branch wt/{package}: {size / 2**30:.2f} GiB.")  # noqa: T201
+
+
+def purge(repository: Path, days: int, *, act: bool) -> None:
+    """Remove what was retired at least `days` ago, after the same guards again, so nothing a
+    retired worktree gained since is lost; list what stays and why."""
+    retired = worktree_root(repository).parent / RETIRED_FOLDER
+    today = datetime.datetime.now(tz=datetime.UTC).date()
+    marks = sorted(retired.glob(f"*{RETIRED_MARK}")) if retired.is_dir() else []
+    for mark in marks:
+        package = mark.name.removesuffix(RETIRED_MARK)
+        retired_on = datetime.date.fromisoformat(mark.read_text(encoding="utf-8").strip())
+        if (today - retired_on).days < days:
+            print(f"{package}: kept until {retired_on + datetime.timedelta(days=days)}")  # noqa: T201
+            continue
+        try:
+            tree, beside, size = retirement(repository, retired, package)
+            if act:
+                remove_all(repository, tree, [*beside, mark], package)
+        except Refused as refusal:
+            print(f"{package}: kept: {refusal}")  # noqa: T201
+            continue
+        verb = "removed" if act else "would remove"
+        print(f"{package}: {verb}, with branch wt/{package}: {size / 2**30:.2f} GiB")  # noqa: T201
+    if not act and marks:
+        print("Dry run: `just wt purge --yes` acts.")  # noqa: T201
 
 
 def listing(repository: Path, *, stale_only: bool) -> None:
@@ -359,9 +420,19 @@ def main(arguments: list[str] | None = None) -> int:
     made.add_argument("package")
     made.add_argument("--owner", required=True, help="who works in it, by thread")
     made.add_argument("--expires", required=True, type=datetime.date.fromisoformat)
-    retired = commands.add_parser("retire", help="remove a merged, clean package worktree")
+    retired = commands.add_parser(
+        "retire", help="move a merged, clean package worktree to .local/wt-retired"
+    )
     retired.add_argument("package")
     retired.add_argument("--yes", action="store_true", help="act; without it, a dry run")
+    purged = commands.add_parser("purge", help="remove what was retired before the retention")
+    purged.add_argument(
+        "--days",
+        type=int,
+        default=RETENTION_DAYS,
+        help="the retention in days (default %(default)s)",
+    )
+    purged.add_argument("--yes", action="store_true", help="act; without it, a dry run")
     listed = commands.add_parser("list", help="the package worktrees and what retiring needs")
     listed.add_argument(
         "--stale", action="store_true", help="only merged, expired or ownerless ones"
@@ -376,6 +447,8 @@ def main(arguments: list[str] | None = None) -> int:
             new(REPOSITORY, options.package, options.owner, options.expires)
         elif options.command == "retire":
             retire(REPOSITORY, options.package, act=options.yes)
+        elif options.command == "purge":
+            purge(REPOSITORY, options.days, act=options.yes)
         else:
             listing(REPOSITORY, stale_only=options.stale)
     except Refused as refusal:

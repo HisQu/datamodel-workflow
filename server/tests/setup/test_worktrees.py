@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 import importlib
+import os
 import stat
 import subprocess
 import sys
@@ -150,9 +151,12 @@ def bare_repository_with_a_lower_case_head(tree: Path, shared: Path) -> None:
     renamed_through(tree / "node_modules" / "mirror.git" / "HEAD", "head")
 
 
-def repository_with_an_upper_case_git(tree: Path, shared: Path) -> None:
-    repository_in_a_build_folder(tree, shared)
-    renamed_through(tree / "node_modules" / "localrepo" / ".git", ".GIT")
+def git_file_with_an_upper_case_name(tree: Path, shared: Path) -> None:
+    # A `.GIT` file pointing at a repository elsewhere, as a submodule's or a worktree's does: no
+    # HEAD, objects or refs beside it, so only the casefolded `.git` check sees it (Sol round 5).
+    checkout = tree / "node_modules" / "linked-checkout"
+    checkout.mkdir(parents=True)
+    (checkout / ".GIT").write_text(f"gitdir: {shared / '.git'}\n", encoding="utf-8")
 
 
 def work_only_a_reflog_keeps(tree: Path, _shared: Path) -> None:
@@ -168,7 +172,7 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
     git(shared, "worktree", "add", "--quiet", "-b", "wt/other", f"{tree}.logs", "origin/v2")
 
 
-# Spec: BV-11's risk and Sol rounds 2 to 4: each guard fails closed on a real case and removes
+# Spec: BV-11's risk and Sol rounds 2 to 5: each guard fails closed on a real case and removes
 # nothing, even with --yes.
 @pytest.mark.parametrize(
     ("case", "reason"),
@@ -183,7 +187,7 @@ def another_worktree_beside(tree: Path, shared: Path) -> None:
         (repository_in_a_build_folder, "another repository"),
         (bare_repository_in_a_build_folder, "another repository"),
         (bare_repository_with_a_lower_case_head, "another repository"),
-        (repository_with_an_upper_case_git, "another repository"),
+        (git_file_with_an_upper_case_name, "another repository"),
         (work_only_a_reflog_keeps, "reflogs keep commits"),
         (locked, "is locked"),
         (another_worktree_beside, "other worktrees sit"),
@@ -217,14 +221,17 @@ def test_retire_refuses_a_tree_reached_through_a_link(worktrees: ModuleType, sha
     assert (elsewhere / "notes.txt").is_file()
 
 
-# Spec: BV-11: merged by content (a squash on origin/v2 counts, as `git merge-tree` decides);
-# a dry run removes nothing; --yes removes the tree with its build folders and read-only files,
-# what sits beside it (a read-only owner file too), its own registration and its branch, and
-# leaves another worktree's registration alone.
-def test_retire_removes_a_tree_merged_by_content_only_with_yes(
+# Spec: BV-11 option D (the orchestrator, 30 Oct): merged by content (a squash on origin/v2
+# counts); a dry run moves nothing; --yes moves the tree and what sits beside it to
+# .local/wt-retired, keeping its branch and registration, so what the guards can't see stays
+# recoverable. `purge` keeps it until the retention, then removes the tree with its build
+# folders and read-only files, what sits beside it (a read-only owner file too), its own
+# registration and its branch, and leaves another worktree's registration alone.
+def test_retire_moves_a_merged_tree_aside_and_purge_removes_it_after_the_retention(
     worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     tree = made(worktrees, shared)
+    retired = shared.parent / ".local" / "wt-retired"
     commit(tree, "work.txt", "landed\n")
     commit(shared, "work.txt", "landed\n")
     git(shared, "update-ref", "refs/remotes/origin/v2", "HEAD")
@@ -239,17 +246,50 @@ def test_retire_removes_a_tree_merged_by_content_only_with_yes(
     other.rename(other.parent / "other-moved")
 
     worktrees.retire(shared, "pkg", act=False)
-    assert "Would remove" in capsys.readouterr().out
+    assert "Would move" in capsys.readouterr().out
     assert installed.is_dir()
 
     worktrees.retire(shared, "pkg", act=True)
     assert not tree.exists()
-    assert not (tree.parent / "pkg.logs").exists()
-    assert not (tree.parent / "pkg.owner.toml").exists()
+    assert (retired / "pkg" / "frontend" / "node_modules" / "left-pad" / "index.js").is_file()
+    assert (retired / "pkg.logs" / "run.log").is_file()
+    assert (retired / "pkg.owner.toml").is_file()
+    today = datetime.datetime.now(tz=datetime.UTC).date().isoformat()
+    assert (retired / "pkg.retired").read_text(encoding="utf-8").strip() == today
+    assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
+    assert git(retired / "pkg", "rev-parse", "--abbrev-ref", "HEAD").strip() == "wt/pkg"
+
+    worktrees.purge(shared, worktrees.RETENTION_DAYS, act=True)
+    assert "pkg: kept until" in capsys.readouterr().out
+    assert (retired / "pkg").is_dir()
+
+    worktrees.purge(shared, 0, act=True)
+    assert "pkg: removed" in capsys.readouterr().out
+    assert not os.path.lexists(retired / "pkg")
+    assert not (retired / "pkg.logs").exists()
+    assert not (retired / "pkg.owner.toml").exists()
+    assert not (retired / "pkg.retired").exists()
     assert git(shared, "branch", "--list", "wt/pkg") == ""
     registered = git(shared, "worktree", "list", "--porcelain")
     assert "wt/pkg" not in registered
     assert "refs/heads/wt/other" in registered
+
+
+# Spec: BV-11 option D: a purge guards again, so work a retired worktree gained since its
+# retire keeps it, and the purge says why.
+def test_purge_keeps_a_retired_tree_that_gained_work(
+    worktrees: ModuleType, shared: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    made(worktrees, shared)
+    worktrees.retire(shared, "pkg", act=True)
+    retired_tree = shared.parent / ".local" / "wt-retired" / "pkg"
+    commit(retired_tree, "later.txt", "work done after the retire\n")
+
+    worktrees.purge(shared, 0, act=True)
+
+    assert "pkg: kept:" in capsys.readouterr().out
+    assert (retired_tree / "later.txt").is_file()
+    assert "wt/pkg" in git(shared, "branch", "--list", "wt/pkg")
 
 
 # Spec: BV-11: `list --stale` names what a checkup should retire, and reads another agent's
