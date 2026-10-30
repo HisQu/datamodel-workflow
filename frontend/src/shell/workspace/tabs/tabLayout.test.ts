@@ -4,6 +4,12 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshLayout, showBeside, tabsOf, type TabLayoutModel } from "./tabLayout";
+import { createMemoryRouter } from "react-router";
+import { WorkspaceController } from "../workspaceController";
+import TabLayoutView from "./TabLayoutView";
+import i18n from "../../../i18n";
+
+vi.mock("./TabHost", () => ({ default: () => null }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -25,9 +31,57 @@ afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe("the tab layout (F90)", () => {
+  // Spec: SH-1a: each group's + and chooser open in that group, including Recently closed.
+  it("opens choices and closed routes in the strip's group, even when another group is active", async () => {
+    await i18n.changeLanguage("en");
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-test");
+    const detach = controller.attach();
+    const first = controller.getSnapshot().activeTab;
+    controller.open(first, "/workflows", "beside");
+    const other = tabsOf(controller.model).find((tab) => tab.getId() !== first);
+    if (other === undefined) throw new Error("missing second group");
+    const target = other.getParent()?.getId();
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    expect(host.querySelectorAll('[role="tab"] .flexlayout__tab_button_leading svg')).toHaveLength(2);
+    const plus = host.querySelectorAll<HTMLButtonElement>('button[aria-label="New tab"]');
+    expect(plus).toHaveLength(2);
+    await act(async () => { plus[1]?.click(); await Promise.resolve(); });
+    expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
+    expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
+    await act(async () => { controller.close(controller.getSnapshot().activeTab); controller.selectTab(first); await Promise.resolve(); });
+    const chooser = host.querySelectorAll<HTMLButtonElement>('button[aria-label="Choose a tab"]');
+    await act(async () => { chooser[1]?.click(); await Promise.resolve(); });
+    const menu = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(menu.map((item) => item.textContent)).toEqual(["New Thread", "Documents", "Workflows", "Data model", "Recently closed", "New tab"]);
+    await act(async () => { menu[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
+    expect(document.activeElement).toBe(chooser[1]);
+    await act(async () => { await i18n.changeLanguage("de"); chooser[1]?.click(); });
+    const translated = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(translated.at(-1)?.textContent).toBe("Neuer Tab");
+    await act(async () => { translated.at(-1)?.click(); await Promise.resolve(); });
+    expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
+    expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
+    expect(controller.getSnapshot().recentlyClosed).toEqual([]);
+    detach();
+  });
+
+  // Spec: IM-RULES and SH-1a: keyboard focus on the tab itself shows its title through the shared hint.
+  it("shows the title hint when the library's tab receives keyboard focus", async () => {
+    await i18n.changeLanguage("en");
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-focus");
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { host.querySelector<HTMLElement>('[role="tab"]')?.focus(); await Promise.resolve(); });
+    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Documents");
+    await act(async () => { host.querySelector<HTMLElement>('[role="tab"]')?.blur(); await Promise.resolve(); });
+    expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
+  });
+
   it("keeps every group in view when a tab is double-clicked, so a drag to an edge can still split", async () => {
     const model = freshLayout("/workflows");
     const [workflows] = tabsOf(model);

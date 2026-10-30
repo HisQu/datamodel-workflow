@@ -56,6 +56,7 @@ import PaneRedirect from "./PaneRedirect";
 import { ItemEditAddress } from "../features/threads/prepare/author/EditAddressRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RouteErrorPage from "./RouteErrorPage";
+import NewTabPage from "../shell/workspace/NewTabPage";
 
 async function loadHelpCenter() {
   return { Component: (await import("../features/help/view/HelpCenterPage")).default };
@@ -93,6 +94,7 @@ export const TAB_ROUTES: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
+      { path: ROUTE_PATTERNS.newTab, element: <NewTabPage /> },
       { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
       { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage />, handle: asDetour({}) },
       { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: asDetour(helpHandle("projectSettings"), appPaths.projects()) },

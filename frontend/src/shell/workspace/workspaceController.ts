@@ -1,34 +1,23 @@
-import { createPath, NavigationType, type DataRouter, type Location, type Path } from "react-router";
+import { createPath, NavigationType, type DataRouter, type Location } from "react-router";
 import { readThread } from "../../api/threads/threadsApi";
 import { ROUTE_PATTERNS } from "../../shared/routing/appPaths";
 import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
 import { sectionOfPath } from "../appSections";
 import { subjectRoute, translateLegacyLink } from "./legacyLinks";
+import { readRecentlyClosed, rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
   activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedBeside, movedTo, newestTab,
   oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsOf, titled,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
-import { pathnameOf } from "./workspaceAddress";
-import type { AppPath, Placement, TabId, Workspace } from "./workspaceTypes";
+import { pathParts, pathnameOf } from "./workspaceAddress";
+import type { AppPath, Placement, TabId, Workspace, WorkspaceSnapshot } from "./workspaceTypes";
 
 /** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
 export interface WorkspaceWindow {
   readonly router: DataRouter;
   /** Whether `path` is a workspace page, not one of the window's own (signing in, help). */
   readonly isWorkspacePath: (path: AppPath) => boolean;
-}
-
-/** What the window's chrome and the tabs read: the tab worked in, where it is, what is open, and which tabs' sidebars are closed. */
-export interface WorkspaceSnapshot {
-  readonly activeTab: TabId;
-  readonly activeLocation: Path;
-  /** The active tab's matched routes, whose `handle` names the page's help (WA-6) and more. */
-  readonly activeMatches: readonly { readonly route: { readonly id: string }; readonly handle: unknown }[];
-  readonly openRoutes: readonly AppPath[];
-  /** The open tabs' names, which the narrow screen's tab list shows. */
-  readonly tabNames: readonly string[];
-  readonly closedSidebars: readonly TabId[];
 }
 
 /** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped. */
@@ -66,11 +55,6 @@ function matchesOf(router: DataRouter | undefined): WorkspaceSnapshot["activeMat
   return router?.state.matches.map(({ route }) => ({ route: { id: route.id }, handle: route.handle as unknown })) ?? [];
 }
 
-function pathParts(path: AppPath): Path {
-  const url = new URL(path, "http://app.invalid");
-  return { pathname: url.pathname, search: url.search, hash: url.hash };
-}
-
 /**
  * The workspace owner (WA-10, F90; built provisionally, awaiting acceptance). It places every
  * page in a tab, and is the one place where the tab layout, the tabs' own routers and the
@@ -96,6 +80,7 @@ export class WorkspaceController {
   private narrow = false;
   private attached = false;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private recentlyClosed: WorkspaceSnapshot["recentlyClosed"] = [];
   /** The second route of an old split or `beside` link, opened beside once on start. */
   private pendingSide: AppPath | { readonly subjectOfThread: string } | null = null;
 
@@ -107,7 +92,9 @@ export class WorkspaceController {
     if (legacy?.kind === "pair" && legacy.side !== null) this.pendingSide = legacy.side;
     if (legacy?.kind === "subjectOfThread") this.pendingSide = { subjectOfThread: legacy.threadId };
 
-    const restored = restoredLayout(readStoredString(this.storageKey));
+    const saved = readStoredString(this.storageKey);
+    const restored = restoredLayout(saved);
+    this.recentlyClosed = restored === null ? [] : readRecentlyClosed(saved);
     this.model = restored ?? freshLayout(start);
     if (restored !== null) {
       // A link opens its page as a tab in the restored layout; a tab already on it is focused.
@@ -276,12 +263,22 @@ export class WorkspaceController {
   close(id: TabId, then?: () => void): void {
     // The model's own actions don't pass `intercept`: this one closes it.
     const remove = () => {
+      const tab = tabById(this.model, id);
+      if (tab !== null) this.recentlyClosed = rememberClosed(this.recentlyClosed, { route: this.routeOf(tab), name: tabPlace(tab)?.title ?? this.routeOf(tab) });
       this.model.doAction(deleteTab(id));
       then?.();
     };
     const guard = this.guards.get(id);
     if (guard === undefined) remove();
     else guard(remove);
+  }
+
+  /** Restores a closed route in the group whose chooser was used. */
+  reopenClosed(index: number, from: TabId): void {
+    const [closed, remaining] = takeClosed(this.recentlyClosed, index);
+    if (closed === undefined || tabById(this.model, from) === null) return;
+    this.recentlyClosed = remaining;
+    this.open(from, closed.route, "newTab");
   }
 
   /** The tab menu's "Close others": the group's other tabs, one after another, each through its guard. */
@@ -466,6 +463,7 @@ export class WorkspaceController {
       openRoutes: tabsOf(this.model).map((open) => tabPlace(open)?.route ?? START_PAGE),
       tabNames: tabsOf(this.model).map((open) => open.getName()),
       closedSidebars: tabsOf(this.model).filter((open) => tabPlace(open)?.sidebarClosed === true).map((closed) => closed.getId()),
+      recentlyClosed: this.recentlyClosed,
     };
   }
 
@@ -479,6 +477,7 @@ export class WorkspaceController {
       next.openRoutes.join("\n") === current.openRoutes.join("\n") &&
       next.tabNames.join("\n") === current.tabNames.join("\n") &&
       next.closedSidebars.join() === current.closedSidebars.join()
+      && next.recentlyClosed === current.recentlyClosed
     ) {
       return;
     }
@@ -494,6 +493,6 @@ export class WorkspaceController {
   private save(): void {
     if (this.saveTimer !== null) clearTimeout(this.saveTimer);
     this.saveTimer = null;
-    writeStoredString(this.storageKey, JSON.stringify(this.model.toJson()));
+    writeStoredString(this.storageKey, writeRecentlyClosed(this.model.toJson(), this.recentlyClosed));
   }
 }

@@ -3323,6 +3323,21 @@ RG, and/or give him the screen to add people to projects and give them permissio
   normal path, and the role they get is the project's `newMemberRole` unless he says otherwise.
 - If he couldn't find the screen, its place is a finding of its own (F1: settings reached from the project menu).
 
+## F128 · The tabs become the top bar (30 Oct)
+
+**Decided, passed to the orchestrator, 30 Oct.** Replaces F34/F65's centred section group.
+**His request, 14:55.** The four categories become choices for opening a new tab, with a small “+” as in a browser;
+the tab bar stands out and relates to what its tabs do.
+[His words](sources/johannes-intent-2026-10-26.md#L1914-L1918)
+**His go, 15:40.** “I take the recommendations on your questions here.”
+[His words](sources/johannes-intent-2026-10-26.md#L1924-L1926)
+**Accepted shape (SH-1).** A slim title/project row retains the pinned Threads inbox and its badges. Each docking
+group has a prominent tab band: kind icons, page titles, and the active tab joined to its content. “+” opens the
+new-tab page (New Thread and four section choices); “⌄” opens New Thread, Documents, Workflows, Data model, then
+Recently closed. Both open in that group. The controller saves closed routes with the layout. VS Code docking,
+per-tab history and the narrow tab switcher stay. Browser-reserved shortcuts are neither bound nor shown.
+SH-1a carries this navigation; W-22's status projection supplies SH-1b's state marks and detailed hover cards later.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

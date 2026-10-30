@@ -9,6 +9,7 @@
   "sidebar": "Seitenleiste",
   "tabs": {
     "activeGroup": "Die Gruppe, in der Sie arbeiten",
+    "choose": "Tab auswählen",
     "close": "Schließen",
     "closeNamed": "{{name}} schließen",
     "closeOthers": "Andere schließen",
@@ -18,6 +19,7 @@
     "more": "Weitere Tabs",
     "moveBeside": "Zur Seite verschieben",
     "moveGroup": "Diese Gruppe verschieben",
+    "newTab": "Neuer Tab",
     "openBeside": "Daneben öffnen",
     "openNewTab": "In neuem Tab öffnen",
     "page": {
@@ -28,6 +30,7 @@
       "review": "Prüfung"
     },
     "preparationTitle": "{{heading}}: {{name}}",
+    "recentlyClosed": "Kürzlich geschlossen",
     "resize": "Größe der Gruppen ändern",
     "retry": "Erneut versuchen",
     "workflowTitle": "Workflow: {{name}}"

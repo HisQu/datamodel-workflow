@@ -58,20 +58,6 @@
   background: color-mix(in srgb, var(--app-text-inverse) 34%, transparent);
 }
 
-.app-topbar-view-switch {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--app-topbar-control-height);
-  max-width: 100%;
-  /* Seven sections fit from 1280 px with the sidebar open; below that the row scrolls
-     instead of hiding the last ones. */
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-radius: var(--app-radius-md);
-  background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
-  padding: 2px;
-}
-
 .app-topbar-view-button {
   flex: none;
   min-height: calc(var(--app-topbar-control-height) - 4px);
@@ -84,42 +70,6 @@
 
 .app-topbar-view-button:hover {
   background: color-mix(in srgb, var(--app-text-inverse) 16%, transparent);
-}
-
-/* A section with an open tab (F22, F90): filled; the active tab's is brighter below. */
-.app-topbar-view-button.app-topbar-nav-button-open {
-  background: color-mix(in srgb, var(--app-text-inverse) 16%, transparent);
-}
-
-.app-topbar-view-button.app-topbar-nav-button-active {
-  background: color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
-}
-
-/* Each section is bounded by a divider in the bar's own colours, so a two-word name such
-   as "Data model" reads as one section (F65). A filled or hovered section needs none. */
-.app-topbar-section {
-  padding-inline: var(--app-space-2);
-}
-
-.app-topbar-section + .app-topbar-section::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 25%;
-  height: 50%;
-  border-left: var(--app-border-width) solid color-mix(in srgb, var(--app-text-inverse) 40%, transparent);
-  pointer-events: none;
-}
-
-.app-topbar-section:hover::before,
-.app-topbar-section:hover + .app-topbar-section::before,
-.app-topbar-section.app-topbar-nav-button-open::before,
-.app-topbar-section.app-topbar-nav-button-open + .app-topbar-section::before {
-  border-left-color: transparent;
-}
-
-.app-topbar-view-button.app-topbar-nav-button-active:hover {
-  background: color-mix(in srgb, var(--app-text-inverse) 34%, transparent);
 }
 
 .app-topbar-select {

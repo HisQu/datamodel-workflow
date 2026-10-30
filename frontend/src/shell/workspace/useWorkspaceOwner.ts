@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { WorkspaceController, type WorkspaceSnapshot, type WorkspaceWindow } from "./workspaceController";
-import type { Workspace } from "./workspaceTypes";
+import { WorkspaceController, type WorkspaceWindow } from "./workspaceController";
+import type { Workspace, WorkspaceSnapshot } from "./workspaceTypes";
 
 /** Groups side by side from this width; narrower screens show the active group alone (WA-10). */
 const WIDE_SCREEN_QUERY = "(min-width: 1024px)";
