@@ -1,5 +1,6 @@
-"""Change sets of a project's content: propose with item edits, commit more edits, show
-with the triple-level diff and the checks of the head, and run the checks (D-11 to D-13).
+"""Change sets of a project's content: propose with item edits, commit more edits, and run
+the checks (D-11 to D-13). What a change set shows is `ProjectChangeSetReads`'s
+(`project_change_set_reads.py`), which this service builds on.
 
 State transitions themselves are `ChangeSetService`'s (D-5); this service adds what the
 project content needs around them. Checks run after every commit that changes something,
@@ -13,17 +14,12 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, NothingToChange
-from dmw.content.project.item_diffs import diff_items
+from dmw.content.domain.project_items import ChangeSetView, NothingToChange
 from dmw.content.services.change_sets.change_set_heads import (
-    ComparedVersions,
-    displayed_head_of,
     touched_items,
 )
 from dmw.content.services.change_sets.change_set_reads import (
-    authors_until,
     diff_base,
-    executable_skills_between,
 )
 from dmw.content.services.change_sets.check_runs import (
     ChangeScope,
@@ -31,7 +27,13 @@ from dmw.content.services.change_sets.check_runs import (
     check_model_version,
     run_checks_at,
 )
-from dmw.content.services.change_sets.edit_planning import PinAdmission, plan_project_edits
+from dmw.content.services.change_sets.edit_planning import (
+    ANY_ITEM_KIND,
+    KindAdmission,
+    PinAdmission,
+    plan_project_edits,
+)
+from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
     ensure_proposal_branch,
@@ -47,7 +49,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
     from datetime import date
 
     from dmw.content.conflicts.conflict_checker import ConflictChecker
@@ -62,7 +64,6 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
-    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -70,15 +71,8 @@ _EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BA
 
 
 @final
-class ProjectChangeSetService:
-    __slots__ = (
-        "_candidates",
-        "_change_sets",
-        "_conflicts",
-        "_context",
-        "_libraries",
-        "_project_content",
-    )
+class ProjectChangeSetService(ProjectChangeSetReads):
+    __slots__ = ("_candidates", "_conflicts", "_libraries")
 
     def __init__(  # noqa: PLR0913 - the services it composes, by keyword
         self,
@@ -90,10 +84,8 @@ class ProjectChangeSetService:
         libraries: ProjectLibraryService | None = None,
         candidates: CandidateMatcher | None = None,
     ) -> None:
-        self._context = context
+        super().__init__(context, change_sets=change_sets, project_content=project_content)
         self._candidates = candidates
-        self._change_sets = change_sets
-        self._project_content = project_content
         self._conflicts = conflicts
         self._libraries = libraries or ProjectLibraryService(context)
 
@@ -121,13 +113,15 @@ class ProjectChangeSetService:
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
         admit_pins: PinAdmission,
+        admit_kinds: KindAdmission = ANY_ITEM_KIND,
     ) -> ChangeSetView | NothingToChange:
         """Open a change set on the latest model version with `edits`, and check it.
 
         The edits are planned (so validated) before the change set opens, so invalid edits
         leave nothing behind, and edits that would store what the version holds open none:
         `NothingToChange`. If `main` moved in between, they are planned again on the
-        change set's base. `admit_pins` is asked on each base they are planned on (JD-2)."""
+        change set's base. `admit_pins` and `admit_kinds` are asked on each base they are
+        planned on (JD-2)."""
         collection = await self._project_content.open_project_content(project_id, actor)
         if client_key is not None:
             if not 1 <= len(client_key) <= 200:
@@ -137,9 +131,11 @@ class ProjectChangeSetService:
             )
             if existing is not None:
                 await ensure_proposal_branch(self._context, existing)
-                return await self._resume_proposal(existing, edits, actor, admit_pins)
+                return await self._resume_proposal(existing, edits, actor, admit_pins, admit_kinds)
         main_head = await self._project_content.latest_version(project_id)
-        plan = await self._planned(collection.collection_id, main_head.commit, edits, admit_pins)
+        plan = await self._planned(
+            collection.collection_id, main_head.commit, edits, admit_pins, admit_kinds
+        )
         if not plan.changes:
             return NothingToChange(version=main_head)
         if client_key is not None:
@@ -153,7 +149,7 @@ class ProjectChangeSetService:
                 description=description,
                 origin=origin,
             )
-            return await self._resume_proposal(record, edits, actor, admit_pins)
+            return await self._resume_proposal(record, edits, actor, admit_pins, admit_kinds)
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -163,7 +159,7 @@ class ProjectChangeSetService:
         )
         if record.base_commit != main_head.commit:
             plan = await self._planned(
-                collection.collection_id, record.base_commit, edits, admit_pins
+                collection.collection_id, record.base_commit, edits, admit_pins, admit_kinds
             )
         if await self._commit_plan(record, record.base_commit, plan, actor) is None:
             if not await scrap_unchanged(self._change_sets, record, actor):
@@ -185,6 +181,7 @@ class ProjectChangeSetService:
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
         admit_pins: PinAdmission,
+        admit_kinds: KindAdmission = ANY_ITEM_KIND,
     ) -> ChangeSetView:
         """`propose` for edits that always change something; `INVALID_VALUE` if not."""
         proposed = await self.propose(
@@ -196,6 +193,7 @@ class ProjectChangeSetService:
             origin=origin,
             client_key=client_key,
             admit_pins=admit_pins,
+            admit_kinds=admit_kinds,
         )
         if isinstance(proposed, NothingToChange):
             raise DmwError(ErrorCode.INVALID_VALUE, "These edits change nothing.")
@@ -207,13 +205,16 @@ class ProjectChangeSetService:
         edits: Sequence[ProjectEdit],
         actor: UserId,
         admit_pins: PinAdmission,
+        admit_kinds: KindAdmission,
     ) -> ChangeSetView:
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
             return view
         own_head: GitObjectId | None = None
         if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
-            plan = await self._planned(record.collection_id, record.base_commit, edits, admit_pins)
+            plan = await self._planned(
+                record.collection_id, record.base_commit, edits, admit_pins, admit_kinds
+            )
             try:
                 own_head = await self._commit_plan(record, record.base_commit, plan, actor)
                 own_head = own_head or record.base_commit
@@ -241,12 +242,14 @@ class ProjectChangeSetService:
         run_checks: bool = True,
         client_key: str | None = None,
         admit_pins: PinAdmission,
+        admit_kinds: KindAdmission = ANY_ITEM_KIND,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
         them once it has recorded what the commit was for (a candidate resolution). The
         record keeps a `client_key` with the head this write left. `admit_pins` is asked
-        about the pins the edits write anew on `expected_head` (JD-2)."""
+        about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
+        the kinds they write."""
         record, _ = await self.project_change_set(change_set_id)
         current_head = await self._change_sets.change_set_head(change_set_id)
         if current_head != expected_head:
@@ -255,7 +258,9 @@ class ProjectChangeSetService:
                 "The change set has a newer head, or takes no commits; read it again.",
                 details={"change_set_id": str(change_set_id), "state": record.state.value},
             )
-        plan = await self._planned(record.collection_id, expected_head, edits, admit_pins)
+        plan = await self._planned(
+            record.collection_id, expected_head, edits, admit_pins, admit_kinds
+        )
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
@@ -325,14 +330,6 @@ class ProjectChangeSetService:
         check_run = await self._context.records.check_runs.latest_for(change_set_id, head)
         return await self._run_conflict_check(record, collection, head, check_run)
 
-    async def displayed_head(
-        self, record: ChangeSetRecord, collection: CollectionRecord
-    ) -> GitObjectId:
-        """The head the change set shows: its branch, or the archive ref it closed under."""
-        return await in_worker_thread(
-            lambda: displayed_head_of(self._context.open_store(collection.collection_id), record)
-        )
-
     async def _run_conflict_check(
         self,
         record: ChangeSetRecord,
@@ -363,118 +360,22 @@ class ProjectChangeSetService:
             )
         return run
 
-    async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
-        record, collection = await self.project_change_set(change_set_id)
-
-        def compute_diff() -> ChangeSetDiff:
-            store = self._context.open_store(collection.collection_id)
-            head = displayed_head_of(store, record)
-            base = diff_base(store, record, head, self._context.main_branch)
-            return ChangeSetDiff(
-                base=base,
-                head=head,
-                items=diff_items(
-                    store,
-                    base=base,
-                    head=head,
-                    codec=self._context.item_files.rdf,
-                    maximum_listed_triples=self._context.maximum_listed_diff_triples,
-                ),
-            )
-
-        diff = await in_worker_thread(compute_diff)
-        check_run = await self._context.records.check_runs.latest_for(change_set_id, diff.head)
-        return ChangeSetView(
-            record=record, project_id=collection.project_id, diff=diff, check_run=check_run
-        )
-
-    async def list_change_sets(
-        self, project_id: ProjectId, *, state: ChangeSetState | None, limit: int
-    ) -> list[ChangeSetRecord]:
-        """The project's change sets, newest first; none before its content exists."""
-        collection = await self._project_content.find_project_content(project_id)
-        if collection is None:
-            return []
-        return await self._context.records.change_sets.list_for_collection(
-            collection.collection_id, state, self._context.checked_page_size(limit)
-        )
-
-    async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
-        """The head the change set shows and the base it is compared with."""
-        return await self._read_diff(
-            change_set_id,
-            lambda _, record, base, head: ComparedVersions(
-                collection_id=record.collection_id, base=base, head=head
-            ),
-        )
-
-    async def touched_items(self, change_set_id: ChangeSetId) -> tuple[ItemLocation, ...]:
-        """The items the change set changes, for checking who may review it."""
-        return await self._read_diff(
-            change_set_id, lambda store, _, base, head: touched_items(store, base, head)
-        )
-
-    async def executable_skills(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
-        """Skills with any non-Markdown bundle, at either side of the reviewed diff.
-
-        Checking the base too covers removal of script files and deletion of a skill.
-        """
-        return await self._read_diff(
-            change_set_id, lambda store, _, base, head: executable_skills_between(store, base, head)
-        )
-
-    async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
-        """Who opened the change set or committed to it: whoever wrote what it proposes
-        (reviews.md R-2, four eyes; `authors_until`)."""
-        return await self._read_diff(
-            change_set_id,
-            lambda store, record, base, head: authors_until(
-                store, record, head, {base, record.base_commit}
-            ),
-        )
-
-    async def _read_diff[T](
-        self,
-        change_set_id: ChangeSetId,
-        read: Callable[[VersionStore, ChangeSetRecord, GitObjectId, GitObjectId], T],
-    ) -> T:
-        """`read(store, record, base, head)` over the diff the change set shows, in a worker
-        thread."""
-        record, collection = await self.project_change_set(change_set_id)
-
-        def read_in_store() -> T:
-            store = self._context.open_store(collection.collection_id)
-            head = displayed_head_of(store, record)
-            return read(
-                store, record, diff_base(store, record, head, self._context.main_branch), head
-            )
-
-        return await in_worker_thread(read_in_store)
-
-    async def project_change_set(
-        self, change_set_id: ChangeSetId
-    ) -> tuple[ChangeSetRecord, CollectionRecord]:
-        """The change set and its project content; `RESOURCE_NOT_FOUND` for a change set of
-        another kind of collection."""
-        record = await self._change_sets.change_set(change_set_id)
-        collection = await self._context.records.collections.find(record.collection_id)
-        if collection is None or collection.kind is not CollectionKind.PROJECT_CONTENT:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No change set of a project's content has this ID.",
-                details={"resource_kind": "change_set", "change_set_id": str(change_set_id)},
-            )
-        return record, collection
-
     async def _planned(
         self,
         collection_id: CollectionId,
         at_commit: GitObjectId,
         edits: Sequence[ProjectEdit],
         admit_pins: PinAdmission,
+        admit_kinds: KindAdmission,
     ) -> PlannedItemEdits:
         return await plan_project_edits(
-            self._context, self._libraries, collection_id, at_commit, edits, admit_pins=admit_pins
+            self._context,
+            self._libraries,
+            collection_id,
+            at_commit,
+            edits,
+            admit_pins=admit_pins,
+            admit_kinds=admit_kinds,
         )
 
     async def _commit_plan(

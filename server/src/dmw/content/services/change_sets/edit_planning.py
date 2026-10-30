@@ -1,14 +1,15 @@
 """Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
-derivations expanded into ordinary edits first (ADR-0037 D7), then new pins admitted and
-checked, no required library unpinned (ADR-0037 D2), every edit validated against the
-bindings the commit leaves, and no new item may take an ID another project's content holds
-(D-3)."""
+derivations expanded into ordinary edits first (ADR-0037 D7), the kinds they write admitted,
+then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every edit
+validated against the bindings the commit leaves, and no new item may take an ID another
+project's content holds (D-3)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
+from dmw.content.project.edit_operations import edited_kind
 from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -40,6 +41,18 @@ returns, or raises `PERMISSION_DENIED`. Module B checks no permissions; every wr
 one, so none writes a pin unadmitted."""
 
 
+type KindAdmission = Callable[[frozenset[ProjectItemKind]], Awaitable[None]]
+"""The caller's admission of the kinds of item a commit writes or removes, asked once
+derivations are expanded, so it sees every item a derivation makes: returns, or raises. A
+Thread's turn may change only the kinds its step names (mcp-endpoint.md); other writers change
+any (`ANY_ITEM_KIND`)."""
+
+
+async def ANY_ITEM_KIND(kinds: frozenset[ProjectItemKind]) -> None:  # noqa: N802 - a constant
+    """The admission of a writer that may change items of every kind."""
+    del kinds
+
+
 async def NO_LIBRARY_PINS(libraries: frozenset[ProjectId]) -> None:  # noqa: N802 - a constant
     """The admission of a writer whose edits never pin a library (annotations, RDF patches,
     questions, saved Workflows): refuses any pin they would write."""
@@ -58,11 +71,12 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     edits: Sequence[ProjectEdit],
     *,
     admit_pins: PinAdmission,
+    admit_kinds: KindAdmission = ANY_ITEM_KIND,
 ) -> PlannedItemEdits:
     """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
     creates an item whose ID another project holds. A derivation is expanded into the
-    ordinary edits it makes before anything is checked, so every rule below sees them.
-    Pins first: definitions may use them.
+    ordinary edits it makes before anything is checked, so every rule below sees them;
+    `admit_kinds` is asked about the kinds they write. Pins next: definitions may use them.
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
     the commit they are written on, so a pin kept at its version is not asked again. An edit
     that drops the pin of a required library is `DEFINITION_INVALID`."""
@@ -85,6 +99,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
         return edit_context, derived_edits(edits, edit_context)
 
     edit_context, item_edits = await in_worker_thread(expand)
+    await admit_kinds(frozenset(edited_kind(edit) for edit in item_edits))
     if bindings_changes(item_edits):
         stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
         written = pins_written(None if stored is None else stored.bindings, item_edits)

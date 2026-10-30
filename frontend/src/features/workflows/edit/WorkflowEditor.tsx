@@ -15,8 +15,7 @@ import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { ChangeSetStepContext, COMMIT_ONLY } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
-import { DerivationRootContext, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
-import { newItemId } from "../../../shared/references/itemIds";
+import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
@@ -161,10 +160,10 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
     });
   };
 
-  // A Workflow this project doesn't hold is copied, within the Run's Workflow or else as the root itself.
-  const within = useDerivationRoot() ?? base.reference;
-  const [copyId] = useState(newItemId);
-  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation: { itemId: copyId, within } }, draft)]], [projectId, base, draft, copyId, within]);
+  // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
+  const chosenWithin = useDerivationRoot();
+  const [derivation] = useState(() => derivationOf(chosenWithin, base.reference));
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft)]], [projectId, base, draft, derivation]);
 
   return (
     <div className="space-y-3">

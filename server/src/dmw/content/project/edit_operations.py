@@ -81,3 +81,12 @@ type ItemEdit = CreateItem | ReplaceItem | PatchRdfItem | RemoveItem
 """What a commit's plan writes (`item_edits.py`)."""
 type ProjectEdit = ItemEdit | DeriveItem
 """What a proposal takes: ordinary edits, and derivations module B expands into them."""
+
+
+def edited_kind(edit: ItemEdit) -> ProjectItemKind:
+    """The kind of item the edit writes or removes."""
+    match edit:
+        case CreateItem(content=content) | ReplaceItem(content=content):
+            return content.item_kind
+        case PatchRdfItem(kind=kind) | RemoveItem(kind=kind):
+            return kind
